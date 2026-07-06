@@ -1,0 +1,19 @@
+I'll start by exploring the workspace structure and reading the key files needed for this peer review.
+Let me read the key files in parallel.
+Now let me read the remaining files and run the verification commands in parallel.
+Let me read the rest of verify-all.sh and the tracker diff, then run the fixture and verification commands.
+Now let me run the fixture and verification commands, and check the full file list and scope-lock boundary.
+The fixture passes. Now let me run the remaining verification scripts and check the scope-lock boundary in parallel.
+All scope-lock and verification checks pass. Let me now examine the Template 05 diff, the operational preflight artifact, and the dispatch proof artifacts to complete the evidence gathering.
+I have comprehensive evidence. Let me verify a couple of final coherence points: the dispatch-intent sha256 hashes match the actual files, and the operational-preflight is clean of substantive phrases.
+All evidence is confirmed. The dispatch-intent sha256 hashes match the actual files exactly, the operational preflight is clean of substantive phrases, Templates 03/04/06 and the dispatch wrapper are byte-unchanged, and `strict_p3_core` appears only as a forbidden symbol. Now I'll write the verdict artifact.
+Let me verify the artifact is well-formed (frontmatter-first) and confirm it landed correctly.
+Verdict artifact written to `review-board/eh14-advslot-B.1-glm-peer.md` (frontmatter-first, `Approve`, `verify-dispatch-shape.sh` → OK).
+
+**Verdict: Approve.** All four peer lenses pass:
+- **Template 05** — v1.1.0 removes `AUTHOR_RISK_LEVEL`, drops the highest-risk-surface/Codex-targeted preamble, and encodes the operational/diff/spec boundary + falsification stance + four generic hunt-list classes + repro-required-per-finding per the frozen spec §4.1/4.2/4.5/4.6.
+- **Fixture** — `python3 examples/eh14-adversarial-slot-asymmetry-fixture.py` → PASS (47/47), zero-residual blind-review (`--max-residual-bytes 0`), and a negative substantive-preflight control ("the suite passed" stripped from Template 05 render, retained for 03/04).
+- **Manifest/board artifacts** — roster maps claude→adversarial/gemini→alignment/glm→peer (codex barred); dispatch-intent sha256s reproduce exactly; operational preflight is outcome-free.
+- **Scope lock** — `git diff` shows 0 changes to Templates 03/04/06 + `scripts/dispatch-family-review.sh`; `strict_p3_core` appears only as a forbidden_symbol.
+
+Verifiers run green: `verify-frontmatter`, `verify-portability`, `verify-p3 --manifest manifest/eh14-advslot.yaml`, and the EH-14 fixture. No blockers or should-fix items found.

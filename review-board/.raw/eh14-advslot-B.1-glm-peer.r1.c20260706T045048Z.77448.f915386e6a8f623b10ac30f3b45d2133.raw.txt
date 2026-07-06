@@ -1,0 +1,40 @@
+I'll conduct the peer review by examining the deliverable files and running verification commands.
+Let me read the remaining files and check the git state, since the diff stat returned empty.
+The diff against origin/main showed no output - let me investigate the git state more carefully and read the remaining files.
+The branch HEAD equals origin/main. Let me check if changes are uncommitted, and read the tracker + dispatch intent prompt blocks.
+The EH-14 implementation is uncommitted in the working tree. Let me view the actual diffs and run the verification commands.
+Fixture passes. Now let me verify the scope-lock boundary and run the remaining verification commands.
+All gates pass. Let me examine the actual dispatch prompt-input artifacts to verify the operational preflight contains no substantive claims.
+Let me verify the dispatch-intent hash binding for the prompt inputs and check the verify-all registration placement.
+All hash bindings match. Let me do a final syntax check on the modified verify-all.sh and confirm the roster coherence against the spec.
+All verifications pass. I have sufficient evidence to emit the verdict.
+
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: eh14-advslot
+status: completed
+evidence_labels_used: [direct-run]
+---
+
+# EH-14 B.1 Peer Review
+
+## Assessment
+| Area | Evidence | Assessment |
+|------|----------|------------|
+| Template 05 maintainable, complete, scoped to frozen spec | `templates/05-review-board-adversarial.md` working-tree diff; `version: 1.0.0` → `1.1.0`; `AUTHOR_RISK_LEVEL` removed from `optional_tokens` + body; `EVIDENCE_CAP` retained; new `## EH-14 prompt-input boundary`, falsification stance (verbatim spec §4.5), four generic hunt-list classes, `## Evidence and repro discipline`, output scaffolding §1 Input boundary attestation + §2 Invariant re-derivation + Reproduction column on tables; "Codex targeted-prompt pattern" and "orchestrator identifies the 2 highest-risk surfaces" removed (spec §4.2). All edits are Template-05-internal (the allowed file). | PASS — matches frozen spec §4.2/§4.5/§4.6/§4.8; the removed §6 Blind-spot and §7 Risk-assessment-override were `AUTHOR_RISK_LEVEL`-anchored, correctly excised. |
+| Fixture clear, deterministic, strong for zero-residual + negative substantive sample | `python3 examples/eh14-adversarial-slot-asymmetry-fixture.py` → PASS (all cases). Asserts required template bits present, forbidden bits absent, Templates 03/04/06 retained surfaces, G-blocker-closure gate across 4 scenarios, `verify-blind-review.sh --max-residual-bytes 0` on clean prompt, and rejection of unsanitized `the suite passed`/`prior reviewer approved` canonical phrases via 13-phrase `SUBSTANTIVE_PHRASES` list. | PASS — zero-residual blind-review assertion is exact (`--max-residual-bytes 0`), negative control proves substantive withhold. Docstring honestly scopes renderer as "narrow fixture boundary assertion, not a semantic classifier" — adequate since this slice ships no production renderer. |
+| Manifest/board-pending coherent with forced roster + no-wrapper-change | `manifest/eh14-advslot.yaml`: B.1/D.2 = claude/adversarial, gemini/alignment, glm/peer; D.5 = three verifiers; D.6 = codex/final-approval. codex excluded from every review seat (spec §4.7). `scope.forbidden_paths` lists `scripts/dispatch-family-review.sh` + Templates 03/04/06; `G-scope-lock` expects `eq:0`. `review-board/eh14-advslot-board-preflight.md` status `board-pending`; all dispatch-intent entries `status: pending`. `prompt_input_policy` forbids `author_reasoning`/substantive facts. All four B.1 prompt-input sha256 hashes verified against actual files (`shasum -a 256` matches dispatch-intent). | PASS — roster, scope-lock, board-pending honesty, and provenance all coherent. |
+| Templates 03/04/06 + `scripts/dispatch-family-review.sh` untouched | `git diff --name-only HEAD -- scripts/dispatch-family-review.sh templates/03-review-board-peer.md templates/04-review-board-alignment.md templates/06-meta-consolidator.md \| wc -l` → `0`; fixture asserts retained surfaces on 03/04/06; `G-scope-lock` gate. | PASS — byte-unchanged. |
+| Verifier gates green | `verify-frontmatter.sh` → OK; `verify-portability.sh` → OK; `verify-p3.sh --manifest manifest/eh14-advslot.yaml` → OK; `bash -n scripts/verify-all.sh` → syntax OK; EH-14 fixture registered in `verify-all.sh` before the final summary block. `docs/trackers/engineering-health.md` EH-14 row updated `authored - PR #176` → `implemented — board pending` (single-row, spec §2 in-scope). | PASS. |
+
+## Issues Found
+| ID | Severity | Location | Evidence | Reproduction | Observed vs expected |
+|----|----------|----------|----------|--------------|----------------------|
+| P-1 | Minor | `templates/05-review-board-adversarial.md` (pipeline-position-interaction §, halt conditions §, file-existence §) | `git diff HEAD -- templates/05-review-board-adversarial.md` | `git diff HEAD -- templates/05-review-board-adversarial.md \| grep -nE ' ->|--'` | Em-dash `—` and arrow `→` were normalized to ASCII `--`/`->` on several lines outside the core EH-14 boundary rewrite. Cosmetic-only, within the allowed file, `verify-portability.sh` passes; expected minimal-touch diff. Not blocker-eligible — no functional impact; noted for diff-hygiene only. |
+
+## Verdict
+Approve
+
+Template 05 encodes the frozen EH-14 contract faithfully (operational/diff/spec boundary, no substantive-facts slot, `AUTHOR_RISK_LEVEL` removed, `EVIDENCE_CAP` retained, falsification stance + four generic hunt-list classes + repro-required-per-finding). The fixture is deterministic and strong enough for the zero-residual blind-review assertion and the negative substantive-preflight sample. The manifest and board-pending artifacts are coherent with the forced roster (codex author-barred from every review seat) and the no-wrapper-change boundary. Templates 03/04/06 and `scripts/dispatch-family-review.sh` are byte-unchanged. The single minor observation (cosmetic unicode normalization on non-core Template 05 lines) is non-blocking.

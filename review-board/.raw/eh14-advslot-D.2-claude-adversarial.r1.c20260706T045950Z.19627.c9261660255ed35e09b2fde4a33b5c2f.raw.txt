@@ -1,0 +1,19 @@
+I've completed the D.2 adversarial review and written the verdict to `review-board/eh14-advslot-D.2-claude-adversarial.md`.
+
+## Summary
+
+**Verdict: Request changes** (zero blockers; one Major should-fix with a working repro, one minor).
+
+**What I verified (direct-run):**
+- **Input boundary is clean** — the prompt exposed operational preflight + diff + spec only; no suite outcomes, prior approvals, or correctness claims leaked. Author `codex` ≠ my provider `claude`, so no same-provider halt.
+- Template 05 rewrite is genuinely pinned (`required`/`forbidden_template_bits` read the real file); `AUTHOR_RISK_LEVEL`, the Codex targeted-prompt block, and `substantive_facts` are removed.
+- Fixture passes (exit 0); frontmatter and P3 verifiers pass; forbidden paths (dispatcher, Templates 03/04/06) are byte-unchanged.
+- The `--max-residual-bytes 0` blind-review coverage is **not** vacuous — I read `verify-blind-review.sh` and confirmed sha-bound substring coverage with a real residual check.
+
+**Findings:**
+- **S-2 (should-fix, Major, direct-run repro):** `G-blocker-closure` in the manifest greps only for the `- **ID:**` bullet shape. I reproduced an open preserved blocker rendered as a markdown table sliding through the gate (`EXIT=1` → `expect: exit-nonzero` satisfied → phase advances). Fail-open — ironic for the slice whose motivating incident was a missed fail-closed bypass. Mitigated today because Template 06 is byte-frozen to the bullet shape, so it's not exploitable for a compliant consolidator — hence should-fix, not blocker.
+- **S-1 (minor):** the fixture's role-asymmetry demo (`render_adversarial_operational_preflight` / `SUBSTANTIVE_PHRASES`) is fixture-local — no production classifier exists (by spec design). The triumphant PASS message overclaims it as a production guarantee. Recommend toning the message down.
+
+I found **no reproducible blocker** against the shipped contract; a consolidator could reasonably downgrade S-2 and approve if the gate hardening is tracked explicitly.
+
+One incidental observation (not a finding): `HEAD == origin/main`, so all reviewed artifacts are uncommitted working-tree state — expected given the review target is "repository state at the branch."

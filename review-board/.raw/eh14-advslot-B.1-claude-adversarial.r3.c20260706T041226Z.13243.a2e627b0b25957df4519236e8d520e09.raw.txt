@@ -1,0 +1,11 @@
+Adversarial verdict written to `review-board/eh14-advslot-B.1-claude-adversarial.md`.
+
+**Verdict: Request changes** (0 blockers, 1 should-fix, 2 minor).
+
+Summary of what I attacked and found, re-derived from the spec + diff only:
+
+- **Input boundary clean.** Prompt exposed operational preflight + diff pointers + governing spec only — no suite outcomes, prior approvals, or correctness claims. Author `codex` vs adversarial `claude` is cross-provider under manifest 1.14.0 — no same-provider halt.
+- **Contract itself sound.** Template 05 correctly drops `AUTHOR_RISK_LEVEL`, bakes the fixed stance + generic hunt-list + repro-required, removes the "orchestrator identifies highest-risk surfaces" language; frontmatter⇔body clean; scope lock intact (0 forbidden-path edits); the `G-blocker-closure` awk/grep keys on Template 06's real `- **ID:**` format.
+- **SF-1 (major, reproduced).** The fixture's substantive-rejection "negative control" is vacuous — it's an in-fixture string helper run over strings the fixture authors, never touching the dispatch path. I proved a canonical assurance phrase ("the suite passed and coverage is sufficient") declared inside a `review_input` passes `verify-blind-review --max-residual-bytes 0` at **rc=0**. So the manifest gate `G-eh14-fixture`'s claim of "negative substantive preflight rejection" is coverage theater — the exact vacuous-control anti-pattern EH-14 exists to kill. Not raised to blocker because the shipped contract is correct and the spec explicitly defers a mechanical classifier; the fix is to stop *claiming* protection that isn't exercised (or add a real path-level test).
+- **MN-1 (reproduced).** `G-blocker-closure` is fail-open when the canonical verdict file is absent (likely backstopped by the lifecycle gate — unverified).
+- **MN-2.** Fixture↔Template 06 preserved-blocker format coupling is coincidental, not pinned.

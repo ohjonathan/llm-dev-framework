@@ -1,0 +1,15 @@
+I'll start by reading all the relevant files in the worktree to understand the deliverable and peer review requirements.
+I have a good understanding of the deliverable. Now let me run the verification commands and check scope-lock boundaries in parallel.
+All checks pass. Let me confirm the `verify-all.sh` change is purely additive and inspect the new fixture registration, plus verify the manifest scope-lock cardinality matches the no-wrapper-change boundary.
+Let me check git status to confirm the new (untracked) artifacts are present and properly scoped.
+All evidence gathered and consistent. Summary of verification:
+- Fixture: PASS (44 sub-assertions, zero-residual blind review + negative control)
+- verify-frontmatter / verify-portability / verify-p3: all OK
+- Scope-lock: 0 changed lines across dispatcher + Templates 03/04/06
+- verify-all.sh: purely additive 9-line fixture registration
+- Manifest + dispatch-intent: forced roster (claude/gemini/glm), codex excluded from all seats, board-pending
+
+Now writing the verdict artifact to the sibling file.
+Verdict artifact written to `review-board/eh14-advslot-B.1-glm-peer.review.md` (the `.review.md` sibling, not the promoted path).
+
+All four peer lens areas pass; zero issues found; verdict **Approve**. Evidence: fixture PASS (44 sub-assertions incl. zero-residual blind review + negative substantive-preflight control), verify-frontmatter/portability/p3 OK, scope-lock `wc -l = 0` across dispatcher + Templates 03/04/06, and manifest/dispatch-intent/board-preflight coherent with the forced roster (codex excluded from all B.1 seats) and no-wrapper-change boundary.

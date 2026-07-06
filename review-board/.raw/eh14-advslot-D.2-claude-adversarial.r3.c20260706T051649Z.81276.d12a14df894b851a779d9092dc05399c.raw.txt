@@ -1,0 +1,21 @@
+Adversarial verdict written to `review-board/eh14-advslot-D.2-claude-adversarial.md`.
+
+**Verdict: Approve** — no blockers.
+
+Summary of the review:
+
+- **Input boundary**: PASS. The dispatched preflight carried only operational facts (identity, paths, command *syntax*, evidence cap) — no suite outcomes, prior approvals, guard-discharge, or coverage claims. Provider `claude` ≠ author `codex`, so no same-provider halt under the v1.14.0 manifest.
+
+- **Invariants re-derived from spec + diff** and attacked directly (evidence cap = `direct-run`). All runnable gates pass in my environment:
+  - EH-14 fixture — exit 0
+  - `verify-frontmatter`, `verify-p3`, `verify-portability` — exit 0
+  - scope-lock: forbidden paths (dispatcher, Templates 03/04/06) diff = 0
+  - G-blocker-closure / G-verdict-presence gate command strings run fail-closed on missing/empty/open-blocker inputs; Template 06 emits `- **ID:**`, which the gate regex matches.
+  - The `## 9. Verdict` → `## Verdict` rename actually *aligns* produced artifacts with the `verify-family-dispatch` regex `^##\s+Verdict\b` — an improvement, not a regression.
+
+- **Findings** (none blocker-grade, each with a repro):
+  - **X-1 (should-fix)**: the board is being certified against an **uncommitted tree** — `HEAD == origin/main`, with the fixture/manifest/artifacts untracked. Recommend committing/staging before the D.2 board finalizes so verdicts pin a fixed tree and scope-lock isn't blind to untracked forbidden-path additions.
+  - **X-2 (should-fix, static)**: the substantive/operational boundary has no dispatch-time machine gate — the classifier and its negative control are fixture-local and self-labeled non-enforcement. This is spec-mandated (§4.4/§9 forbid a wrapper/verifier classifier), so no merge change is required; the artifacts are honest about the illustrative scope.
+  - **X-3 / X-4 (minor)**: latent format-coupling in the blocker-closure regex and existence-only verdict-presence gate — both sound against current canonical output.
+
+The fixture's mandatory gate assertions (verdict-presence, blocker-closure, blind-review) run the real manifest command strings, so they are **not** vacuous negative controls; only the role-asymmetry render is illustrative, and it is disclosed as such.

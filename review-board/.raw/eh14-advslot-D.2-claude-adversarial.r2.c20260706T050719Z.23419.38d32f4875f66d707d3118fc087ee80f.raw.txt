@@ -1,0 +1,14 @@
+Adversarial review complete. Verdict artifact written to `review-board/eh14-advslot-D.2-claude-adversarial.md`.
+
+**Verdict: Approve** — zero blocker-grade findings survived reproduction.
+
+What I attacked and what held (all direct-run where claimed):
+- **Input boundary**: the prompt leaked no substantive facts (no suite outcome / approval / coverage claims) — no prompt-assembly blocker; the dispatch itself dogfoods the EH-14 asymmetry.
+- **Invariants INV-1..INV-4 hold**: substantive-facts slot + `AUTHOR_RISK_LEVEL` + "highest-risk-surface" language removed; generic stance + 4 hunt-list classes + repro-required present; forbidden paths (`dispatch-family-review.sh`, Templates 03/04/06) byte-unchanged; `strict_p3_core` scope-locked; roster matches spec §4.7. Fixture, `verify-frontmatter.sh`, `verify-p3.sh` all pass direct-run.
+- The `## 9. Verdict` → `## Verdict` renumbering **aligns** with `verdict_shape.py` (which keys on the bare word), not a regression.
+
+Two reproduced weaknesses, neither merge-blocking:
+- **S-1 (should-fix, direct-run)**: `G-verdict-presence`'s glob `…-D.2-*-*.md` counts any two-segment D.2 `.md` file, so non-verdict artifacts can pad the `gte:3` family-verdict count. Reproduced (count=2 from stray files). Mitigated by independent `verify-lifecycle`/`verify-p3` cardinality backstops — defense-in-depth looseness, not an open hole today.
+- **M-1 (minor)**: the fixture's "operational/diff/spec only" assertions are tautological (renderer strips exactly the phrase list the checker searches for); only the blind-review `--max-residual-bytes 0` run is a real structural proof. Honestly disclosed in the docstring, but the PASS banner overstates it.
+
+Left S-1/M-1/M-2 for the consolidator's disposition.

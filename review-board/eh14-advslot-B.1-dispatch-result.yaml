@@ -1,0 +1,884 @@
+results:
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r1.c20260706T040108Z.62018.54cd65a5d78effbe6b4abdd232ad1b80
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r1.c20260706T040108Z.62018.54cd65a5d78effbe6b4abdd232ad1b80.md
+  prompt_sha256: sha256:2eb0ddbbeeedcf4f8cd77991ca03dbe1d7e14fc5caca697f86552c836b72caad
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-06T04:01:09Z'
+  ended_at: '2026-07-06T04:01:09Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r1.c20260706T040108Z.62018.54cd65a5d78effbe6b4abdd232ad1b80.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r1.c20260706T040108Z.62018.54cd65a5d78effbe6b4abdd232ad1b80.stderr.txt
+  stderr_hash: sha256:31ca9c57cfd26da9879154a885cf7220a1ef8060384f09068d7bba6fffd764a6
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 1
+    started_at: '2026-07-06T04:01:09Z'
+    ended_at: '2026-07-06T04:01:09Z'
+    detected_429: false
+    stderr_tail_200: "his spec and edits only the EH-14 tracker row.\n- Risk assessment\
+      \ honest: PASS. Section 8 rates the slice high-risk because the\n  operational/substantive\
+      \ boundary is the load-bearing design decision.'"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3
+  superseded_at: '2026-07-06T04:10:22Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3
+  round: 2
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3.md
+  prompt_sha256: sha256:1b24def825c5ba463acd2cb2a920c0f2cb59295ef8ae771168149d60996ef3da
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:02:09Z'
+  ended_at: '2026-07-06T04:10:22Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3.raw.txt
+  raw_output_hash: sha256:424536ac5314a99b3138e5a064f9c7b8da265c52ec2da9c4b6b425d55551cfd1
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:818a8dbb435359c5c9ddc55ff2150a184576cdb8be4ecd7c2d161bff05085a95
+  status: shape_invalid
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-06T04:02:09Z'
+    ended_at: '2026-07-06T04:10:21Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-claude-adversarial.r1.c20260706T040108Z.62018.54cd65a5d78effbe6b4abdd232ad1b80
+  superseded_by_capture_id: eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09
+  superseded_at: '2026-07-06T04:20:10Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09
+  round: 3
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09.md
+  prompt_sha256: sha256:e3502ba1b839eca13363d854f623726f09d7a30ce104f6ab45a5df9e7e252572
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:12:27Z'
+  ended_at: '2026-07-06T04:20:10Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09.raw.txt
+  raw_output_hash: sha256:14d3a1e0d4342448ebebd2a89d96c1d037de35346596e12e00033b492dbae9e8
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:30bb6a3512fba2f626fab5f53f089f31a51b97b31f2d9c02f93d0e5f7d2e291a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-06T04:12:27Z'
+    ended_at: '2026-07-06T04:20:10Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-claude-adversarial.r2.c20260706T040208Z.73931.0af99ef3c409c3c0d4055e7deeadefa3
+  superseded_by_capture_id: eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593
+  superseded_at: '2026-07-06T04:29:23Z'
+  supersession_reason: redispatch round 4
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593
+  round: 4
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593.md
+  prompt_sha256: sha256:e3502ba1b839eca13363d854f623726f09d7a30ce104f6ab45a5df9e7e252572
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:21:07Z'
+  ended_at: '2026-07-06T04:29:23Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593.raw.txt
+  raw_output_hash: sha256:0b7bf46875226849b999fa3db824e1390f53e13c53a07ba3dd936ca75459e62f
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:49b1ccdddc2cad2d4c412dbf2f084c298eb56ff4ef240b9a9315295c45f2f33d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-06T04:21:07Z'
+    ended_at: '2026-07-06T04:29:23Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-claude-adversarial.r3.c20260706T041226Z.13243.a2e627b0b25957df4519236e8d520e09
+  superseded_by_capture_id: eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96
+  superseded_at: '2026-07-06T04:41:10Z'
+  supersession_reason: redispatch round 5
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96
+  round: 5
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96.md
+  prompt_sha256: sha256:e3502ba1b839eca13363d854f623726f09d7a30ce104f6ab45a5df9e7e252572
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:33:30Z'
+  ended_at: '2026-07-06T04:41:10Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96.raw.txt
+  raw_output_hash: sha256:363b3b3910801701092497b5af2816782cd8ebb40e416bf15fc66f245a95d186
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:3ad73baf9a9ec11b85b8f92e7f9c6ab8fd487d6bd364f9bf40d7cca07d5d6932
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-06T04:33:30Z'
+    ended_at: '2026-07-06T04:41:10Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-claude-adversarial.r4.c20260706T042106Z.62831.edb644b9f4923aad7e2266658c526593
+  superseded_by_capture_id: eh14-advslot-B.1-claude-adversarial.r6.c20260706T044205Z.55760.339d98e98459776868863abce8e8d08e
+  superseded_at: '2026-07-06T04:48:48Z'
+  supersession_reason: redispatch round 6
+- dispatch_id: eh14-advslot-B.1-claude-adversarial
+  capture_id: eh14-advslot-B.1-claude-adversarial.r6.c20260706T044205Z.55760.339d98e98459776868863abce8e8d08e
+  round: 6
+  family: claude
+  actual_executed_family: claude
+  role: adversarial
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-claude-adversarial.r6.c20260706T044205Z.55760.339d98e98459776868863abce8e8d08e.md
+  prompt_sha256: sha256:e3502ba1b839eca13363d854f623726f09d7a30ce104f6ab45a5df9e7e252572
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:42:06Z'
+  ended_at: '2026-07-06T04:48:48Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r6.c20260706T044205Z.55760.339d98e98459776868863abce8e8d08e.raw.txt
+  raw_output_hash: sha256:8a1f45568d91f10f42c890b5e5f9f2da1d592e3a43bd14ca62f447b772a42ab1
+  stderr_path: review-board/.raw/eh14-advslot-B.1-claude-adversarial.r6.c20260706T044205Z.55760.339d98e98459776868863abce8e8d08e.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-claude-adversarial.md
+  artifact_sha256: sha256:c19012a714842d86357127fdd346dca4e6acb54639fb2ee179b27b0b6de7499b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-06T04:42:06Z'
+    ended_at: '2026-07-06T04:48:48Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-claude-adversarial.r5.c20260706T043329Z.9223.31ab20eec9ac8bd1432e5574cb4edb96
+- dispatch_id: eh14-advslot-B.1-gemini-alignment
+  capture_id: eh14-advslot-B.1-gemini-alignment.r1.c20260706T044906Z.64885.0e60d83c62abbee8af07cb173ae83bac
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.0.16
+  provider_probe_hash: sha256:938e60bf0e7173db40ff40b7ced3c1acee304dab0cdeed19c0e598b29ae1a8de
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-gemini-alignment.r1.c20260706T044906Z.64885.0e60d83c62abbee8af07cb173ae83bac.md
+  prompt_sha256: sha256:0dbf6e3c0d5b42334088217a8e821b57bb39d76e65fdb834469a5f389eece861
+  stdin_path: review-board/.prompts/eh14-advslot-B.1-gemini-alignment.r1.c20260706T044906Z.64885.0e60d83c62abbee8af07cb173ae83bac.md
+  stdin_sha256: sha256:0dbf6e3c0d5b42334088217a8e821b57bb39d76e65fdb834469a5f389eece861
+  exit_code: 0
+  started_at: '2026-07-06T04:49:08Z'
+  ended_at: '2026-07-06T04:50:31Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-gemini-alignment.r1.c20260706T044906Z.64885.0e60d83c62abbee8af07cb173ae83bac.raw.txt
+  raw_output_hash: sha256:940f01b67babf6c3ea24776a17bea29971d113e8abb009b35c43102e3cc5a88b
+  stderr_path: review-board/.raw/eh14-advslot-B.1-gemini-alignment.r1.c20260706T044906Z.64885.0e60d83c62abbee8af07cb173ae83bac.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-gemini-alignment.md
+  artifact_sha256: sha256:940f01b67babf6c3ea24776a17bea29971d113e8abb009b35c43102e3cc5a88b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-06T04:49:08Z'
+    ended_at: '2026-07-06T04:50:30Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+- dispatch_id: eh14-advslot-B.1-glm-peer
+  capture_id: eh14-advslot-B.1-glm-peer.r1.c20260706T045048Z.77448.f915386e6a8f623b10ac30f3b45d2133
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-glm-peer.r1.c20260706T045048Z.77448.f915386e6a8f623b10ac30f3b45d2133.md
+  prompt_sha256: sha256:aa498fa9a2b59c5b2b68ed39c873d642fd038b676433b27a0512d5e2e97416d7
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:50:49Z'
+  ended_at: '2026-07-06T04:53:18Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r1.c20260706T045048Z.77448.f915386e6a8f623b10ac30f3b45d2133.raw.txt
+  raw_output_hash: sha256:3e73651ba73b35cd28276491490e08d02d0320e295d06ac6a0f90cad5a2313a4
+  stderr_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r1.c20260706T045048Z.77448.f915386e6a8f623b10ac30f3b45d2133.stderr.redacted.txt
+  stderr_hash: sha256:1261e55e700808620d95d1b4641f20f7123bd4b96fd0e7f1f6ace3e7df68f1d6
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-glm-peer.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-06T04:50:49Z'
+    ended_at: '2026-07-06T04:53:18Z'
+    detected_429: false
+    stderr_tail_200: "e-only HEAD -- templates/03-review-board-peer.md templates/04-review-board-alignment.md\
+      \ templates/06-meta-consolidator.md scripts/dispatch-family-review.sh | wc -l\n\
+      ---unchanged-count---\n       0\n\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: auth-401-403
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  superseded_by_capture_id: eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b
+  superseded_at: '2026-07-06T04:56:31Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: eh14-advslot-B.1-glm-peer
+  capture_id: eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b
+  round: 2
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b.md
+  prompt_sha256: sha256:c0234d8d4320e1685abe0ddf904e85236fb588569ab8fb449135a76fc9ea317b
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:54:16Z'
+  ended_at: '2026-07-06T04:56:31Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b.raw.txt
+  raw_output_hash: sha256:d1b3b870e9a828ed8c519b89f219dbb8f161865aeb58d7ee26136e3b8d815bd0
+  stderr_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b.stderr.redacted.txt
+  stderr_hash: sha256:50f625a3f0e707261c4714e105a10396d8b4eaec815045e89a41c18198ce050c
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-glm-peer.md
+  artifact_sha256: sha256:900f36e701d66a4092201eb6bc8d99481ddb5d2fc140a17de5ae0872a3841953
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-06T04:54:16Z'
+    ended_at: '2026-07-06T04:56:31Z'
+    detected_429: false
+    stderr_tail_200: "0m\n\e[0m$ \e[0mbash scripts/verify-dispatch-shape.sh <redacted:secret>\
+      \ 2>&1 | tail -5; echo \"EXIT: $?\"\nverify-dispatch-shape: OK \u2014 verdict_shaped\
+      \ (verdict: approve)\nEXIT: 0\n\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:900f36e701d66a4092201eb6bc8d99481ddb5d2fc140a17de5ae0872a3841953
+      artifact_source: worker_file
+      captured_at: '2026-07-06T04:56:31Z'
+      evidence_artifact_path: review-board/.route-attestation/eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b.live-probe.yaml
+      evidence_artifact_sha256: sha256:119cd618b54b2cafb3a9db206c00912d8d7af515cbf9e7c866197882de4120c7
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:c0234d8d4320e1685abe0ddf904e85236fb588569ab8fb449135a76fc9ea317b
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-glm-peer.r1.c20260706T045048Z.77448.f915386e6a8f623b10ac30f3b45d2133
+  superseded_by_capture_id: eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367
+  superseded_at: '2026-07-06T04:59:27Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: eh14-advslot-B.1-glm-peer
+  capture_id: eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367
+  round: 3
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367.md
+  prompt_sha256: sha256:099f4ff7f955ca54f09a806b97aad4a75194e1686b5d7424d3198ffee27d29c9
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-06T04:57:54Z'
+  ended_at: '2026-07-06T04:59:27Z'
+  raw_output_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367.raw.txt
+  raw_output_hash: sha256:316836e19ac5de48a48ca5611c6f48ab400de95d543b96524bdcb250a2c1db81
+  stderr_path: review-board/.raw/eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367.stderr.redacted.txt
+  stderr_hash: sha256:f2ffd025735daa4540c44970842c55e3ef0a7fb19378c96d16e041becef224d5
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh14-advslot-B.1-glm-peer.md
+  artifact_sha256: sha256:1f0ed67946a8b8d849b25a28e89b84a1c0a29abb7435f03c924d6ffb1af6a372
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-06T04:57:54Z'
+    ended_at: '2026-07-06T04:59:27Z'
+    detected_429: false
+    stderr_tail_200: "the loop the C4 `{}` fix opened by hand; generalizes V2-I125\
+      \ |\n \n ## EH-9 spike result (2026-07-01)\n\e[0m\n\e[0m\u2190 \e[0mWrite <redacted:secret>\n\
+      Wrote file successfully.\n\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: opencode_written_file_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  recovery_caveat: opencode_written_file_promoted
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_promoted_artifact_path: review-board/eh14-advslot-B.1-glm-peer.review.md
+  opencode_promoted_artifact_sha256: sha256:1f0ed67946a8b8d849b25a28e89b84a1c0a29abb7435f03c924d6ffb1af6a372
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:1f0ed67946a8b8d849b25a28e89b84a1c0a29abb7435f03c924d6ffb1af6a372
+      artifact_source: opencode_written_file_promoted
+      captured_at: '2026-07-06T04:59:27Z'
+      evidence_artifact_path: review-board/.route-attestation/eh14-advslot-B.1-glm-peer.r3.c20260706T045753Z.16999.5f901ef7812361c9c54cc99032b7d367.live-probe.yaml
+      evidence_artifact_sha256: sha256:5938a7c2a674ffd3035650e09ceacbb4dfe94a726838eda6006b9b94631a6f4b
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:099f4ff7f955ca54f09a806b97aad4a75194e1686b5d7424d3198ffee27d29c9
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - eh14-advslot-B.1-glm-peer.r2.c20260706T045416Z.96886.e25c5b940b8a0065918f8ef2e1c49f0b

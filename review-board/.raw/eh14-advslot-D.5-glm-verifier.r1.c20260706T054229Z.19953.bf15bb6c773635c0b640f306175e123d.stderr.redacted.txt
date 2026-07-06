@@ -1,0 +1,220 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifest/eh14-advslot.yaml
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit diff --check; echo "EXIT: $?"
+EXIT: 0
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT: $?"
+PASS Template 05 contains 'version: 1.1.0'
+  PASS Template 05 contains 'Operational preflight'
+  PASS Template 05 contains 'Diff / artifact bytes'
+  PASS Template 05 contains 'Spec / governing reference'
+  PASS Template 05 contains 'The sentence "the suite passed" is substantive and withheld.'
+  PASS Template 05 contains 'If a preflight fact is ambiguous, treat it as'
+  PASS Template 05 contains 'Falsify, do not confirm.'
+  PASS Template 05 contains 'Assume the author and a prior board approved this and still missed something.'
+  PASS Template 05 contains "Do not trust the description's correctness claims."
+  PASS Template 05 contains 'Re-derive the invariant from the spec and diff, then try to break it.'
+  PASS Template 05 contains 'No repro means no blocker.'
+  PASS Template 05 contains 'Empty, null, or falsy collections in fail-closed guards'
+  PASS Template 05 contains 'Vacuous negative controls'
+  PASS Template 05 contains 'Boundary inputs'
+  PASS Template 05 contains 'Ordering and normalization'
+  PASS Template 05 contains 'Repro required per finding'
+  PASS Template 05 contains 'Every finding, at every severity, MUST'
+  PASS Template 05 contains 'Same-provider adversarial dispatch'
+  PASS Template 05 omits old/forbidden text 'AUTHOR_RISK_LEVEL'
+  PASS Template 05 omits old/forbidden text 'The author rated this'
+  PASS Template 05 omits old/forbidden text 'The author did not'
+  PASS Template 05 omits old/forbidden text 'Codex targeted-prompt pattern'
+  PASS Template 05 omits old/forbidden text 'The orchestrator identifies the 2'
+  PASS Template 05 omits old/forbidden text 'substantive_facts'
+  PASS Template 03 keeps evidence_labels_used
+  PASS Template 03 keeps issues section
+  PASS Template 03 keeps reproduction column
+  PASS Template 04 keeps evidence_labels_used
+  PASS Template 04 keeps reference docs
+  PASS Template 04 keeps issues section
+  PASS Template 06 keeps preserve rule
+  PASS Template 06 keeps downgrade rule
+  PASS Template 06 keeps preserved blockers
+  PASS Template 06 keeps downgraded blockers
+  PASS Template 06 keeps agreement analysis
+  PASS G-verdict-presence names exact D.2 roster artifacts
+  PASS G-verdict-presence ignores non-roster D.2 md files
+  PASS G-verdict-presence counts exactly the three D.2 roster artifacts
+  PASS G-blocker-closure uses non-collapsing awk range
+  PASS G-blocker-closure fails gate when canonical verdict is missing
+  PASS G-blocker-closure detects a preserved blocker row
+  PASS G-blocker-closure detects a table-shaped preserved blocker row
+  PASS G-blocker-closure fails gate when preserved-blocker heading is missing
+  PASS G-blocker-closure accepts an empty preserved-blocker section
+  PASS clean declared review inputs contain no substantive preflight phrases
+  PASS clean review inputs has no substantive preflight phrases
+  PASS unsanitized canonical substantive preflight is rejected
+  PASS fixture-local Template 05 render omits canonical substantive source preflight
+  PASS Template 03/04 fixture intake may retain canonical substantive source preflight
+  PASS clean adversarial prompt passes blind review with --max-residual-bytes 0
+
+eh14-adversarial-slot-asymmetry-fixture: PASS -- Template 05 encodes EH-14, the declared clean prompt is fully covered by task/operational/diff/spec input bytes with zero non-whitespace undeclared residue, and canonical substantive source preflight is omitted in the fixture-local Template 05 illustration while retained for Template 03/04 fixture intake.
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-portability.sh; echo "EXIT: $?"
+verify-portability: OK (no host-project strings in normative files)
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-frontmatter.sh; echo "EXIT: $?"
+verify-frontmatter: OK (frontmatter ⇔ body for all templates)
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-p3.sh --manifest manifest/eh14-advslot.yaml; echo "EXIT: $?"
+verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-family-dispatch.sh --require-complete --manifest manifest/eh14-advslot.yaml --intent <redacted:secret> --result <redacted:secret>; echo "EXIT: $?"
+=== verify-family-dispatch (require-complete) ===
+Intent:  /<redacted:secret> (3 dispatches)
+Result:  /<redacted:secret> (3 completed, 0 pending)
+PASS eh14-advslot-B.1-claude-adversarial: claude/adversarial — artifact eh14-advslot-B.1-claude-adversarial.md
+PASS eh14-advslot-B.1-gemini-alignment: gemini/alignment — artifact eh14-advslot-B.1-gemini-alignment.md
+PASS eh14-advslot-B.1-glm-peer: glm/peer — artifact eh14-advslot-B.1-glm-peer.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-family-dispatch.sh --require-complete --manifest manifest/eh14-advslot.yaml --intent <redacted:secret> --result <redacted:secret>; echo "EXIT: $?"
+=== verify-family-dispatch (require-complete) ===
+Intent:  /<redacted:secret> (3 dispatches)
+Result:  /<redacted:secret> (3 completed, 0 pending)
+PASS eh14-advslot-D.2-claude-adversarial: claude/adversarial — artifact eh14-advslot-D.2-claude-adversarial.md
+PASS eh14-advslot-D.2-gemini-alignment: gemini/alignment — artifact eh14-advslot-D.2-gemini-alignment.md
+PASS eh14-advslot-D.2-glm-peer: glm/peer — artifact eh14-advslot-D.2-glm-peer.md
+---
+verify-family-dispatch: OK — 3 dispatches verified
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-blind-review.sh --intent <redacted:secret> --result <redacted:secret> --base-dir . --max-residual-bytes 0; echo "EXIT: $?"
+verify-blind-review: OK — eh14-advslot-B.1-claude-adversarial (family 'claude'): prompt covered by declared inputs.
+verify-blind-review: NOTE — eh14-advslot-B.1-gemini-alignment (family 'gemini') declares no prompt_inputs; blind-review isolation is opt-in, skipped.
+verify-blind-review: NOTE — eh14-advslot-B.1-glm-peer (family 'glm') declares no prompt_inputs; blind-review isolation is opt-in, skipped.
+verify-blind-review: OK (1 non-author dispatch(es) verified).
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-blind-review.sh --intent <redacted:secret> --result <redacted:secret> --base-dir . --max-residual-bytes 0; echo "EXIT: $?"
+verify-blind-review: OK — eh14-advslot-D.2-claude-adversarial (family 'claude'): prompt covered by declared inputs.
+verify-blind-review: NOTE — eh14-advslot-D.2-gemini-alignment (family 'gemini') declares no prompt_inputs; blind-review isolation is opt-in, skipped.
+verify-blind-review: NOTE — eh14-advslot-D.2-glm-peer (family 'glm') declares no prompt_inputs; blind-review isolation is opt-in, skipped.
+verify-blind-review: OK (1 non-author dispatch(es) verified).
+EXIT: 0
+[0m
+[0m$ [0mtest -f <redacted:secret> || { echo '- **ID:** missing-canonical-verdict'; exit 0; }; grep -q '^## Preserved blockers' <redacted:secret> || { echo '- **ID:** missing-preserved-blockers-section'; exit 0; }; awk '/^## Preserved blockers/{f=1;next} /^## /{f=0} f' <redacted:secret> 2>/dev/null | grep -E '(^- \*\*ID:\*\*|^- ID:|^\|[[:space:]]*[A-Za-z0-9]+-[A-Za-z0-9_.:-]+[[:space:]]*\|)'; echo "GATE_EXIT: $?"
+GATE_EXIT: 1
+[0m
+[0m$ [0mgit status --porcelain | head -20; echo "---BRANCH---"; git rev-parse --abbrev-ref HEAD; echo "---LAST-COMMIT---"; git log --oneline -3; echo "---TAGS---"; git tag --points-at HEAD
+M docs/trackers/engineering-health.md
+ M scripts/verify-all.sh
+ M <redacted:secret>
+?? <redacted:secret>
+?? manifest/eh14-advslot.yaml
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+---BRANCH---
+v2/eh14-advslot
+---LAST-COMMIT---
+bffbbbcc Merge pull request #179 from ohjonathan/v2/eh15a-regfield
+39df2b1c docs(v2): archive EH-15-A merge closeout
+759060f7 fix(v2): require runnable EH-15-A regression fixtures
+---TAGS---
+[0m
+[0m✱ [0mGlob "review-board/eh14-advslot-*.review.md"[90m 2 matches[0m
+[0m
+[0m$ [0mls review-board/ | head -40
+_baselines
+_invalidated
+d8-runtime-state-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-B.1-gemini-alignment.md
+eh-1-route-trust-pins-B.1-glm-peer.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.2-glm-peer.md
+eh-1-route-trust-pins-D.2-glm-peer.r1.md
+eh-1-route-trust-pins-D.2-verdict.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.5-gemini-verifier.md
+<redacted:secret>
+eh-1-route-trust-pins-final-approval.md
+eh-1-route-trust-pins-receipts.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-D.2-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-receipts.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mls -la <redacted:secret> <redacted:secret> 2>&1
+ls: <redacted:secret>: No such file or directory
+-rw-r--r--@ 1 jonathanoh  staff  6209 Jul  5 22:44 <redacted:secret>
+[0m
+[0m$ [0mpython3 - <<'PY'
+import re,sys
+p="<redacted:secret>"
+s=open(p).read()
+assert s.startswith("---\n"), "must start with YAML frontmatter"
+fm,end=s.split("---\n",2)[1],None
+parts=s.split("---\n")
+assert len(parts)>=3, "frontmatter not closed"
+body=parts[2]
+m=re.search(r"(?m)^## Verdict\s*\n\s*\n*(\w+)\s*$",body)
+assert m and m.group(1)=="Approve", f"bare Approve verdict under ## Verdict not found; got {m.group(1) if m else None}"
+for k in ["phase: D.5","role: verifier","family: glm","deliverable_id: eh14-advslot","status: completed","evidence_labels_used: []","evidence_mode: direct-run","canonical_verdict_consumed: <redacted:secret>","fix_summary_consumed: <redacted:secret>"]:
+    assert k in parts[1], f"frontmatter missing key: {k}"
+print("shape OK: frontmatter present, all required keys present, bare 'Approve' under ## Verdict")
+PY
+shape OK: frontmatter present, all required keys present, bare 'Approve' under ## Verdict
+[0m
