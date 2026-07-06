@@ -43,24 +43,24 @@ depends_on:
 > import the corpus and which are exempt (e.g. docs-only specs) — pick a rule and encode it.
 >
 > **(2) Folded-in C4 fix (maintainer decision).** In `scripts/_lib/shadow_equivalence.py`, make the
-> "never leak a bare `TypeError`" guarantee actually hold. **Do NOT patch individual sort/set/hash
-> sites** — that is whack-a-mole (adversarial review found FOUR distinct leak sites across rounds:
-> `run_id` set-comp `~:749`; `canonical_bytes` sort `~:770`; `recovery_states.items()` sort `~:796`;
-> and `_derive_partial` frozenset membership `~:660`/`:767` which hashes each `recovery_states`
-> **value** and runs first). Instead, **validate the COMPLETE input shape against the frozen
-> contract at the boundary, fail-closed to `ShadowEquivalenceError` (or a `passed=False` blocker),
-> BEFORE any set/sort/hash op.** That closes all four known sites AND any structurally-similar
-> future site, since nothing malformed reaches a hash/sort. Concretely require: every `run_id` (both
-> projections) is a `str`; every `recovery_states` **key** is a `str`; every `recovery_states`
-> **value** is a `str` (ideally `in RECOVERY_CLASSES`). (`run_id` string-typing is a contract fact —
-> L1: `manifest/run-state.schema.yaml` `token` def + `v2-wave0-l1-run-state-contract-spec` "run_id
-> is token-shaped" — so this is additive validation, not a contract change.) Add **four must-fire
-> negative controls** as the corpus's **type/orderability fail-closed** entries: unhashable-list
-> `run_id`; `str`+`None` (mutually-unorderable) `run_id`; stray non-`str` `recovery_states` key;
-> unhashable/non-`str` `recovery_states` value. This generalizes the `recovery_states={}` bypass PR
-> #168 caught (same parameter). **The fix is ADDITIVE fail-closed input validation ONLY — do NOT
-> change the comparator's `==` semantics or any frozen S5 contract; JCS canonicalization /
-> field-equal reading stays byte-for-byte.**
+> "never leak a bare `TypeError`" guarantee hold as a **universal property, not a site list** —
+> per-site enumeration has NOT converged (adversarial review found five leak paths across both
+> public entry points). **The guarantee, stated implementably:** **every PUBLIC entry point of the
+> comparator (`compare_projections` AND `compare_run` — audit the module for any others) MUST
+> validate its complete input contract at its OWN entry, BEFORE any store call / hash / sort /
+> set-build / dict-construction, failing closed to `ShadowEquivalenceError` (or a `passed=False`
+> blocker) on any violation.** (`compare_run` hashes `run_id` into a dict at `~:864` *before* it
+> delegates, so validating inside `compare_projections` alone is too late — each entry validates its
+> own inputs.) **Contract to enforce** (additive; `run_id` string-typing is an L1 fact —
+> `manifest/run-state.schema.yaml` `token` def + `v2-wave0-l1-run-state-contract-spec` "run_id is
+> token-shaped"): every `run_id` (projection events **and** `compare_run`'s `run_id` argument) is a
+> `str`; every `recovery_states` **key** is a `str`; every `recovery_states` **value** is a `str`
+> (ideally `in RECOVERY_CLASSES`). **Must-fire controls — one per (entry × malformed input):**
+> unhashable-list & `str`+`None` `run_id` (projection); stray non-`str` `recovery_states` key;
+> unhashable/non-`str` `recovery_states` value; **`compare_run` called with a non-`str` `run_id`.**
+> These are the corpus's **type/orderability fail-closed** entries; they generalize the
+> `recovery_states={}` bypass PR #168 caught. **ADDITIVE fail-closed input validation ONLY — no
+> `==` / JCS / S5-contract change; the field-equal reading stays byte-for-byte.**
 >
 > **DO NOT:** re-open EH-15-A's enforcement locus (settled — the `verify-d6-gate` strict conjunct is
 > on `main`); implement EH-15-C lints (out of scope); change `strict_p3_core`, add an evidence path,
