@@ -41,7 +41,10 @@ masking so claim-like basenames are still inspected while ordinary command/path
 references remain valid. A fourth feedback pass extended the same boundary to
 non-comma separators, auxiliary/adverb assertion forms such as "has been
 approved", and manually split claims across one blank/header separator or a
-status-looking terminal continuation. The fixture suite includes the PR repros plus
+status-looking terminal continuation. A fifth pass addressed the repeated
+pattern directly by broadening separator coverage, keeping non-path slash claim
+phrases visible to the scanner, and scanning wrapped claims across multiple
+blank/thematic separators. The fixture suite includes the PR repros plus
 path/command false-positive coverage, and docs now state that persisted-card
 frontmatter must not carry ordinary status/context fields.
 

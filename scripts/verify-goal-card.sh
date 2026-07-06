@@ -139,7 +139,12 @@ LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(
     rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b",
     re.IGNORECASE,
 )
-CLAIM_SEPARATOR = re.compile(r",|\+|/|\b(?:and|or)\b", re.IGNORECASE)
+CLAIM_SEPARATOR = re.compile(
+    r"[,/+&|]|"
+    r"\b(?:and/or|and|or|plus|including|along with|together with|"
+    r"as well as|besides|not to mention)\b",
+    re.IGNORECASE,
+)
 STRUCTURAL_TOKEN = re.compile(
     r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
     r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
@@ -152,10 +157,16 @@ STRUCTURAL_TOKEN_EXT = re.compile(
 SOFT_WRAP_BOUNDARY = re.compile(r"^\s*(?:$|#{1,6}\s|```|~~~|\|+|---\s*$)")
 NEXT_SECTION_LABEL = re.compile(r"^\s*[A-Z][A-Za-z0-9 /_-]{0,40}:\s")
 TERMINAL_PUNCTUATION = re.compile(r"[.!?;:]\s*$")
-SKIPPABLE_WRAP_SEPARATOR = re.compile(r"^\s*(?:$|#{1,6}\s)")
+SKIPPABLE_WRAP_SEPARATOR = re.compile(r"^\s*(?:$|#{1,6}\s|[-*_]{3,}\s*$)")
 LOWERCASE_START = re.compile(r"^\s*[a-z]")
 STATUS_CONTINUATION_START = re.compile(
     rf"^\s*(?:{CLAIM_STATUS}|for\s+(?:merge|release)|to\s+(?:merge|release))\b",
+    re.IGNORECASE,
+)
+STRUCTURAL_PREFIX = re.compile(
+    r"^(?:\.{1,2}/|/|"
+    r"(?:docs|scripts|examples|templates|manifest|manifests|review-board|"
+    r"review_board|receipts|artifacts|\.llm-dev|tests|test|fixtures)/)",
     re.IGNORECASE,
 )
 
@@ -287,9 +298,20 @@ def structural_token_claim_text(token: str) -> str:
     return ""
 
 
+def token_looks_structural(token: str) -> bool:
+    if STRUCTURAL_TOKEN_EXT.search(token):
+        return True
+    if "/" not in token:
+        return True
+    return bool(STRUCTURAL_PREFIX.search(token))
+
+
 def mask_structural_tokens(line: str) -> str:
     def replace(match: re.Match) -> str:
-        claim_text = structural_token_claim_text(match.group(0))
+        token = match.group(0)
+        if not token_looks_structural(token):
+            return token
+        claim_text = structural_token_claim_text(token)
         if claim_text:
             return claim_text
         return "<path>"
@@ -333,10 +355,13 @@ def soft_wrap_spans(lines):
             if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
                 joined = f"{joined} {lines[start + 2].strip()}"
                 yield start, start + 2, joined
-        if start + 2 < len(lines) and SKIPPABLE_WRAP_SEPARATOR.match(lines[start + 1]):
-            if can_join_claim_continuation(lines[start], lines[start + 2]):
-                joined = f"{lines[start].strip()} {lines[start + 2].strip()}"
-                yield start, start + 2, joined
+        for end in range(start + 2, min(len(lines), start + 5)):
+            separators = lines[start + 1 : end]
+            if not all(SKIPPABLE_WRAP_SEPARATOR.match(line) for line in separators):
+                break
+            if can_join_claim_continuation(lines[start], lines[end]):
+                joined = f"{lines[start].strip()} {lines[end].strip()}"
+                yield start, end, joined
 
 
 def claim_is_protected(line: str, start: int, end: int) -> bool:

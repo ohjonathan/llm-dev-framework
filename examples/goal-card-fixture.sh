@@ -220,7 +220,15 @@ separator_claims=(
   "and-d6-approved|Halt if the implementation would touch strict-P3 and D.6 is approved."
   "or-d6-approved|Halt if the implementation would touch strict-P3 or D.6 is approved."
   "plus-d6-approved|Halt if the implementation would touch strict-P3 + D.6 is approved."
+  "amp-d6-approved|Halt if the implementation would touch strict-P3 & D.6 is approved."
   "slash-d6-approved|Halt if the implementation would touch strict-P3 / D.6 is approved."
+  "pipe-d6-approved|Halt if the implementation would touch strict-P3 | D.6 is approved."
+  "as-well-as-d6-approved|Halt if the implementation would touch strict-P3 as well as D.6 is approved."
+  "along-with-d6-approved|Halt if the implementation would touch strict-P3 along with D.6 is approved."
+  "together-with-d6-approved|Halt if the implementation would touch strict-P3 together with D.6 is approved."
+  "including-d6-approved|Halt if the implementation would touch strict-P3 including D.6 is approved."
+  "besides-d6-approved|Halt if the implementation would touch strict-P3 besides D.6 is approved."
+  "not-to-mention-d6-approved|Halt if the implementation would touch strict-P3 not to mention D.6 is approved."
   "comma-now-approved|Halt if the implementation would touch strict-P3, D.6 now approved."
   "comma-has-approved|Halt if the implementation would touch strict-P3, D.6 has been approved."
 )
@@ -320,6 +328,10 @@ split_claims=(
   "blank-merge-ready|This card is merge
 
 ready and approved."
+  "double-blank-merge-ready|This card is merge
+
+
+ready and approved."
   "blank-review-approved|Review for this card is
 
 approved and complete."
@@ -331,6 +343,9 @@ ready confirmed."
   "header-approved-merge|This card is approved for
 ## Details
 merge today."
+  "rule-merge-ready|This card is merge
+---
+ready and approved."
 )
 for item in "${split_claims[@]}"; do
   name="${item%%|*}"
@@ -352,6 +367,23 @@ write_goal_card "$path_mask_control" \
   "Read first: review-board/fixture-final-approval.md and scripts/verify-d6-gate.sh."
 assert_passes bash "$bundle/scripts/verify-goal-card.sh" --path "$path_mask_control"
 
+slash_claims_dir="$tmp/slash-claims"
+mkdir -p "$slash_claims_dir"
+slash_claims=(
+  "merge-release-readiness|This card covers merge/release readiness."
+  "review-evidence-certified|review/evidence is certified for this card."
+  "strict-p3-d6-approved|strict-P3/D.6 is approved here."
+  "approved-authorized-merge|This card is approved/authorized for merge."
+  "merge-release-approved|merge/release approved for this card."
+  "review-evidence-certification|This card confers review/evidence certification."
+)
+for item in "${slash_claims[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$slash_claims_dir/$name.md" "$body"
+  assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$slash_claims_dir/$name.md"
+done
+
 protective_dir="$tmp/protective-negation"
 mkdir -p "$protective_dir"
 protective_lines=(
@@ -359,6 +391,8 @@ protective_lines=(
   "must-not-certify|Must not certify review evidence."
   "operator-must-not-approve|Operators must not approve merge until D.6 passes."
   "base-list|Never claim review certification, D.6 approval, merge readiness, or release authority from it."
+  "and-list|Halt if the implementation would touch strict-P3 and D.6 approval."
+  "as-well-as-list|Halt if the implementation would touch strict-P3 as well as D.6 approval."
 )
 for item in "${protective_lines[@]}"; do
   name="${item%%|*}"
