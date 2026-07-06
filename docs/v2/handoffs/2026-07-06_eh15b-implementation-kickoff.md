@@ -45,11 +45,13 @@ depends_on:
 > **(2) Folded-in C4 fix (maintainer decision).** In `scripts/_lib/shadow_equivalence.py`, make the
 > "never leak a bare `TypeError`" guarantee hold as a **universal property, not a site list** —
 > per-site enumeration has NOT converged (adversarial review found five leak paths across both
-> public entry points). **The guarantee, stated implementably:** **every PUBLIC entry point of the
-> comparator (`compare_projections` AND `compare_run` — audit the module for any others) MUST
-> validate its complete input contract at its OWN entry, BEFORE any store call / hash / sort /
-> set-build / dict-construction, failing closed to `ShadowEquivalenceError` (or a `passed=False`
-> blocker) on any violation.** (`compare_run` hashes `run_id` into a dict at `~:864` *before* it
+> public entry points). **The guarantee, stated implementably:** **every PUBLIC callable that
+> reaches a hash / sort / set-build / dict-construction — the two comparator entry points
+> (`compare_projections`, `compare_run`) AND every public helper the fixtures call directly
+> (`canonical_bytes`, `recovery_class_blocker`; audit the module for any others) — MUST validate its
+> complete input contract at its OWN entry, BEFORE that op, failing closed to `ShadowEquivalenceError`
+> (or a `passed=False` blocker) on any violation.** (Also close the existing gap: `_validate_event_shape`
+> currently checks only `sequence`, not `run_id` type.) (`compare_run` hashes `run_id` into a dict at `~:864` *before* it
 > delegates, so validating inside `compare_projections` alone is too late — each entry validates its
 > own inputs.) **Contract to enforce** (additive; `run_id` string-typing is an L1 fact —
 > `manifest/run-state.schema.yaml` `token` def + `v2-wave0-l1-run-state-contract-spec` "run_id is
@@ -57,8 +59,10 @@ depends_on:
 > `str`; every `recovery_states` **key** is a `str`; every `recovery_states` **value** is a `str`
 > (ideally `in RECOVERY_CLASSES`). **Must-fire controls — one per (entry × malformed input):**
 > unhashable-list & `str`+`None` `run_id` (projection); stray non-`str` `recovery_states` key;
-> unhashable/non-`str` `recovery_states` value; **`compare_run` called with a non-`str` `run_id`.**
-> These are the corpus's **type/orderability fail-closed** entries; they generalize the
+> unhashable/non-`str` `recovery_states` value; **`compare_run` with a non-`str` `run_id`**; and the
+> two public-helper direct calls — **`canonical_bytes` with mixed-type `run_id`** and
+> **`recovery_class_blocker` with a non-`str` `recovery_class`.** These are the corpus's
+> **type/orderability fail-closed** entries; they generalize the
 > `recovery_states={}` bypass PR #168 caught. **ADDITIVE fail-closed input validation ONLY — no
 > `==` / JCS / S5-contract change; the field-equal reading stays byte-for-byte.**
 >
