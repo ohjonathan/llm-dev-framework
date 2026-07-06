@@ -38,7 +38,10 @@ claims still fail closed. A third feedback pass tightened comma-list handling
 so negated boundary lists cannot hide independent status assertions, added
 bounded wrapped-line scanning for manually split claims, and narrows path-token
 masking so claim-like basenames are still inspected while ordinary command/path
-references remain valid. The fixture suite includes the PR repros plus
+references remain valid. A fourth feedback pass extended the same boundary to
+non-comma separators, auxiliary/adverb assertion forms such as "has been
+approved", and manually split claims across one blank/header separator or a
+status-looking terminal continuation. The fixture suite includes the PR repros plus
 path/command false-positive coverage, and docs now state that persisted-card
 frontmatter must not carry ordinary status/context fields.
 

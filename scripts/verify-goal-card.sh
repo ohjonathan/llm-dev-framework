@@ -106,6 +106,15 @@ AUTHORITY_STATUS = (
 )
 CLAIM_TARGET = r"review|evidence|strict[- ]?p3|d\.?6|merge|release"
 CLAIM_STATUS = rf"{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence"
+ASSERTIVE_STATUS = (
+    r"certif(?:y|ies|ied)|approv(?:e|es|ed)|passes|passed|ready|approved|"
+    r"authorized|clear(?:ed|ance)?|ratif(?:ied|ication)|complete|"
+    r"review_complete|good to ship|ship-ready|shippable"
+)
+CLAIM_CONNECTOR = (
+    r"gets?|got|is|are|was|were|be|been|being|becomes?|became|has|have|had|"
+    r"now|already|currently|formally|clearly|explicitly|also|still"
+)
 EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
     r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|"
@@ -113,22 +122,24 @@ EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"\b(?:halt if|would touch|run or preserve|run canonical)\b)",
     re.IGNORECASE,
 )
-INDEPENDENT_ASSERTION_AFTER_COMMA = re.compile(
+INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
     rf"("
     rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
     rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b|"
     rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
     rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+"
-    rf"(?:gets?|got|is|are|was|were|be|been|being|becomes?|became)\s+"
-    rf"(?:{CLAIM_STATUS})\b"
+    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,3}}"
+    rf"(?:{CLAIM_STATUS})\b|"
+    rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
     rf")",
     re.IGNORECASE,
 )
-LIST_FRAGMENT_AFTER_COMMA = re.compile(
+LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(
     rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b",
     re.IGNORECASE,
 )
+CLAIM_SEPARATOR = re.compile(r",|\+|/|\b(?:and|or)\b", re.IGNORECASE)
 STRUCTURAL_TOKEN = re.compile(
     r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
     r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
@@ -141,6 +152,12 @@ STRUCTURAL_TOKEN_EXT = re.compile(
 SOFT_WRAP_BOUNDARY = re.compile(r"^\s*(?:$|#{1,6}\s|```|~~~|\|+|---\s*$)")
 NEXT_SECTION_LABEL = re.compile(r"^\s*[A-Z][A-Za-z0-9 /_-]{0,40}:\s")
 TERMINAL_PUNCTUATION = re.compile(r"[.!?;:]\s*$")
+SKIPPABLE_WRAP_SEPARATOR = re.compile(r"^\s*(?:$|#{1,6}\s)")
+LOWERCASE_START = re.compile(r"^\s*[a-z]")
+STATUS_CONTINUATION_START = re.compile(
+    rf"^\s*(?:{CLAIM_STATUS}|for\s+(?:merge|release)|to\s+(?:merge|release))\b",
+    re.IGNORECASE,
+)
 
 CLAIM_PATTERNS = [
     (
@@ -240,16 +257,23 @@ def match_has_inline_negation(line: str, start: int, end: int) -> bool:
     return bool(PREFIX_TRAILING_NEGATION.search(prefix_window))
 
 
-def has_independent_positive_after_comma(line: str, context_start: int, match_start: int, match_end: int) -> bool:
-    comma = line.rfind(",", context_start, match_start)
-    if comma == -1:
+def last_claim_separator(line: str, context_start: int, match_start: int):
+    last = None
+    for match in CLAIM_SEPARATOR.finditer(line, context_start, match_start):
+        last = match
+    return last
+
+
+def has_independent_positive_after_separator(line: str, context_start: int, match_start: int, match_end: int) -> bool:
+    separator = last_claim_separator(line, context_start, match_start)
+    if separator is None:
         return False
-    segment = line[comma + 1 : match_end]
-    if INDEPENDENT_ASSERTION_AFTER_COMMA.search(segment):
+    segment = line[separator.end() : match_end]
+    if INDEPENDENT_ASSERTION_AFTER_SEPARATOR.search(segment):
         return True
-    if not LIST_FRAGMENT_AFTER_COMMA.search(segment):
+    if not LIST_FRAGMENT_AFTER_SEPARATOR.search(segment):
         return False
-    context = line[context_start:comma]
+    context = line[context_start : separator.start()]
     return not bool(EXPLICIT_NEGATED_LIST_CONTEXT.search(context))
 
 
@@ -285,15 +309,34 @@ def soft_wrap_is_candidate(first: str, second: str) -> bool:
     return not bool(TERMINAL_PUNCTUATION.search(first))
 
 
+def terminal_continuation_is_candidate(first: str, second: str) -> bool:
+    first = first.strip()
+    second = second.strip()
+    if not first or not second:
+        return False
+    if not TERMINAL_PUNCTUATION.search(first):
+        return False
+    if SOFT_WRAP_BOUNDARY.match(second) or NEXT_SECTION_LABEL.match(second):
+        return False
+    return bool(LOWERCASE_START.match(second) or STATUS_CONTINUATION_START.match(second))
+
+
+def can_join_claim_continuation(first: str, second: str) -> bool:
+    return soft_wrap_is_candidate(first, second) or terminal_continuation_is_candidate(first, second)
+
+
 def soft_wrap_spans(lines):
     for start in range(len(lines) - 1):
-        if not soft_wrap_is_candidate(lines[start], lines[start + 1]):
-            continue
-        joined = f"{lines[start].strip()} {lines[start + 1].strip()}"
-        yield start, start + 1, joined
-        if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
-            joined = f"{joined} {lines[start + 2].strip()}"
-            yield start, start + 2, joined
+        if can_join_claim_continuation(lines[start], lines[start + 1]):
+            joined = f"{lines[start].strip()} {lines[start + 1].strip()}"
+            yield start, start + 1, joined
+            if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
+                joined = f"{joined} {lines[start + 2].strip()}"
+                yield start, start + 2, joined
+        if start + 2 < len(lines) and SKIPPABLE_WRAP_SEPARATOR.match(lines[start + 1]):
+            if can_join_claim_continuation(lines[start], lines[start + 2]):
+                joined = f"{lines[start].strip()} {lines[start + 2].strip()}"
+                yield start, start + 2, joined
 
 
 def claim_is_protected(line: str, start: int, end: int) -> bool:
@@ -312,7 +355,7 @@ def claim_is_protected(line: str, start: int, end: int) -> bool:
     if not contexts:
         return False
     context_start = last_break + contexts[-1].start()
-    if has_independent_positive_after_comma(line, context_start, start, end):
+    if has_independent_positive_after_separator(line, context_start, start, end):
         return False
     return True
 

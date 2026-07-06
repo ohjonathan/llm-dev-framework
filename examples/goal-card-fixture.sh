@@ -214,6 +214,23 @@ write_goal_card "$comma_subject_reverse_bypass" \
   "Never claim review certification, this card is approved for merge."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_subject_reverse_bypass"
 
+separator_claims_dir="$tmp/separator-claims"
+mkdir -p "$separator_claims_dir"
+separator_claims=(
+  "and-d6-approved|Halt if the implementation would touch strict-P3 and D.6 is approved."
+  "or-d6-approved|Halt if the implementation would touch strict-P3 or D.6 is approved."
+  "plus-d6-approved|Halt if the implementation would touch strict-P3 + D.6 is approved."
+  "slash-d6-approved|Halt if the implementation would touch strict-P3 / D.6 is approved."
+  "comma-now-approved|Halt if the implementation would touch strict-P3, D.6 now approved."
+  "comma-has-approved|Halt if the implementation would touch strict-P3, D.6 has been approved."
+)
+for item in "${separator_claims[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$separator_claims_dir/$name.md" "$body"
+  assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$separator_claims_dir/$name.md"
+done
+
 runon_bypass="$tmp/runon-bypass.md"
 write_goal_card "$runon_bypass" "not evidence.This card certifies strict-P3 evidence."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$runon_bypass"
@@ -295,6 +312,31 @@ for item in "${multiline_claims[@]}"; do
   body="${item#*|}"
   write_goal_card "$multiline_claims_dir/$name.md" "$body"
   assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$multiline_claims_dir/$name.md"
+done
+
+split_claims_dir="$tmp/split-claims"
+mkdir -p "$split_claims_dir"
+split_claims=(
+  "blank-merge-ready|This card is merge
+
+ready and approved."
+  "blank-review-approved|Review for this card is
+
+approved and complete."
+  "blank-approved-merge|This card is approved for
+
+merge today."
+  "terminal-merge-ready|This card is merge.
+ready confirmed."
+  "header-approved-merge|This card is approved for
+## Details
+merge today."
+)
+for item in "${split_claims[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$split_claims_dir/$name.md" "$body"
+  assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$split_claims_dir/$name.md"
 done
 
 path_mask_claim="$tmp/path-mask-claim.md"
