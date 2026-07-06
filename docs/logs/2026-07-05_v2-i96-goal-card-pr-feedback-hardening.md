@@ -34,7 +34,11 @@ and uses symmetric patterns for review/evidence and merge/release authority
 language. A second feedback pass also fixed protective negation at the boundary
 between the prefix and claim span, so operator-authored lines such as "Never
 approve release until review passes" remain valid while positive authority
-claims still fail closed. The fixture suite includes the PR repros plus
+claims still fail closed. A third feedback pass tightened comma-list handling
+so negated boundary lists cannot hide independent status assertions, added
+bounded wrapped-line scanning for manually split claims, and narrows path-token
+masking so claim-like basenames are still inspected while ordinary command/path
+references remain valid. The fixture suite includes the PR repros plus
 path/command false-positive coverage, and docs now state that persisted-card
 frontmatter must not carry ordinary status/context fields.
 

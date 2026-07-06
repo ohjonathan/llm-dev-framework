@@ -104,6 +104,8 @@ AUTHORITY_STATUS = (
     r"ready|readiness|approved|approval|authorized|authorization|authority|"
     r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable"
 )
+CLAIM_TARGET = r"review|evidence|strict[- ]?p3|d\.?6|merge|release"
+CLAIM_STATUS = rf"{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence"
 EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
     r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|"
@@ -111,19 +113,20 @@ EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
     r"\b(?:halt if|would touch|run or preserve|run canonical)\b)",
     re.IGNORECASE,
 )
-INDEPENDENT_SUBJECT_AFTER_COMMA = re.compile(
-    r"("
-    r"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b"
-    r".*\b(?:certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|authoriz(?:e|es|ed|ation)|"
-    r"grant(?:s|ed)?|create(?:s|d)?|emit(?:s|ted)?|write(?:s|ten)?|wrote|generate(?:s|d)?|"
-    r"add(?:s|ed)?|change(?:s|d)?)\b"
-    r")",
+INDEPENDENT_ASSERTION_AFTER_COMMA = re.compile(
+    rf"("
+    rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
+    rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b|"
+    rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
+    rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
+    rf"\b(?:{CLAIM_TARGET})\b\s+"
+    rf"(?:gets?|got|is|are|was|were|be|been|being|becomes?|became)\s+"
+    rf"(?:{CLAIM_STATUS})\b"
+    rf")",
     re.IGNORECASE,
 )
-CLAIM_FRAGMENT_AFTER_COMMA = re.compile(
-    rf"\b(?:review|evidence|strict[- ]?p3|d\.?6|merge|release)\b"
-    rf".*\b(?:gets?|got|is|are|was|were|be|been|being|becomes?)?\s*"
-    rf"(?:{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence)\b",
+LIST_FRAGMENT_AFTER_COMMA = re.compile(
+    rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b",
     re.IGNORECASE,
 )
 STRUCTURAL_TOKEN = re.compile(
@@ -131,6 +134,13 @@ STRUCTURAL_TOKEN = re.compile(
     r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
     re.IGNORECASE,
 )
+STRUCTURAL_TOKEN_EXT = re.compile(
+    r"\.(?:md|markdown|yaml|yml|sh|py|json|txt)$",
+    re.IGNORECASE,
+)
+SOFT_WRAP_BOUNDARY = re.compile(r"^\s*(?:$|#{1,6}\s|```|~~~|\|+|---\s*$)")
+NEXT_SECTION_LABEL = re.compile(r"^\s*[A-Z][A-Za-z0-9 /_-]{0,40}:\s")
+TERMINAL_PUNCTUATION = re.compile(r"[.!?;:]\s*$")
 
 CLAIM_PATTERNS = [
     (
@@ -235,16 +245,55 @@ def has_independent_positive_after_comma(line: str, context_start: int, match_st
     if comma == -1:
         return False
     segment = line[comma + 1 : match_end]
-    if INDEPENDENT_SUBJECT_AFTER_COMMA.search(segment):
+    if INDEPENDENT_ASSERTION_AFTER_COMMA.search(segment):
         return True
-    if not CLAIM_FRAGMENT_AFTER_COMMA.search(segment):
+    if not LIST_FRAGMENT_AFTER_COMMA.search(segment):
         return False
     context = line[context_start:comma]
     return not bool(EXPLICIT_NEGATED_LIST_CONTEXT.search(context))
 
 
+def structural_token_claim_text(token: str) -> str:
+    basename = token.rsplit("/", 1)[-1]
+    stem = STRUCTURAL_TOKEN_EXT.sub("", basename)
+    normalized = re.sub(r"[-_.]+", " ", stem)
+    for _label, pattern in CLAIM_PATTERNS:
+        if pattern.search(normalized):
+            return normalized
+    return ""
+
+
 def mask_structural_tokens(line: str) -> str:
-    return STRUCTURAL_TOKEN.sub("<path>", line)
+    def replace(match: re.Match) -> str:
+        claim_text = structural_token_claim_text(match.group(0))
+        if claim_text:
+            return claim_text
+        return "<path>"
+
+    return STRUCTURAL_TOKEN.sub(replace, line)
+
+
+def soft_wrap_is_candidate(first: str, second: str) -> bool:
+    first = first.strip()
+    second = second.strip()
+    if not first or not second:
+        return False
+    if SOFT_WRAP_BOUNDARY.match(first) or SOFT_WRAP_BOUNDARY.match(second):
+        return False
+    if NEXT_SECTION_LABEL.match(second):
+        return False
+    return not bool(TERMINAL_PUNCTUATION.search(first))
+
+
+def soft_wrap_spans(lines):
+    for start in range(len(lines) - 1):
+        if not soft_wrap_is_candidate(lines[start], lines[start + 1]):
+            continue
+        joined = f"{lines[start].strip()} {lines[start + 1].strip()}"
+        yield start, start + 1, joined
+        if start + 2 < len(lines) and soft_wrap_is_candidate(lines[start + 1], lines[start + 2]):
+            joined = f"{joined} {lines[start + 2].strip()}"
+            yield start, start + 2, joined
 
 
 def claim_is_protected(line: str, start: int, end: int) -> bool:
@@ -277,6 +326,33 @@ def line_has_claim(line: str):
     return None
 
 
+def format_location(path: Path, source: str, start_line: int, end_line: int) -> str:
+    if source == "body":
+        if start_line == end_line:
+            return f"{path}:{start_line}"
+        return f"{path}:{start_line}-{end_line}"
+    if start_line == end_line:
+        return f"{path}:{source}:{start_line}"
+    return f"{path}:{source}:{start_line}-{end_line}"
+
+
+def scan_claims(path: Path, source: str, text: str, first_line: int, problems: list[str]) -> None:
+    lines = text.splitlines()
+    for offset, line in enumerate(lines):
+        line_no = first_line + offset
+        label = line_has_claim(line)
+        if label:
+            location = format_location(path, source, line_no, line_no)
+            problems.append(f"{location}: prohibited {label}: {line.strip()}")
+    for start, end, joined in soft_wrap_spans(lines):
+        start_line = first_line + start
+        end_line = first_line + end
+        label = line_has_claim(joined)
+        if label:
+            location = format_location(path, source, start_line, end_line)
+            problems.append(f"{location}: prohibited {label} across wrapped lines: {joined}")
+
+
 paths = [Path(arg) for arg in sys.argv[1:]]
 problems = []
 checked = 0
@@ -306,14 +382,8 @@ for path in paths:
             f"{path}: goal-card frontmatter may contain only required metadata keys; "
             f"unexpected key(s): {', '.join(extra_keys)}"
         )
-    for line_no, line in enumerate(raw_frontmatter.splitlines(), start=2):
-        label = line_has_claim(line)
-        if label:
-            problems.append(f"{path}:frontmatter:{line_no}: prohibited {label}: {line.strip()}")
-    for line_no, line in enumerate(body.splitlines(), start=1):
-        label = line_has_claim(line)
-        if label:
-            problems.append(f"{path}:{line_no}: prohibited {label}: {line.strip()}")
+    scan_claims(path, "frontmatter", raw_frontmatter, 2, problems)
+    scan_claims(path, "body", body, 1, problems)
 
 if problems:
     print("verify-goal-card: FAIL", file=sys.stderr)

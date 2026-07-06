@@ -199,6 +199,21 @@ comma_altverb_bypass="$tmp/comma-altverb-bypass.md"
 write_goal_card "$comma_altverb_bypass" "without changing, strict-P3 gets approved."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_altverb_bypass"
 
+comma_list_assertion_bypass="$tmp/comma-list-assertion-bypass.md"
+write_goal_card "$comma_list_assertion_bypass" \
+  "Halt if the implementation would touch strict-P3, D.6 is approved."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_list_assertion_bypass"
+
+comma_subject_state_bypass="$tmp/comma-subject-state-bypass.md"
+write_goal_card "$comma_subject_state_bypass" \
+  "Never claim review certification, this card is strict-P3 complete."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_subject_state_bypass"
+
+comma_subject_reverse_bypass="$tmp/comma-subject-reverse-bypass.md"
+write_goal_card "$comma_subject_reverse_bypass" \
+  "Never claim review certification, this card is approved for merge."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$comma_subject_reverse_bypass"
+
 runon_bypass="$tmp/runon-bypass.md"
 write_goal_card "$runon_bypass" "not evidence.This card certifies strict-P3 evidence."
 assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$runon_bypass"
@@ -264,6 +279,36 @@ for item in "${reverse_claims[@]}"; do
   write_goal_card "$reverse_claims_dir/$name.md" "$body"
   assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$reverse_claims_dir/$name.md"
 done
+
+multiline_claims_dir="$tmp/multiline-claims"
+mkdir -p "$multiline_claims_dir"
+multiline_claims=(
+  "merge-readiness|This card confers merge
+readiness for the operator."
+  "review-approved|Review for this card is
+approved and complete."
+  "approved-for-merge|This card is approved
+for merge today."
+)
+for item in "${multiline_claims[@]}"; do
+  name="${item%%|*}"
+  body="${item#*|}"
+  write_goal_card "$multiline_claims_dir/$name.md" "$body"
+  assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$multiline_claims_dir/$name.md"
+done
+
+path_mask_claim="$tmp/path-mask-claim.md"
+write_goal_card "$path_mask_claim" "Context: scripts/approve-merge-evidence.sh handles dispatch."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$path_mask_claim"
+
+path_mask_claim_md="$tmp/path-mask-claim-md.md"
+write_goal_card "$path_mask_claim_md" "Paste: scripts/merge-approved.md into the runtime."
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$path_mask_claim_md"
+
+path_mask_control="$tmp/path-mask-control.md"
+write_goal_card "$path_mask_control" \
+  "Read first: review-board/fixture-final-approval.md and scripts/verify-d6-gate.sh."
+assert_passes bash "$bundle/scripts/verify-goal-card.sh" --path "$path_mask_control"
 
 protective_dir="$tmp/protective-negation"
 mkdir -p "$protective_dir"
