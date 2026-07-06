@@ -42,6 +42,9 @@
 #   strict-p3-commands <manifest-path>      — v1.9.0+ emit canonical final
 #                                            verification commands for a
 #                                            strict-P3 lifecycle
+#   goal-card <kind> ...                    — emit a bounded, non-evidence
+#                                            goal-mode launch card for a
+#                                            human orchestrator
 #   capability assess ...                  — run advisory model capability
 #                                            assessment for route tuples
 #   generate-overlays --target ... --out ... — emit non-evidence runtime
@@ -86,6 +89,7 @@ usage:
   scripts/llm-dev verify-post-d6-scope --base <git-ref> <path>...
   scripts/llm-dev verify-handoff-base --handoff <path> [--repo <path>]
   scripts/llm-dev strict-p3-commands <manifest-path>
+  scripts/llm-dev goal-card <orchestrator|worker|continuation|verify> [...]
   scripts/llm-dev review-seats [--check] [--phase <id>] <manifest-path>
   scripts/llm-dev gate-preflight <manifest-path> [--category <name>] [--all]
   scripts/llm-dev lint-artifact [--family <fam>] [--require-h1] [--json]
@@ -142,6 +146,10 @@ Note:
   `strict-p3-commands` — (v1.9.0+) print canonical verifier command
                         blocks derived from the manifest, so handoffs
                         do not drift on argument shape (issue #11).
+  `goal-card`         — emit a bounded, non-evidence goal-mode launch
+                        aid for a human orchestrator. Goal cards do not
+                        create evidence, certify review, or alter
+                        lifecycle, D.6, merge, or release authority.
   `review-seats`      — (v1.11.0+) per-phase review-seat table derived
                         from the manifest (issue #64 item 6). Surfaces
                         early that user_facing: true adds a Product
@@ -722,7 +730,7 @@ cmd_fw_script() {
   local fw
   fw="$(framework_path_or_self)"
   case "$script_name" in
-    verify-authoring-constraints.py)
+    verify-authoring-constraints.py|emit-goal-card.py)
       python3 "$fw/scripts/$script_name" "$@"
       ;;
     *)
@@ -2213,6 +2221,7 @@ main() {
     verify-post-d6-scope) cmd_fw_script verify-post-d6-scope.sh "$@" ;;
     verify-handoff-base) cmd_fw_script verify-handoff-base.sh "$@" ;;
     strict-p3-commands) cmd_strict_p3_commands "$@" ;;
+    goal-card)          cmd_fw_script emit-goal-card.py "$@" ;;
     review-seats)       cmd_fw_script review-seats.sh "$@" ;;
     gate-preflight)     cmd_gate_preflight "$@" ;;
     lint-artifact)      cmd_fw_script verify-dispatch-shape.sh "$@" ;;

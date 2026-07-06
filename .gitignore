@@ -12,3 +12,4 @@ tokens.local.md
 .llm-dev/neuralwatt.env
 .llm-dev/secrets.env
 .llm-dev/capability-runs/
+.llm-dev/goal-cards/
