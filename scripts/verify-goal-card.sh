@@ -106,6 +106,10 @@ AUTHORITY_STATUS = (
 )
 CLAIM_TARGET = r"review|evidence|strict[- ]?p3|d\.?6|merge|release"
 CLAIM_STATUS = rf"{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence"
+CLAIM_SUBJECT = (
+    r"this card|goal card|card|it|runtime|goal[- ]?mode|we|operator(?:s)?|"
+    r"human(?:s)?|orchestrator(?:s)?|worker(?:s)?"
+)
 ASSERTIVE_STATUS = (
     r"certif(?:y|ies|ied)|approv(?:e|es|ed)|passes|passed|ready|approved|"
     r"authorized|clear(?:ed|ance)?|ratif(?:ied|ication)|complete|"
@@ -129,10 +133,13 @@ EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
 )
 INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
     rf"("
-    rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
+    rf"\b(?:{CLAIM_SUBJECT})\b.*"
     rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b.*"
+    rf"\b(?:{CLAIM_SUBJECT})\b.*"
     rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
+    rf"\b(?:{CLAIM_SUBJECT})\b\s+"
+    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
+    rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_STATUS})\b|"
@@ -145,6 +152,9 @@ INDEPENDENT_STATUS_ASSERTION = re.compile(
     rf"\b(?:{CLAIM_TARGET})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_STATUS})\b|"
+    rf"\b(?:{CLAIM_SUBJECT})\b\s+"
+    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
+    rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
     rf")",
     re.IGNORECASE,

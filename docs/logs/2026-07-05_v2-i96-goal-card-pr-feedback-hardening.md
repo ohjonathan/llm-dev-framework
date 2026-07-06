@@ -57,7 +57,10 @@ was also narrowed so "review is approval" is treated as a claim, while ordinary
 operator workflow wording remains valid. An eighth pass closed the verb-less
 variant of the same shape, so an embedded assertion such as "D.6 approved" or
 "merge ready" fails even without a linking verb, while nominal protected lists
-such as "D.6 approval" and "merge readiness" remain valid. The fixture suite
+such as "D.6 approval" and "merge readiness" remain valid. A ninth pass closed
+the pre-target connector variant, so subject-first claims such as "we have merge
+authority" and "operators have release authority" fail even when they appear
+after an unknown separator phrase in otherwise protected text. The fixture suite
 includes the PR repros plus path/command false-positive coverage, and docs now
 state that persisted-card frontmatter must not carry ordinary status/context
 fields.
