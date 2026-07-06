@@ -171,8 +171,10 @@ def assert_verdict_presence_counts_only_roster_artifacts(failures: list[str]) ->
 def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
     command = blocker_closure_command()
     require(
-        "/^## Preserved blockers/{f=1;next} /^## Downgraded blockers/{f=0} f" in command,
-        "G-blocker-closure uses canonical downgraded-blockers boundary",
+        "malformed-downgraded-blockers-heading" in command
+        and "invalid-downgraded-blockers-section-count" in command
+        and r"/^## Downgraded blockers( \(now should-fix\))?$/" in command,
+        "G-blocker-closure validates exact blocker-section structure",
         failures,
     )
 
@@ -202,6 +204,31 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         )
         proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
         require(proc.returncode == 0, "G-blocker-closure detects blocker after intervening heading", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "## Downgraded blockers (see also)\n"
+            "- **ID:** X-hidden\n"
+            "- **Required action:** fix it\n\n"
+            "## Downgraded blockers\n"
+            "\n"
+            "None.\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure rejects prefix-cloak downgraded heading", failures)
+        require("X-hidden" in proc.stdout, "G-blocker-closure surfaces prefix-cloaked blocker ID", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "## Downgraded blockers\n"
+            "- **ID:** X-hidden-2\n"
+            "- **Required action:** fix it\n\n"
+            "## Downgraded blockers\n"
+            "\n"
+            "None.\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure rejects duplicate exact downgraded heading", failures)
 
         verdict.write_text(
             "## Preserved blockers (merge-blocking)\n"
@@ -240,6 +267,15 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         )
         proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
         require(proc.returncode != 0, "G-blocker-closure accepts an empty preserved-blocker section", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "\n"
+            "None.\n\n"
+            "## Downgraded blockers (now should-fix)\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode != 0, "G-blocker-closure accepts Template 06 suffixed downgraded heading", failures)
 
 
 def write_intent(scenario: Path, prompt_inputs: list[dict[str, str]]) -> None:
