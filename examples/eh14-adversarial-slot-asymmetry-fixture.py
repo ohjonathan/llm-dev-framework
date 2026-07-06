@@ -173,6 +173,8 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
     require(
         "malformed-downgraded-blockers-heading" in command
         and "invalid-downgraded-blockers-section-count" in command
+        and "misplaced-downgraded-blocker-row" in command
+        and "blocker_row($0)" in command
         and r"/^## Downgraded blockers( \(now should-fix\))?$/" in command,
         "G-blocker-closure validates exact blocker-section structure",
         failures,
@@ -194,6 +196,19 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         )
         proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
         require(proc.returncode == 0, "G-blocker-closure detects a preserved blocker row", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "- category: real issue\n"
+            "  - **ID:** X-indented-hidden\n"
+            "  - **Required action:** fix it\n\n"
+            "## Downgraded blockers\n"
+            "\n"
+            "None.\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure detects indented preserved blocker row", failures)
+        require("X-indented-hidden" in proc.stdout, "G-blocker-closure surfaces indented blocker ID", failures)
 
         verdict.write_text(
             "## Preserved blockers (merge-blocking)\n"
@@ -229,6 +244,25 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         )
         proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
         require(proc.returncode == 0, "G-blocker-closure rejects duplicate exact downgraded heading", failures)
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "\n"
+            "None.\n\n"
+            "## Downgraded blockers (now should-fix)\n"
+            "- **ID:** X-real-preserved-but-hidden\n"
+            "- **Required action:** fix it\n\n"
+            "## Should-fix findings\n"
+            "\n"
+            "None.\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure rejects preserved-style row after downgraded heading", failures)
+        require(
+            "X-real-preserved-but-hidden" in proc.stdout,
+            "G-blocker-closure surfaces post-close blocker ID",
+            failures,
+        )
 
         verdict.write_text(
             "## Preserved blockers (merge-blocking)\n"

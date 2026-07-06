@@ -164,12 +164,17 @@ gate_prerequisites:
   verification:
     command: >-
       test -f review-board/eh14-advslot-D.2-verdict.md || { echo '- **ID:** missing-canonical-verdict'; exit 0; };
-      awk 'BEGIN{issue=0}
-      /^## Preserved blockers( \(merge-blocking\))?$/ { preserved++; saw_preserved=1; in_preserved=1; next }
-      /^## Downgraded blockers( \(now should-fix\))?$/ { downgraded++; if (!saw_preserved) bad_order=1; if (in_preserved) closed_after=1; in_preserved=0; next }
+      awk 'function blocker_row(line) {
+      return (line ~ /^[[:space:]]*- \*\*ID:\*\*/ || line ~ /^[[:space:]]*- ID:/ || line ~ /^[[:space:]]*\|[[:space:]]*[A-Za-z0-9]+-[A-Za-z0-9_.:-]+[[:space:]]*\|/)
+      }
+      BEGIN{issue=0}
+      /^## Preserved blockers( \(merge-blocking\))?$/ { preserved++; saw_preserved=1; in_preserved=1; in_downgraded=0; next }
+      /^## Downgraded blockers( \(now should-fix\))?$/ { downgraded++; if (!saw_preserved) bad_order=1; if (in_preserved) closed_after=1; in_preserved=0; in_downgraded=1; next }
       /^## Preserved blockers/ { issue=1; print "- **ID:** malformed-preserved-blockers-heading"; next }
       /^## Downgraded blockers/ { issue=1; print "- **ID:** malformed-downgraded-blockers-heading"; next }
-      in_preserved && /(^- \*\*ID:\*\*|^- ID:|^\|[[:space:]]*[A-Za-z0-9]+-[A-Za-z0-9_.:-]+[[:space:]]*\|)/ { issue=1; print }
+      /^## / { if (in_downgraded) in_downgraded=0; next }
+      in_preserved && blocker_row($0) { issue=1; print; next }
+      in_downgraded && blocker_row($0) { issue=1; print "- **ID:** misplaced-downgraded-blocker-row"; print; next }
       END{
       if (preserved != 1) { issue=1; print "- **ID:** invalid-preserved-blockers-section-count" }
       if (downgraded != 1) { issue=1; print "- **ID:** invalid-downgraded-blockers-section-count" }
