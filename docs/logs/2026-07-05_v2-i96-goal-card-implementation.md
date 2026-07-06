@@ -29,6 +29,7 @@ Alternatives considered:
 ## Implementation
 
 - `scripts/emit-goal-card.py` derives cards from structured manifest/frontmatter/tracker fields and writes oversized cards under `.llm-dev/goal-cards/` or an explicit `--output-dir`.
+- PR feedback hardening closed verifier gaps for comma/run-on punctuation, frontmatter smuggling, and asymmetric merge/release/review/evidence claim phrasing without changing lifecycle, receipt, D.6, merge, or release authority.
 - `docs/v2/goal-cards.md` documents usage, surfaces, persisted metadata, and hard non-goals.
 - `examples/goal-card-fixture.sh` covers all card kinds, all wrapper surfaces, oversized pointer behavior, valid metadata, invalid metadata, and smuggled boundary claims.
 - Tracker wording was updated for V2-I96 without inventing a verifier status string.

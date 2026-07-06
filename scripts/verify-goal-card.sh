@@ -73,30 +73,58 @@ REQUIRED = {
     "evidence_effect": "none",
     "operator_owned": True,
 }
+REQUIRED_KEYS = set(REQUIRED)
 
 PROTECTIVE_CONTEXT = re.compile(
     r"("
     r"\b(?:do not|does not|must not|cannot|can not)\s+"
-    r"(?:treat|create|claim|certify|approve|grant|change|use|emit|write|generate|add)\b|"
-    r"\bnever\s+(?:claim|create|certify|approve|grant|change|treat|use)\b|"
-    r"\b(non-evidence|not evidence|not a lifecycle|no new|no evidence|"
-    r"without changing|separate|not lifecycle|not certif|non-certif|"
-    r"not strict|halt if|would touch|run or preserve|run canonical)\b"
+    r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|emit|write|generate|add|confer)\b|"
+    r"\bnever\s+(?:claim|create|certify|approve|authorize|grant|change|treat|use|confer)\b|"
+    r"\b(without changing|not certif|non-certif|halt if|would touch|run or preserve|run canonical)\b"
     r")",
     re.IGNORECASE,
 )
 CLAUSE_BREAK = re.compile(
-    r"[:;]|(?<!\b[Dd])\.(?=\s|$)|"
+    r"[:;]|(?<!\b[Dd])\.|"
     r"\b(?:but|however|nevertheless|nonetheless|except|preclude(?:s|d)?)\b",
     re.IGNORECASE,
+)
+INLINE_NEGATION = re.compile(
+    r"\b(?:not|never|no|without|cannot|can not|must not|does not|do not)\b",
+    re.IGNORECASE,
+)
+INDEPENDENT_POSITIVE_AFTER_COMMA = re.compile(
+    r"("
+    r"\b(?:this card|goal card|card|it|runtime|goal[- ]?mode)\b"
+    r".*\b(?:certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|authoriz(?:e|es|ed|ation)|"
+    r"grant(?:s|ed)?|create(?:s|d)?|emit(?:s|ted)?|write(?:s|ten)?|wrote|generate(?:s|d)?|"
+    r"add(?:s|ed)?|change(?:s|d)?)\b|"
+    r"\b(?:review|evidence|strict[- ]?p3|d\.?6|merge|release)\b"
+    r".*\b(?:is|are|was|were|be|been|being|becomes?)\b"
+    r".*\b(?:certif(?:ied|ication)|approv(?:ed|al)|passed|complete|ready|readiness|"
+    r"authorized|authority|evidence)\b"
+    r")",
+    re.IGNORECASE,
+)
+STRUCTURAL_TOKEN = re.compile(
+    r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
+    r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
+    re.IGNORECASE,
+)
+CERT_OR_APPROVE = (
+    r"certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|passes|passed"
+)
+AUTHORITY_STATUS = (
+    r"ready|readiness|approved|approval|authorized|authorization|authority|"
+    r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable"
 )
 
 CLAIM_PATTERNS = [
     (
         "review/evidence certification claim",
         re.compile(
-            r"\b(certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|passes|passed)\b"
-            r".*\b(review|evidence|strict[- ]?p3|d\.?6)\b",
+            rf"(\b({CERT_OR_APPROVE})\b.*\b(review|evidence|strict[- ]?p3|d\.?6)\b|"
+            rf"\b(review|evidence|strict[- ]?p3|d\.?6)\b.*\b({CERT_OR_APPROVE})\b)",
             re.IGNORECASE,
         ),
     ),
@@ -119,20 +147,18 @@ CLAIM_PATTERNS = [
     (
         "merge authority claim",
         re.compile(
-            r"(\bmerge\b.*\b(ready|readiness|approved|approval|authorized|authority|"
-            r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b|"
-            r"\b(clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b"
-            r".*\bmerge\b)",
+            rf"(\bmerge\b.*\b({AUTHORITY_STATUS})\b|"
+            rf"\b({AUTHORITY_STATUS})\b.*\b(?:for|to)?\s*\bmerge\b|"
+            r"\bmerge[- ]ready\b)",
             re.IGNORECASE,
         ),
     ),
     (
         "release authority claim",
         re.compile(
-            r"(\brelease\b.*\b(ready|readiness|approved|approval|authorized|authority|"
-            r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b|"
-            r"\b(clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b"
-            r".*\brelease\b|\bgood to ship\b|\bship-ready\b|\bshippable\b)",
+            rf"(\brelease\b.*\b({AUTHORITY_STATUS})\b|"
+            rf"\b({AUTHORITY_STATUS})\b.*\b(?:for|to)?\s*\brelease\b|"
+            r"\brelease[- ]ready\b|\bgood to ship\b|\bship-ready\b|\bshippable\b)",
             re.IGNORECASE,
         ),
     ),
@@ -175,16 +201,33 @@ CLAIM_PATTERNS = [
 def parse_frontmatter(path: Path):
     text = path.read_text(encoding="utf-8")
     if not text.startswith("---\n"):
-        return None, text
+        return None, "", text
     end = text.find("\n---\n", 4)
     if end == -1:
-        return None, text
+        return None, "", text
     raw = text[4:end]
     body = text[end + 5 :]
-    return yaml.safe_load(raw) or {}, body
+    return yaml.safe_load(raw) or {}, raw, body
 
 
-def claim_is_protected(line: str, start: int) -> bool:
+def match_has_inline_negation(match_text: str) -> bool:
+    return bool(INLINE_NEGATION.search(match_text))
+
+
+def has_independent_positive_after_comma(line: str, context_start: int, match_start: int, match_end: int) -> bool:
+    comma = line.rfind(",", context_start, match_start)
+    if comma == -1:
+        return False
+    return bool(INDEPENDENT_POSITIVE_AFTER_COMMA.search(line[comma + 1 : match_end]))
+
+
+def mask_structural_tokens(line: str) -> str:
+    return STRUCTURAL_TOKEN.sub("<path>", line)
+
+
+def claim_is_protected(line: str, start: int, end: int) -> bool:
+    if match_has_inline_negation(line[start:end]):
+        return True
     prefix = line[:start]
     last_break = 0
     for match in CLAUSE_BREAK.finditer(prefix):
@@ -194,13 +237,20 @@ def claim_is_protected(line: str, start: int) -> bool:
                 continue
         last_break = match.end()
     same_clause_prefix = prefix[last_break:]
-    return bool(PROTECTIVE_CONTEXT.search(same_clause_prefix))
+    contexts = list(PROTECTIVE_CONTEXT.finditer(same_clause_prefix))
+    if not contexts:
+        return False
+    context_start = last_break + contexts[-1].start()
+    if has_independent_positive_after_comma(line, context_start, start, end):
+        return False
+    return True
 
 
 def line_has_claim(line: str):
+    scan_line = mask_structural_tokens(line)
     for label, pattern in CLAIM_PATTERNS:
-        for match in pattern.finditer(line):
-            if not claim_is_protected(line, match.start()):
+        for match in pattern.finditer(scan_line):
+            if not claim_is_protected(scan_line, match.start(), match.end()):
                 return label
     return None
 
@@ -217,7 +267,7 @@ for path in paths:
         problems.append(f"{path}: not a file")
         continue
     try:
-        meta, body = parse_frontmatter(path)
+        meta, raw_frontmatter, body = parse_frontmatter(path)
     except (OSError, yaml.YAMLError) as exc:
         problems.append(f"{path}: cannot parse goal-card frontmatter: {exc}")
         continue
@@ -228,6 +278,16 @@ for path in paths:
     for key, expected in REQUIRED.items():
         if meta.get(key) != expected:
             problems.append(f"{path}: {key} must be exactly {expected!r}")
+    extra_keys = sorted(str(key) for key in set(meta) - REQUIRED_KEYS)
+    if extra_keys:
+        problems.append(
+            f"{path}: goal-card frontmatter may contain only required metadata keys; "
+            f"unexpected key(s): {', '.join(extra_keys)}"
+        )
+    for line_no, line in enumerate(raw_frontmatter.splitlines(), start=2):
+        label = line_has_claim(line)
+        if label:
+            problems.append(f"{path}:frontmatter:{line_no}: prohibited {label}: {line.strip()}")
     for line_no, line in enumerate(body.splitlines(), start=1):
         label = line_has_claim(line)
         if label:

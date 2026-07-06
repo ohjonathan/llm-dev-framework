@@ -25,3 +25,15 @@ No boundary blockers found in the material reviewed.
 - The claim/negation detector is a regex-based clause heuristic, not a parser; it can plausibly be evaded by punctuation forms it does not treat as clause breaks (for example, parentheticals, em-dashes, semicolon-free multi-sentence run-ons, or distributing a protected phrase and a bare claim across a comma-only boundary). The fixture suite covers the specific bypass pattern found previously, but does not exhaustively cover the punctuation space.
 - The special-cased colon exception for the literal "run or preserve"/"run canonical" phrasing is narrow by construction, but any future addition of new generated fallback strings containing a colon will need the same clause-break scrutiny to avoid silently reintroducing a bypass surface.
 - I could not review `scripts/llm-dev` CLI wiring or `scripts/verify-all.sh` integration of the new verifier directly; if either bypasses `verify-goal-card.sh` on some code path, the claim guard shown here would not apply there.
+
+## Author Follow-Up After PR Boundary Feedback
+
+Subsequent PR feedback turned part of the residual-risk space into concrete
+reproductions: comma/run-on punctuation could protect a trailing claim,
+frontmatter could carry custom status-like fields, and merge/release plus
+review/evidence claim patterns were directionally asymmetric. The author-side
+follow-up keeps this note non-evidence and non-certifying, but records that the
+fixture suite now covers those reproductions and `verify-goal-card.sh` now
+rejects extra persisted-card frontmatter keys, scans raw frontmatter text, uses
+run-on periods as clause breaks, and recognizes symmetric authority/certifying
+claim orderings.
