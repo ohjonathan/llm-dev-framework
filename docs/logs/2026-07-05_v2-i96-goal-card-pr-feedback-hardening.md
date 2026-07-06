@@ -1,0 +1,48 @@
+---
+id: log_20260705_v2-i96-goal-card-pr-feedback-hardening
+type: log
+status: active
+event_type: fix
+source: codex
+branch: v2/v2i96-goalcard
+created: 2026-07-05
+---
+
+# V2-I96 goal-card PR feedback hardening
+
+## Summary
+
+Reviewed the latest PR feedback for V2-I96 goal cards and used it to harden
+the persisted-card boundary verifier. The feedback identified concrete bypasses
+in the regex guard for comma/run-on punctuation, YAML frontmatter smuggling, and
+asymmetric claim ordering for merge/release/review/evidence language.
+
+## Root Cause
+
+`scripts/verify-goal-card.sh` only scanned the rendered body, allowed arbitrary
+extra frontmatter keys, treated only spaced periods as clause breaks, and used
+some order-dependent claim patterns. A persisted card could therefore preserve
+the required metadata while adding custom status-like frontmatter or phrasing a
+positive authority claim in a reverse order that the verifier did not match.
+
+## Fix Applied
+
+The verifier now treats persisted-card frontmatter as a closed four-key block,
+scans raw frontmatter text as well as body text, handles run-on periods as
+clause breaks, rejects comma-separated independent positive claims, and uses
+symmetric patterns for review/evidence and merge/release authority language.
+The fixture suite includes the PR repros plus path/command false-positive
+coverage, and docs now state that persisted-card frontmatter must not carry
+ordinary status/context fields.
+
+## Testing
+
+- `bash -n scripts/verify-goal-card.sh`
+- `python3 -m py_compile scripts/emit-goal-card.py`
+- `bash examples/goal-card-fixture.sh`
+- `bash scripts/verify-goal-card.sh`
+- `git diff --check`
+- `bash scripts/verify-frontmatter.sh`
+- `bash scripts/verify-portability.sh`
+- `bash scripts/verify-shellcheck.sh`
+- `XDG_DATA_HOME=<fresh-temp-dir> bash scripts/verify-all.sh`
