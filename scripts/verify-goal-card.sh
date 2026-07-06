@@ -110,6 +110,16 @@ CLAIM_SUBJECT = (
     r"this card|goal card|card|it|runtime|goal[- ]?mode|we|operator(?:s)?|"
     r"human(?:s)?|orchestrator(?:s)?|worker(?:s)?"
 )
+GENERIC_CLAIM_SUBJECT = (
+    r"(?!(?:to|for|of|from|with|without|in|on|by|as|if|would|should|could|"
+    r"must|do|does|not|never|no|run|preserve|canonical|claim|touch|"
+    r"implementation)\b)"
+    r"[a-z][a-z0-9_-]*(?:\s+"
+    r"(?!(?:to|for|of|from|with|without|in|on|by|as|if|would|should|could|"
+    r"must|do|does|not|never|no|run|preserve|canonical|claim|touch|"
+    r"implementation)\b)[a-z][a-z0-9_-]*){0,2}"
+)
+PRETARGET_CLAIM_SUBJECT = rf"{CLAIM_SUBJECT}|{GENERIC_CLAIM_SUBJECT}"
 ASSERTIVE_STATUS = (
     r"certif(?:y|ies|ied)|approv(?:e|es|ed)|passes|passed|ready|approved|"
     r"authorized|clear(?:ed|ance)?|ratif(?:ied|ication)|complete|"
@@ -137,7 +147,7 @@ INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
     rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_SUBJECT})\b.*"
     rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
-    rf"\b(?:{CLAIM_SUBJECT})\b\s+"
+    rf"\b(?:{PRETARGET_CLAIM_SUBJECT})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+"
@@ -152,7 +162,7 @@ INDEPENDENT_STATUS_ASSERTION = re.compile(
     rf"\b(?:{CLAIM_TARGET})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{CLAIM_SUBJECT})\b\s+"
+    rf"\b(?:{PRETARGET_CLAIM_SUBJECT})\b\s+"
     rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
     rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
     rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
