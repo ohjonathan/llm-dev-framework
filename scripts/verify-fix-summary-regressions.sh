@@ -3,7 +3,7 @@
 #
 # Validates the Template-14 "Regression Coverage (EH-15-A)" section:
 #   * code rows must name repo-relative fixture paths that exist and are
-#     exercised by scripts/verify-all.sh;
+#     registered in the scripts/verify-all.sh regression-fixture registry;
 #   * non-code rows may use only the exact prose escape hatch
 #     "no fixture — documented";
 #   * non-code rows are rejected when their cited D.4 commit touches code.
@@ -89,6 +89,8 @@ EXPLICIT = [Path(p) for p in sys.argv[3:]]
 SECTION = "Regression Coverage (EH-15-A)"
 ESCAPE = "no fixture — documented"
 VERIFY_ALL = BUNDLE / "scripts" / "verify-all.sh"
+REGISTRY_ARRAY = "eh15a_regression_fixtures"
+_REGISTERED_FIXTURE_REFS = None
 
 
 def rel_display(path):
@@ -184,14 +186,51 @@ def repo_path(value, base=None):
     return (bases[-1] / p).resolve()
 
 
-def verify_all_mentions(ref):
+def registered_fixture_refs():
+    global _REGISTERED_FIXTURE_REFS
+    if _REGISTERED_FIXTURE_REFS is not None:
+        return _REGISTERED_FIXTURE_REFS
+
     text = VERIFY_ALL.read_text(encoding="utf-8")
-    candidates = {ref}
-    if ref.startswith("examples/"):
-        candidates.add(ref[len("examples/"):])
-    if ref.startswith("scripts/"):
-        candidates.add(Path(ref).name)
-    return any(c in text for c in candidates)
+    match = re.search(
+        rf"(?ms)^\s*{re.escape(REGISTRY_ARRAY)}=\(\s*\n(?P<body>.*?)^\s*\)",
+        text,
+    )
+    if not match:
+        _REGISTERED_FIXTURE_REFS = set(), [f"missing {REGISTRY_ARRAY} array in scripts/verify-all.sh"]
+        return _REGISTERED_FIXTURE_REFS
+
+    refs = set()
+    problems = []
+    for line_no, raw in enumerate(match.group("body").splitlines(), start=1):
+        line = raw.strip()
+        if not line or line.startswith("#"):
+            continue
+        quoted = re.match(r"""^(['"])(?P<entry>.*?)\1(?:\s*(?:#.*)?)?$""", line)
+        if not quoted:
+            problems.append(f"{REGISTRY_ARRAY} entry line {line_no} is not a single quoted literal")
+            continue
+        entry = quoted.group("entry")
+        ref = entry.split("|", 1)[0].strip()
+        if not ref:
+            problems.append(f"{REGISTRY_ARRAY} entry line {line_no} has an empty fixture ref")
+            continue
+        if ref.startswith("/") or ".." in Path(ref).parts:
+            problems.append(f"{REGISTRY_ARRAY} entry {ref!r} must be repo-relative and non-escaping")
+            continue
+        refs.add(ref)
+
+    _REGISTERED_FIXTURE_REFS = refs, problems
+    return _REGISTERED_FIXTURE_REFS
+
+
+def verify_all_registers(ref):
+    refs, registry_problems = registered_fixture_refs()
+    if registry_problems:
+        return False, "; ".join(registry_problems)
+    if ref not in refs:
+        return False, f"not listed in {REGISTRY_ARRAY}"
+    return True, ""
 
 
 def parse_fixture_refs(value):
@@ -312,10 +351,12 @@ def validate_summary(path, require_section):
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
                         f"fixture {ref!r} does not exist"
                     )
-                if not verify_all_mentions(ref):
+                registered, detail = verify_all_registers(ref)
+                if not registered:
                     problems.append(
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
-                        f"fixture {ref!r} is not visibly exercised by scripts/verify-all.sh"
+                        f"fixture {ref!r} is not registered as an exercised regression fixture "
+                        f"in scripts/verify-all.sh ({detail})"
                     )
         else:
             if regression != ESCAPE:
