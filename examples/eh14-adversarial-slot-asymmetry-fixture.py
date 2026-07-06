@@ -174,6 +174,8 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         "malformed-downgraded-blockers-heading" in command
         and "invalid-downgraded-blockers-section-count" in command
         and "misplaced-downgraded-blocker-row" in command
+        and "misplaced-post-downgraded-blocker-row" in command
+        and "after_downgraded" in command
         and "blocker_row($0)" in command
         and r"/^## Downgraded blockers( \(now should-fix\))?$/" in command,
         "G-blocker-closure validates exact blocker-section structure",
@@ -261,6 +263,30 @@ def assert_blocker_gate_detects_preserved_blocker(failures: list[str]) -> None:
         require(
             "X-real-preserved-but-hidden" in proc.stdout,
             "G-blocker-closure surfaces post-close blocker ID",
+            failures,
+        )
+
+        verdict.write_text(
+            "## Preserved blockers (merge-blocking)\n"
+            "\n"
+            "None.\n\n"
+            "## Downgraded blockers\n"
+            "\n"
+            "None.\n\n"
+            "## Should-fix findings\n"
+            "- **ID:** AUTH-1\n"
+            "- **Raised by:** claude adversarial\n"
+            "- **Description:** auth bypass on empty user input\n"
+            "- **Location:** src/auth.py:42\n"
+            "- **Evidence:** direct-run\n"
+            "- **Reproduction:** curl localhost:8080/api -d 'user='\n"
+            "- **Required action:** fail closed on empty user\n"
+        )
+        proc = subprocess.run(command, shell=True, cwd=root, capture_output=True, text=True, check=False)
+        require(proc.returncode == 0, "G-blocker-closure rejects post-downgraded should-fix smuggle", failures)
+        require(
+            "AUTH-1" in proc.stdout,
+            "G-blocker-closure surfaces post-downgraded smuggle ID",
             failures,
         )
 
