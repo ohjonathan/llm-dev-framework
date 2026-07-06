@@ -90,6 +90,7 @@ SECTION = "Regression Coverage (EH-15-A)"
 ESCAPE = "no fixture — documented"
 VERIFY_ALL = BUNDLE / "scripts" / "verify-all.sh"
 REGISTRY_ARRAY = "eh15a_regression_fixtures"
+RUNNABLE_FIXTURE_KINDS = {"shell"}
 _REGISTERED_FIXTURE_REFS = None
 
 
@@ -197,10 +198,10 @@ def registered_fixture_refs():
         text,
     )
     if not match:
-        _REGISTERED_FIXTURE_REFS = set(), [f"missing {REGISTRY_ARRAY} array in scripts/verify-all.sh"]
+        _REGISTERED_FIXTURE_REFS = {}, [f"missing {REGISTRY_ARRAY} array in scripts/verify-all.sh"]
         return _REGISTERED_FIXTURE_REFS
 
-    refs = set()
+    refs = {}
     problems = []
     for line_no, raw in enumerate(match.group("body").splitlines(), start=1):
         line = raw.strip()
@@ -211,14 +212,22 @@ def registered_fixture_refs():
             problems.append(f"{REGISTRY_ARRAY} entry line {line_no} is not a single quoted literal")
             continue
         entry = quoted.group("entry")
-        ref = entry.split("|", 1)[0].strip()
+        fields = [field.strip() for field in entry.split("|")]
+        ref = fields[0] if fields else ""
+        kind = fields[1] if len(fields) > 1 else ""
         if not ref:
             problems.append(f"{REGISTRY_ARRAY} entry line {line_no} has an empty fixture ref")
+            continue
+        if not kind:
+            problems.append(f"{REGISTRY_ARRAY} entry {ref!r} has no fixture kind")
             continue
         if ref.startswith("/") or ".." in Path(ref).parts:
             problems.append(f"{REGISTRY_ARRAY} entry {ref!r} must be repo-relative and non-escaping")
             continue
-        refs.add(ref)
+        if ref in refs:
+            problems.append(f"{REGISTRY_ARRAY} lists duplicate fixture ref {ref!r}")
+            continue
+        refs[ref] = kind
 
     _REGISTERED_FIXTURE_REFS = refs, problems
     return _REGISTERED_FIXTURE_REFS
@@ -227,10 +236,10 @@ def registered_fixture_refs():
 def verify_all_registers(ref):
     refs, registry_problems = registered_fixture_refs()
     if registry_problems:
-        return False, "; ".join(registry_problems)
+        return False, "; ".join(registry_problems), ""
     if ref not in refs:
-        return False, f"not listed in {REGISTRY_ARRAY}"
-    return True, ""
+        return False, f"not listed in {REGISTRY_ARRAY}", ""
+    return True, "", refs[ref]
 
 
 def parse_fixture_refs(value):
@@ -351,12 +360,19 @@ def validate_summary(path, require_section):
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
                         f"fixture {ref!r} does not exist"
                     )
-                registered, detail = verify_all_registers(ref)
+                registered, detail, kind = verify_all_registers(ref)
                 if not registered:
                     problems.append(
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
                         f"fixture {ref!r} is not registered as an exercised regression fixture "
                         f"in scripts/verify-all.sh ({detail})"
+                    )
+                    continue
+                if kind not in RUNNABLE_FIXTURE_KINDS or is_prose_path(ref):
+                    problems.append(
+                        f"{rel_display(path)}: row {row_no} finding {finding!r}: "
+                        f"code fixes must name a runnable regression fixture, not {kind!r} "
+                        f"fixture {ref!r}"
                     )
         else:
             if regression != ESCAPE:

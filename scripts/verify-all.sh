@@ -1616,20 +1616,22 @@ echo
 
 # engineering-health EH-15-A: Template-14 Regression Coverage field +
 # certification-bound verifier. This registry is the source of truth consumed
-# by scripts/verify-fix-summary-regressions.sh; every entry below is exercised
-# by this loop, so a fix summary cannot pass by naming a path that merely
-# appears elsewhere in verify-all.sh.
+# by scripts/verify-fix-summary-regressions.sh. Entries with kind `shell` are
+# runnable regression fixtures that code rows may cite; markdown entries are
+# verifier inputs only and cannot satisfy code-row Regression claims.
 echo "::: EH-15-A registered regression fixtures :::"
 eh15a_regression_fail=0
 eh15a_regression_fixtures=(
-  "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered fixture smoke"
+  "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered runnable fixture suite"
   "examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md|fix-summary|0||passing D.4 fixture"
   "examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md|fix-summary|1||absent/unrun fixture negative"
   "examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md|fix-summary|1||present-but-unregistered spoof negative"
+  "examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md|fix-summary|1||registered-markdown spoof negative"
   "examples/fix-summary-regression-fixtures/non-code-code-touch-D.4-fix-summary.md|fix-summary|1||non-code contradiction negative"
   "examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md|d6|0|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml|D.6 row positive"
   "examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md|d6|1|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml|D.6 absent/unrun negative"
   "examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md|d6|1|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-present-spoof.yaml|D.6 present-but-unregistered spoof negative"
+  "examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md|d6|1|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-registered-markdown.yaml|D.6 registered-markdown spoof negative"
   "examples/fix-summary-regression-fixtures/missing-regression-row-D.6-final-approval.md|d6|1|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml|D.6 missing-row negative"
 )
 for entry in "${eh15a_regression_fixtures[@]}"; do

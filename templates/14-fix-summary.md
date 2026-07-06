@@ -58,10 +58,10 @@ be addressed in this session.
 6. **Regression coverage field.** Fill `## Regression Coverage
    (EH-15-A)` for every finding closed in this D.4 round. Code fixes
    must name a repo-relative fixture path that exists and is registered
-   in `scripts/verify-all.sh` as an exercised regression fixture. Non-code
-   prose / claim-precision fixes with no runnable repro may use exactly
-   `no fixture — documented`; do not use that escape hatch for commits
-   that touch code files.
+   in `scripts/verify-all.sh` as an exercised runnable regression fixture.
+   Non-code prose / claim-precision fixes with no runnable repro may use
+   exactly `no fixture — documented`; do not use that escape hatch for
+   commits that touch code files.
 
 **Process.**
 
@@ -169,8 +169,9 @@ manifest declares a v2.0.0+ fix summary.
 
 For `code`, `Regression` names one or more repo-relative fixture
 paths, separated by commas. Each path must exist and be registered in
-`scripts/verify-all.sh` as an exercised regression fixture. A path
-that merely appears in comments, generic checks, or prose is not enough.
+`scripts/verify-all.sh` as an exercised runnable regression fixture.
+A path that merely appears in comments, generic checks, prose, or
+registered markdown fixture inputs is not enough.
 
 For `non-code`, `Regression` must be exactly `no fixture — documented`.
 Use `non-code` only for prose / claim-precision changes with no

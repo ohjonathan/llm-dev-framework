@@ -1,7 +1,7 @@
 manifest_version: "2.0.0"
 id: eh15a-regfield
 slug: eh15a-regfield
-summary: "EH-15-A Tier-A implementation: Template 14 now requires D.4 Regression Coverage, the standalone regression verifier checks registered exercised fixture references and the non-code escape hatch, verify-d6-gate enforces the row at strict-P3 certification for v2.0.0+ fix summaries, and verify-all registers positive plus must-fail negative controls."
+summary: "EH-15-A Tier-A implementation: Template 14 now requires D.4 Regression Coverage, the standalone regression verifier checks registered runnable fixture references and the non-code escape hatch, verify-d6-gate enforces the row at strict-P3 certification for v2.0.0+ fix summaries, and verify-all registers positive plus must-fail negative controls."
 owners:
 - Jonathan Oh
 authorship:
@@ -19,6 +19,7 @@ scope:
   - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml
   - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml
   - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-present-spoof.yaml
+  - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-registered-markdown.yaml
   - manifest/eh15a-regfield.yaml
   allowed_path_patterns:
   - examples/fix-summary-regression-fixtures/*
@@ -102,6 +103,9 @@ smoke_checks:
   - name: EH-15-A regression verifier present-but-unregistered spoof fails
     command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md
     expect: exit-nonzero
+  - name: EH-15-A regression verifier registered-markdown spoof fails
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md
+    expect: exit-nonzero
   - name: EH-15-A D.6 positive fixture passes
     command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md
     expect: exit-0
@@ -110,6 +114,9 @@ smoke_checks:
     expect: exit-nonzero
   - name: EH-15-A D.6 present-but-unregistered spoof negative control fails
     command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-present-spoof.yaml examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md
+    expect: exit-nonzero
+  - name: EH-15-A D.6 registered-markdown spoof negative control fails
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-registered-markdown.yaml examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md
     expect: exit-nonzero
 regression_guards:
 - name: EH-15-A standalone verifier is registered in verify-all
@@ -120,6 +127,9 @@ regression_guards:
   expect: exit-0
 - name: EH-15-A present-but-unregistered spoof control is registered in verify-all
   command: grep -F "examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md|fix-summary|1" scripts/verify-all.sh
+  expect: exit-0
+- name: EH-15-A registered-markdown spoof control is registered in verify-all
+  command: grep -F "examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md|fix-summary|1" scripts/verify-all.sh
   expect: exit-0
 lifecycle_receipt_inventory_path: review-board/eh15a-regfield-receipts.yaml
 required_dispatch_bundles:
@@ -157,6 +167,12 @@ gate_prerequisites:
   verification:
     command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md
     expect: exit-nonzero
+- id: G-test-3c
+  category: test
+  description: EH-15-A registered-markdown D.4 spoof fixture fails closed.
+  verification:
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md
+    expect: exit-nonzero
 - id: G-test-4
   category: test
   description: EH-15-A D.6 positive fixture passes.
@@ -174,6 +190,12 @@ gate_prerequisites:
   description: EH-15-A D.6 present-but-unregistered spoof negative control fails closed.
   verification:
     command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-present-spoof.yaml examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md
+    expect: exit-nonzero
+- id: G-test-5c
+  category: test
+  description: EH-15-A D.6 registered-markdown spoof negative control fails closed.
+  verification:
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-registered-markdown.yaml examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md
     expect: exit-nonzero
 - id: G-suite-1
   category: test

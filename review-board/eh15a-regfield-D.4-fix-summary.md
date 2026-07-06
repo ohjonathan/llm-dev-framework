@@ -22,19 +22,22 @@ status: completed
 | S2 | Renamed the new section to `Regression Coverage (EH-15-A)` and matched it precisely to avoid colliding with the existing `Regression count` section. | `examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md` | `templates/14-fix-summary.md`; `scripts/verify-fix-summary-regressions.sh` | direct-run |
 | S3 | Updated only EH-15 sub-part A in the tracker row; B and C remain proposed. | `env -u NEURALWATT_API_KEY -u NEURALWATT_BASE_URL bash scripts/verify-all.sh` | `docs/trackers/engineering-health.md` | direct-run |
 | PR-R1 | Hardened the fixture-exercised check against present-path spoofing: a code row can no longer pass by naming the verifier script or any path that merely appears elsewhere in `verify-all.sh`. | `examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md`; `examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md` | `scripts/verify-fix-summary-regressions.sh`; `scripts/verify-all.sh` | direct-run |
+| PR-R2 | Hardened the registry against markdown/input conflation: code rows may cite only runnable registry entries, while registered markdown fixtures remain verifier/D.6 inputs only. | `examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md`; `examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md` | `scripts/verify-fix-summary-regressions.sh`; `scripts/verify-all.sh` | direct-run |
 
 ## Test-anchor additions (v1.4+ S4)
 
 | Test file:line | Test name | Closes blocker | Satisfies spec anchor | Evidence |
 |----------------|-----------|----------------|-----------------------|----------|
-| examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh | registered fixture smoke | B1 | EH-15-A Tier A fixture must exist and be exercised | direct-run |
+| examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh | registered runnable fixture suite | B1, B2, B3, S1, S2, S3, PR-R1, PR-R2 | EH-15-A Tier A fixtures must exist and be exercised | direct-run |
 | examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md | passing D.4 fixture | B1, B3, S2 | EH-15-A Regression Coverage happy path | direct-run |
 | examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md | absent/unrun fixture negative | B1 | absent or unregistered fixtures fail closed | direct-run |
 | examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md | present-but-unregistered spoof negative | PR-R1 | verifier-script/generic-path spoof fails closed | direct-run |
+| examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md | registered-markdown spoof negative | PR-R2 | registered markdown fixture cannot satisfy code-row Regression | direct-run |
 | examples/fix-summary-regression-fixtures/non-code-code-touch-D.4-fix-summary.md | non-code contradiction negative | S1 | code-vs-prose escape hatch boundary | direct-run |
 | examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md | D.6 row positive | B2 | certification-bound strict-P3 conjunct | direct-run |
 | examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md | D.6 absent/unrun negative | B2 | must-fail negative control | direct-run |
 | examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md | D.6 present-but-unregistered spoof negative | PR-R1 | certification-bound spoof control | direct-run |
+| examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md | D.6 registered-markdown spoof negative | PR-R2 | certification-bound markdown/input conflation control | direct-run |
 | examples/fix-summary-regression-fixtures/missing-regression-row-D.6-final-approval.md | D.6 missing-row negative | B2 | anti-spoof row reference | direct-run |
 
 ## Regression Coverage (EH-15-A)
@@ -42,12 +45,13 @@ status: completed
 | Finding ID | Change class | Regression |
 |------------|--------------|------------|
 | B1 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
-| B2 | code | examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md, examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md, examples/fix-summary-regression-fixtures/missing-regression-row-D.6-final-approval.md |
-| B3 | code | examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md |
-| S1 | code | examples/fix-summary-regression-fixtures/non-code-code-touch-D.4-fix-summary.md |
-| S2 | code | examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md |
+| B2 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
+| B3 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
+| S1 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
+| S2 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
 | S3 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
-| PR-R1 | code | examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md, examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md |
+| PR-R1 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
+| PR-R2 | code | examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh |
 
 ## Should-fix disposition
 
@@ -57,6 +61,7 @@ status: completed
 | S2 | addressed | Distinct section header implemented. |
 | S3 | addressed | Tracker row narrowed to sub-part A. |
 | PR-R1 | addressed | Present-path/generic-script spoof closed by registry-backed exercised-fixture recognition. |
+| PR-R2 | addressed | Registered markdown/input spoof closed by requiring runnable registry entries for code rows. |
 
 ## Spec deviations declared
 
@@ -74,7 +79,7 @@ None.
 |---------|-------|
 | Preserved blockers CLOSED this round | 3 |
 | Preserved blockers REMAINING (re-deferred or not addressed) | 0 |
-| New tests added | 10 fixture artifacts plus verify-all registry loop |
+| New tests added | 13 fixture artifacts plus verify-all registry loop |
 | Lines changed (git diff --shortstat summary) | See branch diff |
 | Commits in this D.4 round | 1 planned final implementation commit |
 | New blockers INTRODUCED by this D.4 round (surfaced at D.5 r2) | 0 pending board |
@@ -98,4 +103,4 @@ None.
 
 | SHA | Blocker addressed | Message |
 |-----|-------------------|---------|
-| pending-final-commit | B1, B2, B3, S1, S2, S3, PR-R1 | feat(v2): enforce EH-15-A fix-summary regression coverage |
+| pending-final-commit | B1, B2, B3, S1, S2, S3, PR-R1, PR-R2 | feat(v2): enforce EH-15-A fix-summary regression coverage |
