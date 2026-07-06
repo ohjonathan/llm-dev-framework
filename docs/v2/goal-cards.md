@@ -49,10 +49,11 @@ operator_owned: true
 The persisted-card frontmatter is closed: do not add source, review, status,
 approval, receipt, lifecycle, merge, or release fields there. Put ordinary
 operator context in the card body instead. `scripts/verify-goal-card.sh`
-enforces the exact metadata block, scans frontmatter and body text, and rejects
-positive claims that would make a card look like evidence, review
-certification, strict-P3 status, D.6 approval, merge authority, release
-authority, a receipt, or a lifecycle gate/phase.
+enforces the exact metadata block, the canonical card labels, and the pinned
+hard-boundaries text. It also emits advisory warnings when operator-controlled
+fields contain normalized target/status co-occurrences that could read like
+evidence, review certification, strict-P3 status, D.6 approval, merge/release
+readiness, receipt/lifecycle claims, or authority changes.
 
 ## Examples
 

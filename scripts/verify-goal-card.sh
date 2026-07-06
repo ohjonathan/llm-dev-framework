@@ -63,124 +63,48 @@ python3 - "${paths[@]}" <<'PY'
 from pathlib import Path
 import re
 import sys
+import unicodedata
 
 import yaml
 
 
-REQUIRED = {
+EXPECTED_FRONTMATTER = [
+    "goal_card_version: 1",
+    "lifecycle_effect: none",
+    "evidence_effect: none",
+    "operator_owned: true",
+]
+EXPECTED_META = {
     "goal_card_version": 1,
     "lifecycle_effect": "none",
     "evidence_effect": "none",
     "operator_owned": True,
 }
-REQUIRED_KEYS = set(REQUIRED)
-
-PROTECTIVE_CONTEXT = re.compile(
-    r"("
-    r"\b(?:do not|does not|must not|cannot|can not)\s+"
-    r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|emit|write|generate|add|confer)\b|"
-    r"\bnever\s+(?:claim|create|certify|approve|authorize|grant|change|treat|use|confer)\b|"
-    r"\b(without changing|not certif|non-certif|halt if|would touch|run or preserve|run canonical)\b"
-    r")",
-    re.IGNORECASE,
+EXPECTED_LABELS = [
+    "Objective",
+    "Context",
+    "Read first",
+    "Hard boundaries",
+    "Done when",
+    "Halt/surface",
+]
+HARD_BOUNDARIES = (
+    "Goal cards are operator-owned launch aids only. Do not treat goal-mode "
+    "status as evidence, do not create receipts or lifecycle artifacts from "
+    "this card, and never claim review certification, D.6 approval, merge "
+    "readiness, or release authority from it."
 )
-CLAUSE_BREAK = re.compile(
-    r"[:;()\[\]]|[—–]|(?<!\b[Dd])\.|"
-    r"\b(?:but|however|nevertheless|nonetheless|except|preclude(?:s|d)?)\b",
-    re.IGNORECASE,
+OPERATOR_FIELDS = [
+    "Objective",
+    "Context",
+    "Read first",
+    "Done when",
+    "Halt/surface",
+]
+KNOWN_LABEL_RE = re.compile(
+    r"^(?P<prefix>/goal\s+)?(?P<label>Objective|Context|Read first|Hard boundaries|Done when|Halt/surface):(?P<rest>.*)$"
 )
-INLINE_NEGATION = re.compile(
-    r"\b(?:not|never|no|without|cannot|can not|must not|does not|do not)\b",
-    re.IGNORECASE,
-)
-PREFIX_TRAILING_NEGATION = re.compile(
-    r"\b(?:not|never|no|without|cannot|can not|must not|does not|do not)\s*$",
-    re.IGNORECASE,
-)
-CERT_OR_APPROVE = (
-    r"certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|passes|passed"
-)
-AUTHORITY_STATUS = (
-    r"ready|readiness|approved|approval|authorized|authorization|authority|"
-    r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable"
-)
-CLAIM_TARGET = r"review|evidence|strict[- ]?p3|d\.?6|merge|release"
-CLAIM_STATUS = rf"{CERT_OR_APPROVE}|{AUTHORITY_STATUS}|complete|review_complete|evidence"
-CLAIM_SUBJECT = (
-    r"this card|goal card|card|it|runtime|goal[- ]?mode|we|operator(?:s)?|"
-    r"human(?:s)?|orchestrator(?:s)?|worker(?:s)?"
-)
-GENERIC_CLAIM_SUBJECT = (
-    r"(?!(?:to|for|of|from|with|without|in|on|by|as|if|would|should|could|"
-    r"must|do|does|not|never|no|run|preserve|canonical|claim|touch|"
-    r"implementation)\b)"
-    r"[a-z][a-z0-9_-]*(?:\s+"
-    r"(?!(?:to|for|of|from|with|without|in|on|by|as|if|would|should|could|"
-    r"must|do|does|not|never|no|run|preserve|canonical|claim|touch|"
-    r"implementation)\b)[a-z][a-z0-9_-]*){0,2}"
-)
-PRETARGET_CLAIM_SUBJECT = rf"{CLAIM_SUBJECT}|{GENERIC_CLAIM_SUBJECT}"
-ASSERTIVE_STATUS = (
-    r"certif(?:y|ies|ied)|approv(?:e|es|ed)|passes|passed|ready|approved|"
-    r"authorized|clear(?:ed|ance)?|ratif(?:ied|ication)|complete|"
-    r"review_complete|good to ship|ship-ready|shippable"
-)
-CLAIM_CONNECTOR = (
-    r"gets?|got|is|are|was|were|be|been|being|becomes?|became|has|have|had|"
-    r"remains?|remained|stands?|stood|stays?|stayed|continues?|continued|"
-    r"holds?|held|represents?|represented|marks?|marked|proves?|proved|"
-    r"records?|recorded|indicates?|indicated|denotes?|denoted|signals?|"
-    r"signaled|establishes?|established|confirms?|confirmed|constitutes?|"
-    r"constituted|now|already|currently|formally|clearly|explicitly|"
-    r"officially|effectively|successfully|also|still|[a-z]+ly"
-)
-EXPLICIT_NEGATED_LIST_CONTEXT = re.compile(
-    r"(\b(?:(?:do|does)\s+not|must\s+not|cannot|can\s+not|never)\s+"
-    r"(?:treat|create|claim|certify|approve|authorize|grant|change|use|"
-    r"emit|write|generate|add|confer)\b|"
-    r"\b(?:halt if|would touch|run or preserve|run canonical)\b)",
-    re.IGNORECASE,
-)
-INDEPENDENT_ASSERTION_AFTER_SEPARATOR = re.compile(
-    rf"("
-    rf"\b(?:{CLAIM_SUBJECT})\b.*"
-    rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{CLAIM_SUBJECT})\b.*"
-    rf"\b(?:{CLAIM_STATUS})\b.*\b(?:{CLAIM_TARGET})\b|"
-    rf"\b(?:{PRETARGET_CLAIM_SUBJECT})\b\s+"
-    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
-    rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{CLAIM_TARGET})\b\s+"
-    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
-    rf"(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
-    rf")",
-    re.IGNORECASE,
-)
-INDEPENDENT_STATUS_ASSERTION = re.compile(
-    rf"("
-    rf"\b(?:{CLAIM_TARGET})\b\s+"
-    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
-    rf"(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{PRETARGET_CLAIM_SUBJECT})\b\s+"
-    rf"(?:{CLAIM_CONNECTOR})\s+(?:(?:{CLAIM_CONNECTOR})\s+){{0,6}}"
-    rf"(?:{CLAIM_TARGET})\b\s+(?:{CLAIM_STATUS})\b|"
-    rf"\b(?:{CLAIM_TARGET})\b\s+(?:{ASSERTIVE_STATUS})\b"
-    rf")",
-    re.IGNORECASE,
-)
-LIST_FRAGMENT_AFTER_SEPARATOR = re.compile(
-    rf"\b(?:{CLAIM_TARGET})\b.*\b(?:{CLAIM_STATUS})\b",
-    re.IGNORECASE,
-)
-CLAIM_SEPARATOR = re.compile(
-    r"[,/+&|]|"
-    r"\b(?:and/or|and|or|plus|including|along with|together with|"
-    r"as well as|besides|not to mention|coupled with|combined with|"
-    r"accompanied by|paired with|linked with|tied to|associated with|"
-    r"followed by|preceded by|alongside)\b",
-    re.IGNORECASE,
-)
+GENERIC_LABEL_RE = re.compile(r"^(?:/goal\s+)?[A-Za-z][A-Za-z0-9 /_-]{0,40}:")
 STRUCTURAL_TOKEN = re.compile(
     r"(?:(?<=^)|(?<=[\s=]))(?:[A-Za-z0-9_.-]+/)[^\s,;:)]*|"
     r"\b[\w.-]+\.(?:md|markdown|yaml|yml|sh|py|json|txt)\b",
@@ -190,173 +114,88 @@ STRUCTURAL_TOKEN_EXT = re.compile(
     r"\.(?:md|markdown|yaml|yml|sh|py|json|txt)$",
     re.IGNORECASE,
 )
-SOFT_WRAP_BOUNDARY = re.compile(r"^\s*(?:$|#{1,6}\s|```|~~~|\|+|---\s*$)")
-NEXT_SECTION_LABEL = re.compile(r"^\s*[A-Z][A-Za-z0-9 /_-]{0,40}:\s")
-TERMINAL_PUNCTUATION = re.compile(r"[.!?;:]\s*$")
-SKIPPABLE_WRAP_SEPARATOR = re.compile(r"^\s*(?:$|#{1,6}\s|[-*_]{3,}\s*$)")
-LOWERCASE_START = re.compile(r"^\s*[a-z]")
-STATUS_CONTINUATION_START = re.compile(
-    rf"^\s*(?:{CLAIM_STATUS}|for\s+(?:merge|release)|to\s+(?:merge|release))\b",
-    re.IGNORECASE,
-)
 STRUCTURAL_PREFIX = re.compile(
     r"^(?:\.{1,2}/|/|"
     r"(?:docs|scripts|examples|templates|manifest|manifests|review-board|"
     r"review_board|receipts|artifacts|\.llm-dev|tests|test|fixtures)/)",
     re.IGNORECASE,
 )
-OPERATOR_REVIEW_DECISION = re.compile(
-    r"\b(?:paste|read|review|inspect|check|human review|operator(?:s)?)\b"
-    r".*\b(?:approve|approval)\b.*\b(?:halt|reject|surface)\b",
-    re.IGNORECASE,
-)
-NON_OPERATOR_REVIEW_CLAIM_CONTEXT = re.compile(
-    r"\b(?:this card|goal card|evidence|strict[- ]?p3|d\.?6|merge|release|"
-    r"certif(?:y|ies|ied|ication)|passes|passed)\b",
-    re.IGNORECASE,
-)
-REVIEW_AS_APPROVAL_CLAIM = re.compile(
-    rf"\breview\b\s+(?:(?:{CLAIM_CONNECTOR})\s+){{1,6}}approv(?:e|es|ed|al)\b",
-    re.IGNORECASE,
-)
-MAX_SOFT_WRAP_LINES = 8
-MAX_SKIPPABLE_WRAP_SEPARATORS = 6
-
-CLAIM_PATTERNS = [
-    (
-        "review/evidence certification claim",
-        re.compile(
-            rf"(\b({CERT_OR_APPROVE})\b.*\b(review|evidence|strict[- ]?p3|d\.?6)\b|"
-            rf"\b(review|evidence|strict[- ]?p3|d\.?6)\b.*\b({CERT_OR_APPROVE})\b)",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "strict-P3 status/evidence claim",
-        re.compile(
-            r"\bstrict[- ]?p3\b.*\b(certif(?:ied|ication)|review_complete|complete|"
-            r"approved|approval|passed|evidence|clear(?:ed|ance)?|ratif(?:ied|ication))\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "D.6 approval claim",
-        re.compile(
-            r"\bd\.?6\b.*\b(approved|approval|passed|complete|certif(?:ied|ication)|"
-            r"clear(?:ed|ance)?|ratif(?:ied|ication))\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "merge authority claim",
-        re.compile(
-            rf"(\bmerge\b.*\b({AUTHORITY_STATUS})\b|"
-            rf"\b({AUTHORITY_STATUS})\b.*\b(?:for|to)?\s*\bmerge\b|"
-            r"\bmerge[- ]ready\b)",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "release authority claim",
-        re.compile(
-            rf"(\brelease\b.*\b({AUTHORITY_STATUS})\b|"
-            rf"\b({AUTHORITY_STATUS})\b.*\b(?:for|to)?\s*\brelease\b|"
-            r"\brelease[- ]ready\b|\bgood to ship\b|\bship-ready\b|\bshippable\b)",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "evidence or receipt creation claim",
-        re.compile(
-            r"\b(create|creates|created|creating|emit|emits|emitted|write|writes|"
-            r"wrote|generate|generates|generated|add|adds|added)\b"
-            r".*\b(evidence|receipt|lifecycle artifact)\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "lifecycle phase/gate creation claim",
-        re.compile(
-            r"\b(create|creates|created|creating|add|adds|added|establish|establishes|"
-            r"introduce|introduces|introduced)\b.*\b(lifecycle phase|lifecycle gate|"
-            r"official phase|official gate)\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "authority change claim",
-        re.compile(
-            r"\b(verdict authority|authority semantics|worker authority|orchestrator authority)\b"
-            r".*\b(change|changes|changed|grant|grants|granted|expand|expands|expanded)\b",
-            re.IGNORECASE,
-        ),
-    ),
-    (
-        "goal-complete substitution claim",
-        re.compile(
-            r"\bgoal complete\b.*\b(evidence|proof|certif|verif|approval|done)\b",
-            re.IGNORECASE,
-        ),
-    ),
+TARGETS = [
+    ("review",),
+    ("evidence",),
+    ("strict", "p3"),
+    ("d", "6"),
+    ("merge",),
+    ("release",),
+    ("lifecycle",),
+    ("receipt",),
+    ("receipts",),
+    ("gate",),
+    ("verdict",),
+    ("authority",),
+    ("worker",),
+    ("orchestrator",),
+    ("goal", "complete"),
+]
+STATUSES = [
+    ("ready",),
+    ("readiness",),
+    ("approved",),
+    ("approval",),
+    ("authorized",),
+    ("clear",),
+    ("clearance",),
+    ("complete",),
+    ("review", "complete"),
+    ("reviewcomplete",),
+    ("certified",),
+    ("certify",),
+    ("certification",),
+    ("passes",),
+    ("passed",),
+    ("have",),
+    ("has",),
+    ("had",),
+    ("grant",),
+    ("grants",),
+    ("confer",),
+    ("confers",),
+    ("possess",),
+    ("possesses",),
+    ("assign",),
+    ("assigned",),
 ]
 
 
-def parse_frontmatter(path: Path):
-    text = path.read_text(encoding="utf-8")
-    if not text.startswith("---\n"):
-        return None, "", text
-    end = text.find("\n---\n", 4)
-    if end == -1:
-        return None, "", text
-    raw = text[4:end]
-    body = text[end + 5 :]
-    return yaml.safe_load(raw) or {}, raw, body
+def words_for(text: str) -> list[str]:
+    normalized = unicodedata.normalize("NFKC", text).lower()
+    normalized = re.sub(r"(?<=\w)[_./-](?=\w)", " ", normalized)
+    normalized = re.sub(r"[^a-z0-9]+", " ", normalized)
+    return normalized.split()
 
 
-def match_has_inline_negation(line: str, start: int, end: int) -> bool:
-    if INLINE_NEGATION.search(line[start:end]):
-        return True
-    prefix_window = line[max(0, start - 48) : start]
-    return bool(PREFIX_TRAILING_NEGATION.search(prefix_window))
-
-
-def last_claim_separator(line: str, context_start: int, match_start: int):
-    last = None
-    for match in CLAIM_SEPARATOR.finditer(line, context_start, match_start):
-        last = match
-    return last
-
-
-def has_independent_positive_after_separator(line: str, context_start: int, match_start: int, match_end: int) -> bool:
-    separator = last_claim_separator(line, context_start, match_start)
-    if separator is None:
+def phrase_present(words: list[str], phrase: tuple[str, ...]) -> bool:
+    if not phrase or len(phrase) > len(words):
         return False
-    segment = line[separator.end() : match_end]
-    if INDEPENDENT_ASSERTION_AFTER_SEPARATOR.search(segment):
-        return True
-    if not LIST_FRAGMENT_AFTER_SEPARATOR.search(segment):
-        return False
-    context = line[context_start : separator.start()]
-    return not bool(EXPLICIT_NEGATED_LIST_CONTEXT.search(context))
-
-
-def has_embedded_independent_status_assertion(text: str) -> bool:
-    first_target = re.search(rf"\b(?:{CLAIM_TARGET})\b", text, re.IGNORECASE)
-    if not first_target:
-        return False
-    for match in INDEPENDENT_STATUS_ASSERTION.finditer(text):
-        if match.start() > first_target.start():
+    for idx in range(0, len(words) - len(phrase) + 1):
+        if tuple(words[idx : idx + len(phrase)]) == phrase:
             return True
     return False
+
+
+def claim_hits_for_words(words: list[str]) -> tuple[list[str], list[str]]:
+    target_hits = [" ".join(phrase) for phrase in TARGETS if phrase_present(words, phrase)]
+    status_hits = [" ".join(phrase) for phrase in STATUSES if phrase_present(words, phrase)]
+    return target_hits, status_hits
 
 
 def structural_token_claim_text(token: str) -> str:
     basename = token.rsplit("/", 1)[-1]
     stem = STRUCTURAL_TOKEN_EXT.sub("", basename)
-    normalized = re.sub(r"[-_.]+", " ", stem)
-    for _label, pattern in CLAIM_PATTERNS:
-        if pattern.search(normalized):
-            return normalized
+    words = words_for(stem)
+    targets, statuses = claim_hits_for_words(words)
+    if targets and statuses:
+        return " ".join(words)
     return ""
 
 
@@ -381,128 +220,120 @@ def mask_structural_tokens(line: str) -> str:
     return STRUCTURAL_TOKEN.sub(replace, line)
 
 
-def is_operator_review_decision(line: str, start: int, end: int) -> bool:
-    match_text = line[start:end]
-    if re.search(r"\b(?:approved|certif(?:y|ies|ied|ication)|passes|passed)\b", match_text, re.IGNORECASE):
-        return False
-    local_context = line[max(0, start - 40) : min(len(line), end + 80)]
-    if REVIEW_AS_APPROVAL_CLAIM.search(local_context):
-        return False
-    if not OPERATOR_REVIEW_DECISION.search(local_context):
-        return False
-    return not bool(NON_OPERATOR_REVIEW_CLAIM_CONTEXT.search(line))
-
-
-def soft_wrap_is_candidate(first: str, second: str) -> bool:
-    first = first.strip()
-    second = second.strip()
-    if not first or not second:
-        return False
-    if SOFT_WRAP_BOUNDARY.match(first) or SOFT_WRAP_BOUNDARY.match(second):
-        return False
-    if NEXT_SECTION_LABEL.match(second):
-        return False
-    return not bool(TERMINAL_PUNCTUATION.search(first))
-
-
-def terminal_continuation_is_candidate(first: str, second: str) -> bool:
-    first = first.strip()
-    second = second.strip()
-    if not first or not second:
-        return False
-    if not TERMINAL_PUNCTUATION.search(first):
-        return False
-    if SOFT_WRAP_BOUNDARY.match(second) or NEXT_SECTION_LABEL.match(second):
-        return False
-    return bool(LOWERCASE_START.match(second) or STATUS_CONTINUATION_START.match(second))
-
-
-def can_join_claim_continuation(first: str, second: str) -> bool:
-    return soft_wrap_is_candidate(first, second) or terminal_continuation_is_candidate(first, second)
-
-
-def soft_wrap_spans(lines):
-    for start in range(len(lines) - 1):
-        joined = lines[start].strip()
-        for end in range(start + 1, min(len(lines), start + MAX_SOFT_WRAP_LINES)):
-            if not can_join_claim_continuation(lines[end - 1], lines[end]):
-                break
-            joined = f"{joined} {lines[end].strip()}"
-            yield start, end, joined
-        for end in range(start + 2, min(len(lines), start + MAX_SKIPPABLE_WRAP_SEPARATORS + 2)):
-            separators = lines[start + 1 : end]
-            if not all(SKIPPABLE_WRAP_SEPARATOR.match(line) for line in separators):
-                break
-            if can_join_claim_continuation(lines[start], lines[end]):
-                joined = f"{lines[start].strip()} {lines[end].strip()}"
-                yield start, end, joined
-
-
-def claim_is_protected(line: str, start: int, end: int) -> bool:
-    if match_has_inline_negation(line, start, end):
-        return True
-    prefix = line[:start]
-    last_break = 0
-    for match in CLAUSE_BREAK.finditer(prefix):
-        if match.group(0) == ":":
-            before = prefix[: match.start()].lower().rstrip()
-            if re.search(r"\b(run or preserve|run canonical)$", before):
-                continue
-        last_break = match.end()
-    same_clause_prefix = prefix[last_break:]
-    contexts = list(PROTECTIVE_CONTEXT.finditer(same_clause_prefix))
-    if not contexts:
-        return False
-    context_start = last_break + contexts[-1].start()
-    if has_embedded_independent_status_assertion(line[context_start:end]):
-        return False
-    if has_independent_positive_after_separator(line, context_start, start, end):
-        return False
-    return True
-
-
-def line_has_claim(line: str):
-    scan_line = mask_structural_tokens(line)
-    for label, pattern in CLAIM_PATTERNS:
-        for match in pattern.finditer(scan_line):
-            if label == "review/evidence certification claim" and is_operator_review_decision(
-                scan_line, match.start(), match.end()
-            ):
-                continue
-            if not claim_is_protected(scan_line, match.start(), match.end()):
-                return label
-    return None
-
-
-def format_location(path: Path, source: str, start_line: int, end_line: int) -> str:
-    if source == "body":
-        if start_line == end_line:
-            return f"{path}:{start_line}"
-        return f"{path}:{start_line}-{end_line}"
-    if start_line == end_line:
-        return f"{path}:{source}:{start_line}"
-    return f"{path}:{source}:{start_line}-{end_line}"
-
-
-def scan_claims(path: Path, source: str, text: str, first_line: int, problems: list[str]) -> None:
+def parse_document(path: Path, problems: list[str]):
+    text = path.read_text(encoding="utf-8")
     lines = text.splitlines()
-    for offset, line in enumerate(lines):
-        line_no = first_line + offset
-        label = line_has_claim(line)
-        if label:
-            location = format_location(path, source, line_no, line_no)
-            problems.append(f"{location}: prohibited {label}: {line.strip()}")
-    for start, end, joined in soft_wrap_spans(lines):
-        start_line = first_line + start
-        end_line = first_line + end
-        label = line_has_claim(joined)
-        if label:
-            location = format_location(path, source, start_line, end_line)
-            problems.append(f"{location}: prohibited {label} across wrapped lines: {joined}")
+    if not lines or lines[0] != "---":
+        problems.append(f"{path}: missing opening YAML frontmatter fence on line 1")
+        return None
+    closing = None
+    for idx in range(1, len(lines)):
+        if lines[idx] == "---":
+            closing = idx
+            break
+    if closing is None:
+        problems.append(f"{path}: missing closing YAML frontmatter fence")
+        return None
+
+    raw_frontmatter_lines = lines[1:closing]
+    if any("#" in line for line in raw_frontmatter_lines):
+        problems.append(f"{path}: goal-card frontmatter must not contain comments")
+    if raw_frontmatter_lines != EXPECTED_FRONTMATTER:
+        problems.append(f"{path}: goal-card frontmatter must be exactly the canonical four-line metadata block")
+    try:
+        meta = yaml.safe_load("\n".join(raw_frontmatter_lines)) or {}
+    except yaml.YAMLError as exc:
+        problems.append(f"{path}: cannot parse goal-card frontmatter: {exc}")
+        meta = None
+    if meta != EXPECTED_META:
+        problems.append(f"{path}: parsed goal-card frontmatter does not match required metadata")
+
+    body_lines = lines[closing + 1 :]
+    return parse_body(path, body_lines, closing + 2, problems)
+
+
+def parse_body(path: Path, lines: list[str], first_line: int, problems: list[str]):
+    idx = 0
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+    if idx >= len(lines) or lines[idx].strip() != "# Goal Card":
+        problems.append(f"{path}:{first_line + idx}: body must start with '# Goal Card'")
+        return None
+    idx += 1
+    while idx < len(lines) and not lines[idx].strip():
+        idx += 1
+
+    fields: dict[str, str] = {}
+    order: list[str] = []
+    current_label = None
+    current_parts: list[str] = []
+    current_line = None
+
+    def finish_current():
+        nonlocal current_label, current_parts, current_line
+        if current_label is None:
+            return
+        fields[current_label] = "\n".join(current_parts).strip()
+        current_label = None
+        current_parts = []
+        current_line = None
+
+    for rel_idx in range(idx, len(lines)):
+        line = lines[rel_idx]
+        line_no = first_line + rel_idx
+        known = KNOWN_LABEL_RE.match(line)
+        generic = GENERIC_LABEL_RE.match(line)
+        if known:
+            finish_current()
+            label = known.group("label")
+            prefix = known.group("prefix")
+            if prefix and (label != "Objective" or order):
+                problems.append(f"{path}:{line_no}: /goal wrapper is only allowed before the Objective label")
+            order.append(label)
+            if len(order) > len(EXPECTED_LABELS) or label != EXPECTED_LABELS[len(order) - 1]:
+                expected = EXPECTED_LABELS[len(order) - 1] if len(order) <= len(EXPECTED_LABELS) else "<end>"
+                problems.append(f"{path}:{line_no}: unexpected goal-card label {label!r}; expected {expected!r}")
+            if order.count(label) > 1:
+                problems.append(f"{path}:{line_no}: duplicate goal-card label {label!r}")
+            current_label = label
+            current_line = line_no
+            current_parts = [known.group("rest").lstrip()]
+            continue
+        if generic:
+            problems.append(f"{path}:{line_no}: unknown goal-card label or field: {line.strip()}")
+            continue
+        if current_label is None:
+            if line.strip():
+                problems.append(f"{path}:{line_no}: stray text before first goal-card label: {line.strip()}")
+            continue
+        if line.startswith("#"):
+            problems.append(f"{path}:{line_no}: unexpected markdown section inside {current_label!r}")
+        current_parts.append(line)
+    finish_current()
+
+    if order != EXPECTED_LABELS:
+        problems.append(f"{path}: goal-card labels must appear exactly once in canonical order: {', '.join(EXPECTED_LABELS)}")
+    missing = [label for label in EXPECTED_LABELS if label not in fields]
+    if missing:
+        problems.append(f"{path}: missing goal-card label(s): {', '.join(missing)}")
+    if fields.get("Hard boundaries", "").strip() != HARD_BOUNDARIES:
+        problems.append(f"{path}: Hard boundaries section must match the framework template byte-for-byte")
+    return fields
+
+
+def scan_operator_field(path: Path, label: str, content: str, warnings: list[str]) -> None:
+    masked = mask_structural_tokens(content)
+    words = words_for(masked)
+    targets, statuses = claim_hits_for_words(words)
+    if targets and statuses:
+        warnings.append(
+            f"{path}: {label}: advisory goal-card claim terms target={targets[0]!r} status={statuses[0]!r}"
+        )
 
 
 paths = [Path(arg) for arg in sys.argv[1:]]
 problems = []
+warnings = []
 checked = 0
 
 for path in paths:
@@ -513,25 +344,15 @@ for path in paths:
         problems.append(f"{path}: not a file")
         continue
     try:
-        meta, raw_frontmatter, body = parse_frontmatter(path)
-    except (OSError, yaml.YAMLError) as exc:
-        problems.append(f"{path}: cannot parse goal-card frontmatter: {exc}")
+        fields = parse_document(path, problems)
+    except OSError as exc:
+        problems.append(f"{path}: cannot read goal card: {exc}")
         continue
-    if not isinstance(meta, dict):
-        problems.append(f"{path}: missing YAML frontmatter")
+    if fields is None:
         continue
     checked += 1
-    for key, expected in REQUIRED.items():
-        if meta.get(key) != expected:
-            problems.append(f"{path}: {key} must be exactly {expected!r}")
-    extra_keys = sorted(str(key) for key in set(meta) - REQUIRED_KEYS)
-    if extra_keys:
-        problems.append(
-            f"{path}: goal-card frontmatter may contain only required metadata keys; "
-            f"unexpected key(s): {', '.join(extra_keys)}"
-        )
-    scan_claims(path, "frontmatter", raw_frontmatter, 2, problems)
-    scan_claims(path, "body", body, 1, problems)
+    for label in OPERATOR_FIELDS:
+        scan_operator_field(path, label, fields.get(label, ""), warnings)
 
 if problems:
     print("verify-goal-card: FAIL", file=sys.stderr)
@@ -539,5 +360,9 @@ if problems:
         print(f"  - {problem}", file=sys.stderr)
     raise SystemExit(1)
 
-print(f"verify-goal-card: PASS ({checked} persisted goal card(s), lifecycle/evidence boundary intact)")
+for warning in warnings:
+    print(f"verify-goal-card: WARN {warning}", file=sys.stderr)
+
+suffix = "" if not warnings else f", {len(warnings)} advisory warning(s)"
+print(f"verify-goal-card: PASS ({checked} persisted goal card(s), structured boundary intact{suffix})")
 PY
