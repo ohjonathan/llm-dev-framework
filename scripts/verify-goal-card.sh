@@ -1,0 +1,243 @@
+#!/usr/bin/env bash
+# verify-goal-card.sh — V2-I96 non-evidence boundary guard.
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+usage() {
+  cat <<'USAGE'
+usage: bash scripts/verify-goal-card.sh [--path <goal-card.md>]... [<goal-card.md>...]
+
+Without explicit paths, scans persisted goal cards under:
+  examples/goal-cards/
+  docs/v2/goal-cards/
+  .llm-dev/goal-cards/
+USAGE
+}
+
+paths=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --path)
+      shift || true
+      [[ -n "${1:-}" ]] || { echo "verify-goal-card: missing value after --path" >&2; exit 64; }
+      paths+=("$1")
+      ;;
+    -h|--help)
+      usage
+      exit 0
+      ;;
+    --*)
+      usage >&2
+      exit 64
+      ;;
+    *)
+      paths+=("$1")
+      ;;
+  esac
+  shift || true
+done
+
+if [[ ${#paths[@]} -eq 0 ]]; then
+  for dir in "$bundle/examples/goal-cards" "$bundle/docs/v2/goal-cards" "$bundle/.llm-dev/goal-cards"; do
+    if [[ -d "$dir" ]]; then
+      while IFS= read -r -d '' file; do
+        paths+=("$file")
+      done < <(find "$dir" -type f -name '*.md' -print0 | sort -z)
+    fi
+  done
+fi
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-goal-card: SKIP (python3 missing)" >&2
+  exit 2
+fi
+if ! python3 -c "import yaml" >/dev/null 2>&1; then
+  echo "verify-goal-card: SKIP (python3 pyyaml missing)" >&2
+  exit 2
+fi
+
+python3 - "${paths[@]}" <<'PY'
+from pathlib import Path
+import re
+import sys
+
+import yaml
+
+
+REQUIRED = {
+    "goal_card_version": 1,
+    "lifecycle_effect": "none",
+    "evidence_effect": "none",
+    "operator_owned": True,
+}
+
+PROTECTIVE_CONTEXT = re.compile(
+    r"("
+    r"\b(?:do not|does not|must not|cannot|can not)\s+"
+    r"(?:treat|create|claim|certify|approve|grant|change|use|emit|write|generate|add)\b|"
+    r"\bnever\s+(?:claim|create|certify|approve|grant|change|treat|use)\b|"
+    r"\b(non-evidence|not evidence|not a lifecycle|no new|no evidence|"
+    r"without changing|separate|not lifecycle|not certif|non-certif|"
+    r"not strict|halt if|would touch|run or preserve|run canonical)\b"
+    r")",
+    re.IGNORECASE,
+)
+CLAUSE_BREAK = re.compile(
+    r"[:;]|(?<!\b[Dd])\.(?=\s|$)|"
+    r"\b(?:but|however|nevertheless|nonetheless|except|preclude(?:s|d)?)\b",
+    re.IGNORECASE,
+)
+
+CLAIM_PATTERNS = [
+    (
+        "review/evidence certification claim",
+        re.compile(
+            r"\b(certif(?:y|ies|ied|ication)|approv(?:e|es|ed|al)|passes|passed)\b"
+            r".*\b(review|evidence|strict[- ]?p3|d\.?6)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "strict-P3 status/evidence claim",
+        re.compile(
+            r"\bstrict[- ]?p3\b.*\b(certif(?:ied|ication)|review_complete|complete|"
+            r"approved|approval|passed|evidence|clear(?:ed|ance)?|ratif(?:ied|ication))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "D.6 approval claim",
+        re.compile(
+            r"\bd\.?6\b.*\b(approved|approval|passed|complete|certif(?:ied|ication)|"
+            r"clear(?:ed|ance)?|ratif(?:ied|ication))\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "merge authority claim",
+        re.compile(
+            r"(\bmerge\b.*\b(ready|readiness|approved|approval|authorized|authority|"
+            r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b|"
+            r"\b(clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b"
+            r".*\bmerge\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "release authority claim",
+        re.compile(
+            r"(\brelease\b.*\b(ready|readiness|approved|approval|authorized|authority|"
+            r"clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b|"
+            r"\b(clear(?:ed|ance)?|ratif(?:ied|ication)|good to ship|ship-ready|shippable)\b"
+            r".*\brelease\b|\bgood to ship\b|\bship-ready\b|\bshippable\b)",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "evidence or receipt creation claim",
+        re.compile(
+            r"\b(create|creates|created|creating|emit|emits|emitted|write|writes|"
+            r"wrote|generate|generates|generated|add|adds|added)\b"
+            r".*\b(evidence|receipt|lifecycle artifact)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "lifecycle phase/gate creation claim",
+        re.compile(
+            r"\b(create|creates|created|creating|add|adds|added|establish|establishes|"
+            r"introduce|introduces|introduced)\b.*\b(lifecycle phase|lifecycle gate|"
+            r"official phase|official gate)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "authority change claim",
+        re.compile(
+            r"\b(verdict authority|authority semantics|worker authority|orchestrator authority)\b"
+            r".*\b(change|changes|changed|grant|grants|granted|expand|expands|expanded)\b",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "goal-complete substitution claim",
+        re.compile(
+            r"\bgoal complete\b.*\b(evidence|proof|certif|verif|approval|done)\b",
+            re.IGNORECASE,
+        ),
+    ),
+]
+
+
+def parse_frontmatter(path: Path):
+    text = path.read_text(encoding="utf-8")
+    if not text.startswith("---\n"):
+        return None, text
+    end = text.find("\n---\n", 4)
+    if end == -1:
+        return None, text
+    raw = text[4:end]
+    body = text[end + 5 :]
+    return yaml.safe_load(raw) or {}, body
+
+
+def claim_is_protected(line: str, start: int) -> bool:
+    prefix = line[:start]
+    last_break = 0
+    for match in CLAUSE_BREAK.finditer(prefix):
+        if match.group(0) == ":":
+            before = prefix[: match.start()].lower().rstrip()
+            if re.search(r"\b(run or preserve|run canonical)$", before):
+                continue
+        last_break = match.end()
+    same_clause_prefix = prefix[last_break:]
+    return bool(PROTECTIVE_CONTEXT.search(same_clause_prefix))
+
+
+def line_has_claim(line: str):
+    for label, pattern in CLAIM_PATTERNS:
+        for match in pattern.finditer(line):
+            if not claim_is_protected(line, match.start()):
+                return label
+    return None
+
+
+paths = [Path(arg) for arg in sys.argv[1:]]
+problems = []
+checked = 0
+
+for path in paths:
+    if not path.exists():
+        problems.append(f"{path}: file does not exist")
+        continue
+    if not path.is_file():
+        problems.append(f"{path}: not a file")
+        continue
+    try:
+        meta, body = parse_frontmatter(path)
+    except (OSError, yaml.YAMLError) as exc:
+        problems.append(f"{path}: cannot parse goal-card frontmatter: {exc}")
+        continue
+    if not isinstance(meta, dict):
+        problems.append(f"{path}: missing YAML frontmatter")
+        continue
+    checked += 1
+    for key, expected in REQUIRED.items():
+        if meta.get(key) != expected:
+            problems.append(f"{path}: {key} must be exactly {expected!r}")
+    for line_no, line in enumerate(body.splitlines(), start=1):
+        label = line_has_claim(line)
+        if label:
+            problems.append(f"{path}:{line_no}: prohibited {label}: {line.strip()}")
+
+if problems:
+    print("verify-goal-card: FAIL", file=sys.stderr)
+    for problem in problems:
+        print(f"  - {problem}", file=sys.stderr)
+    raise SystemExit(1)
+
+print(f"verify-goal-card: PASS ({checked} persisted goal card(s), lifecycle/evidence boundary intact)")
+PY

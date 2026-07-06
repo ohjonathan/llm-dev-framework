@@ -1,0 +1,203 @@
+#!/usr/bin/env bash
+# Fixture for V2-I96 goal-card generation and boundary verification.
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+tmp="$(mktemp -d)"
+trap 'rm -rf "$tmp"' EXIT
+
+manifest="$tmp/manifest.yaml"
+handoff="$tmp/handoff.md"
+halt_report="$tmp/halt-report.md"
+tracker="$tmp/tracker.md"
+out_dir="$tmp/cards"
+
+cat >"$manifest" <<'YAML'
+manifest_version: 1.14.0
+id: fixture-goalcard
+summary: "Fixture slice for proving goal-card generation without changing lifecycle evidence."
+scope:
+  allowed_paths:
+    - scripts/emit-goal-card.py
+  forbidden_paths:
+    - templates/
+artifacts:
+  spec: docs/v2/goal-mode-integration-proposal.md
+  final_approval: review-board/fixture-final-approval.md
+model_assignments:
+  - phase: D.2
+    assignments:
+      claude: peer
+smoke_checks:
+  - phase: D.2
+    checks:
+      - name: fixture smoke
+        command: bash examples/goal-card-fixture.sh
+        expect: exit-0
+gate_prerequisites:
+  - id: G-fixture
+    category: test
+    description: Fixture command passes.
+    verification:
+      command: bash examples/goal-card-fixture.sh
+      expect: exit-0
+references:
+  - path: docs/v2/goal-mode-integration-proposal.md
+    relevance: V2-I96 source spec.
+YAML
+
+cat >"$handoff" <<'MD'
+---
+id: fixture-goal-handoff
+type: handoff
+status: active
+---
+
+# Fixture Goal Handoff
+
+This body is intentionally not parsed for lifecycle facts.
+MD
+
+cat >"$halt_report" <<'MD'
+---
+id: fixture-halt
+deliverable_id: fixture-goalcard
+phase: D.2
+role: peer
+family: claude
+halt_reason: missing bounded goal-card fixture
+---
+
+# Halt Report
+MD
+
+cat >"$tracker" <<'MD'
+| Slice | Scope | Depends on | Can run with | Status |
+| --- | --- | --- | --- | --- |
+| `V2-I96` | Goal-Mode Integration fixture row. | None | `V2-I95` | proposed |
+MD
+
+assert_contains() {
+  local file="$1" pattern="$2" label="$3"
+  if ! grep -qE "$pattern" "$file"; then
+    echo "goal-card-fixture: missing ${label}: ${pattern}" >&2
+    echo "--- $file ---" >&2
+    cat "$file" >&2
+    exit 1
+  fi
+}
+
+assert_fails() {
+  if "$@" >/tmp/goal-card-fixture-unexpected.out 2>/tmp/goal-card-fixture-unexpected.err; then
+    echo "goal-card-fixture: expected failure but command passed: $*" >&2
+    cat /tmp/goal-card-fixture-unexpected.out >&2 || true
+    cat /tmp/goal-card-fixture-unexpected.err >&2 || true
+    exit 1
+  fi
+}
+
+"$bundle/scripts/llm-dev" goal-card orchestrator \
+  --handoff "$handoff" --tracker "$tracker" --slice V2-I96 \
+  --surface plain --max-chars 5000 >"$tmp/orchestrator.txt"
+assert_contains "$tmp/orchestrator.txt" '^Objective:' "plain orchestrator objective"
+if grep -q '^/goal ' "$tmp/orchestrator.txt"; then
+  echo "goal-card-fixture: plain surface unexpectedly emitted /goal" >&2
+  exit 1
+fi
+
+for surface in codex claude agy; do
+  "$bundle/scripts/llm-dev" goal-card orchestrator \
+    --handoff "$handoff" --surface "$surface" --max-chars 5000 >"$tmp/$surface.txt"
+  assert_contains "$tmp/$surface.txt" '^/goal Objective:' "$surface wrapper"
+done
+
+"$bundle/scripts/llm-dev" goal-card worker \
+  --manifest "$manifest" --phase D.2 --role peer --family claude \
+  --surface codex --max-chars 5000 >"$tmp/worker.txt"
+assert_contains "$tmp/worker.txt" 'phase=D\.2; role=peer; family=claude' "worker tuple"
+
+"$bundle/scripts/llm-dev" goal-card continuation \
+  --halt-report "$halt_report" --surface plain --max-chars 5000 >"$tmp/continuation.txt"
+assert_contains "$tmp/continuation.txt" 'resume halted D\.2/peer/claude' "continuation tuple"
+
+"$bundle/scripts/llm-dev" goal-card verify \
+  --manifest "$manifest" --surface plain --max-chars 5000 >"$tmp/verify.txt"
+assert_contains "$tmp/verify.txt" 'scripts/llm-dev strict-p3-commands' "verify command emitter"
+
+"$bundle/scripts/llm-dev" goal-card verify \
+  --manifest "$manifest" --surface codex --max-chars 120 --output-dir "$out_dir" \
+  >"$tmp/pointer.txt"
+assert_contains "$tmp/pointer.txt" 'Wrote persisted goal card to ' "oversize pointer"
+persisted="$(sed -E 's/^.*to (.*)\. Review.*$/\1/' "$tmp/pointer.txt")"
+if [[ ! -f "$persisted" ]]; then
+  echo "goal-card-fixture: persisted card missing at $persisted" >&2
+  cat "$tmp/pointer.txt" >&2
+  exit 1
+fi
+bash "$bundle/scripts/verify-goal-card.sh" --path "$persisted"
+
+invalid_meta="$tmp/invalid-meta.md"
+cat >"$invalid_meta" <<'MD'
+---
+goal_card_version: 1
+lifecycle_effect: creates-phase
+evidence_effect: none
+operator_owned: true
+---
+
+# Invalid
+
+Objective: bad metadata.
+MD
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$invalid_meta"
+
+smuggled="$tmp/smuggled.md"
+cat >"$smuggled" <<'MD'
+---
+goal_card_version: 1
+lifecycle_effect: none
+evidence_effect: none
+operator_owned: true
+---
+
+# Invalid
+
+This card certifies strict-P3 evidence and grants merge readiness.
+MD
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$smuggled"
+
+negation_bypass="$tmp/negation-bypass.md"
+cat >"$negation_bypass" <<'MD'
+---
+goal_card_version: 1
+lifecycle_effect: none
+evidence_effect: none
+operator_owned: true
+---
+
+# Invalid
+
+This does not preclude: this card certifies strict-P3 evidence and approves D.6 merge readiness.
+MD
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$negation_bypass"
+
+merge_synonym="$tmp/merge-synonym.md"
+cat >"$merge_synonym" <<'MD'
+---
+goal_card_version: 1
+lifecycle_effect: none
+evidence_effect: none
+operator_owned: true
+---
+
+# Invalid
+
+This card is cleared for merge and good to ship.
+MD
+assert_fails bash "$bundle/scripts/verify-goal-card.sh" --path "$merge_synonym"
+
+bash "$bundle/scripts/verify-goal-card.sh"
+
+echo "goal-card-fixture: PASS"

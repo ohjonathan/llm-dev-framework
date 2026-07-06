@@ -51,6 +51,8 @@ logs.
   registers `V2-I96`, a non-gating adapter/user-surface slice for generated
   goal cards that a human orchestrator can paste into Codex, Claude Code, AGY,
   or another goal-capable runtime without changing lifecycle evidence.
+- [Goal Cards](goal-cards.md) — human-orchestrator usage notes for the
+  `scripts/llm-dev goal-card` adapter and its non-evidence boundary.
 - [Loop engineering control plane RFC](loop-engineering-control-plane-proposal.md) — the V2
   backlog RFC that frames the loop-control plane as an executable FSM runtime:
   guard registry, controller decisions, execution ledger, certification

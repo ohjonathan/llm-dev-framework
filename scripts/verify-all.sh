@@ -86,6 +86,7 @@ checks=(
   "verify-route-resolver.sh"
   "verify-coverage.sh"
   "verify-capability.sh"
+  "verify-goal-card.sh"
   "verify-c4-shadow-equivalence.sh"
 )
 
