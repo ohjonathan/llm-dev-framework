@@ -1,0 +1,143 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1520
+drwxr-xr-x@  21 jonathanoh  staff     672 Jul  5 18:44 .
+drwxr-xr-x@  14 jonathanoh  staff     448 Jul  5 18:35 ..
+-rw-r--r--@   1 jonathanoh  staff      94 Jul  5 17:43 .git
+-rw-r--r--@   1 jonathanoh  staff    1301 Jul  5 17:43 .gitattributes
+-rw-r--r--@   1 jonathanoh  staff     248 Jul  5 17:43 .gitignore
+drwxr-xr-x@   3 jonathanoh  staff      96 Jul  5 17:43 .llm-dev
+-rw-r--r--@   1 jonathanoh  staff  196611 Jul  5 17:43 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  staff   11358 Jul  5 17:43 LICENSE
+-rw-r--r--@   1 jonathanoh  staff  130265 Jul  5 17:43 Ontos_Context_Map.md
+-rw-r--r--@   1 jonathanoh  staff   23715 Jul  5 17:43 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  staff   23580 Jul  5 17:43 README.md
+-rw-r--r--@   1 jonathanoh  staff  106926 Jul  5 17:43 ROADMAP.md
+drwxr-xr-x@  34 jonathanoh  staff    1088 Jul  5 17:43 docs
+drwxr-xr-x@ 162 jonathanoh  staff    5184 Jul  5 18:42 examples
+-rw-r--r--@   1 jonathanoh  staff  120098 Jul  5 17:43 framework.md
+drwxr-xr-x@  54 jonathanoh  staff    1728 Jul  5 18:38 manifest
+-rw-r--r--@   1 jonathanoh  staff   98469 Jul  5 17:43 playbook.md
+drwxr-xr-x@ 851 jonathanoh  staff   27232 Jul  5 18:51 review-board
+drwxr-xr-x@  68 jonathanoh  staff    2176 Jul  5 18:26 scripts
+drwxr-xr-x@  27 jonathanoh  staff     864 Jul  5 17:43 templates
+-rw-r--r--@   1 jonathanoh  staff   33344 Jul  5 17:43 tokens.md
+[0m
+[0m✱ [0mGrep "EH-15-A"[90m 69 matches[0m
+[0m
+[0m$ [0mls review-board | head -60
+_baselines
+_invalidated
+d8-runtime-state-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-B.1-gemini-alignment.md
+eh-1-route-trust-pins-B.1-glm-peer.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.2-glm-peer.md
+eh-1-route-trust-pins-D.2-glm-peer.r1.md
+eh-1-route-trust-pins-D.2-verdict.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.5-gemini-verifier.md
+<redacted:secret>
+eh-1-route-trust-pins-final-approval.md
+eh-1-route-trust-pins-receipts.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-D.2-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-receipts.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-reratification-D.2-dispatch-intent.yaml
+<redacted:secret>
+eh-2-route-attestation-pins-reratification-D.2-gemini-alignment.md
+<redacted:secret>
+eh-2-route-attestation-pins-reratification-D.2-verdict.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-2-route-attestation-pins-reratification-D.5-gemini-verifier.md
+<redacted:secret>
+eh-2-route-attestation-pins-reratification-final-approval.md
+eh-2-route-attestation-pins-reratification-receipts.yaml
+<redacted:secret>
+eh-5-strip-comments-pins-light-review.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=1, limit=240][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=220, offset=120][0m
+[0m→ [0mRead templates/14-fix-summary.md
+[0m→ [0mRead docs/trackers/engineering-health.md[90m [limit=60, offset=1][0m
+[0m
+[0m$ [0mls examples/fix-summary-regression-fixtures/
+absent-unrun-D.4-fix-summary.md
+absent-unrun-D.6-final-approval.md
+eh15a-registered-regression-fixture.sh
+<redacted:secret>
+non-code-code-touch-D.4-fix-summary.md
+pass-D.4-fix-summary.md
+pass-D.6-final-approval.md
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGrep "regression|EH-15-A|fix-summary-regressions|strict-p3|manifest_version"[90m 51 matches[0m
+[0m✱ [0mGrep "regression|EH-15|fix-summary-regressions|eh15a"[90m in scripts · 42 matches[0m
+[0m→ [0mRead scripts/verify-d6-gate.sh[90m [offset=1160, limit=100][0m
+[0m→ [0mRead scripts/verify-all.sh[90m [offset=1615, limit=70][0m
+[0m→ [0mRead scripts/verify-d6-gate.sh[90m [limit=30, offset=1378][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls examples/lifecycle-receipt-fixtures/ | grep eh15a; echo "---MANIFEST---"; ls manifest/ | grep -i eh15
+<redacted:secret>
+manifest-eh15a-regression-pass.yaml
+---MANIFEST---
+eh15a-regfield.yaml
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifest/eh15a-regfield.yaml
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mfor sha in 70849326b45b4bd369d9815f6279dbefb3630a46 a867ca2301e9b247668a6eac522da400f804e8cc; do echo "=== $sha ==="; git cat-file -t "$sha" 2>&1; echo "--- paths touched ---"; git diff-tree --no-commit-id --name-only -r "$sha" 2>&1; done
+=== 70849326b45b4bd369d9815f6279dbefb3630a46 ===
+commit
+--- paths touched ---
+docs/v2/trackers/implementation.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+=== a867ca2301e9b247668a6eac522da400f804e8cc ===
+commit
+--- paths touched ---
+<redacted:secret>
+[0m

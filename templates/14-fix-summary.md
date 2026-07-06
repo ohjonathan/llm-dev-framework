@@ -1,6 +1,6 @@
 ---
 id: fix-summary
-version: 1.0.0
+version: 1.1.0
 role: meta-prompt
 audience: worker
 wraps: 01-worker-session-contract.md
@@ -55,6 +55,12 @@ be addressed in this session.
    If direct-run reproduction proves the implementation/spec contract
    is contradictory, halt for spec-author amendment or explicit
    deviation authority before changing code or writing a blessing test.
+6. **Regression coverage field.** Fill `## Regression Coverage
+   (EH-15-A)` for every finding closed in this D.4 round. Code fixes
+   must name a repo-relative fixture path that exists and is exercised
+   by `scripts/verify-all.sh`. Non-code prose / claim-precision fixes
+   with no runnable repro may use exactly `no fixture — documented`;
+   do not use that escape hatch for commits that touch code files.
 
 **Process.**
 
@@ -80,6 +86,7 @@ role: fix-author
 family: <FAMILY>
 phase: D.4
 canonical_verdict_consumed: <CANONICAL_VERDICT_PATH>
+template_version: 1.1.0
 status: completed | halted
 ---
 
@@ -113,11 +120,20 @@ sections satisfy the canonical S4 contract:
    delta: blockers closed + tests added + lines changed +
    commits in this D.4 round.
 
-Sections beyond the canonical 5 (Should-fix disposition, Spec
-deviations declared, Smoke checks after fix, Smoke-check
-re-baseline, Commits) are v1.3 carry-forward content that
-remains in the template — they supplement the canonical 5 but
-are not part of the S4 freeze.
+The fix-summary also carries **Regression Coverage (EH-15-A)**.
+That section is required for v2.0.0+ fix rounds and is consumed
+by the D.6 gate before strict-P3 lifecycle closure. The D.6 Gate
+table must include a `D.4 regression coverage verified` row with
+`command-exit-0` evidence that invokes
+`scripts/verify-fix-summary-regressions.sh` for the same manifest
+or fix-summary. It is not a sixth S4 canonical section; it is an
+additive review-memory gate.
+
+Sections beyond the canonical 5 (Regression Coverage, Should-fix
+disposition, Spec deviations declared, Smoke checks after fix,
+Smoke-check re-baseline, Commits) are v1.3/v2 carry-forward
+content that remains in the template — they supplement the
+canonical 5 but are not part of the S4 freeze.
 
 ## Per-blocker fix table
 | Blocker ID | Fix | Regression test | File:line | Evidence |
@@ -139,6 +155,30 @@ If the D.4 round shipped zero new tests (rare: pure-prose fix
 or configuration-only change), record: "Zero test-anchor
 additions this D.4 round. All blockers closed via non-test
 artifact changes; existing test coverage unchanged."
+
+## Regression Coverage (EH-15-A)
+
+Required for every finding closed or dispositioned in this D.4
+round. This table is mechanically verified by
+`scripts/verify-fix-summary-regressions.sh` and by
+`scripts/verify-d6-gate.sh --strict-p3` when the deliverable
+manifest declares a v2.0.0+ fix summary.
+
+`Change class` is exactly `code` or `non-code`.
+
+For `code`, `Regression` names one or more repo-relative fixture
+paths, separated by commas. Each path must exist and be visibly
+exercised by `scripts/verify-all.sh`.
+
+For `non-code`, `Regression` must be exactly `no fixture — documented`.
+Use `non-code` only for prose / claim-precision changes with no
+runnable repro. The verifier cross-checks the `## Commits` table
+and rejects a `non-code` row when the row's cited commit touches
+code files.
+
+| Finding ID | Change class | Regression |
+|------------|--------------|------------|
+| <id>       | code / non-code | <repo-relative fixture path(s) OR "no fixture — documented"> |
 
 ## Watch-item re-attestation (v1.4+ S4; REQUIRED when manifest declares `watch_item:`)
 

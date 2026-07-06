@@ -87,6 +87,7 @@ checks=(
   "verify-coverage.sh"
   "verify-capability.sh"
   "verify-c4-shadow-equivalence.sh"
+  "verify-fix-summary-regressions.sh"
 )
 
 failed=()
@@ -1610,6 +1611,69 @@ if python3 "$bundle/examples/lib-common-helpers-fixture.py"; then
   :
 else
   failed+=("lib-common-helpers-fixture.py")
+fi
+echo
+
+# engineering-health EH-15-A: Template-14 Regression Coverage field +
+# certification-bound verifier. The passing fixture names a repo-relative
+# fixture path visibly exercised below; the negative controls prove an
+# absent/unrun fixture and a code-touching "non-code" escape hatch fail closed.
+echo "::: eh15a-registered-regression-fixture.sh (EH-15-A registered fixture) :::"
+if bash "$bundle/examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh"; then
+  :
+else
+  failed+=("eh15a-registered-regression-fixture.sh")
+fi
+echo
+
+echo "::: verify-fix-summary-regressions.sh (EH-15-A fixtures) :::"
+eh15a_fix_summary_fail=0
+eh15a_fix_summary_fixtures=(
+  "examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md|0"
+  "examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md|1"
+  "examples/fix-summary-regression-fixtures/non-code-code-touch-D.4-fix-summary.md|1"
+)
+for entry in "${eh15a_fix_summary_fixtures[@]}"; do
+  IFS='|' read -r fixture want <<<"$entry"
+  got=0
+  bash "$here/verify-fix-summary-regressions.sh" "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$fixture") exit=$got"
+  else
+    echo "  FAIL $(basename "$fixture") expected=$want got=$got"
+    eh15a_fix_summary_fail=1
+  fi
+done
+if [[ "$eh15a_fix_summary_fail" -ne 0 ]]; then
+  failed+=("verify-fix-summary-regressions.sh(EH-15-A-fixtures)")
+fi
+echo
+
+echo "::: verify-d6-gate.sh --strict-p3 (EH-15-A regression conjunct fixtures) :::"
+eh15a_d6_fail=0
+eh15a_d6_fixtures=(
+  "examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml|0"
+  "examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml|1"
+  "examples/fix-summary-regression-fixtures/missing-regression-row-D.6-final-approval.md|examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml|1"
+)
+for entry in "${eh15a_d6_fixtures[@]}"; do
+  IFS='|' read -r target_rel manifest_rel want <<<"$entry"
+  got=0
+  LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+    --strict-p3 \
+    --skip-dispatch-verification \
+    --manifest "$bundle/$manifest_rel" \
+    "$bundle/$target_rel" \
+    >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$target_rel") with $(basename "$manifest_rel") exit=$got"
+  else
+    echo "  FAIL $(basename "$target_rel") with $(basename "$manifest_rel") expected=$want got=$got"
+    eh15a_d6_fail=1
+  fi
+done
+if [[ "$eh15a_d6_fail" -ne 0 ]]; then
+  failed+=("verify-d6-gate.sh(EH-15-A-regression-conjunct)")
 fi
 echo
 

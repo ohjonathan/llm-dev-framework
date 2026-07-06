@@ -1,0 +1,47 @@
+I'll explore the repo to find the relevant files for this review.
+Let me search for the EH-15-A related materials.
+Let me read my own prompt and the key documents in parallel.
+Now let me read the proposal section 5/non-goals, the tracker row, and the changed artifacts.
+Now let me read the tracker row, the gate script, the suite script, the D4 check, and the fixtures directory.
+Now let me read the gate script's EH-15-A conjunct, the suite registration block, and the fixtures.
+Let me read the gate conjunct logic, the suite registration block, and the fixtures in detail.
+Let me confirm the gate ordering (regression check before lifecycle delegation) and read the fixtures.
+Let me read the remaining D.6 fixtures, the non-code negative, and the manifest.
+Let me check the lifecycle manifests and the EH-15 manifest.
+Let me read the deliverable manifest and the absent-unrun manifest.
+Let me verify whether the cited commit SHAs in the fixtures resolve as real git objects (this determines whether the contradiction check genuinely fires).
+All seven peer checks pass. Verified the two fixture commit SHAs resolve as real commits: one touches `.py` code paths (so the non-code escape-hatch contradiction genuinely fires) and one touches `.md` only (so the pass fixture clears the contradiction check). The gate runs the regression conjunct unconditionally in strict-p3-with-manifest mode before delegating to lifecycle cert. Forward-only is content-based (`manifest_version ≥ 2.0.0`, no merge-base). Tracker marks only A implemented (board pending); B/C remain proposed.
+
+---
+phase: B.1
+role: peer
+family: glm
+deliverable_id: eh15a-regfield
+status: completed
+evidence_labels_used: [static-inspection]
+---
+
+# Peer Review - eh15a-regfield / B.1 / glm
+
+## Findings
+
+### Blocking
+
+| ID | Description | Evidence | Suggested action |
+|----|-------------|----------|------------------|
+_(none)_
+
+### Should-fix
+
+_(none — all seven peer checks clear; notes below are minor)_
+
+### Minor
+
+- **M1** — The D4 check's "visibly exercised by the suite" test is a substring scan of the suite script, not a true execution proof; a path cited only in a comment would pass. Integrity holds for the registered fixture (the suite actually runs it). Consider tightening to a registration-table match in a later tier if abuse surfaces.
+- **M2** — The non-code escape-hatch contradiction match uses `finding in blocker` substring; numeric-suffix collisions (e.g. CODE-1 ⊂ CODE-10) could over-match commit rows. It fails closed (no match → reject), so safety holds; precision only.
+
+## Verdict
+
+Approve
+
+The slice is clean, Tier-A-only, and implementable. Template gains a required Regression Coverage section with a crisp code-vs-non-code table; the D4 check validates code rows against real repo-relative fixtures the suite runs and rejects the prose hatch via `git diff-tree` when a cited commit touches code; the gate enforces the regression row, then runs the D4 check, then delegates to lifecycle cert (no skip flag in strict-p3-with-manifest mode; lifecycle-alone is a non-certifying path). The registered fixture is a real script the suite executes. Forward-only is content-based (version ≥ 2.0.0, no merge-base). The hatch is an exact string mechanically contradiction-checked — both fixture SHAs resolve: one touches `.py` code (contradiction fires) and one `.md` only (pass clears), so the pass and the contradiction negative control fire for the intended reasons. Two D.6 and two D.4 negative controls prove the gate can fail. The tracker marks only A implemented (board pending); B/C remain proposed.

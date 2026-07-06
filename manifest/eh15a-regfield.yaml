@@ -1,0 +1,205 @@
+manifest_version: "2.0.0"
+id: eh15a-regfield
+slug: eh15a-regfield
+summary: "EH-15-A Tier-A implementation: Template 14 now requires D.4 Regression Coverage, the standalone regression verifier checks exercised fixture references and the non-code escape hatch, verify-d6-gate enforces the row at strict-P3 certification for v2.0.0+ fix summaries, and verify-all registers positive plus must-fail negative controls."
+owners:
+- Jonathan Oh
+authorship:
+  deliverable_author_families:
+  - codex
+  structural_orchestrator_families:
+  - codex
+scope:
+  allowed_paths:
+  - templates/14-fix-summary.md
+  - scripts/verify-fix-summary-regressions.sh
+  - scripts/verify-d6-gate.sh
+  - scripts/verify-all.sh
+  - docs/trackers/engineering-health.md
+  - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml
+  - examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml
+  - manifest/eh15a-regfield.yaml
+  allowed_path_patterns:
+  - examples/fix-summary-regression-fixtures/*
+  - review-board/eh15a-regfield*
+  - review-board/.prompts/eh15a-regfield*
+  - review-board/.raw/eh15a-regfield*
+  - review-board/.route-attestation/eh15a-regfield*
+  forbidden_paths:
+  - scripts/_lib/strict_p3_core.py
+  - manifest/lifecycle-receipt-inventory.schema.yaml
+  - manifest/deliverable-manifest.schema.yaml
+  forbidden_symbols: []
+  cardinality_assertions:
+  - name: strict_p3_core untouched
+    command: git diff --name-only origin/main..HEAD -- scripts/_lib/strict_p3_core.py | wc -l
+    expect: eq:0
+  - name: lifecycle receipt schema untouched
+    command: git diff --name-only origin/main..HEAD -- manifest/lifecycle-receipt-inventory.schema.yaml | wc -l
+    expect: eq:0
+  - name: deliverable manifest schema untouched
+    command: git diff --name-only origin/main..HEAD -- manifest/deliverable-manifest.schema.yaml | wc -l
+    expect: eq:0
+artifacts:
+  family_verdict: review-board/eh15a-regfield-<phase>-<family>-<role>.md
+  canonical_verdict: review-board/eh15a-regfield-<phase>-verdict.md
+  fix_summary: review-board/eh15a-regfield-D.4-fix-summary.md
+  verification: review-board/eh15a-regfield-D.5-<family>-verifier.md
+  final_approval: review-board/eh15a-regfield-final-approval.md
+model_assignments:
+- phase: C
+  assignments:
+    codex: implementation-author
+- phase: B.1
+  assignments:
+    claude: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.2
+  assignments:
+    claude: adversarial
+    gemini: alignment
+    glm: peer
+- phase: D.4
+  assignments:
+    codex: fix-author
+- phase: D.5
+  assignments:
+    claude: verifier
+    gemini: verifier
+    glm: verifier
+- phase: D.6
+  assignments:
+    codex: final-approval
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+smoke_checks:
+- phase: D.2
+  checks:
+  - name: EH-15-A regression verifier fixtures pass
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md
+    expect: exit-0
+  - name: EH-15-A regression verifier absent/unrun control fails
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md
+    expect: exit-nonzero
+  - name: EH-15-A D.6 positive fixture passes
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md
+    expect: exit-0
+  - name: EH-15-A D.6 absent/unrun negative control fails
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md
+    expect: exit-nonzero
+regression_guards:
+- name: EH-15-A standalone verifier is registered in verify-all
+  command: grep -F "verify-fix-summary-regressions.sh" scripts/verify-all.sh
+  expect: exit-0
+- name: EH-15-A self-contained fixture is registered in verify-all
+  command: grep -F "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh" scripts/verify-all.sh
+  expect: exit-0
+lifecycle_receipt_inventory_path: review-board/eh15a-regfield-receipts.yaml
+required_dispatch_bundles:
+- phase: B.1
+  intent_path: review-board/eh15a-regfield-B.1-dispatch-intent.yaml
+  result_path: review-board/eh15a-regfield-B.1-dispatch-result.yaml
+- phase: D.2
+  intent_path: review-board/eh15a-regfield-D.2-dispatch-intent.yaml
+  result_path: review-board/eh15a-regfield-D.2-dispatch-result.yaml
+- phase: D.5
+  intent_path: review-board/eh15a-regfield-D.5-dispatch-intent.yaml
+  result_path: review-board/eh15a-regfield-D.5-dispatch-result.yaml
+gate_prerequisites:
+- id: G-test-1
+  category: test
+  description: EH-15-A verifier scripts and fixture shell parse cleanly.
+  verification:
+    command: bash -n scripts/verify-d6-gate.sh scripts/verify-all.sh scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh
+    expect: exit-0
+- id: G-test-2
+  category: test
+  description: EH-15-A standalone regression verifier accepts the passing D.4 fixture.
+  verification:
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md
+    expect: exit-0
+- id: G-test-3
+  category: test
+  description: EH-15-A absent/unrun D.4 fixture fails closed.
+  verification:
+    command: bash scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md
+    expect: exit-nonzero
+- id: G-test-4
+  category: test
+  description: EH-15-A D.6 positive fixture passes.
+  verification:
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-pass.yaml examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md
+    expect: exit-0
+- id: G-test-5
+  category: test
+  description: EH-15-A D.6 absent/unrun negative control fails closed.
+  verification:
+    command: LLM_DEV_TEST_FIXTURE=1 bash scripts/verify-d6-gate.sh --strict-p3 --skip-dispatch-verification --manifest examples/lifecycle-receipt-fixtures/manifest-eh15a-regression-absent-unrun.yaml examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md
+    expect: exit-nonzero
+- id: G-suite-1
+  category: test
+  description: Full credential-free verify-all suite passes.
+  verification:
+    command: env -u NEURALWATT_API_KEY -u NEURALWATT_BASE_URL bash scripts/verify-all.sh
+    expect: exit-0
+- id: G-verdict-1
+  category: verdict-presence
+  description: B.1 three-family verdicts are present.
+  verification:
+    command: ls review-board/eh15a-regfield-B.1-*-*.md 2>/dev/null | grep -vE 'dispatch|verdict|final|fix-summary' | wc -l
+    expect: gte:3
+- id: G-verdict-2
+  category: verdict-presence
+  description: D.2 three-family verdicts are present.
+  verification:
+    command: ls review-board/eh15a-regfield-D.2-*-*.md 2>/dev/null | grep -vE 'dispatch|verdict|final|fix-summary' | wc -l
+    expect: gte:3
+- id: G-blocker-1
+  category: blocker-closure
+  description: No unresolved preserved blocker lines in B.1 or D.2 canonical verdicts.
+  verification:
+    command: awk '/^## Preserved blockers/{f=1;next} /^## /{f=0} f' review-board/eh15a-regfield-B.1-verdict.md review-board/eh15a-regfield-D.2-verdict.md 2>/dev/null | grep -E '^- \\*\\*ID:\\*\\*'
+    expect: exit-nonzero
+tracker:
+  path: docs/trackers/engineering-health.md
+  columns:
+  - item
+  - scope
+  - review surface
+  - sequencing
+  - status
+  - evidence
+branch_map:
+  default: v2/eh15a-regfield
+references:
+- path: docs/v2/handoffs/2026-07-05_v2-0-batch-kickoffs.md
+  version: "2026-07-05"
+  relevance: EH-15-A kickoff, corrected strict-P3 board roster, and no-touch boundaries.
+- path: docs/v2/review-harness-hardening-proposal.md
+  version: "section 5 tier A"
+  relevance: EH-15-A Tier-A scope, non-goals, and sequencing.
+- path: docs/trackers/engineering-health.md
+  version: current-branch
+  relevance: EH-15 tracker row and A/B/C sub-part status.
+sibling_deliverable_ids: []
+review_rounds: []
+self_review_caveats: []
+consolidation_mode: fast-path
+reviewer_family_substitutes: []
