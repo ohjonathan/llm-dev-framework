@@ -1,0 +1,47 @@
+All EH-15-A implementation checks pass within verify-all; gemini is AGY-routed (`gemini_via_agy_substrate: true`); D.5 assignments are all `verifier`. The sole verify-all failure is the D.5 GLM leg's `dispatch_batch_id` route-redaction breach — a board artifact, but it fails the required G-suite-1 gate. I have enough to render the verdict.
+
+---
+phase: D.5
+role: verifier
+family: claude
+deliverable_id: eh15a-regfield
+status: completed
+evidence_labels_used: []
+---
+
+# D.5 Verification - eh15a-regfield / claude
+
+## Checks
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Shell syntax parse (`bash -n` on verify-d6-gate.sh, verify-all.sh, verify-fix-summary-regressions.sh) | PASS | `SYNTAX_OK` |
+| Regression verifier against manifest (`verify-fix-summary-regressions.sh --manifest manifest/eh15a-regfield.yaml`) | PASS (exit 0) | `verify-fix-summary-regressions: OK (1 summary path(s) inspected)` |
+| D.6 positive fixture (strict-P3, pass manifest + pass approval) | PASS (exit 0) | `verify-d6-gate: OK (4 rows validated ...)` → `verify-lifecycle: status=strict_p3_review_complete` |
+| D.6 absent/unrun negative control | FAILS closed (exit 1) | `row 1 finding 'CODE-ABSENT': fixture ... does not exist / not visibly exercised` |
+| D.6 missing-regression-row negative control | FAILS closed (exit 1) | `--strict-p3 with v2.0.0+ fix summary requires a Gate-table row whose Prerequisite is 'D.4 regression coverage verified'` |
+| Regression Coverage names existing, suite-exercised fixtures | PASS | All 6 fixtures present in `examples/fix-summary-regression-fixtures/`; verify-all runs them: `eh15a-registered-regression-fixture: PASS`, `verify-fix-summary-regressions.sh (EH-15-A fixtures)` all PASS, `verify-d6-gate.sh --strict-p3 (EH-15-A ...)` all PASS |
+| Non-code escape hatch is exact, not fuzzy | PASS | `verify-fix-summary-regressions.sh:90` `ESCAPE = "no fixture — documented"`; L321-324 rejects non-code rows unless regression equals ESCAPE exactly; code rows barred from ESCAPE (L281-284) |
+| D.6 invokes the verifier for v2.0.0+ manifests with a fix summary | PASS | `verify-d6-gate.sh:1276-1310` gates on `isinstance(fix_summary,str) and fix_summary.strip() and version_tuple >= (2,0,0)`, requiring the `d.4 regression coverage verified` / `command-exit-0` row; delegation invokes `verify-fix-summary-regressions.sh` (L1176-1198) |
+| No forbidden surfaces touched | PASS | `git diff origin/main..HEAD` empty; worktree touches only allowed paths (templates/14, scripts/verify-*, docs tracker, examples fixtures/manifests, manifest); `strict_p3_core.py` + both schemas untouched (cardinality assertions eq:0) |
+| D.5 role = verifier; gemini routing = AGY | PASS | manifest D.5 assignments claude/gemini/glm all `verifier`; D.5 dispatch result `family: gemini` → `execution_cli: agy`, `gemini_via_agy_substrate: true` |
+| B.1 / D.2 preserved blockers | None remaining | Both canonical verdicts: `## Preserved blockers → None` |
+| Full credential-free suite (`env -u NEURALWATT_API_KEY -u NEURALWATT_BASE_URL bash scripts/verify-all.sh`) | **FAIL (exit 1)** | `verify-all: FAILED: verify-family-dispatch.sh` — route-redaction breach on the D.5 GLM leg's `dispatch_batch_id` |
+
+## Findings
+
+### Blocking
+
+| ID | Description | Evidence | Required action |
+|----|-------------|----------|-----------------|
+| V-BLK-1 | The required full suite (`scripts/verify-all.sh`, gate `G-suite-1`, `expect: exit-0`) exits **1**. `verify-family-dispatch.sh` reports `FAIL eh15a-regfield-D.5-glm-verifier: route-redaction: secret-redaction: unredacted high-entropy token in dispatch result eh15a-regfield-D.5-glm-verifier.dispatch_batch_id`. The GLM leg's batch id `eh15a-regfield-D.5-r1-20260706T022349Z` (38-char high-entropy token) trips attested route-redaction; the claude and gemini legs pass with the same id because only attested-GLM legs are scanned. This is a D.5 board-artifact/orchestration hygiene defect (untracked `review-board/eh15a-regfield-D.5-dispatch-result.yaml`), **not** a defect in the codex D.4 implementation and **not** a B.1/D.2 preserved blocker — but it does fail a required certification-gate command, so D.6 cannot certify until it is green. | verify-all log `verify-all: FAILED: verify-family-dispatch.sh`; `eh15a-regfield-D.5-dispatch-result.yaml:225` `dispatch_batch_id: eh15a-regfield-D.5-r1-20260706T022349Z` | Orchestrator (not the D.4 fix-author) re-mints the GLM D.5 `dispatch_batch_id` to a short, low-entropy value and re-dispatches the GLM verifier leg, then re-runs `verify-all.sh` to exit-0 before D.6. No deliverable-code change is required. |
+
+### Should-fix
+
+None. (B1-SF-1, B1-SF-2, B1-MN-1, B1-MN-2 were dispositioned "not upgraded" at D.2 and remain acceptable Tier-A boundaries; the shipped EH-15-A fixture is confirmed executed by the suite, so B1-MN-1 is not live.)
+
+## Verdict
+
+Request changes
+
+The D.4 fixes and EH-15-A regression coverage are fully confirmed: all positive fixtures pass, all negative controls (D.4 absent/unrun, D.6 absent/unrun, D.6 missing-row) fail closed, the non-code escape hatch is an exact string match, D.6 binds the verifier for v2.0.0+ fix-summary manifests, no forbidden surface was touched, and both B.1 and D.2 carry zero preserved blockers. The only obstacle is V-BLK-1: the required `verify-all` gate currently exits non-zero because the D.5 GLM verifier's `dispatch_batch_id` trips attested route-redaction — a board-artifact fix owned by the orchestrator, after which this deliverable is clear to certify.

@@ -1,0 +1,31 @@
+# Same strict-P3 fixture manifest as manifest-eh15a-regression-pass.yaml, but
+# points at the negative D.4 summary whose Regression row names an absent/unrun
+# fixture.
+
+manifest_version: "2.0.0"
+id: lifecycle-strict-happy-fixture
+
+artifacts:
+  fix_summary: ../fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-strict-happy.yaml

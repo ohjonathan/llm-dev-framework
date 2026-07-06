@@ -27,6 +27,15 @@
 #      --final-approval <target>` and require status=
 #      strict_p3_review_complete. NEVER eval the Reproduction-column
 #     command — security boundary.
+#   - Before lifecycle delegation, run the EH-15-A D.4 regression
+#     coverage conjunct against the same manifest. This can only add
+#     strictness: a v2.0.0+ fix summary cannot certify without an
+#     exercised Regression fixture or the documented non-code escape
+#     hatch. For v2.0.0+ manifests with an artifacts.fix_summary path,
+#     the Gate table must also carry a command-exit-0 row whose
+#     Reproduction invokes verify-fix-summary-regressions.sh for that
+#     same manifest/fix-summary. Historical summaries without the
+#     EH-15-A section remain forward-compatible.
 #
 # v2 Wave 1 C2 (#86) — ADDITIVE coverage closure gate:
 #   - When --strict-p3 is set AND a COVERAGE manifest is resolvable
@@ -1164,6 +1173,215 @@ EXTRACT
       echo "verify-d6-gate: --strict-p3 manifest not readable: $effective_manifest" >&2
       exit 1
     fi
+    regression_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-fix-summary-regressions.sh"
+    if [[ ! -x "$regression_script" && ! -r "$regression_script" ]]; then
+      echo "verify-d6-gate: verify-fix-summary-regressions.sh missing alongside this script" >&2
+      exit 1
+    fi
+    python3 - "$target" "$effective_manifest" "$regression_script" <<'REGRESSION_ROW'
+import re
+import shlex
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+except ImportError:
+    print("verify-d6-gate: pyyaml is required for EH-15-A regression row validation", file=sys.stderr)
+    sys.exit(2)
+
+target = Path(sys.argv[1]).resolve()
+manifest_path = Path(sys.argv[2]).resolve()
+regression_script = Path(sys.argv[3]).resolve()
+BUNDLE = regression_script.parents[1]
+ROW_TEXT = "d.4 regression coverage verified"
+SCRIPT_NAME = "verify-fix-summary-regressions.sh"
+
+
+def version_tuple(value):
+    parts = []
+    for piece in str(value or "0").strip().strip('"').split("."):
+        try:
+            parts.append(int(piece))
+        except ValueError:
+            parts.append(0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
+
+
+def split_row(line):
+    line = line.strip()
+    if not (line.startswith("|") and line.endswith("|")):
+        return []
+    return [cell.strip() for cell in line.strip("|").split("|")]
+
+
+def is_separator(line):
+    cells = split_row(line)
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c.strip()) for c in cells)
+
+
+def gate_rows(text):
+    lines = text.splitlines()
+    in_section = False
+    header = None
+    rows = []
+    row_lines = []
+    for line_no, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not in_section:
+            if stripped.lower().startswith("## gate table"):
+                in_section = True
+            continue
+        if stripped.startswith("## "):
+            break
+        if not stripped.startswith("|"):
+            continue
+        cells = split_row(stripped)
+        if not cells:
+            continue
+        if header is None:
+            header = [c.lower() for c in cells]
+            continue
+        if is_separator(stripped):
+            continue
+        rows.append(cells)
+        row_lines.append(line_no)
+    return header or [], rows, row_lines
+
+
+def repo_resolve(value, base=None):
+    p = Path(value)
+    if p.is_absolute():
+        return p.resolve()
+    bases = []
+    if base is not None:
+        bases.append(base)
+    bases.extend([manifest_path.parent, target.parent, BUNDLE, Path.cwd()])
+    for candidate_base in bases:
+        candidate = (candidate_base / p).resolve()
+        if candidate.exists():
+            return candidate
+    return (bases[0] / p).resolve() if bases else p.resolve()
+
+
+try:
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+except Exception as exc:
+    print(f"verify-d6-gate: cannot parse manifest for regression row validation: {exc}", file=sys.stderr)
+    sys.exit(2)
+
+artifacts = manifest.get("artifacts") if isinstance(manifest.get("artifacts"), dict) else {}
+fix_summary = artifacts.get("fix_summary")
+requires_regression_row = (
+    isinstance(fix_summary, str)
+    and fix_summary.strip()
+    and version_tuple(manifest.get("manifest_version")) >= (2, 0, 0)
+)
+if not requires_regression_row:
+    sys.exit(0)
+
+expected_fix_summary = repo_resolve(fix_summary, manifest_path.parent)
+text = target.read_text(encoding="utf-8")
+headers, rows, line_numbers = gate_rows(text)
+required_columns = {"prerequisite", "evidence class", "reproduction"}
+missing = required_columns - set(headers)
+if missing:
+    print(
+        f"verify-d6-gate: {target}: Gate table missing columns needed for EH-15-A regression row: {sorted(missing)}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+idx = {name: headers.index(name) for name in required_columns}
+row_re = re.compile(rf"^{re.escape(ROW_TEXT)}(\s*[—\-:.]\s+.+)?$")
+
+matching = []
+for line_no, row in zip(line_numbers, rows):
+    if len(row) <= max(idx.values()):
+        continue
+    prereq = row[idx["prerequisite"]].replace("`", "").strip().lower()
+    norm = re.sub(r"\s+", " ", prereq)
+    if row_re.match(norm):
+        matching.append((line_no, row))
+
+if not matching:
+    print(
+        f"verify-d6-gate: {target}: --strict-p3 with v2.0.0+ fix summary requires a Gate-table row whose Prerequisite is 'D.4 regression coverage verified' and Evidence class is 'command-exit-0'",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+if len(matching) > 1:
+    print(
+        f"verify-d6-gate: {target}: found {len(matching)} D.4 regression coverage rows; expected exactly one",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+line_no, row = matching[0]
+evclass = row[idx["evidence class"]].strip("`").strip()
+if evclass != "command-exit-0":
+    print(
+        f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage row Evidence class {evclass!r} (expected 'command-exit-0')",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+repro = row[idx["reproduction"]].strip().strip("`").strip()
+try:
+    tokens = shlex.split(repro)
+except ValueError as exc:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: cannot parse D.4 regression coverage Reproduction cell: {exc}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+script_index = None
+for i, token in enumerate(tokens):
+    if Path(token).name == SCRIPT_NAME:
+        script_index = i
+        break
+if script_index is None:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage Reproduction must invoke {SCRIPT_NAME}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+args = tokens[script_index + 1 :]
+if not args:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage Reproduction must pass --manifest <path> or a fix-summary path",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+if args[0] == "--manifest":
+    if len(args) < 2:
+        print(
+            f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage Reproduction has --manifest without a path",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    row_manifest = repo_resolve(args[1])
+    if row_manifest != manifest_path:
+        print(
+            f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage row references manifest {row_manifest}, expected {manifest_path}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+else:
+    row_fix_summary = repo_resolve(args[0])
+    if row_fix_summary != expected_fix_summary:
+        print(
+            f"verify-d6-gate: {target}:{line_no}: D.4 regression coverage row references fix summary {row_fix_summary}, expected {expected_fix_summary}",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+sys.exit(0)
+REGRESSION_ROW
+    echo "verify-d6-gate: --strict-p3 verifying D.4 regression coverage"
+    bash "$regression_script" --manifest "$effective_manifest"
     lifecycle_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-lifecycle.sh"
     if [[ ! -x "$lifecycle_script" && ! -r "$lifecycle_script" ]]; then
       echo "verify-d6-gate: verify-lifecycle.sh missing alongside this script" >&2

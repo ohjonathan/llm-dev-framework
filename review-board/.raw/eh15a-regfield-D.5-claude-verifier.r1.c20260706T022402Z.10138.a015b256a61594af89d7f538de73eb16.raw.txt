@@ -1,0 +1,47 @@
+Both background tasks completed. All verification passed. Producing the D.5 verifier artifact.
+
+---
+phase: D.5
+role: verifier
+family: claude
+deliverable_id: eh15a-regfield
+status: completed
+evidence_labels_used: []
+---
+
+# D.5 Verification - eh15a-regfield / claude
+
+## Checks
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| Shell syntax parses | PASS | `bash -n scripts/verify-d6-gate.sh scripts/verify-all.sh scripts/verify-fix-summary-regressions.sh examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh` → rc=0 |
+| Regression verifier accepts deliverable via manifest | PASS | `bash scripts/verify-fix-summary-regressions.sh --manifest manifest/eh15a-regfield.yaml` → `OK` rc=0 |
+| D.6 strict-P3 positive fixture certifies | PASS | `LLM_DEV_TEST_FIXTURE=1 ... --manifest .../manifest-eh15a-regression-pass.yaml .../pass-D.6-final-approval.md` → `status=strict_p3_review_complete` rc=0 |
+| D.6 absent/unrun negative control fails closed | PASS | absent-unrun manifest+fixture → `verify-fix-summary-regressions: FAILED` (fixture missing + not exercised) rc=1 |
+| D.6 missing-regression-row negative control fails closed | PASS | missing-row fixture → `requires a Gate-table row whose Prerequisite is 'D.4 regression coverage verified'` rc=1 |
+| Full credential-free suite passes | PASS | `env -u NEURALWATT_API_KEY -u NEURALWATT_BASE_URL bash scripts/verify-all.sh` → `verify-all: PASSED` rc=0 (EH-15-A fixture loops + 19-summary content-first scan included) |
+| Regression Coverage names existing suite-exercised fixtures | PASS | All D.4 rows resolve to files under `examples/fix-summary-regression-fixtures/` that exist and are grep-visible in `scripts/verify-all.sh:90,1621,1629,1632-1657` |
+| Non-code escape hatch is exact, not fuzzy | PASS | `verify-fix-summary-regressions.sh:90` `ESCAPE = "no fixture — documented"`; non-code rows require `regression == ESCAPE` exactly (:321), code rows rejected if they use it (:281); non-code contradicted when cited `## Commits` SHA touches non-prose paths (:342) |
+| D.6 invokes verifier for v2.0.0+ manifests with fix summary | PASS | `verify-d6-gate.sh:1276-1281` gates on `fix_summary` present AND `manifest_version >= (2,0,0)`; requires the anti-spoof Gate row (:1310) then runs `bash "$regression_script" --manifest` (:1383-1384) before lifecycle delegation |
+| No forbidden surfaces touched | PASS | `git diff --name-only origin/main..HEAD -- strict_p3_core.py <schemas>` empty; all working-tree edits within manifest `allowed_paths`/patterns |
+| D.5 role = verifier, gemini routing = AGY | PASS | manifest `model_assignments` D.5 → claude/gemini/glm verifier; D.5 dispatch-intent gemini `expected_cli: agy`, `evidence_cap: static-inspection` |
+| B.1 / D.2 preserved blockers | PASS | Both canonical verdicts declare `## Preserved blockers` → `None`; should-fix items not upgraded to blockers |
+
+## Findings
+
+### Blocking
+
+| ID | Description | Evidence | Required action |
+|----|-------------|----------|-----------------|
+| — | None | — | — |
+
+### Should-fix
+
+None. B1-SF-1/B1-SF-2/B1-MN-1/B1-MN-2 were adjudicated at D.2 as acceptable Tier-A completeness boundaries; the shipped fixtures are actually executed by the suite, and the escape-hatch/D.6 bindings are exact. No fresh broad re-review performed, per scope.
+
+## Verdict
+
+Approve
+
+The D.4 fixes and EH-15-A regression coverage are confirmed: syntax clean, the standalone verifier accepts the deliverable, the D.6 strict-P3 positive fixture certifies while both absent/unrun and missing-row controls fail closed, and the full credential-free suite passes. Regression Coverage cites existing suite-exercised fixtures, the non-code escape hatch is an exact-string gate with a commit-contradiction check, D.6 binds the verifier for v2.0.0+ fix-summary manifests, no forbidden surfaces were touched, and D.5 role/gemini-AGY routing match the manifest. No B.1 or D.2 preserved blockers remain.
