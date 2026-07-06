@@ -24,7 +24,7 @@ depends_on:
 > author family **codex/openai**. Fresh worktree off `origin/main` (`git worktree add
 > ../llm-dev-eh15b origin/main -b v2/eh15b-corpus`); assert
 > `git merge-base --is-ancestor origin/main HEAD`. **Read FIRST:**
-> `docs/v2/review-harness-hardening-proposal.md` **§5 tier B** (your scope) + **§8.4** (the open
+> `docs/v2/review-harness-hardening-proposal.md` **§5 tier B** (your scope) + **§8 Q4** ("Corpus scope") (the open
 > question you must resolve: which deliverable classes import the corpus); the merged EH-15-A
 > conventions (`scripts/verify-fix-summary-regressions.sh`, `examples/fix-summary-regression-fixtures/`,
 > `examples/v2-wave4-c4-shadow-equivalence-fixtures/corpus.py` `_known_divergent_pair` for the
@@ -39,24 +39,33 @@ depends_on:
 > convention: **same-source derivation**, **before==after no-op**, **empty/null/falsy-collection
 > fail-closed**, **locally-reimplemented-unit**. Each control MUST fail-closed (fire) when the guard
 > it targets is neutered — prove non-vacuity per V2-I125 (neuter → control passes → revert). Register
-> the corpus in `scripts/verify-all.sh`. **Resolve §8.4:** state which deliverable classes MUST
+> the corpus in `scripts/verify-all.sh`. **Resolve §8 Q4 (Corpus scope):** state which deliverable classes MUST
 > import the corpus and which are exempt (e.g. docs-only specs) — pick a rule and encode it.
 >
-> **(2) Folded-in C4 fix (maintainer decision).** In `scripts/_lib/shadow_equivalence.py`, add
-> **`run_id` type/hashability validation** to the input-shape guard: a projection event whose
-> `run_id` is unhashable (e.g. a `list`) or mutually-unorderable across events (mixed `str`/`int`)
-> is an invalid projection shape (S5 §4.3) and MUST **raise `ShadowEquivalenceError`** (or a
-> `passed=False` blocked report) — **never leak a bare `TypeError`**. Add the **two must-fire
-> negative controls** (unhashable-list `run_id`; mixed `str`/`int` `run_id`) as the first entries of
-> the tier-B corpus (empty/falsy fail-closed class). This is the sibling of the `recovery_states={}`
-> bypass PR #168 caught. **The fix is ADDITIVE fail-closed input validation ONLY — do NOT change the
+> **(2) Folded-in C4 fix (maintainer decision).** In `scripts/_lib/shadow_equivalence.py`, close
+> **every** bare-`TypeError` leak reachable from malformed input — the "never leak a bare
+> `TypeError`" guarantee must actually hold. There are **THREE** reachable sort/set sites (all
+> confirmed to leak on `main`), not one: (a) the `run_id` set-comprehension (`~:749`) leaks on an
+> **unhashable** `run_id`; (b) the `canonical_bytes` sort (`~:770`, unwrapped) leaks on
+> **mutually-unorderable** `run_id` (`str`+`int`, `str`+`None`, `str`+`float`); (c) the
+> `sorted(recovery_states.items())` sort (`~:796`) leaks on a **stray non-`str` `recovery_states`
+> key** — the comparator only checks `compared_run_ids - set(recovery_states)`, never the reverse,
+> so stray keys reach the sort. Note (c) is on the **same `recovery_states` parameter** the #168
+> `recovery_states={}` bypass was about. **Clean fail-closed invariant that closes all three:**
+> require every `run_id` (both projections) **and** every `recovery_states` key to be a `str` (the
+> frozen contract's `run_id` type, S5 §4.3); any non-`str` ⇒ **`ShadowEquivalenceError`** (or a
+> `passed=False` blocked report), validated **before** each set/sort site. Add **must-fire negative
+> controls for all three paths** as the corpus's **type/orderability fail-closed** entries:
+> unhashable-list `run_id`; `str`+`None` (mutually-unorderable) `run_id`; stray non-`str`
+> `recovery_states` key. This generalizes the `recovery_states={}` bypass PR #168 caught (same
+> parameter). **The fix is ADDITIVE fail-closed input validation ONLY — do NOT change the
 > comparator's `==` semantics or any frozen S5 contract; the JCS canonicalization / field-equal
 > reading stays byte-for-byte.**
 >
 > **DO NOT:** re-open EH-15-A's enforcement locus (settled — the `verify-d6-gate` strict conjunct is
 > on `main`); implement EH-15-C lints (out of scope); change `strict_p3_core`, add an evidence path,
 > raise a trust tier, edit receipt schemas or historical receipts, or alter the C4 `==`/JCS
-> comparison semantics or S5 frozen contract. **HALT + surface** if the §8.4 corpus-scope rule can't
+> comparison semantics or S5 frozen contract. **HALT + surface** if the §8-Q4 corpus-scope rule can't
 > be made clean, or if the C4 fix would require touching the comparison semantics rather than just
 > adding input validation.
 >
