@@ -60,6 +60,12 @@ CONTROL_CLASSES = {
                 "needle": "compare_projections rejects non-string selected field",
                 "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
             },
+            {
+                "kind": "extra-delta-shape-fail-closed",
+                "path": "examples/eh15b-must-fire-corpus/fixture.py",
+                "needle": "compare_projections rejects malformed extra_delta",
+                "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
+            },
         ],
     },
     "verify-* gate vacuity": {

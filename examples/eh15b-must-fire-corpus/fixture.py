@@ -18,12 +18,15 @@ sys.path.insert(0, SHADOW_EQUIV_LIB_DIR)
 import corpus  # noqa: E402
 from shadow_equivalence import (  # noqa: E402
     BLOCKER,
+    Divergence,
     RC_CLEAN_TERMINAL,
+    RECORDED_DELTA,
     ShadowEquivalenceError,
     canonical_bytes,
     classify_divergences,
     compare_projections,
     compare_run,
+    recorded_delta,
     recovery_class_blocker,
 )
 
@@ -87,8 +90,8 @@ def expect_error(label, fn):
     except ShadowEquivalenceError as exc:
         print(f"  PASS {label}: {str(exc).splitlines()[0]}")
         return
-    except TypeError as exc:
-        print(f"  FAIL {label}: leaked TypeError {exc}")
+    except (AttributeError, TypeError) as exc:
+        print(f"  FAIL {label}: leaked {type(exc).__name__} {exc}")
         failures.append(label)
         return
     print(f"  FAIL {label}: expected ShadowEquivalenceError")
@@ -212,6 +215,71 @@ def test_shadow_equivalence_type_orderability_guards():
             [event()],
             label="empty-recovery",
             recovery_states={},
+        ),
+    )
+    with_delta = compare_projections(
+        valid,
+        [event()],
+        label="valid-extra-delta",
+        recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+        extra_deltas=[recorded_delta("fixture_label", "diagnostic only")],
+    )
+    check(with_delta.passed, "valid recorded-delta extra_delta still passes")
+    check(
+        any(d.disposition == RECORDED_DELTA for d in with_delta.divergences),
+        "valid extra_delta is retained as recorded-delta",
+    )
+    expect_error(
+        "compare_projections rejects non-list extra_deltas",
+        lambda: compare_projections(
+            valid,
+            [event()],
+            label="bad-extra-deltas-container",
+            recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+            extra_deltas=42,
+        ),
+    )
+    for bad_delta in (42, None, {}, "x"):
+        expect_error(
+            f"compare_projections rejects malformed extra_delta {bad_delta!r}",
+            lambda bad_delta=bad_delta: compare_projections(
+                valid,
+                [event()],
+                label="bad-extra-delta-element",
+                recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+                extra_deltas=[bad_delta],
+            ),
+        )
+    expect_error(
+        "compare_projections rejects injected blocker extra_delta",
+        lambda: compare_projections(
+            valid,
+            [event()],
+            label="bad-extra-delta-blocker",
+            recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+            extra_deltas=[
+                Divergence(
+                    kind="caller-injected-blocker",
+                    disposition=BLOCKER,
+                    field="fixture_label",
+                )
+            ],
+        ),
+    )
+    expect_error(
+        "compare_projections rejects selected-field extra_delta",
+        lambda: compare_projections(
+            valid,
+            [event()],
+            label="bad-extra-delta-selected-field",
+            recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+            extra_deltas=[
+                Divergence(
+                    kind="out-of-projection-delta",
+                    disposition=RECORDED_DELTA,
+                    field="attempt_id",
+                )
+            ],
         ),
     )
     expect_error(

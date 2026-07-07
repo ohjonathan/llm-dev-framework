@@ -206,6 +206,33 @@ def _validate_recovery_states(recovery_states):
                      f"recovery_states[{run_id!r}] value")
 
 
+def _validate_extra_deltas(extra_deltas):
+    if extra_deltas is None:
+        return ()
+    if not isinstance(extra_deltas, (list, tuple)):
+        raise ShadowEquivalenceError(
+            "extra_deltas must be a list/tuple of recorded-delta Divergence "
+            f"entries, got {_type_name(extra_deltas)}")
+    out = []
+    for i, delta in enumerate(extra_deltas):
+        if type(delta) is not Divergence:
+            raise ShadowEquivalenceError(
+                f"extra_deltas[{i}] must be a Divergence, got "
+                f"{_type_name(delta)}")
+        if delta.disposition != RECORDED_DELTA:
+            raise ShadowEquivalenceError(
+                "extra_deltas may carry only recorded-delta divergences; a "
+                "blocker must arise from the projection comparison, not be "
+                "injected as a caller-supplied delta")
+        if delta.field in SELECTED_FIELDS:
+            raise ShadowEquivalenceError(
+                f"extra_deltas[{i}] names selected field {delta.field!r}; a "
+                "selected-field difference is ALWAYS a blocker and can never "
+                "be a recorded-delta (S5 §4.3)")
+        out.append(delta)
+    return tuple(out)
+
+
 # ==========================================================================
 # Divergence — one classified difference between the two projections.
 # ==========================================================================
@@ -782,6 +809,7 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
             "cannot look complete. Use compare_run(...) to have the harness "
             "derive it from the store itself.")
     _validate_recovery_states(recovery_states)
+    validated_extra_deltas = _validate_extra_deltas(extra_deltas)
 
     report = ComparisonReport(label=label)
 
@@ -864,12 +892,7 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
     # `passed` already returns False (blocker overrides equal). A comparator
     # that "passed" a known-divergent pair is thereby a blocker, never a pass.
 
-    for delta in (extra_deltas or ()):
-        if delta.disposition != RECORDED_DELTA:
-            raise ShadowEquivalenceError(
-                "extra_deltas may carry only recorded-delta divergences; a "
-                "blocker must arise from the projection comparison, not be "
-                "injected as a caller-supplied delta")
+    for delta in validated_extra_deltas:
         report.divergences.append(delta)
 
     return report
