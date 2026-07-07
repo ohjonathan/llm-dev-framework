@@ -1797,8 +1797,8 @@ adoption (express the lifecycle as a workflow definition; no engine embedded). A
 invariants are preserved verbatim (strict-P3 unchanged; `family` the sole cardinality
 axis; capability scores never promote trust).
 
-**Release status (v2.0.0 released 2026-07-05 — spine complete: C1+C3+C4; S1-S5
-frozen and consumed; Q6 ruled; Move 6 remains open).** Wave 0's five
+**Release status (v2.0.0 released 2026-07-05 — durable-state spine plus release batch: C1+C3+C4;
+EH-14/EH-15-A/EH-15-B; V2-I96; S1-S5 frozen and consumed; Q6 ruled; Move 6 remains open).** Wave 0's five
 state contracts are **board-certified**: the originally-codex-only W0-L1/L4/L2 boards
 were re-adjudicated as a real ≥3-family board (codex + gemini-via-AGY + attested-GLM,
 author excluded) on 2026-06-27 (PR #120); W0-L3 was Concur 3/3 at freeze. **Wave 1
@@ -1854,14 +1854,24 @@ caught one P1 (a `recovery_states={}` fail-closed bypass) — closed pre-merge (
 re-run 3-family (B.1 stood). Frozen contracts byte-unchanged; SC-2 harness wall intact;
 reconstruction stays scheduling-authoritative. **C5 stays deferred** (never pre-blessed; needs C4
 plus a separate strict-P3-capable board sign-off; not on any critical path). **Move 6 (post-spine
-backlog, design-first) is the post-2.0 phase** — V2-LCP (additionally unblocked by the Q6 ruling),
-V2-FSM-GOV (#74), V2-I95 Artifact Library, V2-I126, #66 implementation if maintainer-authorized,
-and the light/era-gated backlog (#94/I94 route-state carryover, I122 tactical timeout, #121, #123,
-#124, #125, #129, EH-9/#138, EH-12, #149, #150, #153, and #87). `main` @ `2f7108fa` after the
-Wave-4 close-out record; the v2.0.0 tag/GitHub release remain maintainer-only.
+backlog, design-first) remains open** — V2-LCP (additionally unblocked by the Q6 ruling),
+V2-FSM-GOV (#74), V2-I126, #66 implementation if maintainer-authorized, and the light/era-gated
+backlog (#94/I94 route-state carryover, I122 tactical timeout, #121, #123, #124, #125, #129,
+EH-9/#138, EH-12, #149, #150, #153, and #87). V2-I95 Artifact Library is implemented only on
+`wip/preserve-v2i95-v2i125-move6` and remains unmerged; EH-15-C opportunistic anti-pattern lints
+remain unbuilt/deferred. The v2.0.0 tag/GitHub release remain maintainer-only.
 Runbook: [`docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md`](docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md);
 closure report [`docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`](docs/v2/handoffs/2026-07-05_wave-4-closure-report.md);
 retro [`docs/v2/retros/v2-wave-4-retrospective.md`](docs/v2/retros/v2-wave-4-retrospective.md).
+**R3 release-prep batch folded into v2.0.0 before the tag.** EH-15-A merged as #179
+(`bffbbbcc`) with Template-14 Regression Coverage plus fix-summary/D.6 enforcement; V2-I96 merged
+as #177 (`c74398a`) with `scripts/llm-dev goal-card`, examples, docs, and a structural
+goal-card boundary verifier; EH-14 merged as #180 (`620b753`) with Template-05 adversarial-slot
+asymmetry, the operational/substantive preflight split, a fixed falsification stance, a standing
+hunt-list, and repro-required findings; EH-15-B merged as #182 (`5171cb0`) with a
+guard-class-scoped must-fire corpus plus C4 fail-closed input-validation hardening. These are
+review-harness and adapter surfaces only: they do not change `strict_p3_core`, trust tiers, receipt
+evidence, D.6 authority, merge authority, release authority, or scheduling authority.
 A post-Wave-1 pressure test produced
 [`docs/v2/v2-addendum-1-post-wave-1.md`](docs/v2/v2-addendum-1-post-wave-1.md)
 (amendment-by-addendum convention; Q8 resolved, Q6/Q9/Q10 assigned; execution-risk

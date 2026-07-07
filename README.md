@@ -9,15 +9,19 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v2.0.0 — **llm-dev-v2 spine complete** — publishes the durable-state
-layer beneath v1's evidence layer. The release closes the C1 store, C3
-resolver/state-bug hardening, and C4 shadow-equivalence capstone; S1–S5
-specs are frozen and consumed; and Q6 names llm-dev as the canonical VSM
-owner. Strict-P3 invariants remain unchanged: `family` is still the sole
-cardinality axis, and capability, route, and run-state metadata never
-become receipt evidence. The schema widen is additive: existing
-v1.0.0–v1.14.0 manifests and v1–v4 receipt inventories validate and
-behave unchanged.
+v2.0.0 — **llm-dev-v2 durable-state spine + release batch** —
+publishes the durable-state layer beneath v1's evidence layer and folds
+in the final review-harness hardening batch plus the V2-I96 goal-card
+adapter. The release closes the C1 store, C3 resolver/state-bug
+hardening, and C4 shadow-equivalence capstone; S1–S5 specs are frozen
+and consumed; Q6 names llm-dev as the canonical VSM owner; EH-14,
+EH-15-A, and EH-15-B harden review prompting and regression memory; and
+V2-I96 adds non-gating operator-owned goal cards. Strict-P3 invariants
+remain unchanged: `family` is still the sole cardinality axis, and
+capability, route, run-state, and goal-card metadata never become
+receipt evidence. EH-15-C, the Move 6 remainder, and V2-I95 remain
+deferred/unmerged. The schema widen is additive: existing v1.0.0–v1.14.0
+manifests and v1–v4 receipt inventories validate and behave unchanged.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
