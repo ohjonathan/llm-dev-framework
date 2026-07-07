@@ -88,6 +88,7 @@ checks=(
   "verify-capability.sh"
   "verify-goal-card.sh"
   "verify-c4-shadow-equivalence.sh"
+  "verify-eh15b-must-fire-corpus.sh"
   "verify-fix-summary-regressions.sh"
 )
 
@@ -1624,6 +1625,7 @@ echo "::: EH-15-A registered regression fixtures :::"
 eh15a_regression_fail=0
 eh15a_regression_fixtures=(
   "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered runnable fixture suite"
+  "scripts/verify-eh15b-must-fire-corpus.sh|shell|0||EH-15-B must-fire corpus verifier"
   "examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md|fix-summary|0||passing D.4 fixture"
   "examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md|fix-summary|1||absent/unrun fixture negative"
   "examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md|fix-summary|1||present-but-unregistered spoof negative"

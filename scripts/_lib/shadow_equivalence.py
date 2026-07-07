@@ -85,6 +85,7 @@ an engine write path and never shells to a provider — pure local computation.
 """
 
 import json
+from collections.abc import Mapping
 
 
 # --------------------------------------------------------------------------
@@ -174,6 +175,88 @@ class _DuplicateOrderingSlot(Exception):
         super().__init__(
             f"duplicate (run_id, sequence) key {key!r} in the {side} projection "
             f"array (ordering slot claimed twice)")
+
+
+def _type_name(value):
+    return type(value).__name__
+
+
+def _require_str(value, label):
+    if not isinstance(value, str):
+        raise ShadowEquivalenceError(
+            f"{label} must be a str, got {value!r} ({_type_name(value)})")
+
+
+def _validate_projection_array(projection, side):
+    if not isinstance(projection, list):
+        raise ShadowEquivalenceError(
+            f"{side} projection must be a list of event objects")
+    for i, event in enumerate(projection):
+        _validate_event_shape(event, f"{side} projection event #{i}")
+
+
+def _validate_recovery_states(recovery_states):
+    if not isinstance(recovery_states, Mapping):
+        raise ShadowEquivalenceError(
+            "recovery_states must be a mapping of {run_id: recovery_class}, "
+            f"got {_type_name(recovery_states)}")
+    for run_id, recovery_class in recovery_states.items():
+        _require_str(run_id, "recovery_states key")
+        _require_str(recovery_class,
+                     f"recovery_states[{run_id!r}] value")
+
+
+def _validate_extra_deltas(extra_deltas):
+    if extra_deltas is None:
+        return ()
+    if not isinstance(extra_deltas, (list, tuple)):
+        raise ShadowEquivalenceError(
+            "extra_deltas must be a list/tuple of recorded-delta Divergence "
+            f"entries, got {_type_name(extra_deltas)}")
+    out = []
+    for i, delta in enumerate(extra_deltas):
+        if type(delta) is not Divergence:
+            raise ShadowEquivalenceError(
+                f"extra_deltas[{i}] must be a Divergence, got "
+                f"{_type_name(delta)}")
+        if delta.disposition != RECORDED_DELTA:
+            raise ShadowEquivalenceError(
+                "extra_deltas may carry only recorded-delta divergences; a "
+                "blocker must arise from the projection comparison, not be "
+                "injected as a caller-supplied delta")
+        if delta.field in SELECTED_FIELDS:
+            raise ShadowEquivalenceError(
+                f"extra_deltas[{i}] names selected field {delta.field!r}; a "
+                "selected-field difference is ALWAYS a blocker and can never "
+                "be a recorded-delta (S5 §4.3)")
+        out.append(delta)
+    return tuple(out)
+
+
+def _require_callable_attr(obj, attr, label):
+    try:
+        value = getattr(obj, attr)
+    except Exception as exc:  # noqa: BLE001 - fail-closed on descriptor bugs.
+        raise ShadowEquivalenceError(
+            f"{label} must expose callable {attr}(...); reading the attribute "
+            f"failed with {_type_name(exc)}: {exc}") from exc
+    if not callable(value):
+        raise ShadowEquivalenceError(
+            f"{label} must expose callable {attr}(...), got "
+            f"{_type_name(value)}")
+    return value
+
+
+def _validate_compare_run_store(store):
+    if store is None:
+        raise ShadowEquivalenceError(
+            "compare_run store must expose the read-only run-state store "
+            "surface, got None")
+    shadow_projection = _require_callable_attr(
+        store, "shadow_projection", "compare_run store")
+    _require_callable_attr(store, "events", "compare_run store")
+    _require_callable_attr(store, "read_only_query", "compare_run store")
+    return shadow_projection
 
 
 # ==========================================================================
@@ -323,7 +406,8 @@ class ComparisonReport:
 def _validate_event_shape(event, side):
     """Reject a malformed projection event (fail-closed). Every REQUIRED field
     must be present; no field outside the selected subset may appear; `sequence`
-    must be a real int (not bool); optionals must be non-null when present."""
+    must be a real int (not bool); every other selected field must be a string;
+    optionals must be non-null when present."""
     if not isinstance(event, dict):
         raise ShadowEquivalenceError(
             f"{side} projection event must be an object, got "
@@ -338,6 +422,9 @@ def _validate_event_shape(event, side):
         if req not in event:
             raise ShadowEquivalenceError(
                 f"{side} projection event missing required field {req!r}")
+    _require_str(event["run_id"], f"{side} projection `run_id`")
+    _require_str(event["event_type"], f"{side} projection `event_type`")
+    _require_str(event["emitted_at"], f"{side} projection `emitted_at`")
     seq = event["sequence"]
     if isinstance(seq, bool) or not isinstance(seq, int):
         raise ShadowEquivalenceError(
@@ -349,6 +436,8 @@ def _validate_event_shape(event, side):
                 f"{side} projection optional {opt!r} is present as null; an "
                 f"absent optional must be OMITTED, never serialized as null "
                 f"(S5 §4.1)")
+        if opt in event:
+            _require_str(event[opt], f"{side} projection optional {opt!r}")
 
 
 def _project_selected(event, side):
@@ -449,6 +538,7 @@ def canonical_bytes(projection):
     admitted into the projection, add an `unicodedata.normalize("NFC", ...)` pass
     before serialization so two NFC-equivalent strings cannot compare unequal.
     """
+    _validate_projection_array(projection, "canonical")
     ordered = sorted(projection, key=_sort_key)
     text = json.dumps(
         ordered,
@@ -489,6 +579,8 @@ def classify_divergences(shadow, reconstruction):
     before this point). Recorded-deltas are attached separately by the caller
     for genuinely out-of-projection observations (S5 §4.3).
     """
+    _validate_projection_array(shadow, "shadow")
+    _validate_projection_array(reconstruction, "reconstruction")
     divergences = []
     shadow_idx = _index_by_key(shadow, side="shadow")
     recon_idx = _index_by_key(reconstruction, side="reconstruction")
@@ -626,6 +718,16 @@ def recovery_class_blocker(run_id, recovery_class):
     5th value) is ALSO a blocker — a store the classifier cannot place is not a
     store SC-4 may pass (S5 §4.3 fail-closed default).
     """
+    _require_str(run_id, "run_id")
+    if not isinstance(recovery_class, str):
+        return Divergence(
+            kind="recovery-class-blocker",
+            disposition=BLOCKER,
+            field="recovery_class",
+            detail=(f"run {run_id!r} carries a non-string recovery class "
+                    f"{recovery_class!r} ({_type_name(recovery_class)}); "
+                    "fail-closed to blocker (S5 §4.2/§4.3)"))
+
     if recovery_class == RC_TERMINAL_UNRECOVERABLE:
         return Divergence(
             kind="recovery-class-blocker",
@@ -732,6 +834,8 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
             "terminal-unrecoverable store cannot pass and a partial store "
             "cannot look complete. Use compare_run(...) to have the harness "
             "derive it from the store itself.")
+    _validate_recovery_states(recovery_states)
+    validated_extra_deltas = _validate_extra_deltas(extra_deltas)
 
     report = ComparisonReport(label=label)
 
@@ -814,12 +918,7 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
     # `passed` already returns False (blocker overrides equal). A comparator
     # that "passed" a known-divergent pair is thereby a blocker, never a pass.
 
-    for delta in (extra_deltas or ()):
-        if delta.disposition != RECORDED_DELTA:
-            raise ShadowEquivalenceError(
-                "extra_deltas may carry only recorded-delta divergences; a "
-                "blocker must arise from the projection comparison, not be "
-                "injected as a caller-supplied delta")
+    for delta in validated_extra_deltas:
         report.divergences.append(delta)
 
     return report
@@ -853,9 +952,12 @@ def compare_run(store, run_id, reconstruction_input, label="",
 
     Returns a `ComparisonReport` (never a receipt; no trust/evidence surface).
     """
+    _require_str(run_id, "compare_run run_id")
+    shadow_projection = _validate_compare_run_store(store)
+
     from run_state_recovery import classify_run  # read-only classification
 
-    shadow = store.shadow_projection(run_id)
+    shadow = shadow_projection(run_id)
     recovery = classify_run(store, run_id)
     return compare_projections(
         shadow_projection=shadow,
