@@ -19,5 +19,7 @@ without maintaining a static exemption list.
 the C4 shadow-equivalence helper: type/orderability checks for ordering and
 recovery-state use, plus selected-field string checks before canonical JSON
 serialization, plus extra-delta shape checks before caller-supplied diagnostic
-deltas are appended. `corpus.py` records the trigger mapping and references the
-existing C4 and EH-15-A controls that already cover the other classes.
+deltas are appended, plus `compare_run` store-surface checks before the helper
+touches `shadow_projection`, `events`, or `read_only_query`. `corpus.py`
+records the trigger mapping and references the existing C4 and EH-15-A controls
+that already cover the other classes.

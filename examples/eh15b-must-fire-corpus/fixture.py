@@ -63,6 +63,45 @@ class ExplodingStore:
         raise AssertionError("compare_run touched store before validating run_id")
 
 
+class StoreWithExplodingShadowProjectionProperty:
+    @property
+    def shadow_projection(self):
+        raise TypeError("shadow_projection descriptor exploded")
+
+    def events(self, _run_id):
+        raise AssertionError("compare_run touched events before store validation")
+
+    def read_only_query(self, *_args):
+        raise AssertionError("compare_run touched SQL before store validation")
+
+
+class StoreWithNonCallableShadowProjection:
+    shadow_projection = []
+
+    def events(self, _run_id):
+        raise AssertionError("compare_run touched events before store validation")
+
+    def read_only_query(self, *_args):
+        raise AssertionError("compare_run touched SQL before store validation")
+
+
+class StoreMissingEvents:
+    def shadow_projection(self, _run_id):
+        raise AssertionError("compare_run called shadow before validating events")
+
+    def read_only_query(self, *_args):
+        raise AssertionError("compare_run touched SQL before store validation")
+
+
+class StoreMissingReadOnlyQuery:
+    def shadow_projection(self, _run_id):
+        raise AssertionError(
+            "compare_run called shadow before validating read_only_query")
+
+    def events(self, _run_id):
+        raise AssertionError("compare_run touched events before store validation")
+
+
 def event(**overrides):
     out = {
         "run_id": "run.eh15b",
@@ -297,6 +336,39 @@ def test_shadow_equivalence_type_orderability_guards():
         lambda: compare_run(store, ["run.eh15b"], [event()]),
     )
     check(not store.touched, "compare_run did not touch store after bad run_id")
+
+    expect_error(
+        "compare_run rejects store missing shadow_projection",
+        lambda: compare_run(object(), "run.eh15b", [event()]),
+    )
+    expect_error(
+        "compare_run rejects exploding shadow_projection attribute",
+        lambda: compare_run(
+            StoreWithExplodingShadowProjectionProperty(),
+            "run.eh15b",
+            [event()],
+        ),
+    )
+    expect_error(
+        "compare_run rejects non-callable shadow_projection",
+        lambda: compare_run(
+            StoreWithNonCallableShadowProjection(),
+            "run.eh15b",
+            [event()],
+        ),
+    )
+    expect_error(
+        "compare_run rejects store missing events",
+        lambda: compare_run(StoreMissingEvents(), "run.eh15b", [event()]),
+    )
+    expect_error(
+        "compare_run rejects store missing read_only_query",
+        lambda: compare_run(
+            StoreMissingReadOnlyQuery(),
+            "run.eh15b",
+            [event()],
+        ),
+    )
 
     blocker = recovery_class_blocker("run.eh15b", ["clean-terminal"])
     check(

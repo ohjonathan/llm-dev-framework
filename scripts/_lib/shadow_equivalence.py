@@ -233,6 +233,32 @@ def _validate_extra_deltas(extra_deltas):
     return tuple(out)
 
 
+def _require_callable_attr(obj, attr, label):
+    try:
+        value = getattr(obj, attr)
+    except Exception as exc:  # noqa: BLE001 - fail-closed on descriptor bugs.
+        raise ShadowEquivalenceError(
+            f"{label} must expose callable {attr}(...); reading the attribute "
+            f"failed with {_type_name(exc)}: {exc}") from exc
+    if not callable(value):
+        raise ShadowEquivalenceError(
+            f"{label} must expose callable {attr}(...), got "
+            f"{_type_name(value)}")
+    return value
+
+
+def _validate_compare_run_store(store):
+    if store is None:
+        raise ShadowEquivalenceError(
+            "compare_run store must expose the read-only run-state store "
+            "surface, got None")
+    shadow_projection = _require_callable_attr(
+        store, "shadow_projection", "compare_run store")
+    _require_callable_attr(store, "events", "compare_run store")
+    _require_callable_attr(store, "read_only_query", "compare_run store")
+    return shadow_projection
+
+
 # ==========================================================================
 # Divergence — one classified difference between the two projections.
 # ==========================================================================
@@ -927,10 +953,11 @@ def compare_run(store, run_id, reconstruction_input, label="",
     Returns a `ComparisonReport` (never a receipt; no trust/evidence surface).
     """
     _require_str(run_id, "compare_run run_id")
+    shadow_projection = _validate_compare_run_store(store)
 
     from run_state_recovery import classify_run  # read-only classification
 
-    shadow = store.shadow_projection(run_id)
+    shadow = shadow_projection(run_id)
     recovery = classify_run(store, run_id)
     return compare_projections(
         shadow_projection=shadow,

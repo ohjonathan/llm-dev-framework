@@ -66,6 +66,12 @@ CONTROL_CLASSES = {
                 "needle": "compare_projections rejects malformed extra_delta",
                 "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
             },
+            {
+                "kind": "compare-run-store-shape-fail-closed",
+                "path": "examples/eh15b-must-fire-corpus/fixture.py",
+                "needle": "compare_run rejects store missing shadow_projection",
+                "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
+            },
         ],
     },
     "verify-* gate vacuity": {
