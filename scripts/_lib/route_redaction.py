@@ -488,6 +488,17 @@ RECORD_PATH_FIELDS = frozenset({
 })
 RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "capture_id",
+    # dispatch_id / dispatch_batch_id are framework-generated deterministic
+    # identifier slugs (manifest-slug + phase + family + role + round), not
+    # secret-bearing scalars — the same class as capture_id / run_id. Their
+    # hyphenated slugs can score just over the high-entropy heuristic, so they
+    # must be exempted like the other identifier fields. This only surfaces on
+    # routes that scalar-scan record fields (record_requires_file_scan → True
+    # for attested-third-party / non-native serving_provider legs, e.g.
+    # neuralwatt/opencode GLM); native routes skip the scan, so a native
+    # dispatch_id was never entropy-tested and the gap stayed latent.
+    "dispatch_id",
+    "dispatch_batch_id",
     "producer",
     "run_id",
     "superseded_by_capture_id",

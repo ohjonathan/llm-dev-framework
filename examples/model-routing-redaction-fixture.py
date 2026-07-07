@@ -666,6 +666,26 @@ def main():
             "helper-record",
         ),
     )
+    # Regression: on a scanned (attested / neuralwatt) record the benign
+    # framework-generated identifier slugs dispatch_id / dispatch_batch_id must
+    # NOT trip the high-entropy heuristic — they are the same identifier class
+    # as capture_id / run_id. (Before the RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS
+    # fix these slugs flagged "high-entropy token" only on scalar-scanned
+    # attested/neuralwatt legs, blocking strict-P3 lifecycle certification.)
+    expect_helper_clean(
+        failures,
+        "attested-route-dispatch-identifier-slugs-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "dispatch_id": "company-os-phase4-s0-amendment-batch-D.2-glm-peer",
+                "dispatch_batch_id": (
+                    "auto-company-os-phase4-s0-amendment-batch-B.1-round-1"
+                ),
+            },
+            "helper-record",
+        ),
+    )
     expect_helper_problem(
         failures,
         "inline-stderr-tail-secret",
