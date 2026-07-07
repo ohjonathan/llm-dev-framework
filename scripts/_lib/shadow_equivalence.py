@@ -85,6 +85,7 @@ an engine write path and never shells to a provider — pure local computation.
 """
 
 import json
+from collections.abc import Mapping
 
 
 # --------------------------------------------------------------------------
@@ -174,6 +175,35 @@ class _DuplicateOrderingSlot(Exception):
         super().__init__(
             f"duplicate (run_id, sequence) key {key!r} in the {side} projection "
             f"array (ordering slot claimed twice)")
+
+
+def _type_name(value):
+    return type(value).__name__
+
+
+def _require_str(value, label):
+    if not isinstance(value, str):
+        raise ShadowEquivalenceError(
+            f"{label} must be a str, got {value!r} ({_type_name(value)})")
+
+
+def _validate_projection_array(projection, side):
+    if not isinstance(projection, list):
+        raise ShadowEquivalenceError(
+            f"{side} projection must be a list of event objects")
+    for i, event in enumerate(projection):
+        _validate_event_shape(event, f"{side} projection event #{i}")
+
+
+def _validate_recovery_states(recovery_states):
+    if not isinstance(recovery_states, Mapping):
+        raise ShadowEquivalenceError(
+            "recovery_states must be a mapping of {run_id: recovery_class}, "
+            f"got {_type_name(recovery_states)}")
+    for run_id, recovery_class in recovery_states.items():
+        _require_str(run_id, "recovery_states key")
+        _require_str(recovery_class,
+                     f"recovery_states[{run_id!r}] value")
 
 
 # ==========================================================================
@@ -338,6 +368,7 @@ def _validate_event_shape(event, side):
         if req not in event:
             raise ShadowEquivalenceError(
                 f"{side} projection event missing required field {req!r}")
+    _require_str(event["run_id"], f"{side} projection `run_id`")
     seq = event["sequence"]
     if isinstance(seq, bool) or not isinstance(seq, int):
         raise ShadowEquivalenceError(
@@ -449,6 +480,7 @@ def canonical_bytes(projection):
     admitted into the projection, add an `unicodedata.normalize("NFC", ...)` pass
     before serialization so two NFC-equivalent strings cannot compare unequal.
     """
+    _validate_projection_array(projection, "canonical")
     ordered = sorted(projection, key=_sort_key)
     text = json.dumps(
         ordered,
@@ -489,6 +521,8 @@ def classify_divergences(shadow, reconstruction):
     before this point). Recorded-deltas are attached separately by the caller
     for genuinely out-of-projection observations (S5 §4.3).
     """
+    _validate_projection_array(shadow, "shadow")
+    _validate_projection_array(reconstruction, "reconstruction")
     divergences = []
     shadow_idx = _index_by_key(shadow, side="shadow")
     recon_idx = _index_by_key(reconstruction, side="reconstruction")
@@ -626,6 +660,16 @@ def recovery_class_blocker(run_id, recovery_class):
     5th value) is ALSO a blocker — a store the classifier cannot place is not a
     store SC-4 may pass (S5 §4.3 fail-closed default).
     """
+    _require_str(run_id, "run_id")
+    if not isinstance(recovery_class, str):
+        return Divergence(
+            kind="recovery-class-blocker",
+            disposition=BLOCKER,
+            field="recovery_class",
+            detail=(f"run {run_id!r} carries a non-string recovery class "
+                    f"{recovery_class!r} ({_type_name(recovery_class)}); "
+                    "fail-closed to blocker (S5 §4.2/§4.3)"))
+
     if recovery_class == RC_TERMINAL_UNRECOVERABLE:
         return Divergence(
             kind="recovery-class-blocker",
@@ -732,6 +776,7 @@ def compare_projections(shadow_projection, reconstruction_input, label="",
             "terminal-unrecoverable store cannot pass and a partial store "
             "cannot look complete. Use compare_run(...) to have the harness "
             "derive it from the store itself.")
+    _validate_recovery_states(recovery_states)
 
     report = ComparisonReport(label=label)
 
@@ -853,6 +898,8 @@ def compare_run(store, run_id, reconstruction_input, label="",
 
     Returns a `ComparisonReport` (never a receipt; no trust/evidence surface).
     """
+    _require_str(run_id, "compare_run run_id")
+
     from run_state_recovery import classify_run  # read-only classification
 
     shadow = store.shadow_projection(run_id)

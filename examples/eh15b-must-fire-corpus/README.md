@@ -1,0 +1,21 @@
+# EH-15-B shared must-fire corpus
+
+This directory records the EH-15-B corpus-scope rule and its first runnable
+controls.
+
+Scope is by guard class touched, not by deliverable class. A board exercises the
+control for each fail-closed-critical construct the diff adds or modifies:
+
+- `comparator/equality`
+- `fail-closed input guard`
+- `verify-* gate vacuity`
+- `reimplemented-unit`
+
+Docs-only and spec-only slices are exempt by construction when they touch none
+of those guards. This keeps the rule mechanically inspectable from the diff
+without maintaining a static exemption list.
+
+`fixture.py` exercises the first EH-15-B type/orderability controls folded into
+the C4 shadow-equivalence helper. `corpus.py` records the trigger mapping and
+references the existing C4 and EH-15-A controls that already cover the other
+classes.

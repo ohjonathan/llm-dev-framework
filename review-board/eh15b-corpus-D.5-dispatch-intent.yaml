@@ -1,0 +1,75 @@
+manifest_version: "2.0.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+deliverable_author_families:
+- codex
+artifact_root: review-board
+deliverable_id: eh15b-corpus
+strict_p3_claim: true
+review_board_classification:
+  mode: eh15b_corpus_d5_verify
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "D.5 verifiers for EH-15-B after B.1 and D.2 clearance; author family codex excluded."
+dispatches:
+- dispatch_id: eh15b-corpus-D.5-claude-verifier
+  family: claude
+  role: verifier
+  review_mode: meta-consolidation
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/eh15b-corpus-D.5-claude-verifier.md
+  prompt_path: review-board/.prompts/eh15b-corpus-D.5-claude-verifier.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "D.5 verifier: confirm B.1/D.2 blocker closure, D.4 regression coverage, EH-15-B/C4 checks, dispatch bundles, full suite, and no scope regression."
+  status: pending
+- dispatch_id: eh15b-corpus-D.5-gemini-verifier
+  family: gemini
+  role: verifier
+  review_mode: meta-consolidation
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/eh15b-corpus-D.5-gemini-verifier.md
+  prompt_path: review-board/.prompts/eh15b-corpus-D.5-gemini-verifier.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "D.5 static verifier: confirm B.1/D.2 blocker closure, D.4 regression coverage, EH-15-B/C4 checks, dispatch bundles, full suite, and no scope regression."
+  status: pending
+- dispatch_id: eh15b-corpus-D.5-glm-verifier
+  family: glm
+  role: verifier
+  review_mode: meta-consolidation
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/eh15b-corpus-D.5-glm-verifier.md
+  prompt_path: review-board/.prompts/eh15b-corpus-D.5-glm-verifier.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false
+  fallback_models: []
+  glm_operator_lock: /tmp/llm-dev-glm-dispatch.lock
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "D.5 attested GLM verifier: confirm B.1/D.2 blocker closure, D.4 regression coverage, EH-15-B/C4 checks, dispatch bundles, full suite, and no scope regression."
+  status: pending

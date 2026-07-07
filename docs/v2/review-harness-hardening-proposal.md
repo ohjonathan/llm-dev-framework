@@ -179,8 +179,13 @@ recursion that a change to the board machinery is itself reviewed by a board.
    false-positive burden on the consolidator, or is a second filter needed?
 3. **Enforcement locus (EH-15-A).** Should the mandatory-regression check be a
    standalone `verify-*` or a `verify-d6-gate` conjunct? Which fails more safely?
-4. **Corpus scope (EH-15-B).** Which deliverable classes must import the
-   must-fire corpus, and which are exempt (e.g., docs-only specs)?
+4. **Corpus scope (EH-15-B).** Resolved by the EH-15-B implementation: scope by
+   guard-class touched, not by deliverable-class. A board exercises corpus
+   controls for each fail-closed-critical construct the diff adds or modifies:
+   comparator/equality, fail-closed input guard, `verify-*` gate vacuity, or
+   reimplemented-unit. Docs-only/spec-only slices and deliverables touching none
+   of those constructs are exempt by construction; no static exemption list is
+   maintained.
 5. **Lint promotion bar (EH-15-C).** What is the objective test for "crisp and
    low-false-positive" that gates a class from tier B (fixture) to tier C
    (global lint)?
