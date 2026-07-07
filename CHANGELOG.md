@@ -3,14 +3,16 @@
 All notable changes to the `llm-dev` framework bundle line are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
-## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine complete; main @ TBD)
+## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
 
-Releases the **llm-dev-v2** spine: the durable state layer beneath v1's evidence layer. v2 names
-run state, coverage state, capability/cache state, route resolution, dispatch-attempt state, and
-shadow-equivalence state without changing the v1 trust model. The strict-P3 core remains unchanged;
-`family` remains the sole lineage/cardinality axis; capability, route, and run-state records never
-become receipt evidence. Maintainer-only tag and GitHub release publication remain deferred until
-after this release-prep PR merges.
+Releases the **llm-dev-v2** durable-state spine plus the final release-prep batch folded in before
+the tag. v2 names run state, coverage state, capability/cache state, route resolution,
+dispatch-attempt state, and shadow-equivalence state without changing the v1 trust model. The
+release batch adds review-harness hardening (EH-14/EH-15-A/EH-15-B) and the non-gating V2-I96
+goal-card adapter. The strict-P3 core remains unchanged; `family` remains the sole
+lineage/cardinality axis; capability, route, run-state, and goal-card records never become receipt
+evidence. Maintainer-only tag and GitHub release publication remain deferred until after this
+release-prep PR merges.
 
 - **Wave 0 — state-contract freeze, then real re-adjudication.** The initial state-contract freeze
   landed through #106 (`eee910f1`) and #110 (`2bbdd470`) as recommendation-only because provider
@@ -42,14 +44,24 @@ after this release-prep PR merges.
   corpus, bound to frozen S5. The SC-4 comparator is non-vacuous: neutering it fails both the
   fixture suite and `verify-c4-shadow-equivalence.sh`. **SPINE BUILT = C1 (#118) + C3 (#160) + C4
   (#168).**
-- **Roadmap transition.** v2.0.0 closes the spine, not the whole v2 backlog. Move 6 remains open:
-  V2-LCP is unblocked by the Q6 ruling; V2-FSM-GOV (#74), V2-I95, V2-I126, #66 implementation, and
-  the light/era-gated backlog remain post-2.0 work. C5 stays deferred and was never pre-blessed.
+- **Release batch — review-harness hardening and goal-card adapter.** After the spine, v2.0.0 also
+  folds in EH-15-A #179 (`bffbbbcc`) for Template-14 Regression Coverage plus fix-summary/D.6
+  enforcement, V2-I96 #177 (`c74398a`) for `scripts/llm-dev goal-card` plus its structural boundary
+  verifier, EH-14 #180 (`620b753`) for Template-05 adversarial-slot asymmetry, and EH-15-B #182
+  (`5171cb0`) for the guard-class-scoped must-fire corpus plus C4 fail-closed input-validation
+  hardening. These are forward-only harness/adapter changes; they do not create evidence, change
+  review authority, or relax strict-P3.
+- **Roadmap transition.** v2.0.0 closes the durable-state spine plus the folded release batch, not
+  the whole v2 backlog. Move 6 remains open: V2-LCP is unblocked by the Q6 ruling; V2-FSM-GOV
+  (#74), V2-I126, #66 implementation, and the light/era-gated backlog remain post-2.0 work. V2-I95
+  Artifact Library remains unmerged on `wip/preserve-v2i95-v2i125-move6`; EH-15-C opportunistic
+  anti-pattern lints remain unbuilt/deferred; C5 stays deferred and was never pre-blessed.
 - **Schema/docs.** `manifest_version` enum widens additively to accept `"2.0.0"` so adopters can
   stamp the v2 bundle.
 
-**Known limitations (post-2.0 follow-ups).** These are post-spine items and do **not** affect new
-certification: the spine walls are green and the boarded slices reached `strict_p3_review_complete`.
+**Known limitations (post-2.0 follow-ups).** These do **not** affect new certification: the spine
+walls are green, the boarded strict slices reached `strict_p3_review_complete`, and the release
+batch preserves the evidence wall.
 
 - **#149 R30-B era gate.** Pre-#120 GLM receipts fail the manifest-aware
   `verify-family-dispatch --require-complete --manifest` form because they predate the R30-B
@@ -66,6 +78,8 @@ certification: the spine walls are green and the boarded slices reached `strict_
   shim supplies a default covering recovery map for unit convenience only.
 - **C1 raw `sqlite3.connect` residual.** Direct raw connections remain a deferred hardening item
   guarded by #125's defense-in-isolation follow-up.
+- **Deferred release-batch edges.** EH-15-C is not built, V2-I95 is not merged, Move 6 remains open,
+  and C5/scheduling-authority work is still deferred.
 - **Strict-P3 attestation fixture nondeterminism.** `model-routing-strict-p3-attestation-fixture.py`
   is cross-environment sensitive and may fail in some local states, including on byte-identical
   `origin/main`; this is tracked separately and is not a C4 regression.
