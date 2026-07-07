@@ -171,6 +171,22 @@ def test_shadow_equivalence_type_orderability_guards():
             recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
         ),
     )
+    for field in (
+        "event_type",
+        "emitted_at",
+        "dispatch_id",
+        "attempt_id",
+        "route_resolution_id",
+    ):
+        expect_error(
+            f"compare_projections rejects non-string selected field {field}",
+            lambda field=field: compare_projections(
+                valid,
+                [event(**{field: {"not-json-serializable"}})],
+                label=f"bad-selected-field-{field}",
+                recovery_states={"run.eh15b": RC_CLEAN_TERMINAL},
+            ),
+        )
     expect_error(
         "compare_projections rejects unhashable recovery_states key",
         lambda: compare_projections(

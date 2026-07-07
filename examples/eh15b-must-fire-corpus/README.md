@@ -15,7 +15,8 @@ Docs-only and spec-only slices are exempt by construction when they touch none
 of those guards. This keeps the rule mechanically inspectable from the diff
 without maintaining a static exemption list.
 
-`fixture.py` exercises the first EH-15-B type/orderability controls folded into
-the C4 shadow-equivalence helper. `corpus.py` records the trigger mapping and
-references the existing C4 and EH-15-A controls that already cover the other
-classes.
+`fixture.py` exercises the first EH-15-B fail-closed input controls folded into
+the C4 shadow-equivalence helper: type/orderability checks for ordering and
+recovery-state use, plus selected-field string checks before canonical JSON
+serialization. `corpus.py` records the trigger mapping and references the
+existing C4 and EH-15-A controls that already cover the other classes.

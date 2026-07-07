@@ -45,13 +45,19 @@ CONTROL_CLASSES = {
     "fail-closed input guard": {
         "trigger": (
             "input validation feeds a hash, sort, set-build, dict-construction, "
-            "gate, or verifier"
+            "serialization, gate, or verifier"
         ),
         "controls": [
             {
                 "kind": "type-orderability-fail-closed",
                 "path": "examples/eh15b-must-fire-corpus/fixture.py",
                 "needle": "test_shadow_equivalence_type_orderability_guards",
+                "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
+            },
+            {
+                "kind": "selected-field-string-fail-closed",
+                "path": "examples/eh15b-must-fire-corpus/fixture.py",
+                "needle": "compare_projections rejects non-string selected field",
                 "registered_verifier": "verify-eh15b-must-fire-corpus.sh",
             },
         ],

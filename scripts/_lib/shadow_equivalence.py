@@ -353,7 +353,8 @@ class ComparisonReport:
 def _validate_event_shape(event, side):
     """Reject a malformed projection event (fail-closed). Every REQUIRED field
     must be present; no field outside the selected subset may appear; `sequence`
-    must be a real int (not bool); optionals must be non-null when present."""
+    must be a real int (not bool); every other selected field must be a string;
+    optionals must be non-null when present."""
     if not isinstance(event, dict):
         raise ShadowEquivalenceError(
             f"{side} projection event must be an object, got "
@@ -369,6 +370,8 @@ def _validate_event_shape(event, side):
             raise ShadowEquivalenceError(
                 f"{side} projection event missing required field {req!r}")
     _require_str(event["run_id"], f"{side} projection `run_id`")
+    _require_str(event["event_type"], f"{side} projection `event_type`")
+    _require_str(event["emitted_at"], f"{side} projection `emitted_at`")
     seq = event["sequence"]
     if isinstance(seq, bool) or not isinstance(seq, int):
         raise ShadowEquivalenceError(
@@ -380,6 +383,8 @@ def _validate_event_shape(event, side):
                 f"{side} projection optional {opt!r} is present as null; an "
                 f"absent optional must be OMITTED, never serialized as null "
                 f"(S5 §4.1)")
+        if opt in event:
+            _require_str(event[opt], f"{side} projection optional {opt!r}")
 
 
 def _project_selected(event, side):
