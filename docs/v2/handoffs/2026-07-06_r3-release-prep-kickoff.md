@@ -44,10 +44,15 @@ depends_on:
    `wip/preserve-v2i95-v2i125-move6`). Do NOT claim any of those done.
 2. **Author the batch retro** (extend `docs/v2/retros/v2-spine-retrospective.md` or add a
    `v2-review-harness-hardening-retrospective.md`): the arc worth recording — the falsification
-   charter catching a real C4 fail-closed bug the 9/9 board missed; the multi-round GLM hardening of
-   V2-I96's boundary verifier converging on a structural (not heuristic) boundary; EH-15-B threading
-   under-validation vs over-validation; the guard-class corpus-scope rule. Must pass **V2-I90** retro
-   shape (no `## Verdict` requirement; "What hurt" + "Carry-forward").
+   charter catching a real C4 fail-closed bug the 9/9 board missed; the multi-round
+   **Codex/ChatGPT** falsification of V2-I96's boundary verifier (with **Claude**'s initial
+   negation-bypass find + formal review, and **Gemini**'s structural pivot to a byte-fixed
+   disclaimer) converging on a structural (not heuristic) boundary; the multi-round **GLM**
+   hardening of **EH-15-B**'s C4 fail-closed input-validation fix; EH-15-B threading
+   under-validation vs over-validation; the guard-class corpus-scope rule. **Attribute each arc to
+   the families that actually did the work — verify family footprint against the PR trail + formal
+   review artifacts, do NOT invent participation.** Must pass **V2-I90** retro shape (no
+   `## Verdict` requirement; "What hurt" + "Carry-forward").
 3. **Verify:** `verify-version-bump.sh` (2.0.0 is already in the manifest enum from #171; tag-parity
    correctly defers to the post-merge tag — `verify-all` runs it with `--allow-untagged-newest`);
    `git diff --check`, `verify-frontmatter.sh`, `verify-portability.sh`, `verify-all.sh`
