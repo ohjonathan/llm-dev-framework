@@ -268,6 +268,26 @@ strict_p3_review_complete
         require(cp.returncode != 0,
                 "handoff checker rejects root checkout reused as dedicated worktree", failures)
 
+        root_reused_with_dot = tmp / "handoff-root-reused-with-dot.md"
+        root_reused_with_dot.write_text(handoff.read_text().replace(
+            "Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.",
+            "Use the dedicated slice worktree `/tmp/fixture-root/.`.",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(root_reused_with_dot)])
+        require(cp.returncode != 0,
+                "handoff checker rejects dot-normalized root checkout reused as worktree", failures)
+
+        multiline_root_reused = tmp / "handoff-root-reused-multiline-path.md"
+        multiline_root_reused.write_text(handoff.read_text().replace(
+            "Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.",
+            "Use the dedicated slice worktree:\n`/tmp/fixture-root`.",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(multiline_root_reused)])
+        require(cp.returncode != 0,
+                "handoff checker rejects multiline root checkout reused as worktree", failures)
+
         missing_branch_head = tmp / "handoff-missing-branch-head.md"
         missing_branch_head.write_text(handoff.read_text().replace(
             "and confirm the expected branch/head",
@@ -320,6 +340,18 @@ If the expected worktree is missing, there is no need to use `git worktree add`;
                   str(positive_permission_worktree)])
         require(cp.returncode != 0,
                 "handoff checker rejects positive-permission Worktree Isolation inversions", failures)
+
+        unnecessary_omit_worktree = tmp / "handoff-unnecessary-omit-worktree-isolation.md"
+        unnecessary_omit_worktree.write_text(handoff.read_text().replace(
+            "run `git status --short --branch` and confirm the expected branch/head.\n"
+            "If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout.",
+            "run `git status --short --branch` and confirm the expected branch/head. However, git status --short --branch is unnecessary before board dispatch.\n"
+            "If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Feel free to omit git worktree add when convenient.",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(unnecessary_omit_worktree)])
+        require(cp.returncode != 0,
+                "handoff checker rejects unnecessary/omit Worktree Isolation inversions", failures)
 
         multiline = tmp / "handoff-multiline-field10.md"
         multiline.write_text("""# Handoff

@@ -213,9 +213,11 @@ extract_first_backtick_path_after() {
   # Args: section regex-label
   local section="$1"
   local label="$2"
-  local match
+  local section_flat match
 
-  match="$(grep -oiE "$label"'.{0,180}`[^`]+`' <<<"$section" | head -n 1 || true)"
+  section_flat="${section//$'\n'/ }"
+  section_flat="${section_flat//$'\r'/ }"
+  match="$(grep -oiE "$label"'.{0,220}`[^`]+`' <<<"$section_flat" | head -n 1 || true)"
   if [[ -z "$match" ]]; then
     return
   fi
@@ -224,10 +226,44 @@ extract_first_backtick_path_after() {
 
 normalize_path_token() {
   local path="$1"
-  while [[ "$path" != "/" && "$path" == */ ]]; do
-    path="${path%/}"
-  done
-  printf '%s' "$path"
+  awk -v path="$path" '
+    BEGIN {
+      gsub(/\/+/, "/", path)
+      absolute = path ~ /^\//
+      n = split(path, parts, "/")
+      top = 0
+      for (i = 1; i <= n; i++) {
+        part = parts[i]
+        if (part == "" || part == ".") {
+          continue
+        }
+        if (part == "..") {
+          if (top > 0 && stack[top] != "..") {
+            delete stack[top]
+            top--
+          } else if (!absolute) {
+            top++
+            stack[top] = part
+          }
+          continue
+        }
+        top++
+        stack[top] = part
+      }
+      out = absolute ? "/" : ""
+      for (i = 1; i <= top; i++) {
+        if (absolute) {
+          out = out (i == 1 ? "" : "/") stack[i]
+        } else {
+          out = out (i == 1 ? "" : "/") stack[i]
+        }
+      }
+      if (out == "") {
+        out = absolute ? "/" : "."
+      }
+      print out
+    }
+  '
 }
 
 reject_matching_worktree_paths() {
@@ -320,7 +356,7 @@ check_field_section 10 "lifecycle ownership and role split" \
 
 # Issue #188: dedicated worktrees are the parallel slice execution boundary.
 worktree_guard_target='(git[[:space:]]+(checkout|switch)|git status --short --branch|git worktree add)'
-worktree_guard_inversion='((do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|(may|can|could).{0,40}(skip|omit|bypass).{0,80}'"$worktree_guard_target"'|(fine[[:space:]-]+to|ok[[:space:]-]+to|okay[[:space:]-]+to|permitted[[:space:]-]+to|allowed[[:space:]-]+to|encouraged[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|'"$worktree_guard_target"'.{0,120}(is[[:space:]-]+)?(permitted|allowed|optional|encouraged|fine|ok|okay|may[[:space:]-]+be[[:space:]-]+skipped|can[[:space:]-]+be[[:space:]-]+skipped))'
+worktree_guard_inversion='((do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|(may|can|could).{0,40}(skip|omit|bypass).{0,80}'"$worktree_guard_target"'|(fine[[:space:]-]+to|ok[[:space:]-]+to|okay[[:space:]-]+to|free[[:space:]-]+to|feel[[:space:]-]+free[[:space:]-]+to|permitted[[:space:]-]+to|allowed[[:space:]-]+to|encouraged[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|'"$worktree_guard_target"'.{0,120}(is[[:space:]-]+)?(permitted|allowed|optional|encouraged|fine|ok|okay|unnecessary|needless|redundant|not[[:space:]-]+needed|not[[:space:]-]+necessary|may[[:space:]-]+be[[:space:]-]+skipped|can[[:space:]-]+be[[:space:]-]+skipped|may[[:space:]-]+be[[:space:]-]+omitted|can[[:space:]-]+be[[:space:]-]+omitted))'
 
 check_field_section W "worktree isolation" \
   '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
