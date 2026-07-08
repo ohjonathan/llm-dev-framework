@@ -1,0 +1,36 @@
+---
+id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
+deliverable_id: issue-187-orchestrator-role-clarification
+role: verifier
+family: glm
+phase: D.5
+evidence_mode: orchestrator-preflight
+evidence_labels_used: [orchestrator-preflight]
+canonical_verdict_consumed: review-board/issue-187-orchestrator-role-clarification-D.3-verdict.md
+fix_summary_consumed: review-board/issue-187-orchestrator-role-clarification-D.4-fix-summary.md
+status: completed
+---
+
+# D.5 Verification - issue-187-orchestrator-role-clarification / glm
+
+## Verification Table
+
+| Check | Result | Evidence |
+|-------|--------|----------|
+| D.3 preserved blockers | PASS - none preserved | orchestrator-preflight |
+| Accepted D.4 findings addressed | PASS - F-01, F-02, F-03/M1, F-04, F-05, M-01/M2, D4-ORCH-01 | orchestrator-preflight |
+| D.4 regression summary gate | PASS | orchestrator-preflight |
+| Handoff checker regression coverage | PASS | orchestrator-preflight |
+| Stale field-count sweep coverage | PASS | orchestrator-preflight |
+| Route-redaction lifecycle-id coverage | PASS | orchestrator-preflight |
+| D.2 receipt verification remains valid | PASS - all three D.2 dispatches | orchestrator-preflight |
+| Patch hygiene | PASS | orchestrator-preflight |
+| Broad-suite residual probe | NON-BLOCKING - GLM live probe malformed-output not tied to issue #187 changed files | orchestrator-preflight |
+
+## Regression Assessment
+
+The supplied preflight facts confirm the accepted D.4 scope (F-01, F-02, F-03/M1, F-04, F-05, M-01/M2, D4-ORCH-01), no D.3 preserved blockers, and a clean sweep across the handoff checker, stale-field sweep, route-redaction lifecycle-id, D.2 receipt, and patch-hygiene regression fixtures. The single broad-suite residual is `model-routing-neuralwatt-opencode-live-probe.py` classifying a GLM provider/tool response as `malformed-output`; supplied facts do not tie it to any issue #187 changed file, so per directive it carries forward as a non-blocking caveat rather than a p0/p1 regression on this deliverable's scope.
+
+## Verdict
+
+Approve

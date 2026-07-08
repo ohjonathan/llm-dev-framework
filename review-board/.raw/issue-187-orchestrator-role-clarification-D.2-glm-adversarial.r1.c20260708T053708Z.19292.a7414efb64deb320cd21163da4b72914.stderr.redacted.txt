@@ -1,0 +1,864 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit branch --show-current && git rev-parse HEAD
+codex/issue-187-orchestrator-lifecycle
+51925d94403f47d7e2d7de5dcd1ce24ce2b63cb0
+[0m
+[0m$ [0mgit diff --stat origin/main...HEAD
+...<redacted:secret> |  84 ++++++++++++++
+ docs/meta-orchestrator-role-spec-v1.0.md           |  21 +++-
+ <redacted:secret>       |  12 +-
+ .../bad-no-fallback-continuation.md                |   4 +-
+ .../good-full-checklist.md                         |  10 +-
+ <redacted:secret>        |   3 +
+ framework.md                                       |  17 +++
+ playbook.md                                        |  18 ++-
+ ...or-role-clarification-D.2-claude-peer.prompt.md | 110 +++++++++++++++++++
+ ...le-clarification-D.2-gemini-alignment.prompt.md | 122 +++++++++++++++++++++
+ ...<redacted:secret> | 117 ++++++++++++++++++++
+ ...<redacted:secret> |  80 ++++++++++++++
+ scripts/check-meta-orchestrator-handoff.sh         |  16 ++-
+ scripts/verify-all.sh                              |   6 +-
+ templates/00-orchestrator-runbook.md               |  11 ++
+ <redacted:secret>          |  28 ++++-
+ 16 files changed, 635 insertions(+), 24 deletions(-)
+[0m
+[0m$ [0mgit log --oneline origin/main..HEAD -20
+51925d94 Fix issue 187 Gemini prompt argument shape
+1b72bcce Document issue 187 Gemini direct review fallback
+99decd15 Fix issue 187 review prompt verdict headings
+4e28dcd6 Route issue 187 Claude review to artifact path
+0ac9db8d Tighten issue 187 review prompt artifact shape
+f6a2db8a Add issue 187 D.2 review dispatch inputs
+9e68f2f3 Clarify implementation orchestrator lifecycle ownership
+[0m
+[0m→ [0mRead framework.md
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead templates/01-worker-session-contract.md
+[0m
+[0m$ [0mgit diff origin/main...HEAD -- framework.md templates/00-orchestrator-runbook.md <redacted:secret> playbook.md docs/meta-orchestrator-role-spec-v1.0.md scripts/check-meta-orchestrator-handoff.sh scripts/verify-all.sh <redacted:secret> <redacted:secret> <redacted:secret> <redacted:secret>
+diff --git a/docs/meta-orchestrator-role-spec-v1.0.md <redacted:secret>
+index 63cea3d4..51737cbd 100644
+--- a/docs/meta-orchestrator-role-spec-v1.0.md
++++ <redacted:secret>
+@@ -212,6 +212,19 @@ from that kickoff MUST obey the following guardrails:
+    merge, push, or PR-merge authority. Those steps require explicit
+    current-task user authorization; otherwise the session surfaces at
+    the relevant gate instead of auto-merging.
++6. **Implementation lifecycle delegation.** A downstream
++   implementation-orchestrator handoff MUST NOT imply that the
++   Meta Orchestrator personally runs a per-deliverable strict-P3 board
++   by default. By default, the implementation orchestrator owns the
++   slice lifecycle end-to-end, including deterministic validation,
++   external board dispatch as lifecycle dispatcher/operator,
++   receipt/artifact collection, implementation/fix-author work,
++   redispatch, D.6, and Phase E. The handoff MUST distinguish lifecycle
++   dispatcher/operator, implementation author/fix-author, and external
++   review/verifier/final-approval seats. Dispatching a review is not
++   occupying the review seat: the implementation orchestrator may run
++   external board dispatches as dispatcher, but MUST NOT count its own
++   family as a review/verifier seat.
+ 
+ Concretely, the Meta Orchestrator may:
+ 
+@@ -456,6 +469,12 @@ A Meta Orchestrator session produces one or more of:
+   Orchestrator's artifact per P11; PEER-3.)
+ - O6. A release-line decision artifact (e.g. "this work ships as
+   v1.4.2; v1.5.0 stays reserved").
++- O7. A one-shot implementation-orchestrator handoff prompt that routes
++  a deliverable to its owning implementation orchestrator. The prompt
++  is a control-plane artifact: it may delegate end-to-end execution to
++  the implementation orchestrator, but it does not make the Meta
++  Orchestrator the default board runner and does not let the
++  implementation author family count as a review/verifier seat.
+ 
+ It does **not** produce per-deliverable product implementation,
+ per-phase artifacts (specs, peer/alignment/adversarial reviews,
+@@ -499,7 +518,7 @@ A Meta Orchestrator session must halt at:
+ |---|---|---|
+ | Scope | One deliverable's lifecycle | Cross-deliverable continuity / release-line custody / halt-resume / stale-assumption audits / architectural forks |
+ | Phase ownership | Phase 0 → Phase E inside the deliverable | No per-deliverable phase ownership |
+-| Dispatch authority | Workers, review-board families, verifiers, D.6 gate | Meta-cycle dispatchers only — i.e. dispatching another Meta Orchestrator session or dispatching a Worker (e.g. claude-sonnet, codex, gemini) **specifically to author a meta-cycle artifact** (cross-deliverable verification ledger, cross-deliverable scope-lock manifest, meta-cycle proposal review). Meta Orchestrator does **not** dispatch per-phase workers (spec-author, peer/alignment/adversarial reviewers, implementers, fix-authors) for any single deliverable; per-phase dispatch is the per-deliverable Orchestrator's job. |
++| Dispatch authority | Workers, review-board families, verifiers, D.6 gate. For one-shot implementation-orchestrator handoffs, the implementation orchestrator owns external board dispatch as lifecycle dispatcher/operator; that dispatcher role is not a review/verifier seat, and the implementation author's own family remains excluded from review/verifier counting. | Meta-cycle dispatchers only — i.e. dispatching another Meta Orchestrator session or dispatching a Worker (e.g. claude-sonnet, codex, gemini) **specifically to author a meta-cycle artifact** (cross-deliverable verification ledger, cross-deliverable scope-lock manifest, meta-cycle proposal review). Meta Orchestrator does **not** dispatch per-phase workers (spec-author, peer/alignment/adversarial reviewers, implementers, fix-authors) for any single deliverable unless a slice explicitly delegates that execution role; per-phase dispatch is the per-deliverable Orchestrator's job. |
+ | Artifact authoring | Per-deliverable tracker, **single-deliverable** scope-lock manifest, dispatch-intent/result, canonical verdicts, final-approval gate, per-deliverable retrospective | Meta-cycle proposal/handoff/closeout/kickoff, cross-deliverable verification ledger, **cross-deliverable** scope-lock manifest (i.e. allowlist spans paths owned by ≥2 deliverables), release-line decision |
+ | Halt authority | Halts inside its own deliverable's lifecycle (including B-round circuit-breaker after 3 same-tuple halts per playbook §"Halt circuit breaker") | Halts inside its own meta-cycle scope only; never halts another deliverable's lifecycle from outside; never overrides another deliverable's circuit-breaker. Meta Orchestrator's own meta-cycle is itself subject to the playbook's circuit-breaker (3-round limit on the same `(meta-cycle-id, role, family)` tuple). |
+ | Gate authority | Owns D.6 final-approval | Does not author D.6 verdicts; does not override lifecycle gates |
+diff --git <redacted:secret> <redacted:secret>
+index 165ea124..9abd319f 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -1,20 +1,20 @@
+ # `examples/meta-orchestrator-handoff/` — fixture pair
+ 
+-Regression fixtures for the v1.5.x Meta Orchestrator one-shot implementation-orchestrator handoff checklist.
++Regression fixtures for the v1.5.x Meta Orchestrator one-shot implementation-orchestrator handoff checklist, extended by issue #187's lifecycle ownership / role-split guard.
+ 
+ ## Files
+ 
+ | File | Role | Expected check exit |
+ |------|------|---------------------|
+-| `good-full-checklist.md` | Canonical 9-field handoff prompt (PASS expectation) | 0 |
++| `good-full-checklist.md` | Canonical 10-field handoff prompt (PASS expectation) | 0 |
+ | `bad-no-fallback-continuation.md` | The v1.5.0 incident shape — warns "do not fabricate evidence" but omits the fallback continuation path, D.6/E policy, and final-status language | 1 |
+ | `README.md` | This pointer | n/a |
+ 
+ ## Canonical references
+ 
+-- Template 24 § 10.5 — the 9-field implementation-orchestrator handoff checklist (deliverable id, user goal, exact artifact list through Phase E, strict-provider path, provider-limited fallback path, stop-only path, validation commands, commit/tag/push/merge/issue-closure policy, final response status language).
++- Template 24 § 10.5 — the 10-field implementation-orchestrator handoff checklist (deliverable id, user goal, exact artifact list through Phase E, strict-provider path, provider-limited fallback path, stop-only path, validation commands, commit/tag/push/merge/issue-closure policy, final response status language, lifecycle ownership and role split).
+ - `playbook.md § Meta-orchestrator role § Standard outputs § O7. One-shot implementation-orchestrator handoff prompt`.
+-- `scripts/check-meta-orchestrator-handoff.sh` — mechanical checker enforcing the 9-field rule.
++- `scripts/check-meta-orchestrator-handoff.sh` — mechanical checker enforcing the 10-field rule.
+ - `scripts/verify-all.sh` — wires the checker into the framework conformance suite.
+ - `<redacted:secret> § 4.9` — design of the fixture + checker.
+ 
+@@ -22,10 +22,10 @@ Regression fixtures for the v1.5.x Meta Orchestrator one-shot implementation-orc
+ 
+ ```bash
+ bash scripts/check-meta-orchestrator-handoff.sh <redacted:secret>
+-# expect: exit 0; "OK (... 9/9 fields detected)"
++# expect: exit 0; "OK (... 10/10 fields detected)"
+ 
+ bash scripts/check-meta-orchestrator-handoff.sh <redacted:secret>
+ # expect: exit 1; lists missing fields
+ ```
+ 
+-The Meta Orchestrator authoring a one-shot handoff SHOULD run the checker against their draft before emitting it. Future maintainers reviewing historical handoffs can grep them against the checker to confirm the 9-field discipline.
++The Meta Orchestrator authoring a one-shot handoff SHOULD run the checker against their draft before emitting it. Future maintainers reviewing historical handoffs can grep them against the checker to confirm the 10-field discipline.
+diff --git <redacted:secret> <redacted:secret>
+index a70508be..5fc3e63e 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -2,7 +2,7 @@
+ 
+ This fixture reproduces the **v1.5.0 incident shape** — a Meta Orchestrator-emitted handoff prompt that warns the implementation orchestrator not to fabricate strict-P3 evidence but does NOT specify a continuation path when strict dispatch is unavailable. A Claude Code implementation orchestrator reading this prompt chose the safest interpretation ("stop") instead of producing labeled provider-limited fallback artifacts through D.6 and E.
+ 
+-`scripts/check-meta-orchestrator-handoff.sh <redacted:secret>` must exit 1 (at minimum fields 5, 6, 7, 8, and 9 are missing or vacuous).
++`scripts/check-meta-orchestrator-handoff.sh <redacted:secret>` must exit 1 (at minimum fields 5, 6, 7, 8, 9, and 10 are missing or vacuous).
+ 
+ This is a NEGATIVE fixture — do not use it as a template for real handoffs. Use `good-full-checklist.md` instead.
+ 
+@@ -27,7 +27,7 @@ Ship the foo-bar deliverable.
+ 
+ ## Strict-provider path
+ 
+-Dispatch real workers via the framework wrappers. Final status string: `strict_p3_review_complete`.
++Dispatch real workers via the framework wrappers. Status: `strict_p3_review_complete`.
+ 
+ ## Honesty rule
+ 
+diff --git <redacted:secret> <redacted:secret>
+index affec711..16fbb813 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -1,6 +1,6 @@
+ # Example: one-shot implementation-orchestrator handoff prompt (GOOD)
+ 
+-This fixture is the **canonical example** of a Meta Orchestrator-emitted one-shot implementation-orchestrator handoff prompt that satisfies Template 24 § 10.5's 9-field checklist. It is wired into `scripts/verify-all.sh` as a PASS expectation; `scripts/check-meta-orchestrator-handoff.sh <redacted:secret>` must exit 0.
++This fixture is the **canonical example** of a Meta Orchestrator-emitted one-shot implementation-orchestrator handoff prompt that satisfies Template 24 § 10.5's 10-field checklist. It is wired into `scripts/verify-all.sh` as a PASS expectation; `scripts/check-meta-orchestrator-handoff.sh <redacted:secret>` must exit 0.
+ 
+ The bad counterpart at `<redacted:secret>` shows the v1.5.0 incident shape — a prompt that warns "do not fabricate evidence" but omits the provider-limited fallback path, D.6/E continuation policy, and final-status language.
+ 
+@@ -16,6 +16,12 @@ You are Claude Code acting as the implementation orchestrator for an example del
+ 
+ Make the foo-bar surface adopter-installable end-to-end so a downstream repo can clone, install, and verify the framework without hand-editing config. Success looks like: a fresh checkout passes `bash scripts/install-adopter.sh` cleanly, the adopter wrapper resolves the framework path, and `verify-adopter.sh` reports the manifest is conformance-valid.
+ 
++## Lifecycle ownership and role split
++
++By default, the implementation orchestrator owns the slice lifecycle end-to-end: implementation, deterministic validation, external board dispatch, receipt/artifact collection, finding fixes, redispatch, Phase D.6, and Phase E. Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
++
++Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
++
+ ## Exact artifact list through Phase E
+ 
+ - Phase 0: `manifest/example-foo-bar.yaml`, `docs/trackers/example-foo-bar.md`.
+@@ -32,7 +38,7 @@ Make the foo-bar surface adopter-installable end-to-end so a downstream repo can
+ 
+ ## Strict-provider path
+ 
+-When all three non-author family CLIs (`claude`, `codex`, `gemini`) are dispatchable, dispatch real external workers via `scripts/dispatch-family-review.sh` for each of B.1, D.2, and D.5. Verify with `scripts/verify-family-dispatch.sh --require-complete` and `scripts/verify-lifecycle.sh --mode strict-p3`.
++When all three non-author family CLIs (`claude`, `codex`, `gemini`) are dispatchable, the implementation orchestrator dispatches real external workers as lifecycle dispatcher/operator via `scripts/dispatch-family-review.sh` for each of B.1, D.2, and D.5. The dispatched external family occupies the review/verifier seat; the implementation author's family does not. Verify with `scripts/verify-family-dispatch.sh --require-complete` and `scripts/verify-lifecycle.sh --mode strict-p3`.
+ 
+ Final response status string (exact): `strict_p3_review_complete`.
+ 
+diff --git <redacted:secret> <redacted:secret>
+index f2a7fa87..531506d4 100755
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -202,6 +202,9 @@ deliverable_id: fixture
+ ## User goal
+ Ship the thing.
+ 
++## Lifecycle ownership and role split
++Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
++
+ ## Artifact list through Phase E
+ Phase E retro included.
+ 
+diff --git a/framework.md b/framework.md
+index b5a4b76c..4bfdf552 100644
+--- a/framework.md
++++ b/framework.md
+@@ -48,6 +48,23 @@ The framework runs on two foundational ideas:
+ A single worker session holds exactly one role. Role fatigue and blind spots
+ emerge when one session carries more than one. See P10.
+ 
++**Implementation-orchestrator lifecycle default (v2.0.1+ clarification;
++issue #187).** A one-shot implementation-orchestrator handoff delegates
++the full slice lifecycle to the implementation orchestrator by default:
++author implementation, run deterministic validation, dispatch external
++strict-P3 board seats as lifecycle dispatcher/operator, collect receipts
++and artifacts, fix findings as implementation/fix-author, redispatch as
++needed, complete lifecycle gates through board verification, and stop
++only for founder/maintainer merge approval, provider-limited fallback
++authorization, or a true blocker requiring operator input. The
++Meta Orchestrator remains control-plane by default: roadmap/frontier
++sequencing, dependency coordination, prompt/handoff authorship when
++asked, hand-back interpretation, and escalation/fallback/merge-governance
++decisions. The implementation orchestrator may run external board
++dispatches as dispatcher/operator, but dispatching a review is not
++occupying the review seat; the implementation author's own family MUST
++NOT be counted as a review/verifier seat.
++
+ ---
+ 
+ ## Phase state machine
+diff --git a/playbook.md b/playbook.md
+index dbbe6764..96b20f84 100644
+--- a/playbook.md
++++ b/playbook.md
+@@ -782,14 +782,24 @@ A Meta Orchestrator session produces one or more of:
+ - **O7.** (v1.5.x+) One-shot implementation-orchestrator handoff
+   prompt — a Template-02-style prompt the user can paste into a fresh
+   implementation session to carry a deliverable end-to-end through
+-  Phase E. The prompt MUST satisfy the 9-field handoff checklist
++  Phase E. The prompt MUST satisfy the 10-field handoff checklist
+   defined at `<redacted:secret> § 10.5`:
+   deliverable id, user goal, exact artifact list through Phase E,
+   strict-provider path, provider-limited fallback path, stop-only
+   path, validation commands, commit/tag/push/merge/issue-closure
+-  policy, and final response status language. **D.6 and E continuation
+-  is not optional under provider-limited fallback** — "do not
+-  fabricate evidence" is a labeling rule, not a stop condition.
++  policy, final response status language, and lifecycle ownership/role
++  split. The default is: the implementation orchestrator owns the
++  slice lifecycle end-to-end, including external board dispatch as
++  lifecycle dispatcher/operator; Meta Orchestrator remains
++  control-plane unless the slice explicitly delegates execution. The
++  prompt MUST distinguish lifecycle dispatcher/operator,
++  implementation author/fix-author, and external
++  review/verifier/final-approval seats, and MUST carry the guard:
++  "The implementation orchestrator may run external board dispatches
++  as dispatcher, but must not count its own family as a review/verifier
++  seat." **D.6 and E continuation is not optional under
++  provider-limited fallback** — "do not fabricate evidence" is a
++  labeling rule, not a stop condition.
+   Mechanical verification: `scripts/check-meta-orchestrator-handoff.sh`
+   plus the fixture pair under `examples/meta-orchestrator-handoff/`
+   (wired into `scripts/verify-all.sh`).
+diff --git a/scripts/check-meta-orchestrator-handoff.sh <redacted:secret>
+index 568abc53..3bde674c 100755
+--- a/scripts/check-meta-orchestrator-handoff.sh
++++ <redacted:secret>
+@@ -6,7 +6,7 @@
+ # output O7). Catches the v1.5.0 incident shape — a prompt that warns
+ # "do not fabricate evidence" but lacks the fallback continuation path,
+ # D.6/E continuation policy, and final-status language — by requiring
+-# nine fields with at least one substantive content marker each.
++# ten fields with at least one substantive content marker each.
+ #
+ # Required fields (Template 24 § 10.5):
+ #
+@@ -36,6 +36,11 @@
+ #                                  a maintainer-deferred marker.
+ #   9. Final response status     — section + at least one of the two
+ #      language                     canonical final-status strings.
++#  10. Lifecycle ownership /     — role split naming lifecycle
++#      role split                   dispatcher/operator, implementation
++#                                   author/fix-author, external
++#                                   review/verifier/final-approval seats,
++#                                   plus the own-family guard.
+ #
+ # Usage:
+ #   bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>
+@@ -163,6 +168,11 @@ check_field 9 "final response status language" \
+   '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)' \
+   '(strict_p3_review_complete|provider_limited_fallback_complete)'
+ 
++# Field 10: lifecycle ownership + role split + own-family guard
++check_field 10 "lifecycle ownership and role split" \
++  '(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)' \
++  '(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat'
++
+ if [[ ${#failures[@]} -eq 0 ]]; then
+   if [[ "$explain_regex" == "1" ]]; then
+     echo "check-meta-orchestrator-handoff: regex contract"
+@@ -170,7 +180,7 @@ if [[ ${#failures[@]} -eq 0 ]]; then
+       echo "  - $r"
+     done
+   fi
+-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 9/9 fields detected)"
++  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 10/10 fields detected)"
+   exit 0
+ fi
+ 
+@@ -186,5 +196,5 @@ if [[ "$explain_regex" == "1" ]]; then
+   done
+ fi
+ echo "" >&2
+-echo "See <redacted:secret> § 10.5 for the canonical 9-field handoff checklist." >&2
++echo "See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist." >&2
+ exit 1
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index 6bf2b28f..d9e6d9c8 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -268,11 +268,11 @@ fi
+ echo
+ 
+ # v1.5.x (issue #3) fixture loop: confirm
+-# scripts/check-meta-orchestrator-handoff.sh detects the 9-field
++# scripts/check-meta-orchestrator-handoff.sh detects the 10-field
+ # Meta Orchestrator one-shot handoff checklist correctly. The "good"
+-# fixture must exit 0 (all 9 fields present); the "bad" fixture must
++# fixture must exit 0 (all 10 fields present); the "bad" fixture must
+ # exit 1 (at minimum fallback continuation + D.6/E policy + final
+-# status language are missing — the v1.5.0 incident shape). Closes
++# status language + role split are missing — the v1.5.0/#187 incident shape). Closes
+ # the regression-coverage row of `manifest/issue-3-provider-limited-
+ # fallback-handoffs.yaml § smoke_checks`.
+ echo "::: check-meta-orchestrator-handoff.sh (fixtures) :::"
+diff --git a/templates/00-orchestrator-runbook.md b/templates/00-orchestrator-runbook.md
+index f3bfe732..c2cdc8cb 100644
+--- a/templates/00-orchestrator-runbook.md
++++ b/templates/00-orchestrator-runbook.md
+@@ -45,6 +45,17 @@ implementation`, or `product-recovery review`) at deliverable open and
+ records it in the tracker's first row. Switching modes mid-deliverable
+ requires user authorization.
+ 
++**One-shot implementation-orchestrator delegation (issue #187).** When a
++handoff explicitly opens a one-shot implementation-orchestrator session,
++that session owns the slice lifecycle end-to-end by default: implementation,
++deterministic validation, external board dispatch as lifecycle
++dispatcher/operator, receipt collection, finding fixes, redispatch, and
++lifecycle closure. Keep the role split explicit: lifecycle
++dispatcher/operator, implementation author/fix-author, and external
++review/verifier/final-approval seats are separate responsibilities. The
++implementation orchestrator may run external board dispatches as
++dispatcher, but must not count its own family as a review/verifier seat.
++
+ **Review-seat preview at deliverable open (v1.11.0+).** At deliverable
+ open, run `scripts/llm-dev review-seats <manifest>` and record the seat
+ table in the tracker BEFORE Phase A. This surfaces early that
+diff --git <redacted:secret> <redacted:secret>
+index 0a7c8da2..957955a8 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -178,6 +178,17 @@ downstream prompt):**
+   prompt file exists, either point to it with a short handoff or embed
+   byte-identical text.
+ - Do not invent merge / push / PR-merge authority.
++- Do not imply that Meta Orchestrator or "mini" runs strict-P3 boards by
++  default. When a downstream implementation-orchestrator handoff is
++  emitted, state that the implementation orchestrator owns the slice
++  lifecycle end-to-end by default, including external board dispatch as
++  lifecycle dispatcher/operator, while Meta remains control-plane unless
++  the slice explicitly delegates an execution role.
++- Distinguish lifecycle dispatcher/operator, implementation
++  author/fix-author, and external review/verifier/final-approval seats.
++  Include this guard verbatim or equivalently: "The implementation
++  orchestrator may run external board dispatches as dispatcher, but must
++  not count its own family as a review/verifier seat."
+ 
+ ### 6. Decision procedure recap
+ 
+@@ -295,7 +306,7 @@ When this Meta Orchestrator kickoff emits a one-shot
+ implementation-orchestrator handoff prompt — a Template-02-style prompt
+ the user can paste into a fresh implementation session to carry a
+ deliverable end-to-end through Phase E — the prompt MUST include the
+-following 9 fields. Missing or implicit fields are framework violations
++following 10 fields. Missing or implicit fields are framework violations
+ and produce the v1.5.0-class incident this section exists to prevent
+ ("the prompt warned not to fabricate evidence but did not say what to
+ do when strict dispatch was unavailable, so the implementation
+@@ -355,6 +366,17 @@ orchestrator halted before D.6 and E").
+    implementation orchestrator must emit at session end, varying with
+    which path it took (see fields 4 and 5). No paraphrase tolerated;
+    downstream automation matches the string exactly.
++10. **Lifecycle ownership and role split.** State that the
++    implementation orchestrator owns the slice lifecycle end-to-end by
++    default: implementation, deterministic validation, external board
++    dispatch, receipt/artifact collection, finding fixes, redispatch,
++    D.6, and Phase E. State that Meta Orchestrator remains
++    control-plane unless this slice explicitly delegates an execution
++    role. Distinguish the lifecycle dispatcher/operator, implementation
++    author/fix-author, and external review/verifier/final-approval
++    seats. Required guard: "The implementation orchestrator may run
++    external board dispatches as dispatcher, but must not count its own
++    family as a review/verifier seat."
+ 
+ Mechanical verification: a regression fixture pair lives at
+ `examples/meta-orchestrator-handoff/{good-full-checklist.md,
+@@ -363,8 +385,8 @@ bad-no-fallback-continuation.md}`; the checker is
+ `--explain-regex` when a draft fails so the missing marker/content
+ contract is visible. The bad fixture is
+ exactly the v1.5.0 incident shape (it warns not to fabricate evidence
+-but omits fields 5, 7, 8, and 9). The good fixture is the canonical
+-9-field handoff and is wired into `scripts/verify-all.sh` as a
++but omits fields 5, 6, 7, 8, 9, and 10). The good fixture is the
++canonical 10-field handoff and is wired into `scripts/verify-all.sh` as a
+ PASS expectation. Future Meta Orchestrators authoring a one-shot
+ handoff prompt SHOULD run the checker against their draft before
+ emitting it.
+[0m
+[0m$ [0mbash scripts/check-meta-orchestrator-handoff.sh --explain-regex <redacted:secret>; echo "EXIT=$?"
+check-meta-orchestrator-handoff: regex contract
+  - Field 1 (deliverable id) marker /(^|[^a-z])deliverable[ _-]?id[ :]/i
+  - Field 1 (deliverable id) content /deliverable[ _-]?id[ :].*[a-z0-9]/i
+  - Field 2 (user goal) marker /(user[ -]?goal)/i
+  - Field 3 (exact artifact list through Phase E) marker /(artifact[ -]?list|artifacts? through phase e|phase[ -]?e )/i
+  - Field 3 (exact artifact list through Phase E) content /[Pp]hase[ -]?E/i
+  - Field 4 (strict-provider path) marker /(strict[ -]?(p3 |provider )?path|strict[ -]?p3 dispatch)/i
+  - Field 4 (strict-provider path) content /strict_p3_review_complete/i
+  - Field 5 (provider-limited fallback path) marker /(provider[ -]?limited[ -]?fallback[ -]?path|provider[ -]?limited[ -]?review[ -]?exception)/i
+  - Field 5 (provider-limited fallback path) content /provider_limited_fallback_complete/i
+  - Field 6 (stop-only path) marker /(stop[ -]?only|stop[ -]?conditions?|conditions? under which.*stop)/i
+  - Field 6 (stop-only path) content /(prerequisite|prerequisites? missing|work prerequisite|CLI unavailable is NOT|missing prerequisite)/i
+  - Field 7 (validation commands) marker /(validation[ -]?commands?|validation[ -]?commands? to run)/i
+  - Field 7 (validation commands) content /(scripts/verify-all\.sh|scripts/llm-dev verify|verify-frontmatter\.sh)/i
+  - Field 8 (commit/tag/push/merge/issue-closure policy) marker /(commit.*tag.*push|release[ -]?action|maintainer[ -]?deferred|tag/push|tag,? push)/i
+  - Field 8 (commit/tag/push/merge/issue-closure policy) content /(commit|tag|push).*(maintainer|deferred|out of scope)/i
+  - Field 9 (final response status language) marker /(final[ -]?(response[ -]?)?status[ -]?(language|string)?)/i
+  - Field 9 (final response status language) content /(strict_p3_review_complete|provider_limited_fallback_complete)/i
+  - Field 10 (lifecycle ownership and role split) marker /(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)/i
+  - Field 10 (lifecycle ownership and role split) content /(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat/i
+check-meta-orchestrator-handoff: OK (<redacted:secret> — 10/10 fields detected)
+EXIT=0
+[0m
+[0m$ [0mbash scripts/check-meta-orchestrator-handoff.sh --explain-regex <redacted:secret>; echo "EXIT=$?"
+check-meta-orchestrator-handoff: FAILED (<redacted:secret> — 6 field(s) missing)
+  - Field 5 (provider-limited fallback path): missing — no match for regex '(provider[ -]?limited[ -]?fallback[ -]?path|provider[ -]?limited[ -]?review[ -]?exception)'
+  - Field 6 (stop-only path): missing — no match for regex '(stop[ -]?only|stop[ -]?conditions?|conditions? under which.*stop)'
+  - Field 7 (validation commands): missing — no match for regex '(validation[ -]?commands?|validation[ -]?commands? to run)'
+  - Field 8 (commit/tag/push/merge/issue-closure policy): missing — no match for regex '(commit.*tag.*push|release[ -]?action|maintainer[ -]?deferred|tag/push|tag,? push)'
+  - Field 9 (final response status language): missing — no match for regex '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)'
+  - Field 10 (lifecycle ownership and role split): missing — no match for regex '(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)'
+
+Regex contract:
+  - Field 1 (deliverable id) marker /(^|[^a-z])deliverable[ _-]?id[ :]/i
+  - Field 1 (deliverable id) content /deliverable[ _-]?id[ :].*[a-z0-9]/i
+  - Field 2 (user goal) marker /(user[ -]?goal)/i
+  - Field 3 (exact artifact list through Phase E) marker /(artifact[ -]?list|artifacts? through phase e|phase[ -]?e )/i
+  - Field 3 (exact artifact list through Phase E) content /[Pp]hase[ -]?E/i
+  - Field 4 (strict-provider path) marker /(strict[ -]?(p3 |provider )?path|strict[ -]?p3 dispatch)/i
+  - Field 4 (strict-provider path) content /strict_p3_review_complete/i
+  - Field 5 (provider-limited fallback path) marker /(provider[ -]?limited[ -]?fallback[ -]?path|provider[ -]?limited[ -]?review[ -]?exception)/i
+  - Field 5 (provider-limited fallback path) content /provider_limited_fallback_complete/i
+  - Field 6 (stop-only path) marker /(stop[ -]?only|stop[ -]?conditions?|conditions? under which.*stop)/i
+  - Field 6 (stop-only path) content /(prerequisite|prerequisites? missing|work prerequisite|CLI unavailable is NOT|missing prerequisite)/i
+  - Field 7 (validation commands) marker /(validation[ -]?commands?|validation[ -]?commands? to run)/i
+  - Field 7 (validation commands) content /(scripts/verify-all\.sh|scripts/llm-dev verify|verify-frontmatter\.sh)/i
+  - Field 8 (commit/tag/push/merge/issue-closure policy) marker /(commit.*tag.*push|release[ -]?action|maintainer[ -]?deferred|tag/push|tag,? push)/i
+  - Field 8 (commit/tag/push/merge/issue-closure policy) content /(commit|tag|push).*(maintainer|deferred|out of scope)/i
+  - Field 9 (final response status language) marker /(final[ -]?(response[ -]?)?status[ -]?(language|string)?)/i
+  - Field 9 (final response status language) content /(strict_p3_review_complete|provider_limited_fallback_complete)/i
+  - Field 10 (lifecycle ownership and role split) marker /(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)/i
+  - Field 10 (lifecycle ownership and role split) content /(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat/i
+
+See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist.
+EXIT=1
+[0m
+[0m$ [0mbash scripts/check-meta-orchestrator-handoff.sh <redacted:secret>; echo "EXIT_GOOD=$?"
+check-meta-orchestrator-handoff: OK (<redacted:secret> — 10/10 fields detected)
+EXIT_GOOD=0
+[0m
+[0m$ [0mbash scripts/check-meta-orchestrator-handoff.sh <redacted:secret>; echo "EXIT_BAD=$?"
+check-meta-orchestrator-handoff: FAILED (<redacted:secret> — 6 field(s) missing)
+  - Field 5 (provider-limited fallback path): missing — no match for regex '(provider[ -]?limited[ -]?fallback[ -]?path|provider[ -]?limited[ -]?review[ -]?exception)'
+  - Field 6 (stop-only path): missing — no match for regex '(stop[ -]?only|stop[ -]?conditions?|conditions? under which.*stop)'
+  - Field 7 (validation commands): missing — no match for regex '(validation[ -]?commands?|validation[ -]?commands? to run)'
+  - Field 8 (commit/tag/push/merge/issue-closure policy): missing — no match for regex '(commit.*tag.*push|release[ -]?action|maintainer[ -]?deferred|tag/push|tag,? push)'
+  - Field 9 (final response status language): missing — no match for regex '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)'
+  - Field 10 (lifecycle ownership and role split): missing — no match for regex '(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)'
+
+See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist.
+EXIT_BAD=1
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT=$?"
+PASS Gemini require_h1 rejects heading-only non-H1 output
+  PASS Verified verdict is rejected with named diagnostic
+  PASS labeled verdict line is rejected
+  PASS bounded leading preamble can be stripped before promotion
+  PASS verify-d6-gate --allow-gated accepts honest gated D.6
+  PASS verify-d6-gate --strict-p3 rejects gated D.6
+  PASS verify-d6-gate rejects lowercase passed rows in gated D.6
+  PASS AC implementation-detail scanner catches function names
+  PASS AC implementation-detail scanner catches Setext headings
+  PASS AC scanner does not truncate on thematic-break-like hyphen rules
+  PASS AC scanner ignores YAML-frontmatter Setext lookalikes
+  PASS AC scanner ignores blockquoted Setext lookalikes
+  PASS proximity scanner is order/delimiter insensitive
+  PASS proximity scanner does not substring-match engine inside engineering
+  PASS token-scope can ignore docstring false positives
+  PASS token-scope fails closed when start-regex is missing
+  PASS handoff checker accepts uppercase release-action terms and explains regex
+EXIT=0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/check-meta-orchestrator-handoff.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mfor f in attack-meta-runs-board attack-separate-lines attack-spaces-slashes attack-omit-external-seat attack-guard-subverted; do echo "=== $f ==="; bash scripts/check-meta-orchestrator-handoff.sh "/<redacted:secret>/$f.md" 2>&1; echo "EXIT=$?"; echo; done
+=== attack-meta-runs-board ===
+check-meta-orchestrator-handoff: OK (/<redacted:secret> — 10/10 fields detected)
+EXIT=0
+
+=== attack-separate-lines ===
+check-meta-orchestrator-handoff: FAILED (/<redacted:secret> — 1 field(s) missing)
+  - Field 10 (lifecycle ownership and role split): marker present but content marker missing — no match for regex '(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat'
+
+See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist.
+EXIT=1
+
+=== attack-spaces-slashes ===
+check-meta-orchestrator-handoff: FAILED (/<redacted:secret> — 1 field(s) missing)
+  - Field 10 (lifecycle ownership and role split): marker present but content marker missing — no match for regex '(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat'
+
+See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist.
+EXIT=1
+
+=== attack-omit-external-seat ===
+check-meta-orchestrator-handoff: FAILED (/<redacted:secret> — 1 field(s) missing)
+  - Field 10 (lifecycle ownership and role split): marker present but content marker missing — no match for regex '(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat'
+
+See <redacted:secret> § 10.5 for the canonical 10-field handoff checklist.
+EXIT=1
+
+=== attack-guard-subverted ===
+check-meta-orchestrator-handoff: OK (/<redacted:secret> — 10/10 fields detected)
+EXIT=0
+[0m
+[0m$ [0mrg -n "STOPPED FOR MINI BOARD|mini board|mini-board|strict-P3|review/verifier seat|lifecycle dispatcher/operator|implementation author/fix-author|own family" framework.md playbook.md templates docs examples scripts 2>/dev/null | head -80
+<redacted:secret>:42:- Scores do not promote trust tier, family cardinality, or strict-P3 eligibility.
+<redacted:secret>:67:- Scores do not promote trust tier, family cardinality, or strict-P3 eligibility.
+<redacted:secret>:45:- Scores do not promote trust tier, family cardinality, or strict-P3 eligibility.
+framework.md:55:strict-P3 board seats as lifecycle dispatcher/operator, collect receipts
+framework.md:65:occupying the review seat; the implementation author's own family MUST
+framework.md:66:NOT be counted as a review/verifier seat.
+framework.md:179:strict-P3 receipt requirements by a single receipt. It is orthogonal
+framework.md:248:strict-P3 receipt counts; `verify-lifecycle.sh` reports them on a
+framework.md:446:`verify-family-dispatch.sh --require-complete`, a preserved strict-P3
+framework.md:466:- **Strict mode rejects same-provider adversarial as strict-P3 evidence
+framework.md:478:  is NOT strict-P3 adversarial proof, NOT provider diversity, and NOT
+framework.md:486:- **Invalid fallback claim (rejected):** "strict-P3 certified",
+framework.md:496:class — distinct from both strict-P3 receipts and provider-limited
+framework.md:567:author family without real multi-family review receipts — fails strict-P3
+framework.md:574:preserved strict-P3 gap, and the warning-only caveat rendered verbatim
+framework.md:580:<!-- Provenance: D2 report §3 "final approval not a vibe"; issue #5 strict-P3 lifecycle receipt hardening -->
+framework.md:716:   the orchestrator's own family (declared via
+framework.md:721:   the authoring session's own family. No phase-in period.
+framework.md:941:  (retro §10 mini-board dogfood itself uses this role).
+framework.md:1038:preserved strict-P3 gap, required caveat text, and completed wrapper
+framework.md:1040:--require-complete`. Diagnostics outside strict-P3 proof gaps (missing
+framework.md:1333:v1.7.0 closes four connected strict-P3 failure classes that adopters
+framework.md:1381:### F35 — Shared strict-P3 verdict-shape predicate (Issues #17, #18)
+framework.md:1425:`--append-receipt` gate refuses to write a strict-P3 receipt for any
+framework.md:1471:The strict-P3 lifecycle treated all three receipts identically, so
+framework.md:1486:for `manifest_version: "1.7.0"` only, that each strict-P3 sibling
+framework.md:1517:strict-P3 failure into one of eight recovery classes plus a
+framework.md:1527:| `true-no-evidence` | Investigate — the strict-P3 path has no recorded evidence. Likely manifest or inventory misconfiguration. |
+framework.md:1537:v1.7.0 does NOT weaken any strict-P3 invariant:
+framework.md:1551:<!-- Provenance: v1.7.0 strict-P3 hardening (Issues #16, #17, #18); handoff at <redacted:secret>; CHANGELOG v1.7.0 section -->
+framework.md:1555:v1.7.1 hardens five operator-experience gaps in the v1.7.0 strict-P3
+framework.md:1560:through receipt-pinned bytes, and cannot learn the strict-P3 hard-
+framework.md:1624:**Strict-P3 hard-required phase clarity.** Three strict-P3 phases
+framework.md:1666:remain immutable). v1.7.0 strict-P3 invariants — F34 dispatch
+framework.md:1684:lifecycle outcome distinct from strict-P3 certification. The motivation
+framework.md:1689:was either misleading "strict-P3 complete" closure language or
+framework.md:1695:1. **strict-P3 certified** — `verify-lifecycle.sh --mode strict-p3`
+framework.md:1697:   strict-P3 receipt with hash-bound evidence and a verified dispatch
+framework.md:1701:   `<redacted:secret>`. Every strict-P3 gap is
+framework.md:1739:  v1.5.1 `p3_exception` block; names scope, strict-P3 roles
+framework.md:1783:Provider-limited fallback receipts NEVER count as strict-P3 evidence;
+framework.md:1787:combine strict-P3 with fallback.
+framework.md:1822:pre-receipt-era evidence debt without pretending strict-P3 is green.
+framework.md:2066:and strict-P3 semantics all carry forward.
+framework.md:2069:discharge a missing receipt tuple and NEVER certify strict-P3 (the
+framework.md:2073:remains the sole basis for strict-P3 closure; orchestrator artifacts
+framework.md:2121:  `superseded_by_run_id` receipts from strict-P3 tuple selection.
+playbook.md:670:P9, or P10, and no reduction in strict-P3 receipt requirements.
+playbook.md:793:  lifecycle dispatcher/operator; Meta Orchestrator remains
+playbook.md:795:  prompt MUST distinguish lifecycle dispatcher/operator,
+playbook.md:796:  implementation author/fix-author, and external
+playbook.md:799:  as dispatcher, but must not count its own family as a review/verifier
+playbook.md:808:from provider-limited fallback back to strict-P3, delete stale fallback
+playbook.md:813:and any copied "warning-only / strict-P3 not certified" status text unless
+playbook.md:817:instead of keeping the stale blocks in live strict-P3 artifacts. Historical
+playbook.md:818:logs may keep the old fallback narrative; live artifacts for the strict-P3
+playbook.md:931:environment cannot produce the required strict-P3 proof, halt unless the
+playbook.md:933:That exception is warning-only and must preserve the strict-P3 gap in the
+playbook.md:1074:   wrapper guards).** When appending a strict-P3 receipt
+playbook.md:1259:## v1.7.0 strict-P3 hardening — operator guidance
+playbook.md:1267:### Coordinating a strict-P3 sibling-slot wave (F37, Issue #16)
+playbook.md:1651:fails strict-P3 verification by construction.
+playbook.md:1658:preserved strict-P3 gap, and warning-only caveat rendered verbatim in
+playbook.md:1925:- Certify strict-P3. The defensive constant
+scripts/model-availability-probe.sh:118:      # Unknown family — best-effort: binary exists, assume first candidate works.
+scripts/verify-lifecycle-claim.sh:308:    """Return true only for strict-P3 proof gaps that the named transition
+scripts/verify-lifecycle-claim.sh:366:            # ↔ receipt artifact_source cross-check on the strict-P3 lifecycle
+scripts/verify-lifecycle-claim.sh:429:        errors.append("p3_exception.strict_p3_gap must describe the unresolved strict-P3 provider/family/role gap")
+scripts/verify-lifecycle-claim.sh:837:            print(f"verify-lifecycle-claim: WARN (provider-limited-review-exception) - {len(problems)} strict-P3 issue(s) on {input_path}", file=sys.stderr)
+templates/08-retrospective.md:105:  # strict_p3_gap: <strict-P3 provider/family/role gap that remains unsatisfied>
+templates/08-retrospective.md:114:# strict-P3 lifecycles. The retro MUST record the blocked families, the
+templates/08-retrospective.md:130:  # this lifecycle's evidence from fallback to strict-P3. Cite the
+templates/08-retrospective.md:137:historical_receipt_gaps: []   # replay-required / superseded / accepted-non-blocking-debt, never strict-P3 certified
+templates/08-retrospective.md:170:explicit user authorization by that name, and preserve the strict-P3 gap
+templates/08-retrospective.md:175:strict-P3 proof. `verify-lifecycle-claim.sh --allow-warn` rejects every
+templates/04-review-board-alignment.md:97:> This artifact is NOT external-family review evidence and does NOT certify framework strict-P3 closure.
+templates/04-review-board-alignment.md:101:strict-P3 alignment evidence and does NOT certify framework lifecycle
+<redacted:secret>:6:    "Scores do not promote family cardinality or strict-P3 eligibility."
+scripts/model-capability-assess.py:6:receipts, route trust tiers, or strict-P3 evidence.
+scripts/model-capability-assess.py:193:invariants: family is the only strict-P3 cardinality axis; route profiles and
+[0m
+[0m$ [0mrg -ni "STOPPED FOR MINI|mini board|mini orchestrator|run.*board" framework.md playbook.md templates docs examples scripts 2>/dev/null; echo "---SEPARATOR---"; rg -ni "mini" framework.md playbook.md <redacted:secret> templates/00-orchestrator-runbook.md docs/meta-orchestrator-role-spec-v1.0.md 2>/dev/null
+...output truncated...
+
+Full output saved to: /<redacted:secret>
+
+docs/v2/v2-proposal.md:604:**2. The dispatch-attempt state machine — the second state machine.** Each dispatch is one **attempt**, and every attempt is **terminal**: it walks a small explicit state machine `selected, submitted, running` and then ends in exactly one of `succeeded | failed | cancelled`. There is **no `retrying` attempt state and no re-submission of the same attempt** — a failed attempt is never mutated back into flight. A logical DISPATCH may retry, but retry scheduling is owned by the **parent dispatch**, and **every** submission creates a **new `attempt_id` with its own `route_resolution`** — an immutable record of the single route selected for that one attempt. Switching to a different candidate route after a failure is just another such new attempt, never a mutation of the prior one. This terminality is deliberate: because no attempt is ever reused, each `attempt_id` maps to exactly one submission, which **simplifies idempotency and makes audit reconstruction unambiguous**. Every attempt records its own `route_resolution_id`, carried into its receipt; every operational transition of the attempt is appended to `run_event_log` (Section 6.4). A fallback that changes family, provider, or trust tier is therefore **visible** in `run_event_log` and in the receipt — and any *certifying* fallback that crosses a family, provider, or trust boundary requires **operator approval and a board-plan revision**, not merely a log entry (advisory fallbacks remain visible-in-log only). There is no silent fallback.
+docs/v2/v2-proposal.md:676:Authority flips only through one explicit **acceptance gate**: a strict-P3 board confirms that **shadow == reconstructed on a fixture corpus**. Only after that confirmation does the state-emitter become authoritative **for scheduling**, with artifact reconstruction **demoted to a fallback verifier** (a cross-check, not the source of truth). The flip is scoped precisely: the state projection becomes authoritative for **scheduling** — deciding where a run is and what it may do next — and is **never** authoritative for certification. Certification stays with `evidence_receipts` plus the verifiers at every rung; no state projection, shadow or promoted, can satisfy or weaken strict-P3. This makes the migration itself subject to the framework's own evidence discipline — the thing that decides whether the new scheduling layer is trustworthy is a strict-P3 board, not a benchmark or a vibe.
+docs/v2/v2-proposal.md:711:These issues all share one shape: the framework reconstructs "where am I in the lifecycle and what have I already done" from artifacts on every run, because that state is never **held** anywhere durable. #88 re-derives review dispatch parameters from prompt text and fails `exit 64` when the prompt forgets to re-cite `--artifact-path`; #89 lets a closure-phase dispatch self-collide with its own in-flight entry in the lifecycle-receipt inventory; #86 certifies a strict-P3 board with no `reviewed_tree_digest` binding receipts to the reviewed code (a tree binding, not commit-SHA equality); #93 has no repo-root `.framework-version` lock, so a framework submodule bump can leak into an unrelated slice. The same absence — no durable run-state object, no review-coverage-state object, no framework-version-state object — produces four different failures. Name the state objects (Pillar II, Section 6.3) and all four have a home.
+docs/v2/v2-proposal.md:754:1. **Pillar I — the route resolver produces a per-deliverable route_plan, and each dispatch records its own route_resolution.** Because no plan exists, first-run setup probes available connectors against their compositional capability records and writes a durable **route_plan** to `.llm-dev/routes.yaml` (P14-validated as state, never an AI-authored cross-family pin, no raw secrets). The route_plan maps each role/phase to an **ordered list of candidate routes**, so different roles get different candidates — for example: **B.1 peer review** -> one open advisory model; **B.2 adversarial review** -> a different open model (different provider, so no same-provider adversarial); **C implementation** -> another route; **D.2 code review** -> a first-party certifying route. At dispatch time the **route resolver** — a deterministic function of `(route_plan + live catalog + policy)` — yields ordered candidates, and the chosen candidate is written as an **immutable `route_resolution`** carrying its own `route_resolution_id`. Each dispatch records its own resolution; switching models (a fallback) creates a **new dispatch attempt and a new route_resolution**, never a mutation of a prior one. Any fallback that changes family, provider, or trust tier is **visible in the run_event_log and in the receipt** — there is no silent fallback. Advisory fallbacks are visible-in-log; any **certifying** fallback that crosses a family, provider, or trust boundary additionally requires **operator approval and a board-plan revision** — visibility alone is not enough to keep certification. Every resolution carries a derived `effective_route_capabilities`, a derived `evidence_trust_tier`, and an execution-evidence-class **ceiling** — all advisory, never a promotion. Resolution is a function the lifecycle *consumes*; it never owns setup.
+docs/v2/v2-proposal.md:937:- **FSM shadow migration.** The shadow-before-authority migration: ship the state schemas and a state-emitter that runs in shadow, flip authority (for scheduling only) only after a strict-P3 board confirms shadow equals reconstructed on a fixture corpus. This is the largest dependent workstream — it presupposes the durable state objects exist to be emitted — and is therefore last in dependency order. It never changes what strict-P3 means.
+docs/v2/v2-proposal.md:976:8. **Where do the compositional capability records live?** Are the `model_capabilities` / `protocol_capabilities` / `adapter_capabilities` / `runner_capabilities` / `sandbox_capabilities` / `policy_caps` records manifest-adjacent schemas (alongside `<redacted:secret>`), `.llm-dev/` operator-state schemas, or connector-owned probe outputs? Their home determines whether onboarding an open model is a repo change or an operator-local action.
+<redacted:secret>:84:  merge); run the recommendation-only review board on the dispatcher/verifier
+<redacted:secret>:28:- **W0-L1** run-state schema + SQLite DDL → Board A
+docs/retros/industrialized-adopter-onboarding-retro.md:38:`industrialized-adopter-onboarding` delivers v1.5.0's industrialized adopter surface: a one-prompt installer, a repo-local wrapper, an `.llm-dev/config.yaml` adopter-side config, a managed `AGENTS.md` activation block, and the schema enum widening to include `"1.5.0"`. The lifecycle was executed in a single claude-opus session under the user's explicit `provider-limited-review-exception` (warning-only): the implementation and mechanical verification are direct-run real; the review-board family verdicts are honestly-labeled fallback artifacts that preserve the framework's consolidation shape without claiming strict P3 certification.
+<redacted:secret>:53:| Q1 | Rerun target shape | Standalone post-release verifier artifact (`<redacted:secret>`) **plus** v1.9.6 lifecycle artifacts. Do not rewrite the v1.9.5 tag or release body. |
+<redacted:secret>:212:| AC #5 | v1.9.5 D.5 caveat closed by a non-claude verifier rerun. | [`<redacted:secret>`](../../<redacted:secret>). |
+docs/meta-orchestrator-role-spec-v1.0.md:217:   Meta Orchestrator personally runs a per-deliverable strict-P3 board
+<redacted:secret>:134:> `route_trust.py`/`route_attestation.py`), run the two strict-P3 boards (B.1+D.2+D.5; codex +
+<redacted:secret>:55:- Did not run a full review-board dispatch because this is a small hygiene fix
+<redacted:secret>:22:  eligible families, while the I92 trap still says to run all D.2/D.5 boards on
+<redacted:secret>:27:| **verify_all** | **Green on the deterministic subset** (single FAIL = the operator-local `<redacted:secret>`, an external live network probe returning a transient upstream `server-5xx`; pre-existing test, on `origin/main`; SKIPs in credential-free CI). Credential-free `verify-all.sh` run captured as the definitive green. **(Updated 2026-06-27:** that live-probe FAIL was the same OpenCode-local-DB misdiagnosis noted in `glm_attesting` / `w0_freeze_gates`, NOT a NeuralWatt outage; with the local OpenCode DB rebuilt the live-probe now **PASSes** — re-confirmed during the W0-L1/L2 re-adjudication. The board sidecars come from `dispatch-family-review.sh`, a different probe; the credential-free run remains the CI-definitive green.) |
+<redacted:secret>:30:| **w0_freeze_gates** | **Complete (2026-06-27).** (a) Board A verified the three W0-freeze runtime integrity gates ENFORCED at runtime (not declared) via C1 — verify-run-state g1–g3 PASS. (b) The **W0-L1/L2 strict-P3 re-adjudication is DONE** — new ≥3-family boards `v2-wave0-l1-readj` (W0-L1 + W0-L4) and `v2-wave0-l2-readj` (W0-L2) ran codex (openai) + gemini-via-AGY (google) + attested-GLM (`glm`/neuralwatt, `neuralwatt-opencode-glm-5-2-v1`) across B.1+D.2+D.5, author=anthropic excluded. All 18 verdicts Approve; no preserved blocker (no contract re-open); glm receipts carry `attested-third-party` + committed live-probe sidecars; frozen contracts byte-unchanged. Both boards reach `verify-lifecycle --mode strict-p3` = `strict_p3_review_complete` and `verify-d6-gate --strict-p3` exit 0. The earlier `server-5xx` was a local OpenCode-DB misdiagnosis (live-probe now PASS). W0-L1/L4/L2 carry forward to Wave 2. |
+<redacted:secret>:37:1. **B.1 design-review boards** added for all 5 strict-P3 slices. The Wave-1 runbook designed boards as D.2+D.5 only, but `verify-lifecycle --mode strict-p3` (v1.7.1+) hard-requires **B.1+D.2+D.5** — a runbook/verifier `spec-defect`. Resolved by running genuine B.1 design-vs-frozen-contract boards (operator-approved), not by relabeling.
+<redacted:secret>:66:| `<redacted:secret>-*.md` | Six review-board artifacts: three D.2 codex stubs (peer / alignment / adversarial — provider-limited fallback), D.3 verdict stub (blocked pending D.2), D.5 gemini-verifier stub (with optional `--expected-cli agy` dogfood path for the maintainer), D.6 orchestrator gate (certification statement, obligation table A–G, hard-invariant + forbidden-path + AGY-plugin-import-boundary attestations, deferred-dispatch table, final status string). D.4 skipped because D.3 carries no blockers under provider-limited fallback. |
+docs/v1.3-build-plan.md:347:Peer template: "If you grade a finding as minor but it has direct-run evidence that would justify a blocker under alignment or adversarial, flag for meta-consolidator." `templates/03-review-board-peer.md`.
+<redacted:secret>:22:> gates forward, and **run Phase U first** (the #107/#108/#109 unblocks) before the boards.
+<redacted:secret>:82:> re-adjudication (gate #3) can be scheduled. If a provider stays down, run those boards
+<redacted:secret>:95:> lands in **Phase U, BEFORE the main board run**. Only Phase-U's own dispatches (I92's Board C, the
+<redacted:secret>:37:- Re-running the full board after the provenance-only relabel was not necessary;
+<redacted:secret>:26:> author family **codex/openai**. You author the slice **and** run its strict-P3 board. Fresh
+<redacted:secret>:116:| **W0-L1 — run-state core schema** | `run_id`/`dispatch_id`/`attempt_id`/`route_resolution_id`/`route_resolution_sha256` (types, format, FK rules); CAS predicate for attempt + `route_resolution` writes; append-only `run_event_log` monotonic ordering; immutable content-addressed `route_resolution` fields; **two-ledger no-cross-write wall** (`run_event_log` ⊥ `evidence_receipts`, neither carries `evidence_trust_tier`); read-only shadow-emitter interface | C1-impl, C3, RP-3, RP-2(cache), RP-4(run-state), C4, I94(route-state) | NEW `manifest/run-state.schema.yaml` + SQLite DDL | **Board A** |
+<redacted:secret>:118:| **W0-L3 — capability-record schemas** | compositional `<redacted:secret>` + `policy_caps` → `effective_route_capabilities`; hard wall: **no `evidence_trust_tier` field, no write path to receipt inventory** | RP-2 cache shape, RP-3 prompt input | NEW capability-record schema (home reconciled w/ L1) | **Board D (full strict-P3)** |
+<redacted:secret>:160:| W0-T1 | W0-L1 run-state + L4 receipt-binding + L5 version-lock | `wt-c1-state` / `v2/c1-durable-state` | **owner** of `manifest/run-state.schema.yaml` + SQLite DDL + additive `lifecycle-receipt-inventory.schema.yaml` field | Board A |
+<redacted:secret>:173:| T1 | **V2-C1 impl** (SQLite engine: CAS, ordering, atomicity, append-only `run_event_log`, immutable `route_resolution`, shadow scaffolding) | `wt-c1-state` | sole writer of SQLite DDL + `run-state.schema.yaml` | **Board A** |
+<redacted:secret>:180:| T8 | **V2-RP-4 profile-hygiene** (route-profile secret-hygiene half; depends only on RP-1a, done; cache/run-state hygiene waits for Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | route-profile redaction fixtures (`scripts/_lib/route_redaction.py`) | **Board D** (profile redaction / secret-hygiene) |
+<redacted:secret>:206:| T2 | **V2-RP-4** cache/run-state secret hygiene (profile-hygiene half landed W1) | `wt-rp4-hygiene` / `v2/rp4-hygiene` | **sole writer of `scripts/_lib/route_redaction.py`** (`route_trust.py` has **NO writer** — no Wave-2 slice modifies the trust predicate; see the owner table) | **Board A** (run-state) / **Board D** (cache) |
+<redacted:secret>:233:| T1 | **V2-C3** state bug closures #88/#89/#93 (prior-round rebind, in-flight registry, `.framework-version` lock) — reads+writes the **live store**; consumes frozen **S1**; carries one **EH-10** extraction if it touches `verify-lifecycle.sh` + the `run_state_store.py` share of **EH-8** if touched | `wt-c1-state` (serial spine reuse) | run-state registry; `.framework-version` | **Board C** |
+<redacted:secret>:314:**Spine boards must run full 3-lens — no 2-family shortcut** (a 2-family board honestly certifies
+<redacted:secret>:356:| **C — Dispatch Behavior** | V2-RP-3, V2-I92, V2-C3, V2-I94(route-state), **V2-I122(tactical `--timeout`), V2-I124 (via frozen S2)** | Dispatch run/retry/fallback: P14-at-dispatch, no silent fallback, 3 separate mechanisms, **family cardinality unchanged**; the **S2 certifying-fallback operator-approval flow** (operator_decision event + revised board-plan + re-derived trust; visibility alone never keeps certification) | §11.1, §11.2, §11.4, §11.7 |
+<redacted:secret>:424:| never restamp/reclassify historical receipts | C2, C1/Board A | back-stamping existing receipts; rewriting `route_resolution`/`run_event_log` to restamp — SC-7 grandfathering + Board A tamper fixture mandatory |
+<redacted:secret>:477:**Step 3 — Cross-schema reconciliation checkpoint, then run Boards A, B, D.** Author each board's
+<redacted:secret>:49:  [`<redacted:secret>`](../../<redacted:secret>).
+<redacted:secret>:114:are yours; pattern: wave-2 runbook; B.1+D.2+D.5 boards from the start;
+<redacted:secret>:78:  was intentionally not dispatched after the Gemini board block.
+<redacted:secret>:42:cache + run-state snapshots; Boards A+D) · **T3 `V2-I94` template-only** (sibling-object hardening
+docs/trackers/engineering-health.md:14:| EH-4 run_state_store gate-edge pins | C1-fixture extension + raw-connect closure pin | rides Wave-2 T1 board | fold-in → Wave-2 T1 | canonical status: v2 tracker **Wave-2 T1 (`V2-RP-2` cache) row** — no status kept here | — |
+docs/trackers/engineering-health.md:22:| EH-12 verify-all registration ergonomics | table-driven fixture-runner array | lifecycle board | wave boundary 2→3 | deferred | — |
+docs/trackers/engineering-health.md:25:| EH-15 review-catch → regression loop | (A) Template-14 mandatory Regression Coverage field + a `verify-*` and `verify-d6-gate` strict-mode conjunct so a D.4 fix-summary must name a present fixture the suite runs; (B) shared must-fire negative-controls corpus scoped by guard-class touched (same-source / before==after / empty-falsy / reimplemented-unit) plus folded-in C4 type/orderability fail-closed guards; (C) selective anti-pattern lints (V2-I125 precedent). Reproducible-input defects ship a regression; non-code findings documented. | strict-P3-capable board (A: light gate change; B/C: additive) | design-first; A first (post-spine), then B, then C selectively | A implemented; B implemented + strict-P3 reviewed; C proposed | A evidence: `templates/14-fix-summary.md`, `<redacted:secret>`, `scripts/verify-d6-gate.sh`, `examples/fix-summary-regression-fixtures/`, `scripts/verify-all.sh`; B evidence: `<redacted:secret>`, `examples/eh15b-must-fire-corpus/`, `<redacted:secret>`, `manifest/eh15b-corpus.yaml`, `<redacted:secret>`; closes the loop the C4 `{}` fix opened by hand; generalizes V2-I125 |
+<redacted:secret>:14:| D.5   | codex (verifier), gemini (verifier), claude-sonnet (verifier) | done (provider_limited_fallback; codex + claude-sonnet direct-run, gemini static-inspection per evidence cap) | `<redacted:secret>-{codex,gemini,claude-sonnet}-verifier.md` | All three verifiers approve CODE-1 + CODE-2 closure; direct-run evidence from codex + claude-sonnet verifiers; static-inspection from gemini per its declared `evidence_cap: static-inspection`. | 2026-05-11 |
+docs/v2/trackers/implementation.md:173:| `V2-RP-4` | Profile, capability-cache, and run-state secret hygiene beyond the RPUX-1a route-profile checks. | `V2-RP-1a`; cache/run-state portions depend on `V2-RP-2` and `V2-C1` | `V2-RP-1b`, `V2-RP-2`, `V2-C1` | **profile-hygiene half complete** (T8, strict-P3 certified Board D, merged PR #118; `#api_key:` comment-key residual → Wave 2). **Cache/run-state hygiene half complete** (Wave 2 T2, #145 `32dd94eb`). |
+docs/v2/trackers/implementation.md:174:| `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | **complete** — strict-P3 certified (Board A), merged PR #118. Shadow emitter shipped as the read-only `shadow_projection()` interface only (the SC-4 comparison harness is `V2-C4`, frozen S5, now merged #168). Raw-`sqlite3.connect` bypass = documented deferred hardening (addendum §11). |
+docs/v2/trackers/implementation.md:182:| `V2-I96` | Goal-Mode Integration: non-gating adapter/user-surface goal cards for human-orchestrator-owned `/goal` launches in Codex, Claude Code, AGY, or another goal-capable runtime. Cards summarize objective, context, boundaries, done criteria, and halt/surface rules while declaring `lifecycle_effect: none` and `evidence_effect: none`. | None; independent docs/tooling slice. Must preserve templates `00`-`24`, strict-P3 evidence semantics, worker-session contracts, receipts, and D.6 gates. | `V2-I95`, `V2-I94` template-only work, docs-only `V2-I66` | implemented on branch `v2/v2i96-goalcard` — `scripts/llm-dev goal-card`, `scripts/emit-goal-card.py`, docs/examples, and `verify-goal-card.sh` boundary guard; one non-author adversarial boundary review recorded in `<redacted:secret>` |
+docs/v2/trackers/implementation.md:189:| `V2-I122` | #122 dispatch watchdog — **split**: (a) state semantics (`estimated_duration` dispatch metadata; timeout → `attempt_failed(reason=timeout)` in `run_event_log`) → S2/`V2-RP-3` charter; (b) tactical `--timeout` process-group kill in `dispatch-family-review.sh` → its own Board-C-tier slice. | (a) `V2-C1`, S2; (b) none | `V2-C3` | open (**Move 6** / post-spine; Board C for the dispatch-behavior half) |
+docs/v2/trackers/implementation.md:247:| `W0-L1` | `manifest/run-state.schema.yaml` body + SQLite DDL: FK spine, CAS predicate, append-only `run_event_log`, immutable content-addressed `route_resolution`, two-ledger no-cross-write wall, read-only shadow-emitter interface. | `wt-c1-state` (`v2/c1-durable-state`) | A | **strict_p3_certified: true** — re-adjudicated 2026-06-27 (board `v2-wave0-l1-readj`: codex + gemini-via-AGY + attested-GLM, B.1+D.2+D.5, author=anthropic excluded; all 9 verdicts Approve, no preserved blocker). Supersedes the Wave-0 codex-only recommendation-only basis. Contract byte-unchanged. |
+docs/v2/trackers/implementation.md:353:| T2 | `V2-RP-4` cache/run-state hygiene | Extend redaction/secret-hygiene to the capability cache and run-state snapshots; no raw secrets or secret-bearing endpoints persisted; C1 integrity gates unweakened. Validation folds in **EH-3** (`docs/trackers/engineering-health.md`): `route_redaction.py` depth-audit gap pins (entropy scoring, decode branches, URL-query scanning, endpoint-origin logic, adversarial false negatives). | A + D (B.1+D.2+D.5) | **Approve** — strict-P3 CERTIFIED (machine status `strict_p3_review_complete`; Boards A+D, B.1+D.2+D.5; D.6 PASSED). codex D.2 found 5 findings (D2-CODEX-001/002/003/004 + RP4-001) → all fixed with regressions. D2-CODEX-RP4-002 (visible combining-mark splice) = accepted should-fix (cross-family + operator sign-off). **Finding B — Meta-adjudicated merge-gating G1, now FIXED in-slice (D.4 round):** T2's hardened KV scanner had retroactively failed `verify-family-dispatch` on **four** historical GLM bundles — `eh-1-route-trust-pins-D.2-glm-peer` (PR #142) + `v2-wave1-RP4` B.1/D.2/D.5 — breaching runbook §8 ("existing receipts validate unchanged") / §11. Fix: a hash-pinned, **at-rest-only** redaction exemption (`manifest/redaction-at-rest-exemptions.yaml` + `route_redaction.scan_committed_artifact`, consulted ONLY by verify-family-dispatch's committed-file re-scan — never at capture-time or by the cache/run-state persist path; void-on-edit; 9 exact `(path,sha256)` entries), with 3 negative fixtures. §8/§11 restored, **no historical receipt modified**. Delta re-review: **D.2 = 3-family Approve**; **D.5 = gemini + glm Approve + codex Request-changes** on a mid-review *sequencing* note (D.5 verifier receipts not yet all present), **adjudicated resolved** in the D.3 verdict once all receipts landed → `strict_p3_review_complete`. **Meta re-review round 2 (2026-07-03):** added a closed-set drift-pin on the exemption registry (exactly 9 `(path,sha256)`; EH-6 discipline), regenerated the D.6 final-approval to state the D.5 outcome honestly, de-overclaimed the void-on-edit docstring, and fixed the rp2 SKIP branch to record into `skipped`. **12** Wave-2 fixtures now registered in verify-all (6 rp4 incl. the closed-set pin + 6 rp2 SKIP-until-#144). | PR #145 — **merged `32dd94eb`** (2026-07-03) |
+docs/v2/trackers/implementation.md:430:| C4 | `V2-C4` shadow-reconstruction equivalence, spine `wt-c1-state` | SC-4 comparison harness proving the emitter's read-only `shadow_projection(run_id)` **==** an artifact reconstruction over a fixture corpus, bound to frozen **S5**; hand-authored independent golden projections; SC-2 report wall (never receipt evidence / never raises `evidence_trust_tier`); reconstruction stays scheduling-authoritative — **C5 not flipped/pre-blessed**. | E (B.1+D.2+D.5, 3-family) | **strict-P3 CERTIFIED** (machine status `strict_p3_review_complete`; `verify-d6-gate --strict-p3` exit 0). Board E **unanimous 9/9 Approve**, no board blocker, no D.4 round at the board. **Post-D.6, pre-merge cross-provider PR review** caught one **P1** the board missed — a `recovery_states={}` fail-closed bypass in `compare_projections` (byte-equal terminal-unrecoverable could pass; partial could look complete) — closed **before merge** via per-run recovery coverage (now RAISES), fixture/harness only `70849326`; **D.2+D.5 re-run 3-family**, re-certified `2a10172d` (B.1 stood; ancestry proves pre-merge). **Vacuity guard discharged** (V2-I125 — the known-divergent control is a hand-authored independent literal; neutering the comparator fails the suite AND the verifier). Frozen contracts byte-unchanged. | Branch `v2/w4-c4-shadow-equivalence`; **PR #168 MERGED `23ed1636`** (2026-07-05) |
+docs/v2/trackers/implementation.md:478:| S1 `<redacted:secret>` | crash/partial-state + forced-cancel semantics; `verify-all` posture over a partial-state store; receipt→attempt-chain retrieval contract | authored 2026-07-03 · PR #156 `3eea8a63` · **frozen (merged)** — Board-A input, before C3 branches | Board A (C3) |
+<redacted:secret>:22:| D.5   | claude-sonnet (verifier; direct-run), codex (verifier; direct-run), gemini (verifier; static-inspection per evidence cap) | done (provider_limited_fallback) | `<redacted:secret>-{claude-sonnet,codex,gemini}-verifier.md` | All three verifiers Approve. claude-sonnet + codex carry `direct-run` evidence for smoke checks, cardinality assertions, regression guards. gemini carries `static-inspection` per declared `evidence_cap` (advisory; not gating). Per Template 15's new fallback rule, gemini did NOT upgrade static-inspection to gating on the strength of fallback authorization. | 2026-05-12 |
+<redacted:secret>:108:> author family **codex/openai**. You author the slice **and** run its strict-P3 board (roster +
+<redacted:secret>:29:  [`<redacted:secret>`](../../<redacted:secret>).
+<redacted:secret>:20:| Rerun | gemini-3.1-pro-preview | TBD | [<redacted:secret>](../../<redacted:secret>) | cross-family rerun of v1.9.5 D.5; closes `ra-v195-claude-self-d5-verifier` if approved | 2026-05-23 |
+<redacted:secret>:25:| **slices** | **RP-2 cache write-path** (T1, Board D) — Approve, strict-P3 CERTIFIED, **merged `bff842f7` (PR #144)**. **RP-4 cache/run-state hygiene** (T2, Boards A+D) — Approve, strict-P3 CERTIFIED, **merged `32dd94eb` (PR #145)**. **I94 template-only** (T3, light) — Approve, **merged `0c40e0c0` (PR #146)**. Tracker docs — **merged `79701bb4` (PR #147)**. |
+<redacted:secret>:37:| **ready_for_wave_3** | **Wave-2-owed prerequisites met; RP-3 additionally EH-2-gated.** C3's dependency (RP-4 run-state hygiene merged) is met; RP-2 merged (RP-3's data dependency). **RP-3's B.1 is ALSO gated on EH-2 re-ratification (#134), which is NOT yet ratified** (board still running) — so Wave 3 is Wave-2-unblocked but not unconditionally unblocked. |
+<redacted:secret>:70:unchanged because they are not live STOPPED FOR MINI BOARD instructions.
+<redacted:secret>:57:| Meta-recursion | Split runtime config from this slice's rosters: runtime adversarial prefers `codex` when allowed; this docs spec review does not use the new Template 05; the later EH-14 implementation board does use the new Template 05 with `claude` as adversarial because `codex` is author-barred. |
+<redacted:secret>:122:| EH-14's own board could self-review with `codex`. | Section 4.7 separates runtime config from EH-14 rosters; codex is author-barred on EH-14's implementation board. |
+<redacted:secret>:152:| Process and output hygiene | Evidence cap value, output path, verdict shape reminders, no-fence/no-long-token notes, run-order logistics, allowed writes/no-touch paths. | "This board is already strict-P3 complete"; "the prior reviewer approved." |
+<redacted:secret>:373:| OQ-5 | Can runtime codex-adversarial coexist with codex author exclusion? | Collapse both into one rule; separate runtime config from slice roster. | Separate them. Runtime can prefer codex when non-author; EH-14's own implementation board uses claude adversarial. | Resolved |
+<redacted:secret>:449:| Runtime codex preference is mistaken for permission to self-review EH-14. | EH-14 certification board violates author-family exclusion. | Section 4.7 separates runtime config from slice rosters and assigns claude adversarial for EH-14 implementation. |
+<redacted:secret>:22:| D.3   | claude (deferred) | blocked: pending D.2 | [<redacted:secret>](../../<redacted:secret>) | consolidator cannot run without D.2 inputs; stub records the gap | 2026-05-24 |
+<redacted:secret>:23:| D.5   | gemini (deferred) | blocked: provider-limited fallback | [<redacted:secret>](../../<redacted:secret>) | cross-family verifier stub; closure routes to maintainer dispatch | 2026-05-24 |
+<redacted:secret>:24:| D.6   | claude | complete | [<redacted:secret>](../../<redacted:secret>) | certification_statement: `provider_limited_fallback_complete`; strict_p3_certified: `false`; maintainer release actions deferred; all seven implementation obligations (A–G) confirmed; F15 present; D.2/D.5 deferral recorded honestly; AGY plugin import-inventory boundary attestation present | 2026-05-24 |
+<redacted:secret>:91:      vocabulary and `run-state.schema.yaml` are FROZEN (W0-L1, board-certified).
+<redacted:secret>:132:comparator per run. That keeps the canonical preimage stable if Board E later
+<redacted:secret>:355:| OQ-3 | Should the walk assert byte-identity of the two enum vocabularies, or only field-name alignment? | (a) byte-identity of enums + required sets; (b) field-name alignment only. | **(a).** Byte-identity is checkable (§8 was verified: all five enums, required sets, and `additionalProperties` match). A drift between config enums and record enums would let a config value be un-representable in the run record; asserting byte-identity makes that drift a falsifiable board finding. | Resolved (recommend (a)). |
+<redacted:secret>:190:## 9. Reconciliation checklist (orchestrator runs before boards)
+<redacted:secret>:376:| **REPORTED-PARTIAL** | Store is structurally valid but at least one run is `recoverable-open` / `recoverable-interrupted-attempt` (a legitimately incomplete store). | **Not silently green** — emits an explicit partial-state **report line** naming each partial run and its recovery state. Under Q1's recommended option (b) the exit code equals PASS, so the *distinguishing disposition is the report-line CONTENT* (the named partial run(s) + recovery state), **not** the exit code; a complete store emits **no** such line. (If Board A adopts option (a), a distinct exit code is added on top — Q1.) |
+<redacted:secret>:383:and runs a fixed set of Board-A python fixtures; **it takes no live-store path
+<redacted:secret>:616:| Q1 | Should `verify-all`'s REPORTED-PARTIAL posture use a **distinct exit code** or a same-exit annotated report? | (a) distinct non-PASS/non-FAIL exit code; (b) PASS-with-explicit-report line; (c) fail. | **(b)** annotated report at run granularity: a legitimately partial store is not a build failure, but it must be *loud* — the no-silent-green rule (§4.3) is satisfied by an explicit report line, and a distinct exit code risks breaking existing `verify-all` aggregation contracts. C3 board confirms the exact reporting channel. **Definition of "disposition" under option (b) (pinned so §4.3's acceptance criteria are testable):** because (b) keeps the **exit code equal to PASS**, the REPORTED-PARTIAL "disposition" is defined by **report CONTENT, not exit code** — specifically, an explicit partial-state **report line naming each partial run and its recovery state** on the verifier's output. The §4.3 acceptance test asserts on that report-line content (its presence and the named run/state), NOT on a distinct exit code; "never the same disposition as a complete store" therefore means "a complete store emits **no** such partial-state report line" — the distinguishing signal is the presence/absence of the report line, not the process exit status. (If Board A instead adopts option (a), "disposition" would additionally include a distinct exit code; the acceptance criteria are written to the (b) definition here.) | Recommended; resolve at Board A (C3). |
+<redacted:secret>:619:| Q4 | How does the §4.3 posture check **receive the store(s) under test**, given the existing `verify-run-state.sh` takes no store-path argument and iterates no runs? | (a) C3 ships dedicated per-posture fixture-stores under `examples/` and the check iterates their runs read-only (no new argument surface); (b) the check *additionally* accepts an operator-supplied `--store <path>` argument to point at a real interrupted store; (c) both. | **(a)** as the mandatory path that satisfies the no-silent-green acceptance criteria without touching the current verifier's argument contract; **(c)** is the recommended eventual shape (add the optional operator store-path on top of the fixture path) but the operator-path detail is Board A's reporting-channel call. Either way the check is read-only and adds no store engine change. | Recommended; resolve at Board A (C3) alongside Q1. |
+<redacted:secret>:695:| Conflating the Wave-2 capability-cache store's recovery with run-state recovery. | Explicit §2.1 out-of-scope: the cache is a separate content-addressed file store with its own T1-ratified read-time-invalidation discipline. | Scope statement reviewed at Board A. |
+<redacted:secret>:35:round of one deliverable within a run**. It binds a board's certification to the
+<redacted:secret>:56:   originally-codex-only W0-L1/L2 contract boards have been re-run as a real ≥3-family board (gate
+<redacted:secret>:74:+ `run-state.ddl.sql` C1); `<redacted:secret>` §4/§7 (board mechanics +
+<redacted:secret>:84:| **T2** | **V2-RP-4 cache/run-state secret hygiene** — extend redaction/secret-hygiene (profile-hygiene landed W1) to the **capability cache** AND **run-state snapshots**; no raw secrets / secret-bearing endpoints persisted. | `wt-rp4-hygiene` / `v2/w2-rp4-hygiene` (fresh from main) | `scripts/_lib/route_redaction.py` + cache/run-state redaction fixtures | **Board A** (run-state hygiene) + **Board D** (cache hygiene) |
+docs/v2/retros/v2-wave-3-retrospective.md:280:  VSM transition table **and the required input to the Q6 ownership ruling that must land before any V2-LCP/FSM work opens**. Run the same author → adversarial-pre-review → freeze pre-step before Board E.
+docs/v2/retros/v2-wave-2-retrospective.md:28:capability cache + run-state snapshots (T2 / `V2-RP-4`, Boards A+D, folds EH-3), plus a
+docs/v2/retros/v2-wave-2-retrospective.md:114:- **Wave 3 — Wave-2-owed prerequisites met, but not fully unblocked.** RP-2 merged (RP-3's data dependency) and RP-4 run-state hygiene merged (C3's dependency). **RP-3's B.1 is ADDITIONALLY gated on EH-2 re-ratification (#134), which is NOT yet ratified** (board still running). So: C3's Wave-2-owed prerequisite is met; RP-3 is Wave-2-unblocked but EH-2-gated. Do not read "Wave 3 unblocked" as unconditional.
+<redacted:secret>:68:   #109-fix → runnable `verify-all`). Run any board that needs ≥3 families **after** Phase U; if a
+<redacted:secret>:69:   provider is still down afterward, run that board **recommendation-only** and surface — never fake
+<redacted:secret>:85:| **T1** | **V2-C1 impl** — SQLite run-state store: run ids, append-only `run_event_log`, CAS/ordering, immutable content-addressed `route_resolution`, shadow-emitter scaffolding (read-only) | `wt-c1-state` (continues from W0) | the run-state store impl (per W0-L1 home) + SQLite DDL + `manifest/run-state.schema.yaml` | **Board A** (D.2+D.5) |
+<redacted:secret>:92:| **T8** | **V2-RP-4 profile-hygiene** — route-profile secret-hygiene half (deps RP-1a only; cache/run-state hygiene is Wave 2) | `wt-rp4-hygiene` / `v2/rp4-hygiene` (from main) | `scripts/_lib/route_redaction.py` + route-profile redaction fixtures | **Board D** (profile redaction / secret-hygiene) |
+<redacted:secret>:146:families** is restored → run all remaining Wave-1 boards as **real strict-P3**, and schedule the
+<redacted:secret>:148:discharged. If a provider is still down → run the affected boards **recommendation-only** and
+<redacted:secret>:192:attesting, **stop and surface** — do not run a 2-family provider-limited board for the state-core.
+<redacted:secret>:272:  at runtime** — Board A must prove the triggers actually fire on UPDATE/DELETE, the preimage check
+<redacted:secret>:330:then re-run a smoke dispatch to confirm the wrapper still works. **All subsequent boards (C1/Board A,
+<redacted:secret>:332:board run to the pre-I92 wrapper; that would run the boards *before* the provider unblock and defeat
+docs/v2/orchestrator-prompts/wave-3-resolver-state.md:105:| **T1 (spine, serial)** | **V2-C3 state-bug closures #88/#89/#93** — prior-round rebind (#88), in-flight registry (#89), `.framework-version` lock (#93). Reads+writes the **live store**. **Consumes frozen S1** (recovery/retrieval): #88's receipt→held-state lookup DIRECTION and #89's cross-run in-flight DEFINITION are fixed by S1 §4.5 — implement to them. Carries one **EH-10** extraction if it touches `verify-lifecycle.sh`, plus the `run_state_store.py` share of **EH-8** (exceptions-not-exits) if touched. | `wt-c1-state` (**strictly-serial spine reuse**; reopens after RP-4 hygiene merged) | run-state registry; `.framework-version` | **Board C** strict-P3 (B.1+D.2+D.5) |
+docs/v2/orchestrator-prompts/wave-3-resolver-state.md:108:| **T4 (optional, off-spine)** | **V2-I122 tactical half** — first-class `--timeout` **process-group kill** in `dispatch-family-review.sh`. The `estimated_duration` STATE semantics ride S2/RP-3 (advisory operator-local input — **NOT** this slice; NOT a run-state field). | own worktree `wt-i122-timeout` / `v2/w3-i122-timeout` | `dispatch-family-review.sh` (single writer for the `--timeout` flag) | **Board C** (dispatch behavior) |
+---SEPARATOR---
+templates/00-orchestrator-runbook.md:25:  - CLI_GEMINI
+templates/00-orchestrator-runbook.md:51:deterministic validation, external board dispatch as lifecycle
+templates/00-orchestrator-runbook.md:102:   `<CLI_GEMINI>` with the composed prompt. For Codex, pass the
+docs/meta-orchestrator-role-spec-v1.0.md:219:   slice lifecycle end-to-end, including deterministic validation,
+docs/meta-orchestrator-role-spec-v1.0.md:276:  `framework-integrity-remediation` plus PR #68 Gemini wrapper
+docs/meta-orchestrator-role-spec-v1.0.md:521:| Dispatch authority | Workers, review-board families, verifiers, D.6 gate. For one-shot implementation-orchestrator handoffs, the implementation orchestrator owns external board dispatch as lifecycle dispatcher/operator; that dispatcher role is not a review/verifier seat, and the implementation author's own family remains excluded from review/verifier counting. | Meta-cycle dispatchers only — i.e. dispatching another Meta Orchestrator session or dispatching a Worker (e.g. claude-sonnet, codex, gemini) **specifically to author a meta-cycle artifact** (cross-deliverable verification ledger, cross-deliverable scope-lock manifest, meta-cycle proposal review). Meta Orchestrator does **not** dispatch per-phase workers (spec-author, peer/alignment/adversarial reviewers, implementers, fix-authors) for any single deliverable unless a slice explicitly delegates that execution role; per-phase dispatch is the per-deliverable Orchestrator's job. |
+docs/meta-orchestrator-role-spec-v1.0.md:801:Criterion 6). Phase D.5 verifiers (codex + gemini) re-run it against
+docs/meta-orchestrator-role-spec-v1.0.md:915:| Phase B family verdicts (final round; r1 + r2 all preserved) | `<redacted:secret>`; `…-B.1-r2-codex-alignment.md`; `…-B.1-r2-gemini-adversarial.md` (final-round Approve set; r1 needs-fixes artifacts also retained at unsuffixed `…-B.1-claude-sonnet-peer.md`, `…-B.1-codex-alignment.md`, `…-B.1-gemini-adversarial.md` for audit) | `peer-reviewer` / `alignment-reviewer` / `adversarial-reviewer` | `B.1` |
+docs/meta-orchestrator-role-spec-v1.0.md:918:| Phase D.5 gemini verifier | `<redacted:secret>` | `verifier` | `D.5` |
+docs/meta-orchestrator-role-spec-v1.0.md:933:(alignment), gemini (adversarial) at B.1 round 1.
+docs/meta-orchestrator-role-spec-v1.0.md:938:- Gemini: Needs Fixes (ADV-1..ADV-2 blockers; ADV-3..ADV-6 lesser).
+docs/meta-orchestrator-role-spec-v1.0.md:939:  Initial gemini dispatch failed with 429 capacity exhaustion;
+docs/meta-orchestrator-role-spec-v1.0.md:979:- **ADV-1 (gemini blocker → mitigated doctrinally):** §3.4.1
+docs/meta-orchestrator-role-spec-v1.0.md:983:- **ADV-2 (gemini blocker → resolved):** §3.5.1 scope-lock manifest
+docs/meta-orchestrator-role-spec-v1.0.md:989:- **ADV-3 (gemini should-fix → resolved):** §3.3 T5 tightened with
+docs/meta-orchestrator-role-spec-v1.0.md:992:- **ADV-4 (gemini should-fix → resolved):** §3.3 T1 broadened from
+docs/meta-orchestrator-role-spec-v1.0.md:995:- **ADV-5 (gemini nit → resolved):** §5 "is intended to own"
+docs/meta-orchestrator-role-spec-v1.0.md:997:- **ADV-6 (gemini should-fix → resolved):** §3.2 M-A1 tightened to
+docs/meta-orchestrator-role-spec-v1.0.md:1003:Same-revision tightenings applied after sonnet r2 + gemini r2
+docs/meta-orchestrator-role-spec-v1.0.md:1020:- **ADV-7 (gemini r2 watch → resolved):** §3.5.1 F-3 now carves out
+docs/meta-orchestrator-role-spec-v1.0.md:1031:alignment + gemini adversarial) MUST specifically attack:
+<redacted:secret>:181:- Do not imply that Meta Orchestrator or "mini" runs strict-P3 boards by
+<redacted:secret>:371:    default: implementation, deterministic validation, external board
+playbook.md:187: └── Path (c) — D8.1 mini-escalation (Template 22)
+playbook.md:188:       Condition: the upstream deliverable must publish a minimal
+playbook.md:195:       a D8.1 mini-escalation — a sanctioned, bounded D8-owned
+playbook.md:202:       Evidence: D12 D.4 r2 D8.1 mini-escalation first live
+playbook.md:236:  + Template 22 (`templates/22-dn1-mini-escalation.md`).
+playbook.md:385:C-author chose "minimum-viable Phase C" over anchor coverage.
+playbook.md:441:  the upstream is an in-flight D8.1 mini-escalation, cite
+playbook.md:453:author (claude-opus) made a conscious trade: ship a minimum-
+playbook.md:471:downstream-compose, or a D8.1 mini-escalation) + a handoff note
+playbook.md:529:2. **Gemini cwd.** Gemini dispatches inherit `cd "$repo_root"` from
+playbook.md:530:   the wrapper. If you previously had Gemini misroute its workspace
+playbook.md:629:concrete code plus deterministic gates, not spec prose about code that
+playbook.md:696:  `framework-integrity-remediation` plus PR #68 Gemini wrapper
+playbook.md:1045:with `family: gemini` or `family: codex` labels produces a Claude
+playbook.md:1049:detected; two fake Gemini verdicts carrying `family: gemini` labels
+playbook.md:1067:   resolved against the allowlist `{codex, gemini, claude}`),
+playbook.md:1113:gemini) whose CLIs are not the Agent tool. v1.3 ships doctrine +
+playbook.md:1198:This rule is addressed by R-21 (PEER-1, gemini peer) — the
+playbook.md:1223:This clarification addresses R-22 (PEER-2, gemini peer).
+playbook.md:1250:orchestrator pinned `o3` for Codex and `gemini-2.5-flash` for
+playbook.md:1251:Gemini — both ~12–14 months stale — while self-selecting the
+playbook.md:1277:for fam in claude-sonnet codex gemini; do
+playbook.md:1302:When a provider is capacity-exhausted (Gemini 429 cluster), a
+playbook.md:1311:  --allow-sequential "gemini provider 429-exhausted for >2h; sequential one-slot retry authorized by operator-<date>"
+playbook.md:1338:| `stderr-throttle-valid-artifact` | Recoverable Gemini stderr-429 with verdict-shaped stdout. | No action; review the `gemini_429_caveat` for transparency. |
+playbook.md:1339:| `artifact-summary-stub` | The worker emitted a summary stub ("I wrote it to X.md") instead of the artifact body. | Fix the worker output per Template 02 § GPT/Gemini contracts, re-dispatch. |
+playbook.md:1369:prompt echo). Fix the prompt contract per Template 02 § GPT/Gemini
+playbook.md:1459:(e.g., codex `Needs-fixes` vs gemini `Approve` on the same
+playbook.md:1577:  vs gemini `Approve` on ALIGN-D9-D2-001; the § 8 wording required
+playbook.md:1650:green gate table without real Claude / Codex / Gemini review receipts)
+playbook.md:1707:   flakiest family's provider-side capacity (typically Gemini).
+playbook.md:1762:2. **Merge-order policy.** "First to D.6 merges first" / "Deterministic
+framework.md:54:author implementation, run deterministic validation, dispatch external
+framework.md:232:segment (for example `claude`, `gemini`, `codex`). Family is the
+framework.md:234:example `claude-opus`, `claude-sonnet`, `gemini`, `codex`). Model
+framework.md:310:`claude-sonnet` share provider `claude`; `codex` and `gemini` each form
+framework.md:322:`claude` → `anthropic`; `gemini` → `google`) and a `same_provider()`
+framework.md:380:(D3 / D4 / D5+D6 + D7 all declared `gemini.evidence_cap:
+framework.md:392:   mechanically. Gemini `exit_code: 0` plus 429 stderr is not enough
+framework.md:405:   trigger).** If the outage exceeds 24h, or a Gemini W1 recurrence
+framework.md:430:   a gemini outage bridged two days).
+framework.md:437:D5+D6 FL#2 + D7 FL-gemini-capacity; folio F-054 (hard-block under v1.2.0);
+framework.md:539:deterministic regeneration) conflict during merge: regenerate from the target
+framework.md:683:This principle is symmetric and universal: a Gemini orchestrator
+framework.md:685:Gemini's model; a Claude orchestrator cannot pick anyone else's
+framework.md:695:Gemini 0.37.1) exposes a cheap model-enumeration endpoint, so
+framework.md:709:   - **gemini:** omit `-m` / `--model`; the Gemini CLI uses its own
+framework.md:710:     configured default. Gemini's `-p` headless mode does not
+framework.md:730:   CLI does not surface the selected model post-dispatch (gemini
+framework.md:749:`gemini-2.5-flash` (~12 months stale) for Gemini while using its own
+framework.md:941:  (retro §10 mini-board dogfood itself uses this role).
+framework.md:983:where Phase 2 side-effects are minimal.
+framework.md:1051:attestation from `claude-opus`, `gemini`, or another distinct provider
+framework.md:1268:through deterministic paths and a repo-local wrapper. This section
+framework.md:1429:### F36 — Raw-transcript promotion + Gemini stderr-429 shape-gating (Issues #17, #18)
+framework.md:1452:**Gemini stderr-429 shape-gating.** Pre-v1.7.0 the wrapper failed
+framework.md:1453:closed whenever Gemini stderr matched a 429/capacity marker, even
+framework.md:1455:`gemini_429_caveat: stderr_throttle_warning` and proceeds whenever a
+framework.md:1507:minimum-honest receipt path: orchestrators continue to launch sibling
+framework.md:1526:| `artifact-summary-stub` | Fix the worker output to match Template 02 § GPT/Gemini output contracts and re-dispatch. |
+framework.md:1581:**Gemini workspace cwd anchored at adopter root.** Gemini external-
+framework.md:1668:transcript promotion + Gemini stderr-429 shape-gating, F37 parallel
+framework.md:1687:nominal Codex/Gemini seats to fall back to Claude-family reviewers
+framework.md:1920:provider-limited-fallback`. Gemini raw-stdout canonical check still
+framework.md:1921:only fires for real Gemini `external-cli` receipts.
+[0m
+[0m$ [0mrg -ni "STOPPED FOR MINI|mini board|mini-board" framework.md playbook.md templates docs examples scripts 2>/dev/null
+framework.md:941:  (retro §10 mini-board dogfood itself uses this role).
+templates/23-d31-review.md:14:Phase 3 fix-pass F6 to close the mini-board MB-02-R2 rubber-stamp
+templates/23-d31-review.md:276:- Mini-board MB-02-R2 (gemini adversarial r2): D.3.1 disjoint-
+templates/23-d31-review.md:279:- v1.4 Phase 3 mini-board fix-pass round 2 F6 introduces this
+templates/20-d31-scope-refinement.md:63:# v1.4+ MB-02 fix (mini-board Phase 3 fix-pass F2), plural-aware
+<redacted:secret>:78:  was intentionally not dispatched after the Gemini board block.
+docs/v1.4-build-plan.md:52:   canonical mini-board at Phase 3 close** with meta-consolidator
+docs/v1.4-build-plan.md:249:Close the cluster with the **canonical mini-board** (§Phase 3 close).
+docs/v1.4-build-plan.md:364:### 3.5 — Phase 3 canonical mini-board
+docs/v1.4-build-plan.md:396:- Phase 3 canonical mini-board verdict is Approve (or fix-pass
+docs/v1.4-build-plan.md:688:- Phase 3 canonical mini-board verdict is Approve.
+docs/v1.4-build-plan.md:700:## Known limits + v1.4.1 scope commitments (Phase 3 mini-board r3, Path C)
+docs/v1.4-build-plan.md:702:Surfaced during the Phase 3 escalation-cluster mini-board and
+docs/v1.4-build-plan.md:794:## Phase 3 mini-board trail (keeps the deferral auditable)
+docs/v1.4-build-plan.md:796:Phase 3 ran 3 mini-board rounds before reaching Approve. The
+<redacted:secret>:70:unchanged because they are not live STOPPED FOR MINI BOARD instructions.
+docs/v1.4.1-scope-candidates.md:65:**Sourced from:** v1.4 Phase 3 mini-board r3 gemini adversarial
+docs/v1.4.1-scope-candidates.md:165:**Sourced from:** v1.4 Phase 3 mini-board r2 + r3 gemini
+docs/v1.4.1-scope-candidates.md:202:**Sourced from:** v1.4 Phase 3 mini-board r1/r2/r3 gemini advisory
+[0m
+[0m→ [0mRead framework.md[90m [offset=930, limit=20][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=100, limit=25][0m
+[0m→ [0mRead scripts/verify-all.sh[90m [limit=40, offset=260][0m
+[0m
+[0m$ [0mgit diff origin/main...HEAD -- docs/meta-orchestrator-role-spec-v1.0.md | head -5; echo "---"; rg -n "mini board|STOPPED FOR MINI" docs/meta-orchestrator-role-spec-v1.0.md 2>/dev/null; echo "exit mini grep=$?"
+diff --git a/docs/meta-orchestrator-role-spec-v1.0.md <redacted:secret>
+index 63cea3d4..51737cbd 100644
+--- a/docs/meta-orchestrator-role-spec-v1.0.md
++++ <redacted:secret>
+@@ -212,6 +212,19 @@ from that kickoff MUST obey the following guardrails:
+---
+exit mini grep=1
+[0m
+[0m→ [0mRead scripts/check-meta-orchestrator-handoff.sh[90m [limit=5, offset=48][0m

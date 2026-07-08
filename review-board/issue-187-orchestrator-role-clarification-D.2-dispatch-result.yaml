@@ -1,0 +1,1277 @@
+results:
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-claude-peer
+  capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512.md
+  prompt_sha256: sha256:856287e2205161b9d28d99629dba21c0f0174e7f4207f6c47ba3a9bb77ffeff1
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:04:22Z'
+  ended_at: '2026-07-08T05:07:43Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512.raw.txt
+  raw_output_hash: sha256:c345edfb796535e31be6990fc60ade9f4826eeb982396ad3e4afd8855e22039e
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T05:04:22Z'
+    ended_at: '2026-07-08T05:07:43Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:04:21Z'
+  raw_stdout_normalized_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512.raw.normalized.txt
+  raw_stdout_normalized_sha256: sha256:ca72be0fcf1c916b04fa1cc5481d24cfee350a8a83ad3c98168f6def469a2f66
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a
+  superseded_at: '2026-07-08T05:12:57Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-claude-peer
+  capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a.md
+  prompt_sha256: sha256:864bb70b82f199cbd0d7917405c81638a4193afb8a26f7f1c51dc50bf47d0c8d
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:08:45Z'
+  ended_at: '2026-07-08T05:12:57Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a.raw.txt
+  raw_output_hash: sha256:3fc920e3ec41f5902bf04fbbfce188afa1daaf85cb4332a4568c9f7470020252
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T05:08:45Z'
+    ended_at: '2026-07-08T05:12:57Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:08:44Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050421Z.98777.97a309ac8432b2c15be2157a62131512
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4
+  superseded_at: '2026-07-08T05:16:46Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-claude-peer
+  capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4.md
+  prompt_sha256: sha256:f1ee2880cbb49189d1fbcc3d13d3a59b14f906ba7c945d8c29787582d0017497
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:14:02Z'
+  ended_at: '2026-07-08T05:16:46Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4.raw.txt
+  raw_output_hash: sha256:ebdf53c169e5f4194032657a75562c9cdd288db43c9e995a7e15f920e3a1122f
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md
+  artifact_sha256: sha256:7139ba9133c0b565d8dec927f56b533b9289325526fb37b2bffedf4a0da12982
+  status: shape_invalid
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T05:14:02Z'
+    ended_at: '2026-07-08T05:16:46Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:14:01Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T050845Z.268.6b8e72e6c699a8f2b4c2ee0c007a2b5a
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051746Z.3476.a72de8d65aeae722205bf926e5398be8
+  superseded_at: '2026-07-08T05:21:08Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-claude-peer
+  capture_id: issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051746Z.3476.a72de8d65aeae722205bf926e5398be8
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051746Z.3476.a72de8d65aeae722205bf926e5398be8.md
+  prompt_sha256: sha256:e1d71f50802f38e324244afabb631fd77efcb80d74c8ebe9866626b7f5bcaff6
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:17:47Z'
+  ended_at: '2026-07-08T05:21:08Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051746Z.3476.a72de8d65aeae722205bf926e5398be8.raw.txt
+  raw_output_hash: sha256:25126841113c1c78da19f50132890400f7f3fd177d955f8e0c8e7c1328c01b22
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051746Z.3476.a72de8d65aeae722205bf926e5398be8.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md
+  artifact_sha256: sha256:34b3dd9216c36331329dbdf6a67ce502d982a0cf8afdd139462d2ee100de20ac
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T05:17:47Z'
+    ended_at: '2026-07-08T05:21:08Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:17:46Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-claude-peer.r1.c20260708T051402Z.2329.4de84c4e9ab4560c9939d6620deaa8a4
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment
+  capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431.md
+  prompt_sha256: sha256:5788366beec8d29b25798f3c52b5acc2b003b69a557db4051201a2785dd3371c
+  stdin_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431.md
+  stdin_sha256: sha256:5788366beec8d29b25798f3c52b5acc2b003b69a557db4051201a2785dd3371c
+  exit_code: 0
+  started_at: '2026-07-08T05:21:30Z'
+  ended_at: '2026-07-08T05:23:39Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431.raw.txt
+  raw_output_hash: sha256:95af4d39c1ffe95935ed72023270c492fdf2de87122afc4dd5b63e8a3ad3ffef
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.md
+  artifact_sha256: sha256:95af4d39c1ffe95935ed72023270c492fdf2de87122afc4dd5b63e8a3ad3ffef
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-08T05:21:30Z'
+    ended_at: '2026-07-08T05:23:39Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:21:28Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f
+  superseded_at: '2026-07-08T05:24:57Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment
+  capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f.md
+  prompt_sha256: sha256:5788366beec8d29b25798f3c52b5acc2b003b69a557db4051201a2785dd3371c
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-08T05:24:56Z'
+  ended_at: '2026-07-08T05:24:57Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f.stderr.txt
+  stderr_hash: sha256:4e4d94467fed1ef5a046b59cd5e02903db1013c69ca222349194a99811a52315
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.md
+  artifact_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-08T05:24:56Z'
+    ended_at: '2026-07-08T05:24:57Z'
+    detected_429: false
+    stderr_tail_200: "utput-risk    Suppress the security warning when using --raw-output.\
+      \  [boolean]\n  -v, --version                   Show version number  [boolean]\n\
+      \  -h, --help                      Show help  [boolean]"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:95af4d39c1ffe95935ed72023270c492fdf2de87122afc4dd5b63e8a3ad3ffef
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:24:55Z'
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
+  expected_cli: gemini
+  intent_expected_cli: agy
+  expected_cli_override_applied: true
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052129Z.4507.6bba685446d2292592b3ef4286e42431
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94
+  superseded_at: '2026-07-08T05:25:52Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment
+  capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/gemini.js
+  cli_version: 0.44.0
+  provider_probe_hash: sha256:99baa89c145382ab7fe63b66e7aa650d76f8293fde6ce8c3d6c486a7dc45ceca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94.md
+  prompt_sha256: sha256:ffe9fd15f67a4cd196a5e2831cb576c24a1844a36f5e1e81bbbb1ad4b8364203
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-08T05:25:49Z'
+  ended_at: '2026-07-08T05:25:52Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94.stderr.txt
+  stderr_hash: sha256:0ff9b8b82d0c1bb8a1b8a6b13db60aa95b91a988d9a184178e4a0f391affebdf
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.md
+  artifact_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-08T05:25:49Z'
+    ended_at: '2026-07-08T05:25:52Z'
+    detected_429: false
+    stderr_tail_200: "opt/homebrew/Cellar/gemini-cli/0.44.0/libexec/lib/node_modules/@google/gemini-cli/bundle/chunk-BE42OOYM.js:307452:5)\n\
+      \    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:25:48Z'
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: gemini
+    denied_models: []
+    allowed_models: []
+    active: false
+  expected_cli: gemini
+  intent_expected_cli: agy
+  expected_cli_override_applied: true
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052455Z.10188.7eb08a35a868521a144893c743610c6f
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005
+  superseded_at: '2026-07-08T05:33:12Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment
+  capture_id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005.md
+  prompt_sha256: sha256:485dc302cb63fad0120e273368ba6a7cad2113aa220be1d44d0412a74133aa58
+  stdin_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005.md
+  stdin_sha256: sha256:485dc302cb63fad0120e273368ba6a7cad2113aa220be1d44d0412a74133aa58
+  exit_code: 0
+  started_at: '2026-07-08T05:31:20Z'
+  ended_at: '2026-07-08T05:33:12Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005.raw.txt
+  raw_output_hash: sha256:7890623cfeae613e58224ffb4cf376a3c90b2755148898d359612fe14fec49e4
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T053119Z.12413.acf120ef0183437aa36b81cafd074005.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.md
+  artifact_sha256: sha256:7890623cfeae613e58224ffb4cf376a3c90b2755148898d359612fe14fec49e4
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-08T05:31:20Z'
+    ended_at: '2026-07-08T05:33:12Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:31:18Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-gemini-alignment.r1.c20260708T052548Z.10984.39428e7ee05945b71cb8c5111cf6fe94
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053335Z.17705.9597403a79a8ec6af7de5f109f1d56ef
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053335Z.17705.9597403a79a8ec6af7de5f109f1d56ef.md
+  prompt_sha256: sha256:82770edf8ed9216d0403d1a1f648d6750f077882e93c2683117bea3ad968f38a
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-08T05:33:35Z'
+  ended_at: '2026-07-08T05:33:36Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053335Z.17705.9597403a79a8ec6af7de5f109f1d56ef.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053335Z.17705.9597403a79a8ec6af7de5f109f1d56ef.stderr.redacted.txt
+  stderr_hash: sha256:bf9fb3b4a88dad89324def9e892ceff47fa76632becb310260cc28f3ab34a5ac
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 1
+    started_at: '2026-07-08T05:33:35Z'
+    ended_at: '2026-07-08T05:33:36Z'
+    detected_429: false
+    stderr_tail_200: "--demo                          enable direct interactive demo\
+      \ slash commands; pass one as the\n                                      message\
+      \ to run it immediately       [boolean] [default: false]"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:33:34Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: malformed-output
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e
+  superseded_at: '2026-07-08T05:34:10Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e.md
+  prompt_sha256: sha256:6d1ed1f1446912ee6c0b98221c03269293c0a875f3081e0f0ee0d748c4a32b09
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-08T05:34:09Z'
+  ended_at: '2026-07-08T05:34:10Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e.raw.txt
+  raw_output_hash: sha256:d0a6d949c6d64e7b5cb4ba186a34447fae4c2f949ac8a28b3eeb814f0b0c3480
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e.stderr.redacted.txt
+  stderr_hash: sha256:e60c0475c111a84b5aeb358834106efa14403fe645c88e6f4b00e4e090df5a1a
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 1
+    started_at: '2026-07-08T05:34:09Z'
+    ended_at: '2026-07-08T05:34:10Z'
+    detected_429: false
+    stderr_tail_200: "\e[91m\e[1mError: \e[0m{\n  \"name\": \"UnknownError\",\n  \"\
+      data\": {\n    \"message\": \"Unexpected server error. Check server logs for\
+      \ details.\",\n    \"ref\": \"err_830a58a4\"\n  }\n}"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:34:08Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: local-cli-error
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053335Z.17705.9597403a79a8ec6af7de5f109f1d56ef
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2
+  superseded_at: '2026-07-08T05:34:53Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2.md
+  prompt_sha256: sha256:6d1ed1f1446912ee6c0b98221c03269293c0a875f3081e0f0ee0d748c4a32b09
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-08T05:34:52Z'
+  ended_at: '2026-07-08T05:34:53Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2.raw.txt
+  raw_output_hash: sha256:6043a7ea645cf3dbead0c700c49db663aa536ec5044a09be92c565869590b73f
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2.stderr.redacted.txt
+  stderr_hash: sha256:857abefa2170c61e81d39d58d2ceadc1c7ff356a48ecc5dbb7b1e78d458f445d
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 1
+    started_at: '2026-07-08T05:34:52Z'
+    ended_at: '2026-07-08T05:34:53Z'
+    detected_429: false
+    stderr_tail_200: "\e[91m\e[1mError: \e[0m{\n  \"name\": \"UnknownError\",\n  \"\
+      data\": {\n    \"message\": \"Unexpected server error. Check server logs for\
+      \ details.\",\n    \"ref\": \"err_1d0773c8\"\n  }\n}"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:34:51Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: local-cli-error
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053409Z.18056.d531c7c820ce65999e07446a70e6200e
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914
+  superseded_at: '2026-07-08T05:42:12Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914.md
+  prompt_sha256: sha256:6d1ed1f1446912ee6c0b98221c03269293c0a875f3081e0f0ee0d748c4a32b09
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:37:08Z'
+  ended_at: '2026-07-08T05:42:12Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914.raw.txt
+  raw_output_hash: sha256:e63399c9b697d390bd145a2e837cdad74f4bbccd21162cc7c4598d9857d5381e
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914.stderr.redacted.txt
+  stderr_hash: sha256:882c255fa8d95f7fd988cbd33bd645fbc4b055ca44f32719ad0d828282a59320
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T05:37:08Z'
+    ended_at: '2026-07-08T05:42:12Z'
+    detected_429: false
+    stderr_tail_200: "ec-v1.0.md\n@@ -212,6 +212,19 @@ from that kickoff MUST obey\
+      \ the following guardrails:\n---\nexit mini grep=1\n\e[0m\n\e[0m\u2192 \e[0mRead\
+      \ scripts/check-meta-orchestrator-handoff.sh\e[90m [limit=5, offset=48]\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:37:07Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: rate-limit-429
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053451Z.18336.245c47083a47817b56399f289df996c2
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837
+  superseded_at: '2026-07-08T05:44:31Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837.md
+  prompt_sha256: sha256:d75dd4cb39538d6558739028b537309e8734824ccfd2ba79dd8b378997b16a2e
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:43:22Z'
+  ended_at: '2026-07-08T05:44:31Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837.stderr.redacted.txt
+  stderr_hash: sha256:8bef203a177f52345d83286a2f501c0ef8d2dae5e7529d61976e94ccc379be43
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T05:43:22Z'
+    ended_at: '2026-07-08T05:44:31Z'
+    detected_429: false
+    stderr_tail_200: "mplete.\nEOF\nbash scripts/check-meta-orchestrator-handoff.sh\
+      \ /tmp/issue187-adv/inverted-guard.md; echo \"EXIT=$?\" failed\n\e[91m\e[1mError:\
+      \ \e[0mThe user rejected permission to use this specific tool call."
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:43:21Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: rate-limit-429
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T053708Z.19292.a7414efb64deb320cd21163da4b72914
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d
+  superseded_at: '2026-07-08T05:52:32Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial
+  capture_id: issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d.md
+  prompt_sha256: sha256:9152d8a04d46dd8732bf44e3d24e9827fee5a1559110b39e9841bd130a4f3301
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T05:46:45Z'
+  ended_at: '2026-07-08T05:52:32Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d.raw.txt
+  raw_output_hash: sha256:46338ba21327b1ec7619f73d85b2125e3100469f8885da3eda6e8ea6cdf51ca9
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d.stderr.redacted.txt
+  stderr_hash: sha256:629ad89bb0a87f28f18b7296d1ff4e8cf137dbc23074a16bc61345a6364d6208
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.md
+  artifact_sha256: sha256:46338ba21327b1ec7619f73d85b2125e3100469f8885da3eda6e8ea6cdf51ca9
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T05:46:45Z'
+    ended_at: '2026-07-08T05:52:32Z'
+    detected_429: false
+    stderr_tail_200: "<redacted:secret>\e[90m [offset=185, limit=15]\e[0m\n\e[0m\u2192\
+      \ \e[0mRead <redacted:secret>\e[90m [offset=140, limit=25]\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:46338ba21327b1ec7619f73d85b2125e3100469f8885da3eda6e8ea6cdf51ca9
+  promoted_artifact_sha256: sha256:46338ba21327b1ec7619f73d85b2125e3100469f8885da3eda6e8ea6cdf51ca9
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T05:46:44Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:46338ba21327b1ec7619f73d85b2125e3100469f8885da3eda6e8ea6cdf51ca9
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-08T05:52:32Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054644Z.21332.6f90541a4554a54fd5de43e75fc18c9d.live-probe.yaml
+      evidence_artifact_sha256: sha256:fed5c555d821e4da3dff03a480310cfc44f3b848f7b9febc844063c8e8b6bec1
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:9152d8a04d46dd8732bf44e3d24e9827fee5a1559110b39e9841bd130a4f3301
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.2-glm-adversarial.r1.c20260708T054322Z.20442.39ec3b059f7316dc6d91d108e62ed837

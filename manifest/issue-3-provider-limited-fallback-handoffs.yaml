@@ -17,7 +17,7 @@
 manifest_version: "1.5.0"
 id: issue-3-provider-limited-fallback-handoffs
 slug: issue-3-provider-limited-fallback-handoffs
-summary: "Provider-limited fallback handoffs first-class: review/consolidator/verifier templates gain sanctioned fallback frontmatter + banner; D.6 splits session-vs-maintainer release actions; framework.md clarifies same-provider adversarial under warning-only fallback; template 24 + playbook add a 9-field one-shot implementation-orchestrator handoff checklist; new bad/good fixture pair + checker script wired into verify-all.sh. Fixes ohjonathan/llm-dev-framework#3."
+summary: "Provider-limited fallback handoffs first-class: review/consolidator/verifier templates gain sanctioned fallback frontmatter + banner; D.6 splits session-vs-maintainer release actions; framework.md clarifies same-provider adversarial under warning-only fallback; template 24 + playbook add a 10-field one-shot implementation-orchestrator handoff checklist; new bad/good fixture pair + checker script wired into verify-all.sh. Fixes ohjonathan/llm-dev-framework#3."
 
 owners:
   - "Jonathan Oh"

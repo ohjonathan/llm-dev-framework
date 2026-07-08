@@ -203,6 +203,8 @@ deliverable_id: fixture
 Ship the thing.
 
 ## Lifecycle ownership and role split
+By default, the implementation orchestrator owns the slice lifecycle end-to-end.
+Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
 Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
 
 ## Artifact list through Phase E
@@ -230,6 +232,136 @@ strict_p3_review_complete
                   "--explain-regex", str(handoff)])
         require(cp.returncode == 0 and "regex contract" in cp.stdout,
                 "handoff checker accepts uppercase release-action terms and explains regex", failures)
+
+        multiline = tmp / "handoff-multiline-field10.md"
+        multiline.write_text("""# Handoff
+
+deliverable_id: fixture
+
+## User goal
+Ship the thing.
+
+## Lifecycle ownership and role split
+By default, the implementation orchestrator owns the slice lifecycle end-to-end.
+Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
+
+Role split:
+- lifecycle dispatcher / operator
+- implementation author / fix-author
+- external review / verifier / final-approval seats
+
+Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review / verifier seat.
+
+## Artifact list through Phase E
+Phase E retro included.
+
+## Strict provider path
+strict_p3_review_complete
+
+## Provider-limited fallback path
+provider_limited_fallback_complete
+
+## Stop-only conditions
+missing prerequisite only; CLI unavailable is NOT a stop condition.
+
+## Validation commands
+bash scripts/verify-all.sh
+
+## Release action policy
+Commit, Tag, Push are all maintainer deferred; merge is out of scope.
+
+## Final response status language
+strict_p3_review_complete
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(multiline)])
+        require(cp.returncode == 0,
+                "handoff checker accepts multiline Field 10 and spaced slashes", failures)
+
+        inverted_guard = tmp / "handoff-inverted-guard.md"
+        inverted_guard.write_text(handoff.read_text().replace(
+            "must not count its own family as a review/verifier seat",
+            "may count its own family as a review/verifier seat",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(inverted_guard)])
+        require(cp.returncode != 0,
+                "handoff checker rejects inverted own-family guard polarity", failures)
+
+        token_scatter = tmp / "handoff-token-scatter.md"
+        token_scatter.write_text("""# Handoff
+
+deliverable_id: fixture
+
+## User goal
+Ship the thing while mentioning lifecycle dispatcher/operator.
+
+## Lifecycle ownership and role split
+By default, the implementation orchestrator owns the slice lifecycle end-to-end.
+Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
+
+## Artifact list through Phase E
+Phase E retro included. implementation author/fix-author.
+
+## Strict provider path
+strict_p3_review_complete. external review/verifier/final-approval.
+
+## Provider-limited fallback path
+provider_limited_fallback_complete. own family review/verifier seat.
+
+## Stop-only conditions
+missing prerequisite only; CLI unavailable is NOT a stop condition.
+
+## Validation commands
+bash scripts/verify-all.sh
+
+## Release action policy
+Commit, Tag, Push are all maintainer deferred; merge is out of scope.
+
+## Final response status language
+strict_p3_review_complete
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(token_scatter)])
+        require(cp.returncode != 0,
+                "handoff checker rejects Field 10 token scatter outside section", failures)
+
+        missing_ownership = tmp / "handoff-missing-ownership.md"
+        missing_ownership.write_text("""# Handoff
+
+deliverable_id: fixture
+
+## User goal
+Ship the thing.
+
+## Lifecycle ownership and role split
+Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
+
+## Artifact list through Phase E
+Phase E retro included.
+
+## Strict provider path
+strict_p3_review_complete
+
+## Provider-limited fallback path
+provider_limited_fallback_complete
+
+## Stop-only conditions
+missing prerequisite only; CLI unavailable is NOT a stop condition.
+
+## Validation commands
+bash scripts/verify-all.sh
+
+## Release action policy
+Commit, Tag, Push are all maintainer deferred; merge is out of scope.
+
+## Final response status language
+strict_p3_review_complete
+""")
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(missing_ownership)])
+        require(cp.returncode != 0,
+                "handoff checker rejects Field 10 without ownership/control-plane assertions", failures)
 
     if failures:
         for failure in failures:

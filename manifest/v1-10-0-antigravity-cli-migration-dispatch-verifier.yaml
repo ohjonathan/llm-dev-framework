@@ -222,7 +222,7 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-test-5
     category: test
-    description: "scripts/check-meta-orchestrator-handoff.sh approves the source implementation orchestrator prompt against the 9-field Template 24 § 10.5 checklist."
+    description: "scripts/check-meta-orchestrator-handoff.sh approves the source implementation orchestrator prompt against the 10-field Template 24 § 10.5 checklist."
     verification:
       command: "bash scripts/check-meta-orchestrator-handoff.sh docs/handoffs/2026-05-24-v1-10-0-antigravity-cli-migration-dispatch-verifier-implementation-orchestrator-prompt.md"
       expect: "exit-0"

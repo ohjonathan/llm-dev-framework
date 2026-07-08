@@ -1625,6 +1625,9 @@ echo "::: EH-15-A registered regression fixtures :::"
 eh15a_regression_fail=0
 eh15a_regression_fixtures=(
   "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered runnable fixture suite"
+  "examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh|shell|0||Issue 187 handoff checker regression suite"
+  "examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh|shell|0||Issue 187 active stale field-count wording sweep"
+  "examples/fix-summary-regression-fixtures/issue-187-route-redaction-regression.sh|shell|0||Issue 187 lifecycle route-redaction regression suite"
   "scripts/verify-eh15b-must-fire-corpus.sh|shell|0||EH-15-B must-fire corpus verifier"
   "examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md|fix-summary|0||passing D.4 fixture"
   "examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md|fix-summary|1||absent/unrun fixture negative"
