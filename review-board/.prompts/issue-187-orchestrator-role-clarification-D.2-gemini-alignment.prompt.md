@@ -1,10 +1,3 @@
----
-prompt_role: alignment-review-dispatch
-deliverable_id: issue-187-orchestrator-role-clarification
-phase: D.2
-family: gemini
----
-
 # Alignment review dispatch: issue-187-orchestrator-role-clarification / D.2 / gemini
 
 You are the Alignment reviewer for `issue-187-orchestrator-role-clarification` at phase `D.2`, family `gemini`.
