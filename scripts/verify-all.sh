@@ -268,11 +268,11 @@ fi
 echo
 
 # v1.5.x (issue #3) fixture loop: confirm
-# scripts/check-meta-orchestrator-handoff.sh detects the 9-field
+# scripts/check-meta-orchestrator-handoff.sh detects the 10-field
 # Meta Orchestrator one-shot handoff checklist correctly. The "good"
-# fixture must exit 0 (all 9 fields present); the "bad" fixture must
+# fixture must exit 0 (all 10 fields present); the "bad" fixture must
 # exit 1 (at minimum fallback continuation + D.6/E policy + final
-# status language are missing — the v1.5.0 incident shape). Closes
+# status language + role split are missing — the v1.5.0/#187 incident shape). Closes
 # the regression-coverage row of `manifest/issue-3-provider-limited-
 # fallback-handoffs.yaml § smoke_checks`.
 echo "::: check-meta-orchestrator-handoff.sh (fixtures) :::"
@@ -1625,6 +1625,9 @@ echo "::: EH-15-A registered regression fixtures :::"
 eh15a_regression_fail=0
 eh15a_regression_fixtures=(
   "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered runnable fixture suite"
+  "examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh|shell|0||Issue 187 handoff checker regression suite"
+  "examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh|shell|0||Issue 187 active stale field-count wording sweep"
+  "examples/fix-summary-regression-fixtures/issue-187-route-redaction-regression.sh|shell|0||Issue 187 lifecycle route-redaction regression suite"
   "scripts/verify-eh15b-must-fire-corpus.sh|shell|0||EH-15-B must-fire corpus verifier"
   "examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md|fix-summary|0||passing D.4 fixture"
   "examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md|fix-summary|1||absent/unrun fixture negative"

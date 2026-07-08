@@ -1,6 +1,6 @@
 # Example: one-shot implementation-orchestrator handoff prompt (GOOD)
 
-This fixture is the **canonical example** of a Meta Orchestrator-emitted one-shot implementation-orchestrator handoff prompt that satisfies Template 24 § 10.5's 9-field checklist. It is wired into `scripts/verify-all.sh` as a PASS expectation; `scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/good-full-checklist.md` must exit 0.
+This fixture is the **canonical example** of a Meta Orchestrator-emitted one-shot implementation-orchestrator handoff prompt that satisfies Template 24 § 10.5's 10-field checklist. It is wired into `scripts/verify-all.sh` as a PASS expectation; `scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/good-full-checklist.md` must exit 0.
 
 The bad counterpart at `examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md` shows the v1.5.0 incident shape — a prompt that warns "do not fabricate evidence" but omits the provider-limited fallback path, D.6/E continuation policy, and final-status language.
 
@@ -15,6 +15,12 @@ You are Claude Code acting as the implementation orchestrator for an example del
 ## User goal
 
 Make the foo-bar surface adopter-installable end-to-end so a downstream repo can clone, install, and verify the framework without hand-editing config. Success looks like: a fresh checkout passes `bash scripts/install-adopter.sh` cleanly, the adopter wrapper resolves the framework path, and `verify-adopter.sh` reports the manifest is conformance-valid.
+
+## Lifecycle ownership and role split
+
+By default, the implementation orchestrator owns the slice lifecycle end-to-end: implementation, deterministic validation, external board dispatch, receipt/artifact collection, finding fixes, redispatch, Phase D.6, and Phase E. Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
+
+Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
 
 ## Exact artifact list through Phase E
 
@@ -32,7 +38,7 @@ Make the foo-bar surface adopter-installable end-to-end so a downstream repo can
 
 ## Strict-provider path
 
-When all three non-author family CLIs (`claude`, `codex`, `gemini`) are dispatchable, dispatch real external workers via `scripts/dispatch-family-review.sh` for each of B.1, D.2, and D.5. Verify with `scripts/verify-family-dispatch.sh --require-complete` and `scripts/verify-lifecycle.sh --mode strict-p3`.
+When all three non-author family CLIs (`claude`, `codex`, `gemini`) are dispatchable, the implementation orchestrator dispatches real external workers as lifecycle dispatcher/operator via `scripts/dispatch-family-review.sh` for each of B.1, D.2, and D.5. The dispatched external family occupies the review/verifier seat; the implementation author's family does not. Verify with `scripts/verify-family-dispatch.sh --require-complete` and `scripts/verify-lifecycle.sh --mode strict-p3`.
 
 Final response status string (exact): `strict_p3_review_complete`.
 

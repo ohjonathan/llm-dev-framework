@@ -45,6 +45,17 @@ implementation`, or `product-recovery review`) at deliverable open and
 records it in the tracker's first row. Switching modes mid-deliverable
 requires user authorization.
 
+**One-shot implementation-orchestrator delegation (issue #187).** When a
+handoff explicitly opens a one-shot implementation-orchestrator session,
+that session owns the slice lifecycle end-to-end by default: implementation,
+deterministic validation, external board dispatch as lifecycle
+dispatcher/operator, receipt collection, finding fixes, redispatch, and
+lifecycle closure. Keep the role split explicit: lifecycle
+dispatcher/operator, implementation author/fix-author, and external
+review/verifier/final-approval seats are separate responsibilities. The
+implementation orchestrator may run external board dispatches as
+dispatcher, but must not count its own family as a review/verifier seat.
+
 **Review-seat preview at deliverable open (v1.11.0+).** At deliverable
 open, run `scripts/llm-dev review-seats <manifest>` and record the seat
 table in the tracker BEFORE Phase A. This surfaces early that

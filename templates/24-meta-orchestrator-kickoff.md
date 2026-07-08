@@ -178,6 +178,17 @@ downstream prompt):**
   prompt file exists, either point to it with a short handoff or embed
   byte-identical text.
 - Do not invent merge / push / PR-merge authority.
+- Do not imply that Meta Orchestrator or "mini" runs strict-P3 boards by
+  default. When a downstream implementation-orchestrator handoff is
+  emitted, state that the implementation orchestrator owns the slice
+  lifecycle end-to-end by default, including external board dispatch as
+  lifecycle dispatcher/operator, while Meta remains control-plane unless
+  the slice explicitly delegates an execution role.
+- Distinguish lifecycle dispatcher/operator, implementation
+  author/fix-author, and external review/verifier/final-approval seats.
+  Include this guard verbatim or equivalently: "The implementation
+  orchestrator may run external board dispatches as dispatcher, but must
+  not count its own family as a review/verifier seat."
 
 ### 6. Decision procedure recap
 
@@ -295,7 +306,7 @@ When this Meta Orchestrator kickoff emits a one-shot
 implementation-orchestrator handoff prompt — a Template-02-style prompt
 the user can paste into a fresh implementation session to carry a
 deliverable end-to-end through Phase E — the prompt MUST include the
-following 9 fields. Missing or implicit fields are framework violations
+following 10 fields. Missing or implicit fields are framework violations
 and produce the v1.5.0-class incident this section exists to prevent
 ("the prompt warned not to fabricate evidence but did not say what to
 do when strict dispatch was unavailable, so the implementation
@@ -355,6 +366,17 @@ orchestrator halted before D.6 and E").
    implementation orchestrator must emit at session end, varying with
    which path it took (see fields 4 and 5). No paraphrase tolerated;
    downstream automation matches the string exactly.
+10. **Lifecycle ownership and role split.** State that the
+    implementation orchestrator owns the slice lifecycle end-to-end by
+    default: implementation, deterministic validation, external board
+    dispatch, receipt/artifact collection, finding fixes, redispatch,
+    D.6, and Phase E. State that Meta Orchestrator remains
+    control-plane unless this slice explicitly delegates an execution
+    role. Distinguish the lifecycle dispatcher/operator, implementation
+    author/fix-author, and external review/verifier/final-approval
+    seats. Required guard: "The implementation orchestrator may run
+    external board dispatches as dispatcher, but must not count its own
+    family as a review/verifier seat."
 
 Mechanical verification: a regression fixture pair lives at
 `examples/meta-orchestrator-handoff/{good-full-checklist.md,
@@ -363,8 +385,8 @@ bad-no-fallback-continuation.md}`; the checker is
 `--explain-regex` when a draft fails so the missing marker/content
 contract is visible. The bad fixture is
 exactly the v1.5.0 incident shape (it warns not to fabricate evidence
-but omits fields 5, 7, 8, and 9). The good fixture is the canonical
-9-field handoff and is wired into `scripts/verify-all.sh` as a
+but omits fields 5, 6, 7, 8, 9, and 10). The good fixture is the
+canonical 10-field handoff and is wired into `scripts/verify-all.sh` as a
 PASS expectation. Future Meta Orchestrators authoring a one-shot
 handoff prompt SHOULD run the checker against their draft before
 emitting it.

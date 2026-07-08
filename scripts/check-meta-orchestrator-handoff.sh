@@ -6,7 +6,7 @@
 # output O7). Catches the v1.5.0 incident shape — a prompt that warns
 # "do not fabricate evidence" but lacks the fallback continuation path,
 # D.6/E continuation policy, and final-status language — by requiring
-# nine fields with at least one substantive content marker each.
+# ten fields with at least one substantive content marker each.
 #
 # Required fields (Template 24 § 10.5):
 #
@@ -36,12 +36,17 @@
 #                                  a maintainer-deferred marker.
 #   9. Final response status     — section + at least one of the two
 #      language                     canonical final-status strings.
+#  10. Lifecycle ownership /     — role split naming lifecycle
+#      role split                   dispatcher/operator, implementation
+#                                   author/fix-author, external
+#                                   review/verifier/final-approval seats,
+#                                   plus the own-family guard.
 #
 # Usage:
 #   bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>
 #
 # Exit codes:
-#   0  — All nine fields detected with their required content markers.
+#   0  — All ten fields detected with their required content markers.
 #   1  — At least one field missing or lacking its content marker.
 #   64 — Usage error (missing or unreadable file).
 
@@ -117,6 +122,59 @@ check_field() {
   fi
 }
 
+extract_section_by_marker() {
+  # Print the first markdown/prose section whose marker matches, then stop at
+  # the next markdown heading. Field 10 needs scoped checks so role-split tokens
+  # scattered elsewhere in the prompt cannot satisfy the lifecycle section.
+  local marker="$1"
+  awk -v marker="$marker" '
+    BEGIN { found = 0; active = 0; marker_lc = tolower(marker) }
+    {
+      line_lc = tolower($0)
+      if (!found && line_lc ~ marker_lc) {
+        found = 1
+        active = 1
+        print
+        next
+      }
+      if (active && $0 ~ /^#{1,6}[[:space:]]+/) {
+        exit
+      }
+      if (active) {
+        print
+      }
+    }
+  ' "$prompt_file"
+}
+
+check_field_section() {
+  # Args: field-number field-label regex-marker regex-content...
+  # Content markers are evaluated against the matched section flattened to one
+  # line, so normal markdown wrapping and spaced slash forms are accepted while
+  # unrelated-section token scatter is rejected.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  shift 3
+  local section section_flat content
+
+  regex_contract+=("Field ${num} (${label}) section marker /${marker}/i")
+  section="$(extract_section_by_marker "$marker")"
+  if [[ -z "$section" ]]; then
+    failures+=("Field ${num} (${label}): missing — no section match for regex '${marker}'")
+    return
+  fi
+
+  section_flat="${section//$'\n'/ }"
+  section_flat="${section_flat//$'\r'/ }"
+  for content in "$@"; do
+    regex_contract+=("Field ${num} (${label}) section content /${content}/i")
+    if ! grep -qiE "$content" <<<"$section_flat"; then
+      failures+=("Field ${num} (${label}): section present but content marker missing — no match for regex '${content}'")
+    fi
+  done
+}
+
 # Field 1: deliverable id (heading or labeled field with a concrete token)
 check_field 1 "deliverable id" \
   '(^|[^a-z])deliverable[ _-]?id[ :]' \
@@ -163,6 +221,16 @@ check_field 9 "final response status language" \
   '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)' \
   '(strict_p3_review_complete|provider_limited_fallback_complete)'
 
+# Field 10: lifecycle ownership + role split + own-family guard
+check_field_section 10 "lifecycle ownership and role split" \
+  '(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)' \
+  'implementation[ -]?orchestrator.{0,120}owns.{0,80}(slice )?lifecycle.{0,80}end[ -]?to[ -]?end' \
+  'meta[ -]?orchestrator.{0,160}(control[ -]?plane|does not run the board|authored this handoff).{0,160}(unless|explicitly delegates|delegates)' \
+  '(lifecycle[ -]?dispatcher[[:space:]]*/[[:space:]]*operator|lifecycle[ -]?dispatcher)' \
+  'implementation[ -]?author[[:space:]]*/[[:space:]]*fix[ -]?author' \
+  'external[ -]?review[[:space:]]*/[[:space:]]*verifier[[:space:]]*/[[:space:]]*final[ -]?approval' \
+  '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
+
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
     echo "check-meta-orchestrator-handoff: regex contract"
@@ -170,7 +238,7 @@ if [[ ${#failures[@]} -eq 0 ]]; then
       echo "  - $r"
     done
   fi
-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 9/9 fields detected)"
+  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 10/10 fields detected)"
   exit 0
 fi
 
@@ -186,5 +254,5 @@ if [[ "$explain_regex" == "1" ]]; then
   done
 fi
 echo "" >&2
-echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 9-field handoff checklist." >&2
+echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 10-field handoff checklist." >&2
 exit 1

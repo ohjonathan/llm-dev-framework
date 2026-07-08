@@ -1,0 +1,73 @@
+manifest_version: "2.0.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+deliverable_author_families:
+- codex
+artifact_root: review-board
+deliverable_id: issue-187-orchestrator-role-clarification
+strict_p3_claim: true
+review_board_classification:
+  mode: issue_187_d5_verify
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "D.5 verifier board for PR #189 / issue #187 after D.4 hardening and GLM Review 3 negation-scope guard fix; author family codex excluded from verifier seats."
+dispatches:
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
+  family: claude
+  role: verifier
+  review_mode: verification
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/issue-187-orchestrator-role-clarification-D.5-claude-verifier.md
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-claude-verifier.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "Verifier check that accepted D.4 hardening items from D.3 plus GLM Review 3 negation-scope guard fix are addressed and that issue #187 lifecycle gates have not regressed."
+  status: pending
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier
+  family: gemini
+  role: verifier
+  review_mode: verification
+  expected_provider: gemini
+  expected_cli: agy
+  expected_model: auto
+  expected_artifact: review-board/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.md
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "Static verifier check of D.3/D.4 closure, GLM Review 3 negation-scope guard fix, and documented preflight results for issue #187."
+  status: pending
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
+  family: glm
+  role: verifier
+  review_mode: verification
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/issue-187-orchestrator-role-clarification-D.5-glm-verifier.md
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-glm-verifier.prompt.md
+  evidence_cap: orchestrator-preflight
+  dispatch_method: external-cli
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "Verifier check using supplied post-fix preflight evidence for D.3/D.4 closure and GLM Review 3 negation-scope guard fix on issue #187."
+  status: pending

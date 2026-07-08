@@ -29,7 +29,7 @@ Issue #3 (`ohjonathan/llm-dev-framework#3`) closes that gap by making provider-l
 - **Template doctrine.** Review templates 03 / 04 / 05 / 06 / 15 ship sanctioned fallback frontmatter fields + a canonical top-banner snippet so fallback authors stop improvising labels.
 - **Release-action split.** Template 07 + the playbook D.6 section add an explicit session-action vs maintainer-deferred release-action table (commit / tag / push / GitHub release / issue closure).
 - **Provider-limited exception doctrine.** `framework.md § P3` clarifies that strict mode still rejects same-provider adversarial as strict P3, and that warning-only fallback mode is valid only with explicit labeling.
-- **Implementation-orchestrator handoff checklist.** Template 24 + `playbook.md § Meta-orchestrator role` get a required 9-field handoff checklist (deliverable id, user goal, exact artifact list through Phase E, strict-provider path, provider-limited fallback path, stop-only path, validation commands, commit/tag/push/merge/issue-closure policy, final response status language).
+- **Implementation-orchestrator handoff checklist.** Template 24 + `playbook.md § Meta-orchestrator role` get a required 10-field handoff checklist (deliverable id, user goal, exact artifact list through Phase E, strict-provider path, provider-limited fallback path, stop-only path, validation commands, commit/tag/push/merge/issue-closure policy, final response status language, lifecycle ownership and role split).
 - **Regression coverage.** New bad/good fixture pair under `examples/meta-orchestrator-handoff/` + `scripts/check-meta-orchestrator-handoff.sh` mechanically enforces the checklist; wired into `scripts/verify-all.sh`.
 - **Public inventory.** CHANGELOG / README / PROVENANCE updated for the new script + fixture surface. No release date, no git tag, no schema enum widening.
 
@@ -144,7 +144,7 @@ New normative section in Template 24, inserted after § 10 Halt catalog and befo
 
 > **§ 10.5 Implementation-orchestrator handoff checklist (mandatory when emitting a one-shot implementation-orchestrator prompt).**
 >
-> When this Meta Orchestrator kickoff emits a one-shot implementation-orchestrator handoff prompt (a Template 02-style prompt the user can paste into a fresh implementation session), the prompt MUST include the following 9 fields. Missing or implicit fields are framework violations.
+> When this Meta Orchestrator kickoff emits a one-shot implementation-orchestrator handoff prompt (a Template 02-style prompt the user can paste into a fresh implementation session), the prompt MUST include the following 10 fields. Missing or implicit fields are framework violations.
 >
 > 1. **Deliverable id.** Exact `deliverable_id` token.
 > 2. **User goal.** One-paragraph plain-English statement of what success looks like for the user.
@@ -155,22 +155,23 @@ New normative section in Template 24, inserted after § 10 Halt catalog and befo
 > 7. **Validation commands.** Exact bash commands the implementation orchestrator must run (e.g. `bash scripts/verify-all.sh`, `git diff --check`, deliverable-specific fixtures).
 > 8. **Commit / tag / push / merge / issue-closure policy.** Session-author vs maintainer-deferred per Template 07's release-action table.
 > 9. **Final response status language.** The exact string the implementation orchestrator must emit at session end, depending on which path it took.
+> 10. **Lifecycle ownership and role split.** State that the implementation orchestrator owns the slice lifecycle end-to-end by default; Meta Orchestrator remains control-plane unless the slice explicitly delegates an execution role; separate lifecycle dispatcher/operator, implementation author/fix-author, and external review/verifier/final-approval seats; and prohibit counting the implementation orchestrator's own family as a review/verifier seat.
 >
 > **D.6 and E continuation is not optional under provider-limited fallback.** "Do not fabricate evidence" is a labeling rule, not a stop condition.
 
-`playbook.md § Meta-orchestrator role` gets a paired entry in the O1..O6 standard-output catalog: **O7. One-shot implementation-orchestrator handoff prompt** with the same 9-field requirement.
+`playbook.md § Meta-orchestrator role` gets a paired entry in the O1..O6 standard-output catalog: **O7. One-shot implementation-orchestrator handoff prompt** with the same 10-field requirement.
 
 ### 4.9 Regression fixture + checker script
 
 `scripts/check-meta-orchestrator-handoff.sh`:
 
 - Usage: `bash scripts/check-meta-orchestrator-handoff.sh <prompt-file>`.
-- Mechanically greps for the 9 required fields with case-insensitive multi-pattern matching. Each field's canonical signature(s) are documented in the script header.
-- Exits 0 on PASS (all 9 fields detected), 1 on FAIL (at least one missing), 64 on usage error.
+- Mechanically checks the 10 required fields with case-insensitive multi-pattern matching. Each field's canonical signature(s) are documented in the script header; Field 10 is section-scoped to reject token scatter and inverted own-family guard wording.
+- Exits 0 on PASS (all 10 fields detected), 1 on FAIL (at least one missing), 64 on usage error.
 
 Fixtures under `examples/meta-orchestrator-handoff/`:
 
-- `good-full-checklist.md` — a complete one-shot handoff prompt that defines all 9 fields. MUST pass.
+- `good-full-checklist.md` — a complete one-shot handoff prompt that defines all 10 fields. MUST pass.
 - `bad-no-fallback-continuation.md` — a prompt that warns "do not fabricate evidence" but omits the provider-limited fallback path, D.6/E continuation policy, and final-status language. MUST fail.
 - `README.md` — short pointer to Template 24 § 10.5 and the checker.
 
@@ -253,7 +254,7 @@ Author risk rating: **low-medium.**
                                               │
                                               ▼
             ┌─────────────────────────────────────────────────────────┐
-            │  Implementation-orchestrator handoff prompt (9 fields)  │
+            │  Implementation-orchestrator handoff prompt (10 fields) │
             │  - deliverable id        - validation commands          │
             │  - user goal             - commit/tag/push policy       │
             │  - artifact list -> E    - final-status language        │

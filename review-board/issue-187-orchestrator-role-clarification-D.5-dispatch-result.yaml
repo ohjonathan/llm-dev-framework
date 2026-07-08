@@ -1,0 +1,917 @@
+results:
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T060945Z.52869.d4a24e100ebf083d13d83347e84a2a5f
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T060945Z.52869.d4a24e100ebf083d13d83347e84a2a5f.md
+  prompt_sha256: sha256:6a84a1f2cbc66ac8286cf3ea1c935697d46c1f446e2b1408a42839d6e7390819
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T06:09:46Z'
+  ended_at: '2026-07-08T06:11:15Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T060945Z.52869.d4a24e100ebf083d13d83347e84a2a5f.raw.txt
+  raw_output_hash: sha256:a5a4c210669c2d9a04e6188a40daf031ba1e7cfc9d78cbc078c31b9e863595b2
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T060945Z.52869.d4a24e100ebf083d13d83347e84a2a5f.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-claude-verifier.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T06:09:46Z'
+    ended_at: '2026-07-08T06:11:15Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:09:45Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143
+  superseded_at: '2026-07-08T06:13:56Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143.md
+  prompt_sha256: sha256:b64aa66c116b79c3a285db3d9d4dabf6ba038647219e7a5ab9dd9d32bfc5e782
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T06:12:07Z'
+  ended_at: '2026-07-08T06:13:56Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143.raw.txt
+  raw_output_hash: sha256:95fae9f1adaf0d4a0a84047676e9fc67fa424affe5cce9b25ad54638c98ebf6b
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-claude-verifier.md
+  artifact_sha256: sha256:95fae9f1adaf0d4a0a84047676e9fc67fa424affe5cce9b25ad54638c98ebf6b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T06:12:07Z'
+    ended_at: '2026-07-08T06:13:56Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:12:06Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T060945Z.52869.d4a24e100ebf083d13d83347e84a2a5f
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843
+  superseded_at: '2026-07-08T06:20:02Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6.md
+  prompt_sha256: sha256:1bf7c2cf88870a3f197a9db9287fdeb0c3ead7777e9546e93aa5a6f6e4c3aa3b
+  stdin_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6.md
+  stdin_sha256: sha256:1bf7c2cf88870a3f197a9db9287fdeb0c3ead7777e9546e93aa5a6f6e4c3aa3b
+  exit_code: 0
+  started_at: '2026-07-08T06:14:23Z'
+  ended_at: '2026-07-08T06:14:28Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6.raw.txt
+  raw_output_hash: sha256:bc4089d5a7004c7b8d500ac9a8d76492a5c0e2b1cfa2d65eb2e33a1e74ef366d
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.md
+  artifact_sha256: sha256:bc4089d5a7004c7b8d500ac9a8d76492a5c0e2b1cfa2d65eb2e33a1e74ef366d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-08T06:14:23Z'
+    ended_at: '2026-07-08T06:14:28Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:14:20Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494
+  superseded_at: '2026-07-08T06:20:44Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: verifier
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3.md
+  prompt_sha256: sha256:a7bad8cf523582d8d16c6ebc9485049f8fa1569210d5f8f454baad647e559921
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T06:14:48Z'
+  ended_at: '2026-07-08T06:14:59Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3.raw.txt
+  raw_output_hash: sha256:f7d159f45787e9eb392150f344b21074af7b0f0f85082b1563c741961a80b804
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3.stderr.redacted.txt
+  stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-glm-verifier.md
+  artifact_sha256: sha256:f7d159f45787e9eb392150f344b21074af7b0f0f85082b1563c741961a80b804
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T06:14:48Z'
+    ended_at: '2026-07-08T06:14:59Z'
+    detected_429: false
+    stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:f7d159f45787e9eb392150f344b21074af7b0f0f85082b1563c741961a80b804
+  promoted_artifact_sha256: sha256:f7d159f45787e9eb392150f344b21074af7b0f0f85082b1563c741961a80b804
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:14:47Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:f7d159f45787e9eb392150f344b21074af7b0f0f85082b1563c741961a80b804
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-08T06:14:59Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3.live-probe.yaml
+      evidence_artifact_sha256: sha256:371ad3440b1d051ed59e145be7b2e051c64b857851545c069e85c55fa4a693f6
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:a7bad8cf523582d8d16c6ebc9485049f8fa1569210d5f8f454baad647e559921
+      schema_version: 1
+      status: passed
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300
+  superseded_at: '2026-07-08T06:21:22Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843
+  round: 2
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843.md
+  prompt_sha256: sha256:37a88a6e102e383949fe588bef3cccd0d4bf96d0c5392a44bb1e3bf36b723876
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T06:17:46Z'
+  ended_at: '2026-07-08T06:20:02Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843.raw.txt
+  raw_output_hash: sha256:f842526f698ebae7f54ce725ff1a8eef193c89dfbd413fc4e6770c2c6d598cb2
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-claude-verifier.md
+  artifact_sha256: sha256:f842526f698ebae7f54ce725ff1a8eef193c89dfbd413fc4e6770c2c6d598cb2
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T06:17:46Z'
+    ended_at: '2026-07-08T06:20:02Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:17:45Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-claude-verifier.r1.c20260708T061207Z.54218.9a4d505ff97617dd0ad8123627b2a143
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r3.c20260708T164006Z.63676.f53068cb1d2f965c968628aad58557ed
+  superseded_at: '2026-07-08T16:42:30Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494
+  round: 2
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494.md
+  prompt_sha256: sha256:558099393ac6f30965df58a0065c42559540d159267d8f7fa25eccbf2e52317b
+  stdin_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494.md
+  stdin_sha256: sha256:558099393ac6f30965df58a0065c42559540d159267d8f7fa25eccbf2e52317b
+  exit_code: 0
+  started_at: '2026-07-08T06:20:37Z'
+  ended_at: '2026-07-08T06:20:44Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494.raw.txt
+  raw_output_hash: sha256:3bd1aef573f5d14093be94786a9369bb5e1e9bdd2b38a79ab0e6a7b49d96c26d
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.md
+  artifact_sha256: sha256:3bd1aef573f5d14093be94786a9369bb5e1e9bdd2b38a79ab0e6a7b49d96c26d
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-08T06:20:37Z'
+    ended_at: '2026-07-08T06:20:44Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:bc4089d5a7004c7b8d500ac9a8d76492a5c0e2b1cfa2d65eb2e33a1e74ef366d
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:20:36Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r1.c20260708T061421Z.55397.01dd6f927affe2edc9c5e1cb7ca3c3d6
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1
+  superseded_at: '2026-07-08T16:42:51Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300
+  round: 2
+  family: glm
+  actual_executed_family: glm
+  role: verifier
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300.md
+  prompt_sha256: sha256:a9ffbafbfca6b625747f4c91a60e715ed47002499440b3f32d97d3e51efc3d42
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T06:20:58Z'
+  ended_at: '2026-07-08T06:21:22Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300.raw.txt
+  raw_output_hash: sha256:1fb7745629ec51252d70400a15d7873ca7d0b6f91ebe9ec6e8e228601746af9a
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300.stderr.redacted.txt
+  stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-glm-verifier.md
+  artifact_sha256: sha256:1fb7745629ec51252d70400a15d7873ca7d0b6f91ebe9ec6e8e228601746af9a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T06:20:58Z'
+    ended_at: '2026-07-08T06:21:22Z'
+    detected_429: false
+    stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:1fb7745629ec51252d70400a15d7873ca7d0b6f91ebe9ec6e8e228601746af9a
+  promoted_artifact_sha256: sha256:1fb7745629ec51252d70400a15d7873ca7d0b6f91ebe9ec6e8e228601746af9a
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: artifact present
+    but failed prior checks'
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T06:20:57Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:1fb7745629ec51252d70400a15d7873ca7d0b6f91ebe9ec6e8e228601746af9a
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-08T06:21:22Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300.live-probe.yaml
+      evidence_artifact_sha256: sha256:fd914e667131ef3a782e56879404c1f94d985b4474d5d88a1b7a31018c520ee9
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:a9ffbafbfca6b625747f4c91a60e715ed47002499440b3f32d97d3e51efc3d42
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-glm-verifier.r1.c20260708T061447Z.55737.3f4b6bb764aa7820d974201185b6aeb3
+  superseded_by_capture_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4
+  superseded_at: '2026-07-08T16:43:49Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier.r3.c20260708T164006Z.63676.f53068cb1d2f965c968628aad58557ed
+  round: 3
+  family: claude
+  actual_executed_family: claude
+  role: verifier
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.201
+  cli_version: 2.1.201 (Claude Code)
+  provider_probe_hash: sha256:431d1ad4dabacb69b3d1d91ba2dbadb1dd1913266910d060f199c3fc32defe5e
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r3.c20260708T164006Z.63676.f53068cb1d2f965c968628aad58557ed.md
+  prompt_sha256: sha256:3b20ee1d8beab21930433d84461401a87b8ee2adbab25369eb4821393ce71e43
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T16:40:07Z'
+  ended_at: '2026-07-08T16:42:30Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r3.c20260708T164006Z.63676.f53068cb1d2f965c968628aad58557ed.raw.txt
+  raw_output_hash: sha256:8a870cd8da2ef5c6853ea6084515732faa813c8d4be23d094282cf7b9dd32c8b
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-claude-verifier.r3.c20260708T164006Z.63676.f53068cb1d2f965c968628aad58557ed.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-claude-verifier.md
+  artifact_sha256: sha256:8a870cd8da2ef5c6853ea6084515732faa813c8d4be23d094282cf7b9dd32c8b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-08T16:40:07Z'
+    ended_at: '2026-07-08T16:42:30Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T16:40:05Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-claude-verifier.r2.c20260708T061746Z.57006.ef79324cfefff11bfd7db4ac40dad843
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1
+  round: 3
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1.md
+  prompt_sha256: sha256:cf15f00ace93c6a4cb4be79a18ed4de6750df02c1bc204ac2fe0645ff93ab2d9
+  stdin_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1.md
+  stdin_sha256: sha256:cf15f00ace93c6a4cb4be79a18ed4de6750df02c1bc204ac2fe0645ff93ab2d9
+  exit_code: 0
+  started_at: '2026-07-08T16:42:45Z'
+  ended_at: '2026-07-08T16:42:51Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1.raw.txt
+  raw_output_hash: sha256:d78d63ebfde72bf1320b1b643b079602512496169d503ae869ab8ea1026ab2a7
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r3.c20260708T164244Z.70695.36e36fe22f66d09a96db335d265bf9f1.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-gemini-verifier.md
+  artifact_sha256: sha256:d78d63ebfde72bf1320b1b643b079602512496169d503ae869ab8ea1026ab2a7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-08T16:42:45Z'
+    ended_at: '2026-07-08T16:42:51Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:3bd1aef573f5d14093be94786a9369bb5e1e9bdd2b38a79ab0e6a7b49d96c26d
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T16:42:43Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-gemini-verifier.r2.c20260708T062036Z.58398.8cd25ef7b2099fcdaafa3a7b17e3b494
+- dispatch_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
+  capture_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4
+  round: 3
+  family: glm
+  actual_executed_family: glm
+  role: verifier
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.9
+  provider_probe_hash: sha256:f235441a0ea1bdd255317fabdd5dcfbf0474ca1677246775f8d0488e4c895bc4
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4.md
+  prompt_sha256: sha256:ea2cd386bc7b22c9f8e1ba6b1d56eb05fbf6b1e14449634f2d67e5db26a95ee0
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-08T16:43:07Z'
+  ended_at: '2026-07-08T16:43:49Z'
+  raw_output_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4.raw.txt
+  raw_output_hash: sha256:f07c2073203c0bb4c7b3ce6a866a68f6c5dd48ee821b9cbad36e1b41923c8ffd
+  stderr_path: review-board/.raw/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4.stderr.redacted.txt
+  stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
+  evidence_cap: orchestrator-preflight
+  evidence_labels_used:
+  - orchestrator-preflight
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-187-orchestrator-role-clarification-D.5-glm-verifier.md
+  artifact_sha256: sha256:f07c2073203c0bb4c7b3ce6a866a68f6c5dd48ee821b9cbad36e1b41923c8ffd
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-08T16:43:07Z'
+    ended_at: '2026-07-08T16:43:49Z'
+    detected_429: false
+    stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:f07c2073203c0bb4c7b3ce6a866a68f6c5dd48ee821b9cbad36e1b41923c8ffd
+  promoted_artifact_sha256: sha256:f07c2073203c0bb4c7b3ce6a866a68f6c5dd48ee821b9cbad36e1b41923c8ffd
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: artifact present
+    but failed prior checks'
+  sequential_dispatch_caveat:
+    reason: user-authorized-serial-dispatch-after-explicit-go-all-the-way
+    timestamp: '2026-07-08T16:43:06Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:f07c2073203c0bb4c7b3ce6a866a68f6c5dd48ee821b9cbad36e1b41923c8ffd
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-08T16:43:49Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-187-orchestrator-role-clarification-D.5-glm-verifier.r3.c20260708T164307Z.72200.7197795bc927d0159e5fedbdfb5d54c4.live-probe.yaml
+      evidence_artifact_sha256: sha256:ec66b87c32c0f2b3063fb8e4b7e8cd487693aa8b8ae2bbee7613d5ffa68e42bc
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:ea2cd386bc7b22c9f8e1ba6b1d56eb05fbf6b1e14449634f2d67e5db26a95ee0
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-187-orchestrator-role-clarification-D.5-glm-verifier.r2.c20260708T062057Z.58703.a63aa469a640788eb3b51a601486d300

@@ -344,6 +344,47 @@ def main():
         "data:image/png;base64,"
         "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII="
     )
+    lifecycle_dispatch_id = "issue-187-orchestrator-role-clarification-D.2-glm-adversarial"
+    expect_helper_clean(
+        failures,
+        "long-lifecycle-dispatch-id-pass",
+        scan_text_for_secrets(lifecycle_dispatch_id, "dispatch_id"),
+    )
+    expect_helper_clean(
+        failures,
+        "long-lifecycle-artifact-text-pass",
+        scan_text_for_secrets(
+            "\n".join(
+                [
+                    "---",
+                    f"id: {lifecycle_dispatch_id}",
+                    "deliverable_id: issue-187-orchestrator-role-clarification",
+                    "phase: D.2",
+                    "family: glm",
+                    "---",
+                    "# Adversarial Review - issue-187-orchestrator-role-clarification / D.2 / glm",
+                ]
+            ),
+            "artifact",
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "live-probe-filename-pass",
+        scan_text_for_secrets(
+            "model-routing-neuralwatt-opencode-live-probe.py",
+            "artifact",
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "long-lifecycle-dispatch-id-still-catches-secret",
+        scan_text_for_secrets(
+            "issue-187-orchestrator-role-clarification-D.2-glm-AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+            "dispatch_id",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
     expect_helper_problem(
         failures,
         "safe-digest-does-not-hide-later-high-entropy-token",

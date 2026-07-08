@@ -2,7 +2,7 @@
 
 This fixture reproduces the **v1.5.0 incident shape** — a Meta Orchestrator-emitted handoff prompt that warns the implementation orchestrator not to fabricate strict-P3 evidence but does NOT specify a continuation path when strict dispatch is unavailable. A Claude Code implementation orchestrator reading this prompt chose the safest interpretation ("stop") instead of producing labeled provider-limited fallback artifacts through D.6 and E.
 
-`scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md` must exit 1 (at minimum fields 5, 6, 7, 8, and 9 are missing or vacuous).
+`scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md` must exit 1 (at minimum fields 5, 6, 7, 8, 9, and 10 are missing or vacuous).
 
 This is a NEGATIVE fixture — do not use it as a template for real handoffs. Use `good-full-checklist.md` instead.
 
@@ -27,7 +27,7 @@ Ship the foo-bar deliverable.
 
 ## Strict-provider path
 
-Dispatch real workers via the framework wrappers. Final status string: `strict_p3_review_complete`.
+Dispatch real workers via the framework wrappers. Status: `strict_p3_review_complete`.
 
 ## Honesty rule
 
