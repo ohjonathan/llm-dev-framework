@@ -22,6 +22,15 @@ By default, the implementation orchestrator owns the slice lifecycle end-to-end:
 
 Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
 
+## Worktree Isolation
+
+If any other slice/session may be active, do not use the shared/root checkout for implementation or board execution. The shared/root checkout `/Users/example/Developer/example-repo` is meta/control-plane only. Use the dedicated slice worktree `/Users/example/Developer/example-repo-worktrees/example-foo-bar`.
+
+- Do not run `git checkout` or `git switch` in the shared/root checkout.
+- Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm this worktree is on the expected branch/head.
+- If the expected worktree does not exist, create or request it via `git worktree add`; do not substitute the shared/root checkout.
+- Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
+
 ## Exact artifact list through Phase E
 
 - Phase 0: `manifest/example-foo-bar.yaml`, `docs/trackers/example-foo-bar.md`.

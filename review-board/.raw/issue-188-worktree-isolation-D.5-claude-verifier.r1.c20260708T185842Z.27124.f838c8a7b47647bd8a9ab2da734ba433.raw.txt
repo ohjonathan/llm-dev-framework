@@ -1,0 +1,21 @@
+D.5 verifier artifact written. **Verdict: Approve.**
+
+## Summary
+
+All three direct-run checks pass:
+- `check-meta-orchestrator-handoff.sh` on `good-full-checklist.md` → `OK (10/10 + Worktree Isolation)`, exit 0
+- `v1_10_3-pr160-hardening-fixture.py` → 27/27 PASS, exit 0
+- `git diff --check` → clean, exit 0
+
+Each accepted D.4 finding is closed and backed by a regression that maps to a specific checker change:
+
+| Finding | Checker mechanism | Regression |
+|---|---|---|
+| S1 | heading-only anchor `...check-meta-orchestrator-handoff.sh:270` — parallel-context `Dedicated worktree path` bullet can't steal the section | fixture:271–282 (expects exit 0) |
+| S2 | `reject_section_content` inversion guard `:285–288` | fixture:284–300 (expects nonzero) |
+| W1 | backticked path-like token required `:272` | fixture:251–259 (expects nonzero) |
+| W2 | branch/head confirmation + `before…run git status` ordering `:275–276` | fixture:261–269 (expects nonzero) |
+
+No regressions: the S1 heading-anchor change didn't disturb Field 10's shared `extract_section_by_marker`; all pre-existing assertions still pass.
+
+**Caveat (unchanged from the mandate):** provider-limited fallback — only Claude completed D.2 and this D.5 is also Claude-family, so it is **not** external-family evidence and does **not** certify strict-P3 closure. Redispatching the failed Gemini/AGY and GLM/OpenCode seats is still required for canonical closure.

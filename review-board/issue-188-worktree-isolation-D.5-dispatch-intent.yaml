@@ -1,0 +1,33 @@
+manifest_version: "2.0.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+deliverable_author_families:
+- codex
+artifact_root: review-board
+deliverable_id: issue-188-worktree-isolation
+strict_p3_claim: false
+review_board_classification:
+  mode: issue_188_d5_provider_limited_verify
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  provider_limited_fallback: true
+  merge_authority: recommendation_only
+  rationale: "D.5 provider-limited verifier after D.4 hardening. D.2 strict board failed for Gemini/AGY timeout and GLM/OpenCode local-cli-error; Claude verifier is advisory fallback evidence only."
+dispatches:
+- dispatch_id: issue-188-worktree-isolation-D.5-claude-verifier
+  family: claude
+  role: verifier
+  review_mode: verification
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: review-board/issue-188-worktree-isolation-D.5-claude-verifier.md
+  prompt_path: review-board/.prompts/issue-188-worktree-isolation-D.5-claude-verifier.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 15-verifier
+  template_version: 1.0.0
+  scope: "Provider-limited D.5 verification that accepted D.4 findings S1, S2, W1, and W2 are addressed and covered by passing regressions. This verifier does not certify strict-P3 closure."
+  status: pending

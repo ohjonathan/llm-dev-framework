@@ -175,6 +175,8 @@ Runtime-facts section MUST include a short "Parallel-execution
 context" note summarizing:
 
 - Sibling deliverable IDs + their branches
+- Dedicated worktree path for this slice/session, plus the root checkout
+  path marked meta/control-plane only
 - Merge-order policy ("first to D.6 merges first" / explicit order)
 - Shared-file TBD-stamp list for this deliverable
 - Coordination checkpoint the worker should pause at (if any)
@@ -1556,6 +1558,27 @@ here. `verify-family-dispatch.sh` is the mechanical enforcement.
   declares `implementation_sequencing.mode: code-first-user-gated` —
   see § Code-first sequencing context): `<IMPLEMENTATION_SEQUENCING_NOTE?>`
 
+### Worktree isolation
+
+If any other slice/session may be active, do not use the shared/root
+checkout for implementation or board execution. The root checkout
+`<WORKSPACE>` is meta/control-plane only for this slice. Use this dedicated
+slice worktree:
+
+```
+<WORKTREE_ROOT>/<DELIVERABLE_ID>/<ROLE>-<FAMILY>
+```
+
+- Do not run `git checkout` or `git switch` in the shared/root checkout.
+- Before long-running board dispatch, provider-limited fallback, rebase,
+  push/force-push, or lifecycle verification, run
+  `git status --short --branch` and confirm this worktree is on the expected
+  branch/head (`<BRANCH_CONVENTION>`).
+- If the expected worktree does not exist, halt or create/request it with
+  `git worktree add`; do not substitute the shared/root checkout.
+- Lock files may help coordinate operators, but dedicated worktrees are the
+  concurrency boundary.
+
 ### Read before acting (in order)
 
 1. `framework.md` (doctrine; skim principles P1–P12)
@@ -1782,6 +1805,11 @@ absent (B.1 / D.2 / D.5) and what receipt category satisfies it.
 - [ ] All tokens substituted. No unresolved angle-bracket placeholders remaining except
       `<FINAL_REPORT_SCHEMA>` placeholders explicitly carried forward.
 - [ ] Branch, worktree, and workspace state verified clean.
+- [ ] Worktree isolation section present when any sibling slice/session may
+      be active: root checkout meta/control-plane only, dedicated slice
+      worktree named, `git checkout` / `git switch` forbidden in the shared
+      checkout, and `git status --short --branch` required before long-running
+      board/fallback/rebase/push/lifecycle verification.
 - [ ] Role-specific halt-condition entry inlined.
 - [ ] Smoke checks reflect the **current** scope lock and cardinality, not
       defaults copied from a prior phase (prompts are software — P12).

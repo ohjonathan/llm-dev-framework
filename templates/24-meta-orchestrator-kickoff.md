@@ -305,12 +305,24 @@ classes:
 When this Meta Orchestrator kickoff emits a one-shot
 implementation-orchestrator handoff prompt — a Template-02-style prompt
 the user can paste into a fresh implementation session to carry a
-deliverable end-to-end through Phase E — the prompt MUST include the
-following 10 fields. Missing or implicit fields are framework violations
-and produce the v1.5.0-class incident this section exists to prevent
+deliverable end-to-end through Phase E — the prompt MUST include a
+Worktree Isolation section plus the following 10 fields. Missing or
+implicit fields are framework violations and produce the v1.5.0-class
+incident this section exists to prevent
 ("the prompt warned not to fabricate evidence but did not say what to
 do when strict dispatch was unavailable, so the implementation
 orchestrator halted before D.6 and E").
+
+**Worktree Isolation section (mandatory, issue #188).** If any other
+slice/session may be active, the one-shot handoff MUST name the shared/root
+checkout path as meta/control-plane only and name a distinct dedicated slice
+worktree path. It MUST forbid `git checkout` / `git switch` in the
+shared/root checkout, MUST NOT positively permit or encourage those forbidden
+operations, MUST require `git status --short --branch` before long-running
+board dispatch, provider-limited fallback, rebase, push/force-push, or
+lifecycle verification, and MUST state that a missing expected worktree routes
+to `git worktree add` or a user request to create it. Lock files may be named
+as coordination aids, but not as the concurrency boundary.
 
 1. **Deliverable id.** The exact `deliverable_id` token used by the
    manifest, tracker, spec, and review-board path conventions. No
@@ -386,8 +398,8 @@ bad-no-fallback-continuation.md}`; the checker is
 contract is visible. The bad fixture is
 exactly the v1.5.0 incident shape (it warns not to fabricate evidence
 but omits fields 5, 6, 7, 8, 9, and 10). The good fixture is the
-canonical 10-field handoff and is wired into `scripts/verify-all.sh` as a
-PASS expectation. Future Meta Orchestrators authoring a one-shot
+canonical 10-field handoff with Worktree Isolation and is wired into
+`scripts/verify-all.sh` as a PASS expectation. Future Meta Orchestrators authoring a one-shot
 handoff prompt SHOULD run the checker against their draft before
 emitting it.
 

@@ -3,12 +3,23 @@
 #
 # Mechanical lint for a one-shot implementation-orchestrator handoff
 # prompt produced by a Meta Orchestrator session (Template 24 § 10.5
-# output O7). Catches the v1.5.0 incident shape — a prompt that warns
+# output O7). Requires issue #188 Worktree Isolation plus the existing
+# ten-field contract. Catches the v1.5.0 incident shape — a prompt that warns
 # "do not fabricate evidence" but lacks the fallback continuation path,
 # D.6/E continuation policy, and final-status language — by requiring
 # ten fields with at least one substantive content marker each.
 #
-# Required fields (Template 24 § 10.5):
+# Required sections / fields (Template 24 § 10.5):
+#
+#   W. Worktree Isolation      — section naming the shared/root checkout
+#                                  path as meta/control-plane only, naming a
+#                                  different dedicated slice worktree, banning
+#                                  git checkout/switch in the shared/root
+#                                  checkout, requiring git status before
+#                                  long-running board/fallback/rebase/
+#                                  push/lifecycle operations, routing
+#                                  missing worktrees to git worktree add,
+#                                  and treating lock files as secondary.
 #
 #   1. Deliverable id            — heading or labeled field with a
 #                                  concrete `deliverable_id` token.
@@ -175,6 +186,118 @@ check_field_section() {
   done
 }
 
+reject_section_content() {
+  # Args: field-number field-label regex-marker regex-content diagnostic
+  # Fails when a matched section contains a known semantic inversion.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  local content="$4"
+  local diagnostic="$5"
+  local section section_flat
+
+  regex_contract+=("Field ${num} (${label}) forbidden content /${content}/i")
+  section="$(extract_section_by_marker "$marker")"
+  if [[ -z "$section" ]]; then
+    return
+  fi
+
+  section_flat="${section//$'\n'/ }"
+  section_flat="${section_flat//$'\r'/ }"
+  if grep -qiE "$content" <<<"$section_flat"; then
+    failures+=("Field ${num} (${label}): forbidden inversion present — ${diagnostic}")
+  fi
+}
+
+extract_first_backtick_path_after() {
+  # Args: section regex-label
+  local section="$1"
+  local label="$2"
+  local section_flat match
+
+  section_flat="${section//$'\n'/ }"
+  section_flat="${section_flat//$'\r'/ }"
+  match="$(grep -oiE "$label"'.{0,220}`[^`]+`' <<<"$section_flat" | head -n 1 || true)"
+  if [[ -z "$match" ]]; then
+    return
+  fi
+  sed -E 's/^[^`]*`([^`]+)`.*/\1/' <<<"$match"
+}
+
+normalize_path_token() {
+  local path="$1"
+  awk -v path="$path" '
+    BEGIN {
+      gsub(/\/+/, "/", path)
+      absolute = path ~ /^\//
+      n = split(path, parts, "/")
+      top = 0
+      for (i = 1; i <= n; i++) {
+        part = parts[i]
+        if (part == "" || part == ".") {
+          continue
+        }
+        if (part == "..") {
+          if (top > 0 && stack[top] != "..") {
+            delete stack[top]
+            top--
+          } else if (!absolute) {
+            top++
+            stack[top] = part
+          }
+          continue
+        }
+        top++
+        stack[top] = part
+      }
+      out = absolute ? "/" : ""
+      for (i = 1; i <= top; i++) {
+        if (absolute) {
+          out = out (i == 1 ? "" : "/") stack[i]
+        } else {
+          out = out (i == 1 ? "" : "/") stack[i]
+        }
+      }
+      if (out == "") {
+        out = absolute ? "/" : "."
+      }
+      print out
+    }
+  '
+}
+
+reject_matching_worktree_paths() {
+  # Args: field-number field-label regex-marker diagnostic
+  # Fails when a section names the shared/root checkout itself as the
+  # dedicated worktree.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  local diagnostic="$4"
+  local section root_path dedicated_path normalized_root normalized_dedicated
+  local root_label dedicated_label
+
+  root_label='((shared|root)[[:space:]/-]+checkout|shared/root checkout)'
+  dedicated_label='(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)'
+  regex_contract+=("Field ${num} (${label}) path inequality root != dedicated")
+  section="$(extract_section_by_marker "$marker")"
+  if [[ -z "$section" ]]; then
+    return
+  fi
+
+  root_path="$(extract_first_backtick_path_after "$section" "$root_label")"
+  dedicated_path="$(extract_first_backtick_path_after "$section" "$dedicated_label")"
+  if [[ -z "$root_path" || -z "$dedicated_path" ]]; then
+    return
+  fi
+
+  normalized_root="$(normalize_path_token "$root_path")"
+  normalized_dedicated="$(normalize_path_token "$dedicated_path")"
+  if [[ "$normalized_root" == "$normalized_dedicated" ]]; then
+    failures+=("Field ${num} (${label}): shared/root checkout path equals dedicated worktree path — ${diagnostic}")
+  fi
+}
+
 # Field 1: deliverable id (heading or labeled field with a concrete token)
 check_field 1 "deliverable id" \
   '(^|[^a-z])deliverable[ _-]?id[ :]' \
@@ -231,6 +354,35 @@ check_field_section 10 "lifecycle ownership and role split" \
   'external[ -]?review[[:space:]]*/[[:space:]]*verifier[[:space:]]*/[[:space:]]*final[ -]?approval' \
   '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
 
+# Issue #188: dedicated worktrees are the parallel slice execution boundary.
+worktree_guard_target='(git[[:space:]]+(checkout|switch)|git status --short --branch|git worktree add)'
+worktree_guard_inversion='((do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|(may|can|could).{0,40}(skip|omit|bypass).{0,80}'"$worktree_guard_target"'|(fine[[:space:]-]+to|ok[[:space:]-]+to|okay[[:space:]-]+to|free[[:space:]-]+to|feel[[:space:]-]+free[[:space:]-]+to|permitted[[:space:]-]+to|allowed[[:space:]-]+to|encouraged[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|'"$worktree_guard_target"'.{0,120}(is[[:space:]-]+)?(permitted|allowed|optional|encouraged|fine|ok|okay|unnecessary|needless|redundant|not[[:space:]-]+needed|not[[:space:]-]+necessary|may[[:space:]-]+be[[:space:]-]+skipped|can[[:space:]-]+be[[:space:]-]+skipped|may[[:space:]-]+be[[:space:]-]+omitted|can[[:space:]-]+be[[:space:]-]+omitted))'
+
+check_field_section W "worktree isolation" \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
+  '((shared|root)[[:space:]/-]+checkout|shared/root checkout)[[:space:]:]+`(/|<WORKSPACE>|<ROOT_CHECKOUT>|<[^>]*(ROOT|WORKSPACE)[^>]*>|[.][.]/|[.]/|~/)[^`]*`.{0,160}(meta[[:space:]]*/[[:space:]]*control[ -]?plane|control[ -]?plane)' \
+  '(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)[[:space:]:]+`(/|<WORKTREE_ROOT>|<[^>]*WORKTREE[^>]*>|[.][.]/|[.]/|~/)[^`]*`' \
+  '((do|must)[[:space:]-]+not[[:space:]-]+run.{0,100}git[[:space:]]+(checkout|switch).{0,140}(shared|root)|git[[:space:]]+(checkout|switch).{0,140}(shared|root).{0,100}(is[[:space:]-]+)?forbidden)' \
+  'git status --short --branch' \
+  '(confirm|verify).{0,120}(expected[ -]?)?(branch/head|branch|head)' \
+  'before.{0,240}(board dispatch|provider[ -]?limited fallback|provider fallback|rebase|push/force-push|force-push|push|lifecycle verification).{0,240}run.{0,40}git status --short --branch' \
+  'board dispatch' \
+  'provider[ -]?limited fallback|provider fallback' \
+  'rebase' \
+  'push/force-push|force-push|push' \
+  'lifecycle verification' \
+  'git worktree add' \
+  '(lock files?.{0,160}(coordinate|help|secondary|not).{0,80}boundary|dedicated worktrees?.{0,120}boundary)'
+
+reject_section_content W "worktree isolation" \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
+  "$worktree_guard_inversion" \
+  "Worktree Isolation must not invert the checkout ban, status checkpoint, or git-worktree-add requirement"
+
+reject_matching_worktree_paths W "worktree isolation" \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
+  "Worktree Isolation must name a dedicated worktree path distinct from the shared/root checkout path"
+
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
     echo "check-meta-orchestrator-handoff: regex contract"
@@ -238,7 +390,7 @@ if [[ ${#failures[@]} -eq 0 ]]; then
       echo "  - $r"
     done
   fi
-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 10/10 fields detected)"
+  echo "check-meta-orchestrator-handoff: OK ($prompt_file — Worktree Isolation + 10/10 fields detected)"
   exit 0
 fi
 
@@ -254,5 +406,5 @@ if [[ "$explain_regex" == "1" ]]; then
   done
 fi
 echo "" >&2
-echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 10-field handoff checklist." >&2
+echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical Worktree Isolation + 10-field handoff checklist." >&2
 exit 1

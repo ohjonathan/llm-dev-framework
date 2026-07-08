@@ -67,7 +67,18 @@ small fix (company-os pr3b1 retro).
 
 - Your control workspace is `<WORKSPACE>`. Keep it clean.
 - Per-deliverable worktrees live under `<WORKTREE_ROOT>/<DELIVERABLE_ID>/`.
+- When parallel slice/session execution is possible, `<WORKSPACE>` is
+  meta/control-plane only. Do not run implementation, board dispatch,
+  provider-limited fallback, rebase, push/force-push, or lifecycle verification
+  from the shared/root checkout.
+- One active slice/session = one dedicated git worktree. If the expected
+  worktree does not exist, create it with `git worktree add` rather than
+  reusing the shared/root checkout.
 - Worker branches follow `<BRANCH_CONVENTION>`.
+- Do not run `git checkout` or `git switch` in a shared/root checkout
+  used by other active sessions.
+- Lock files may coordinate operators, but the dedicated worktree is the
+  concurrency boundary.
 - Never merge from a workspace that is not guaranteed clean (P8). Use a
   fresh clone or worktree for final merge.
 
@@ -94,7 +105,11 @@ validated by you. Writes outside ownership are reverted.
    any CLI upgrade. Do NOT inline flag text into handoffs — read from
    the probed fills.
 2. **Worktree setup.** Create `<WORKTREE_ROOT>/<DELIVERABLE_ID>/<ROLE>-<FAMILY>`
-   on branch `<BRANCH_CONVENTION>` off `<DEFAULT_BRANCH>`. Verify clean status.
+   on branch `<BRANCH_CONVENTION>` off `<DEFAULT_BRANCH>`. If it is missing,
+   use `git worktree add`; do not substitute the shared/root checkout. Verify
+   with `git status --short --branch` that the worktree is on the expected
+   branch/head before any long-running board dispatch, provider-limited
+   fallback, rebase, push/force-push, or lifecycle verification.
 3. **Dispatch preamble.** Construct the preamble for the worker using
    `02-phase-dispatch-handoff.md`. Inline `01-worker-session-contract.md` into
    the preamble. Substitute all tokens.

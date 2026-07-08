@@ -782,7 +782,8 @@ A Meta Orchestrator session produces one or more of:
 - **O7.** (v1.5.x+) One-shot implementation-orchestrator handoff
   prompt — a Template-02-style prompt the user can paste into a fresh
   implementation session to carry a deliverable end-to-end through
-  Phase E. The prompt MUST satisfy the 10-field handoff checklist
+  Phase E. The prompt MUST satisfy the Worktree Isolation section plus
+  the 10-field handoff checklist
   defined at `templates/24-meta-orchestrator-kickoff.md § 10.5`:
   deliverable id, user goal, exact artifact list through Phase E,
   strict-provider path, provider-limited fallback path, stop-only
@@ -1687,6 +1688,15 @@ This section codifies the protocol.
 
 <!-- Provenance: validated at n=2 on johnny-os D5+D6 ∥ D7 (2026-04-17); folio.love retro §7 expert-mode guidance -->
 
+**Worktree isolation boundary.** Parallel execution requires one active
+slice/session per dedicated git worktree. The shared/root checkout is
+meta/control-plane only while sibling sessions are live; it is not an
+implementation, board-dispatch, provider-fallback, rebase, push, or
+lifecycle-verification workspace. Do not run `git checkout` or `git switch`
+in a shared/root checkout used by another active session. If a slice
+worktree is missing, create or request it with `git worktree add` rather
+than continuing in the root checkout. Lock files may help coordinate
+operators, but dedicated worktrees are the actual concurrency boundary.
 
 **When parallel execution is permissible.** Disjointness across all
 four axes MUST hold — if any axis fails, run sequentially.
@@ -1710,6 +1720,13 @@ four axes MUST hold — if any axis fails, run sequentially.
 
 **Core protocol.**
 
+- **Worktree isolation (execution boundary).** Each active deliverable/slice
+  runs from a dedicated worktree under the adopter's worktree root. Before
+  long-running board dispatch, provider-limited fallback, rebase, push/
+  force-push, or lifecycle verification, the orchestrator runs
+  `git status --short --branch` from that worktree and confirms the expected
+  branch/head. A missing worktree routes to `git worktree add` (or a user
+  request to create it), never to the shared/root checkout.
 - **Doc-index hygiene (single-touch).** Each deliverable runs the
   project's `<DOC_INDEX_ACTIVATION?>` command exactly once at session
   START and `<DOC_INDEX_ARCHIVE?>` exactly once at session END. No
@@ -1767,6 +1784,9 @@ carries a top-level "Parallel execution context" section with:
 4. **Coordination checkpoints.** Named tracker rows where each
    deliverable pauses to confirm the sibling's state (typically at
    0-setup, C, D.5, D.6 entrance, pre-merge).
+5. **Worktree isolation.** The root checkout path marked
+   meta/control-plane only, the dedicated slice worktree path, and the
+   pre-long-running-operation `git status --short --branch` checkpoint.
 
 This structure is mandatory when `sibling_deliverable_ids[]` is
 non-empty in the manifest. A handoff that declares siblings without
