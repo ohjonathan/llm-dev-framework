@@ -212,6 +212,19 @@ from that kickoff MUST obey the following guardrails:
    merge, push, or PR-merge authority. Those steps require explicit
    current-task user authorization; otherwise the session surfaces at
    the relevant gate instead of auto-merging.
+6. **Implementation lifecycle delegation.** A downstream
+   implementation-orchestrator handoff MUST NOT imply that the
+   Meta Orchestrator personally runs a per-deliverable strict-P3 board
+   by default. By default, the implementation orchestrator owns the
+   slice lifecycle end-to-end, including deterministic validation,
+   external board dispatch as lifecycle dispatcher/operator,
+   receipt/artifact collection, implementation/fix-author work,
+   redispatch, D.6, and Phase E. The handoff MUST distinguish lifecycle
+   dispatcher/operator, implementation author/fix-author, and external
+   review/verifier/final-approval seats. Dispatching a review is not
+   occupying the review seat: the implementation orchestrator may run
+   external board dispatches as dispatcher, but MUST NOT count its own
+   family as a review/verifier seat.
 
 Concretely, the Meta Orchestrator may:
 
@@ -456,6 +469,12 @@ A Meta Orchestrator session produces one or more of:
   Orchestrator's artifact per P11; PEER-3.)
 - O6. A release-line decision artifact (e.g. "this work ships as
   v1.4.2; v1.5.0 stays reserved").
+- O7. A one-shot implementation-orchestrator handoff prompt that routes
+  a deliverable to its owning implementation orchestrator. The prompt
+  is a control-plane artifact: it may delegate end-to-end execution to
+  the implementation orchestrator, but it does not make the Meta
+  Orchestrator the default board runner and does not let the
+  implementation author family count as a review/verifier seat.
 
 It does **not** produce per-deliverable product implementation,
 per-phase artifacts (specs, peer/alignment/adversarial reviews,
@@ -499,7 +518,7 @@ A Meta Orchestrator session must halt at:
 |---|---|---|
 | Scope | One deliverable's lifecycle | Cross-deliverable continuity / release-line custody / halt-resume / stale-assumption audits / architectural forks |
 | Phase ownership | Phase 0 → Phase E inside the deliverable | No per-deliverable phase ownership |
-| Dispatch authority | Workers, review-board families, verifiers, D.6 gate | Meta-cycle dispatchers only — i.e. dispatching another Meta Orchestrator session or dispatching a Worker (e.g. claude-sonnet, codex, gemini) **specifically to author a meta-cycle artifact** (cross-deliverable verification ledger, cross-deliverable scope-lock manifest, meta-cycle proposal review). Meta Orchestrator does **not** dispatch per-phase workers (spec-author, peer/alignment/adversarial reviewers, implementers, fix-authors) for any single deliverable; per-phase dispatch is the per-deliverable Orchestrator's job. |
+| Dispatch authority | Workers, review-board families, verifiers, D.6 gate. For one-shot implementation-orchestrator handoffs, the implementation orchestrator owns external board dispatch as lifecycle dispatcher/operator; that dispatcher role is not a review/verifier seat, and the implementation author's own family remains excluded from review/verifier counting. | Meta-cycle dispatchers only — i.e. dispatching another Meta Orchestrator session or dispatching a Worker (e.g. claude-sonnet, codex, gemini) **specifically to author a meta-cycle artifact** (cross-deliverable verification ledger, cross-deliverable scope-lock manifest, meta-cycle proposal review). Meta Orchestrator does **not** dispatch per-phase workers (spec-author, peer/alignment/adversarial reviewers, implementers, fix-authors) for any single deliverable unless a slice explicitly delegates that execution role; per-phase dispatch is the per-deliverable Orchestrator's job. |
 | Artifact authoring | Per-deliverable tracker, **single-deliverable** scope-lock manifest, dispatch-intent/result, canonical verdicts, final-approval gate, per-deliverable retrospective | Meta-cycle proposal/handoff/closeout/kickoff, cross-deliverable verification ledger, **cross-deliverable** scope-lock manifest (i.e. allowlist spans paths owned by ≥2 deliverables), release-line decision |
 | Halt authority | Halts inside its own deliverable's lifecycle (including B-round circuit-breaker after 3 same-tuple halts per playbook §"Halt circuit breaker") | Halts inside its own meta-cycle scope only; never halts another deliverable's lifecycle from outside; never overrides another deliverable's circuit-breaker. Meta Orchestrator's own meta-cycle is itself subject to the playbook's circuit-breaker (3-round limit on the same `(meta-cycle-id, role, family)` tuple). |
 | Gate authority | Owns D.6 final-approval | Does not author D.6 verdicts; does not override lifecycle gates |

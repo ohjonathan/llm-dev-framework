@@ -6,7 +6,7 @@
 # output O7). Catches the v1.5.0 incident shape — a prompt that warns
 # "do not fabricate evidence" but lacks the fallback continuation path,
 # D.6/E continuation policy, and final-status language — by requiring
-# nine fields with at least one substantive content marker each.
+# ten fields with at least one substantive content marker each.
 #
 # Required fields (Template 24 § 10.5):
 #
@@ -36,6 +36,11 @@
 #                                  a maintainer-deferred marker.
 #   9. Final response status     — section + at least one of the two
 #      language                     canonical final-status strings.
+#  10. Lifecycle ownership /     — role split naming lifecycle
+#      role split                   dispatcher/operator, implementation
+#                                   author/fix-author, external
+#                                   review/verifier/final-approval seats,
+#                                   plus the own-family guard.
 #
 # Usage:
 #   bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>
@@ -163,6 +168,11 @@ check_field 9 "final response status language" \
   '(final[ -]?(response[ -]?)?status[ -]?(language|string)?)' \
   '(strict_p3_review_complete|provider_limited_fallback_complete)'
 
+# Field 10: lifecycle ownership + role split + own-family guard
+check_field 10 "lifecycle ownership and role split" \
+  '(role[ -]?split|lifecycle[ -]?(ownership|dispatcher)|board[ -]?dispatch ownership)' \
+  '(lifecycle[ -]?dispatcher/operator|lifecycle[ -]?dispatcher).*implementation[ -]?author/fix[ -]?author.*external[ -]?review/verifier/final[ -]?approval.*own family.*review/verifier seat'
+
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
     echo "check-meta-orchestrator-handoff: regex contract"
@@ -170,7 +180,7 @@ if [[ ${#failures[@]} -eq 0 ]]; then
       echo "  - $r"
     done
   fi
-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 9/9 fields detected)"
+  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 10/10 fields detected)"
   exit 0
 fi
 
@@ -186,5 +196,5 @@ if [[ "$explain_regex" == "1" ]]; then
   done
 fi
 echo "" >&2
-echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 9-field handoff checklist." >&2
+echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 10-field handoff checklist." >&2
 exit 1

@@ -202,6 +202,9 @@ deliverable_id: fixture
 ## User goal
 Ship the thing.
 
+## Lifecycle ownership and role split
+Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
+
 ## Artifact list through Phase E
 Phase E retro included.
 

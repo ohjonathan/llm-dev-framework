@@ -48,6 +48,23 @@ The framework runs on two foundational ideas:
 A single worker session holds exactly one role. Role fatigue and blind spots
 emerge when one session carries more than one. See P10.
 
+**Implementation-orchestrator lifecycle default (v2.0.1+ clarification;
+issue #187).** A one-shot implementation-orchestrator handoff delegates
+the full slice lifecycle to the implementation orchestrator by default:
+author implementation, run deterministic validation, dispatch external
+strict-P3 board seats as lifecycle dispatcher/operator, collect receipts
+and artifacts, fix findings as implementation/fix-author, redispatch as
+needed, complete lifecycle gates through board verification, and stop
+only for founder/maintainer merge approval, provider-limited fallback
+authorization, or a true blocker requiring operator input. The
+Meta Orchestrator remains control-plane by default: roadmap/frontier
+sequencing, dependency coordination, prompt/handoff authorship when
+asked, hand-back interpretation, and escalation/fallback/merge-governance
+decisions. The implementation orchestrator may run external board
+dispatches as dispatcher/operator, but dispatching a review is not
+occupying the review seat; the implementation author's own family MUST
+NOT be counted as a review/verifier seat.
+
 ---
 
 ## Phase state machine

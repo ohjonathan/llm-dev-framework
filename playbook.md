@@ -782,14 +782,24 @@ A Meta Orchestrator session produces one or more of:
 - **O7.** (v1.5.x+) One-shot implementation-orchestrator handoff
   prompt — a Template-02-style prompt the user can paste into a fresh
   implementation session to carry a deliverable end-to-end through
-  Phase E. The prompt MUST satisfy the 9-field handoff checklist
+  Phase E. The prompt MUST satisfy the 10-field handoff checklist
   defined at `templates/24-meta-orchestrator-kickoff.md § 10.5`:
   deliverable id, user goal, exact artifact list through Phase E,
   strict-provider path, provider-limited fallback path, stop-only
   path, validation commands, commit/tag/push/merge/issue-closure
-  policy, and final response status language. **D.6 and E continuation
-  is not optional under provider-limited fallback** — "do not
-  fabricate evidence" is a labeling rule, not a stop condition.
+  policy, final response status language, and lifecycle ownership/role
+  split. The default is: the implementation orchestrator owns the
+  slice lifecycle end-to-end, including external board dispatch as
+  lifecycle dispatcher/operator; Meta Orchestrator remains
+  control-plane unless the slice explicitly delegates execution. The
+  prompt MUST distinguish lifecycle dispatcher/operator,
+  implementation author/fix-author, and external
+  review/verifier/final-approval seats, and MUST carry the guard:
+  "The implementation orchestrator may run external board dispatches
+  as dispatcher, but must not count its own family as a review/verifier
+  seat." **D.6 and E continuation is not optional under
+  provider-limited fallback** — "do not fabricate evidence" is a
+  labeling rule, not a stop condition.
   Mechanical verification: `scripts/check-meta-orchestrator-handoff.sh`
   plus the fixture pair under `examples/meta-orchestrator-handoff/`
   (wired into `scripts/verify-all.sh`).
