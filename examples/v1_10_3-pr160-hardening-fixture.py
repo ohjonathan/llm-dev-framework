@@ -288,6 +288,16 @@ strict_p3_review_complete
         require(cp.returncode != 0,
                 "handoff checker rejects inverted own-family guard polarity", failures)
 
+        negation_scope_inversion = tmp / "handoff-negation-scope-inversion.md"
+        negation_scope_inversion.write_text(handoff.read_text().replace(
+            "must not count its own family as a review/verifier seat",
+            "must not be prevented from counting its own family as a review/verifier seat when external families are unavailable",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(negation_scope_inversion)])
+        require(cp.returncode != 0,
+                "handoff checker rejects negation-scoped own-family guard inversion", failures)
+
         token_scatter = tmp / "handoff-token-scatter.md"
         token_scatter.write_text("""# Handoff
 

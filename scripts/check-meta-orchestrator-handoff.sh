@@ -229,7 +229,7 @@ check_field_section 10 "lifecycle ownership and role split" \
   '(lifecycle[ -]?dispatcher[[:space:]]*/[[:space:]]*operator|lifecycle[ -]?dispatcher)' \
   'implementation[ -]?author[[:space:]]*/[[:space:]]*fix[ -]?author' \
   'external[ -]?review[[:space:]]*/[[:space:]]*verifier[[:space:]]*/[[:space:]]*final[ -]?approval' \
-  '(must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not|forbidden).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
+  '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
 
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then

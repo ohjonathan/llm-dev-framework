@@ -20,14 +20,14 @@ status: completed
 | D.3 preserved blockers | PASS - none preserved | orchestrator-preflight |
 | Accepted D.4 findings addressed | PASS | orchestrator-preflight |
 | D.4 regression summary gate | PASS | orchestrator-preflight |
-| Handoff checker regression coverage | PASS | orchestrator-preflight |
+| Handoff checker regression coverage, including GLM Review 3 negation-scope inversion | PASS | orchestrator-preflight |
 | Route-redaction lifecycle-id and live-probe filename coverage | PASS | orchestrator-preflight |
 | D.2 receipt verification remains valid | PASS | orchestrator-preflight |
 | Patch hygiene | PASS | orchestrator-preflight |
 
 ## Regression Assessment
 
-The supplied post-fix evidence closes the accepted D.4 findings (F-01, F-02, F-03/M1, F-04, F-05, M-01/M2, D4-ORCH-01, D4-ORCH-02) and shows no issue-specific regression across the D.4 summary, handoff checker, active stale field-count sweep, and route-redaction/lifecycle-id fixtures. The broad-suite residual is a live provider/tool `malformed-output` classification for `model-routing-neuralwatt-opencode-live-probe.py`; per supplied preflight facts it is not tied to the issue #187 changed files and is treated as non-blocking.
+The supplied post-fix evidence closes the accepted D.4 findings, including the GLM Review 3 negation-scope own-family guard bypass, and shows no issue-specific regression. The broad-suite residuals are unrelated historical GLM stderr redaction findings in the default receipt sweep plus a live provider/tool malformed-output caveat; neither is tied to the issue #187 changed files in the supplied facts.
 
 ## Verdict
 

@@ -12,7 +12,7 @@ review_board_classification:
   strict_p3_capable_evidence: true
   strict_p3_certified: false
   merge_authority: recommendation_only
-  rationale: "D.5 verifier board for PR #189 / issue #187 after D.4 hardening; author family codex excluded from verifier seats."
+  rationale: "D.5 verifier board for PR #189 / issue #187 after D.4 hardening and GLM Review 3 negation-scope guard fix; author family codex excluded from verifier seats."
 dispatches:
 - dispatch_id: issue-187-orchestrator-role-clarification-D.5-claude-verifier
   family: claude
@@ -28,7 +28,7 @@ dispatches:
   fallback_models: []
   template_id: 15-verifier
   template_version: 1.0.0
-  scope: "Verifier check that accepted D.4 hardening items from D.3 are addressed and that issue #187 lifecycle gates have not regressed."
+  scope: "Verifier check that accepted D.4 hardening items from D.3 plus GLM Review 3 negation-scope guard fix are addressed and that issue #187 lifecycle gates have not regressed."
   status: pending
 - dispatch_id: issue-187-orchestrator-role-clarification-D.5-gemini-verifier
   family: gemini
@@ -44,7 +44,7 @@ dispatches:
   fallback_models: []
   template_id: 15-verifier
   template_version: 1.0.0
-  scope: "Static verifier check of D.3/D.4 closure and documented preflight results for issue #187."
+  scope: "Static verifier check of D.3/D.4 closure, GLM Review 3 negation-scope guard fix, and documented preflight results for issue #187."
   status: pending
 - dispatch_id: issue-187-orchestrator-role-clarification-D.5-glm-verifier
   family: glm
@@ -69,5 +69,5 @@ dispatches:
   fallback_models: []
   template_id: 15-verifier
   template_version: 1.0.0
-  scope: "Verifier check using supplied post-fix preflight evidence for D.3/D.4 closure on issue #187."
+  scope: "Verifier check using supplied post-fix preflight evidence for D.3/D.4 closure and GLM Review 3 negation-scope guard fix on issue #187."
   status: pending

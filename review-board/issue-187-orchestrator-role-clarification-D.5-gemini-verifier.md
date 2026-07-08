@@ -20,14 +20,14 @@ status: completed
 | D.3 preserved blockers | PASS - none preserved | static-inspection |
 | Accepted D.4 findings addressed | PASS | static-inspection |
 | D.4 regression summary gate | PASS | static-inspection |
-| Handoff checker regression coverage | PASS | static-inspection |
+| Handoff checker regression coverage, including GLM Review 3 negation-scope inversion | PASS | static-inspection |
 | Route-redaction lifecycle-id and live-probe filename coverage | PASS | static-inspection |
 | D.2 receipt verification remains valid | PASS | static-inspection |
 | Formatting and patch hygiene | PASS | static-inspection |
 
 ## Regression Assessment
 
-The supplied post-fix evidence closes the accepted D.4 findings and shows no issue-specific regression. The broad-suite residual is a live provider/tool probe malformed-output caveat and is not tied to the D.4 changed files in the supplied facts.
+The supplied post-fix evidence closes the accepted D.4 findings, including the GLM Review 3 negation-scope own-family guard bypass, and shows no issue-specific regression. The broad-suite residuals are unrelated historical GLM stderr redaction findings in the default receipt sweep plus a live provider/tool probe malformed-output caveat; neither is tied to the D.4 changed files in the supplied facts.
 
 ## Verdict
 

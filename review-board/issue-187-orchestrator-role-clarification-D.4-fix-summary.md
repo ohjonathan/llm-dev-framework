@@ -16,6 +16,7 @@ status: completed
 | Finding ID | Fix | Regression test | File:line | Evidence |
 |------------|-----|-----------------|-----------|----------|
 | F-01 | Field 10 now requires an explicit prohibitive own-family guard instead of accepting bare token order. | `examples/v1_10_3-pr160-hardening-fixture.py` - `handoff checker rejects inverted own-family guard polarity` | `scripts/check-meta-orchestrator-handoff.sh:225` | direct-run |
+| D4-GLM-R3-01 | Field 10 now requires the prohibition to directly govern `count`/`counting`, so negation-scoped wording like "must not be prevented from counting its own family" cannot satisfy the own-family guard. | `examples/v1_10_3-pr160-hardening-fixture.py` - `handoff checker rejects negation-scoped own-family guard inversion` | `scripts/check-meta-orchestrator-handoff.sh:232` | direct-run |
 | F-02 | Field 10 content is extracted from the matching section before checks run, so tokens scattered elsewhere cannot satisfy the section. | `examples/v1_10_3-pr160-hardening-fixture.py` - `handoff checker rejects Field 10 token scatter outside section` | `scripts/check-meta-orchestrator-handoff.sh:125` | direct-run |
 | F-03 / M1 | Field 10 section text is flattened before matching and slash tokens tolerate whitespace, so multiline canonical wording and `review / verifier` forms pass. | `examples/v1_10_3-pr160-hardening-fixture.py` - `handoff checker accepts multiline Field 10 and spaced slashes` | `scripts/check-meta-orchestrator-handoff.sh:168` | direct-run |
 | F-04 | Field 10 now separately requires implementation-orchestrator lifecycle ownership and Meta Orchestrator control-plane/delegation assertions. | `examples/v1_10_3-pr160-hardening-fixture.py` - `handoff checker rejects Field 10 without ownership/control-plane assertions` | `scripts/check-meta-orchestrator-handoff.sh:227` | direct-run |
@@ -30,8 +31,9 @@ status: completed
 |----------------|-----------|----------------|--------|
 | `examples/v1_10_3-pr160-hardening-fixture.py:236` | `handoff checker accepts multiline Field 10 and spaced slashes` | F-03 / M1 | Field 10 canonical formatting tolerance |
 | `examples/v1_10_3-pr160-hardening-fixture.py:281` | `handoff checker rejects inverted own-family guard polarity` | F-01 | Own-family guard must be prohibitive |
-| `examples/v1_10_3-pr160-hardening-fixture.py:291` | `handoff checker rejects Field 10 token scatter outside section` | F-02 | Field 10 content must be section-scoped |
-| `examples/v1_10_3-pr160-hardening-fixture.py:329` | `handoff checker rejects Field 10 without ownership/control-plane assertions` | F-04 | Field 10 must include ownership and Meta control-plane assertions |
+| `examples/v1_10_3-pr160-hardening-fixture.py:291` | `handoff checker rejects negation-scoped own-family guard inversion` | D4-GLM-R3-01 | Own-family guard prohibition must directly govern counting |
+| `examples/v1_10_3-pr160-hardening-fixture.py:301` | `handoff checker rejects Field 10 token scatter outside section` | F-02 | Field 10 content must be section-scoped |
+| `examples/v1_10_3-pr160-hardening-fixture.py:339` | `handoff checker rejects Field 10 without ownership/control-plane assertions` | F-04 | Field 10 must include ownership and Meta control-plane assertions |
 | `examples/model-routing-redaction-fixture.py:347` | `long-lifecycle-dispatch-id-pass` / `long-lifecycle-artifact-text-pass` / `long-lifecycle-dispatch-id-still-catches-secret` | D4-ORCH-01 | GLM route-redaction verifier compatibility |
 | `examples/model-routing-redaction-fixture.py:373` | `live-probe-filename-pass` | D4-ORCH-02 | GLM D.5 route-redaction verifier compatibility |
 
@@ -40,6 +42,7 @@ status: completed
 | Finding ID | Change class | Regression |
 |------------|--------------|------------|
 | F-01 | code | `examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh` |
+| D4-GLM-R3-01 | code | `examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh` |
 | F-02 | code | `examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh` |
 | F-03 / M1 | code | `examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh` |
 | F-04 | code | `examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh` |
@@ -62,7 +65,7 @@ Changed code is confined to the handoff checker, route-redaction helper, and exi
 |-------|--------|
 | `bash scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/good-full-checklist.md` | PASS |
 | `bash scripts/check-meta-orchestrator-handoff.sh examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md` | expected FAIL with fields 5, 6, 7, 8, 9, 10 missing |
-| `python3 examples/v1_10_3-pr160-hardening-fixture.py` | PASS |
+| `python3 examples/v1_10_3-pr160-hardening-fixture.py` | PASS, including GLM Review 3 negation-scope own-family guard regression |
 | `python3 examples/model-routing-redaction-fixture.py` | PASS |
 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/issue-187-orchestrator-role-clarification-D.2-dispatch-intent.yaml --result review-board/issue-187-orchestrator-role-clarification-D.2-dispatch-result.yaml --adopter-root /Users/jonathanoh/Developer/workspaces/llm-dev-framework` | PASS |
 
@@ -71,8 +74,8 @@ Changed code is confined to the handoff checker, route-redaction helper, and exi
 | Counter | Value |
 |---------|-------|
 | Preserved blockers closed | 0 (none preserved) |
-| Accepted should-fix/minor findings addressed | 8 reviewer findings plus 2 verifier-discovered redaction false-positives |
-| New regression assertions | 8 named assertions across 2 existing fixtures |
+| Accepted should-fix/minor findings addressed | 8 reviewer findings, 1 GLM Review 3 falsification finding, plus 2 verifier-discovered redaction false-positives |
+| New regression assertions | 9 named assertions across 2 existing fixtures |
 | New blockers introduced | 0 observed in focused checks |
 
 ## Commits

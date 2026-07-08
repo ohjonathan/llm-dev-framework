@@ -16,7 +16,7 @@ Your scope is narrow:
 
 1. Consume `review-board/issue-187-orchestrator-role-clarification-D.3-verdict.md`.
 2. Consume `review-board/issue-187-orchestrator-role-clarification-D.4-fix-summary.md`.
-3. Verify that the accepted D.4 should-fix/minor findings and verifier-discovered route-redaction false positives are addressed.
+3. Verify that the accepted D.4 should-fix/minor findings, the GLM Review 3 negation-scope finding, and verifier-discovered route-redaction false positives are addressed.
 4. Verify that the D.4 hardening did not regress the issue #187 lifecycle gates.
 
 Do not perform a fresh D.2 review. Author family is `codex`; do not count any Codex-family seat as verifier/final-approval evidence.
@@ -29,6 +29,8 @@ Repository context:
 - Issue: `https://github.com/ohjonathan/llm-dev-framework/issues/187`
 - Canonical verdict: `review-board/issue-187-orchestrator-role-clarification-D.3-verdict.md`
 - Fix summary: `review-board/issue-187-orchestrator-role-clarification-D.4-fix-summary.md`
+- GLM Review 3 feedback: `https://github.com/ohjonathan/llm-dev-framework/pull/189#issuecomment-4916723370`
+- GLM Review 3 expected closure: Field 10 must reject wording where `must not` applies to being prevented from counting the orchestrator's own family, rather than directly prohibiting counting that own family as a review/verifier seat.
 
 Changed files to inspect:
 
@@ -58,13 +60,16 @@ bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/
 git diff --check
 ```
 
+`python3 examples/v1_10_3-pr160-hardening-fixture.py` must include the named PASS assertion `handoff checker rejects negation-scoped own-family guard inversion`.
+
 Known broad-suite preflight from the orchestrator:
 
-- `bash scripts/verify-all.sh` was run on the post-D.4 tree.
-- It failed only at `model-routing-neuralwatt-opencode-live-probe.py`.
+- `bash scripts/verify-all.sh` was run on the post-GLM-Review-3 tree.
+- It failed at the default `verify-family-dispatch.sh` sweep and at `model-routing-neuralwatt-opencode-live-probe.py`.
+- The default receipt-sweep failures are historical GLM stderr redaction findings in unrelated v2 wave artifacts, including `v2-wave1-I91-D.5-glm-verifier`, `v2-wave1-I91-D.2-glm-peer`, `v2-wave1-RP2-D.5-glm-verifier`, and `v2-wave3-C3-D.5-glm-verifier`; the issue #187 targeted D.2 receipt verification passed.
 - The live probe classified the GLM provider/tool response as `malformed-output`.
 - D.5 receipt verification initially false-flagged that public live-probe filename in GLM verifier surfaces; D4-ORCH-02 adds the public route/probe token allowance and `live-probe-filename-pass` regression.
-- Treat the broad live-probe failure itself as a blocker only if you find that the issue #187 changes caused that provider/tool live-probe failure. Otherwise record it as an environment/provider caveat.
+- Treat the broad receipt-sweep and live-probe failures as blockers only if you find that the issue #187 changes caused them. Otherwise record them as unrelated historical/provider-tool caveats.
 
 Output only the verifier artifact. Start with YAML frontmatter at byte 1. Do not wrap the artifact in a code fence. The first nonblank line under `## Verdict` must be exactly `Approve` or `Request changes`.
 
