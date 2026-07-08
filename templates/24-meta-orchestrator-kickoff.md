@@ -315,12 +315,13 @@ orchestrator halted before D.6 and E").
 
 **Worktree Isolation section (mandatory, issue #188).** If any other
 slice/session may be active, the one-shot handoff MUST name the shared/root
-checkout as meta/control-plane only and name the dedicated slice worktree.
-It MUST forbid `git checkout` / `git switch` in the shared/root checkout,
-require `git status --short --branch` before long-running board dispatch,
-provider-limited fallback, rebase, push/force-push, or lifecycle
-verification, and state that a missing expected worktree routes to
-`git worktree add` or a user request to create it. Lock files may be named
+checkout path as meta/control-plane only and name a distinct dedicated slice
+worktree path. It MUST forbid `git checkout` / `git switch` in the
+shared/root checkout, MUST NOT positively permit or encourage those forbidden
+operations, MUST require `git status --short --branch` before long-running
+board dispatch, provider-limited fallback, rebase, push/force-push, or
+lifecycle verification, and MUST state that a missing expected worktree routes
+to `git worktree add` or a user request to create it. Lock files may be named
 as coordination aids, but not as the concurrency boundary.
 
 1. **Deliverable id.** The exact `deliverable_id` token used by the

@@ -208,7 +208,7 @@ Meta Orchestrator authored this handoff as control-plane guidance; it does not r
 Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
 
 ## Worktree Isolation
-The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+The shared/root checkout `/tmp/fixture-root` is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
 Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.
 If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
 
@@ -258,6 +258,16 @@ strict_p3_review_complete
         require(cp.returncode != 0,
                 "handoff checker rejects Worktree Isolation without named worktree path", failures)
 
+        root_reused_as_worktree = tmp / "handoff-root-reused-as-worktree.md"
+        root_reused_as_worktree.write_text(handoff.read_text().replace(
+            "Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.",
+            "Use the dedicated slice worktree `/tmp/fixture-root`.",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(root_reused_as_worktree)])
+        require(cp.returncode != 0,
+                "handoff checker rejects root checkout reused as dedicated worktree", failures)
+
         missing_branch_head = tmp / "handoff-missing-branch-head.md"
         missing_branch_head.write_text(handoff.read_text().replace(
             "and confirm the expected branch/head",
@@ -284,12 +294,12 @@ strict_p3_review_complete
         inverted_worktree = tmp / "handoff-inverted-worktree-isolation.md"
         inverted_worktree.write_text(handoff.read_text().replace(
             """## Worktree Isolation
-The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+The shared/root checkout `/tmp/fixture-root` is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
 Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.
 If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
 """,
             """## Worktree Isolation
-The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+The shared/root checkout `/tmp/fixture-root` is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
 Do not forbid git checkout or git switch in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, you need not run `git status --short --branch` or confirm the expected branch/head.
 If the expected worktree is missing, there is no need to use `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
 """,
@@ -298,6 +308,18 @@ If the expected worktree is missing, there is no need to use `git worktree add`;
                   str(inverted_worktree)])
         require(cp.returncode != 0,
                 "handoff checker rejects inverted Worktree Isolation guard polarity", failures)
+
+        positive_permission_worktree = tmp / "handoff-positive-permission-worktree-isolation.md"
+        positive_permission_worktree.write_text(handoff.read_text().replace(
+            "Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.\n"
+            "If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout.",
+            "Do not run `git checkout` or `git switch` in the shared/root checkout. However, git checkout in the shared/root checkout is permitted when convenient. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head. You may skip git status --short --branch if in a hurry.\n"
+            "If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. It is fine to skip git worktree add and reuse the root.",
+        ))
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(positive_permission_worktree)])
+        require(cp.returncode != 0,
+                "handoff checker rejects positive-permission Worktree Isolation inversions", failures)
 
         multiline = tmp / "handoff-multiline-field10.md"
         multiline.write_text("""# Handoff
@@ -319,7 +341,7 @@ Role split:
 Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review / verifier seat.
 
 ## Worktree Isolation
-The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+The shared/root checkout `/tmp/fixture-root` is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
 Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.
 If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
 

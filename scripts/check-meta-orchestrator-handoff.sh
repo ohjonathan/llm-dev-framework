@@ -12,8 +12,8 @@
 # Required sections / fields (Template 24 § 10.5):
 #
 #   W. Worktree Isolation      — section naming the shared/root checkout
-#                                  as meta/control-plane only, naming a
-#                                  dedicated slice worktree, banning
+#                                  path as meta/control-plane only, naming a
+#                                  different dedicated slice worktree, banning
 #                                  git checkout/switch in the shared/root
 #                                  checkout, requiring git status before
 #                                  long-running board/fallback/rebase/
@@ -209,6 +209,59 @@ reject_section_content() {
   fi
 }
 
+extract_first_backtick_path_after() {
+  # Args: section regex-label
+  local section="$1"
+  local label="$2"
+  local match
+
+  match="$(grep -oiE "$label"'.{0,180}`[^`]+`' <<<"$section" | head -n 1 || true)"
+  if [[ -z "$match" ]]; then
+    return
+  fi
+  sed -E 's/^[^`]*`([^`]+)`.*/\1/' <<<"$match"
+}
+
+normalize_path_token() {
+  local path="$1"
+  while [[ "$path" != "/" && "$path" == */ ]]; do
+    path="${path%/}"
+  done
+  printf '%s' "$path"
+}
+
+reject_matching_worktree_paths() {
+  # Args: field-number field-label regex-marker diagnostic
+  # Fails when a section names the shared/root checkout itself as the
+  # dedicated worktree.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  local diagnostic="$4"
+  local section root_path dedicated_path normalized_root normalized_dedicated
+  local root_label dedicated_label
+
+  root_label='((shared|root)[[:space:]/-]+checkout|shared/root checkout)'
+  dedicated_label='(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)'
+  regex_contract+=("Field ${num} (${label}) path inequality root != dedicated")
+  section="$(extract_section_by_marker "$marker")"
+  if [[ -z "$section" ]]; then
+    return
+  fi
+
+  root_path="$(extract_first_backtick_path_after "$section" "$root_label")"
+  dedicated_path="$(extract_first_backtick_path_after "$section" "$dedicated_label")"
+  if [[ -z "$root_path" || -z "$dedicated_path" ]]; then
+    return
+  fi
+
+  normalized_root="$(normalize_path_token "$root_path")"
+  normalized_dedicated="$(normalize_path_token "$dedicated_path")"
+  if [[ "$normalized_root" == "$normalized_dedicated" ]]; then
+    failures+=("Field ${num} (${label}): shared/root checkout path equals dedicated worktree path — ${diagnostic}")
+  fi
+}
+
 # Field 1: deliverable id (heading or labeled field with a concrete token)
 check_field 1 "deliverable id" \
   '(^|[^a-z])deliverable[ _-]?id[ :]' \
@@ -266,9 +319,12 @@ check_field_section 10 "lifecycle ownership and role split" \
   '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
 
 # Issue #188: dedicated worktrees are the parallel slice execution boundary.
+worktree_guard_target='(git[[:space:]]+(checkout|switch)|git status --short --branch|git worktree add)'
+worktree_guard_inversion='((do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|(may|can|could).{0,40}(skip|omit|bypass).{0,80}'"$worktree_guard_target"'|(fine[[:space:]-]+to|ok[[:space:]-]+to|okay[[:space:]-]+to|permitted[[:space:]-]+to|allowed[[:space:]-]+to|encouraged[[:space:]-]+to).{0,120}'"$worktree_guard_target"'|'"$worktree_guard_target"'.{0,120}(is[[:space:]-]+)?(permitted|allowed|optional|encouraged|fine|ok|okay|may[[:space:]-]+be[[:space:]-]+skipped|can[[:space:]-]+be[[:space:]-]+skipped))'
+
 check_field_section W "worktree isolation" \
   '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
-  '((shared|root)[[:space:]/-]+checkout|shared/root checkout).{0,160}(meta[[:space:]]*/[[:space:]]*control[ -]?plane|control[ -]?plane)' \
+  '((shared|root)[[:space:]/-]+checkout|shared/root checkout)[[:space:]:]+`(/|<WORKSPACE>|<ROOT_CHECKOUT>|<[^>]*(ROOT|WORKSPACE)[^>]*>|[.][.]/|[.]/|~/)[^`]*`.{0,160}(meta[[:space:]]*/[[:space:]]*control[ -]?plane|control[ -]?plane)' \
   '(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)[[:space:]:]+`(/|<WORKTREE_ROOT>|<[^>]*WORKTREE[^>]*>|[.][.]/|[.]/|~/)[^`]*`' \
   '((do|must)[[:space:]-]+not[[:space:]-]+run.{0,100}git[[:space:]]+(checkout|switch).{0,140}(shared|root)|git[[:space:]]+(checkout|switch).{0,140}(shared|root).{0,100}(is[[:space:]-]+)?forbidden)' \
   'git status --short --branch' \
@@ -284,8 +340,12 @@ check_field_section W "worktree isolation" \
 
 reject_section_content W "worktree isolation" \
   '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
-  '(do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}(git[[:space:]]+(checkout|switch)|git status --short --branch|git worktree add)' \
+  "$worktree_guard_inversion" \
   "Worktree Isolation must not invert the checkout ban, status checkpoint, or git-worktree-add requirement"
+
+reject_matching_worktree_paths W "worktree isolation" \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
+  "Worktree Isolation must name a dedicated worktree path distinct from the shared/root checkout path"
 
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
