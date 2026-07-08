@@ -146,6 +146,7 @@ Negative fixtures:
 - `tampered-evidence`: command refuses when manifest evidence sha does not match bytes on disk.
 - `mutated-generated-receipt`: after generating a receipt, mutate `fallback_disclosure.blocked_evidence_sha256` to a valid-looking digest that no longer matches the referenced file and verify `verify-lifecycle` rejects it.
 - `completed-dispatch`: command refuses a matching dispatch row that completed with exit code 0.
+- `exit-zero-failed-status`: command refuses a matching dispatch row with `status: failed` but `exit_code: 0`.
 - `nonfailed-status`: command refuses a matching dispatch row whose status is not exactly `failed`, even when `exit_code` is non-zero.
 - `provider-scoped-no-affected`: command accepts a provider-scoped blockage with no `affected_families[]` when the provider equivalence class covers the requested family.
 - `inventory-mismatch-no-artifacts`: command refuses an inventory deliverable-id mismatch before writing generated fallback artifacts.

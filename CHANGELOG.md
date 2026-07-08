@@ -11,8 +11,9 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   failed dispatch result row. The command binds evidence at generation
   time, refuses strict-P3 candidate claims, and is covered by the issue
   #190 generator fixture suite, including missing blockage, strict
-  request, tampered evidence, completed-dispatch, nonfailed-status,
-  provider-scoped, inventory mismatch, and mutated receipt negatives.
+  request, tampered evidence, completed-dispatch, exit-zero failed
+  status, nonfailed-status, provider-scoped, inventory mismatch, and
+  mutated receipt negatives.
 
 ## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
 

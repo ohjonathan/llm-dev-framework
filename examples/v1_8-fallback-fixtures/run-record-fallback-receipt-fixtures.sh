@@ -119,13 +119,12 @@ mutated_generated_receipt() {
       --dispatch-id "$DISPATCH_ID"
     python3 - <<'PY'
 from pathlib import Path
+import yaml
+
 p = Path("examples/v1_8-fallback-fixtures/generated/receipts-v18-generator-created-fallback.yaml")
-text = p.read_text()
-text = text.replace(
-    "blocked_evidence_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e",
-    "blocked_evidence_sha256: " + "1" * 64,
-)
-p.write_text(text)
+doc = yaml.safe_load(p.read_text())
+doc["receipts"][0]["fallback_disclosure"]["blocked_evidence_sha256"] = "a" * 64
+p.write_text(yaml.safe_dump(doc, sort_keys=False))
 PY
     if bash "$ROOT/scripts/verify-lifecycle.sh" \
       examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml \
@@ -157,6 +156,31 @@ PY
       --from-failed-dispatch "$FAILED_RESULT" \
       --dispatch-id "$DISPATCH_ID"; then
       echo "completed-dispatch unexpectedly succeeded" >&2
+      exit 1
+    fi
+  )
+}
+
+exit_zero_failed_status_refused() {
+  copy_fixture_tree
+  (
+    cd "$TMP_ROOT"
+    python3 - <<'PY'
+from pathlib import Path
+p = Path("examples/v1_8-fallback-fixtures/failed-dispatches/codex-B1-dispatch-result.yaml")
+text = p.read_text()
+text = text.replace("exit_code: 1", "exit_code: 0")
+p.write_text(text)
+PY
+    if scripts/llm-dev record-fallback-receipt \
+      --manifest examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml \
+      --inventory examples/v1_8-fallback-fixtures/generated/exit-zero-failed-status.yaml \
+      --phase B.1 \
+      --role adversarial \
+      --family codex \
+      --from-failed-dispatch "$FAILED_RESULT" \
+      --dispatch-id "$DISPATCH_ID"; then
+      echo "exit-zero-failed-status unexpectedly succeeded" >&2
       exit 1
     fi
   )
@@ -258,6 +282,7 @@ case "${1:-all}" in
   tampered-evidence) tampered_evidence ;;
   mutated-generated-receipt) mutated_generated_receipt ;;
   completed-dispatch) completed_dispatch_refused ;;
+  exit-zero-failed-status) exit_zero_failed_status_refused ;;
   nonfailed-status) nonfailed_status_refused ;;
   provider-scoped-no-affected) provider_scoped_without_affected ;;
   inventory-mismatch-no-artifacts) inventory_mismatch_no_artifacts ;;
@@ -268,12 +293,13 @@ case "${1:-all}" in
     tampered_evidence
     mutated_generated_receipt
     completed_dispatch_refused
+    exit_zero_failed_status_refused
     nonfailed_status_refused
     provider_scoped_without_affected
     inventory_mismatch_no_artifacts
     ;;
   *)
-    echo "usage: $0 [positive|missing-blockage|strict-request|tampered-evidence|mutated-generated-receipt|completed-dispatch|nonfailed-status|provider-scoped-no-affected|inventory-mismatch-no-artifacts|all]" >&2
+    echo "usage: $0 [positive|missing-blockage|strict-request|tampered-evidence|mutated-generated-receipt|completed-dispatch|exit-zero-failed-status|nonfailed-status|provider-scoped-no-affected|inventory-mismatch-no-artifacts|all]" >&2
     exit 2
     ;;
 esac
