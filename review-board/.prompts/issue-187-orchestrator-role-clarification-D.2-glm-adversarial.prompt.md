@@ -11,7 +11,7 @@ You are the Adversarial reviewer for `issue-187-orchestrator-role-clarification`
 
 Use the rules from `templates/05-review-board-adversarial.md` and `templates/01-worker-session-contract.md`.
 
-Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence. The first Markdown content line after YAML frontmatter must be a single H1.
+Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence. The verdict section heading must be exactly `## Verdict`, with no numeric prefix. The first Markdown content line after YAML frontmatter must be a single H1.
 
 Review target:
 

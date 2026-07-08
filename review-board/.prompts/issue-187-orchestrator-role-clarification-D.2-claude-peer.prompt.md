@@ -8,7 +8,7 @@ Write the final markdown review artifact to this exact path and no other path:
 
 `review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md`
 
-The file's first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
+The file's first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence. The verdict section heading must be exactly `## Verdict`, with no numeric prefix.
 
 Review target:
 
@@ -102,9 +102,9 @@ status: completed
 
 ## 6. Positive observations
 
-## 7. Verdict
+## Verdict
 Approve
 
 ## 8. Notes
 
-If you request changes, the first nonblank line under `## 7. Verdict` must be exactly `Request changes`.
+If you request changes, the first nonblank line under `## Verdict` must be exactly `Request changes`.

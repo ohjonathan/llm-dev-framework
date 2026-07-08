@@ -11,7 +11,7 @@ You are the Alignment reviewer for `issue-187-orchestrator-role-clarification` a
 
 Use the rules from `templates/04-review-board-alignment.md` and `templates/01-worker-session-contract.md`.
 
-Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
+Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence. The verdict section heading must be exactly `## Verdict`, with no numeric prefix.
 
 Review target:
 
@@ -121,9 +121,9 @@ status: completed
 | ID | Description | Authority violated | Artifact location | Evidence | Suggested action |
 |----|-------------|--------------------|-------------------|----------|------------------|
 
-## 9. Verdict
+## Verdict
 Approve
 
 ## 10. Notes
 
-If you request changes, the first nonblank line under `## 9. Verdict` must be exactly `Request changes`.
+If you request changes, the first nonblank line under `## Verdict` must be exactly `Request changes`.
