@@ -4,7 +4,11 @@ You are the Peer reviewer for `issue-187-orchestrator-role-clarification` at pha
 
 Use the rules from `templates/03-review-board-peer.md` and `templates/01-worker-session-contract.md`.
 
-Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
+Write the final markdown review artifact to this exact path and no other path:
+
+`review-board/issue-187-orchestrator-role-clarification-D.2-claude-peer.md`
+
+The file's first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
 
 Review target:
 
