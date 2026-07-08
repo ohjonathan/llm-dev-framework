@@ -267,10 +267,11 @@ else
 fi
 echo
 
-# v1.5.x (issue #3) fixture loop: confirm
-# scripts/check-meta-orchestrator-handoff.sh detects the 10-field
-# Meta Orchestrator one-shot handoff checklist correctly. The "good"
-# fixture must exit 0 (all 10 fields present); the "bad" fixture must
+# v1.5.x (issue #3) + issue #188 fixture loop: confirm
+# scripts/check-meta-orchestrator-handoff.sh detects the Worktree Isolation
+# section plus the 10-field Meta Orchestrator one-shot handoff checklist
+# correctly. The "good" fixture must exit 0 (worktree section + all 10
+# fields present); the "bad" fixture must
 # exit 1 (at minimum fallback continuation + D.6/E policy + final
 # status language + role split are missing — the v1.5.0/#187 incident shape). Closes
 # the regression-coverage row of `manifest/issue-3-provider-limited-

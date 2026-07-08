@@ -184,6 +184,19 @@ highest-cost recurrent friction class in Phase 2).
 Record the result (pass / fail / not-run) with its evidence label in your
 final report.
 
+**Worktree isolation (parallel sessions).** If any other slice/session may
+be active, operate only inside the dedicated worktree named in the dispatch
+preamble. The shared/root checkout is meta/control-plane only: do not run
+implementation, board dispatch, provider-limited fallback, rebase, push, or
+lifecycle verification there. Do not run `git checkout` or `git switch` in a
+shared/root checkout used by other active sessions. Before any long-running
+board dispatch, provider-limited fallback, rebase, push/force-push, or
+lifecycle verification, run `git status --short --branch` and confirm this
+worktree is on the expected branch/head. If the expected worktree does not
+exist, halt or request `git worktree add`; do not fall back to the
+shared/root checkout. Lock files may help coordinate operators, but the
+dedicated worktree is the real concurrency boundary.
+
 **Commit discipline.** Stage only files inside `<ARTIFACT_OUTPUT_PATHS>`.
 Commit with the prefix specified in the dispatch preamble. Do not force-push.
 Do not rebase. Do not amend commits that reference prior work. Push only to

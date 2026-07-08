@@ -3,12 +3,23 @@
 #
 # Mechanical lint for a one-shot implementation-orchestrator handoff
 # prompt produced by a Meta Orchestrator session (Template 24 § 10.5
-# output O7). Catches the v1.5.0 incident shape — a prompt that warns
+# output O7). Requires issue #188 Worktree Isolation plus the existing
+# ten-field contract. Catches the v1.5.0 incident shape — a prompt that warns
 # "do not fabricate evidence" but lacks the fallback continuation path,
 # D.6/E continuation policy, and final-status language — by requiring
 # ten fields with at least one substantive content marker each.
 #
-# Required fields (Template 24 § 10.5):
+# Required sections / fields (Template 24 § 10.5):
+#
+#   W. Worktree Isolation      — section naming the shared/root checkout
+#                                  as meta/control-plane only, naming a
+#                                  dedicated slice worktree, banning
+#                                  git checkout/switch in the shared/root
+#                                  checkout, requiring git status before
+#                                  long-running board/fallback/rebase/
+#                                  push/lifecycle operations, routing
+#                                  missing worktrees to git worktree add,
+#                                  and treating lock files as secondary.
 #
 #   1. Deliverable id            — heading or labeled field with a
 #                                  concrete `deliverable_id` token.
@@ -231,6 +242,21 @@ check_field_section 10 "lifecycle ownership and role split" \
   'external[ -]?review[[:space:]]*/[[:space:]]*verifier[[:space:]]*/[[:space:]]*final[ -]?approval' \
   '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
 
+# Issue #188: dedicated worktrees are the parallel slice execution boundary.
+check_field_section W "worktree isolation" \
+  '(worktree[ -]?isolation|dedicated[ -]?(git )?worktree)' \
+  '((shared|root)[[:space:]/-]+checkout|shared/root checkout).{0,160}(meta[[:space:]]*/[[:space:]]*control[ -]?plane|control[ -]?plane)' \
+  '(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)' \
+  '((do[[:space:]-]+not|must[[:space:]-]+not|forbid(s|den)?|forbidden).{0,100}git[[:space:]]+(checkout|switch).{0,140}(shared|root)|git[[:space:]]+(checkout|switch).{0,140}(shared|root).{0,100}(do[[:space:]-]+not|must[[:space:]-]+not|forbidden))' \
+  'git status --short --branch' \
+  'board dispatch' \
+  'provider[ -]?limited fallback|provider fallback' \
+  'rebase' \
+  'push/force-push|force-push|push' \
+  'lifecycle verification' \
+  'git worktree add' \
+  '(lock files?.{0,160}(coordinate|help|secondary|not).{0,80}boundary|dedicated worktrees?.{0,120}boundary)'
+
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
     echo "check-meta-orchestrator-handoff: regex contract"
@@ -238,7 +264,7 @@ if [[ ${#failures[@]} -eq 0 ]]; then
       echo "  - $r"
     done
   fi
-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — 10/10 fields detected)"
+  echo "check-meta-orchestrator-handoff: OK ($prompt_file — Worktree Isolation + 10/10 fields detected)"
   exit 0
 fi
 
@@ -254,5 +280,5 @@ if [[ "$explain_regex" == "1" ]]; then
   done
 fi
 echo "" >&2
-echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical 10-field handoff checklist." >&2
+echo "See templates/24-meta-orchestrator-kickoff.md § 10.5 for the canonical Worktree Isolation + 10-field handoff checklist." >&2
 exit 1

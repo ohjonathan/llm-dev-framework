@@ -207,6 +207,11 @@ By default, the implementation orchestrator owns the slice lifecycle end-to-end.
 Meta Orchestrator authored this handoff as control-plane guidance; it does not run the board unless this slice explicitly delegates that execution role.
 Role split: lifecycle dispatcher/operator; implementation author/fix-author; external review/verifier/final-approval seats. Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review/verifier seat.
 
+## Worktree Isolation
+The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.
+If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
+
 ## Artifact list through Phase E
 Phase E retro included.
 
@@ -233,6 +238,16 @@ strict_p3_review_complete
         require(cp.returncode == 0 and "regex contract" in cp.stdout,
                 "handoff checker accepts uppercase release-action terms and explains regex", failures)
 
+        base_handoff = handoff.read_text()
+        before_worktree, worktree_rest = base_handoff.split("## Worktree Isolation\n", 1)
+        _, after_worktree = worktree_rest.split("\n## Artifact list through Phase E\n", 1)
+        missing_worktree = tmp / "handoff-missing-worktree-isolation.md"
+        missing_worktree.write_text(before_worktree + "## Artifact list through Phase E\n" + after_worktree)
+        cp = run(["bash", str(BUNDLE / "scripts" / "check-meta-orchestrator-handoff.sh"),
+                  str(missing_worktree)])
+        require(cp.returncode != 0,
+                "handoff checker rejects missing Worktree Isolation section", failures)
+
         multiline = tmp / "handoff-multiline-field10.md"
         multiline.write_text("""# Handoff
 
@@ -251,6 +266,11 @@ Role split:
 - external review / verifier / final-approval seats
 
 Guard: The implementation orchestrator may run external board dispatches as dispatcher, but must not count its own family as a review / verifier seat.
+
+## Worktree Isolation
+The shared/root checkout is meta/control-plane only while any other slice/session may be active. Use the dedicated slice worktree `/tmp/fixture-worktrees/fixture`.
+Do not run `git checkout` or `git switch` in the shared/root checkout. Before long-running board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle verification, run `git status --short --branch` and confirm the expected branch/head.
+If the expected worktree is missing, create or request it with `git worktree add`; do not substitute the shared/root checkout. Lock files may help coordinate operators, but dedicated worktrees are the concurrency boundary.
 
 ## Artifact list through Phase E
 Phase E retro included.

@@ -38,6 +38,15 @@ something is unclear or seems wrong, stop and ask. Do not deviate from
 the spec without explicit approval. Deviations are tracked in phase D.4
 via the fix-summary template and require authority citation.
 
+**Worktree isolation.** If any other slice/session may be active, this
+implementation runs only in the dedicated worktree named by the dispatch
+preamble. The shared/root checkout is meta/control-plane only. Do not run
+`git checkout` or `git switch` in a shared/root checkout, and before
+long-running provider fallback, rebase, push/force-push, or lifecycle
+verification, run `git status --short --branch` to confirm the expected
+branch/head. If the expected worktree is missing, halt or request
+`git worktree add`; do not use the shared/root checkout as a substitute.
+
 (v1.4.1+) Implementation may proceed only when the dispatch preamble's
 `**Mode:**` field is `framework lifecycle`. If the preamble carries
 `outside-framework direct implementation`, you are not running the

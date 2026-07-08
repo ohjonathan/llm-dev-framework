@@ -139,10 +139,14 @@ C2 from the spine.
 
 ## 3. Wave-by-Wave Execution
 
-One team = one Claude Code subagent + ultracode in its own git worktree. **Worktree rule:** any
-two slices writing the same file in the same wave must be isolated. **Contract-owner rule:** every
-shared-mutation hotspot has exactly one writer per wave; all others consume read-only and stub
-against the published interface.
+One team = one Claude Code subagent + ultracode in its own git worktree. **Worktree rule:** one
+active slice/session = one dedicated worktree; the shared/root checkout is control-plane only
+while parallel slices are live. Any two slices writing the same file in the same wave must be
+isolated, and a missing slice worktree routes to `git worktree add`, not root-checkout reuse.
+Before board dispatch, provider-limited fallback, rebase, push/force-push, or lifecycle
+verification, run `git status --short --branch` in the slice worktree and confirm the expected
+branch/head. **Contract-owner rule:** every shared-mutation hotspot has exactly one writer per
+wave; all others consume read-only and stub against the published interface.
 
 **Integration-rule (corrected):** runtime/state/fixture slices add **multi-line body blocks**
 (40–240 lines, like the model-routing S1/S2/S3 loops) directly into `verify-all.sh`'s body, plus
@@ -528,7 +532,8 @@ git worktree add ../wt-rp4-hygiene -b v2/rp4-hygiene  origin/main   # T8 (profil
 ```
 
 **Agent-team shape (every team):** one Claude Code subagent + ultracode in an isolated worktree;
-runs **targeted** local checks (frontmatter, portability, the touched verifier, negative fixtures)
+the root checkout remains control-plane only while the wave is parallel. Each team runs
+**targeted** local checks (frontmatter, portability, the touched verifier, negative fixtures)
 — **not** full `verify-all.sh` per change (195s + macOS lacks `timeout`); delivers its
 `verify-*.sh` + verify-all body-block patch (multi-line, not a one-line insert) + negatives to the
 **integration owner**, who hand-merges per wave and runs `verify-all.sh` once per merge in the
