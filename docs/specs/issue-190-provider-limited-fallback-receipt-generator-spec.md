@@ -10,18 +10,18 @@ phase: A
 
 ## Overview
 
-Issue #190 closes an operator tooling gap in the provider-limited fallback path. The framework already lets a manifest declare blocked review families and already verifies provider-limited fallback receipts strictly. The missing piece is a supported command that generates the required `provider_limited_fallback` lifecycle receipt without asking an adopter to hand-author hash-bound YAML.
+Issue #190 closes an operator tooling gap in the provider-limited fallback path. The framework already lets a manifest declare blocked review families and already validates provider-limited fallback receipt self-consistency. The missing piece is a supported command that generates the required `provider_limited_fallback` lifecycle receipt without asking an adopter to hand-author hash-bearing YAML.
 
 The deliverable adds:
 
 - `scripts/llm-dev record-fallback-receipt`, an operator command that appends one fallback receipt for one blocked seat.
 - fixture coverage proving the generated receipt clears `verify-lifecycle --mode provider-limited-fallback`.
-- negative fixtures proving the generator refuses unauthorized blockages and that verifier hash/path protections remain intact.
+- negative fixtures proving the generator refuses unauthorized blockages and that verifier hash/path self-consistency protections remain intact.
 - docs that name the generator as the supported path, replacing hand-authored fallback receipts.
 
 ## Problem
 
-`scripts/verify-lifecycle.sh --mode provider-limited-fallback` requires a non-canonical receipt for a blocked seat. The receipt must carry `provider_limited_fallback: true`, `strict_p3_candidate: false`, and a `fallback_disclosure` block bound to manifest-declared blockage evidence. Today no command emits that receipt. Operators must manually compute and transcribe hashes, which recreates the manual receipt-authorship failure class that `dispatch-family-review.sh --append-receipt` removed for successful strict-P3 dispatches.
+`scripts/verify-lifecycle.sh --mode provider-limited-fallback` requires a non-canonical receipt for a blocked seat. The receipt must carry `provider_limited_fallback: true`, `strict_p3_candidate: false`, and a `fallback_disclosure` block whose evidence file exists and matches its declared digest. Today no command emits that receipt. Operators must manually compute and transcribe hashes, which recreates the manual receipt-authorship failure class that `dispatch-family-review.sh --append-receipt` removed for successful strict-P3 dispatches.
 
 The verifier is correct to require the receipt. The defect is the missing generator affordance.
 
@@ -36,7 +36,7 @@ The verifier is correct to require the receipt. The defect is the missing genera
 
 ## Non-Goals
 
-- Do not change `scripts/verify-lifecycle.sh` behavior.
+- Do not change `scripts/verify-lifecycle.sh` behavior. In this slice, the generator binds the receipt to manifest-declared blockage evidence at creation time; the existing verifier validates the receipt's evidence path/sha self-consistency and blocked-family reference, but it does not cross-check receipt evidence equality against the manifest blockage entry.
 - Do not change receipt or manifest schemas.
 - Do not make provider-limited fallback count toward strict-P3.
 - Do not generate `operator_judged` or `mechanical_stub` receipts in this slice.
@@ -106,7 +106,7 @@ Every generated receipt must set:
 The command must read the named result row and bind the generated fallback bundle to that failed attempt:
 
 - require the result row family, phase, role, and dispatch id to match the requested seat.
-- require `dispatch_method: external-cli`, non-completed status, and non-zero `exit_code`.
+- require `dispatch_method: external-cli`, `status: failed`, and non-zero `exit_code`.
 - require the failed row's artifact path/hash to match `blockage_evidence_path` and `blockage_evidence_sha256`.
 - preserve the failed row's status, exit code, prompt hash, artifact path/hash, raw transcript, stderr fields, and timestamps in the generated dispatch result.
 - keep `provider_limited_fallback: true` and `strict_p3_candidate: false` regardless of the failed row.
@@ -123,7 +123,7 @@ The command fails closed when:
 - a same-round fallback receipt already exists for the requested tuple.
 - `--from-failed-dispatch` / `--dispatch-id` is missing.
 - the supplied dispatch result has no matching dispatch row.
-- the matching dispatch row is completed, exit-zero, non-`external-cli`, or not hash-bound to the manifest blockage evidence.
+- the matching dispatch row is not `status: failed`, is exit-zero, is non-`external-cli`, or is not hash-bound to the manifest blockage evidence at generation time.
 - a caller supplies any strict-P3 option or asks for `strict_p3_candidate: true`.
 - a caller attempts to request strict-P3 behavior from this command.
 
@@ -144,8 +144,9 @@ Negative fixtures:
 - `missing-blockage`: command refuses when no `harness_blocked_families[]` or provider entry covers the requested family/phase.
 - `strict-request`: command refuses any strict-P3/strict-candidate request.
 - `tampered-evidence`: command refuses when manifest evidence sha does not match bytes on disk.
-- `mutated-generated-receipt`: after generating a receipt, mutate `fallback_disclosure.blocked_evidence_sha256` or path and verify `verify-lifecycle` rejects it.
+- `mutated-generated-receipt`: after generating a receipt, mutate `fallback_disclosure.blocked_evidence_sha256` to a valid-looking digest that no longer matches the referenced file and verify `verify-lifecycle` rejects it.
 - `completed-dispatch`: command refuses a matching dispatch row that completed with exit code 0.
+- `nonfailed-status`: command refuses a matching dispatch row whose status is not exactly `failed`, even when `exit_code` is non-zero.
 - `provider-scoped-no-affected`: command accepts a provider-scoped blockage with no `affected_families[]` when the provider equivalence class covers the requested family.
 - `inventory-mismatch-no-artifacts`: command refuses an inventory deliverable-id mismatch before writing generated fallback artifacts.
 
@@ -169,6 +170,6 @@ Regression checks:
 3. The generator refuses to run without manifest-declared blockage authorization.
 4. The generator exposes no strict mode and rejects strict-candidate requests.
 5. The generator refuses stale or tampered blockage evidence.
-6. A hand-mutated generated receipt remains rejected by `verify-lifecycle`.
+6. A hand-mutated generated receipt whose evidence digest no longer matches the referenced file remains rejected by `verify-lifecycle`.
 7. Docs describe `record-fallback-receipt` as the supported way to record blocked-family fallback receipts.
 8. No strict-P3 verifier, dispatcher, or schema protections are weakened.

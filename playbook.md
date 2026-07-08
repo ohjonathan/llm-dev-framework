@@ -1095,12 +1095,14 @@ wrapper:**
    `scripts/llm-dev record-fallback-receipt --manifest <path> --inventory <path> --phase <phase> --role <role> --family <family> --from-failed-dispatch <dispatch-result.yaml> --dispatch-id <id>`.
    The generator recomputes `blockage_evidence_sha256`, verifies that
    the supplied failed `external-cli` result row is bound to the same
-   blockage evidence, writes a dispatch intent/result bundle with both
+   blockage evidence at generation time, writes a dispatch intent/result bundle with both
    the preserved failed attempt and the
    `provider-limited-fallback-complete` row, appends a
    `provider_limited_fallback: true` receipt, and refuses
-   `strict_p3_candidate` claims. Mutated evidence hashes, missing
-   blockage declarations, or completed/exit-zero dispatch rows fail
+   `strict_p3_candidate` claims. The existing verifier validates the
+   generated receipt's evidence path/sha self-consistency; this issue
+   does not change the read-only verifier contract. Mutated evidence
+   hashes, missing blockage declarations, or non-`failed`/exit-zero dispatch rows fail
    before fallback artifacts are written.
 4. Before consolidation (B.3 / D.3), run
    `bash scripts/verify-family-dispatch.sh --require-complete`.

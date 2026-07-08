@@ -6,13 +6,13 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 ## Unreleased
 
 - Added `scripts/llm-dev record-fallback-receipt`, which generates
-  hash-bound provider-limited fallback receipts and matching
-  dispatch-intent/result bundles from manifest-declared blockage
-  evidence and a pre-existing failed dispatch result row. The command
-  refuses strict-P3 candidate claims and is covered by the issue #190
-  generator fixture suite, including missing blockage, strict request,
-  tampered evidence, completed-dispatch, provider-scoped, inventory
-  mismatch, and mutated receipt negatives.
+  provider-limited fallback receipts and matching dispatch-intent/result
+  bundles from manifest-declared blockage evidence and a pre-existing
+  failed dispatch result row. The command binds evidence at generation
+  time, refuses strict-P3 candidate claims, and is covered by the issue
+  #190 generator fixture suite, including missing blockage, strict
+  request, tampered evidence, completed-dispatch, nonfailed-status,
+  provider-scoped, inventory mismatch, and mutated receipt negatives.
 
 ## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
 

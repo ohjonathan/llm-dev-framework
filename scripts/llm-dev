@@ -1033,8 +1033,8 @@ def find_failed_row(path, wanted_dispatch_id):
     if row_phase != phase:
         fail(f"failed dispatch phase {row_phase!r} does not match requested phase={phase!r}")
     status = (row.get("status") or "").strip()
-    if status in {"completed", "provider-limited-fallback-complete", "operator-judged-fallback-complete"}:
-        fail(f"failed dispatch row status={status!r} is not a failed external attempt")
+    if status != "failed":
+        fail(f"failed dispatch row status={status!r} must be 'failed'")
     try:
         row_exit = int(row.get("exit_code"))
     except (TypeError, ValueError):

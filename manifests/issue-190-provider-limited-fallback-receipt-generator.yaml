@@ -70,6 +70,9 @@ scope:
     - name: "completed dispatch rows are rejected"
       command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh completed-dispatch"
       expect: "eq:0"
+    - name: "nonfailed dispatch statuses are rejected"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh nonfailed-status"
+      expect: "eq:0"
     - name: "provider-scoped blockage without affected_families is accepted"
       command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh provider-scoped-no-affected"
       expect: "eq:0"
@@ -194,10 +197,10 @@ gate_prerequisites:
       expect: "gte:1"
   - id: G-cardinality-2
     category: cardinality
-    description: "The negative fixture script covers missing-blockage, strict-request, tampered-evidence, completed-dispatch, provider-scoped, inventory-mismatch, and mutated-generated-receipt cases."
+    description: "The negative fixture script covers missing-blockage, strict-request, tampered-evidence, completed-dispatch, nonfailed-status, provider-scoped, inventory-mismatch, and mutated-generated-receipt cases."
     verification:
-      command: "grep -E 'missing-blockage|strict-request|tampered-evidence|completed-dispatch|provider-scoped-no-affected|inventory-mismatch-no-artifacts|mutated-generated-receipt' examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh | wc -l"
-      expect: "gte:7"
+      command: "grep -E 'missing-blockage|strict-request|tampered-evidence|completed-dispatch|nonfailed-status|provider-scoped-no-affected|inventory-mismatch-no-artifacts|mutated-generated-receipt' examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh | wc -l"
+      expect: "gte:8"
   - id: G-verdict-1
     category: verdict-presence
     description: "D.5 verifier artifacts from codex, gemini, and claude-sonnet exist."
@@ -224,4 +227,4 @@ tracker:
 branch_map:
   default: main
 
-watch_item: "Provider-limited-fallback receipts must be generated from manifest-declared blockage evidence and must never count toward strict-P3."
+watch_item: "Provider-limited-fallback receipts must be generated from manifest-declared blockage evidence, validated for receipt evidence self-consistency, and never count toward strict-P3."

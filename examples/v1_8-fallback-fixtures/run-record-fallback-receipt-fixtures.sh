@@ -162,6 +162,31 @@ PY
   )
 }
 
+nonfailed_status_refused() {
+  copy_fixture_tree
+  (
+    cd "$TMP_ROOT"
+    python3 - <<'PY'
+from pathlib import Path
+p = Path("examples/v1_8-fallback-fixtures/failed-dispatches/codex-B1-dispatch-result.yaml")
+text = p.read_text()
+text = text.replace("status: failed", "status: succeeded")
+p.write_text(text)
+PY
+    if scripts/llm-dev record-fallback-receipt \
+      --manifest examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml \
+      --inventory examples/v1_8-fallback-fixtures/generated/nonfailed-status.yaml \
+      --phase B.1 \
+      --role adversarial \
+      --family codex \
+      --from-failed-dispatch "$FAILED_RESULT" \
+      --dispatch-id "$DISPATCH_ID"; then
+      echo "nonfailed-status unexpectedly succeeded" >&2
+      exit 1
+    fi
+  )
+}
+
 provider_scoped_without_affected() {
   copy_fixture_tree
   (
@@ -233,6 +258,7 @@ case "${1:-all}" in
   tampered-evidence) tampered_evidence ;;
   mutated-generated-receipt) mutated_generated_receipt ;;
   completed-dispatch) completed_dispatch_refused ;;
+  nonfailed-status) nonfailed_status_refused ;;
   provider-scoped-no-affected) provider_scoped_without_affected ;;
   inventory-mismatch-no-artifacts) inventory_mismatch_no_artifacts ;;
   all)
@@ -242,11 +268,12 @@ case "${1:-all}" in
     tampered_evidence
     mutated_generated_receipt
     completed_dispatch_refused
+    nonfailed_status_refused
     provider_scoped_without_affected
     inventory_mismatch_no_artifacts
     ;;
   *)
-    echo "usage: $0 [positive|missing-blockage|strict-request|tampered-evidence|mutated-generated-receipt|completed-dispatch|provider-scoped-no-affected|inventory-mismatch-no-artifacts|all]" >&2
+    echo "usage: $0 [positive|missing-blockage|strict-request|tampered-evidence|mutated-generated-receipt|completed-dispatch|nonfailed-status|provider-scoped-no-affected|inventory-mismatch-no-artifacts|all]" >&2
     exit 2
     ;;
 esac
