@@ -4,14 +4,15 @@ You are the Peer reviewer for `issue-187-orchestrator-role-clarification` at pha
 
 Use the rules from `templates/03-review-board-peer.md` and `templates/01-worker-session-contract.md`.
 
-Output only the final markdown review artifact to stdout. Do not edit files. Do not include commentary before YAML frontmatter.
+Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
 
 Review target:
 
 - Repository: `/Users/jonathanoh/Developer/workspaces/llm-dev-framework`
 - Branch: `codex/issue-187-orchestrator-lifecycle`
 - Base: `origin/main`
-- Head commit: `9e68f2f3`
+- Implementation commit under review: `9e68f2f3`
+- Dispatch-input commit: `f6a2db8a`
 - PR: `https://github.com/ohjonathan/llm-dev-framework/pull/189`
 - GitHub issue: `https://github.com/ohjonathan/llm-dev-framework/issues/187`
 - Author family: `codex`; do not count any Codex-family seat as an external review/verifier seat.
@@ -59,9 +60,8 @@ Peer lens:
 - Does the 10-field checker update create understandable failures and a maintainable fixture shape?
 - Are there gaps a future implementation orchestrator could still misread?
 
-Your artifact must use this shape:
+Your artifact must use this shape, emitted as plain markdown starting with the YAML frontmatter. Do not wrap this shape in a code fence:
 
-```markdown
 ---
 id: issue-187-orchestrator-role-clarification-D.2-claude-peer
 deliverable_id: issue-187-orchestrator-role-clarification
@@ -102,6 +102,5 @@ status: completed
 Approve
 
 ## 8. Notes
-```
 
 If you request changes, the first nonblank line under `## 7. Verdict` must be exactly `Request changes`.

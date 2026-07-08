@@ -11,14 +11,15 @@ You are the Alignment reviewer for `issue-187-orchestrator-role-clarification` a
 
 Use the rules from `templates/04-review-board-alignment.md` and `templates/01-worker-session-contract.md`.
 
-Output only the final markdown review artifact to stdout. Do not edit files. Do not include commentary before YAML frontmatter.
+Output only the final markdown review artifact to stdout. Do not edit files. Your first bytes must be `---` starting YAML frontmatter. Do not include commentary before YAML frontmatter. Do not wrap the artifact in a markdown code fence.
 
 Review target:
 
 - Repository: `/Users/jonathanoh/Developer/workspaces/llm-dev-framework`
 - Branch: `codex/issue-187-orchestrator-lifecycle`
 - Base: `origin/main`
-- Head commit: `9e68f2f3`
+- Implementation commit under review: `9e68f2f3`
+- Dispatch-input commit: `f6a2db8a`
 - PR: `https://github.com/ohjonathan/llm-dev-framework/pull/189`
 - GitHub issue: `https://github.com/ohjonathan/llm-dev-framework/issues/187`
 - Author family: `codex`; do not count any Codex-family seat as an external review/verifier seat.
@@ -73,9 +74,8 @@ git diff --check
 
 Your evidence cap is `static-inspection`; do not claim `direct-run` in `evidence_labels_used`, even if you run local commands. Use command output as static/orchestrator-context support only.
 
-Your artifact must use this shape:
+Your artifact must use this shape, emitted as plain markdown starting with the YAML frontmatter. Do not wrap this shape in a code fence:
 
-```markdown
 ---
 id: issue-187-orchestrator-role-clarification-D.2-gemini-alignment
 deliverable_id: issue-187-orchestrator-role-clarification
@@ -125,6 +125,5 @@ status: completed
 Approve
 
 ## 10. Notes
-```
 
 If you request changes, the first nonblank line under `## 9. Verdict` must be exactly `Request changes`.
