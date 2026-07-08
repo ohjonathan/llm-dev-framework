@@ -36,6 +36,12 @@ dispatches:
   review_mode: code-review
   expected_provider: gemini
   expected_cli: agy
+  legacy_execution_cli_override_reason: >-
+    AGY streamed tool-use narration before the verdict artifact and
+    structurally failed the F35 artifact-first shape contract in the
+    2026-07-08 D.2 alignment dispatch. Gemini-direct retry is the
+    documented operator path for verdict-shaped dispatches in this host
+    condition.
   expected_model: auto
   expected_artifact: review-board/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.md
   prompt_path: review-board/.prompts/issue-187-orchestrator-role-clarification-D.2-gemini-alignment.prompt.md
