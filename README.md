@@ -213,6 +213,7 @@ A full per-file inventory lives in
 | `scripts/llm-dev verify-lifecycle <manifest>` | Verify lifecycle receipts against strict-P3 or fallback modes. |
 | `scripts/llm-dev verify-staging ...` | Check staged / unstaged paths before commit and D.6 approval. |
 | `scripts/llm-dev re-adjudication list\|verify <manifest>` | Inspect or verify provider-limited fallback re-adjudication queues. |
+| `scripts/llm-dev record-fallback-receipt --manifest <path> --inventory <path> --phase <phase> --role <role> --family <family> --from-failed-dispatch <result.yaml> --dispatch-id <id>` | Generate the hash-bound provider-limited fallback receipt + dispatch bundle for a manifest-declared blocked family/provider after validating a real failed dispatch row. |
 | `scripts/llm-dev rebind-artifact --result <path> --dispatch-id <id> --artifact <path> --reason <text>` | Validate and record post-hoc artifact relocation. |
 | `scripts/llm-dev repair-redispatch --manifest <path> --old-run-id <id> --new-run-id <id> --reason <text> --issue-ref <ref> [--freeze-new-captures]` | Mark pre-fix redispatch histories superseded and freeze shared captures to immutable paths. |
 | `scripts/llm-dev strict-p3-commands <manifest>` | Emit canonical final verification commands from manifest fields. |
@@ -260,7 +261,10 @@ the upgrade path is
   `provider_limited_review_exception` block; the verifier emits
   `provider_limited_fallback_complete` instead of failing. See
   [`docs/specs/v1.8-provider-limited-fallback-spec.md`](docs/specs/v1.8-provider-limited-fallback-spec.md).
-  Since v1.10.1, zero-attempt fallback claims fail closed.
+  Since v1.10.1, zero-attempt fallback claims fail closed. Use
+  `scripts/llm-dev record-fallback-receipt` to generate the fallback
+  receipt and supporting dispatch bundle from manifest-declared
+  blockage evidence plus a pre-existing failed dispatch result row.
 - **Author-family exclusion + adversarial-provider distinction.**
   Carried forward from v1.7.x. The adversarial reviewer's provider
   must differ from the author's.

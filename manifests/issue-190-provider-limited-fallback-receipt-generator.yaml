@@ -1,0 +1,227 @@
+manifest_version: "1.11.0"
+id: issue-190-provider-limited-fallback-receipt-generator
+slug: issue-190-provider-limited-fallback-receipt-generator
+summary: "Add a supported generator for provider-limited-fallback lifecycle receipts so blocked-family seats no longer require hand-authored hash-bound YAML."
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/llm-dev
+    - scripts/verify-all.sh
+    - examples/v1_8-fallback-fixtures/
+    - docs/specs/issue-190-provider-limited-fallback-receipt-generator-spec.md
+    - docs/specs/v1.8-provider-limited-fallback-spec.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-B.1-claude-sonnet-peer.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-B.1-gemini-alignment.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-B.1-codex-adversarial.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-B.3-canonical-verdict.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.2-gemini-peer.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.2-claude-sonnet-alignment.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.2-codex-adversarial.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.3-canonical-verdict.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.4-fix-summary.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-codex-verifier.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-gemini-verifier.md
+    - docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-claude-sonnet-verifier.md
+    - docs/trackers/issue-190-provider-limited-fallback-receipt-generator.md
+    - manifests/issue-190-provider-limited-fallback-receipt-generator.yaml
+    - review-board/issue-190-provider-limited-fallback-receipt-generator/
+    - README.md
+    - playbook.md
+    - CHANGELOG.md
+  allowed_path_patterns:
+    - examples/v1_8-fallback-fixtures/**
+  composition_targets:
+    - path: "scripts/verify-lifecycle.sh"
+      rationale: "Read-only verifier contract under test. The generator must satisfy the existing verifier without weakening it."
+      shares_with_deliverable_id: "v1.8-provider-limited-fallback"
+    - path: "manifest/lifecycle-receipt-inventory.schema.yaml"
+      rationale: "Read-only receipt schema contract. The generator writes existing schema fields only."
+      shares_with_deliverable_id: "issue-5-lifecycle-receipts"
+    - path: "manifest/deliverable-manifest.schema.yaml"
+      rationale: "Read-only manifest authorization contract for harness_blocked_families/providers."
+      shares_with_deliverable_id: "v1.8-provider-limited-fallback"
+  forbidden_paths:
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/deliverable-manifest.schema.yaml
+    - scripts/verify-lifecycle.sh
+    - scripts/dispatch-family-review.sh
+    - .github/
+    - docs/logs/
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "record-fallback-receipt command appears in help"
+      command: "scripts/llm-dev --help | grep -c 'record-fallback-receipt'"
+      expect: "gte:1"
+    - name: "fallback generator fixture clears verifier"
+      command: "scripts/llm-dev verify-lifecycle --mode provider-limited-fallback examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml 2>&1 | grep -c 'status=provider_limited_fallback_complete'"
+      expect: "eq:1"
+    - name: "generator refuses undeclared blocked family"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh missing-blockage"
+      expect: "eq:0"
+    - name: "generator refuses strict candidate requests"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh strict-request"
+      expect: "eq:0"
+    - name: "tampered generated evidence remains rejected"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh tampered-evidence"
+      expect: "eq:0"
+    - name: "completed dispatch rows are rejected"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh completed-dispatch"
+      expect: "eq:0"
+    - name: "provider-scoped blockage without affected_families is accepted"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh provider-scoped-no-affected"
+      expect: "eq:0"
+    - name: "inventory mismatch writes no fallback artifacts"
+      command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh inventory-mismatch-no-artifacts"
+      expect: "eq:0"
+  cleanliness:
+    pathspecs: []
+    exclude_pathspecs:
+      - "review-board/.external/"
+
+artifacts:
+  spec: "docs/specs/issue-190-provider-limited-fallback-receipt-generator-spec.md"
+  family_verdict: "docs/reviews/issue-190-provider-limited-fallback-receipt-generator-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/issue-190-provider-limited-fallback-receipt-generator-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.4-fix-summary.md"
+  verification: "docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.6-final-approval.md"
+  retro: "docs/retros/issue-190-provider-limited-fallback-receipt-generator-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/issue-190-provider-limited-fallback-receipt-generator/lifecycle-receipts.yaml"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude-opus: spec-author
+  - phase: "B.1"
+    assignments:
+      claude-sonnet: peer
+      gemini: alignment
+      codex: adversarial
+  - phase: "B.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude-opus: implementation-author
+  - phase: "D.2"
+    assignments:
+      gemini: peer
+      claude-sonnet: alignment
+      codex: adversarial
+  - phase: "D.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude-opus: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+cli_capability_matrix:
+  claude-opus:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  claude-sonnet:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    model_restrictions:
+      allowed_models:
+        - sonnet
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    fallback_models:
+      - gemini-3.5-flash
+      - gemini-3.1-flash
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "fallback generator positive fixture"
+        command: "scripts/llm-dev verify-lifecycle --mode provider-limited-fallback examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml"
+        expect: "exit-0"
+      - name: "fallback generator negative fixtures"
+        command: "examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh"
+        expect: "exit-0"
+  - phase: "D.2"
+    checks:
+      - name: "full verifier suite"
+        command: "bash scripts/verify-all.sh"
+        expect: "exit-0"
+
+regression_guards: []
+sibling_deliverable_ids: []
+self_review_caveats: []
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "The generated fallback-receipt fixture clears verify-lifecycle in provider-limited-fallback mode."
+    verification:
+      command: "scripts/llm-dev verify-lifecycle --mode provider-limited-fallback examples/v1_8-fallback-fixtures/manifest-v18-generator-created-fallback.yaml"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed paths escape the issue #190 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-190-provider-limited-fallback-receipt-generator.yaml --base main"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "The wrapper help exposes the record-fallback-receipt operator command."
+    verification:
+      command: "scripts/llm-dev --help | grep -c 'record-fallback-receipt'"
+      expect: "gte:1"
+  - id: G-cardinality-2
+    category: cardinality
+    description: "The negative fixture script covers missing-blockage, strict-request, tampered-evidence, completed-dispatch, provider-scoped, inventory-mismatch, and mutated-generated-receipt cases."
+    verification:
+      command: "grep -E 'missing-blockage|strict-request|tampered-evidence|completed-dispatch|provider-scoped-no-affected|inventory-mismatch-no-artifacts|mutated-generated-receipt' examples/v1_8-fallback-fixtures/run-record-fallback-receipt-fixtures.sh | wc -l"
+      expect: "gte:7"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.5 verifier artifacts from codex, gemini, and claude-sonnet exist."
+    verification:
+      command: "test -f docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-codex-verifier.md && test -f docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-gemini-verifier.md && test -f docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.5-claude-sonnet-verifier.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "Canonical code verdict has no preserved blockers after D.4."
+    verification:
+      command: "awk '/^## Preserved blockers/,/^## /' docs/reviews/issue-190-provider-limited-fallback-receipt-generator-D.3-canonical-verdict.md | grep -E '^- \\*\\*ID:\\*\\*'"
+      expect: "exit-nonzero"
+  - id: G-branch-1
+    category: branch
+    description: "The issue branch is ahead of main after implementation."
+    verification:
+      command: "git rev-list --count main..HEAD"
+      expect: "gte:1"
+
+tracker:
+  path: "docs/trackers/issue-190-provider-limited-fallback-receipt-generator.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "Provider-limited-fallback receipts must be generated from manifest-declared blockage evidence and must never count toward strict-P3."
