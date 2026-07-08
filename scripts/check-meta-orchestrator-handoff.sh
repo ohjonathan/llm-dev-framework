@@ -186,6 +186,29 @@ check_field_section() {
   done
 }
 
+reject_section_content() {
+  # Args: field-number field-label regex-marker regex-content diagnostic
+  # Fails when a matched section contains a known semantic inversion.
+  local num="$1"
+  local label="$2"
+  local marker="$3"
+  local content="$4"
+  local diagnostic="$5"
+  local section section_flat
+
+  regex_contract+=("Field ${num} (${label}) forbidden content /${content}/i")
+  section="$(extract_section_by_marker "$marker")"
+  if [[ -z "$section" ]]; then
+    return
+  fi
+
+  section_flat="${section//$'\n'/ }"
+  section_flat="${section_flat//$'\r'/ }"
+  if grep -qiE "$content" <<<"$section_flat"; then
+    failures+=("Field ${num} (${label}): forbidden inversion present — ${diagnostic}")
+  fi
+}
+
 # Field 1: deliverable id (heading or labeled field with a concrete token)
 check_field 1 "deliverable id" \
   '(^|[^a-z])deliverable[ _-]?id[ :]' \
@@ -244,11 +267,13 @@ check_field_section 10 "lifecycle ownership and role split" \
 
 # Issue #188: dedicated worktrees are the parallel slice execution boundary.
 check_field_section W "worktree isolation" \
-  '(worktree[ -]?isolation|dedicated[ -]?(git )?worktree)' \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
   '((shared|root)[[:space:]/-]+checkout|shared/root checkout).{0,160}(meta[[:space:]]*/[[:space:]]*control[ -]?plane|control[ -]?plane)' \
-  '(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)' \
-  '((do[[:space:]-]+not|must[[:space:]-]+not|forbid(s|den)?|forbidden).{0,100}git[[:space:]]+(checkout|switch).{0,140}(shared|root)|git[[:space:]]+(checkout|switch).{0,140}(shared|root).{0,100}(do[[:space:]-]+not|must[[:space:]-]+not|forbidden))' \
+  '(dedicated[ -]?(slice )?(git )?worktree|slice[ -]?worktree)[[:space:]:]+`(/|<WORKTREE_ROOT>|<[^>]*WORKTREE[^>]*>|[.][.]/|[.]/|~/)[^`]*`' \
+  '((do|must)[[:space:]-]+not[[:space:]-]+run.{0,100}git[[:space:]]+(checkout|switch).{0,140}(shared|root)|git[[:space:]]+(checkout|switch).{0,140}(shared|root).{0,100}(is[[:space:]-]+)?forbidden)' \
   'git status --short --branch' \
+  '(confirm|verify).{0,120}(expected[ -]?)?(branch/head|branch|head)' \
+  'before.{0,240}(board dispatch|provider[ -]?limited fallback|provider fallback|rebase|push/force-push|force-push|push|lifecycle verification).{0,240}run.{0,40}git status --short --branch' \
   'board dispatch' \
   'provider[ -]?limited fallback|provider fallback' \
   'rebase' \
@@ -256,6 +281,11 @@ check_field_section W "worktree isolation" \
   'lifecycle verification' \
   'git worktree add' \
   '(lock files?.{0,160}(coordinate|help|secondary|not).{0,80}boundary|dedicated worktrees?.{0,120}boundary)'
+
+reject_section_content W "worktree isolation" \
+  '^#{1,6}[[:space:]]+.*worktree[ -]?isolation' \
+  '(do[[:space:]-]+not[[:space:]-]+forbid|need[[:space:]-]+not|no[[:space:]-]+need|not[[:space:]-]+required[[:space:]-]+to).{0,120}(git[[:space:]]+(checkout|switch)|git status --short --branch|git worktree add)' \
+  "Worktree Isolation must not invert the checkout ban, status checkpoint, or git-worktree-add requirement"
 
 if [[ ${#failures[@]} -eq 0 ]]; then
   if [[ "$explain_regex" == "1" ]]; then
