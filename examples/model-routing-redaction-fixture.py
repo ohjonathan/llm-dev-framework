@@ -18,6 +18,7 @@ from _fixture_lib import bundle_root, run_expect, sha256_file
 ROOT = bundle_root(__file__)
 sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
 from route_redaction import (  # noqa: E402
+    allowed_high_entropy_tokens_from_manifest,
     compare_s2_metadata,
     record_requires_file_scan,
     scan_text_for_secrets,
@@ -25,6 +26,7 @@ from route_redaction import (  # noqa: E402
     validate_record_redaction,
     validate_structured_redaction,
 )
+from verdict_shape import strip_bounded_leading_preamble  # noqa: E402
 
 MODEL = "claude-3-5-sonnet"
 ZERO_SHA = "sha256:" + hashlib.sha256(b"").hexdigest()
@@ -274,24 +276,54 @@ def build_advisory_endpoint_case(root, name, *, public=False):
     return intent, result
 
 
-def run_dispatch_case(tmp_root, failures, name, expect_rc, *, route=None, must_contain=None, **kwargs):
+def run_dispatch_case(
+    tmp_root,
+    failures,
+    name,
+    expect_rc,
+    *,
+    route=None,
+    manifest_path=None,
+    must_contain=None,
+    **kwargs,
+):
     intent, result = build_dispatch_case(tmp_root, name, route=route, **kwargs)
-    return run_verified_case(failures, name, expect_rc, intent, result, must_contain)
+    return run_verified_case(
+        failures,
+        name,
+        expect_rc,
+        intent,
+        result,
+        manifest_path=manifest_path,
+        must_contain=must_contain,
+    )
 
 
-def run_verified_case(failures, name, expect_rc, intent, result, must_contain=None):
+def run_verified_case(
+    failures,
+    name,
+    expect_rc,
+    intent,
+    result,
+    *,
+    manifest_path=None,
+    must_contain=None,
+):
+    cmd = [
+        "bash",
+        "scripts/verify-family-dispatch.sh",
+        "--allow-pending",
+        "--intent",
+        str(intent),
+        "--result",
+        str(result),
+        "--adopter-root",
+        str(ROOT),
+    ]
+    if manifest_path is not None:
+        cmd.extend(["--manifest", str(manifest_path)])
     proc = run_expect(
-        [
-            "bash",
-            "scripts/verify-family-dispatch.sh",
-            "--allow-pending",
-            "--intent",
-            str(intent),
-            "--result",
-            str(result),
-            "--adopter-root",
-            str(ROOT),
-        ],
+        cmd,
         expect_rc,
         f"family-dispatch {name}",
         failures,
@@ -725,6 +757,100 @@ def main():
                 ),
             },
             "helper-record",
+        ),
+    )
+    known_deliverable_id = "company-os-phase4-s1-gate-clock-integrity"
+    unknown_deliverable_id = "company-os-phase4-s1-gate-clock-integrity-x9"
+    known_deliverable_tokens = allowed_high_entropy_tokens_from_manifest(
+        {"id": known_deliverable_id}
+    )
+    expect_helper_clean(
+        failures,
+        "known-deliverable-id-text-pass",
+        scan_text_for_secrets(
+            "\n".join(
+                [
+                    "---",
+                    f"deliverable_id: {known_deliverable_id}",
+                    "---",
+                    f"# {known_deliverable_id}",
+                ]
+            ),
+            "helper-known-deliverable-artifact",
+            allowed_high_entropy_tokens=known_deliverable_tokens,
+        ),
+    )
+    expect_helper_clean(
+        failures,
+        "known-deliverable-id-record-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "deliverable_id": known_deliverable_id,
+            },
+            "helper-record",
+            allowed_high_entropy_tokens=known_deliverable_tokens,
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "known-deliverable-id-still-catches-secret",
+        scan_text_for_secrets(
+            f"{known_deliverable_id} AbCdEfGhIjKlMnOpQrStUvWxYz0123456789",
+            "helper-known-deliverable-with-secret",
+            allowed_high_entropy_tokens=known_deliverable_tokens,
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_problem(
+        failures,
+        "unknown-deliverable-id-still-fails",
+        scan_text_for_secrets(
+            unknown_deliverable_id,
+            "helper-unknown-deliverable-artifact",
+            allowed_high_entropy_tokens=known_deliverable_tokens,
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    opaque_manifest_id = "abcdefghijklmnopqrstuvwxyz0123456789"
+    expect_helper_problem(
+        failures,
+        "opaque-manifest-id-not-allowlisted",
+        scan_text_for_secrets(
+            opaque_manifest_id,
+            "helper-opaque-manifest-id",
+            allowed_high_entropy_tokens=allowed_high_entropy_tokens_from_manifest(
+                {"id": opaque_manifest_id}
+            ),
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    producer_fixture_artifact = (
+        ROOT
+        / "examples"
+        / "lifecycle-receipt-fixtures"
+        / "artifacts"
+        / "company-os-phase4-s1-gate-clock-integrity-B.1-glm-adversarial.md"
+    )
+    producer_text, _ = strip_bounded_leading_preamble(
+        producer_fixture_artifact.read_text(encoding="utf-8")
+    )
+    expect_helper_problem(
+        failures,
+        "producer-opencode-candidate-without-manifest-still-fails",
+        scan_text_for_secrets(
+            producer_text,
+            "i191-b1-glm-adversarial opencode-candidate",
+        ),
+        ["secret-redaction", "high-entropy"],
+    )
+    expect_helper_clean(
+        failures,
+        "producer-opencode-candidate-known-deliverable-id-pass",
+        scan_text_for_secrets(
+            producer_text,
+            "i191-b1-glm-adversarial opencode-candidate",
+            allowed_high_entropy_tokens=known_deliverable_tokens,
         ),
     )
     expect_helper_problem(
@@ -1199,6 +1325,45 @@ def main():
                 "leaked_path": "logs/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_QWERTY",
             },
             must_contain=["secret-redaction", "high-entropy", "leaked_path"],
+        )
+
+        deliverable_manifest = tmp_root / "issue-191-manifest.yaml"
+        write_yaml(
+            deliverable_manifest,
+            {
+                "manifest_version": "1.13.0",
+                "id": known_deliverable_id,
+            },
+        )
+        deliverable_route = {
+            **first_party_route(),
+            **redacted_endpoint("neuralwatt"),
+        }
+        deliverable_leak = (
+            f"deliverable_id: {known_deliverable_id}\n"
+            f"artifact heading {known_deliverable_id}\n"
+        )
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "dispatch-verifier-with-manifest-deliverable-id-pass",
+            0,
+            route=deliverable_route,
+            manifest_path=deliverable_manifest,
+            result_extra={"deliverable_id": known_deliverable_id},
+            artifact_leak=deliverable_leak,
+            raw_leak=f"\nraw capture {known_deliverable_id}\n",
+            stderr_leak=f"stderr note {known_deliverable_id}\n",
+        )
+        run_dispatch_case(
+            tmp_root,
+            failures,
+            "dispatch-verifier-without-manifest-still-fails",
+            1,
+            route=deliverable_route,
+            result_extra={"deliverable_id": known_deliverable_id},
+            artifact_leak=deliverable_leak,
+            must_contain=["secret-redaction", "high-entropy"],
         )
 
         public_intent, public_result = build_advisory_endpoint_case(

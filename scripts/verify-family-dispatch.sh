@@ -188,12 +188,15 @@ manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
 # for the writes_files_non_interactively ↔ receipt artifact_source
 # cross-check. Absent/empty --manifest disables the check entirely
 # (back-compat: verify-all runs without --manifest, so it is a no-op there).
+manifest_doc = {}
 r30b_capability_matrix = {}
 if manifest_path:
     try:
         with open(manifest_path) as _mf:
-            _manifest = yaml.safe_load(_mf) or {}
-        r30b_capability_matrix = _manifest.get("cli_capability_matrix") or {}
+            loaded_manifest = yaml.safe_load(_mf) or {}
+        if isinstance(loaded_manifest, dict):
+            manifest_doc = loaded_manifest
+        r30b_capability_matrix = manifest_doc.get("cli_capability_matrix") or {}
     except (OSError, yaml.YAMLError) as _exc:
         print(
             f"verify-family-dispatch: SKIP R30-B — cannot read --manifest "
@@ -201,6 +204,9 @@ if manifest_path:
             file=sys.stderr,
         )
         r30b_capability_matrix = {}
+
+
+allowed_high_entropy_tokens = frozenset()
 bundle = Path(bundle).resolve()
 intent_path = Path(intent_path).expanduser()
 result_path = Path(result_path).expanduser()
@@ -231,6 +237,8 @@ _rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
 validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 scan_text_for_secrets = _rr.scan_text_for_secrets
+allowed_high_entropy_tokens_from_manifest = _rr.allowed_high_entropy_tokens_from_manifest
+allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest_doc)
 # RP-4 (Wave 2, G1): the committed-artifact RE-SCAN of a historical capture file
 # goes through scan_committed_artifact so a hash-pinned at-rest exemption
 # (manifest/redaction-at-rest-exemptions.yaml) can grandfather illustrative fake
@@ -2968,6 +2976,7 @@ for d in dispatches:
         res,
         label=f"dispatch result {did}",
         route_trust=route_trust,
+        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
     ):
         add_problem(f"route-redaction: {redaction_problem}")
     result_is_opencode_advisory_route = (
@@ -3803,7 +3812,11 @@ for d in dispatches:
             # key; repo_root is the bundle root that locates the registry.
             _artifact_rel = canonical_repo_path_key(artifact_path, rb_lexical)
             for redaction_problem in scan_committed_artifact(
-                _artifact_rel, artifact_text, f"{did} artifact", bundle_root=repo_root
+                _artifact_rel,
+                artifact_text,
+                f"{did} artifact",
+                bundle_root=repo_root,
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
             ):
                 add_problem(f"route-redaction: {redaction_problem}")
 
@@ -4189,7 +4202,11 @@ for d in dispatches:
                 # is the registry key; repo_root locates the registry.
                 _sidecar_rel = canonical_repo_path_key(path_val, rb_lexical)
                 for redaction_problem in scan_committed_artifact(
-                    _sidecar_rel, text, f"{did} {label}", bundle_root=repo_root
+                    _sidecar_rel,
+                    text,
+                    f"{did} {label}",
+                    bundle_root=repo_root,
+                    allowed_high_entropy_tokens=allowed_high_entropy_tokens,
                 ):
                     add_problem(f"route-redaction: {redaction_problem}")
 

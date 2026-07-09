@@ -1,0 +1,169 @@
+manifest_version: 1.13.0
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: claude-opus
+deliverable_id: company-os-phase4-s1-gate-clock-integrity
+artifact_root: examples/lifecycle-receipt-fixtures
+dispatches:
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-B.1-claude-sonnet-peer
+  family: claude-sonnet
+  role: peer
+  review_mode: focused-adversarial
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-B.1-claude-sonnet-peer.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-B.1-codex-alignment
+  family: codex
+  role: alignment
+  review_mode: focused-adversarial
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-B.1-codex-alignment.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-B.1-glm-adversarial
+  family: glm
+  role: adversarial
+  review_mode: focused-adversarial
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-B.1-glm-adversarial.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  command_env_redacted:
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    NEURALWATT_BASE_URL: <redacted:env>
+    NEURALWATT_API_KEY: <redacted:env>
+  provider_config_redacted:
+    provider_id: neuralwatt
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:f7b8135cd5fe56bae913b50834b5115e71ac1383acefefc91f0349015759470d
+  endpoint_origin_label: neuralwatt
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.2-claude-sonnet-peer
+  family: claude-sonnet
+  role: peer
+  review_mode: focused-adversarial
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.2-claude-sonnet-peer.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.2-codex-alignment
+  family: codex
+  role: alignment
+  review_mode: focused-adversarial
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.2-codex-alignment.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.2-glm-adversarial
+  family: glm
+  role: adversarial
+  review_mode: focused-adversarial
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.2-glm-adversarial.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  command_env_redacted:
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    NEURALWATT_BASE_URL: <redacted:env>
+    NEURALWATT_API_KEY: <redacted:env>
+  provider_config_redacted:
+    provider_id: neuralwatt
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:f7b8135cd5fe56bae913b50834b5115e71ac1383acefefc91f0349015759470d
+  endpoint_origin_label: neuralwatt
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.5-codex-verifier
+  family: codex
+  role: verifier
+  review_mode: focused-adversarial
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.5-codex-verifier.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.5-glm-verifier
+  family: glm
+  role: verifier
+  review_mode: focused-adversarial
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.5-glm-verifier.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  command_env_redacted:
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    NEURALWATT_BASE_URL: <redacted:env>
+    NEURALWATT_API_KEY: <redacted:env>
+  provider_config_redacted:
+    provider_id: neuralwatt
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:f7b8135cd5fe56bae913b50834b5115e71ac1383acefefc91f0349015759470d
+  endpoint_origin_label: neuralwatt
+- dispatch_id: company-os-phase4-s1-gate-clock-integrity-D.5-claude-sonnet-verifier
+  family: claude-sonnet
+  role: verifier
+  review_mode: focused-adversarial
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: examples/lifecycle-receipt-fixtures/artifacts/company-os-phase4-s1-gate-clock-integrity-D.5-claude-sonnet-verifier.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli

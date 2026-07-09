@@ -3679,7 +3679,8 @@ if [[ $exit_code -eq 0 \
    && "$wrapper_429_classification" != "failed-exit0-non-substantive" ]]; then
   _f38_result="$(python3 - \
     "$bundle" "$repo_root" "$dispatch_id" "$family" "$lens" \
-    "$raw_stdout" "$raw_stderr" "$resolved_artifact" "$started_epoch" <<'PY'
+    "$raw_stdout" "$raw_stderr" "$resolved_artifact" "$started_epoch" \
+    "$manifest_file" <<'PY'
 import hashlib
 import json
 import os
@@ -3687,18 +3688,32 @@ import re
 import sys
 from pathlib import Path
 
-bundle, repo_root, dispatch_id, family, role, raw_stdout, raw_stderr, dest, started_epoch = sys.argv[1:10]
+bundle, repo_root, dispatch_id, family, role, raw_stdout, raw_stderr, dest, started_epoch, manifest_path = sys.argv[1:11]
 started_epoch = int(started_epoch)
 
 
 def discover_and_promote():
     sys.path.insert(0, str(Path(bundle) / "scripts" / "_lib"))
     from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
-    from route_redaction import scan_text_for_secrets
+    from route_redaction import (
+        allowed_high_entropy_tokens_from_manifest,
+        scan_text_for_secrets,
+    )
     from adopter_root import assert_path_contained, ContainmentError
+    try:
+        import yaml
+    except ImportError:
+        yaml = None
 
     repo_abs = os.path.abspath(repo_root)
     bt = chr(96)
+    allowed_high_entropy_tokens = frozenset()
+    if manifest_path and yaml is not None:
+        try:
+            manifest_doc = yaml.safe_load(Path(manifest_path).read_text(encoding="utf-8")) or {}
+        except (OSError, yaml.YAMLError):
+            manifest_doc = {}
+        allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest_doc)
 
     def read(path):
         try:
@@ -3815,7 +3830,11 @@ def discover_and_promote():
         if str(fm.get("role") or "") != role:
             skips.append("{}: frontmatter role != intent".format(cand))
             continue
-        if scan_text_for_secrets(text, "{} opencode-candidate".format(dispatch_id)):
+        if scan_text_for_secrets(
+            text,
+            "{} opencode-candidate".format(dispatch_id),
+            allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+        ):
             skips.append("{}: redaction violation".format(cand))
             continue
         # Promote: write the EXACT validated bytes to the destination so the

@@ -320,6 +320,7 @@ validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 compare_s2_metadata = _rr.compare_s2_metadata
 scan_text_for_secrets = _rr.scan_text_for_secrets
+allowed_high_entropy_tokens_from_manifest = _rr.allowed_high_entropy_tokens_from_manifest
 
 
 def is_hollow(value):
@@ -816,6 +817,9 @@ if not deliverable_id:
     fail("manifest.id is required")
     emit_status("manifest_valid")
     sys.exit(1)
+
+
+allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest)
 
 # F37 (v1.7.0, Issue #16): manifest_version drives the parallel
 # sibling-slot dispatch attestation check below. Default "1.0.0" so
@@ -1827,6 +1831,7 @@ for (phase, role, fam) in expected:
         r,
         label=f"receipt {key} round={rnd}",
         route_trust=receipt_trust,
+        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
     ):
         problems.append(
             f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
@@ -1962,7 +1967,11 @@ for (phase, role, fam) in expected:
             )
         elif redaction_scan_in_scope:
             text = out_path.read_text(encoding="utf-8", errors="replace")
-            for redaction_problem in scan_text_for_secrets(text, f"receipt {key} artifact"):
+            for redaction_problem in scan_text_for_secrets(
+                text,
+                f"receipt {key} artifact",
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+            ):
                 problems.append(
                     f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                 )
@@ -2006,7 +2015,11 @@ for (phase, role, fam) in expected:
         )
     elif redaction_scan_in_scope:
         text = transcript_path.read_text(encoding="utf-8", errors="replace")
-        for redaction_problem in scan_text_for_secrets(text, f"receipt {key} transcript"):
+        for redaction_problem in scan_text_for_secrets(
+            text,
+            f"receipt {key} transcript",
+            allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+        ):
             problems.append(
                 f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
             )
@@ -2037,7 +2050,11 @@ for (phase, role, fam) in expected:
                     )
                 elif redaction_scan_in_scope:
                     text = stderr_path.read_text(encoding="utf-8", errors="replace")
-                    for redaction_problem in scan_text_for_secrets(text, f"receipt {key} stderr"):
+                    for redaction_problem in scan_text_for_secrets(
+                        text,
+                        f"receipt {key} stderr",
+                        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+                    ):
                         problems.append(
                             f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                         )
@@ -2215,6 +2232,7 @@ for (phase, role, fam) in expected:
                 matching,
                 label=f"dispatch result for receipt {key} round={rnd}",
                 route_trust=dispatch_trust,
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
             ):
                 problems.append(
                     f"route-redaction: dispatch result for receipt {key} "
@@ -2275,6 +2293,7 @@ for (phase, role, fam) in expected:
                         "--require-complete",
                         "--intent", str(intent_path),
                         "--result", str(result_path),
+                        "--manifest", str(manifest_path),
                     ],
                     capture_output=True, text=True,
                 )
