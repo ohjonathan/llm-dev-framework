@@ -3,6 +3,8 @@
 # manifest/deliverable-manifest.schema.yaml:
 #   1. example-manifest.yaml (v1.0.0 shape; backward-compat guard)
 #   2. example-user-facing-manifest.yaml (v1.1 shape; user_facing + pre_a)
+#   3. examples/falsification-loop/pass/manifest-v210-clear.yaml
+#      (v2.1.0 advisory_falsification shape)
 #
 # Dependency: `check-jsonschema` (https://check-jsonschema.readthedocs.io/).
 # Install:    pip install check-jsonschema   (or: pipx install check-jsonschema)
@@ -31,6 +33,7 @@ else
   manifests=(
     "$bundle/manifest/example-manifest.yaml"
     "$bundle/manifest/example-user-facing-manifest.yaml"
+    "$bundle/examples/falsification-loop/pass/manifest-v210-clear.yaml"
   )
 fi
 
@@ -80,5 +83,27 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   rm -f "$dependency_output"
   trap - EXIT
   echo "verify-schema: OK (lifecycle receipt dependency regression rejected)"
+
+  invalid_advisory="$bundle/examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml"
+  echo "verify-schema: validating advisory_falsification malformed block rejection for $invalid_advisory against $schema"
+  advisory_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-advisory.XXXXXX")"
+  trap 'rm -f "$advisory_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$schema" "$invalid_advisory" >"$advisory_output" 2>&1
+  advisory_status=$?
+  set -e
+  if [[ "$advisory_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — malformed advisory_falsification fixture was accepted." >&2
+    echo "verify-schema: expected non-boolean post_board.required to be rejected." >&2
+    exit 1
+  fi
+  if ! grep -Fq "required" "$advisory_output"; then
+    echo "verify-schema: FAILED — advisory_falsification regression did not name the malformed required field." >&2
+    sed 's/^/  /' "$advisory_output" >&2
+    exit 1
+  fi
+  rm -f "$advisory_output"
+  trap - EXIT
+  echo "verify-schema: OK (malformed advisory_falsification block rejected)"
 fi
 echo "verify-schema: OK (${#manifests[@]} manifests validated)"

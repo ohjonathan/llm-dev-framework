@@ -87,6 +87,7 @@ checks=(
   "verify-coverage.sh"
   "verify-capability.sh"
   "verify-goal-card.sh"
+  "verify-falsification-loop.sh"
   "verify-c4-shadow-equivalence.sh"
   "verify-eh15b-must-fire-corpus.sh"
   "verify-fix-summary-regressions.sh"
@@ -163,6 +164,59 @@ else
     failed+=("verify-d6-gate.sh(fixture)")
   fi
 fi
+echo
+
+# V2-I127 fixture regression: strict D.6 must require advisory
+# falsification closure for v2.1.0+ manifests. The lifecycle portion
+# reuses the existing strict-happy receipt fixture and sets
+# LLM_DEV_TEST_FIXTURE=1 for the repository's existing dispatch-bypass
+# guard; the falsification verifier itself still runs normally.
+echo "::: verify-d6-gate.sh (V2-I127 advisory falsification fixtures) :::"
+v2_i127_manifest="$bundle/examples/lifecycle-receipt-fixtures/manifest-v210-strict-happy-falsification.yaml"
+v2_i127_live_manifest="$bundle/examples/lifecycle-receipt-fixtures/manifest-v210-strict-live-blocker.yaml"
+v2_i127_pass_gate="$bundle/examples/falsification-loop/d6/final-approval-v210-pass.md"
+v2_i127_missing_gate="$bundle/examples/falsification-loop/d6/final-approval-v210-missing-row.md"
+v2_i127_live_gate="$bundle/examples/falsification-loop/d6/final-approval-v210-live-blocker.md"
+v2_i127_missing_out="$(mktemp "${TMPDIR:-/tmp}/verify-d6-v2-i127-missing.XXXXXX")"
+v2_i127_live_out="$(mktemp "${TMPDIR:-/tmp}/verify-d6-v2-i127-live.XXXXXX")"
+if LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+    --strict-p3 --skip-dispatch-verification \
+    --manifest "$v2_i127_manifest" "$v2_i127_pass_gate"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("verify-d6-gate.sh(v2-i127-pass)")
+  else
+    failed+=("verify-d6-gate.sh(v2-i127-pass)")
+  fi
+fi
+
+set +e
+LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+  --strict-p3 --skip-dispatch-verification \
+  --manifest "$v2_i127_manifest" "$v2_i127_missing_gate" >"$v2_i127_missing_out" 2>&1
+v2_i127_missing_status=$?
+LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+  --strict-p3 --skip-dispatch-verification \
+  --manifest "$v2_i127_live_manifest" "$v2_i127_live_gate" >"$v2_i127_live_out" 2>&1
+v2_i127_live_status=$?
+set +e
+if [[ "$v2_i127_missing_status" -eq 0 ]]; then
+  echo "verify-all: FAILED — V2-I127 missing-row D.6 fixture unexpectedly passed" >&2
+  failed+=("verify-d6-gate.sh(v2-i127-missing-row)")
+elif ! grep -Fq "Advisory falsification blockers resolved" "$v2_i127_missing_out"; then
+  echo "verify-all: FAILED — V2-I127 missing-row fixture did not emit expected diagnostic" >&2
+  failed+=("verify-d6-gate.sh(v2-i127-missing-row-diagnostic)")
+fi
+if [[ "$v2_i127_live_status" -eq 0 ]]; then
+  echo "verify-all: FAILED — V2-I127 live-blocker D.6 fixture unexpectedly passed" >&2
+  failed+=("verify-d6-gate.sh(v2-i127-live-blocker)")
+elif ! grep -Fq "accepted-blocker" "$v2_i127_live_out"; then
+  echo "verify-all: FAILED — V2-I127 live-blocker fixture did not emit expected diagnostic" >&2
+  failed+=("verify-d6-gate.sh(v2-i127-live-blocker-diagnostic)")
+fi
+rm -f "$v2_i127_missing_out" "$v2_i127_live_out"
 echo
 
 # v1.4.1 fixture regression: verify-lifecycle-claim.sh runs per-deliverable

@@ -1,0 +1,33 @@
+# V2-I127 negative D.6 fixture: lifecycle receipts are otherwise happy,
+# but advisory falsification adjudication keeps a live blocker.
+
+manifest_version: "2.1.0"
+id: lifecycle-strict-happy-fixture
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude-opus: spec-author
+  - phase: B.1
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.2
+    assignments:
+      claude-sonnet: peer
+      codex: alignment
+      gemini: adversarial
+  - phase: D.5
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+lifecycle_receipt_inventory_path: receipts-strict-happy.yaml
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "../falsification-loop/pass/request-post-board.md"
+    adjudication_path: "../falsification-loop/fail/adjudication-live-blocker.md"

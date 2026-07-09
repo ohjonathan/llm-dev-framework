@@ -8,6 +8,7 @@ date: 2026-07-05
 depends_on:
   - review-harness-hardening-proposal
   - engineering-health-proposal
+  - v2-i127-advisory-falsification-review-loop-spec
 ---
 
 # Falsification Review — the loose counterpart to the certifying board
@@ -19,6 +20,10 @@ depends_on:
 > linkable reference you paste from; do **not** wire it into `verify-*`,
 > `dispatch-family-review.sh`, or any template the board renders. The moment it
 > becomes certifiable, it stops working (see "Why not just structure it").
+> V2-I127 wires only the *operating loop* around this convention: when the
+> review is requested, how the implementation orchestrator adjudicates it, and
+> why D.6 cannot proceed with a live reproduced falsification blocker. It does
+> not turn this charter into evidence.
 
 ## What it is
 
@@ -100,6 +105,15 @@ surfaces what a single lens misses.
   creep), which is precisely the board's failure mode. Freeze the charter at ~4
   lines forever; when you feel the urge to add a check, route it to the fluid ask
   (one-off) or to EH-15's corpus (recurring + crisp).
+
+## Official loop boundary (V2-I127)
+
+`docs/v2/specs/v2-i127-advisory-falsification-review-loop-spec.md` is the
+official process home. It defines bootstrap falsification, post-board
+falsification, reruns, and implementation-orchestrator adjudication. The rule is
+deliberately asymmetric: falsification discovers freely, while llm-dev repairs
+and certifies through the normal lifecycle. A clear falsification adjudication
+means "not falsified / no unresolved reproduced blocker", never "approved".
 
 ## Provenance
 
