@@ -119,6 +119,19 @@ AUTHORITY_PATTERNS = [
     re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
     re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
 ]
+AUTHORITY_WORD_RE = re.compile(
+    r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
+    r"evidence|authority|authorized|readiness|ready|complete)\b",
+    re.I,
+)
+NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
+NO_AUTHORITY_RE = re.compile(
+    r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
+    r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
+    re.I,
+)
+SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
+CLAUSE_BOUNDARY_RE = re.compile(r"[,;:|]")
 
 
 def fail(message: str) -> None:
@@ -173,17 +186,34 @@ def strip_fenced_blocks(text: str) -> str:
     return re.sub(r"```.*?```", "", text, flags=re.S)
 
 
+def containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
+    sentence_start = 0
+    for match in SENTENCE_BOUNDARY_RE.finditer(text, 0, start):
+        sentence_start = match.end()
+    next_boundary = SENTENCE_BOUNDARY_RE.search(text, end)
+    sentence_end = next_boundary.start() if next_boundary else len(text)
+    return text[sentence_start:sentence_end], sentence_start
+
+
+def has_scoped_negation(prefix: str) -> bool:
+    scoped_prefix = prefix[-64:]
+    return bool(NEGATION_RE.search(scoped_prefix) or NO_AUTHORITY_RE.search(scoped_prefix))
+
+
 def is_negated_authority_claim(text: str, start: int, end: int) -> bool:
-    window = text[max(0, start - 90) : min(len(text), end + 90)].lower()
-    return bool(
-        re.search(
-            r"\b(?:not|never|no|without|does\s+not|do\s+not)\b.{0,140}"
-            r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
-            r"evidence|authority|authorized|readiness|ready|complete)\b",
-            window,
-            flags=re.S,
-        )
-    )
+    sentence, sentence_start = containing_sentence(text, start, end)
+    relative_start = start - sentence_start
+    relative_end = end - sentence_start
+    for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
+        if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
+            continue
+        prefix = sentence[: authority_word.start()]
+        clause_start = 0
+        for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
+            clause_start = boundary.end()
+        if has_scoped_negation(prefix[clause_start:]):
+            return True
+    return False
 
 
 def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
