@@ -30,6 +30,7 @@ scope:
     - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-claude-sonnet-verifier.md
     - docs/trackers/issue-191-attested-route-deliverable-id-redaction.md
     - docs/logs/2026-07-08_issue-191-attested-route-deliverable-id-redaction.md
+    - docs/logs/2026-07-08_merge-pr-194-issue-191-deliverable-id-redaction.md
     - manifests/issue-191-attested-route-deliverable-id-redaction.yaml
     - review-board/issue-191-attested-route-deliverable-id-redaction/
     - CHANGELOG.md
