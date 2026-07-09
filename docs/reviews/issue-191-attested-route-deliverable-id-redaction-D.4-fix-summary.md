@@ -22,4 +22,3 @@ The D.3 canonical verdict preserved no blockers. The only D.2 caveat was operati
 - `python3 examples/model-routing-redaction-fixture.py`
 - `scripts/llm-dev verify-lifecycle --mode strict-p3 examples/lifecycle-receipt-fixtures/manifest-issue-191-long-deliverable-id.yaml`
 - Clean issue-only worktree scope gate: `bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-191-attested-route-deliverable-id-redaction.yaml --base main`
-

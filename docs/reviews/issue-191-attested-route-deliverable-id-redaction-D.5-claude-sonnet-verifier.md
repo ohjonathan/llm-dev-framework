@@ -27,4 +27,3 @@ Earlier in this same lifecycle, the D.2 Claude Sonnet verifier attempt failed be
 ## Disposition
 
 The completed Codex D.5 verifier and executable issue gates carry the verification evidence for this lifecycle. This Claude Sonnet seat is preserved for roster accounting only.
-
