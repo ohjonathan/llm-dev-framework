@@ -1,0 +1,135 @@
+manifest_version: "2.1.0"
+id: v2-i127-advisory-falsification-review-loop
+slug: v2-i127-advisory-falsification-review-loop
+summary: "Official advisory falsification review loop for bootstrap deadlock checks and post-board blocker resolution before D.6."
+
+owners:
+  - "llm-dev-framework maintainers"
+
+scope:
+  allowed_paths:
+    - docs/v2/specs/v2-i127-advisory-falsification-review-loop-spec.md
+    - docs/v2/falsification-review-charter.md
+    - docs/v2/trackers/implementation.md
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/v2-i127-advisory-falsification-review-loop.yaml
+    - scripts/emit-falsification-artifact.py
+    - scripts/llm-dev
+    - scripts/verify-all.sh
+    - scripts/verify-d6-gate.sh
+    - scripts/verify-falsification-loop.sh
+    - scripts/verify-schema.sh
+    - templates/07-final-approval-gate.md
+    - templates/artifacts/
+    - examples/falsification-loop/
+  forbidden_paths:
+    - src/
+    - .github/
+
+artifacts:
+  spec: "docs/v2/specs/v2-i127-advisory-falsification-review-loop-spec.md"
+  family_verdict: "review-board/v2-i127-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/v2-i127-<phase>-verdict.md"
+  fix_summary: "review-board/v2-i127-D.4-fix-summary.md"
+  verification: "review-board/v2-i127-D.5-<family>-verifier.md"
+  final_approval: "review-board/v2-i127-final-approval.md"
+  retro: "docs/retros/v2-i127-advisory-falsification-review-loop-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "review-board/v2-i127-post-board-falsification-request.md"
+    adjudication_path: "review-board/v2-i127-post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/v2-i127-lifecycle-receipts.yaml"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      codex: spec-author
+  - phase: "B.1"
+    assignments:
+      claude-opus: peer
+      gemini: alignment
+      claude-sonnet: adversarial
+  - phase: "B.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "C"
+    assignments:
+      codex: implementation-author
+  - phase: "D.2"
+    assignments:
+      claude-opus: peer
+      gemini: alignment
+      claude-sonnet: adversarial
+  - phase: "D.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      codex: fix-author
+  - phase: "D.5"
+    assignments:
+      claude-opus: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+  - phase: "D.6"
+    assignments:
+      codex: final-approval
+  - phase: "E"
+    assignments:
+      codex: retro
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "falsification loop fixture corpus"
+        command: "bash scripts/verify-falsification-loop.sh"
+        expect: "exit-0"
+      - name: "v2.1.0 schema fixture"
+        command: "bash scripts/verify-schema.sh --manifest examples/falsification-loop/pass/manifest-v210-clear.yaml"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification loop for this slice"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifest/v2-i127-advisory-falsification-review-loop.yaml --stage post_board"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: G-test-falsification-loop
+    category: test
+    description: "The advisory falsification verifier fixture corpus passes."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh"
+      expect: "exit-0"
+  - id: G-scope-owned-paths
+    category: scope
+    description: "The implementation stays inside the manifest's owned V2-I127 paths."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/v2-i127-advisory-falsification-review-loop.yaml"
+      expect: "exit-0"
+  - id: G-cardinality-d2
+    category: cardinality
+    description: "D.2 keeps three non-author review families."
+    verification:
+      command: "bash scripts/verify-p3.sh --manifest manifest/v2-i127-advisory-falsification-review-loop.yaml"
+      expect: "exit-0"
+  - id: G-verdict-presence
+    category: verdict-presence
+    description: "Strict-P3 lifecycle receipts cover required review and verifier artifacts."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifest/v2-i127-advisory-falsification-review-loop.yaml --mode strict-p3"
+      expect: "exit-0"
+  - id: G-blocker-closure-falsification
+    category: blocker-closure
+    description: "Advisory falsification blockers resolved."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifest/v2-i127-advisory-falsification-review-loop.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-branch-clean
+    category: branch
+    description: "The deliverable-owned working tree is clean before final approval."
+    verification:
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifest/v2-i127-advisory-falsification-review-loop.yaml"
+      expect: "exit-0"

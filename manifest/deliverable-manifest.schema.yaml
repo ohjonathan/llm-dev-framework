@@ -14,7 +14,7 @@
 # schema; manifests drafted before `manifest_version` was required
 # still need the field added — the `required` list itself is
 # unchanged from v1.0.0):
-#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", "1.11.0", "1.11.1", "1.12.0", "1.12.1", "1.13.0", "1.14.0", "2.0.0", or "2.0.1".
+#   - manifest_version accepts "1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", "1.11.0", "1.11.1", "1.12.0", "1.12.1", "1.13.0", "1.14.0", "2.0.0", "2.0.1", or "2.1.0".
 #     v1.1.1 adopters may stamp "1.1.1" even though v1.1.1 added no
 #     schema fields — the version string tracks bundle identity.
 #     v1.2.0 unlocks review_rounds[] + cli_capability_matrix[].evidence_cap
@@ -447,9 +447,17 @@ properties:
       v1.0.0–v1.14.0 manifests remain valid unchanged. v2.0.0 widens
       the enum additively for the v2 durable-state spine release, and
       v2.0.1 widens it for the first v2 patch bundle so adopters can
-      stamp the patch release.
+      stamp the patch release. v2.1.0 adds the optional
+      `advisory_falsification` block for V2-I127. The block names
+      request/adjudication artifacts for bootstrap and post-board
+      falsification. Those artifacts are advisory operator surfaces:
+      they never create receipts, strict-P3 evidence, D.5
+      verification, D.6 approval, merge authority, or release
+      authority. For v2.1.0+ strict-P3 D.6, the verifier requires a
+      post-board adjudication proving no live reproduced falsification
+      blocker remains.
     type: string
-    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", "1.11.0", "1.11.1", "1.12.0", "1.12.1", "1.13.0", "1.14.0", "2.0.0", "2.0.1"]
+    enum: ["1.0.0", "1.1.0", "1.1.1", "1.2.0", "1.3.0", "1.4.0", "1.4.1", "1.4.2", "1.5.0", "1.5.1", "1.6.0", "1.6.1", "1.6.2", "1.7.0", "1.7.1", "1.8.0", "1.9.0", "1.9.2", "1.9.3", "1.9.4", "1.9.5", "1.9.6", "1.10.0", "1.10.1", "1.10.2", "1.10.3", "1.11.0", "1.11.1", "1.12.0", "1.12.1", "1.13.0", "1.14.0", "2.0.0", "2.0.1", "2.1.0"]
 
   user_facing:
     description: When true, Phases B.1/B.2/D.2 require a Product reviewer (Template 19) in model_assignments. Enforcement lives in verify-p3.sh. Default false preserves v1.0.0 behavior.
@@ -764,6 +772,46 @@ properties:
       validation_run_report:
         description: Path for the pre-A.validation observation report (Template 18). Optional; required when pre_a.entry is "validation".
         type: string
+
+  advisory_falsification:
+    description: |
+      (v2.1.0+) V2-I127 advisory falsification loop artifacts. These
+      paths name human/orchestrator-owned request and adjudication
+      records only. They are not lifecycle artifacts, receipts,
+      strict-P3 evidence, review-family evidence, D.5 verification,
+      D.6 approval, merge authority, or release authority.
+      `bootstrap` is required only when explicitly opted in.
+      `post_board` is effectively required by
+      scripts/verify-falsification-loop.sh for v2.1.0+ strict-P3 D.6.
+    type: object
+    additionalProperties: false
+    properties:
+      bootstrap:
+        type: object
+        required: [required]
+        additionalProperties: false
+        properties:
+          required:
+            type: boolean
+          request_path:
+            type: string
+            minLength: 1
+          adjudication_path:
+            type: string
+            minLength: 1
+      post_board:
+        type: object
+        required: [required]
+        additionalProperties: false
+        properties:
+          required:
+            type: boolean
+          request_path:
+            type: string
+            minLength: 1
+          adjudication_path:
+            type: string
+            minLength: 1
 
   model_assignments:
     description: Family → role map per phase. Enforces P3 (strict ≥3 non-author families for B.1/B.2 and D.2) and P10 (one role per session).

@@ -49,6 +49,11 @@
 #   goal-card <kind> ...                    — emit a bounded, non-evidence
 #                                            goal-mode launch card for a
 #                                            human orchestrator
+#   falsification request ...               — emit advisory falsification
+#                                            request text (bootstrap,
+#                                            post-board, or rerun)
+#   falsification adjudication ...          — scaffold local advisory
+#                                            adjudication artifact
 #   capability assess ...                  — run advisory model capability
 #                                            assessment for route tuples
 #   generate-overlays --target ... --out ... — emit non-evidence runtime
@@ -102,6 +107,11 @@ usage:
   scripts/llm-dev verify-handoff-base --handoff <path> [--repo <path>]
   scripts/llm-dev strict-p3-commands <manifest-path>
   scripts/llm-dev goal-card <orchestrator|worker|continuation|verify> [...]
+  scripts/llm-dev falsification request <bootstrap|post-board|rerun>
+                                    --manifest <path> --out <path>
+  scripts/llm-dev falsification adjudication --manifest <path>
+                                    --stage <bootstrap|post_board|rerun>
+                                    --out <path>
   scripts/llm-dev review-seats [--check] [--phase <id>] <manifest-path>
   scripts/llm-dev gate-preflight <manifest-path> [--category <name>] [--all]
   scripts/llm-dev lint-artifact [--family <fam>] [--require-h1] [--json]
@@ -168,6 +178,11 @@ Note:
                         aid for a human orchestrator. Goal cards do not
                         create evidence, certify review, or alter
                         lifecycle, D.6, merge, or release authority.
+  `falsification`     — emit V2-I127 advisory falsification requests and
+                        adjudication scaffolds. These artifacts do not
+                        dispatch family review, append receipts, create
+                        strict-P3 evidence, certify review, or alter
+                        merge/release authority.
   `review-seats`      — (v1.11.0+) per-phase review-seat table derived
                         from the manifest (issue #64 item 6). Surfaces
                         early that user_facing: true adds a Product
@@ -748,7 +763,7 @@ cmd_fw_script() {
   local fw
   fw="$(framework_path_or_self)"
   case "$script_name" in
-    verify-authoring-constraints.py|emit-goal-card.py)
+    verify-authoring-constraints.py|emit-goal-card.py|emit-falsification-artifact.py)
       python3 "$fw/scripts/$script_name" "$@"
       ;;
     *)
@@ -2767,6 +2782,7 @@ main() {
     verify-handoff-base) cmd_fw_script verify-handoff-base.sh "$@" ;;
     strict-p3-commands) cmd_strict_p3_commands "$@" ;;
     goal-card)          cmd_fw_script emit-goal-card.py "$@" ;;
+    falsification)      cmd_fw_script emit-falsification-artifact.py "$@" ;;
     review-seats)       cmd_fw_script review-seats.sh "$@" ;;
     gate-preflight)     cmd_gate_preflight "$@" ;;
     lint-artifact)      cmd_fw_script verify-dispatch-shape.sh "$@" ;;

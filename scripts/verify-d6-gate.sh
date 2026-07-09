@@ -36,6 +36,14 @@
 #     Reproduction invokes verify-fix-summary-regressions.sh for that
 #     same manifest/fix-summary. Historical summaries without the
 #     EH-15-A section remain forward-compatible.
+#   - For v2.1.0+ manifests, require a Gate table row whose
+#     Prerequisite normalizes to
+#     'Advisory falsification blockers resolved' with Evidence class
+#     'command-exit-0' and whose Reproduction invokes
+#     verify-falsification-loop.sh for that same manifest. Then call
+#     verify-falsification-loop.sh --manifest <manifest> --stage
+#     post_board directly. The row is advisory-loop closure only; it
+#     is not strict-P3 evidence or approval authority.
 #
 # v2 Wave 1 C2 (#86) — ADDITIVE coverage closure gate:
 #   - When --strict-p3 is set AND a COVERAGE manifest is resolvable
@@ -1382,6 +1390,222 @@ sys.exit(0)
 REGRESSION_ROW
     echo "verify-d6-gate: --strict-p3 verifying D.4 regression coverage"
     bash "$regression_script" --manifest "$effective_manifest"
+    falsification_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-falsification-loop.sh"
+    if [[ ! -x "$falsification_script" && ! -r "$falsification_script" ]]; then
+      echo "verify-d6-gate: verify-falsification-loop.sh missing alongside this script" >&2
+      exit 1
+    fi
+    python3 - "$target" "$effective_manifest" "$falsification_script" <<'FALSIFICATION_ROW'
+import re
+import shlex
+import sys
+from pathlib import Path
+
+try:
+    import yaml
+except ImportError:
+    print("verify-d6-gate: pyyaml is required for V2-I127 falsification row validation", file=sys.stderr)
+    sys.exit(2)
+
+target = Path(sys.argv[1]).resolve()
+manifest_path = Path(sys.argv[2]).resolve()
+falsification_script = Path(sys.argv[3]).resolve()
+BUNDLE = falsification_script.parents[1]
+ROW_TEXT = "advisory falsification blockers resolved"
+SCRIPT_NAME = "verify-falsification-loop.sh"
+
+
+def version_tuple(value):
+    parts = []
+    for piece in str(value or "0").strip().strip('"').split("."):
+        try:
+            parts.append(int(piece))
+        except ValueError:
+            parts.append(0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3])
+
+
+def split_row(line):
+    line = line.strip()
+    if not (line.startswith("|") and line.endswith("|")):
+        return []
+    return [cell.strip() for cell in line.strip("|").split("|")]
+
+
+def is_separator(line):
+    cells = split_row(line)
+    return bool(cells) and all(re.fullmatch(r":?-{3,}:?", c.strip()) for c in cells)
+
+
+def gate_rows(text):
+    lines = text.splitlines()
+    in_section = False
+    header = None
+    rows = []
+    row_lines = []
+    for line_no, line in enumerate(lines, start=1):
+        stripped = line.strip()
+        if not in_section:
+            if stripped.lower().startswith("## gate table"):
+                in_section = True
+            continue
+        if stripped.startswith("## "):
+            break
+        if not stripped.startswith("|"):
+            continue
+        cells = split_row(stripped)
+        if not cells:
+            continue
+        if header is None:
+            header = [c.lower() for c in cells]
+            continue
+        if is_separator(stripped):
+            continue
+        rows.append(cells)
+        row_lines.append(line_no)
+    return header or [], rows, row_lines
+
+
+def repo_resolve(value, base=None):
+    p = Path(value)
+    if p.is_absolute():
+        return p.resolve()
+    bases = []
+    if base is not None:
+        bases.append(base)
+    bases.extend([manifest_path.parent, target.parent, BUNDLE, Path.cwd()])
+    for candidate_base in bases:
+        candidate = (candidate_base / p).resolve()
+        if candidate.exists():
+            return candidate
+    return (bases[0] / p).resolve() if bases else p.resolve()
+
+
+try:
+    manifest = yaml.safe_load(manifest_path.read_text(encoding="utf-8")) or {}
+except Exception as exc:
+    print(f"verify-d6-gate: cannot parse manifest for falsification row validation: {exc}", file=sys.stderr)
+    sys.exit(2)
+
+advisory = manifest.get("advisory_falsification") if isinstance(manifest.get("advisory_falsification"), dict) else {}
+post_board = advisory.get("post_board") if isinstance(advisory.get("post_board"), dict) else {}
+requires_falsification_row = (
+    version_tuple(manifest.get("manifest_version")) >= (2, 1, 0)
+    or bool(post_board.get("required"))
+)
+if not requires_falsification_row:
+    sys.exit(0)
+
+text = target.read_text(encoding="utf-8")
+headers, rows, line_numbers = gate_rows(text)
+required_columns = {"prerequisite", "evidence class", "reproduction"}
+missing = required_columns - set(headers)
+if missing:
+    print(
+        f"verify-d6-gate: {target}: Gate table missing columns needed for V2-I127 falsification row: {sorted(missing)}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+idx = {name: headers.index(name) for name in required_columns}
+row_re = re.compile(rf"^{re.escape(ROW_TEXT)}(\s*[—\-:.]\s+.+)?$")
+
+matching = []
+for line_no, row in zip(line_numbers, rows):
+    if len(row) <= max(idx.values()):
+        continue
+    prereq = row[idx["prerequisite"]].replace("`", "").strip().lower()
+    norm = re.sub(r"\s+", " ", prereq)
+    if row_re.match(norm):
+        matching.append((line_no, row))
+
+if not matching:
+    print(
+        f"verify-d6-gate: {target}: --strict-p3 with v2.1.0+ advisory falsification requires a Gate-table row whose Prerequisite is 'Advisory falsification blockers resolved' and Evidence class is 'command-exit-0'",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+if len(matching) > 1:
+    print(
+        f"verify-d6-gate: {target}: found {len(matching)} advisory falsification rows; expected exactly one",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+line_no, row = matching[0]
+evclass = row[idx["evidence class"]].strip("`").strip()
+if evclass != "command-exit-0":
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification row Evidence class {evclass!r} (expected 'command-exit-0')",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+repro = row[idx["reproduction"]].strip().strip("`").strip()
+try:
+    tokens = shlex.split(repro)
+except ValueError as exc:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: cannot parse advisory falsification Reproduction cell: {exc}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+script_index = None
+for i, token in enumerate(tokens):
+    if Path(token).name == SCRIPT_NAME:
+        script_index = i
+        break
+if script_index is None:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification Reproduction must invoke {SCRIPT_NAME}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+args = tokens[script_index + 1 :]
+if "--manifest" not in args:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification Reproduction must pass --manifest <path>",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+manifest_idx = args.index("--manifest")
+if manifest_idx + 1 >= len(args):
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification Reproduction has --manifest without a path",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+row_manifest = repo_resolve(args[manifest_idx + 1])
+if row_manifest != manifest_path:
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification row references manifest {row_manifest}, expected {manifest_path}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+
+stage = "post_board"
+if "--stage" in args:
+    stage_idx = args.index("--stage")
+    if stage_idx + 1 >= len(args):
+        print(
+            f"verify-d6-gate: {target}:{line_no}: advisory falsification Reproduction has --stage without a value",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    stage = args[stage_idx + 1].replace("-", "_")
+if stage != "post_board":
+    print(
+        f"verify-d6-gate: {target}:{line_no}: advisory falsification row must verify stage post_board, got {stage!r}",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+sys.exit(0)
+FALSIFICATION_ROW
+    echo "verify-d6-gate: --strict-p3 verifying advisory falsification loop"
+    bash "$falsification_script" --manifest "$effective_manifest" --stage post_board
     lifecycle_script="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/verify-lifecycle.sh"
     if [[ ! -x "$lifecycle_script" && ! -r "$lifecycle_script" ]]; then
       echo "verify-d6-gate: verify-lifecycle.sh missing alongside this script" >&2

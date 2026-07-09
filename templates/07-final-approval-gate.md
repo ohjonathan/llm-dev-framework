@@ -214,6 +214,17 @@ declares `deliverable_manifest_path`) delegates directly to
 `verify-lifecycle.sh` — the Reproduction cell is NOT executed via shell
 under any circumstance (security boundary).
 
+**Advisory falsification loop (v2.1.0+, V2-I127).** For strict-P3
+closure on `manifest_version >= 2.1.0`, D.6 also requires post-board
+advisory falsification to be adjudicated clear of live reproduced
+blockers. The gate table MUST carry one row whose Prerequisite reads
+`Advisory falsification blockers resolved` and whose Evidence class is
+`command-exit-0`; the Reproduction column invokes
+`scripts/verify-falsification-loop.sh --manifest <manifest> --stage
+post_board`. This row is not approval, review concurrence, D.5
+verification, or strict-P3 evidence. It only proves that the advisory
+attack report has no unresolved reproduced blocker.
+
 **Forbidden D.6 / merge / closure claims.** D.6 PASSED, branch merge,
 issue closure, "llm-dev complete", or any "strict-P3 complete" marketing
 language is forbidden unless one of the following is true:
@@ -323,6 +334,7 @@ halt_reason: <required only when status is gated or withheld>
 | 2 | <prereq>     | PASSED | file-exists    | `test -f docs/reviews/...-B.3-verdict.md` |
 | 3 | <prereq>     | PASSED | grep-empty     | `! grep -E '^- \*\*ID:\*\*' docs/reviews/...-verdict.md` |
 | N | Strict-P3 lifecycle receipts verified — every required (phase, role, family) tuple in `model_assignments` has a hash-bound execution receipt and `verify-lifecycle.sh --mode strict-p3` exits 0 with status=`strict_p3_review_complete`. | PASSED | command-exit-0 | `scripts/llm-dev verify-lifecycle <manifest>` |
+| N+1 | Advisory falsification blockers resolved — post-board advisory falsification has local adjudication and no live reproduced blocker remains. | PASSED | command-exit-0 | `bash scripts/verify-falsification-loop.sh --manifest <manifest> --stage post_board` |
 
 ## Failure diagnosis
 If any row is `FAILED`:
