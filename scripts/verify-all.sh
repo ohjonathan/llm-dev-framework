@@ -973,10 +973,39 @@ fi
 echo
 
 echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
-if python3 "$bundle/examples/model-routing-neuralwatt-opencode-live-probe.py"; then
+if [[ "${LLM_DEV_VERIFY_LIVE_PROBES:-0}" == "1" ]]; then
+  if python3 "$bundle/examples/model-routing-neuralwatt-opencode-live-probe.py"; then
+    :
+  else
+    failed+=("model-routing-neuralwatt-opencode-live-probe.py")
+  fi
+else
+  echo "  SKIP live Neuralwatt/OpenCode probe (set LLM_DEV_VERIFY_LIVE_PROBES=1 to run operator smoke test)"
+  skipped+=("model-routing-neuralwatt-opencode-live-probe.py")
+fi
+echo
+
+echo "::: model-routing-live-probe-gate-fixture.sh :::"
+if bash "$bundle/examples/model-routing-live-probe-gate-fixture.sh"; then
   :
 else
-  failed+=("model-routing-neuralwatt-opencode-live-probe.py")
+  failed+=("model-routing-live-probe-gate-fixture.sh")
+fi
+echo
+
+echo "::: verify-family-dispatch-exec-path-fixture.py :::"
+if python3 "$bundle/examples/verify-family-dispatch-exec-path-fixture.py"; then
+  :
+else
+  failed+=("verify-family-dispatch-exec-path-fixture.py")
+fi
+echo
+
+echo "::: verify-family-dispatch-audit-failure-fixture.py :::"
+if python3 "$bundle/examples/verify-family-dispatch-audit-failure-fixture.py"; then
+  :
+else
+  failed+=("verify-family-dispatch-audit-failure-fixture.py")
 fi
 echo
 
