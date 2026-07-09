@@ -1,0 +1,35 @@
+schema_version: 2
+deliverable_id: v18-generator-created-fallback
+receipts:
+- run_id: v18-generator-created-fallback-B.1-codex-adversarial-fallback-r1
+  dispatch_id: v18-generator-created-fallback-B-1-codex-adversarial-fallback
+  capture_id: v18-generator-created-fallback-B-1-codex-adversarial-fallback.generated-r1
+  deliverable_id: v18-generator-created-fallback
+  phase: B.1
+  round: 1
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: record-fallback-receipt
+  template_version: 1.0.0
+  prompt_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+  input_artifact_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+  output_artifact_path: examples/v1_8-fallback-fixtures/generated/fallback-receipts/v18-generator-created-fallback-B.1-codex-adversarial-fallback-r1/fallback-artifact.md
+  output_artifact_sha256: f35e6e5e87fed8aff50011bc8de3cbc2c94ac0d325dcff34d82093e6adac692e
+  transcript_or_log_path: blockage-evidence/codex-exec-blocked.txt
+  stderr_path: blockage-evidence/codex-exec-blocked.txt
+  stderr_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+  started_at: '2026-07-08T00:00:00Z'
+  ended_at: '2026-07-08T22:05:42Z'
+  exit_code: 0
+  strict_p3_candidate: false
+  provider_limited_fallback: true
+  dispatch_intent_path: examples/v1_8-fallback-fixtures/generated/fallback-receipts/v18-generator-created-fallback-B.1-codex-adversarial-fallback-r1/dispatch-intent.yaml
+  dispatch_result_path: examples/v1_8-fallback-fixtures/generated/fallback-receipts/v18-generator-created-fallback-B.1-codex-adversarial-fallback-r1/dispatch-result.yaml
+  fallback_disclosure:
+    blocked_family_ref: codex
+    blocked_evidence_path: blockage-evidence/codex-exec-blocked.txt
+    blocked_evidence_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    fallback_route: provider-limited fallback receipt generator
+    re_adjudication_ref: ra-codex-B1-adversarial

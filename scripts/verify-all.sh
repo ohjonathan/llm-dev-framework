@@ -483,6 +483,25 @@ elif [[ $v18_skip -ne 0 ]]; then
 fi
 echo
 
+echo "::: record-fallback-receipt generator fixtures :::"
+if [[ ! -d "$v18_fixture_dir" ]]; then
+  echo "  SKIP record-fallback-receipt fixtures (fixture directory missing)"
+  skipped+=("record-fallback-receipt-fixtures")
+elif [[ ! -f "$v18_fixture_dir/run-record-fallback-receipt-fixtures.sh" ]]; then
+  echo "  SKIP record-fallback-receipt fixtures (runner missing)"
+  skipped+=("record-fallback-receipt-fixtures")
+else
+  got=0
+  bash "$v18_fixture_dir/run-record-fallback-receipt-fixtures.sh" >/dev/null 2>&1 || got=$?
+  if [[ "$got" -eq 0 ]]; then
+    echo "  PASS record-fallback-receipt positive + negative fixtures"
+  else
+    echo "  FAIL record-fallback-receipt fixtures (exit=$got)"
+    failed+=("record-fallback-receipt-fixtures")
+  fi
+fi
+echo
+
 # v1.9.x (PR #31 P2 fix, supersedes v1.9.1): provider-limited fallback
 # fixtures exercised end-to-end WITHOUT --skip-dispatch-verification.
 # This loop is the v1.9.2 closure of v1.9.1 retro item #1 — the silent

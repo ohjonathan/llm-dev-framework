@@ -3,6 +3,18 @@
 All notable changes to the `llm-dev` framework bundle line are documented here.
 Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
+## Unreleased
+
+- Added `scripts/llm-dev record-fallback-receipt`, which generates
+  provider-limited fallback receipts and matching dispatch-intent/result
+  bundles from manifest-declared blockage evidence and a pre-existing
+  failed dispatch result row. The command binds evidence at generation
+  time, refuses strict-P3 candidate claims, and is covered by the issue
+  #190 generator fixture suite, including missing blockage, strict
+  request, tampered evidence, completed-dispatch, exit-zero failed
+  status, nonfailed-status, provider-scoped, inventory mismatch, and
+  mutated receipt negatives.
+
 ## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
 
 Releases the **llm-dev-v2** durable-state spine plus the final release-prep batch folded in before

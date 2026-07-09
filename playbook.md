@@ -1087,6 +1087,23 @@ wrapper:**
    prompt body (prompt-artifact-path drift guard, checked before
    dispatch). This paragraph exists so operators meet these guards on
    the first dispatch instead of discovering them serially.
+
+   **Provider-limited fallback receipts (v1.8+ / issue #190).** If a
+   required family/provider is declared blocked in
+   `harness_blocked_families[]` or `harness_blocked_providers[]`, do
+   not hand-author the fallback receipt. Run
+   `scripts/llm-dev record-fallback-receipt --manifest <path> --inventory <path> --phase <phase> --role <role> --family <family> --from-failed-dispatch <dispatch-result.yaml> --dispatch-id <id>`.
+   The generator recomputes `blockage_evidence_sha256`, verifies that
+   the supplied failed `external-cli` result row is bound to the same
+   blockage evidence at generation time, writes a dispatch intent/result bundle with both
+   the preserved failed attempt and the
+   `provider-limited-fallback-complete` row, appends a
+   `provider_limited_fallback: true` receipt, and refuses
+   `strict_p3_candidate` claims. The existing verifier validates the
+   generated receipt's evidence path/sha self-consistency; this issue
+   does not change the read-only verifier contract. Mutated evidence
+   hashes, missing blockage declarations, or non-`failed`/exit-zero dispatch rows fail
+   before fallback artifacts are written.
 4. Before consolidation (B.3 / D.3), run
    `bash scripts/verify-family-dispatch.sh --require-complete`.
    Template 06 halts on any mismatch, pending entry, or

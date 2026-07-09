@@ -1,0 +1,22 @@
+results:
+  - dispatch_id: v18-generator-created-fallback-B-1-codex-adversarial-fallback
+    capture_id: v18-generator-created-fallback-B-1-codex-adversarial-fallback.failed-source
+    family: codex
+    role: adversarial
+    phase: B.1
+    deliverable_id: v18-generator-created-fallback
+    status: failed
+    exit_code: 1
+    prompt_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    artifact_path: blockage-evidence/codex-exec-blocked.txt
+    artifact_sha256: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    raw_output_path: blockage-evidence/codex-exec-blocked.txt
+    stderr_path: blockage-evidence/codex-exec-blocked.txt
+    stderr_hash: 83386dbfac5eab3a14484c954d780a132cb02e69ada1bc3ed590002533f6ba6e
+    started_at: "2026-07-08T00:00:00Z"
+    ended_at: "2026-07-08T00:00:01Z"
+    evidence_cap: orchestrator-preflight
+    execution_provider: codex
+    execution_cli: codex
+    dispatch_method: external-cli
+    fallback_reason: "Synthetic fixture: codex dispatch failed before a verdict could be produced."
