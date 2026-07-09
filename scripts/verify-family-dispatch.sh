@@ -1305,11 +1305,22 @@ def repo_or_bundle_prefixed_path(path_value):
 
 
 def is_temp_or_mock_exec_path(path_value):
-    p = str(path_value or "")
+    raw = str(path_value or "")
+    if not raw:
+        return False
+    if "/mock_bin/" in raw:
+        return True
+    try:
+        resolved = Path(raw).expanduser().resolve()
+        resolved.relative_to(repo_root.resolve())
+        return False
+    except (OSError, RuntimeError, ValueError):
+        p = raw
+    else:
+        p = str(resolved)
     return (
         p.startswith("/tmp/")
         or p.startswith("/private/tmp/")
-        or "/mock_bin/" in p
     )
 
 
@@ -1460,6 +1471,38 @@ if not isinstance(dispatches, list) or not dispatches:
     print(f"verify-family-dispatch: FAIL — intent has no dispatches[]", file=sys.stderr)
     sys.exit(1)
 
+review_board_classification_raw = intent.get("review_board_classification") or {}
+review_board_classification = (
+    review_board_classification_raw
+    if isinstance(review_board_classification_raw, dict)
+    else {}
+)
+audit_only_failed_raw = review_board_classification.get("audit_only_failed_dispatches") or []
+if isinstance(audit_only_failed_raw, str):
+    audit_only_failed_raw = [audit_only_failed_raw]
+if not isinstance(audit_only_failed_raw, list) or any(
+    not isinstance(item, str) or not item.strip() for item in audit_only_failed_raw
+):
+    print(
+        "verify-family-dispatch: FAIL — review_board_classification.audit_only_failed_dispatches must be a list of dispatch_id strings",
+        file=sys.stderr,
+    )
+    sys.exit(1)
+audit_only_failed_dispatches = {item.strip() for item in audit_only_failed_raw}
+if audit_only_failed_dispatches:
+    if review_board_classification.get("strict_p3_certified") is not False:
+        print(
+            "verify-family-dispatch: FAIL — audit_only_failed_dispatches requires strict_p3_certified: false",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+    if review_board_classification.get("merge_authority") != "recommendation_only":
+        print(
+            "verify-family-dispatch: FAIL — audit_only_failed_dispatches requires merge_authority: recommendation_only",
+            file=sys.stderr,
+        )
+        sys.exit(1)
+
 # Check for duplicate dispatch_ids in intent + enforce safe-basename
 # character set (F18).
 seen_ids = set()
@@ -1480,6 +1523,14 @@ for d in dispatches:
 if dup_ids:
     for did in sorted(dup_ids):
         print(f"FAIL duplicate-dispatch-id in intent: {did}", file=sys.stderr)
+    sys.exit(1)
+unknown_audit_only_failed = audit_only_failed_dispatches - seen_ids
+if unknown_audit_only_failed:
+    for did in sorted(unknown_audit_only_failed):
+        print(
+            f"FAIL audit-only-failed-dispatch: unknown dispatch_id {did}",
+            file=sys.stderr,
+        )
     sys.exit(1)
 
 # R-3 (P14): cross-provider model-pin check. No orchestrator may
@@ -2659,6 +2710,13 @@ for d in dispatches:
             continue
 
     if res_status == "failed" and not advisory_only:
+        if mode == "allow-pending" and did in audit_only_failed_dispatches:
+            print(
+                f"INFO audit-only failed: {did} — result.status=failed "
+                "(non-certifying recommendation-only board; require-complete still fails)"
+            )
+            info_count += 1
+            continue
         print(f"FAIL result-status:    {did} — result.status=failed", file=sys.stderr)
         fail_count += 1
         continue

@@ -41,8 +41,8 @@ scope:
     expect: literal:ok
   - name: at-rest exemption registry pins one entry per pre-fix-flagged historical file
     command: grep -c '^- path:' manifest/redaction-at-rest-exemptions.yaml
-    expect: eq:9
-  - name: at-rest exemption registry is a CLOSED SET (exact 9 path+sha256 pairs; EH-6 drift-pin)
+    expect: eq:13
+  - name: at-rest exemption registry is a CLOSED SET (exact 13 path+sha256 pairs; EH-6 drift-pin)
     command: python3 examples/v2-wave2-rp4-at-rest-registry-closed-set-fixture.py >/dev/null 2>&1 && echo ok
     expect: literal:ok
   - name: cli-probe process-group kill present in the GNU-timeout fallback

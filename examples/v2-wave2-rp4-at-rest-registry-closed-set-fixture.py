@@ -3,7 +3,7 @@
 
 Meta re-review of the G1 round (2026-07-03) required an EH-6-style drift-pin on
 `manifest/redaction-at-rest-exemptions.yaml`: the committed registry must contain
-EXACTLY the 9 shipped `(path, sha256)` pairs — exact SET and exact COUNT. Any
+EXACTLY the 13 shipped `(path, sha256)` pairs — exact SET and exact COUNT. Any
 addition, removal, or hash change fails this fixture, so a future exemption entry
 cannot land silently: it forces a reviewed change to the FROZEN expected set
 below. That review gate is the whole point — a hash-pinned exemption list is a
@@ -38,8 +38,8 @@ LIB = ROOT / "scripts" / "_lib" / "route_redaction.py"
 REGISTRY = ROOT / "manifest" / "redaction-at-rest-exemptions.yaml"
 
 # ---------------------------------------------------------------------------
-# FROZEN expected set — the 9 §11-grandfathered historical GLM capture files and
-# their exact committed content hashes (G1, PR #145). Changing the registry
+# FROZEN expected set — the 13 §11-grandfathered historical GLM capture files and
+# their exact committed content hashes (G1, PR #145 + issue #196). Changing the registry
 # REQUIRES a reviewed change to THIS literal set: that is the drift-pin. Held as
 # a set of (repo-relative path, "sha256:<hex>") tuples, exactly the key shape
 # `route_redaction.load_at_rest_exemptions` returns.
@@ -90,6 +90,30 @@ EXPECTED = {
         "c20260627T063545Z.95154.f0890624d692f1b2974b11f465e86a32."
         "stderr.redacted.txt",
         "sha256:3b75a25446516b998c9260928a0e659c749ee6a117dece7f8805505c554be14c",
+    ),
+    (
+        "review-board/.raw/v2-wave1-I91-D.2-glm-peer.r1."
+        "c20260627T014211Z.78226.0bbe2ae97484c1448b962951c546e222."
+        "stderr.redacted.txt",
+        "sha256:6408bb22bd080771f6605fe41dff30306467068e43d3c7c08cbf7e5e68fffbe8",
+    ),
+    (
+        "review-board/.raw/v2-wave1-I91-D.5-glm-verifier.r1."
+        "c20260627T063555Z.96721.fedfaa059ed701a7b80148d030a7194b."
+        "stderr.redacted.txt",
+        "sha256:a7bc405f58561e2e706f0c50c0c06b693a46a2ecb8d8643b40710592fa6973a5",
+    ),
+    (
+        "review-board/.raw/v2-wave1-RP2-D.5-glm-verifier.r1."
+        "c20260627T063546Z.95501.928bb46bca8a6d73086fb4c813282bfe."
+        "stderr.redacted.txt",
+        "sha256:2fb472ed7b629b71c55a23415b1e19a78e2c93c44a88c4647bba26dac6bb8b4b",
+    ),
+    (
+        "review-board/.raw/v2-wave3-C3-D.5-glm-verifier.r1."
+        "c20260704T151319Z.17632.117df79e33e11576719a4a347a6d7ffe."
+        "stderr.redacted.txt",
+        "sha256:44e16054afdcbfd2e8c100fb6812228d9709118d976023cc7273cf133c914522",
     ),
 }
 
