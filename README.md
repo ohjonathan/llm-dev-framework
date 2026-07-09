@@ -13,8 +13,9 @@ v2.0.1 — **patch fixes and fallback tooling** — publishes the first
 patch on top of the v2.0.0 durable-state spine. It adds
 `scripts/llm-dev record-fallback-receipt`, fixes attested-route
 deliverable-id and dispatch-id redaction false positives, tightens
-implementation-orchestrator lifecycle/worktree guidance, and adds
-Claude Code working-style notes. The v2.0.0 spine remains intact: C1
+implementation-orchestrator lifecycle/worktree guidance, restores
+`verify-all.sh` as the default release gate, and adds Claude Code
+working-style notes. The v2.0.0 spine remains intact: C1
 store, C3 resolver/state-bug hardening, C4 shadow-equivalence, S1–S5
 spec consumption, the Q6 VSM ownership ruling, EH-14/EH-15-A/EH-15-B,
 and V2-I96 goal cards are unchanged. Strict-P3 invariants remain

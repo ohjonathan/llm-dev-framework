@@ -26,6 +26,12 @@ capability, run-state, or goal-card metadata becomes receipt evidence.
   manifest-derived, applies to producer and verifier paths, and preserves
   detection for unknown identifiers, adjacent secrets, secret-shaped fields,
   URLs, transcripts, stderr, sidecars, and arbitrary opaque manifest ids.
+- **Release-gate stability (#196 / PR #197).** Restored `verify-all.sh` as a
+  green-by-default release gate by pinning historical GLM stderr redaction
+  exemptions, moving the Neuralwatt/OpenCode live probe behind an explicit
+  opt-in, preserving deterministic live-probe fixture coverage, allowing
+  non-certifying audit-only failed attempts, and hardening temp/mock executable
+  path detection against parent traversal and symlink escapes.
 - **Parallel worktree isolation (#188 / PR #192).** Tightened
   meta-orchestrator and implementation-author guidance so parallel slice
   implementation sessions require dedicated worktrees and explicit expected
