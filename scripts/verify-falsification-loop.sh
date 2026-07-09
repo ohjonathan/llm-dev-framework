@@ -130,6 +130,12 @@ NO_AUTHORITY_RE = re.compile(
     r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
     re.I,
 )
+NO_AUTHORITY_SUBJECT_RE = re.compile(
+    r"\bno\s+(?:advisory\s+)?(?:falsification\s+review|review|artifact|"
+    r"adjudication|request|rerun\s+request)\s+"
+    r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
+    re.I,
+)
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
 CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
 NEGATION_LOOKBACK_CHARS = 64
@@ -200,7 +206,11 @@ def has_scoped_negation(prefix: str) -> bool:
     # Keep negation local to the authority word so one negated boundary clause
     # cannot mask a later positive approval/certification claim.
     scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
-    return bool(NEGATION_RE.search(scoped_prefix) or NO_AUTHORITY_RE.search(scoped_prefix))
+    return bool(
+        NEGATION_RE.search(scoped_prefix)
+        or NO_AUTHORITY_RE.search(scoped_prefix)
+        or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
+    )
 
 
 def is_negated_authority_claim(text: str, start: int, end: int) -> bool:
