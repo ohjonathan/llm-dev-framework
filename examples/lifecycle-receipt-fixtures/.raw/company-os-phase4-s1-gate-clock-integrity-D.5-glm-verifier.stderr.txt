@@ -1,0 +1,1 @@
+stderr note for company-os-phase4-s1-gate-clock-integrity

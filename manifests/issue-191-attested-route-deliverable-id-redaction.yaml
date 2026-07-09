@@ -1,0 +1,209 @@
+manifest_version: "1.11.0"
+id: issue-191-attested-route-deliverable-id-redaction
+slug: issue-191-attested-route-deliverable-id-redaction
+summary: "Stop attested-route redaction scans from treating a deliverable's own long identifier slug as a secret while preserving real-secret detection."
+lifecycle_mode: "framework lifecycle"
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/_lib/route_redaction.py
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-family-dispatch.sh
+    - examples/model-routing-redaction-fixture.py
+    - examples/lifecycle-receipt-fixtures/
+    - docs/specs/issue-191-attested-route-deliverable-id-redaction-spec.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-B.1-claude-sonnet-peer.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-B.1-gemini-alignment.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-B.1-codex-adversarial.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-B.3-canonical-verdict.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.2-claude-sonnet-peer.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.2-gemini-alignment.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.2-codex-adversarial.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.3-canonical-verdict.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.4-fix-summary.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-codex-verifier.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-gemini-verifier.md
+    - docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-claude-sonnet-verifier.md
+    - docs/trackers/issue-191-attested-route-deliverable-id-redaction.md
+    - docs/logs/2026-07-08_issue-191-attested-route-deliverable-id-redaction.md
+    - manifests/issue-191-attested-route-deliverable-id-redaction.yaml
+    - review-board/issue-191-attested-route-deliverable-id-redaction/
+    - CHANGELOG.md
+  allowed_path_patterns:
+    - examples/lifecycle-receipt-fixtures/**
+    - review-board/issue-191-attested-route-deliverable-id-redaction/**
+  composition_targets:
+    - path: "scripts/_lib/route_redaction.py"
+      rationale: "Shared S2 redaction scanner and record validator under defect."
+      shares_with_deliverable_id: "v2-route-redaction"
+    - path: "scripts/verify-lifecycle.sh"
+      rationale: "Strict-P3 lifecycle verifier threads manifest deliverable identity into attested-route text scans."
+      shares_with_deliverable_id: "issue-5-lifecycle-receipts"
+    - path: "scripts/verify-family-dispatch.sh"
+      rationale: "Dispatch verifier threads manifest deliverable identity into attested-route artifact scans."
+      shares_with_deliverable_id: "external-review-provenance-hardening"
+  forbidden_paths:
+    - .github/
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/deliverable-manifest.schema.yaml
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "redaction fixture covers known deliverable id allowlist"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'known-deliverable-id-text-pass'"
+      expect: "eq:1"
+    - name: "redaction fixture covers known deliverable id record allowlist"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'known-deliverable-id-record-pass'"
+      expect: "eq:1"
+    - name: "redaction fixture keeps adjacent secret failing"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'known-deliverable-id-still-catches-secret'"
+      expect: "eq:1"
+    - name: "redaction fixture keeps unknown deliverable id failing"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'unknown-deliverable-id-still-fails'"
+      expect: "eq:1"
+    - name: "dispatch verifier fails closed without manifest identity"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c '^  PASS family-dispatch dispatch-verifier-without-manifest-still-fails$'"
+      expect: "eq:1"
+    - name: "long deliverable id strict lifecycle fixture completes"
+      command: "scripts/llm-dev verify-lifecycle --mode strict-p3 examples/lifecycle-receipt-fixtures/manifest-issue-191-long-deliverable-id.yaml 2>&1 | grep -c 'status=strict_p3_review_complete'"
+      expect: "eq:1"
+    - name: "issue 191 scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-191-attested-route-deliverable-id-redaction.yaml --base main"
+      expect: "exit-0"
+  cleanliness:
+    pathspecs: []
+    exclude_pathspecs:
+      - "review-board/.external/"
+
+artifacts:
+  spec: "docs/specs/issue-191-attested-route-deliverable-id-redaction-spec.md"
+  family_verdict: "docs/reviews/issue-191-attested-route-deliverable-id-redaction-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/issue-191-attested-route-deliverable-id-redaction-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.4-fix-summary.md"
+  verification: "docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.6-final-approval.md"
+  retro: "docs/retros/issue-191-attested-route-deliverable-id-redaction-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/issue-191-attested-route-deliverable-id-redaction/lifecycle-receipts.yaml"
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      codex: spec-author
+  - phase: "B.1"
+    assignments:
+      claude-sonnet: peer
+      gemini: alignment
+      codex: adversarial
+  - phase: "B.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "C"
+    assignments:
+      codex: implementation-author
+  - phase: "D.2"
+    assignments:
+      claude-sonnet: peer
+      gemini: alignment
+      codex: adversarial
+  - phase: "D.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      codex: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      claude-sonnet: verifier
+
+cli_capability_matrix:
+  claude-sonnet:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    model_restrictions:
+      allowed_models:
+        - sonnet
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "route redaction fixture"
+        command: "python3 examples/model-routing-redaction-fixture.py"
+        expect: "exit-0"
+      - name: "issue 191 long deliverable id lifecycle fixture"
+        command: "scripts/llm-dev verify-lifecycle --mode strict-p3 examples/lifecycle-receipt-fixtures/manifest-issue-191-long-deliverable-id.yaml"
+        expect: "exit-0"
+  - phase: "D.2"
+    checks:
+      - name: "changed path scope"
+        command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-191-attested-route-deliverable-id-redaction.yaml --base main"
+        expect: "exit-0"
+      - name: "full verifier suite"
+        command: "bash scripts/verify-all.sh"
+        expect: "exit-0"
+
+regression_guards:
+  - "Do not raise the high-entropy threshold globally."
+  - "Do not suppress arbitrary hyphenated slugs."
+  - "Do not stop scanning receipt/artifact/transcript/stderr content on attested routes."
+sibling_deliverable_ids: []
+self_review_caveats: []
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "The route-redaction executable fixture passes and names the issue #191 positive and negative cases."
+    verification:
+      command: "python3 examples/model-routing-redaction-fixture.py"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "A strict-P3 fixture whose deliverable_id is company-os-phase4-s1-gate-clock-integrity reaches strict_p3_review_complete."
+    verification:
+      command: "scripts/llm-dev verify-lifecycle --mode strict-p3 examples/lifecycle-receipt-fixtures/manifest-issue-191-long-deliverable-id.yaml"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed paths escape the issue #191 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-191-attested-route-deliverable-id-redaction.yaml --base main"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "D.5 verifier artifacts from codex, gemini, and claude-sonnet exist or record a provider/tool-gap halt."
+    verification:
+      command: "test -f docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-codex-verifier.md && test -f docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-gemini-verifier.md && test -f docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.5-claude-sonnet-verifier.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "Canonical code verdict has no preserved blockers after D.4."
+    verification:
+      command: "awk '/^## Preserved blockers/,/^## /' docs/reviews/issue-191-attested-route-deliverable-id-redaction-D.3-canonical-verdict.md | grep -E '^- \\*\\*ID:\\*\\*'"
+      expect: "exit-nonzero"
+
+tracker:
+  path: "docs/trackers/issue-191-attested-route-deliverable-id-redaction.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "Known deliverable identifiers may be suppressed only when they match the active manifest identity; unrelated high-entropy tokens must still fail the redaction scanner."

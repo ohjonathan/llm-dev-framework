@@ -817,6 +817,22 @@ if not deliverable_id:
     emit_status("manifest_valid")
     sys.exit(1)
 
+
+def manifest_allowed_high_entropy_tokens(manifest_doc, manifest_id):
+    allowed = set()
+    if isinstance(manifest_id, str) and manifest_id:
+        allowed.add(manifest_id)
+    explicit = manifest_doc.get("deliverable_id")
+    if isinstance(explicit, str) and explicit.strip() == manifest_id:
+        allowed.add(explicit.strip())
+    return frozenset(allowed)
+
+
+allowed_high_entropy_tokens = manifest_allowed_high_entropy_tokens(
+    manifest,
+    deliverable_id,
+)
+
 # F37 (v1.7.0, Issue #16): manifest_version drives the parallel
 # sibling-slot dispatch attestation check below. Default "1.0.0" so
 # pre-v1.7.0 manifests bypass the new rule. The schema enum guarantees
@@ -1827,6 +1843,7 @@ for (phase, role, fam) in expected:
         r,
         label=f"receipt {key} round={rnd}",
         route_trust=receipt_trust,
+        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
     ):
         problems.append(
             f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
@@ -1962,7 +1979,11 @@ for (phase, role, fam) in expected:
             )
         elif redaction_scan_in_scope:
             text = out_path.read_text(encoding="utf-8", errors="replace")
-            for redaction_problem in scan_text_for_secrets(text, f"receipt {key} artifact"):
+            for redaction_problem in scan_text_for_secrets(
+                text,
+                f"receipt {key} artifact",
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+            ):
                 problems.append(
                     f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                 )
@@ -2006,7 +2027,11 @@ for (phase, role, fam) in expected:
         )
     elif redaction_scan_in_scope:
         text = transcript_path.read_text(encoding="utf-8", errors="replace")
-        for redaction_problem in scan_text_for_secrets(text, f"receipt {key} transcript"):
+        for redaction_problem in scan_text_for_secrets(
+            text,
+            f"receipt {key} transcript",
+            allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+        ):
             problems.append(
                 f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
             )
@@ -2037,7 +2062,11 @@ for (phase, role, fam) in expected:
                     )
                 elif redaction_scan_in_scope:
                     text = stderr_path.read_text(encoding="utf-8", errors="replace")
-                    for redaction_problem in scan_text_for_secrets(text, f"receipt {key} stderr"):
+                    for redaction_problem in scan_text_for_secrets(
+                        text,
+                        f"receipt {key} stderr",
+                        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+                    ):
                         problems.append(
                             f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                         )
@@ -2215,6 +2244,7 @@ for (phase, role, fam) in expected:
                 matching,
                 label=f"dispatch result for receipt {key} round={rnd}",
                 route_trust=dispatch_trust,
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
             ):
                 problems.append(
                     f"route-redaction: dispatch result for receipt {key} "
@@ -2275,6 +2305,7 @@ for (phase, role, fam) in expected:
                         "--require-complete",
                         "--intent", str(intent_path),
                         "--result", str(result_path),
+                        "--manifest", str(manifest_path),
                     ],
                     capture_output=True, text=True,
                 )

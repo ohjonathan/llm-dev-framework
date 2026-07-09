@@ -539,6 +539,19 @@ def is_redaction_marker(value):
     return isinstance(value, str) and value in POSITIVE_REDACTION_MARKERS
 
 
+def _normalized_allowed_high_entropy_tokens(allowed_high_entropy_tokens=None):
+    if allowed_high_entropy_tokens is None:
+        return frozenset()
+    if isinstance(allowed_high_entropy_tokens, str):
+        values = (allowed_high_entropy_tokens,)
+    else:
+        try:
+            values = tuple(allowed_high_entropy_tokens)
+        except TypeError:
+            values = (allowed_high_entropy_tokens,)
+    return frozenset(value for value in values if isinstance(value, str) and value)
+
+
 def is_secret_key(key):
     if not isinstance(key, str):
         return False
@@ -1051,10 +1064,19 @@ def validate_structured_redaction(value, label):
     return problems
 
 
-def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=False):
+def scan_text_for_secrets(
+    text,
+    label,
+    context_key=None,
+    suppress_high_entropy=False,
+    allowed_high_entropy_tokens=None,
+):
     problems = []
     if not isinstance(text, str) or not text:
         return problems
+    allowed_high_entropy_tokens = _normalized_allowed_high_entropy_tokens(
+        allowed_high_entropy_tokens
+    )
     # RP-4 (Wave 2): de-obfuscate zero-width / invisible-format smuggling BEFORE
     # scanning so a secret whose key/value was split by an invisible character
     # (`api​key=…`) is scanned in its visible-glyph form and trips the detectors
@@ -1094,6 +1116,8 @@ def scan_text_for_secrets(text, label, context_key=None, suppress_high_entropy=F
     if not suppress_high_entropy:
         for match in HIGH_ENTROPY_TOKEN_RE.finditer(sanitized):
             token = match.group(0)
+            if token in allowed_high_entropy_tokens:
+                continue
             if _looks_like_benign_file_token(token):
                 continue
             # #108: repo-relative file paths and bare git SHAs / 64-hex digests
@@ -1391,9 +1415,18 @@ def _record_field_claims_identifier_shape(path, key, value, label):
     return False
 
 
-def _record_scalar_secret_problems(text, label, suppress_high_entropy=False):
+def _record_scalar_secret_problems(
+    text,
+    label,
+    suppress_high_entropy=False,
+    allowed_high_entropy_tokens=None,
+):
     problems = []
-    for problem in scan_text_for_secrets(text, label):
+    for problem in scan_text_for_secrets(
+        text,
+        label,
+        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+    ):
         if "malformed-url" in problem:
             continue
         if suppress_high_entropy and "high-entropy token" in problem:
@@ -1452,10 +1485,18 @@ def validate_endpoint_origin(record, require_audit=False, label="record"):
     return problems
 
 
-def validate_record_redaction(record, label="record", route_trust=None):
+def validate_record_redaction(
+    record,
+    label="record",
+    route_trust=None,
+    allowed_high_entropy_tokens=None,
+):
     problems = []
     if not isinstance(record, dict):
         return problems
+    allowed_high_entropy_tokens = _normalized_allowed_high_entropy_tokens(
+        allowed_high_entropy_tokens
+    )
     for key in STRUCTURED_REDACTION_FIELDS:
         if key in record:
             problems.extend(validate_structured_redaction(record.get(key), f"{label}.{key}"))
@@ -1515,6 +1556,7 @@ def validate_record_redaction(record, label="record", route_trust=None):
                         text,
                         path,
                         suppress_high_entropy=suppress_high_entropy,
+                        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
                     )
                 )
     return problems
@@ -1870,7 +1912,13 @@ def load_at_rest_exemptions(bundle_root=None):
     return exemptions
 
 
-def scan_committed_artifact(path, content, label, bundle_root=None):
+def scan_committed_artifact(
+    path,
+    content,
+    label,
+    bundle_root=None,
+    allowed_high_entropy_tokens=None,
+):
     """Re-scan a COMMITTED capture file, honoring the at-rest exemption registry.
 
     This is the ONLY entry point that consults
@@ -1903,4 +1951,8 @@ def scan_committed_artifact(path, content, label, bundle_root=None):
         content_sha = "sha256:" + hashlib.sha256(content_bytes).hexdigest()
         if (path, content_sha) in exemptions:
             return []
-    return scan_text_for_secrets(content, label)
+    return scan_text_for_secrets(
+        content,
+        label,
+        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+    )
