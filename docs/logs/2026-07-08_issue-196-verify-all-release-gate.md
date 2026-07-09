@@ -34,10 +34,12 @@ Resolve the `verify-all.sh` release-gate blockers before publishing v2.0.1, trac
 - Historical GLM stderr redaction exemptions are drift-pinned at 13 exact path+sha256 entries.
 - The issue #188 D.2 review-board record now declares its two preserved failed provider/tool attempts explicitly.
 - The family-dispatch verifier now has a narrow mechanism for non-certifying audit-only failed rows without weakening strict completion checks.
+- Follow-up PR review found and closed a temp-path bypass in `is_temp_or_mock_exec_path`: parent traversal and symlink targets that resolve to `/tmp`, `/private/tmp`, or `mock_bin` are now rejected while real in-repo fixture binaries remain allowed.
 
 ## Testing
 
 - `bash -n scripts/verify-family-dispatch.sh`
+- `python3 examples/verify-family-dispatch-exec-path-fixture.py`
 - `python3 examples/model-routing-strict-p3-attestation-fixture.py`
 - `bash examples/model-routing-live-probe-gate-fixture.sh`
 - `python3 examples/verify-family-dispatch-audit-failure-fixture.py`

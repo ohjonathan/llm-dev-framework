@@ -1312,15 +1312,19 @@ def is_temp_or_mock_exec_path(path_value):
         return True
     try:
         resolved = Path(raw).expanduser().resolve()
-        resolved.relative_to(repo_root.resolve())
-        return False
-    except (OSError, RuntimeError, ValueError):
-        p = raw
+    except (OSError, RuntimeError):
+        candidates = [raw]
     else:
-        p = str(resolved)
-    return (
+        try:
+            resolved.relative_to(repo_root.resolve())
+            return False
+        except (OSError, RuntimeError, ValueError):
+            candidates = [str(resolved), raw]
+    return any(
         p.startswith("/tmp/")
         or p.startswith("/private/tmp/")
+        or "/mock_bin/" in p
+        for p in candidates
     )
 
 

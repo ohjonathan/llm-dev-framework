@@ -993,6 +993,14 @@ else
 fi
 echo
 
+echo "::: verify-family-dispatch-exec-path-fixture.py :::"
+if python3 "$bundle/examples/verify-family-dispatch-exec-path-fixture.py"; then
+  :
+else
+  failed+=("verify-family-dispatch-exec-path-fixture.py")
+fi
+echo
+
 echo "::: verify-family-dispatch-audit-failure-fixture.py :::"
 if python3 "$bundle/examples/verify-family-dispatch-audit-failure-fixture.py"; then
   :
