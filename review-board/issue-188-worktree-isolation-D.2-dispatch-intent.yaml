@@ -13,6 +13,9 @@ review_board_classification:
   strict_p3_certified: false
   merge_authority: recommendation_only
   rationale: "D.2 review for issue #188 dedicated-worktree isolation. Reviewers inspect pre-D.4 implementation commit d3d47293; current working tree may contain D.4 hardening."
+  audit_only_failed_dispatches:
+  - issue-188-worktree-isolation-D.2-gemini-alignment
+  - issue-188-worktree-isolation-D.2-glm-adversarial
 dispatches:
 - dispatch_id: issue-188-worktree-isolation-D.2-claude-peer
   family: claude
