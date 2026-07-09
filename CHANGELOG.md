@@ -5,15 +5,43 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
-- Added `scripts/llm-dev record-fallback-receipt`, which generates
-  provider-limited fallback receipts and matching dispatch-intent/result
-  bundles from manifest-declared blockage evidence and a pre-existing
-  failed dispatch result row. The command binds evidence at generation
-  time, refuses strict-P3 candidate claims, and is covered by the issue
-  #190 generator fixture suite, including missing blockage, strict
-  request, tampered evidence, completed-dispatch, exit-zero failed
-  status, nonfailed-status, provider-scoped, inventory mismatch, and
-  mutated receipt negatives.
+## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
+
+Publishes the first v2 patch release. v2.0.1 preserves the v2.0.0 durable-state
+spine and strict-P3 semantics while shipping targeted bug fixes, release-gate
+regression coverage, and a small operator-facing fallback tool. No new route,
+capability, run-state, or goal-card metadata becomes receipt evidence.
+
+- **Provider-limited fallback receipt generator (#190 / PR #193).** Added
+  `scripts/llm-dev record-fallback-receipt`, which generates provider-limited
+  fallback receipts and matching dispatch-intent/result bundles from
+  manifest-declared blockage evidence and a pre-existing failed dispatch result
+  row. The command binds evidence at generation time, refuses strict-P3
+  candidate claims, preserves failed-row artifact path/hash binding, aligns
+  provider-scoped lookup with verifier provider-equivalence semantics, and is
+  covered by positive plus negative generator fixtures.
+- **Attested-route deliverable-id redaction (#191 / PR #194).** Fixed
+  high-entropy false positives for long deliverable identifiers when they match
+  the active readable manifest. The allowance is exact-token and
+  manifest-derived, applies to producer and verifier paths, and preserves
+  detection for unknown identifiers, adjacent secrets, secret-shaped fields,
+  URLs, transcripts, stderr, sidecars, and arbitrary opaque manifest ids.
+- **Parallel worktree isolation (#188 / PR #192).** Tightened
+  meta-orchestrator and implementation-author guidance so parallel slice
+  implementation sessions require dedicated worktrees and explicit expected
+  branch/head confirmation instead of reusing the root checkout.
+- **Implementation-orchestrator lifecycle ownership (#187 / PR #189).**
+  Clarified that implementation orchestrators own their slice lifecycle
+  end-to-end through D.5, including fallback-continuation checks, release-action
+  split language, and regression coverage for stale wording/route-redaction
+  edge cases.
+- **Route-redaction identifier fix (#186).** Exempted `dispatch_id` and
+  `dispatch_batch_id` from the high-entropy scan without weakening secret
+  detection around adjacent or unrelated tokens.
+- **Docs.** Added `CLAUDE.md` working-style guidance for Claude Code users.
+- **Schema/docs.** `manifest_version` widens additively to `"2.0.1"` so
+  adopters can stamp this patch bundle while existing v1.0.0-v2.0.0 manifests
+  remain valid unchanged.
 
 ## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
 

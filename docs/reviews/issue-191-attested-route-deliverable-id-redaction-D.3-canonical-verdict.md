@@ -34,4 +34,3 @@ No D.4 code fix is required. Create a no-op D.4 fix summary to preserve lifecycl
 ## Reviewer Coverage Caveat
 
 D.3 relies on the completed Codex adversarial review plus executable gates. It does not claim Claude Sonnet or Gemini approval for D.2.
-

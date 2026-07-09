@@ -25,4 +25,3 @@ Not logged in - Please run /login
 This is recorded as a reviewer tool/auth gap, not as approval and not as a technical objection to the implementation.
 
 The D.3 canonical verdict must not infer Claude Sonnet approval from this artifact. It may use the completed Codex adversarial review and executable verification evidence, while preserving any blockers from completed review seats.
-

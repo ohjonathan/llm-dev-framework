@@ -27,4 +27,3 @@ The command was interrupted rather than proceeding into an interactive browser l
 This is recorded as a reviewer tool/auth gap, not as approval and not as a technical objection to the implementation.
 
 The D.3 canonical verdict must not infer Gemini approval from this artifact. It may use the completed Codex adversarial review and executable verification evidence, while preserving any blockers from completed review seats.
-

@@ -27,4 +27,3 @@ tierName: Gemini Code Assist for individuals
 ## Disposition
 
 This artifact records a provider/tool availability gap, not a Gemini approval. It is retained so the D.5 roster has an explicit outcome for the assigned Gemini verifier seat.
-
