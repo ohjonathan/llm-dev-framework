@@ -206,21 +206,7 @@ if manifest_path:
         r30b_capability_matrix = {}
 
 
-def manifest_allowed_high_entropy_tokens(manifest):
-    manifest_id = manifest.get("id")
-    if not isinstance(manifest_id, str):
-        return frozenset()
-    manifest_id = manifest_id.strip()
-    if not manifest_id:
-        return frozenset()
-    allowed = {manifest_id}
-    explicit = manifest.get("deliverable_id")
-    if isinstance(explicit, str) and explicit.strip() == manifest_id:
-        allowed.add(explicit.strip())
-    return frozenset(allowed)
-
-
-allowed_high_entropy_tokens = manifest_allowed_high_entropy_tokens(manifest_doc)
+allowed_high_entropy_tokens = frozenset()
 bundle = Path(bundle).resolve()
 intent_path = Path(intent_path).expanduser()
 result_path = Path(result_path).expanduser()
@@ -251,6 +237,8 @@ _rr = _load_lib_module(bundle / "scripts" / "_lib", "route_redaction")
 validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 scan_text_for_secrets = _rr.scan_text_for_secrets
+allowed_high_entropy_tokens_from_manifest = _rr.allowed_high_entropy_tokens_from_manifest
+allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest_doc)
 # RP-4 (Wave 2, G1): the committed-artifact RE-SCAN of a historical capture file
 # goes through scan_committed_artifact so a hash-pinned at-rest exemption
 # (manifest/redaction-at-rest-exemptions.yaml) can grandfather illustrative fake

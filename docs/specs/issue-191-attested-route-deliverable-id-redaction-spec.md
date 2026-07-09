@@ -20,6 +20,8 @@ The deliverable adds a manifest-bound identity allowlist to the redaction scan p
 
 `scripts/verify-lifecycle.sh` derives the canonical deliverable identity from `manifest.id`, then requires the same value in inventory receipts and artifact frontmatter. On attested-route or otherwise scanned lower-trust routes, it also calls `validate_record_redaction` for receipt and dispatch-result records and `scan_text_for_secrets` for artifact, transcript, and stderr text.
 
+`scripts/dispatch-family-review.sh` also scans promoted OpenCode sibling verdict artifacts before they become committed dispatch evidence. That producer-side gate runs before the verifier and must receive the same manifest-bound identity allowance; otherwise a real dispatch can reject an artifact that the verifier would later accept.
+
 `scripts/_lib/route_redaction.py` currently has targeted high-entropy suppressions for framework identifier fields such as `dispatch_id`, `dispatch_batch_id`, `capture_id`, and `run_id`; path fields; digest fields; and model identifier fields. It does not have a manifest-bound suppression for `deliverable_id` or frontmatter `id` / `deliverable_id` text. Adding `deliverable_id` to the existing global suppressed-field set would be too broad because an arbitrary high-entropy value in a `deliverable_id` field would then be excused even when it is not the active manifest identity.
 
 ## Goals
@@ -29,6 +31,7 @@ The deliverable adds a manifest-bound identity allowlist to the redaction scan p
 3. Preserve existing dispatch id, capture id, model identifier, path, SHA, endpoint-origin, and at-rest exemption behavior.
 4. Prove a strict-P3 lifecycle fixture whose manifest id is `company-os-phase4-s1-gate-clock-integrity` reaches `strict_p3_review_complete`.
 5. Keep the redaction helper defaults fail-closed for callers that do not pass a manifest identity.
+6. Keep producer-side OpenCode promotion behavior aligned with verifier-side replay behavior.
 
 ## Non-Goals
 
@@ -45,7 +48,9 @@ The deliverable adds a manifest-bound identity allowlist to the redaction scan p
 
 The only allowed identity token is derived from the active manifest that the verifier is already validating. For current manifests this is `manifest.id`. If a future manifest shape also contains a string `deliverable_id`, it may be included only when it exactly matches `manifest.id`; a differing value must not expand the allowlist.
 
-The allowlist is case-sensitive and exact. It is not pattern-based. It must not be inferred from:
+The allowlist is case-sensitive and exact. It is not inferred from scanned evidence. To avoid turning an arbitrary operator-supplied high-entropy manifest id into a scanner exception, the manifest id must also be a deliverable-schema-shaped component slug with at least one `.` or `-` separator before it can be used as a high-entropy allowance. Compact ids do not need an entropy allowance and remain fail-closed when they look opaque.
+
+The identity token must not be inferred from:
 
 - `inventory.deliverable_id`
 - receipt `deliverable_id`
@@ -96,6 +101,12 @@ When `verify-lifecycle.sh` shells out to `scripts/verify-family-dispatch.sh`, it
 
 When `--manifest` is absent or unreadable, existing behavior should remain unchanged: no deliverable identity token is allowlisted.
 
+### Producer Threading
+
+`scripts/dispatch-family-review.sh` should pass the active `--manifest` path into the OpenCode sibling-file promotion gate. The promotion gate should derive the same manifest identity token set from that manifest and pass it to `scan_text_for_secrets` when validating the normalized verdict-shaped artifact bytes.
+
+When `--manifest` is absent, malformed, or cannot be read, existing behavior should remain unchanged: no deliverable identity token is allowlisted for producer-side promotion.
+
 ## Fixture Requirements
 
 `examples/model-routing-redaction-fixture.py` must add focused positive and negative cases:
@@ -104,6 +115,8 @@ When `--manifest` is absent or unreadable, existing behavior should remain uncha
 - `known-deliverable-id-record-pass`: an attested-route record whose `deliverable_id` is exactly the allowed token returns clean.
 - `known-deliverable-id-still-catches-secret`: the same allowed token beside a real high-entropy token or secret-shaped token still fails.
 - `unknown-deliverable-id-still-fails`: a similarly long slug that is not in the active manifest identity set still fails when it crosses the entropy heuristic.
+- `opaque-manifest-id-not-allowlisted`: a long schema-shaped but separator-free manifest id remains outside the allowance and still fails when it looks high entropy.
+- `producer-opencode-candidate-known-deliverable-id-pass`: the normalized OpenCode promotion candidate carrying `company-os-phase4-s1-gate-clock-integrity` passes when the active manifest identity is supplied.
 
 Existing fixture cases for `dispatch_id`, `dispatch_batch_id`, path/SHA evidence, model identifiers, endpoint-origin checks, and secret-shaped values must continue to pass unchanged.
 
@@ -122,8 +135,10 @@ The lifecycle fixture set must add `examples/lifecycle-receipt-fixtures/manifest
 3. A record or text containing only the exact active manifest identity token is not reported as high entropy.
 4. A record or text containing any other high-entropy token, including a token adjacent to the active manifest identity, is still reported.
 5. A different long deliverable-like slug is not suppressed unless it is the active manifest identity.
-6. Existing dispatch id, capture id, model identifier, path, SHA, endpoint-origin, secret-key, URL, and at-rest exemption tests keep their current behavior.
-7. The changed-path scope gate passes for `manifests/issue-191-attested-route-deliverable-id-redaction.yaml`.
+6. An opaque long manifest id with no slug separator is not suppressed merely because it appears in `manifest.id`.
+7. Producer-side OpenCode promotion scans and verifier-side scans share the same manifest-derived identity behavior.
+8. Existing dispatch id, capture id, model identifier, path, SHA, endpoint-origin, secret-key, URL, and at-rest exemption tests keep their current behavior.
+9. The changed-path scope gate passes for `manifests/issue-191-attested-route-deliverable-id-redaction.yaml`.
 
 ## Regression Commands
 

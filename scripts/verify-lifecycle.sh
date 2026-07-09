@@ -320,6 +320,7 @@ validate_record_redaction = _rr.validate_record_redaction
 record_requires_file_scan = _rr.record_requires_file_scan
 compare_s2_metadata = _rr.compare_s2_metadata
 scan_text_for_secrets = _rr.scan_text_for_secrets
+allowed_high_entropy_tokens_from_manifest = _rr.allowed_high_entropy_tokens_from_manifest
 
 
 def is_hollow(value):
@@ -818,20 +819,7 @@ if not deliverable_id:
     sys.exit(1)
 
 
-def manifest_allowed_high_entropy_tokens(manifest_doc, manifest_id):
-    allowed = set()
-    if isinstance(manifest_id, str) and manifest_id:
-        allowed.add(manifest_id)
-    explicit = manifest_doc.get("deliverable_id")
-    if isinstance(explicit, str) and explicit.strip() == manifest_id:
-        allowed.add(explicit.strip())
-    return frozenset(allowed)
-
-
-allowed_high_entropy_tokens = manifest_allowed_high_entropy_tokens(
-    manifest,
-    deliverable_id,
-)
+allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest)
 
 # F37 (v1.7.0, Issue #16): manifest_version drives the parallel
 # sibling-slot dispatch attestation check below. Default "1.0.0" so

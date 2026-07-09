@@ -10,6 +10,7 @@ owners:
 scope:
   allowed_paths:
     - scripts/_lib/route_redaction.py
+    - scripts/dispatch-family-review.sh
     - scripts/verify-lifecycle.sh
     - scripts/verify-family-dispatch.sh
     - examples/model-routing-redaction-fixture.py
@@ -39,6 +40,9 @@ scope:
     - path: "scripts/_lib/route_redaction.py"
       rationale: "Shared S2 redaction scanner and record validator under defect."
       shares_with_deliverable_id: "v2-route-redaction"
+    - path: "scripts/dispatch-family-review.sh"
+      rationale: "Producer-side OpenCode promotion gate must accept the same manifest-bound deliverable identity that verifiers later validate."
+      shares_with_deliverable_id: "external-review-provenance-hardening"
     - path: "scripts/verify-lifecycle.sh"
       rationale: "Strict-P3 lifecycle verifier threads manifest deliverable identity into attested-route text scans."
       shares_with_deliverable_id: "issue-5-lifecycle-receipts"
@@ -62,6 +66,12 @@ scope:
       expect: "eq:1"
     - name: "redaction fixture keeps unknown deliverable id failing"
       command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'unknown-deliverable-id-still-fails'"
+      expect: "eq:1"
+    - name: "redaction fixture keeps opaque manifest ids out of allowlist"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'opaque-manifest-id-not-allowlisted'"
+      expect: "eq:1"
+    - name: "producer promotion scan accepts known deliverable id with manifest identity"
+      command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c 'producer-opencode-candidate-known-deliverable-id-pass'"
       expect: "eq:1"
     - name: "dispatch verifier fails closed without manifest identity"
       command: "python3 examples/model-routing-redaction-fixture.py 2>&1 | grep -c '^  PASS family-dispatch dispatch-verifier-without-manifest-still-fails$'"

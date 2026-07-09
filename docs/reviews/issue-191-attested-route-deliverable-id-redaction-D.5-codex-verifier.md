@@ -24,6 +24,17 @@ Approve. The issue #191 implementation closes the defect: attested-route redacti
 - `bash scripts/verify-family-dispatch.sh --require-complete --intent examples/lifecycle-receipt-fixtures/fixture-issue-191-dispatch-intent.yaml --result examples/lifecycle-receipt-fixtures/fixture-issue-191-dispatch-result.yaml --manifest examples/lifecycle-receipt-fixtures/manifest-issue-191-long-deliverable-id.yaml --adopter-root /Users/jonathanoh/Developer/workspaces/llm-dev-framework` passed with `verify-family-dispatch: OK -- 9 dispatches verified`.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/issue-191-attested-route-deliverable-id-redaction.yaml --base main` passed in the clean issue-only worktree `/private/tmp/llm-dev-issue191-scope` with `verify-changed-path-scope: OK (51 changed path(s) within scope)`.
 
+## GLM Feedback Follow-Up
+
+PR #194 GLM feedback identified that the producer-side OpenCode promotion scan in `scripts/dispatch-family-review.sh` still called `scan_text_for_secrets` without the manifest-derived allowance. That meant a real OpenCode dispatch could reject a verdict artifact before the fixed verifiers ever saw it.
+
+The follow-up patch threads the same manifest identity helper into `dispatch-family-review.sh`, centralizes manifest-token derivation in `route_redaction.py`, and adds two new regression labels:
+
+- `producer-opencode-candidate-known-deliverable-id-pass`
+- `opaque-manifest-id-not-allowlisted`
+
+The direct GLM-style repro now returns `without_manifest True` and `with_manifest False`, proving the producer scan still fails closed without manifest identity and passes with the exact active manifest identity.
+
 ## Full-Suite Caveat
 
 `bash scripts/verify-all.sh` was run as part of D.5 and exited non-zero on the pre-existing live-provider probe path:

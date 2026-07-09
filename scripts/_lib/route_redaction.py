@@ -151,6 +151,7 @@ def _strip_zero_width(text):
 
 SHA256_RE = re.compile(r"^(sha256:)?[0-9a-f]{64}$")
 TOKEN_LABEL_RE = re.compile(r"^[a-z][a-z0-9_-]*$")
+DELIVERABLE_ID_RE = re.compile(r"^[a-z][a-z0-9]*([.-][a-z0-9]+)*$")
 BEARER_RE = re.compile(
     r"(?i)\b(?:authorization\s*:\s*)?bearer\s+[A-Za-z0-9._~+/=-]{8,}"
 )
@@ -550,6 +551,38 @@ def _normalized_allowed_high_entropy_tokens(allowed_high_entropy_tokens=None):
         except TypeError:
             values = (allowed_high_entropy_tokens,)
     return frozenset(value for value in values if isinstance(value, str) and value)
+
+
+def _is_manifest_deliverable_identity_token(value):
+    if not isinstance(value, str):
+        return False
+    token = value.strip()
+    if token != value or not token:
+        return False
+    if DELIVERABLE_ID_RE.fullmatch(token) is None:
+        return False
+    return "-" in token or "." in token
+
+
+def allowed_high_entropy_tokens_from_manifest(manifest):
+    """Return exact manifest identity tokens eligible for entropy allowance.
+
+    The deliverable manifest schema permits compact ids, but only separator-
+    shaped slugs need help against the high-entropy token heuristic. Requiring
+    a schema-shaped token with a component separator keeps opaque operator
+    strings from becoming global redaction exceptions.
+    """
+    if not isinstance(manifest, dict):
+        return frozenset()
+    manifest_id = manifest.get("id")
+    if not _is_manifest_deliverable_identity_token(manifest_id):
+        return frozenset()
+    manifest_id = manifest_id.strip()
+    allowed = {manifest_id}
+    explicit = manifest.get("deliverable_id")
+    if isinstance(explicit, str) and explicit.strip() == manifest_id:
+        allowed.add(explicit.strip())
+    return frozenset(allowed)
 
 
 def is_secret_key(key):
