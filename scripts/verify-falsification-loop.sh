@@ -131,7 +131,8 @@ NO_AUTHORITY_RE = re.compile(
     re.I,
 )
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
-CLAUSE_BOUNDARY_RE = re.compile(r"[,;:|]")
+CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
+NEGATION_LOOKBACK_CHARS = 64
 
 
 def fail(message: str) -> None:
@@ -196,7 +197,9 @@ def containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
 
 
 def has_scoped_negation(prefix: str) -> bool:
-    scoped_prefix = prefix[-64:]
+    # Keep negation local to the authority word so one negated boundary clause
+    # cannot mask a later positive approval/certification claim.
+    scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
     return bool(NEGATION_RE.search(scoped_prefix) or NO_AUTHORITY_RE.search(scoped_prefix))
 
 
@@ -204,16 +207,18 @@ def is_negated_authority_claim(text: str, start: int, end: int) -> bool:
     sentence, sentence_start = containing_sentence(text, start, end)
     relative_start = start - sentence_start
     relative_end = end - sentence_start
+    saw_authority_word = False
     for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
         if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
             continue
+        saw_authority_word = True
         prefix = sentence[: authority_word.start()]
         clause_start = 0
         for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
             clause_start = boundary.end()
-        if has_scoped_negation(prefix[clause_start:]):
-            return True
-    return False
+        if not has_scoped_negation(prefix[clause_start:]):
+            return False
+    return saw_authority_word
 
 
 def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
