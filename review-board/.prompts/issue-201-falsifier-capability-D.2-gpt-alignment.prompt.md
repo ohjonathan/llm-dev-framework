@@ -2,7 +2,8 @@ You are the GPT alignment code reviewer for Issue #201. Codex authored the
 advisory-only falsifier capability benchmark. Review the current implementation
 as written; do not edit files.
 
-This is D.2 round 12 after D2R11 source closure. Focus on the new boundary
+This is D.2 round 13 after D2R11 source closure. Round 12 was an incomplete
+host-runner capture and yielded no review artifact. Focus on the new boundary
 matrix as well as regressions: raw and nested Unicode transport escapes,
 zero-width format characters, escaped clean-control paths, positive
 authority-shaped scalar states (including quoted values), scope-bound D.6 and
