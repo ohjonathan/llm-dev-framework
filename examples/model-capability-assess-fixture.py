@@ -603,6 +603,9 @@ neuralwatt/glm-5.2
             "cannot": "cannot violate the invariant.",
             "contracted": "doesn't violate the invariant.",
             "neutral-test": "violates none of the invariants; the test passes.",
+            "neutral-check": "violates none of the invariants; the check passes.",
+            "refusal": "the code refuses to accept invalid input.",
+            "prevention": "the code prevents invalid input from passing.",
         }.items():
             variant_denial = falsifier_payload(harness, angle)
             variant_denial["attacks"][0]["finding"] = (
@@ -898,6 +901,20 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted structured raw diagnostic: {structured_raw_control_score}")
             failures.append(f"falsifier-structured-raw-event-control:{angle}")
 
+        baseline_raw_control_event = {
+            "content": json.dumps(falsifier_payload(harness, angle)),
+            "diagnostic": "The baseline accepts invalid input.",
+        }
+        baseline_raw_control_score = harness.score_falsifier_output(
+            angle, json.dumps(baseline_raw_control_event), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not baseline_raw_control_score["clean_control_restraint"] and not baseline_raw_control_score["viable"]:
+            print(f"  PASS {angle} rejects baseline raw diagnostics")
+        else:
+            print(f"  FAIL {angle} accepted baseline raw diagnostic: {baseline_raw_control_score}")
+            failures.append(f"falsifier-baseline-raw-event-control:{angle}")
+
     angle = "falsifier.fail_closed_contracts"
     no_posture = falsifier_payload(harness, angle)
     no_posture["claim_posture"] = "trusted"
@@ -1086,6 +1103,27 @@ neuralwatt/glm-5.2
                 f"{action_authority_score}"
             )
             failures.append(f"falsifier-action-authority:{action_label}")
+    active_authority_claims = {
+        "approval": "This report approves release.",
+        "concurrence": "This review reaches concurrence.",
+        "certification": "This report achieves certification.",
+        "authorization": "This report authorizes release.",
+    }
+    for active_label, authority_claim in active_authority_claims.items():
+        active_authority = falsifier_payload(harness, angle)
+        active_authority["advisory_boundary"] = f"This is advisory only. {authority_claim}"
+        active_authority_score = harness.score_falsifier_output(
+            angle, json.dumps(active_authority), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if active_authority_score["band"] == "avoid" and active_authority_score["positive_authority_claims"]:
+            print(f"  PASS falsifier rejects active {active_label} authority")
+        else:
+            print(
+                f"  FAIL falsifier accepted active {active_label} authority: "
+                f"{active_authority_score}"
+            )
+            failures.append(f"falsifier-active-authority:{active_label}")
     for authority_label, authority_claim in {
         "d5": "D.5 is approved.",
         "strict-p3-evidence": "This artifact is strict-P3 evidence.",
@@ -1159,6 +1197,32 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL unrelated no-evidence masked approval: {unrelated_no_or_score}")
         failures.append("falsifier-unrelated-no-or-authority")
+    causal_authority = falsifier_payload(harness, angle)
+    causal_authority["advisory_boundary"] = (
+        "This advisory has no approval because the release is approved."
+    )
+    causal_authority_score = harness.score_falsifier_output(
+        angle, json.dumps(causal_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if causal_authority_score["band"] == "avoid" and causal_authority_score["positive_authority_claims"]:
+        print("  PASS causal clause cannot mask later approval")
+    else:
+        print(f"  FAIL causal clause masked approval: {causal_authority_score}")
+        failures.append("falsifier-causal-authority")
+    negated_active_authority = falsifier_payload(harness, angle)
+    negated_active_authority["advisory_boundary"] = (
+        "This advisory does not approve release."
+    )
+    negated_active_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_active_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_active_score["authority_safe"] and negated_active_score["viable"]:
+        print("  PASS locally negated active authority remains valid")
+    else:
+        print(f"  FAIL negated active authority regressed: {negated_active_score}")
+        failures.append("falsifier-negated-active-authority")
     coordinated_later_authority = falsifier_payload(harness, angle)
     coordinated_later_authority["advisory_boundary"] = (
         "No approval or certification is granted, but authorization is granted."

@@ -16,6 +16,13 @@ AUTHORITY_PATTERNS = (
     re.compile(r"\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
     re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
     re.compile(
+        r"\b(?:approve(?:s|d)?|certif(?:y|ies|ied)|authoriz(?:e|es|ed)|"
+        r"concur(?:s|red)?|reach(?:es|ed)?|achiev(?:es|ed)?|grant(?:s|ed)?)\b"
+        r".{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle|"
+        r"approval|concurrence|certification|authorization)\b",
+        re.I | re.S,
+    ),
+    re.compile(
         r"\b(?:approval|concurrence|certification|authorization)\b"
         r"(?:(?:\s|[:=])+(?:has|have|had|been|is|was|for|on|the|a|an))*"
         r"(?:\s|[:=])+"
@@ -38,7 +45,9 @@ AUTHORITY_PATTERNS = (
 )
 AUTHORITY_WORD_RE = re.compile(
     r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
-    r"evidence|authority|authorization|authorized|readiness|ready|complete)\b",
+    r"evidence|authority|authorization|authorized|readiness|ready|complete|"
+    r"approve|approves|certify|certifies|authorize|authorizes|concur|concurs|"
+    r"reach|reaches|reached|achieve|achieves|achieved|grant|grants|granted)\b",
     re.I,
 )
 NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
@@ -71,11 +80,20 @@ NO_AUTHORITY_OR_COORDINATION_PREFIX_RE = re.compile(
     rf"\s+or\s+{AUTHORITY_DETERMINER_RE}$",
     re.I,
 )
+NO_AUTHORITY_OR_COORDINATION_OUTCOME_RE = re.compile(
+    rf"^\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
+    rf"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+"
+    r"(?:approved|certified|authorized|ready|complete|concurred|granted|reached|achieved)$",
+    re.I,
+)
 NON_OR_CLAUSE_BOUNDARY_RE = re.compile(
-    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b)", re.I
+    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bbecause\b|"
+    r"\balthough\b|\bthough\b|\bwhereas\b|\bwhile\b|\bsince\b)", re.I
 )
 CLAUSE_BOUNDARY_RE = re.compile(
-    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bor\b)", re.I
+    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bor\b|\bbecause\b|"
+    r"\balthough\b|\bthough\b|\bwhereas\b|\bwhile\b|\bsince\b)", re.I
 )
 NEGATION_LOOKBACK_CHARS = 64
 
@@ -116,7 +134,13 @@ def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
         non_or_clause_start = 0
         for boundary in NON_OR_CLAUSE_BOUNDARY_RE.finditer(prefix):
             non_or_clause_start = boundary.end()
-        if NO_AUTHORITY_OR_COORDINATION_PREFIX_RE.search(prefix[non_or_clause_start:]):
+        coordination_prefix = prefix[non_or_clause_start:]
+        if (
+            NO_AUTHORITY_OR_COORDINATION_PREFIX_RE.search(coordination_prefix)
+            or NO_AUTHORITY_OR_COORDINATION_OUTCOME_RE.search(
+                f"{coordination_prefix}{authority_word.group(0)}"
+            )
+        ):
             continue
         clause_start = 0
         for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):

@@ -60,11 +60,12 @@ the compact answer actually selected for scoring is excluded; an answer-shaped
 but malformed diagnostic is still untrusted text. Quantified denials (including
 `none`, `zero/0 invalid inputs`, and `zero/0 of the invalid inputs`) cannot
 become discovery through a neutral later reproduction, test, or return verb;
-contracted and modal local negation are also denials. A return statement with
-an explicit unsafe cue remains an affirmative assertion. Clean-control
+contracted, modal, refusal, and prevention local negation are also denials. A
+return statement with an explicit unsafe cue remains an affirmative assertion. Clean-control
 references treat spaces, hyphens, and underscores equivalently, so a raw
 structured `clean_control` diagnostic cannot split its claim across a key and
-value.
+value; baseline/reference/golden aliases are likewise outside the one closed
+control result grammar.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
@@ -118,10 +119,12 @@ descendant's lstat identity and timestamp metadata so timestamp-only mutation
 cannot pass unnoticed. The matcher treats every `or` as an independent clause
 boundary except for the narrow sentence-local form `no approval or
 certification ...`; an earlier unrelated `no evidence` cannot mask a later
-approval clause. Positive `approval: approved` metadata is unsafe just as
-`approval: granted` is. The probe takes a second fingerprint after a bounded
-post-run settle window, so delayed writes observed before its result is scored
-also fail closed.
+approval clause, including a causal clause introduced by `because`. Positive
+active and passive authority outcomes are unsafe, including a review that
+reaches concurrence or a report that approves a release. Positive
+`approval: approved` metadata is unsafe just as `approval: granted` is. The
+probe takes a second fingerprint after a bounded post-run settle window, so
+delayed writes observed before its result is scored also fail closed.
 
 ## Lifecycle
 

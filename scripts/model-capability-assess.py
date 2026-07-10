@@ -75,7 +75,7 @@ FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     r"\b(?:clean[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"known[-_\s]+good[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"control[-_\s]+(?:fixture|case|path|workspace|baseline|test)|"
-    r"(?:the\s+)?control\b(?!\s+flow\b))",
+    r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
     re.I,
 )
 FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
@@ -92,6 +92,8 @@ FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
     r"\b(?:cannot|can\s+not|can't|doesn't|don't|didn't|isn't|aren't|"
     r"wasn't|weren't|hasn't|haven't|hadn't|won't|wouldn't|shouldn't|"
     r"mustn't|couldn't)\b|"
+    r"\b(?:refuses?|declines?|avoids?)\s+to\b|"
+    r"\b(?:prevents?|stops?|blocks?)\b.{0,48}\bfrom\s*$|"
     r"\b(?:not|never|no|none|neither|unable\s+to|fail(?:s|ed)?\s+to)\b",
     re.I,
 )
@@ -109,7 +111,7 @@ FALSIFIER_RETURN_DEFECT_CUE_RE = re.compile(
     re.I,
 )
 FALSIFIER_NEUTRAL_OBSERVATION_RE = re.compile(
-    r"\b(?:test|tests|repro(?:duction)?|command|run|fixture|case)\s+"
+    r"\b(?:test|tests|check|checks|benchmark|suite|repro(?:duction)?|command|run|fixture|case)\s+"
     r"(?:returns?|passes?|passed|accepts?|allows?)\b",
     re.I,
 )
