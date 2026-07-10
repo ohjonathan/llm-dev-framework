@@ -2501,6 +2501,22 @@ EOF
   esac
 fi
 
+# ---- GPT code-mode-host feature detection ---------------------------
+#
+# Codex 0.143+ exposes code_mode_host as a stable feature.  Earlier
+# supported Codex CLIs predate that host and accept unknown --disable keys
+# without error, so emitting the flag unconditionally would make the
+# provenance claim stronger than the executable contract.  Detect the
+# feature through the local CLI only; a missing/failed feature listing is a
+# compatibility path, never a reason to block the dispatch.
+gpt_code_mode_host_available=0
+if [[ "$family" == "gpt" ]]; then
+  if gpt_feature_list="$("$resolved_realpath" features list </dev/null 2>/dev/null)" \
+    && grep -qE '^[[:space:]]*code_mode_host([[:space:]]|$)' <<<"$gpt_feature_list"; then
+    gpt_code_mode_host_available=1
+  fi
+fi
+
 # ---- invoke CLI -----------------------------------------------------
 
 # (v1.11.0+, issue #64 item 2) name the expected artifact shape up
@@ -3040,6 +3056,9 @@ invoke_cli_attempt() {
     gpt)
       # v1.6 + ADR 0007 section 4: gpt-family dispatches via codex CLI
       # substrate. Distinguishing axes vs codex-family:
+      #   --disable code_mode_host when the local CLI advertises it
+      #     (prevents asynchronous host-side artifact writes racing
+      #     --output-last-message; older CLIs predate that host)
       #   --dangerously-bypass-approvals-and-sandbox (non-interactive)
       #   --sandbox workspace-write (host writes --output-last-message)
       #   --skip-git-repo-check (fixtures may run outside a git tree)
@@ -3052,13 +3071,24 @@ invoke_cli_attempt() {
       # [PROMPT] arg (not on stdin), so detach stdin (`</dev/null`) to avoid
       # inheriting/blocking on the runner's stdin under a backgrounded/CI
       # launch. Receipt fields are unchanged (stdin_path="").
-      "$resolved_realpath" exec \
-        --dangerously-bypass-approvals-and-sandbox \
-        --sandbox workspace-write \
-        --skip-git-repo-check \
-        --output-last-message "$resolved_artifact" \
-        --model "$model_to_use" \
-      "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+      if [[ "$gpt_code_mode_host_available" == "1" ]]; then
+        "$resolved_realpath" exec \
+          --disable code_mode_host \
+          --dangerously-bypass-approvals-and-sandbox \
+          --sandbox workspace-write \
+          --skip-git-repo-check \
+          --output-last-message "$resolved_artifact" \
+          --model "$model_to_use" \
+        "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+      else
+        "$resolved_realpath" exec \
+          --dangerously-bypass-approvals-and-sandbox \
+          --sandbox workspace-write \
+          --skip-git-repo-check \
+          --output-last-message "$resolved_artifact" \
+          --model "$model_to_use" \
+        "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+      fi
       ;;
     glm|qwen)
       if [[ "$opencode_route" != "1" ]]; then
@@ -4421,13 +4451,19 @@ PY
     ;;
   gpt)
     # v1.6: gpt-family argv shape is distinguishable from codex-family argv
-    # by --output-last-message + --model <gpt-* literal> + positional
-    # prompt (vs codex-family's modern three-flag form + stdin '-' sentinel
+    # by --output-last-message + --model <gpt-* literal> + positional prompt
+    # (plus --disable code_mode_host when the local CLI advertises it; vs
+    # codex-family's modern three-flag form + stdin '-' sentinel
     # since PR #13 / merge ea7ec35; both families now share
     # --dangerously-bypass-approvals-and-sandbox + --sandbox workspace-write
-    # + --skip-git-repo-check). pre_dispatch_model is guaranteed non-empty
-    # + gpt-* literal.
-    argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
+    # + --skip-git-repo-check). Record the exact capability-conditioned argv:
+    # no unsupported flag is claimed for older Codex CLIs. pre_dispatch_model
+    # is guaranteed non-empty + gpt-* literal.
+    if [[ "$gpt_code_mode_host_available" == "1" ]]; then
+      argv_redacted='["codex","exec","--disable","code_mode_host","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
+    else
+      argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
+    fi
     stdin_path=""
     stdin_sha256=""
     ;;

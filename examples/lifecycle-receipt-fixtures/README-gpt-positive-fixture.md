@@ -58,8 +58,11 @@ mkdir -p examples/lifecycle-receipt-fixtures/.prompts \
 # Path: examples/lifecycle-receipt-fixtures/gpt-positive-fixture-intent.yaml
 
 # 4) Invoke the wrapper. The wrapper's gpt branch routes through codex
-# exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write
-# --output-last-message <artifact> --model $GPT_MODEL.
+# exec [--disable code_mode_host when advertised] --dangerously-bypass-
+# approvals-and-sandbox --sandbox workspace-write --output-last-message
+# <artifact> --model $GPT_MODEL. When Codex 0.143+ advertises the asynchronous
+# code-mode host, the wrapper disables it so it cannot race the final-message
+# artifact; older supported CLIs predate the host and omit the flag.
 bash scripts/dispatch-family-review.sh \
   --family gpt \
   --orchestrator-family gpt \

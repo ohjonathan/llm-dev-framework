@@ -1485,6 +1485,18 @@ else
 fi
 echo
 
+# GPT dispatch uses Codex as a substrate, but must disable its asynchronous
+# code-mode host before the normal exec flags. The synthetic test-mode
+# fixture records the actual argv and the receipt's redacted argv; no model
+# is contacted.
+echo "::: gpt-codex-code-mode-host-fixture.py :::"
+if python3 "$bundle/examples/gpt-codex-code-mode-host-fixture.py"; then
+  :
+else
+  failed+=("gpt-codex-code-mode-host-fixture.py")
+fi
+echo
+
 # F31 (v1.6.1 / Issue #53) fixture: confirm dispatch-family-review.sh's
 # find_adopter_root walk-up agrees with verify-family-dispatch.sh's
 # detect_repo_root across self-test layout, adopter layout, gitlink
