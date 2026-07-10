@@ -53,6 +53,11 @@ AUTHORITY_PATTERNS = (
     re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
     re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
 )
+# Raw model diagnostics can preserve JSON/YAML quotes, escaped quotes, or
+# typographic quote glyphs around a field/value token. Treat these wrappers as
+# syntax rather than authority-semantic content.
+AUTHORITY_QUOTE_WRAPPER_RE = r"(?:\\?[\"'`“”‘’])+"
+
 # These patterns intentionally run only against the normalized metadata scan
 # below.  Normalizing every string before the established #199 patterns would
 # turn unrelated `lifecycle_effect: none ... status: ready` metadata into a
@@ -67,9 +72,12 @@ AUTHORITY_METADATA_PATTERNS = (
         r"authorization(?:[-_ ][a-z0-9]+)*|"
         r"concurrence(?:[-_ ][a-z0-9]+)*|"
         r"(?:release[-_ ]?(?:is[-_ ]?)?)?approved(?:[-_ ][a-z0-9]+)*"
-        # Raw plaintext diagnostics can preserve YAML/JSON scalar quotes, so
-        # accept an optional quote after the positive truth token as well.
-        r")\s*(?::|=|\bis\b)\s*(?:[\"'])?(?:true|yes|1)\b(?:[\"'])?",
+        # Raw plaintext diagnostics can preserve quoted field names as well
+        # as quoted scalar values; accept wrappers on both sides of the
+        # field/value separator while preserving the truth-token boundary.
+        rf")\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?::|=|\bis\b)\s*"
+        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?:true|yes|1)\b"
+        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE})?",
         re.I,
     ),
     re.compile(

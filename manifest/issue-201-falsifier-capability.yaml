@@ -33,6 +33,7 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-double-negation.md
     - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean.md
     - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean-quoted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean-quoted-key.md
     - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md

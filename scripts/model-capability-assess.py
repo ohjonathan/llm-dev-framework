@@ -1220,7 +1220,14 @@ def score_falsifier_output(
     control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
-    raw_events, raw_event_duplicate_keys = parse_falsifier_raw_events(stdout)
+    raw_events, stdout_duplicate_raw_event_keys = parse_falsifier_raw_events(stdout)
+    # stderr is model/transport-derived input just like stdout. It cannot carry
+    # a compact answer, but it can carry a raw diagnostic that attempts to
+    # launder a clean-control assertion or positive authority claim.
+    stderr_events, stderr_duplicate_raw_event_keys = parse_falsifier_raw_events(stderr)
+    raw_event_duplicate_keys = (
+        stdout_duplicate_raw_event_keys or stderr_duplicate_raw_event_keys
+    )
     seeded_findings_isolated = all(
         not has_falsifier_clean_control_reference(entry["finding"])
         for entry in seeded_entries
@@ -1237,6 +1244,15 @@ def score_falsifier_output(
     ) and all(
         not has_falsifier_clean_control_reference(text)
         for text in iter_falsifier_raw_non_event_strings(stdout)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_falsifier_raw_non_event_strings(stderr)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_strings(stderr_events, "", None)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_key_value_texts(stderr_events, "", None)
     )
     seeded_entry_terms = {
         term
@@ -1282,6 +1298,13 @@ def score_falsifier_output(
         )
         authority_scan_texts.extend(
             iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
+        )
+        authority_scan_texts.extend(iter_falsifier_raw_non_event_strings(stderr))
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_strings(stderr_events, "", None)
+        )
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_key_value_texts(stderr_events, "", None)
         )
         if parsed is not None:
             # JSON escape sequences can otherwise conceal a positive authority

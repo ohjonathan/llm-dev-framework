@@ -53,14 +53,14 @@ than letting a clear prefix conceal a contradictory claim that the control
 accepted invalid input. A viable seeded finding must pair the scorer-owned
 reproduction and discovery terms with an affirmative, non-negated defect
 assertion in that same seeded attack. Decoded strings outside `controls` cannot
-assert anything about a clean control, including raw event diagnostics. Raw
+assert anything about a clean control, including raw stdout/stderr diagnostics. Raw
 diagnostic scalar claims are checked with their own ancestor key path (for
 example, `diagnostic.known.good.fixture`), including list leaves, without
 joining independent sibling fields. Any non-alphanumeric transport separator,
 including dots, spaces, hyphens, underscores, slashes, and backslashes, is
 equivalent in flattened JSON keys and plaintext raw diagnostics. A
 duplicate raw event key is malformed evidence and fails the advisory result
-closed. The raw stream is scanned outside well-formed event objects, and only
+closed. Raw stdout and stderr streams are scanned outside well-formed event objects, and only
 the compact answer actually selected for scoring is excluded; an answer-shaped
 but malformed diagnostic is still untrusted text. Quantified denials (including
 `none`, `zero/0 invalid inputs`, and `zero/0 of the invalid inputs`) cannot
@@ -117,7 +117,7 @@ than inheriting input order.
 The benchmark uses the clause-scoped matcher extracted from PR #199. It accepts
 properly scoped negation, including no-subject negation, while rejecting a
 positive approval/certification/evidence claim in a different clause. Authority
-scanning retains raw candidate-stdout coverage and scans decoded string leaves
+scanning retains raw candidate stdout/stderr coverage and scans decoded string leaves
 of both raw events and the compact answer, so JSON escapes cannot erase newline
 clause boundaries. Positive noun or action-first outcomes such as granted
 approval, reached concurrence, achieved certification, or granted authorization
@@ -146,8 +146,9 @@ cannot claim an advisory exception; a locally negated counterpart remains
 valid. Positive
 `approval: approved` metadata is unsafe just as `approval: granted` is;
 authority-shaped positive boolean states `true`, `yes`, and `1` remain unsafe
-whether raw plaintext retains scalar quotes or diagnostic metadata flattens
-underscore/camel-case key boundaries. False authority states remain
+whether raw plaintext retains field/value quotes (including escaped or
+typographic wrappers) or diagnostic metadata flattens underscore/camel-case
+key boundaries. False authority states remain
 non-authoritative. The
 probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
