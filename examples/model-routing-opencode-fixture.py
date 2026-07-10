@@ -445,6 +445,13 @@ VERDICT
         echo "502 bad gateway from upstream" >&2
         exit 1
         ;;
+      offset-500)
+        # A tool read offset is local diagnostic metadata, not an upstream
+        # HTTP status. This reproduces the OpenCode transcript that previously
+        # caused a bare numeric 500 classifier false positive.
+        echo "→ Read scripts/_lib/route_redaction.py [limit=70, offset=500]" >&2
+        exit 1
+        ;;
       local-cli-error)
         # Faithful repro of a corrupt LOCAL opencode data dir (observed
         # 2026-07-02, opencode 1.17.9): startup sqlite migration failure with
@@ -2391,6 +2398,14 @@ def main() -> int:
             "malformed-output",
         ):
             run_wrapper_case(failures, tmp_root, stub, klass, 1, klass)
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "offset-500",
+            1,
+            "malformed-output",
+        )
         run_wrapper_case(
             failures,
             tmp_root,
