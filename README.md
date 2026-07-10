@@ -1,4 +1,4 @@
-# LLM Development Framework — v2.0.1
+# LLM Development Framework — v2.0.2
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,21 +9,18 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v2.0.1 — **patch fixes and fallback tooling** — publishes the first
-patch on top of the v2.0.0 durable-state spine. It adds
-`scripts/llm-dev record-fallback-receipt`, fixes attested-route
-deliverable-id and dispatch-id redaction false positives, tightens
-implementation-orchestrator lifecycle/worktree guidance, restores
-`verify-all.sh` as the default release gate, and adds Claude Code
-working-style notes. The v2.0.0 spine remains intact: C1
-store, C3 resolver/state-bug hardening, C4 shadow-equivalence, S1–S5
-spec consumption, the Q6 VSM ownership ruling, EH-14/EH-15-A/EH-15-B,
-and V2-I96 goal cards are unchanged. Strict-P3 invariants remain
-unchanged: `family` is still the sole cardinality axis, and capability,
-route, run-state, fallback, and goal-card metadata never become receipt
-evidence. EH-15-C, the Move 6 remainder, and V2-I95 remain
-deferred/unmerged. The schema widen is additive: existing v1.0.0–v2.0.0
-manifests and v1–v4 receipt inventories validate and behave unchanged.
+v2.0.2 — **falsification review and dispatch reliability** — adds the
+advisory V2-I127 falsification-review loop, precise AGY health/recovery and
+print-file handling, and Codex host-capability detection so GPT review
+dispatches wait for final artifacts. The v2.0.0 durable-state spine remains
+intact: C1 store, C3 resolver/state-bug hardening, C4 shadow-equivalence,
+S1–S5 spec consumption, the Q6 VSM ownership ruling, EH-14/EH-15-A/EH-15-B,
+and V2-I96 goal cards are unchanged. Strict-P3 invariants remain unchanged:
+`family` is still the sole cardinality axis, and capability, route, run-state,
+fallback, goal-card, and falsification metadata never become receipt evidence.
+EH-15-C, the Move 6 remainder, and V2-I95 remain deferred/unmerged. The schema
+widen is additive: existing v1.0.0–v2.0.1 manifests and v1–v4 receipt
+inventories validate and behave unchanged.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
@@ -190,7 +187,7 @@ for AGY health classes and retired Gemini fallback guidance.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v2.0.1 — new requirements bind only at new manifest_version values) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v2.0.2 — new requirements bind only at new manifest_version values) |
 | `manifest/route-profile.schema.yaml` | Typed schema for `.llm-dev/routes.yaml` operator route profiles (model family, serving provider, execution CLI, protocol, credentials, and role/phase preferences) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
