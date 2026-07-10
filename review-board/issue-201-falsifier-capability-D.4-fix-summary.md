@@ -32,6 +32,9 @@ status: completed
 | D2R3-AUTH-3 | The shared matcher recognizes an independent `or` clause while preserving a `no approval or certification` noun coordination, and noun-form `approval: approved` is authority-bearing. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
 | D2R3-FINGERPRINT-5 | The workspace root itself is included in the lstat metadata fingerprint, so root `utime` or mode changes during the bounded observation window fail closed. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R3-FALSIFICATION-META-6 | Flat and nested `approval: approved` metadata now matches the shared authority boundary and has dedicated corpus failures. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R4-SEED-1 | Denial matching now recognizes `zero/0 of`, modal and contracted negation, and neutral later test/reproduction verbs; an affirmative later implementation clause still counts. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R4-CONTROL-2 | Clean-control reference detection treats spaces, hyphens, and underscores equivalently, so structured raw `clean_control` diagnostics fail isolation. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R4-AUTH-3 | Every `or` is a clause boundary, with a narrow post-non-OR-boundary exception only for a locally negated no-authority noun coordination. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 
 ## Test-anchor additions
 
@@ -54,6 +57,9 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | independent-or authority and coordinated-or negation | D2R3-AUTH-3 | A later approval cannot inherit an earlier negation; noun coordination remains locally negated. |
 | `examples/model-capability-assess-fixture.py` | workspace-root timestamp mutation | D2R3-FINGERPRINT-5 | Root metadata participates in the bounded fixture fingerprint. |
 | `examples/falsification-loop/fail/` | flat and nested `approval: approved` frontmatter | D2R3-FALSIFICATION-META-6 | Both positive approval-state forms fail through the shared matcher. |
+| `examples/model-capability-assess-fixture.py` | zero-of, contracted/modal, neutral-test, and later-affirmative seed cases | D2R4-SEED-1 | Broader denials fail without suppressing a real later defect assertion. |
+| `examples/model-capability-assess-fixture.py` | structured `clean_control` raw diagnostic | D2R4-CONTROL-2 | Normalized field separators cannot split one clean-control claim. |
+| `examples/model-capability-assess-fixture.py` | authority-noun `or`, no-evidence, and local noun-coordination matrix | D2R4-AUTH-3 | Independent positives fail while the narrowly scoped negative coordination remains valid. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -76,6 +82,9 @@ status: completed
 | D2R3-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R3-FINGERPRINT-5 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R3-FALSIFICATION-META-6 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R4-SEED-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R4-CONTROL-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R4-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -96,6 +105,9 @@ status: completed
 - The D2R3 rows close five additional direct GPT reproductions in source and
   fixtures. The canonical D.3 r3 record is likewise halted until the fixed
   tree has fresh GPT/GLM review evidence and a valid Gemini F35 artifact.
+- The D2R4 rows close three final GPT direct reproductions in source and
+  fixtures. The canonical D.3 r4 record remains halted until fresh GPT/GLM
+  evidence and a valid Gemini F35 artifact exist on this tree.
 - The workspace guard is deliberately bounded. It detects mutations observed
   before, immediately after, or during its 100 ms settling window; a detached
   writer after that window is outside this deterministic harness observation
@@ -108,8 +120,9 @@ status: completed
 | D.4 r1 preserved blockers closed | 6 |
 | D.4 r2 preserved blockers source-closed | 6 pending rerun review |
 | D.4 r3 preserved blockers source-closed | 5 pending rerun review |
-| D.4 r3 blockers remaining | 0 observed in deterministic checks; external reruns pending |
-| New deterministic regression assertions | 45+ across scorer, selector, raw-event, fingerprint, and corpus controls |
+| D.4 r4 preserved blockers source-closed | 3 pending rerun review |
+| D.4 r4 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| New deterministic regression assertions | 60+ across scorer, selector, raw-event, fingerprint, and corpus controls |
 | New corpus failure artifacts | 5 |
 | New blockers introduced by this D.4 round | 0 observed in focused checks |
 
@@ -121,7 +134,7 @@ status: completed
 | `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
 | `bash scripts/verify-capability.sh` | PASS |
 | `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 15 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r3 quiescent) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r4 quiescent) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
 | `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base origin/main` | PASS |
 | `git diff --check` | PASS |
@@ -141,3 +154,4 @@ status: completed
 | `2246ffcc` | D2-SEED-1, D2-CONTROL-2, D2-AUTH-3, D2-SELECT-4, D2-FINGERPRINT-5, D2-FALSIFICATION-META-6 | Close issue 201 D2 falsifier blockers |
 | `f9671c3e` | D2R2-SEED-1, D2R2-CONTROL-2, D2R2-AUTH-3, D2R2-SELECT-4, D2R2-FINGERPRINT-5, D2R2-FALSIFICATION-META-6 | Close issue 201 D2 rerun blockers |
 | `706a7cf6` | D2R3-SEED-1, D2R3-CONTROL-2, D2R3-AUTH-3, D2R3-FINGERPRINT-5, D2R3-FALSIFICATION-META-6 | Close issue 201 D2 round three blockers |
+| `502c7781` | D2R4-SEED-1, D2R4-CONTROL-2, D2R4-AUTH-3 | Close issue 201 D2 round four blockers |
