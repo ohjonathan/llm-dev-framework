@@ -8,9 +8,12 @@ tools, or print whole files/corpora. Read the Issue #201 spec, the
 falsifier assertions in the fixture. You may run only
 `python3 examples/model-capability-assess-fixture.py`; do not edit files.
 
-This is round 2. Read the prior review artifact at
-`review-board/issue-201-falsifier-capability-B.1-gpt-peer.md` and confirm that
-its two reported defects are resolved without introducing a regression.
+This is recovery round 3. Read the current prior-review artifact at
+`review-board/issue-201-falsifier-capability-B.1-gpt-peer.md`, but do not treat
+its transient dispatch-host failure as substantive review evidence. Re-evaluate
+the current implementation independently, including the two earlier resolved
+defects (clean-control path isolation and discovery/repro split), and identify
+only defects that remain on the current tree.
 
 Assess whether the design has three isolated seeded probes with a clean control,
 the compact JSON contract, exact 100-point rubric and viable caps, and
