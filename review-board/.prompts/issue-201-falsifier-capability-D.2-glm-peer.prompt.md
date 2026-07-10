@@ -13,14 +13,15 @@ Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
 matcher, and authority corpus. Use file reads only; do not run shell commands.
-This is the D.2 round-5 rerun after three direct-run D2R4 blockers were fixed.
-Specifically check zero/0-of quantified denials, contracted/modal negation,
-neutral test/reproduction verbs versus a later affirmative assertion,
-structured raw `clean_control` diagnostics, and all independent `or` authority
-clauses versus the narrow locally negated no-authority noun coordination.
-Re-test the prior D2R2/D2R3 surfaces as well. Treat the bounded post-run settle
-window exactly as documented; do not require it to claim universal detection
-of a detached writer after that window.
+This is the D.2 round-6 rerun after D2R4 closure plus locally fixture-verified
+pre-rerun hardening. Specifically check zero/0-of quantified denials,
+contracted/modal, refusal, and prevention negation, neutral
+test/check/reproduction verbs versus a later affirmative assertion, raw
+baseline/reference aliases and structured `clean_control` diagnostics, causal
+and `or` authority clauses, positive active authority verbs, and locally
+negated noun coordination. Re-test the prior D2R2/D2R3 surfaces as well.
+Treat the bounded post-run settle window exactly as documented; do not require
+it to claim universal detection of a detached writer after that window.
 Evaluate
 correctness and completeness: all three isolated probes, seed/control scoring,
 compact response parsing, exact 100-point rubric, viable caps, deterministic
