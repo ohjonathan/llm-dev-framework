@@ -61,12 +61,20 @@ def rel(path: Path) -> str:
     return path.resolve().relative_to(REPO).as_posix()
 
 
-def make_fake_gemini(bin_dir: Path) -> Path:
-    gemini = bin_dir / "gemini"
+def make_fake_agy(bin_dir: Path) -> Path:
+    agy = bin_dir / "agy"
     bin_dir.mkdir(parents=True, exist_ok=True)
-    gemini.write_text(
+    agy.write_text(
         """#!/usr/bin/env bash
 set -euo pipefail
+if [[ "${1:-}" == "--version" ]]; then
+  echo "1.0.9"
+  exit 0
+fi
+if [[ "${1:-}" == "--help" ]]; then
+  echo "agy --sandbox --print --print-timeout"
+  exit 0
+fi
 round="${FIXTURE_ROUND:-1}"
 echo "fixture stderr round ${round}" >&2
 cat <<EOF
@@ -90,15 +98,15 @@ EOF
 """,
         encoding="utf-8",
     )
-    gemini.chmod(0o755)
-    return gemini
+    agy.chmod(0o755)
+    return agy
 
 
 def wrapper_capture_immutability(tmp: Path) -> tuple[Path, Path, Path]:
     root = tmp / "wrapper"
     rb = root / "review-board"
     rb.mkdir(parents=True)
-    fake_gemini = make_fake_gemini(root / "bin")
+    fake_agy = make_fake_agy(root / "bin")
     prompt = root / "prompt.md"
     intent = root / "redispatch-dispatch-intent.yaml"
     result = rb / "redispatch-dispatch-result.yaml"
@@ -114,7 +122,7 @@ def wrapper_capture_immutability(tmp: Path) -> tuple[Path, Path, Path]:
                 {
                     "dispatch_id": dispatch_id,
                     "family": "gemini",
-                    "expected_cli": "gemini",
+                    "expected_cli": "agy",
                     "expected_model": "auto",
                     "expected_artifact": artifact_rel,
                     "role": "peer",
@@ -136,7 +144,7 @@ def wrapper_capture_immutability(tmp: Path) -> tuple[Path, Path, Path]:
                 "--family",
                 "gemini",
                 "--expected-cli",
-                "gemini",
+                "agy",
                 "--lens",
                 "peer",
                 "--prompt-file",
@@ -156,7 +164,7 @@ def wrapper_capture_immutability(tmp: Path) -> tuple[Path, Path, Path]:
                 "--adopter-root",
                 root,
                 "--cli-binary",
-                fake_gemini,
+                fake_agy,
                 "--test-mode",
             ],
             env=env,

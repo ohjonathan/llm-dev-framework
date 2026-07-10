@@ -1,0 +1,47 @@
+---
+id: issue-198-agy-health-classification-B.1-gemini-alignment
+deliverable_id: issue-198-agy-health-classification
+phase: B.1
+role: alignment
+family: gemini
+evidence_labels_used: [static-inspection]
+reference_documents_consulted: [docs/specs/v1.10.0-agy-google-dispatch-spec.md, docs/specs/v1.10.0-agy-fallback-contract-spec.md, docs/adopter-v1-10-0-upgrade-guide.md, manifests/issue-198-agy-health-classification.yaml]
+status: completed
+---
+
+# B.1 Gemini Alignment Review
+
+## Alignment Checks
+
+- **Gemini CLI Fallback and Override Retirement**:
+  - The implementation script [dispatch-family-review.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/dispatch-family-review.sh) has retired all direct Gemini CLI routes and AGY-to-Gemini fallback paths. The wrapper-fallback helper `switch_to_gemini_fallback` is hardcoded to return `1` (fail-closed), which ensures any unhealthy or misconfigured AGY binary halts execution with `expected-cli-unavailable` rather than falling back.
+  - Active fallback policies (e.g., `execution_cli_fallback.allowed: true` in the dispatch intent) are rejected at arg-time/parse-time with exit code 64.
+  - Command-line overrides to legacy Gemini CLI (`--expected-cli gemini`) are refused with `gemini-cli-retired`.
+  - The kill switch `LLM_DEV_AGY_DISABLE=1` correctly halts with `expected-cli-unavailable` and does not fall back.
+  - These match the requirements in [issue-198-agy-health-classification-spec.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/specs/issue-198-agy-health-classification-spec.md) and conform to the fallback retirement doctrine specified in [v1.10.0-agy-google-dispatch-spec.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/specs/v1.10.0-agy-google-dispatch-spec.md) §7a.
+
+- **Precise AGY Health Classification**:
+  - The shared helper library [agy-health.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/_lib/agy-health.sh) classifies startup failures based on captured streams into `local-listener-blocked`, `sandbox-filesystem-denied`, and `auth-unavailable`.
+  - Recommendations to run `agy auth login` are strictly restricted to the `auth-unavailable` classification to avoid directing operators to perform redundant auth repairs for listener bind or sandbox filesystem errors.
+  - When the AGY binary does not advertise a stable `auth status` command in its help output, the wrapper refrains from executing it and instead records `UNOBSERVABLE_NO_STATUS_COMMAND` without flagging auth as failed. This prevents unobservable auth check failures from causing false-positive halts.
+  - When `--log-file` is supported, the wrapper synchronously configures a wrapper-owned log path under `review-board/.raw/` and records `agy_log_path` and `agy_log_hash` in the dispatch result.
+
+- **V2-I127 Post-Board Falsification Loop Compliance**:
+  - The deliverable manifest [issue-198-agy-health-classification.yaml](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/manifests/issue-198-agy-health-classification.yaml) declares `manifest_version: "2.1.0"`, opting into the post-board falsification validation loop.
+  - The advisory falsification metadata is correctly specified under `advisory_falsification.post_board`, pointing to [post-board-falsification-request.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-198-agy-health-classification/post-board-falsification-request.md) and [post-board-falsification-adjudication.md](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/review-board/issue-198-agy-health-classification/post-board-falsification-adjudication.md).
+  - The post-board falsification adjudication is closed with `No reproduced blockers found.`, satisfying the V2-I127 requirement.
+  - The gate prerequisite `G-falsification-1` properly references `scripts/verify-falsification-loop.sh` to prevent D.6 closure if live reproduced blockers exist.
+  - The review role slots for phase `B.1` are correctly assigned to `codex` (adversarial), `claude-sonnet` (peer), and `gemini` (alignment) in accordance with the manifest.
+
+- **Substrate Restrictions and Verifier Invariants**:
+  - The verifier script [verify-family-dispatch.sh](file:///Users/jonathanoh/Developer/workspaces/llm-dev-framework/scripts/verify-family-dispatch.sh) has been updated with the narrow `is_gemini_via_agy_substrate` exception.
+  - Under active model restrictions, any receipt recording `resolved_model: cli-default-unknown` or `credential_class: unknown` is rejected, ensuring the wrapper does not bypass security or model check policies.
+  - Rejection of `family: agy` is maintained; the execution remains mapped to `family: gemini` with `execution_cli: agy`.
+
+## Issues Found
+
+None. All inspected design specs, manifests, scripts, and fixtures align with approved AGY dispatch and fallback doctrine and the v2.1.0 post-board falsification-loop contract.
+
+## Verdict
+
+Approve

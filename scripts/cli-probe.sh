@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # cli-probe.sh — v1.10.0
 #
-# Probe the worker-CLI binaries (claude, codex, gemini) at 0-setup and
+# Probe the worker-CLI binaries (claude, codex, agy) at 0-setup and
 # emit a verified Category-4 stanza suitable for `tokens.local.md`.
 # This replaces the pattern of inlining stale flag text into handoffs
 # (D3 FL#2, D4 FL#1, D5+D6 FL-CLI, D7 FL-CLI-1/-2/-opus-4-7/-claude-flags —
@@ -14,21 +14,13 @@
 #     emits a row inside the family table and an additional AGY
 #     health-detail block reporting binary presence, `--print` /
 #     `--print-timeout` flag support, observable auth state, and the
-#     kill-switch token name. Under the v1.10.0 Slice 5 fallback
-#     contract, ordinary `--family gemini` dispatch prefers AGY on
-#     healthy hosts and falls back to Gemini CLI only when the dispatch
-#     intent declares an `execution_cli_fallback` policy that permits
-#     the wrapper-classified reason code.
+#     kill-switch token name. AGY is the supported Google-family
+#     execution CLI; direct Gemini CLI dispatch is retired.
 #
-# Slice 5 status: the default flip landed under the narrow AGY → Gemini
-# intent fallback contract documented in
-# docs/specs/v1.10.0-agy-fallback-contract-spec.md. The kill switch
-# (`LLM_DEV_AGY_DISABLE`) routes default Gemini-family dispatch back
-# to Gemini CLI with `fallback_reason_code: agy-disabled` when intent
-# policy permits it, otherwise the wrapper halts
-# `expected-cli-unavailable`. F18–F25 fixtures exercise the happy
-# path, all policy-authorized fallback paths, the no-policy halt
-# variants, and the scope-creep + restriction-laundering guards.
+# Issue #198 status: AGY health distinguishes flag drift, true auth
+# failure, unobservable auth status, sandbox filesystem denial, and
+# local listener denial. The retired Gemini CLI fallback path remains
+# closed; `execution_cli_fallback.allowed=true` is not accepted.
 #
 # Usage:
 #   bash scripts/cli-probe.sh                 # write stanza to stdout
@@ -38,10 +30,8 @@
 #
 # Exit codes:
 #   0 — all probed families produced a row with canonical flags
-#       confirmed. AGY-missing or AGY-broken does not change the exit
-#       code by itself — Google-family dispatch falls back to Gemini.
-#       Only when BOTH AGY and Gemini are missing/broken does the
-#       probe emit `no-google-family-cli-available` and exit 1.
+#       confirmed. AGY auth that is merely unobservable because no stable
+#       status command is advertised remains non-fatal.
 #   1 — at least one family's binary missing; report still emitted
 #       with notes.
 #   2 — at least one canonical flag absent in the installed CLI's
@@ -55,6 +45,10 @@
 
 set -u
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/_lib/agy-health.sh
+source "$script_dir/_lib/agy-health.sh"
+
 output=""
 manifest_file=""
 intent_file=""
@@ -63,11 +57,8 @@ exit_code=0
 
 # Per-family health state, tracked across the family loop so the
 # combined Google-family resolution check after the probes can
-# distinguish "halt with no-google-family-cli-available" from the
-# legacy partial / drift outcomes. AGY is a Gemini-family execution
-# CLI substrate (v1.10.0+), not an essential family — AGY missing
-# or AGY flag drift on its own MUST NOT mutate the global exit
-# code, only the combined check below may.
+# distinguish AGY health-class halts from ordinary partial / drift
+# outcomes.
 agy_status="unknown"
 gemini_status="unknown"
 opencode_status="unknown"
@@ -76,8 +67,8 @@ opencode_status="unknown"
 # Portable hard timeout for live CLI probes (#109)
 #
 # Every live probe in this script shells out to an external agent CLI
-# (`claude`/`codex`/`gemini` `--version`/`--help`, `agy --help`,
-# `agy auth status`, `opencode run --help`). When an agent's auth is
+# (`claude`/`codex` `--version`/`--help`, `agy --help`, optional
+# advertised `agy auth status`, `opencode run --help`). When an agent's auth is
 # broken/unobservable or the binary wedges, those calls can hang
 # *forever* — #109 observed 8-hour-stuck verify-all.sh runs because
 # `agy auth status` (formerly unbounded, ~L557) never returned.
@@ -85,10 +76,10 @@ opencode_status="unknown"
 # A liveness probe must be bounded. `run_with_timeout <secs> <cmd...>`
 # enforces a hard wall-clock limit and exits non-zero (124, GNU-timeout
 # convention) when the limit is hit. A timed-out probe therefore lands
-# on the *same* non-zero / failure branch the code already uses for a
-# broken probe (e.g. `agy auth status` failure drops agy_status to
-# `auth_broken`; a missing `--help` flag stays MISSING/UNKNOWN), so
-# timeout == broken/UNOBSERVABLE without any new classification.
+# on the same non-zero / failure branch the code already uses for a
+# classifiable probe. A missing `--help` flag stays MISSING/UNKNOWN;
+# a startup denial is classified from captured streams rather than
+# being relabeled as auth.
 #
 # Timeout source order (PRIMARY hardened path first):
 #   1. `perl` process-group SUPERVISOR (the PRIMARY hardened path). It is
@@ -631,12 +622,10 @@ probe_family() {
   local bin_path version_out help_out missing_flag=""
   local r27_lookup r27_first_line expected_regex matched_key
 
-  # v1.10.0+: AGY is a Gemini-family execution-CLI substrate, NOT an
-  # essential family. AGY missing or AGY flag drift on its own MUST
-  # NOT mutate the global exit code — Google-family dispatch falls
-  # back to Gemini CLI. The combined Google-family resolution check
-  # after all probes is the only place that may halt with
-  # `no-google-family-cli-available`.
+  # v1.10.0+: AGY is a Gemini-family execution-CLI substrate, NOT a
+  # separate review family. The combined Google-family resolution
+  # check after all probes is the only place that turns AGY substrate
+  # health into a probe halt.
   local is_substrate=0
   if [[ "$family" == "agy" || "$family" == "opencode" ]]; then
     is_substrate=1
@@ -712,8 +701,12 @@ probe_family() {
   fi
 
   for flag in "${canonical_flags[@]}"; do
-    if ! printf "%s" "$help_out" | grep -qF -- "$flag"; then
+    if [[ "$family" == "agy" ]]; then
+      agy_help_has_flag "$help_out" "$flag" || missing_flag="$flag"
+    elif ! printf "%s" "$help_out" | grep -qF -- "$flag"; then
       missing_flag="$flag"
+    fi
+    if [[ -n "$missing_flag" ]]; then
       if [[ $is_substrate -eq 0 ]]; then
         exit_code=2
       fi
@@ -732,12 +725,12 @@ probe_family() {
       notes="v0.130+ canonical (v1.6+). Codex CLI 0.130.0 retired \`--full-auto\`; the modern non-interactive equivalent is \`--dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check\`. Pair with \`<CLI_CODEX_MODEL?>\` for per-model targeting; \`--no-interactive\` does not exist (D4 FL#1)."
       ;;
     gemini)
-      invocation="gemini -p"
-      notes="v0.37+ canonical. \`-p\` emits to stdout; redirect per \`writes_files_non_interactively\` capability when capturing to a file (v1.3+). \`--headless\` does not exist (D4 FL#1)."
+      invocation="retired"
+      notes="Direct Gemini CLI dispatch is retired after the consumer cutoff. Google-family work uses the AGY substrate or halts with an AGY health class."
       ;;
     agy)
       invocation="agy --sandbox --print"
-      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. Kill switch: \`LLM_DEV_AGY_DISABLE=1\` forces Gemini CLI even when AGY is healthy. See AGY health detail below."
+      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. See AGY health detail below."
       ;;
     opencode)
       invocation="opencode run --model <provider/model> --dir <repo> <prompt>"
@@ -802,7 +795,8 @@ probe_family claude claude --permission-mode --add-dir
 # across 0.120-0.130 and adding it would only add a false-positive risk
 # if a future CLI rename keeps the semantics but renames the flag.
 probe_family codex  codex  exec --sandbox --dangerously-bypass-approvals-and-sandbox
-probe_family gemini gemini -p
+emit "| \`gemini\` | _(retired)_ | \`retired\` | Direct Gemini CLI dispatch is retired after the consumer cutoff. Google-family work uses AGY health classes; no legacy fallback is attempted. |"
+gemini_status="retired"
 # v1.6: gpt-family is special-cased inside probe_family — no binary to
 # probe; substrate is the codex CLI. The probe emits a fixed stanza
 # documenting the same-provider semantics and the codex-routed invocation.
@@ -833,7 +827,9 @@ stanza_footer
 # state for operators and fixtures.
 # ---------------------------------------------------------------------
 agy_health_detail() {
-  local agy_bin agy_help agy_print_ok agy_print_timeout_ok agy_auth_state
+  local agy_bin agy_help agy_print_ok agy_print_timeout_ok agy_log_file_ok
+  local agy_auth_state agy_auth_detail agy_auth_class agy_auth_stdout agy_auth_stderr
+  local agy_probe_log_path
   local kill_switch_value="${LLM_DEV_AGY_DISABLE:-}"
 
   agy_bin="$(command -v agy 2>/dev/null || true)"
@@ -846,15 +842,16 @@ agy_health_detail() {
   emit "|-------|--------|--------|"
 
   if [[ -z "$agy_bin" ]]; then
-    emit "| binary presence | NOT_INSTALLED | \`command -v agy\` returned empty; AGY-routed dispatch is unavailable. Google-family dispatch falls back to Gemini CLI. |"
+    emit "| binary presence | NOT_INSTALLED | \`command -v agy\` returned empty; AGY-routed dispatch is unavailable and no legacy fallback is attempted. |"
     emit "| \`--print\` support | UNKNOWN | binary not installed |"
     emit "| \`--print-timeout\` support | UNKNOWN | binary not installed |"
+    emit "| \`--log-file\` support | UNKNOWN | binary not installed |"
     emit "| auth state | UNKNOWN | binary not installed |"
     emit "| timeout-shaped stdout | UNKNOWN | binary not installed |"
   else
     emit "| binary presence | INSTALLED | \`$agy_bin\` |"
     if agy_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --help 2>&1)"; then
-      if printf "%s" "$agy_help" | grep -qF -- "--print"; then
+      if agy_help_has_flag "$agy_help" "--print"; then
         agy_print_ok="OK"
       else
         agy_print_ok="MISSING"
@@ -866,7 +863,7 @@ agy_health_detail() {
           agy_status="flag_drift"
         fi
       fi
-      if printf "%s" "$agy_help" | grep -qF -- "--print-timeout"; then
+      if agy_help_has_flag "$agy_help" "--print-timeout"; then
         agy_print_timeout_ok="OK"
       else
         agy_print_timeout_ok="MISSING"
@@ -874,40 +871,72 @@ agy_health_detail() {
           agy_status="flag_drift"
         fi
       fi
+      if agy_help_advertises_log_file "$agy_help"; then
+        agy_log_file_ok="OK"
+      else
+        agy_log_file_ok="MISSING"
+      fi
     else
       agy_print_ok="UNKNOWN"
       agy_print_timeout_ok="UNKNOWN"
+      agy_log_file_ok="UNKNOWN"
+      if [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
+        agy_status="flag_drift"
+      fi
     fi
     emit "| \`--print\` support | $agy_print_ok | wrapper-owned non-interactive flag (v1.10.0 dispatch contract) |"
     emit "| \`--print-timeout\` support | $agy_print_timeout_ok | wrapper-owned timeout flag (v1.10.0 dispatch contract; \`<CLI_AGY_TIMEOUT?>\`) |"
-    # auth state is best-effort + non-secret. The wrapper SHOULD use
-    # `agy auth status` here when AGY ships a stable subcommand for
-    # that; for v1.10.0 Slice 1 we record observability rather than
-    # the class itself, since the class is intent-time data.
-    #
-    # Per docs/specs/v1.10.0-agy-google-dispatch-spec.md § 3 + F2
-    # line 35: "A present AGY binary with broken auth state ... is
-    # not healthy for default dispatch." An UNOBSERVABLE auth state
-    # therefore drops agy_status to `auth_broken` (if not already in
-    # a worse state) so the combined Google-family resolution check
-    # below correctly halts when paired with broken/missing Gemini.
-    # #109: `agy auth status` previously had NO timeout. When AGY auth is
-    # broken/unobservable the call can hang forever, wedging cli-probe.sh
-    # and any caller (the r27 fixture → verify-all.sh; 8-hour stuck runs
-    # observed). It is now timeout-bounded: a hang trips the hard limit,
-    # run_with_timeout returns 124 (non-zero), and we fall through to the
-    # existing UNOBSERVABLE → auth_broken branch — i.e. a timed-out probe
-    # is treated exactly like a broken auth probe (not healthy for default
-    # dispatch), with no new classification.
-    if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" auth status >/dev/null 2>&1; then
-      agy_auth_state="OBSERVABLE"
-    else
-      agy_auth_state="UNOBSERVABLE"
-      if [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
-        agy_status="auth_broken"
+    emit "| \`--log-file\` support | $agy_log_file_ok | when advertised, probes and dispatches pass wrapper-owned logs under \`review-board/.raw/\`. |"
+    agy_auth_state="UNOBSERVABLE_NO_STATUS_COMMAND"
+    agy_auth_detail="AGY help does not advertise a stable \`auth status\` command; probe does not invoke it and does not classify auth as unavailable."
+    if [[ -n "${agy_help:-}" ]] && agy_help_advertises_auth_status "$agy_help"; then
+      mkdir -p review-board/.raw
+      agy_auth_stdout="review-board/.raw/cli-probe-agy-auth-status-$$.stdout"
+      agy_auth_stderr="review-board/.raw/cli-probe-agy-auth-status-$$.stderr"
+      agy_probe_log_path=""
+      if [[ "$agy_log_file_ok" == "OK" ]]; then
+        agy_probe_log_path="review-board/.raw/cli-probe-agy-auth-status-$$.agy.log"
+        if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --log-file "$agy_probe_log_path" auth status >"$agy_auth_stdout" 2>"$agy_auth_stderr"; then
+          agy_auth_state="OBSERVABLE"
+        else
+          agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
+        fi
+      else
+        if run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" auth status >"$agy_auth_stdout" 2>"$agy_auth_stderr"; then
+          agy_auth_state="OBSERVABLE"
+        else
+          agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
+        fi
       fi
+      agy_auth_class="$(agy_classify_streams "$agy_auth_stdout" "$agy_auth_stderr" "$agy_probe_log_path" 2>/dev/null || true)"
+      if [[ -n "$agy_auth_class" ]]; then
+        case "$agy_auth_class" in
+          local-listener-blocked)
+            agy_auth_state="UNOBSERVABLE_LOCAL_LISTENER_BLOCKED"
+            [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]] && agy_status="local_listener_blocked"
+            agy_auth_detail="classified AGY startup failure as local-listener-blocked; do not run auth login for a listener bind denial."
+            ;;
+          sandbox-filesystem-denied)
+            agy_auth_state="UNOBSERVABLE_SANDBOX_FILESYSTEM_DENIED"
+            [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]] && agy_status="sandbox_filesystem_denied"
+            agy_auth_detail="classified AGY startup failure as sandbox-filesystem-denied; wrapper-owned log path was $([[ "$agy_log_file_ok" == "OK" ]] && printf 'available' || printf 'not available')."
+            ;;
+          auth-unavailable)
+            agy_auth_state="AUTH_UNAVAILABLE"
+            [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]] && agy_status="auth_unavailable"
+            agy_auth_detail="captured auth-shaped output; re-run \`agy auth login\` only for this class."
+            ;;
+        esac
+      elif [[ "$agy_auth_state" == "OBSERVABLE" ]]; then
+        agy_auth_detail="non-secret status probe completed; \`credential_class\` is still recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5."
+      else
+        [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]] && agy_status="auth_unobservable_status_error"
+        agy_auth_detail="\`auth status\` was advertised but did not complete with classifiable output; no auth-login guidance emitted without auth-shaped text."
+      fi
+    elif [[ "$agy_status" == "ok" || "$agy_status" == "unknown" ]]; then
+      agy_status="auth_unobservable_no_status_command"
     fi
-    emit "| auth state | $agy_auth_state | non-secret observation only — \`credential_class\` recorded at dispatch intent per docs/specs/v1.10.0-agy-cli-capability-schema-spec.md § 5. UNOBSERVABLE is treated as broken AGY (not healthy for default dispatch). |"
+    emit "| auth state | $agy_auth_state | $agy_auth_detail |"
     # Timeout-shaped stdout cannot be observed at probe time without
     # actually dispatching a slow request — Slice 1 records the
     # invariant, Slice 2 F5 dispatches the fixture-backed proof.
@@ -918,13 +947,13 @@ agy_health_detail() {
   emit "### Google-family resolution (v1.10.0+)"
   emit ""
   emit "\`\`\`text"
-  emit "kill switch forced Gemini  ->  healthy AGY  ->  legacy Gemini CLI  ->  halt no-google-family-cli-available"
+  emit "healthy AGY  ->  AGY health-class halt (no legacy Gemini fallback)"
   emit "\`\`\`"
   emit ""
   if [[ -n "$kill_switch_value" ]]; then
-    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **SET** in the current environment (\`LLM_DEV_AGY_DISABLE=$kill_switch_value\`); Google-family dispatch forced to Gemini CLI."
+    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **SET** in the current environment (\`LLM_DEV_AGY_DISABLE=$kill_switch_value\`); Google-family AGY dispatch is disabled and will halt \`expected-cli-unavailable\`."
   else
-    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY is preferred for Google-family dispatch when healthy under the v1.10.0 Slice 5 fallback contract. Policy-authorized Gemini fallback handles unhealthy AGY when the dispatch intent declares \`execution_cli_fallback\`; without policy the wrapper halts \`expected-cli-unavailable\` (docs/specs/v1.10.0-agy-fallback-contract-spec.md §6)."
+    emit "Kill switch (\`LLM_DEV_AGY_DISABLE\`) is **unset**; AGY is the Google-family dispatch substrate when healthy. Unhealthy AGY halts with the recorded health class; no legacy Gemini fallback is attempted."
   fi
   emit ""
 }
@@ -981,37 +1010,29 @@ opencode_health_detail() {
 opencode_health_detail
 
 # ---------------------------------------------------------------------
-# Combined Google-family resolution (v1.10.0+, Slice 1)
+# Combined Google-family resolution (issue #198)
 #
-# Per the handoff §B and the v1.10.0+ header contract:
-#   - AGY missing or AGY broken alone does NOT halt the probe.
-#     Google-family dispatch falls back to Gemini CLI.
-#   - Gemini CLI missing or broken alone is already an exit-1
-#     "PARTIAL" state (legacy semantics — Gemini is an essential
-#     family for ordinary dispatch).
-#   - Only when BOTH AGY and Gemini are missing or broken does the
-#     probe emit `no-google-family-cli-available` as the special
-#     halt marker.
+# Direct Gemini CLI dispatch is retired. A blocked AGY substrate halts
+# Google-family dispatch with the AGY health class. Auth that is
+# unobservable only because AGY did not advertise a stable status command
+# is explicitly non-fatal.
 # ---------------------------------------------------------------------
-both_broken_or_missing=0
-case "$gemini_status" in
-  not_installed|flag_drift) gemini_broken=1 ;;
-  *)                        gemini_broken=0 ;;
-esac
+google_family_agy_blocked=0
+agy_broken=0
 case "$agy_status" in
-  not_installed|flag_drift|auth_broken) agy_broken=1 ;;
-  *)                                    agy_broken=0 ;;
+  not_installed|flag_drift|local_listener_blocked|sandbox_filesystem_denied|auth_unavailable|auth_unobservable_status_error)
+    agy_broken=1
+    google_family_agy_blocked=1
+    ;;
+  *)
+    agy_broken=0
+    ;;
 esac
-if [[ "$gemini_broken" -eq 1 && "$agy_broken" -eq 1 ]]; then
-  both_broken_or_missing=1
+if [[ "$google_family_agy_blocked" -eq 1 ]]; then
   emit "### Google-family combined health"
   emit ""
-  emit "**halt: no-google-family-cli-available** — both AGY and Gemini CLI are missing or broken (gemini_status=\`$gemini_status\`, agy_status=\`$agy_status\`). Google-family dispatch cannot proceed."
+  emit "**halt: google-family-agy-unavailable** — AGY is unavailable or blocked (agy_status=\`$agy_status\`). Direct Gemini CLI fallback is retired."
   emit ""
-  # Promote exit_code to at least 1 if it isn't already non-zero.
-  # Gemini-broken alone would have set exit_code=1 already; this
-  # branch is reached when Gemini is broken or AGY-only is broken
-  # in a way that combines with Gemini-broken.
   if [[ "$exit_code" -eq 0 ]]; then
     exit_code=1
   fi
@@ -1038,8 +1059,8 @@ post_cutoff_legacy_gemini_warning() {
   if [[ -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
     triggers+=("agy-disable-env")
   fi
-  if [[ "$gemini_status" != "not_installed" && "$agy_broken" -eq 1 ]]; then
-    triggers+=("host-gemini-without-healthy-agy")
+  if [[ "$agy_broken" -eq 1 ]]; then
+    triggers+=("host-without-healthy-agy")
   fi
 
   [[ "${#triggers[@]}" -eq 0 ]] && return 0
@@ -1054,8 +1075,8 @@ post_cutoff_legacy_gemini_warning
 if [[ "$exit_code" -eq 0 ]]; then
   echo "cli-probe: OK (5/5 families probed; canonical flags confirmed; AGY substrate reported; agy_status=$agy_status, gemini_status=$gemini_status)" >&2
 elif [[ "$exit_code" -eq 1 ]]; then
-  if [[ "$both_broken_or_missing" -eq 1 ]]; then
-    echo "cli-probe: HALT no-google-family-cli-available (gemini_status=$gemini_status, agy_status=$agy_status)" >&2
+  if [[ "${google_family_agy_blocked:-0}" -eq 1 ]]; then
+    echo "cli-probe: HALT google-family-agy-unavailable (agy_status=$agy_status)" >&2
   else
     echo "cli-probe: PARTIAL (one or more essential families not installed; see stanza)" >&2
   fi

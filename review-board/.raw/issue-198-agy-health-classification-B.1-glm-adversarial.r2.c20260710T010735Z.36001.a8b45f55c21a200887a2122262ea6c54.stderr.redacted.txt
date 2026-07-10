@@ -1,0 +1,396 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit status --short --branch
+## <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+[0m
+[0m$ [0mgit diff --name-only main
+CHANGELOG.md
+README.md
+docs/adopter-v1-10-0-upgrade-guide.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+scripts/_lib/agy-health.sh
+scripts/cli-probe.sh
+scripts/dispatch-family-review.sh
+[0m
+[0m$ [0mgit log --oneline -15
+6e97f56f Classify AGY health failures precisely
+a2832fb3 Merge pull request #199 from <redacted:secret>
+3f8df4ec Polish no-subject falsification negation
+b93c7105 Harden falsification negation across clauses
+889b1652 Fix falsification authority claim masking
+cefbf401 Implement V2-I127 advisory falsification loop
+8baacbdb Merge pull request #195 from ohjonathan/codex/v2-0-1-release-prep
+4956e38c Finalize v2.0.1 release prep notes
+ece45e6c Merge remote-tracking branch 'origin/main' into codex/v2-0-1-release-prep
+7f8f031a Merge pull request #197 from <redacted:secret>
+76eb6dc9 Archive PR 197 merge readiness
+cc49be67 Harden verify-family-dispatch temp path guard
+5da797be Fix verify-all release gate stability
+07121b6f Prepare v2.0.1 release
+62100d63 Merge pull request #194 from <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/agy-health.sh
+[0m→ [0mRead scripts/cli-probe.sh
+[0m→ [0mRead scripts/dispatch-family-review.sh
+[0m
+[0m$ [0mbash scripts/verify-schema.sh --manifest <redacted:secret>; echo "EXIT=$?"
+verify-schema: validating <redacted:secret> against /<redacted:secret>
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+EXIT=0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=1033, limit=700][0m
+[0m
+[0m$ [0mbash -n scripts/cli-probe.sh scripts/dispatch-family-review.sh scripts/_lib/agy-health.sh && echo "SYNTAX_OK"; python3 <redacted:secret>; echo "FIXTURE_EXIT=$?"
+SYNTAX_OK
+::: v1.10.0 AGY substrate behavior fixture :::
+  PASS cli-probe: absent auth status command is unobservable, not broken
+  PASS stdout-429: refuses M5 fallback + records 429 evidence from stdout
+  PASS stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded
+  PASS round2 prompt preflight: stale artifact paths fail before dispatch
+  PASS auth-broken preflight: preflight halts before AGY invocation
+  PASS auth-stdout-unauth preflight: preflight halts before AGY invocation
+  PASS flag-drift preflight: preflight halts before AGY invocation
+  PASS partial-drift preflight: preflight halts before AGY invocation
+  PASS help-broken preflight: preflight halts before AGY invocation
+  PASS no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored: preflight halts before AGY invocation
+  PASS listener-bind-denial: dispatch records local-listener-blocked
+  PASS sandbox-filesystem-denial: dispatch records sandbox-filesystem-denied
+  PASS literal-model: refuses non-auto --model before AGY interaction
+  PASS forged-snapshot: verifier rejects denied_models mismatch
+::: Issue #198 retired Gemini fallback cases :::
+  PASS expected-cli-gemini-override: direct Gemini override is retired
+  PASS fallback-policy-retired: active AGY fallback policy is rejected
+  PASS invalid-policy: active fallback policy rejected at arg-time
+FIXTURE_EXIT=0
+[0m
+[0m$ [0mgrep -n "agy_dispatch_fatal_class\|agy_log_file_supported\|agy_log_file_mitigated\|agy_log_path\|agy_log_hash\|command_argv_redacted\|--sandbox --print\|gemini_via_agy_substrate\|fallback_policy_applied\|fallback_reason_code\|agy_classify_streams\|agy_classify_text\|agy_text_matches" scripts/dispatch-family-review.sh
+254:gemini_via_agy_substrate=0
+258:agy_log_file_supported=0
+261:agy_log_file_mitigated_normal_path=false
+267:fallback_policy_applied=0
+268:fallback_reason_code=""
+707:      gemini_via_agy_substrate=1
+747:  gemini_via_agy_substrate=1
+946:if [[ "$gemini_via_agy_substrate" == "1" && -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
+969:if [[ "$gemini_via_agy_substrate" == "1" && "$model" != "auto" ]]; then
+1392:if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+1410:  elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
+1488:elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
+1534:if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+1560:    agy_log_file_supported=1
+1563:    agy_log_file_mitigated_normal_path=true
+1569:if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+1575:    if [[ "$agy_log_file_supported" == "1" ]]; then
+1584:    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_dispatch_log_path_abs" 2>/dev/null || true)"
+1593:        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
+2664:agy_dispatch_fatal_class() {
+2666:  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" 2>/dev/null || true)"
+2992:      #   agy --sandbox --print --print-timeout <duration>
+3004:      if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+3005:        if [[ "$agy_log_file_supported" == "1" ]]; then
+3006:          (cd "$repo_root" && "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
+3008:          (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
+3143:if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]; then
+3161:if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+3162:  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+3197:      && "$gemini_via_agy_substrate" != "1" ]]; then
+3261:  if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+3299:    if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+3821:if [[ "$gemini_via_agy_substrate" == "1" && -n "$agy_dispatch_log_path_abs" ]]; then
+4033:# by the verifier's narrow `is_gemini_via_agy_substrate` predicate:
+4097:if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+4195:if [[ "$gemini_via_agy_substrate" == "1" \
+4326:    if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+4334:      if [[ "$agy_log_file_supported" == "1" ]]; then
+4359:    if [[ "$gemini_via_agy_substrate" != "1" ]]; then
+4432:  "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
+4433:  "$agy_log_file_supported" "${agy_dispatch_log_path_rel:-}" "${agy_dispatch_log_hash:-}" "$agy_log_file_mitigated_normal_path" "${agy_auth_state:-}" \
+4434:  "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
+4473: gemini_via_agy_substrate_str, agy_fatal_class,
+4474: agy_log_file_supported_str, agy_log_path, agy_log_hash,
+4475: agy_log_file_mitigated_normal_path_str, agy_auth_state,
+4476: fallback_policy_applied_str, fallback_reason_code_arg,
+4510:    "command_argv_redacted": json.loads(argv_redacted_json),
+4582:if gemini_via_agy_substrate_str == "1":
+4583:    entry["gemini_via_agy_substrate"] = True
+4584:    entry["agy_log_file_supported"] = agy_log_file_supported_str == "1"
+4585:    if agy_log_path:
+4586:        entry["agy_log_path"] = agy_log_path
+4587:    if agy_log_hash:
+4588:        entry["agy_log_hash"] = agy_log_hash
+4589:    entry["agy_log_file_mitigated_normal_log_path"] = agy_log_file_mitigated_normal_path_str == "true"
+4593:    entry["agy_dispatch_fatal_class"] = agy_fatal_class
+4639:if fallback_policy_applied_str == "1":
+4643:    entry["fallback_policy_applied"] = True
+4644:    entry["fallback_reason_code"] = fallback_reason_code_arg
+[0m
+[0m$ [0mgrep -rn "switch_to_gemini_fallback\|execution_cli_fallback\|fallback_policy_applied\|agy_auth_login\|agy auth login\|LLM_DEV_AGY_SKIP_PREFLIGHT\|preferred_execution_cli" scripts/ examples/ 2>/dev/null | grep -v "\.pyc"
+scripts/cli-probe.sh:23:# closed; `execution_cli_fallback.allowed=true` is not accepted.
+scripts/cli-probe.sh:509:            if key == "execution_cli_fallback" and isinstance(value, dict):
+scripts/cli-probe.sh:927:            agy_auth_detail="captured auth-shaped output; re-run \`agy auth login\` only for this class."
+scripts/dispatch-family-review.sh:265:# compatibility, but active execution_cli_fallback.allowed=true policies
+scripts/dispatch-family-review.sh:267:fallback_policy_applied=0
+scripts/dispatch-family-review.sh:270:preferred_execution_cli=""
+scripts/dispatch-family-review.sh:518:# v1.10.0 Slice 5: pre-read the intent's execution_cli_fallback policy
+scripts/dispatch-family-review.sh:542:            policy = d.get("execution_cli_fallback") or {}
+scripts/dispatch-family-review.sh:634:    print("execution_cli_fallback.allowed must be boolean")
+scripts/dispatch-family-review.sh:637:    print("execution_cli_fallback.allowed=true is retired; Gemini-family dispatch must use expected_cli: agy and halt with an AGY health class when AGY is unavailable")
+scripts/dispatch-family-review.sh:641:        print("execution_cli_fallback.allowed_clis must be a non-empty list when allowed=true")
+scripts/dispatch-family-review.sh:644:        print(f"execution_cli_fallback.allowed_clis must be exactly ['gemini'] under v1.10.0 (got {clis!r})")
+scripts/dispatch-family-review.sh:648:        print("execution_cli_fallback.allowed_reason_codes must be a non-empty list when allowed=true")
+scripts/dispatch-family-review.sh:652:        print(f"execution_cli_fallback.allowed_reason_codes contains unknown codes: {bad!r}; allowed enum: {sorted(allowed_codes_enum)!r}")
+scripts/dispatch-family-review.sh:657:    echo "dispatch-family-review: refusing — invalid intent.execution_cli_fallback policy" >&2
+scripts/dispatch-family-review.sh:1599:        echo "    re-run \`agy auth login\` then retry." >&2
+scripts/dispatch-family-review.sh:1616:intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "${preferred_execution_cli:-$expected_cli}" "$model" "$artifact_path" "$lens" "${expected_cli_override:-}" <<'PY'
+scripts/dispatch-family-review.sh:1621:# populated because execution_cli_fallback.allowed=true is retired.
+scripts/dispatch-family-review.sh:4434:  "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
+scripts/dispatch-family-review.sh:4435:  "$preferred_execution_cli" "$fallback_from_execution_cli" \
+scripts/dispatch-family-review.sh:4476: fallback_policy_applied_str, fallback_reason_code_arg,
+scripts/dispatch-family-review.sh:4477: fallback_reason_detail_arg, preferred_execution_cli_arg,
+scripts/dispatch-family-review.sh:4637:# compatibility. New dispatches reject execution_cli_fallback.allowed=true
+scripts/dispatch-family-review.sh:4639:if fallback_policy_applied_str == "1":
+scripts/dispatch-family-review.sh:4640:    entry["expected_cli"] = preferred_execution_cli_arg
+scripts/dispatch-family-review.sh:4641:    entry["preferred_execution_cli"] = preferred_execution_cli_arg
+scripts/dispatch-family-review.sh:4643:    entry["fallback_policy_applied"] = True
+scripts/verify-family-dispatch.sh:967:def parse_execution_cli_fallback_policy(dispatch):
+scripts/verify-family-dispatch.sh:968:    """v1.10.0 Slice 5: parse + validate intent.execution_cli_fallback.
+scripts/verify-family-dispatch.sh:980:    raw = dispatch.get("execution_cli_fallback")
+scripts/verify-family-dispatch.sh:984:        return None, ["execution_cli_fallback must be a mapping"]
+scripts/verify-family-dispatch.sh:988:        problems.append("execution_cli_fallback.allowed must be boolean")
+scripts/verify-family-dispatch.sh:995:            "execution_cli_fallback.allowed_clis must be a non-empty list when allowed=true"
+scripts/verify-family-dispatch.sh:999:            "execution_cli_fallback.allowed_clis entries must all be strings"
+scripts/verify-family-dispatch.sh:1004:            f"execution_cli_fallback.allowed_clis contains values outside "
+scripts/verify-family-dispatch.sh:1010:            "execution_cli_fallback.allowed_reason_codes must be a non-empty list when allowed=true"
+scripts/verify-family-dispatch.sh:1014:            "execution_cli_fallback.allowed_reason_codes entries must all be strings"
+scripts/verify-family-dispatch.sh:1020:                f"execution_cli_fallback.allowed_reason_codes contains unknown codes: "
+scripts/verify-family-dispatch.sh:2170:    fallback_policy, fallback_policy_problems = parse_execution_cli_fallback_policy(d)
+scripts/verify-family-dispatch.sh:2172:        f"execution_cli_fallback: {p}" for p in fallback_policy_problems
+scripts/verify-family-dispatch.sh:2894:    # execution_cli_fallback policy AND the result records
+scripts/verify-family-dispatch.sh:2895:    # fallback_policy_applied=true, the strict
+scripts/verify-family-dispatch.sh:2898:    # allowed_reason_codes membership, preferred_execution_cli +
+scripts/verify-family-dispatch.sh:2903:    result_fallback_applied = res.get("fallback_policy_applied") is True
+scripts/verify-family-dispatch.sh:2910:                "result.fallback_policy_applied=true but intent declares no "
+scripts/verify-family-dispatch.sh:2911:                "execution_cli_fallback policy; receipts may not invoke the "
+scripts/verify-family-dispatch.sh:2918:                "fallback_policy_applied=true; the explicit CLI override path "
+scripts/verify-family-dispatch.sh:2926:                    f"execution_cli {actual_cli!r} is not in intent.execution_cli_fallback.allowed_clis "
+scripts/verify-family-dispatch.sh:2932:                    "fallback_policy_applied=true requires a non-empty fallback_reason_code"
+scripts/verify-family-dispatch.sh:2936:                    f"fallback_reason_code {reason_code!r} is not in intent.execution_cli_fallback.allowed_reason_codes "
+scripts/verify-family-dispatch.sh:2944:            preferred = res.get("preferred_execution_cli")
+scripts/verify-family-dispatch.sh:2947:                    f"preferred_execution_cli {preferred!r} does not equal intent.expected_cli {exp_cli!r}"
+scripts/verify-family-dispatch.sh:2957:                    "fallback_policy_applied=true requires a non-empty fallback_reason_detail"
+scripts/verify-family-dispatch.sh:3399:    fallback_preferred_cli = str(res.get("preferred_execution_cli") or "").lower()
+<redacted:secret>:312:    """v1.10.0 Slice 5: intent factory with execution_cli_fallback policy.
+<redacted:secret>:314:    Mirrors make_intent but adds an execution_cli_fallback block under
+<redacted:secret>:333:    intent_data["dispatches"][0]["execution_cli_fallback"] = {
+<redacted:secret>:792:    if "agy auth login" in proc.stderr:
+<redacted:secret>:805:    """Issue #198: active execution_cli_fallback.allowed=true is retired."""
+<redacted:secret>:814:    if "execution_cli_fallback.allowed=true is retired" not in proc.stderr:
+<redacted:secret>:835:    if "execution_cli_fallback.allowed=true is retired" not in proc.stderr:
+<redacted:secret>:870:        # ambient env var. Earlier drafts honored LLM_DEV_AGY_SKIP_PREFLIGHT=1
+<redacted:secret>:875:                            "no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored",
+<redacted:secret>:877:                            extra_env={"LLM_DEV_AGY_SKIP_PREFLIGHT": "1"},
+<redacted:secret>:3:execution_cli_fallback_supported: true
+<redacted:secret>:9:    execution_cli_fallback:
+<redacted:secret>:18:  `execution_cli_fallback` policy.
+<redacted:secret>:43:    # NO execution_cli_fallback block — legacy path does not invoke
+<redacted:secret>:8:exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini ... (intent declares NO execution_cli_fallback; AGY unhealthy)"
+<redacted:secret>:13:  `execution_cli_fallback` policy, an AGY health failure halts with
+<redacted:secret>:23:`execution_cli_fallback` policy continues to halt the wrapper with
+<redacted:secret>:37:    # NO execution_cli_fallback block — adopter opts out of Slice 5
+<redacted:secret>:78:`execution_cli_fallback` policy." When the intent declares a policy
+<redacted:secret>:72:| F17 | `F17-expected-cli-unavailable.yaml`   | Intent `expected_cli: agy` + unhealthy AGY (missing binary / broken auth / failed probe / kill switch) halts with `expected-cli-unavailable` when intent declares no `execution_cli_fallback` policy. Narrowed by Slice 5 — see F20 for the new-default no-policy halt path and F19/F21 for the policy-authorized fallback path. |
+<redacted:secret>:13:  a member of `intent.execution_cli_fallback.allowed_reason_codes`,
+<redacted:secret>:31:   `execution_cli_fallback.allowed_reason_codes` for THIS dispatch.
+<redacted:secret>:48:    execution_cli_fallback:
+<redacted:secret>:65:    preferred_execution_cli: agy
+<redacted:secret>:67:    fallback_policy_applied: true
+<redacted:secret>:75:FAIL ...: fallback_reason_code 'agy-missing' is not in intent.execution_cli_fallback.allowed_reason_codes ['agy-disabled']
+<redacted:secret>:99:`switch_to_gemini_fallback`. If the classified reason code is not in
+<redacted:secret>:15:  `execution_cli_fallback` policy, the wrapper halts with
+<redacted:secret>:22:  that DOES declare `execution_cli_fallback` permitting `gemini` and
+<redacted:secret>:60:Operator action: re-run `agy auth login`, OR re-dispatch without
+<redacted:secret>:103:  WHEN the intent declares no `execution_cli_fallback` policy;
+<redacted:secret>:111:`execution_cli_fallback` with `gemini` in `allowed_clis` and the
+<redacted:secret>:46:    execution_cli_fallback:
+<redacted:secret>:72:    preferred_execution_cli: agy
+<redacted:secret>:74:    fallback_policy_applied: true
+<redacted:secret>:94:    fallback_policy_applied: true
+<redacted:secret>:23:`execution_cli_fallback` policy shape at arg-time, and the verifier
+<redacted:secret>:37:    execution_cli_fallback:
+<redacted:secret>:48:dispatch-family-review: refusing — invalid intent.execution_cli_fallback policy
+<redacted:secret>:49:    execution_cli_fallback.allowed_clis must be exactly ['gemini'] under v1.10.0 (got ['codex'])
+<redacted:secret>:59:FAIL ...: execution_cli_fallback: execution_cli_fallback.allowed_clis contains values outside the v1.10.0 narrow scope ['gemini']: ['codex']
+<redacted:secret>:8:exact_invocation: "bash scripts/dispatch-family-review.sh --family gemini ... (intent declares execution_cli_fallback; AGY unhealthy)"
+<redacted:secret>:13:  `execution_cli_fallback` policy permitting `gemini` and the
+<redacted:secret>:25:declares an `execution_cli_fallback` policy and the failure mode
+<redacted:secret>:38:    execution_cli_fallback:
+<redacted:secret>:71:    preferred_execution_cli: agy
+<redacted:secret>:73:    fallback_policy_applied: true
+<redacted:secret>:89:  `intent.execution_cli_fallback.allowed_reason_codes`;
+<redacted:secret>:99:A forged result with `fallback_policy_applied: true` whose intent
+<redacted:secret>:100:declares NO `execution_cli_fallback` policy is rejected — covered by
+<redacted:secret>:101:the verifier's "result.fallback_policy_applied=true but intent
+<redacted:secret>:102:declares no execution_cli_fallback policy" diagnostic.
+<redacted:secret>:18:  (F3) when the intent declares no `execution_cli_fallback` policy.
+<redacted:secret>:26:intent's `execution_cli_fallback` block; this fixture covers the
+<redacted:secret>:70:    # No preferred_execution_cli, no fallback_from_execution_cli, no
+<redacted:secret>:71:    # fallback_policy_applied, no fallback_reason_code, no
+<redacted:secret>:80:- result does NOT carry any of `preferred_execution_cli`,
+<redacted:secret>:81:  `fallback_from_execution_cli`, `fallback_policy_applied`,
+<redacted:secret>:85:  not invoked because `result.fallback_policy_applied` is absent;
+<redacted:secret>:13:  an `execution_cli_fallback` policy permitting `agy-disabled` and
+<redacted:secret>:27:the same `execution_cli_fallback` policy as the AGY-health-failure
+<redacted:secret>:41:    execution_cli_fallback:
+<redacted:secret>:74:    preferred_execution_cli: agy
+<redacted:secret>:76:    fallback_policy_applied: true
+<redacted:secret>:96:intent that declares NO `execution_cli_fallback` policy, the wrapper
+<redacted:secret>:103:When the intent declares `execution_cli_fallback` with `allowed_clis:
+<redacted:secret>:99:  `fallback_policy_applied: true`, `fallback_reason_code:
+<redacted:secret>:135:the dispatch intent declares `execution_cli_fallback`; without policy
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=2640, limit=70][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=2980, limit=230][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=170, offset=3240][0m
+[0m
+[0m$ [0mgrep -n "agy_fatal_class\|agy_dispatch_fatal_class\|auth login\|agy auth login\|auth-unavailable\|local-listener-blocked\|sandbox-filesystem-denied\|agy_log_file_mitigated\|agy_log_file_supported\|agy_dispatch_log_hash\|agy_dispatch_log_path_rel" scripts/dispatch-family-review.sh | sed -n '1,80p'
+258:agy_log_file_supported=0
+259:agy_dispatch_log_path_rel=""
+261:agy_log_file_mitigated_normal_path=false
+1560:    agy_log_file_supported=1
+1561:    agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
+1563:    agy_log_file_mitigated_normal_path=true
+1575:    if [[ "$agy_log_file_supported" == "1" ]]; then
+1586:      local-listener-blocked)
+1588:        echo "    (AGY startup classified local-listener-blocked; localhost listener bind denial is not an auth failure)" >&2
+1591:      sandbox-filesystem-denied)
+1593:        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
+1596:      auth-unavailable)
+1598:        echo "    (AGY auth status produced auth-shaped output; classified auth-unavailable)" >&2
+1599:        echo "    re-run \`agy auth login\` then retry." >&2
+2664:agy_dispatch_fatal_class() {
+3005:        if [[ "$agy_log_file_supported" == "1" ]]; then
+3160:agy_fatal_class=""
+3162:  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+3163:    agy_fatal_class="$class"
+3820:agy_dispatch_log_hash=""
+3822:  agy_dispatch_log_hash="$(file_hash "$agy_dispatch_log_path_abs")"
+4334:      if [[ "$agy_log_file_supported" == "1" ]]; then
+4335:        argv_redacted="$(python3 - "$agy_dispatch_log_path_rel" "$agy_print_timeout" <<'PY'
+4432:  "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
+4433:  "$agy_log_file_supported" "${agy_dispatch_log_path_rel:-}" "${agy_dispatch_log_hash:-}" "$agy_log_file_mitigated_normal_path" "${agy_auth_state:-}" \
+4473: gemini_via_agy_substrate_str, agy_fatal_class,
+4474: agy_log_file_supported_str, agy_log_path, agy_log_hash,
+4475: agy_log_file_mitigated_normal_path_str, agy_auth_state,
+4584:    entry["agy_log_file_supported"] = agy_log_file_supported_str == "1"
+4589:    entry["agy_log_file_mitigated_normal_log_path"] = agy_log_file_mitigated_normal_path_str == "true"
+4592:if agy_fatal_class:
+4593:    entry["agy_dispatch_fatal_class"] = agy_fatal_class
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=130, offset=4085][0m
+[0m
+[0m$ [0mgrep -rn "switch_to_gemini_fallback" scripts/ examples/ 2>/dev/null; echo "---fallback_policy_applied assignments---"; grep -n 'fallback_policy_applied=' scripts/dispatch-family-review.sh; echo "---verify falsification gate---"; bash scripts/verify-falsification-loop.sh --manifest <redacted:secret> --stage post_board 2>&1 | tail -20; echo "EXIT=$?"
+<redacted:secret>:99:`switch_to_gemini_fallback`. If the classified reason code is not in
+---fallback_policy_applied assignments---
+267:fallback_policy_applied=0
+---verify falsification gate---
+verify-falsification-loop: OK (<redacted:secret>, stage=post_board)
+EXIT=0
+[0m
+[0m$ [0mls -la <redacted:secret>/ 2>/dev/null; echo "---route-attestation---"; ls -la <redacted:secret>/ 2>/dev/null; echo "---existing B.1-glm file (review-board)---"; test -f <redacted:secret> && echo EXISTS_REVIEWBOARD || echo MISSING_REVIEWBOARD; echo "---existing B.1-glm file (docs/reviews)---"; test -f <redacted:secret> && echo EXISTS_DOCSREVIEWS || echo MISSING_DOCSREVIEWS
+total 152
+drwxr-xr-x@  14 jonathanoh  wheel    448 Jul  9 18:06 .
+drwxr-xr-x@ 934 jonathanoh  wheel  29888 Jul  9 16:51 ..
+drwxr-xr-x@   3 jonathanoh  wheel     96 Jul  9 18:06 .route-attestation
+-rw-r--r--@   1 jonathanoh  wheel   8960 Jul  9 17:54 B.1-claude-peer.md
+-rw-r--r--@   1 jonathanoh  wheel   3209 Jul  9 17:58 B.1-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  wheel  20697 Jul  9 18:06 B.1-dispatch-result.yaml
+-rw-r--r--@   1 jonathanoh  wheel   2678 Jul  9 18:03 B.1-gemini-alignment.md
+-rw-r--r--@   1 jonathanoh  wheel   6627 Jul  9 18:06 B.1-glm-adversarial.md
+-rw-r--r--@   1 jonathanoh  wheel   3269 Jul  9 17:58 D.2-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  wheel   3203 Jul  9 17:58 D.5-dispatch-intent.yaml
+-rw-r--r--@   1 jonathanoh  wheel   6068 Jul  9 18:06 lifecycle-receipts.yaml
+-rw-r--r--@   1 jonathanoh  wheel    896 Jul  9 16:53 post-board-falsification-adjudication.md
+-rw-r--r--@   1 jonathanoh  wheel   1290 Jul  9 16:51 post-board-falsification-request.md
+drwxr-xr-x@  11 jonathanoh  wheel    352 Jul  9 17:45 prompts
+---route-attestation---
+total 8
+drwxr-xr-x@  3 jonathanoh  wheel   96 Jul  9 18:06 .
+drwxr-xr-x@ 14 jonathanoh  wheel  448 Jul  9 18:06 ..
+-rw-r--r--@  1 jonathanoh  wheel  395 Jul  9 18:06 <redacted:secret>
+---existing B.1-glm file (review-board)---
+EXISTS_REVIEWBOARD
+---existing B.1-glm file (docs/reviews)---
+MISSING_DOCSREVIEWS
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

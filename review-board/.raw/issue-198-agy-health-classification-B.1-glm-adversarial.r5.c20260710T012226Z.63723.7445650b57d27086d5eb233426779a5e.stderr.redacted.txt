@@ -1,0 +1,154 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit status --short --branch
+## <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+[0m
+[0m$ [0mgit diff --name-only main
+CHANGELOG.md
+README.md
+docs/adopter-v1-10-0-upgrade-guide.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+scripts/_lib/agy-health.sh
+scripts/cli-probe.sh
+scripts/dispatch-family-review.sh
+[0m
+[0m$ [0mgit log --oneline -10
+6e97f56f Classify AGY health failures precisely
+a2832fb3 Merge pull request #199 from <redacted:secret>
+3f8df4ec Polish no-subject falsification negation
+b93c7105 Harden falsification negation across clauses
+889b1652 Fix falsification authority claim masking
+cefbf401 Implement V2-I127 advisory falsification loop
+8baacbdb Merge pull request #195 from ohjonathan/codex/v2-0-1-release-prep
+4956e38c Finalize v2.0.1 release prep notes
+ece45e6c Merge remote-tracking branch 'origin/main' into codex/v2-0-1-release-prep
+7f8f031a Merge pull request #197 from <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/agy-health.sh
+[0m→ [0mRead scripts/cli-probe.sh
+[0m→ [0mRead scripts/dispatch-family-review.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=1033, limit=900][0m
+[0m
+[0m$ [0mbash scripts/verify-schema.sh --manifest <redacted:secret>; echo "schema-exit=$?"
+verify-schema: validating <redacted:secret> against /<redacted:secret>
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+schema-exit=0
+[0m
+[0m✱ [0mGrep "agy_dispatch_fatal_class"[90m in scripts/dispatch-family-review.sh · 3 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=2640, limit=120][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=3120, limit=120][0m
+[0m
+[0m$ [0mbash -n scripts/cli-probe.sh scripts/dispatch-family-review.sh scripts/_lib/agy-health.sh; echo "syntax-exit=$?"
+syntax-exit=0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "fixture-exit=$?"
+::: v1.10.0 AGY substrate behavior fixture :::
+  PASS cli-probe: absent auth status command is unobservable, not broken
+  PASS stdout-429: refuses M5 fallback + records 429 evidence from stdout
+  PASS stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded
+  PASS round2 prompt preflight: stale artifact paths fail before dispatch
+  PASS auth-broken preflight: preflight halts before AGY invocation
+  PASS auth-stdout-unauth preflight: preflight halts before AGY invocation
+  PASS flag-drift preflight: preflight halts before AGY invocation
+  PASS partial-drift preflight: preflight halts before AGY invocation
+  PASS help-broken preflight: preflight halts before AGY invocation
+  PASS no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored: preflight halts before AGY invocation
+  PASS listener-bind-denial: dispatch records local-listener-blocked
+  PASS sandbox-filesystem-denial: dispatch records sandbox-filesystem-denied
+  PASS literal-model: refuses non-auto --model before AGY interaction
+  PASS forged-snapshot: verifier rejects denied_models mismatch
+::: Issue #198 retired Gemini fallback cases :::
+  PASS expected-cli-gemini-override: direct Gemini override is retired
+  PASS fallback-policy-retired: active AGY fallback policy is rejected
+  PASS invalid-policy: active fallback policy rejected at arg-time
+fixture-exit=0
+[0m
+[0m$ [0mbash scripts/verify-falsification-loop.sh --manifest <redacted:secret> --stage post_board; echo "falsification-exit=$?"
+verify-falsification-loop: OK (<redacted:secret>, stage=post_board)
+falsification-exit=0
+[0m
+[0m$ [0mbash scripts/verify-changed-path-scope.sh --manifest <redacted:secret> --base main; echo "scope-exit=$?"
+verify-changed-path-scope: OK (84 changed path(s) within scope)
+scope-exit=0
+[0m
+[0m✱ [0mGrep "agy_log_file_mitigated_normal_log_path"[90m in scripts/dispatch-family-review.sh · 1 match[0m

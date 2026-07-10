@@ -1,0 +1,221 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit status --short --branch
+## <redacted:secret>
+ M <redacted:secret>
+ M <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>/
+[0m
+[0m$ [0mgit diff --name-only main
+CHANGELOG.md
+README.md
+docs/adopter-v1-10-0-upgrade-guide.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+scripts/_lib/agy-health.sh
+scripts/cli-probe.sh
+scripts/dispatch-family-review.sh
+[0m
+[0m$ [0mgit log --oneline -15
+6e97f56f Classify AGY health failures precisely
+a2832fb3 Merge pull request #199 from <redacted:secret>
+3f8df4ec Polish no-subject falsification negation
+b93c7105 Harden falsification negation across clauses
+889b1652 Fix falsification authority claim masking
+cefbf401 Implement V2-I127 advisory falsification loop
+8baacbdb Merge pull request #195 from ohjonathan/codex/v2-0-1-release-prep
+4956e38c Finalize v2.0.1 release prep notes
+ece45e6c Merge remote-tracking branch 'origin/main' into codex/v2-0-1-release-prep
+7f8f031a Merge pull request #197 from <redacted:secret>
+76eb6dc9 Archive PR 197 merge readiness
+cc49be67 Harden verify-family-dispatch temp path guard
+5da797be Fix verify-all release gate stability
+07121b6f Prepare v2.0.1 release
+62100d63 Merge pull request #194 from <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/agy-health.sh
+[0m
+[0m$ [0mbash scripts/verify-schema.sh --manifest <redacted:secret>; echo "EXIT=$?"
+verify-schema: validating <redacted:secret> against /<redacted:secret>
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+EXIT=0
+[0m
+[0m→ [0mRead scripts/cli-probe.sh
+[0m→ [0mRead scripts/dispatch-family-review.sh
+[0m✱ [0mGrep "agy_log_file|--log-file|agy_dispatch_log|agy_classify|agy_auth|local-listener-blocked|sandbox-filesystem-denied|agy_dispatch_fatal_class|log_mitigation"[90m in scripts/dispatch-family-review.sh · 88 matches[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=120, offset=1530][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=40, offset=2990][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=40, offset=3150][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=60, offset=2655][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=40, offset=4090][0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash -n scripts/cli-probe.sh scripts/dispatch-family-review.sh scripts/_lib/agy-health.sh; echo "SYNTAX_EXIT=$?"
+SYNTAX_EXIT=0
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1; echo "FIXTURE_EXIT=$?"
+::: v1.10.0 AGY substrate behavior fixture :::
+  PASS cli-probe: absent auth status command is unobservable, not broken
+  PASS stdout-429: refuses M5 fallback + records 429 evidence from stdout
+  PASS stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded
+  PASS round2 prompt preflight: stale artifact paths fail before dispatch
+  PASS auth-broken preflight: preflight halts before AGY invocation
+  PASS auth-stdout-unauth preflight: preflight halts before AGY invocation
+  PASS flag-drift preflight: preflight halts before AGY invocation
+  PASS partial-drift preflight: preflight halts before AGY invocation
+  PASS help-broken preflight: preflight halts before AGY invocation
+  PASS no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored: preflight halts before AGY invocation
+  PASS listener-bind-denial: dispatch records local-listener-blocked
+  PASS sandbox-filesystem-denial: dispatch records sandbox-filesystem-denied
+  PASS literal-model: refuses non-auto --model before AGY interaction
+  PASS forged-snapshot: verifier rejects denied_models mismatch
+::: Issue #198 retired Gemini fallback cases :::
+  PASS expected-cli-gemini-override: direct Gemini override is retired
+  PASS fallback-policy-retired: active AGY fallback policy is rejected
+  PASS invalid-policy: active fallback policy rejected at arg-time
+FIXTURE_EXIT=0
+[0m
+[0m$ [0mbash scripts/verify-falsification-loop.sh --manifest <redacted:secret> --stage post_board 2>&1; echo "FALS_EXIT=$?"
+verify-falsification-loop: OK (<redacted:secret>, stage=post_board)
+FALS_EXIT=0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash scripts/verify-changed-path-scope.sh --manifest <redacted:secret> --base main 2>&1 | tail -5; echo "SCOPE_EXIT=${PIPESTATUS[0]}"
+verify-changed-path-scope: OK (80 changed path(s) within scope)
+SCOPE_EXIT=
+[0m
+[0m$ [0mgit diff main -- scripts/_lib/agy-health.sh | head -60; echo "---STAT---"; git diff main --stat -- scripts/_lib/agy-health.sh scripts/cli-probe.sh scripts/dispatch-family-review.sh <redacted:secret>
+diff --git a/scripts/_lib/agy-health.sh b/scripts/_lib/agy-health.sh
+new file mode 100644
+index 00000000..e3257844
+--- /dev/null
++++ b/scripts/_lib/agy-health.sh
+@@ -0,0 +1,65 @@
++# shellcheck shell=bash
++# Shared AGY health classifiers for cli-probe.sh and dispatch-family-review.sh.
++
++agy_help_has_flag() {
++  local help_text="$1" flag="$2"
++  # Match a standalone long flag. This deliberately prevents --print-timeout
++  # from satisfying the bare --print contract.
++  printf '%s' "$help_text" | grep -qE "(^|[^A-Za-z0-9_-])${flag}($|[^A-Za-z0-9_-])"
++}
++
++agy_help_advertises_auth_status() {
++  local help_text="$1"
++  printf '%s' "$help_text" | grep -iqE '(^|[[:space:]])auth[[:space:]-]+status($|[[:space:]])'
++}
++
++agy_help_advertises_log_file() {
++  agy_help_has_flag "$1" "--log-file"
++}
++
++agy_text_matches_local_listener_blocked() {
++  local text="$1"
++  printf '%s' "$text" | grep -iqE 'listen tcp .*127[.]0[.]0[.]1.*bind: (operation not permitted|permission denied)|listen tcp .*localhost.*bind: (operation not permitted|permission denied)|bind: (operation not permitted|permission denied)'
++}
++
++agy_text_matches_sandbox_filesystem_denied() {
++  local text="$1"
++  printf '%s' "$text" | grep -iqE '([.]gemini/antigravity-cli/(log|logs|crash|crashes)|antigravity-cli/(log|logs|crash|crashes)).*(operation not permitted|permission denied)|failed to redirect output for cli|failed to initialize crash reporter'
++}
++
++agy_text_matches_auth_unavailable() {
++  local text="$1"
++  printf '%s' "$text" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed|unavailable)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'
++}
++
++agy_classify_text() {
++  local text="$1"
++  if agy_text_matches_local_listener_blocked "$text"; then
++    printf 'local-listener-blocked'
++    return 0
++  fi
++  if agy_text_matches_sandbox_filesystem_denied "$text"; then
++    printf 'sandbox-filesystem-denied'
++    return 0
++  fi
++  if agy_text_matches_auth_unavailable "$text"; then
++    printf 'auth-unavailable'
++    return 0
++  fi
++  return 1
++}
++
++agy_classify_streams() {
++  local text="" path
++  for path in "$@"; do
+---STAT---
+ <redacted:secret> | 587 +++++++++++-------------------
+ scripts/_lib/agy-health.sh                |  65 ++++
+ scripts/cli-probe.sh                      | 225 ++++++------
+ scripts/dispatch-family-review.sh         | 439 ++++++++++------------
+ 4 files changed, 594 insertions(+), 722 deletions(-)
+[0m

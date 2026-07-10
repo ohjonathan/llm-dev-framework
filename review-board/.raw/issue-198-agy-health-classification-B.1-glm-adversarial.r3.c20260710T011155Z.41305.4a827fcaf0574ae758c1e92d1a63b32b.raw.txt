@@ -1,0 +1,49 @@
+Let me look at the AGY dispatch portion of the dispatch script and the fixture.
+Now let me read the key dispatch sections and run the verification commands.
+Let me examine the dispatch execution, fatal-class handling, and result-writing sections, plus the post-board falsification files.
+Let me check the post-board falsification artifacts, the working-tree diffs, and the result-write section.
+Let me run the post-board falsification verifier and check the request artifact, plus confirm shell syntax.
+Let me directly probe the shared classifiers with crafted edge inputs to try to break the invariants.
+Let me verify the scope gate and cardinality gate hold on the current (modified) tree.
+Let me run the exact G-cardinality-1 command and confirm the B.1 artifact provenance split.
+---
+deliverable_id: issue-198-agy-health-classification
+phase: B.1
+role: adversarial
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 GLM Adversarial Review
+
+Review target:
+- PR: https://github.com/ohjonathan/llm-dev-framework/pull/200
+- Issue: https://github.com/ohjonathan/llm-dev-framework/issues/198
+- Branch: `codex/issue-198-agy-health-classification` (head `6e97f56f`, branched from `a2832fb3`)
+
+## Attack Surface
+
+Re-derived the #198 invariants from the spec (`docs/specs/issue-198-agy-health-classification-spec.md`), the manifest, and the diff; then attacked each rather than confirming it.
+
+1. **No auth-status invocation absent a stable command.** `agy_help_advertises_auth_status` (`scripts/_lib/agy-health.sh:11`) gates both callers; cli-probe defaults to `UNOBSERVABLE_NO_STATUS_COMMAND` (`scripts/cli-probe.sh:890`) and the dispatch preflight does likewise (`scripts/dispatch-family-review.sh:1570`). Probed the stubbed `no_auth_status_command` help → no `auth status` call marker fired; classifier returned unobservable, not broken.
+2. **`--log-file` detected and threaded to probe + dispatch.** Detected via `agy_help_advertises_log_file` and passed into the probe auth call (`cli-probe.sh:897-899`), the preflight auth call (`dispatch-family-review.sh:1575-1576`), and the real dispatch argv (`:3005-3006`, redacted shape `:4334-4349`).
+3. **Listener bind denial not relabeled auth.** `agy_text_matches_local_listener_blocked` is checked first in `agy_classify_text` (`agy-health.sh:37`), ahead of the auth matcher (which deliberately omits `permission denied`). Direct probe of a mixed listener+auth string returned `local-listener-blocked`.
+4. **Sandbox denial records log mitigation.** `agy_text_matches_sandbox_filesystem_denied` matched the `.gemini/antigravity-cli/{logs,crashes}` + `permission denied` shapes; dispatch records `agy_log_file_supported`, `agy_log_file_mitigated_normal_log_path`, and a `.agy.log` path for the sandbox class.
+5. **Auth guidance only for auth-shaped output.** `agy auth login` text appears only in the `auth-unavailable` branch of probe (`cli-probe.sh:927`) and preflight (`dispatch-family-review.sh:1599`); `agy_status_requires_auth_login` is true only for that class. Non-auth fatal classes emit no login guidance.
+6. **Retired Gemini paths stay impossible.** `--expected-cli gemini` and `intent.expected_cli=gemini` are refused with `gemini-cli-retired` (`:698-705`, `:748-756`); any `execution_cli_fallback.allowed=true` is refused at arg time (`:636-638`); a guarded internal route also errors (`:3010-3013`, `:4356-4358`).
+7. **Post-board advisory falsification mandatory before D.6.** `advisory_falsification.post_board.required: true` plus `G-falsification-1`; `verify-falsification-loop.sh --stage post_board` exits 0 over a non-vacuous request/adjudication pair.
+
+Runs executed (direct-run evidence): `git status --short --branch`; `git diff --name-only main` (78 paths, in-scope per `verify-changed-path-scope.sh`, rc=0); `verify-schema.sh` (ok); `examples/v1_10_0-agy-substrate-fixture.py` (17/17 PASS, rc=0); `bash -n` on the three changed scripts (rc=0); `verify-falsification-loop.sh --stage post_board` (OK); direct sourcing of `agy-health.sh` with crafted edge inputs (mixed listener/auth, sandbox/auth, bare `permission denied`, partial `--print-timeout` drift, advertised/not-advertised auth-status).
+
+## Issues Found
+
+No reproduced blocker against any issue #198 invariant. Every falsification attempt above was beaten back by the code: classification ordering keeps listener/sandbox ahead of auth, partial flag drift is rejected, the no-status-command case never invokes `auth status`, retired routes refuse before any result write, and all gates that exercise the invariants pass.
+
+One non-blocking observation (not a #198 code invariant; surfaced for the meta-consolidator):
+
+- **G-cardinality-1 path divergence in the edited working-tree manifest.** The updated gate + `allowed_paths` reference `docs/reviews/issue-198-agy-health-classification-B.1-claude-peer.md` and `-B.1-glm-adversarial.md`, but those promoted artifacts live (untracked) under `review-board/issue-198-agy-health-classification/B.1-*.md`; at `docs/reviews/` the prior-roster files `-B.1-claude-sonnet-peer.md` and `-B.1-codex-adversarial.md` remain stale, and no `-B.1-glm-adversarial.md` exists there. Repro: the manifest's own command — `test -f docs/reviews/...-B.1-claude-peer.md && test -f ...-B.1-gemini-alignment.md && test -f ...-B.1-glm-adversarial.md` — exits 1. This is a forward-looking release gate (incomplete by design at B.1 — D.2/D.5 slots absent) and a transitional redispatch state, not a defect in the AGY classification code; reconcile the `docs/reviews/` promotion vs the new roster before D.6.
+
+## Verdict
+
+Approve

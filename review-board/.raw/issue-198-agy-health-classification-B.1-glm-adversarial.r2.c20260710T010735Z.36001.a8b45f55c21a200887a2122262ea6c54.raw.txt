@@ -1,0 +1,66 @@
+Let me read the dispatch invocation, post-dispatch classification, and result-writing sections of `dispatch-family-review.sh`.
+All seven attack surfaces hold under independent re-derivation and direct-run; no invariant falsified. Writing the artifact to the required path.
+---
+deliverable_id: issue-198-agy-health-classification
+phase: B.1
+role: adversarial
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 GLM Adversarial Review
+
+Review target:
+- PR: https://github.com/ohjonathan/llm-dev-framework/pull/200
+- Issue: https://github.com/ohjonathan/llm-dev-framework/issues/198
+- Branch: `codex/issue-198-agy-health-classification`
+- Reviewed commit: `6e97f56f` (working tree dirty only on `manifests/issue-198-agy-health-classification.yaml` + `lifecycle-receipts.yaml`; the four AGY-health files under review match this commit).
+- Route: attested Neuralwatt/OpenCode GLM route — manifest `cli_capability_matrix.glm.execution_clis.opencode: {}` + profile `neuralwatt-opencode-glm-5-2-v1` (`scripts/dispatch-family-review.sh:459`). Route-attestation live-probe `.route-attestation/…B.1-glm-adversarial.r1.c20260710T010321Z…live-probe.yaml` records `status: passed`, `family: glm`, `model_id: glm-5.2`.
+
+## Attack Surface
+
+Invariants re-derived from the issue #198 spec (`docs/specs/issue-198-agy-health-classification-spec.md`), manifest, and diff, then falsified (not confirmed) by direct run.
+
+1. **No stable auth-status command ⇒ no invocation, no auth-broken label.**
+   `agy_help_advertises_auth_status` (`scripts/_lib/agy-health.sh:11`, anchored `(^|[[:space:]])auth[[:space:]-]+status($|[[:space:]])` so `--auth-status` does NOT satisfy it) gates both probe (`scripts/cli-probe.sh:892`) and dispatch preflight (`scripts/dispatch-family-review.sh:1571`). Default state `UNOBSERVABLE_NO_STATUS_COMMAND` and the `agy_status` value `auth_unobservable_no_status_command` is excluded from the AGY-broken case list (`scripts/cli-probe.sh:1023`), so absent status command is non-fatal. Fixture `case_cli_probe_no_auth_status_command` uses a marker file to prove `agy auth status` is never invoked when help omits it → PASS.
+
+2. **`--log-file` detected and propagated to probe + dispatch paths.**
+   `agy_help_advertises_log_file` → `agy_help_has_flag` boundary regex `(^|[^A-Za-z0-9_-])--log-file($|[^A-Za-z0-9_-])`; the same matcher's negated class for `--print` deliberately rejects `--print-timeout` prefix-collision (`scripts/_lib/agy-health.sh:8`). `--log-file` is passed to the probe auth-status call (`scripts/cli-probe.sh:899`), the dispatch auth preflight (`scripts/dispatch-family-review.sh:1576`), and the real dispatch argv (`scripts/dispatch-family-review.sh:3006`). Fixture `case_stdin_prompt_delivery` asserts argv `["agy","--log-file","…agy.log","--sandbox","--print","--print-timeout","10m"]` → PASS.
+
+3. **Listener bind denial must not be labeled auth.**
+   `agy_text_matches_local_listener_blocked` is tried first in `agy_classify_text` (`scripts/_lib/agy-health.sh:37`), ahead of sandbox and auth, so dual-signal output still classifies as listener-blocked. Probe detail emits "do not run auth login for a listener bind denial" (`scripts/cli-probe.sh:917`) and dispatch preflight halts `expected-cli-unavailable` with no login guidance (`scripts/dispatch-family-review.sh:1586-1589`). Fixture `case_dispatch_fatal_class(listener_blocked)` asserts `agy auth login` absent from stderr → PASS.
+
+4. **Sandbox filesystem denial records log mitigation.**
+   Sandbox matcher (`scripts/_lib/agy-health.sh:25`) is premise-bound (`.gemini/antigravity-cli/(log|logs|crash|crashes)` ∨ `failed to redirect output for cli` ∨ `failed to initialize crash reporter`), so bare "permission denied" does not misfire on unrelated errors. Fatal-class path writes `agy_log_file_supported`, `agy_log_file_mitigated_normal_log_path`, and `agy_log_path …agy.log` + `agy_log_hash sha256:…` (`scripts/dispatch-family-review.sh:3822`, `4584-4593`). Fixture `case_dispatch_fatal_class(sandbox_fs_denied)` asserts all four fields → PASS.
+
+5. **Auth guidance appears only for auth-shaped output.**
+   `agy auth login` exists at exactly two sites, both gated to the `auth-unavailable` class: dispatch preflight (`scripts/dispatch-family-review.sh:1599`) and probe detail (`scripts/cli-probe.sh:927`). Listener / sandbox / empty-error branches deliberately withhold it (`scripts/dispatch-family-review.sh:1603-1608`). `agy_status_requires_auth_login` (`scripts/_lib/agy-health.sh:63`) is a strict `== "auth-unavailable"` predicate. The broad catchall `auth-or-sandbox-or-interactive` class (`scripts/dispatch-family-review.sh:2680-2683`) is reached only when the shared classifier returned empty and does NOT emit login guidance. Fixture asserts non-auth classes carry no login text → PASS.
+
+6. **Retired Gemini direct/fallback paths stay impossible.**
+   `--expected-cli gemini` and `intent.expected_cli=gemini` both refuse `gemini-cli-retired` (`scripts/dispatch-family-review.sh:698-705`, `749-755`); the non-AGY `gemini)` dispatch arm is a hard internal-error dead arm (`scripts/dispatch-family-review.sh:3010-3014`). Active `execution_cli_fallback.allowed=true` is refused with `allowed=true is retired` before any per-field validation (`scripts/dispatch-family-review.sh:636-638`). `fallback_policy_applied` is assigned `=0` once and never set to `1` anywhere in the wrapper; `switch_to_gemini_fallback` (forbidden symbol) appears nowhere in `scripts/`. Fixtures `case_expected_cli_gemini_override_for_agy_intent`, `case_fallback_policy_allowed_rejected`, `case_slice5_invalid_policy_rejected` → PASS.
+
+7. **Post-board advisory falsification mandatory before D.6.**
+   Manifest declares `advisory_falsification.post_board.required: true` and binds `G-falsification-1` (gate) + the D.6 smoke check `verify-falsification-loop.sh --stage post_board`. Adjudication record `post-board-falsification-adjudication.md` is `status: closed`, `lifecycle_effect: none`, no reproduced blocker. Direct run: `bash scripts/verify-falsification-loop.sh --manifest manifests/issue-198-agy-health-classification.yaml --stage post_board` → exit 0.
+
+Direct-run gates executed (every one exit 0):
+- `git status --short --branch` → `## codex/issue-198-agy-health-classification...origin/...` (clean branch head; only manifest + lifecycle-receipts dirty, both within issue-198 scope).
+- `bash -n scripts/cli-probe.sh scripts/dispatch-family-review.sh scripts/_lib/agy-health.sh` → OK.
+- `python3 examples/v1_10_0-agy-substrate-fixture.py` → 17/17 PASS.
+- `bash scripts/verify-schema.sh --manifest manifests/issue-198-agy-health-classification.yaml` → ok.
+- `bash scripts/verify-falsification-loop.sh --manifest manifests/issue-198-agy-health-classification.yaml --stage post_board` → OK.
+
+## Issues Found
+
+No blocker reproduced. Direct-run evidence falsifies none of the issue-#198 invariants.
+
+Non-blocking observations (surfaced for transparency, not for B.1 side quests):
+- **Dead code under fallback-policy validation.** `scripts/dispatch-family-review.sh:639-653` is unreachable after `sys.exit(0)` on `allowed=true` at line 637. This is cosmetic, not a hole — `allowed:true` is always rejected before reaching it, and `allowed:false`/absent policies are the safe default. No security impact.
+- **Orthogonal-shape gaps not exercised by the fixture.** Post-dispatch `agy_dispatch_fatal_class: auth-unavailable` is recorded but emits no `agy auth login` stderr guidance (preflight owns that); a hyphenated `auth-status` subcommand (vs the spec's `auth status`) would match the advertise-regex but fail the `agy auth status` invocation. Neither is a #198 invariant violation and neither is reproduced — noted for the retro, not as a B.1 halt.
+- **G-cardinality-1 path shape.** The gate references `docs/reviews/issue-198-…-B.1-glm-adversarial.md` while this B.1 artifact lives at `review-board/issue-198-…/B.1-glm-adversarial.md` (per board convention). This is a manifest/gate-publish step resolved across B.1/D.2/D.5 as family artifacts are authored; the attested route-attestation probe + this file satisfy the B.1 GLM slot. Not a code defect.
+
+No reproduction means no blocker.
+
+## Verdict
+
+Approve

@@ -91,15 +91,15 @@ distinct non-author families (strict-P3).
 flowchart LR
     CL["Claude<br/>anthropic"] --> D1["Agent-tool dispatch"]
     CX["Codex<br/>openai"] --> D2["codex exec …"]
-    GM["Gemini<br/>google"] --> D3["agy --sandbox --print<br/>legacy: gemini -p"]
+    GM["Gemini<br/>google"] --> D3["agy --sandbox --print"]
     GP["GPT<br/>openai"] --> D4["via codex substrate<br/>--model gpt-*"]
     GL["GLM / Qwen<br/>(v1.14.0)"] --> D5["opencode substrate<br/>Neuralwatt-served"]
 ```
 
 AGY and OpenCode are execution **substrates**, not families. The v1.14.0
 routing tuple separates `family` (the only strict-P3 cardinality axis)
-from `serving_provider` / `execution_cli` / `evidence_trust_tier`. AGY +
-Gemini CLI are one `google` slot and `codex` / `gpt` share vendor
+from `serving_provider` / `execution_cli` / `evidence_trust_tier`. AGY is the
+Google-family execution substrate, and `codex` / `gpt` share vendor
 `openai`. GLM and Qwen are non-first-party routes: **GLM** can be
 promoted to strict-P3 by the named profile
 `neuralwatt-opencode-glm-5-2-v1`, while **Qwen** stays advisory-only
@@ -174,15 +174,13 @@ scripts/llm-dev doctor
 ```
 
 Existing intent files remain schema-compatible. After June 18, 2026,
-consumer/free Google-family work should use AGY; Gemini CLI direct
-dispatch and Gemini fallback are legacy/enterprise/paid/API-key
-entitlement paths rather than general consumer/free rollback advice.
+Google-family work should use AGY; direct Gemini CLI dispatch and AGY-to-Gemini
+fallback are retired in the wrapper.
 See
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
 for the current-release upgrade path (Adopter Retro Ergonomics), and
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md)
-to opt into AGY, declare an `execution_cli_fallback` policy, or use
-the entitled legacy rollback knobs.
+for AGY health classes and retired Gemini fallback guidance.
 
 ## What You Get
 
@@ -241,9 +239,10 @@ mechanically-enforced banner (see `scripts/llm-dev verify-live-docs`).
 
 One recurring confusion is worth restating here: **AGY is an execution
 CLI substrate for Gemini-family dispatch, not a review family.** There
-is no `family: agy`; AGY and Gemini CLI count as ONE `google`/`gemini`
-provider slot for strict-P3 cardinality, and AGY plugin/skill/hook
-output is never lifecycle evidence. The full contract is
+is no `family: agy`; AGY plugin/skill/hook output is never lifecycle
+evidence. The current AGY contract is summarized in
+[`docs/specs/v1.10.0-agy-google-dispatch-spec.md`](docs/specs/v1.10.0-agy-google-dispatch-spec.md);
+the historical fallback contract is
 [`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](docs/specs/v1.10.0-agy-fallback-contract-spec.md);
 the upgrade path is
 [`docs/adopter-v1-10-0-upgrade-guide.md`](docs/adopter-v1-10-0-upgrade-guide.md).
@@ -332,10 +331,10 @@ the upgrade path is
 
 - **AGY (v1.10.0+).** New consumer/free Google-family work should
   use the AGY substrate (`intent.expected_cli: agy`) after Google's
-  June 18, 2026 Gemini CLI serving cutoff. Gemini CLI remains a valid
-  legacy/enterprise/paid/API-key path for entitled hosts. Minimum
-  probed AGY version is `1.0.2`; install per Google's Antigravity CLI
-  documentation.
+  June 18, 2026 Gemini CLI serving cutoff. `--expected-cli gemini`,
+  `intent.expected_cli: gemini`, and `execution_cli_fallback.allowed: true`
+  are refused by the wrapper. Minimum probed AGY version is `1.0.2`; install
+  per Google's Antigravity CLI documentation.
 
 ## Versioning
 

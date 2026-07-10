@@ -1,0 +1,1138 @@
+results:
+- dispatch_id: issue-198-agy-health-classification-B.1-claude-peer
+  capture_id: issue-198-agy-health-classification-B.1-claude-peer.r1.c20260710T004621Z.24477.a7d30c1f00635f16238756ae9eb0e813
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.206
+  cli_version: 2.1.206 (Claude Code)
+  provider_probe_hash: sha256:a864a7e725ad523d54c9040b841e68009b1857543196058b8a805223f8137cdd
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-claude-peer.r1.c20260710T004621Z.24477.a7d30c1f00635f16238756ae9eb0e813.md
+  prompt_sha256: sha256:67c399ef98251989afab761d2e294f63200b7ee8ae82d954371b9a89f5cb4c40
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T00:46:22Z'
+  ended_at: '2026-07-10T00:55:10Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-claude-peer.r1.c20260710T004621Z.24477.a7d30c1f00635f16238756ae9eb0e813.raw.txt
+  raw_output_hash: sha256:44744c544e8beb39874c3f00dbbb4da56c9044f4b3b8216ac025d8255ebff8c8
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-claude-peer.r1.c20260710T004621Z.24477.a7d30c1f00635f16238756ae9eb0e813.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-claude-peer.md
+  artifact_sha256: sha256:44744c544e8beb39874c3f00dbbb4da56c9044f4b3b8216ac025d8255ebff8c8
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-10T00:46:22Z'
+    ended_at: '2026-07-10T00:55:10Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T00:46:20Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: issue-198-agy-health-classification-B.1-gemini-alignment
+  capture_id: issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.agy.log
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.md
+  prompt_sha256: sha256:e079ee1e6d0d1f75b4a5c016330b889b982e0ef064434a96be460cbf332b7dd6
+  stdin_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.md
+  stdin_sha256: sha256:e079ee1e6d0d1f75b4a5c016330b889b982e0ef064434a96be460cbf332b7dd6
+  exit_code: 1
+  started_at: '2026-07-10T00:55:25Z'
+  ended_at: '2026-07-10T00:57:39Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.raw.txt
+  raw_output_hash: sha256:a911dcfd81a4afce5bb373748cec94667e24551693902382126c0b46abe649e3
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-gemini-alignment.md
+  artifact_sha256: sha256:a911dcfd81a4afce5bb373748cec94667e24551693902382126c0b46abe649e3
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-10T00:55:25Z'
+    ended_at: '2026-07-10T00:57:39Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T00:55:24Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07.agy.log
+  agy_log_hash: sha256:a58530fc7680c0a81fbdbbba020401e1ad232770aaf106ce733c78f023170541
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_dispatch_fatal_class: auth-unavailable
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e
+  superseded_at: '2026-07-10T01:00:53Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-198-agy-health-classification-B.1-gemini-alignment
+  capture_id: issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.agy.log
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.md
+  prompt_sha256: sha256:d2aa605e4f81e7024d99ec6ed1f1419f29a2153752b232ade8af5bbc6b60030b
+  stdin_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.md
+  stdin_sha256: sha256:d2aa605e4f81e7024d99ec6ed1f1419f29a2153752b232ade8af5bbc6b60030b
+  exit_code: 1
+  started_at: '2026-07-10T00:58:52Z'
+  ended_at: '2026-07-10T01:00:53Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.raw.txt
+  raw_output_hash: sha256:cf7ae820f8c70156bd3e77e5a874846d8105b5ff418055fd199747c7106f9dad
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-gemini-alignment.md
+  artifact_sha256: sha256:cf7ae820f8c70156bd3e77e5a874846d8105b5ff418055fd199747c7106f9dad
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-10T00:58:52Z'
+    ended_at: '2026-07-10T01:00:53Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:a911dcfd81a4afce5bb373748cec94667e24551693902382126c0b46abe649e3
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T00:58:51Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e.agy.log
+  agy_log_hash: sha256:68f02579b5e7133ea0a7a990da5f68ecf2c3936be44473d5a0f07f6ea0286789
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_dispatch_fatal_class: auth-unavailable
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005524Z.15334.6fac4e5aa06d97abbb1874e51d82fb07
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353
+  superseded_at: '2026-07-10T01:03:04Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: issue-198-agy-health-classification-B.1-gemini-alignment
+  capture_id: issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.0
+  provider_probe_hash: sha256:7fbd210ebec11f65a97190ef900795c4b8da3805af3f5a1b8d1d272556b292ca
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.agy.log
+  - --sandbox
+  - --print
+  - --print-timeout
+  - 10m
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.md
+  prompt_sha256: sha256:778196f7cac81bc9797f905b1fdfb10bb8ed99d3f3becb13491ac8d2744f6d78
+  stdin_path: review-board/.prompts/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.md
+  stdin_sha256: sha256:778196f7cac81bc9797f905b1fdfb10bb8ed99d3f3becb13491ac8d2744f6d78
+  exit_code: 1
+  started_at: '2026-07-10T01:02:54Z'
+  ended_at: '2026-07-10T01:03:04Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.raw.txt
+  raw_output_hash: sha256:5e2612ec5abb345c42c41de6d62442859c2e917bd4220048cc9b6b7f0bfd7897
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-gemini-alignment.md
+  artifact_sha256: sha256:5e2612ec5abb345c42c41de6d62442859c2e917bd4220048cc9b6b7f0bfd7897
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-10T01:02:54Z'
+    ended_at: '2026-07-10T01:03:03Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:cf7ae820f8c70156bd3e77e5a874846d8105b5ff418055fd199747c7106f9dad
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:02:53Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T010254Z.28809.aa7a6631ba48b6c08f0655aaba6f6353.agy.log
+  agy_log_hash: sha256:2f5db123ecb49a2112ad8b10ac06861bd7cd535b1ac761b29d90648f64784df4
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_dispatch_fatal_class: auth-unavailable
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-gemini-alignment.r1.c20260710T005851Z.23756.38c4db373a84d8311bab3c6deff1008e
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0.md
+  prompt_sha256: sha256:c126408c770185d3eb593aa14e7ab0e8d1ffe2317e5a0db15a1fd54d5f542e27
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:03:22Z'
+  ended_at: '2026-07-10T01:06:10Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0.raw.txt
+  raw_output_hash: sha256:06bd0cff4abbb0ec8347999277a60d7ab5d2bf8dca5b033d276041809d522ddb
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0.stderr.redacted.txt
+  stderr_hash: sha256:8e5189e3368e133be5bdb25178f942e3fe3617e97dc6e6c614a1c814329c7b3a
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:4b33b229862efe39cb9e67772310dbc539a846e3e94ab7a6edad5837c168e098
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:03:22Z'
+    ended_at: '2026-07-10T01:06:10Z'
+    detected_429: false
+    stderr_tail_200: "7f56f; git diff --name-only main -- scripts/_lib/agy-health.sh\
+      \ scripts/cli-probe.sh scripts/dispatch-family-review.sh <redacted:secret> |\
+      \ wc -l\n6e97f56f\n6e97f56f\n       4\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:06bd0cff4abbb0ec8347999277a60d7ab5d2bf8dca5b033d276041809d522ddb
+  promoted_artifact_sha256: sha256:4b33b229862efe39cb9e67772310dbc539a846e3e94ab7a6edad5837c168e098
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:03:21Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:4b33b229862efe39cb9e67772310dbc539a846e3e94ab7a6edad5837c168e098
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-10T01:06:10Z'
+      evidence_artifact_path: review-board/issue-198-agy-health-classification/.route-attestation/issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0.live-probe.yaml
+      evidence_artifact_sha256: sha256:ecf2714a01550bdc6eb8017aeda3502423693acdf1c25614d32bbbffc034f40a
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:c126408c770185d3eb593aa14e7ab0e8d1ffe2317e5a0db15a1fd54d5f542e27
+      schema_version: 1
+      status: passed
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54
+  superseded_at: '2026-07-10T01:11:04Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54
+  round: 2
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54.md
+  prompt_sha256: sha256:afa90d9df56c76bbe520611cf0651463ede90c3f18bca49bac7a56d17def3251
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:07:36Z'
+  ended_at: '2026-07-10T01:11:04Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54.raw.txt
+  raw_output_hash: sha256:cb38587ba8fd9745376bd584333d5eb015a4ca567f0ef24cb5183e05497cfdee
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54.stderr.redacted.txt
+  stderr_hash: sha256:9fd33c5e8c948fd5291783d89685921ed6144977fef91d770efe231782522b18
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:d531878305dcece902a905675d67f9ea3d3a142dacf443effa34e36cdc2bd5a8
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:07:36Z'
+    ended_at: '2026-07-10T01:11:04Z'
+    detected_429: false
+    stderr_tail_200: "<redacted:secret>\n\e[0m\n\e[0m\u2190 \e[0mWrite <redacted:secret>\n\
+      Wrote file successfully.\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:07:35Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:d531878305dcece902a905675d67f9ea3d3a142dacf443effa34e36cdc2bd5a8
+      artifact_source: worker_file
+      captured_at: '2026-07-10T01:11:04Z'
+      evidence_artifact_path: review-board/issue-198-agy-health-classification/.route-attestation/issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54.live-probe.yaml
+      evidence_artifact_sha256: sha256:1d28b6f13f0446d73f66a70b4f30ac7d37fc27f48e96255c9b17e6154ac5b3dd
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:afa90d9df56c76bbe520611cf0651463ede90c3f18bca49bac7a56d17def3251
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r1.c20260710T010321Z.29543.71083c6c7592f737b771a6ec0a7512f0
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b
+  superseded_at: '2026-07-10T01:15:57Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b
+  round: 3
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b.md
+  prompt_sha256: sha256:5f46abe7f85b360cf76ba9d85ef3b6f28b7bc0f88b0e335077298e0615ed0e7b
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:11:55Z'
+  ended_at: '2026-07-10T01:15:57Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b.raw.txt
+  raw_output_hash: sha256:b062f18b4186fe850247918c681dc1414eb02d35974937a9e10a1efc198357b6
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b.stderr.redacted.txt
+  stderr_hash: sha256:cce819cc2f2e1c6f98698291ab0f03f57d09ac55cf2125a81ce323d5b0286e82
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:d531878305dcece902a905675d67f9ea3d3a142dacf443effa34e36cdc2bd5a8
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:11:55Z'
+    ended_at: '2026-07-10T01:15:56Z'
+    detected_429: false
+    stderr_tail_200: "cation-B.1-gemini-alignment.md\n\nreview-board B.1 entries (untracked/promoted):\n\
+      B.1-claude-peer.md\nB.1-dispatch-intent.yaml\nB.1-dispatch-result.yaml\nB.1-gemini-alignment.md\n\
+      B.1-glm-adversarial.md\n\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:11:54Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: rate-limit-429
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r2.c20260710T010735Z.36001.a8b45f55c21a200887a2122262ea6c54
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382
+  superseded_at: '2026-07-10T01:21:07Z'
+  supersession_reason: redispatch round 4
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382
+  round: 4
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382.md
+  prompt_sha256: sha256:5f46abe7f85b360cf76ba9d85ef3b6f28b7bc0f88b0e335077298e0615ed0e7b
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:17:01Z'
+  ended_at: '2026-07-10T01:21:07Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382.raw.txt
+  raw_output_hash: sha256:81a4d4fe91ea712d0e51726338c660ec196d28908332f208b4c5c57c38bb85ca
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382.stderr.redacted.txt
+  stderr_hash: sha256:740a188b4050a2001f5c235626798c7ab5908e004038e2c1f4922cec9841b401
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:1244c525b62a86cb922a2a193b718b9deb8ae3b87322f640fc8553edcd238f62
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:17:01Z'
+    ended_at: '2026-07-10T01:21:07Z'
+    detected_429: false
+    stderr_tail_200: "5 ++++\n scripts/cli-probe.sh                      | 225 ++++++------\n\
+      \ scripts/dispatch-family-review.sh         | 439 ++++++++++------------\n 4\
+      \ files changed, 594 insertions(+), 722 deletions(-)\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:81a4d4fe91ea712d0e51726338c660ec196d28908332f208b4c5c57c38bb85ca
+  promoted_artifact_sha256: sha256:1244c525b62a86cb922a2a193b718b9deb8ae3b87322f640fc8553edcd238f62
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:16:59Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:1244c525b62a86cb922a2a193b718b9deb8ae3b87322f640fc8553edcd238f62
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-10T01:21:07Z'
+      evidence_artifact_path: review-board/issue-198-agy-health-classification/.route-attestation/issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382.live-probe.yaml
+      evidence_artifact_sha256: sha256:262bc5e11eedca624714df2373614bf31ca1fa34a30ff37855102aa5a8ea2d71
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:5f46abe7f85b360cf76ba9d85ef3b6f28b7bc0f88b0e335077298e0615ed0e7b
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r3.c20260710T011155Z.41305.4a827fcaf0574ae758c1e92d1a63b32b
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e
+  superseded_at: '2026-07-10T01:24:43Z'
+  supersession_reason: redispatch round 5
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e
+  round: 5
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e.md
+  prompt_sha256: sha256:e3d46cd891af29bc00285c028c1dbd7ba79d41c075236ded856801c3b974ed46
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:22:27Z'
+  ended_at: '2026-07-10T01:24:43Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e.raw.txt
+  raw_output_hash: sha256:da1ff7f859739376b9c99a762efa10b02e3f913a8bdf9310d355db198eff3842
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e.stderr.redacted.txt
+  stderr_hash: sha256:8fed83f08093c4ab3c55ab70a88115741cdba3972e2032a5e77ab44626ace539
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:22:27Z'
+    ended_at: '2026-07-10T01:24:42Z'
+    detected_429: false
+    stderr_tail_200: "t=$?\"\nverify-changed-path-scope: OK (84 changed path(s) within\
+      \ scope)\nscope-exit=0\n\e[0m\n\e[0m\u2731 \e[0mGrep \"agy_log_file_mitigated_normal_log_path\"\
+      \e[90m in scripts/dispatch-family-review.sh \xB7 1 match\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:22:26Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: rate-limit-429
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r4.c20260710T011700Z.49644.fac52066b9103de18d45c18d9eafe382
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8
+  superseded_at: '2026-07-10T01:28:14Z'
+  supersession_reason: redispatch round 6
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8
+  round: 6
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8.md
+  prompt_sha256: sha256:65f4326bba6ba47847fa2a0717e9603407d875705eff15ec2f6fd6c11f7276b7
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:25:40Z'
+  ended_at: '2026-07-10T01:28:14Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8.raw.txt
+  raw_output_hash: sha256:418c2452f08df121e429525132cdf82c3ab40b85566da768713f594095e4fd73
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8.stderr.redacted.txt
+  stderr_hash: sha256:843ed48cb736d6030f1a25a51c182833a58ebf78f3a67b5188e228266dca9ac7
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:25:40Z'
+    ended_at: '2026-07-10T01:28:14Z'
+    detected_429: false
+    stderr_tail_200: ".yaml\" \\\n  --cli-binary /<redacted:secret> --test-mode 2>&1\n\
+      echo \"WRAPPER_EXIT=$?\" failed\n\e[91m\e[1mError: \e[0mThe user rejected permission\
+      \ to use this specific tool call."
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:25:39Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: rate-limit-429
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r5.c20260710T012226Z.63723.7445650b57d27086d5eb233426779a5e
+  superseded_by_capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628
+  superseded_at: '2026-07-10T01:29:26Z'
+  supersession_reason: redispatch round 7
+- dispatch_id: issue-198-agy-health-classification-B.1-glm-adversarial
+  capture_id: issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628
+  round: 7
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628.md
+  prompt_sha256: sha256:ceeaa034d7e77ef455fc4578b241e1498c819a41ebf8b91fb2dc3eed25a82abc
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T01:29:04Z'
+  ended_at: '2026-07-10T01:29:26Z'
+  raw_output_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628.raw.txt
+  raw_output_hash: sha256:4c6c48ff3a1efdb12d78eaa17e331525265019a0ac600f0304ebbb4d45fb05f0
+  stderr_path: review-board/.raw/issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628.stderr.redacted.txt
+  stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-198-agy-health-classification/B.1-glm-adversarial.md
+  artifact_sha256: sha256:4c6c48ff3a1efdb12d78eaa17e331525265019a0ac600f0304ebbb4d45fb05f0
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T01:29:04Z'
+    ended_at: '2026-07-10T01:29:26Z'
+    detected_429: false
+    stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:4c6c48ff3a1efdb12d78eaa17e331525265019a0ac600f0304ebbb4d45fb05f0
+  promoted_artifact_sha256: sha256:4c6c48ff3a1efdb12d78eaa17e331525265019a0ac600f0304ebbb4d45fb05f0
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  sequential_dispatch_caveat:
+    reason: 'PR #200 strict-P3 retry executed sequentially from one workstation after
+      initial provider gap'
+    timestamp: '2026-07-10T01:29:03Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:4c6c48ff3a1efdb12d78eaa17e331525265019a0ac600f0304ebbb4d45fb05f0
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-10T01:29:26Z'
+      evidence_artifact_path: review-board/issue-198-agy-health-classification/.route-attestation/issue-198-agy-health-classification-B.1-glm-adversarial.r7.c20260710T012903Z.83313.eef8a75448f3d2344e61e25578c4a628.live-probe.yaml
+      evidence_artifact_sha256: sha256:72d08afbc2cde20753b549bf3bd65682a4ba0423385cf3f5d6587d17f9cf9163
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:ceeaa034d7e77ef455fc4578b241e1498c819a41ebf8b91fb2dc3eed25a82abc
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-198-agy-health-classification-B.1-glm-adversarial.r6.c20260710T012540Z.70384.1bae5b0228fe044457922414468f6cc8
