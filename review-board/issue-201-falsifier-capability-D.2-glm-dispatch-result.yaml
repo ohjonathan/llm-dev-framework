@@ -116,3 +116,125 @@ results:
       prompt_sha256: sha256:ce4ed76ed918cd6d6b53c39e7ff07161a59d7b7cebc02d8ab19f0f43a2de6d53
       schema_version: 1
       status: passed
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070
+  superseded_at: '2026-07-10T17:10:57Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-201-falsifier-capability-D.2-glm-peer
+  capture_id: issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070
+  round: 2
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070.md
+  prompt_sha256: sha256:e8af1080aecb7162db882470a15d8de1b0388ec5589a73283bcfc9a029d90d91
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T17:05:06Z'
+  ended_at: '2026-07-10T17:10:57Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070.raw.txt
+  raw_output_hash: sha256:44db7380821fb9ef26c8ab44d229e01e78f75b5ef3bc06a7b50be308ce7e251c
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070.stderr.redacted.txt
+  stderr_hash: sha256:0c98fde909021764be3f8a9f5cab61b97bcd921361d59c1a5c371bbeba044b66
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-glm-peer.md
+  artifact_sha256: sha256:007038cb254fc19b59e43884f12a6b708d9816affb984e05e1e3d504b3074a59
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-10T17:05:06Z'
+    ended_at: '2026-07-10T17:10:57Z'
+    detected_429: false
+    stderr_tail_200: "\e[0mRead <redacted:secret>\e[90m [limit=15]\e[0m\n\e[0m\u2192\
+      \ \e[0mRead <redacted:secret>\e[90m [offset=195]\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: opencode_written_file_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  recovery_caveat: opencode_written_file_promoted
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T17:05:05Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_promoted_artifact_path: review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
+  opencode_promoted_artifact_sha256: sha256:007038cb254fc19b59e43884f12a6b708d9816affb984e05e1e3d504b3074a59
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:007038cb254fc19b59e43884f12a6b708d9816affb984e05e1e3d504b3074a59
+      artifact_source: opencode_written_file_promoted
+      captured_at: '2026-07-10T17:10:57Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070.live-probe.yaml
+      evidence_artifact_sha256: sha256:2cb936f84f270217516f34760632ba25709b43d0f90ddc6e3b29677d2e71dda6
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:e8af1080aecb7162db882470a15d8de1b0388ec5589a73283bcfc9a029d90d91
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-glm-peer.r1.c20260710T160542Z.71977.33482c20665a664b65a9055bb63e0c77

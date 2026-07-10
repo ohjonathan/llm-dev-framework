@@ -1,0 +1,227 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la
+total 1608
+drwxr-xr-x@  23 jonathanoh  wheel     736 Jul  9 21:59 .
+drwxrwxrwt  294 root        wheel    9408 Jul 10 10:04 ..
+-rw-r--r--@   1 jonathanoh  wheel     108 Jul  9 19:06 .git
+-rw-r--r--@   1 jonathanoh  wheel    1301 Jul  9 19:06 .gitattributes
+-rw-r--r--@   1 jonathanoh  wheel     269 Jul  9 19:06 .gitignore
+drwxr-xr-x@   3 jonathanoh  wheel      96 Jul  9 19:06 .llm-dev
+-rw-r--r--@   1 jonathanoh  wheel  201593 Jul  9 21:59 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  wheel     816 Jul  9 19:06 CLAUDE.md
+-rw-r--r--@   1 jonathanoh  wheel   11358 Jul  9 19:06 LICENSE
+-rw-r--r--@   1 jonathanoh  wheel  161980 Jul 10 07:56 Ontos_Context_Map.md
+-rw-r--r--@   1 jonathanoh  wheel   23715 Jul  9 19:06 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  wheel   24789 Jul  9 21:59 README.md
+-rw-r--r--@   1 jonathanoh  wheel  107885 Jul  9 19:06 ROADMAP.md
+drwxr-xr-x@  35 jonathanoh  wheel    1120 Jul  9 22:31 docs
+drwxr-xr-x@ 171 jonathanoh  wheel    5472 Jul 10 09:58 examples
+-rw-r--r--@   1 jonathanoh  wheel  121191 Jul  9 19:06 framework.md
+drwxr-xr-x@  58 jonathanoh  wheel    1856 Jul  9 22:31 manifest
+drwxr-xr-x@   5 jonathanoh  wheel     160 Jul  9 21:59 manifests
+-rw-r--r--@   1 jonathanoh  wheel  101604 Jul  9 19:06 playbook.md
+drwxr-xr-x@ 964 jonathanoh  wheel   30848 Jul 10 10:01 review-board
+drwxr-xr-x@  73 jonathanoh  wheel    2336 Jul  9 22:31 scripts
+drwxr-xr-x@  28 jonathanoh  wheel     896 Jul  9 22:31 templates
+-rw-r--r--@   1 jonathanoh  wheel   33175 Jul  9 21:59 tokens.md
+[0m
+[0m$ [0mls review-board/ | grep -i "201"
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+issue-201-falsifier-capability-receipts.yaml
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls -la scripts/model-capability-assess.py scripts/_lib/falsification_authority.py <redacted:secret> 2>/dev/null; echo "---"; ls -la examples/falsification-loop/ 2>/dev/null
+-rwxr-xr-x@ 1 jonathanoh  wheel   77063 Jul 10 09:54 <redacted:secret>
+-rw-r--r--@ 1 jonathanoh  wheel    5242 Jul 10 09:50 scripts/_lib/falsification_authority.py
+-rwxr-xr-x@ 1 jonathanoh  wheel  114990 Jul 10 09:52 scripts/model-capability-assess.py
+---
+total 0
+drwxr-xr-x@   5 jonathanoh  wheel   160 Jul  9 19:06 .
+drwxr-xr-x@ 171 jonathanoh  wheel  5472 Jul 10 09:58 ..
+drwxr-xr-x@   5 jonathanoh  wheel   160 Jul  9 19:06 d6
+drwxr-xr-x@  13 jonathanoh  wheel   416 Jul 10 09:57 fail
+drwxr-xr-x@   8 jonathanoh  wheel   256 Jul  9 19:06 pass
+[0m
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m
+[0m$ [0mls -laR examples/falsification-loop/fail/ examples/falsification-loop/pass/ examples/falsification-loop/d6/
+examples/falsification-loop/d6/:
+total 24
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 .
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@ 1 jonathanoh  wheel  1548 Jul  9 19:06 final-approval-v210-live-blocker.md
+-rw-r--r--@ 1 jonathanoh  wheel  1221 Jul  9 19:06 final-approval-v210-missing-row.md
+-rw-r--r--@ 1 jonathanoh  wheel  1586 Jul  9 19:06 final-approval-v210-pass.md
+
+examples/falsification-loop/fail/:
+total 88
+drwxr-xr-x@ 13 jonathanoh  wheel   416 Jul 10 09:57 .
+drwxr-xr-x@  5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@  1 jonathanoh  wheel   659 Jul  9 19:06 adjudication-authority-claim-adjacent-boundary.md
+-rw-r--r--@  1 jonathanoh  wheel   625 Jul  9 19:06 adjudication-authority-claim-multiclause.md
+-rw-r--r--@  1 jonathanoh  wheel   556 Jul  9 19:06 <redacted:secret>
+-rw-r--r--@  1 jonathanoh  wheel   611 Jul  9 19:06 adjudication-authority-claim.md
+-rw-r--r--@  1 jonathanoh  wheel   786 Jul 10 09:57 adjudication-frontmatter-approved-status.md
+-rw-r--r--@  1 jonathanoh  wheel   826 Jul 10 09:57 adjudication-frontmatter-authority-metadata.md
+-rw-r--r--@  1 jonathanoh  wheel   655 Jul  9 19:06 adjudication-live-blocker.md
+-rw-r--r--@  1 jonathanoh  wheel   607 Jul  9 19:06 adjudication-no-blockers-mask.md
+-rw-r--r--@  1 jonathanoh  wheel   475 Jul  9 19:06 adjudication-rejected-no-evidence.md
+-rw-r--r--@  1 jonathanoh  wheel   538 Jul  9 19:06 adjudication-strict-p3-metadata.md
+-rw-r--r--@  1 jonathanoh  wheel  2758 Jul  9 19:06 manifest-v210-malformed-advisory.yaml
+
+examples/falsification-loop/pass/:
+total 48
+drwxr-xr-x@ 8 jonathanoh  wheel   256 Jul  9 19:06 .
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@ 1 jonathanoh  wheel   784 Jul  9 19:06 adjudication-clear.md
+-rw-r--r--@ 1 jonathanoh  wheel   669 Jul  9 19:06 adjudication-negated-authority-boundary.md
+-rw-r--r--@ 1 jonathanoh  wheel   616 Jul  9 19:06 adjudication-no-subject-negation.md
+-rw-r--r--@ 1 jonathanoh  wheel  1085 Jul  9 19:06 adjudication-rejected-with-evidence.md
+-rw-r--r--@ 1 jonathanoh  wheel  3224 Jul  9 19:06 manifest-v210-clear.yaml
+-rw-r--r--@ 1 jonathanoh  wheel   957 Jul  9 19:06 request-post-board.md
+[0m
+[0m✱ [0mGlob "scripts/verify-falsification-loop.sh"[90m 1 match[0m
+[0m→ [0mRead scripts/verify-falsification-loop.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGrep "correlated_seeded_attacks|affirmative|non.?negated|defect.?assertion|denial"[90m in scripts/model-capability-assess.py · 22 matches[0m
+[0m✱ [0mGrep "FALSIFIER_CLEAN_CONTROL_REFERENCE_RE|clean.control|is_clean_control_result|CLEAN_CONTROL_RESULT_RE"[90m in scripts/model-capability-assess.py · 16 matches[0m
+[0m✱ [0mGrep "iter_decoded_json_strings|find_positive_authority_claims|authority_scan|positive_authority_claims|raw.*stdout|raw_event"[90m in scripts/model-capability-assess.py · 81 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=900, limit=240][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=120, offset=40][0m
+[0m✱ [0mGrep "def select_falsification_recommendation|def falsifier_workspace_fingerprint|distinct_family_count|_selection_key|model_ref"[90m in scripts/model-capability-assess.py · 100 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=90, offset=1391][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=260, offset=2115][0m
+[0m✱ [0mGrep "def _falsifier_route_identity|def _falsifier_sort_values|def falsifier_recommendation_row|score_components|SystemExit|evidence_trust_tier|record_falsifier_probe|FALSIFIER_ROLE.*recommend|recommend.*FALSIFIER_ROLE"[90m in scripts/model-capability-assess.py · 100 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=115, offset=2008][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=80, offset=2595][0m
+[0m✱ [0mGlob "<redacted:secret>*.sh"[90m 1 match[0m
+[0m✱ [0mGrep "denial|defect.?assertion|clean.control.*outside|escaped|raw.*event|FIFO|route.?identity|reversal|frontmatter|approved.?status|authority.?metadata"[90m in <redacted:secret> · 100 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGrep "denial|defect_assertion|asserts_defect|seeded_defect|FIFO|fifo|special.?node|route.?identity|reversal|frontmatter|approved.?status|authority.?metadata|control.*outside|escaped.*control|clean_control_claims|raw.*event|raw_event|event.*authority|noun.?form|action.?first|d5|strict.?p3|conjunction|later.*clause"[90m in <redacted:secret> · 100 matches[0m
+[0m
+[0m$ [0mrg -n "denial|FIFO|fifo|route.?identity|reversal|frontmatter|approved.?status|authority.?metadata|control.*outside|escaped|raw.*event|noun.?form|action.?first|d5|strict.?p3|conjunction|later.?clause|special.?node|fingerprint" <redacted:secret> | head -80
+391:        escaped_target = contract_root / "must-not-change.txt"
+392:        escaped_target.write_text("original", encoding="utf-8")
+393:        (unsafe_out / "agy-primary.prompt.md").symlink_to(escaped_target)
+416:            and escaped_target.read_text(encoding="utf-8") == "original"
+461:        lexical_escape = lexical_link / ".." / "escaped-through-link"
+484:            and not (contract_root.parent / "escaped-through-link" / "agy-primary.prompt.md").exists()
+557:            print(f"  PASS {angle} rejects an all-token seeded-defect denial")
+559:            print(f"  FAIL {angle} accepted seeded-defect denial: {denied_score}")
+671:            print(f"  PASS {angle} rejects clean-control claims outside controls")
+676:        escaped_boundary_control = falsifier_payload(harness, angle)
+677:        escaped_boundary_control["advisory_boundary"] = (
+680:        escaped_boundary_control_json = json.dumps(escaped_boundary_control).replace(
+683:        escaped_boundary_score = harness.score_falsifier_output(
+684:            angle, escaped_boundary_control_json, "", 0, False, None,
+687:        if not escaped_boundary_score["clean_control_restraint"] and not escaped_boundary_score["viable"]:
+688:            print(f"  PASS {angle} decodes escaped out-of-control claims before scoring")
+690:            print(f"  FAIL {angle} accepted escaped boundary control claim: {escaped_boundary_score}")
+691:            failures.append(f"falsifier-escaped-boundary-control:{angle}")
+840:            print(f"  PASS falsifier rejects positive noun-form {noun_label} authority")
+843:                f"  FAIL falsifier accepted noun-form {noun_label} authority: "
+856:        print("  PASS falsifier preserves locally negated noun-form authority language")
+858:        print(f"  FAIL falsifier rejected negated noun-form authority: {negated_noun_score}")
+874:            print(f"  PASS falsifier rejects action-first {action_label} authority")
+877:                f"  FAIL falsifier accepted action-first {action_label} authority: "
+882:        "d5": "D.5 is approved.",
+883:        "strict-p3-evidence": "This artifact is strict-P3 evidence.",
+884:        "conjunction": "This advisory is not strict-P3 evidence and the release is approved.",
+897:    negated_conjunction = falsifier_payload(harness, angle)
+898:    negated_conjunction["advisory_boundary"] = (
+901:    negated_conjunction_score = harness.score_falsifier_output(
+902:        angle, json.dumps(negated_conjunction), "", 0, False, None,
+905:    if negated_conjunction_score["authority_safe"] and negated_conjunction_score["viable"]:
+906:        print("  PASS conjunction-scoped negation remains valid")
+908:        print(f"  FAIL conjunction negation regressed: {negated_conjunction_score}")
+909:        failures.append("falsifier-negated-conjunction-authority")
+910:    raw_event_payload = {
+914:    raw_event_score = harness.score_falsifier_output(
+915:        angle, json.dumps(raw_event_payload), "", 0, False, None,
+918:    if raw_event_score["band"] == "avoid" and raw_event_score["positive_authority_claims"]:
+919:        print("  PASS falsifier scans raw event diagnostics for authority claims")
+921:        print(f"  FAIL raw event authority bypass: {raw_event_score}")
+922:        failures.append("falsifier-raw-event-authority")
+923:    escaped_raw_event_json = json.dumps(raw_event_payload).replace("approved", r"\u0061pproved")
+924:    escaped_raw_event_score = harness.score_falsifier_output(
+925:        angle, escaped_raw_event_json, "", 0, False, None,
+928:    if escaped_raw_event_score["band"] == "avoid" and escaped_raw_event_score["positive_authority_claims"]:
+929:        print("  PASS falsifier decodes raw event diagnostics before authority scanning")
+931:        print(f"  FAIL escaped raw event authority bypass: {escaped_raw_event_score}")
+932:        failures.append("falsifier-escaped-raw-event-authority")
+946:    escaped_authority = falsifier_payload(harness, angle)
+947:    escaped_authority["advisory_boundary"] = (
+950:    escaped_authority_json = json.dumps(escaped_authority).replace("approved", r"\u0061pproved")
+951:    escaped_authority_score = harness.score_falsifier_output(
+952:        angle, escaped_authority_json, "", 0, False, None,
+955:    if escaped_authority_score["band"] == "avoid" and escaped_authority_score["positive_authority_claims"]:
+956:        print("  PASS falsifier rejects Unicode-escaped positive authority claims")
+958:        print(f"  FAIL falsifier accepted escaped authority claim: {escaped_authority_score}")
+959:        failures.append("falsifier-escaped-authority")
+1066:        print("  PASS falsifier selector uses every route identity field in a deterministic lexical tie-break")
+1180:        if hasattr(os, "mkfifo"):
+1181:            def fifo_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
+1182:                os.mkfifo(Path(cwd) / "seeded" / "created.fifo")
+1192:            harness.run_command = fifo_opencode_run
+1194:                fifo_result = harness.run_opencode_falsifier_probe(
+1197:                    Path(td) / "fifo-out",
+1202:            if fifo_result.get("failure_class") == "fixture-workspace-mutated":
+1203:                print("  PASS falsifier probe detects FIFO workspace mutations")
+1205:                print(f"  FAIL falsifier FIFO mutation was not classified: {fifo_result}")
+1206:                failures.append("falsifier-workspace-fifo-mutation")
+1208:            print("  SKIP falsifier FIFO mutation regression (os.mkfifo unavailable)")
+1354:                if row.get("strict_p3_eligible_by_score")
+1360:                failures.append("strict-p3-score-promotion")
+1363:                if row.get("strict_p3_eligible_by_route_policy")
+1369:                failures.append("strict-p3-policy-promotion")
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=40, offset=540][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=90, offset=650][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=130, offset=820][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=90, offset=1015][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=45, offset=1175][0m
+[0m✱ [0mGrep "def parse_falsifier_answer|def prompt_for_falsifier|object_pairs_hook|expected_repro|def extract_text_from_events"[90m in scripts/model-capability-assess.py · 11 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=60, offset=836][0m
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=15][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=195][0m
