@@ -1,0 +1,21 @@
+schema_version: 1
+deliverable_id: issue-198-agy-health-classification
+receipts:
+  - phase: B.1
+    role: adversarial
+    family: codex
+    artifact: docs/reviews/issue-198-agy-health-classification-B.1-codex-adversarial.md
+    status: completed
+    evidence_type: local-artifact
+  - phase: D.2
+    role: adversarial
+    family: codex
+    artifact: docs/reviews/issue-198-agy-health-classification-D.2-codex-adversarial.md
+    status: completed
+    evidence_type: local-artifact
+  - phase: D.5
+    role: verifier
+    family: codex
+    artifact: docs/reviews/issue-198-agy-health-classification-D.5-codex-verifier.md
+    status: completed
+    evidence_type: local-artifact

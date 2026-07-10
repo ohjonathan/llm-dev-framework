@@ -4,11 +4,10 @@
 Exercises the four strict-P3-hardening recovery paths added to
 scripts/dispatch-family-review.sh:
 
-  1. Gemini stderr 429 + verdict-shaped stdout -> recoverable
-     `gemini_429_caveat: stderr_throttle_warning`, dispatch
-     completes; wrapper exit 0.
-  2. Gemini stderr 429 + empty stdout -> still fails (no
-     verdict-shaped evidence to recover); wrapper exit 1.
+  1. Retired direct-Gemini stderr 429 + verdict-shaped stdout refuses
+     before provider invocation; Google-family work must use AGY.
+  2. Retired direct-Gemini stderr 429 + empty stdout also refuses
+     before provider invocation.
   3. Codex/GPT raw-transcript promotion happy path: artifact is a
      summary stub but raw stdout is verdict-shaped -> wrapper
      atomic-writes raw to artifact, records
@@ -157,8 +156,13 @@ def _run_wrapper(
     )
 
 
+def _is_retired_direct_gemini(cp: subprocess.CompletedProcess) -> bool:
+    output = (cp.stdout or "") + (cp.stderr or "")
+    return cp.returncode == 64 and "gemini-cli-retired" in output
+
+
 def case_gemini_429_recovered(tmp: Path, failures: list) -> None:
-    """Gemini stderr-429 + verdict-shaped stdout → caveat, completes."""
+    """Direct Gemini stderr-429 path is retired before provider invocation."""
     adopter = _stage_root(tmp / "case1")
     cli = adopter / "bin" / "gemini"
     # Synthetic Gemini binary: print verdict to stdout, 429 marker to stderr.
@@ -189,31 +193,17 @@ def case_gemini_429_recovered(tmp: Path, failures: list) -> None:
         dispatch_id="f36-gemini-429",
     )
     entry = _read_entry(result_file)
-    if cp.returncode != 0:
-        failures.append(f"case1 (gemini 429 recovered): expected wrapper exit 0; got {cp.returncode}\n{cp.stderr}")
+    if not _is_retired_direct_gemini(cp) or entry:
+        failures.append(
+            "case1 (retired gemini 429 recovered): expected direct Gemini refusal before result write; "
+            f"rc={cp.returncode} entry={entry!r}\n{cp.stderr}"
+        )
         return
-    if entry.get("status") != "completed":
-        failures.append(f"case1: expected status=completed; got {entry.get('status')!r}")
-        return
-    if entry.get("gemini_429_caveat") != "stderr_throttle_warning":
-        failures.append(f"case1: expected gemini_429_caveat=stderr_throttle_warning; got {entry.get('gemini_429_caveat')!r}")
-        return
-    # wrapper_429_classification: "recovered-internal-retry" when the
-    # primary attempt succeeded with verdict-shaped stdout despite a
-    # 429 marker (Gemini's gateway handled it internally). The v1.7.0
-    # F36 caveat is independent of the M5 classification — we record
-    # gemini_429_caveat whenever 429 was seen AND completion succeeded.
-    if entry.get("wrapper_429_classification") not in {
-        "recovered-internal-retry",
-        "recovered-stderr-throttle-shape-gated",
-    }:
-        failures.append(f"case1: expected wrapper_429_classification recovered-*; got {entry.get('wrapper_429_classification')!r}")
-        return
-    print("  PASS case1 gemini-429-recovered (verdict-shaped stdout + 429 stderr → caveat, completed)")
+    print("  PASS case1 retired direct-gemini-429-recovered refuses before provider invocation")
 
 
 def case_gemini_429_empty_fails(tmp: Path, failures: list) -> None:
-    """Gemini stderr-429 + empty stdout → fails (no recovery)."""
+    """Direct Gemini stderr-429 + empty stdout is retired before provider invocation."""
     adopter = _stage_root(tmp / "case2")
     cli = adopter / "bin" / "gemini"
     _write_cli(
@@ -239,16 +229,13 @@ def case_gemini_429_empty_fails(tmp: Path, failures: list) -> None:
         dispatch_id="f36-gemini-429-empty",
     )
     entry = _read_entry(result_file)
-    if cp.returncode == 0:
-        failures.append(f"case2 (gemini 429 empty): expected wrapper exit nonzero; got 0\n{cp.stderr}")
+    if not _is_retired_direct_gemini(cp) or entry:
+        failures.append(
+            "case2 (retired gemini 429 empty): expected direct Gemini refusal before result write; "
+            f"rc={cp.returncode} entry={entry!r}\n{cp.stderr}"
+        )
         return
-    if entry.get("status") not in {"failed", "shape_invalid"}:
-        failures.append(f"case2: expected status=failed/shape_invalid; got {entry.get('status')!r}")
-        return
-    if entry.get("gemini_429_caveat"):
-        failures.append(f"case2: gemini_429_caveat should be absent when no verdict-shaped stdout; got {entry.get('gemini_429_caveat')!r}")
-        return
-    print("  PASS case2 gemini-429-empty-fails (empty stdout + 429 stderr → still fails)")
+    print("  PASS case2 retired direct-gemini-429-empty refuses before provider invocation")
 
 
 def case_codex_promotion_happy(tmp: Path, failures: list) -> None:

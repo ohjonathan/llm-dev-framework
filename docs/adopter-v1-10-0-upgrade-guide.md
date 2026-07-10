@@ -12,8 +12,8 @@ purpose: client-facing-upgrade-guide
 
 This guide walks an existing adopter through the v1.10.0 release —
 the **Antigravity CLI Migration**. It covers what changes, what
-stays the same, how to opt into the new AGY substrate, how to
-declare an optional fallback policy, and the rollback knobs.
+stays the same, how to use the AGY substrate, and how to interpret
+the issue #198 AGY health classes.
 
 For the exact intent / receipt / result-field shapes and the full
 verifier behavior, read the contract spec:
@@ -30,10 +30,8 @@ For the per-version release history, read
   v1.10.0 requires from you.
 - You want to opt into the new AGY (`agy`) execution substrate for a
   Gemini-family dispatch.
-- You want graceful AGY → Gemini failover when AGY is unhealthy or
-  missing on a particular host.
-- You want to know what the v1.10.0 rollback knobs are and how to
-  reach them.
+- You want to know why Gemini fallback and direct Gemini CLI rollback
+  are now refused.
 
 If you are installing the framework for the first time, start with
 the [README](../README.md) instead.
@@ -57,28 +55,25 @@ Key invariants that did **not** change:
   provider slot for strict-P3 cardinality. A review board cannot use
   AGY for one role and Gemini CLI for another and claim two distinct
   families.
-- Gemini CLI is not removed. The legacy Gemini-direct dispatch path
-  is preserved bit-for-bit.
+- Direct Gemini CLI dispatch is retired for new wrapper dispatches.
+  Google-family work runs through AGY or halts with a classified AGY
+  health reason.
 - AGY plugin install, plugin import, skill activation, and hook
   output are still **not** lifecycle evidence.
 - All v1.7.x / v1.8.x / v1.9.x manifests, dispatch results, lifecycle
   receipts, and committed fixtures continue to validate unchanged;
   every v1.10.0 schema addition is additive and optional.
 
-## Existing Gemini CLI users: compatibility preserved
+## Existing Gemini CLI users: action required
 
-If your dispatch intents declare `intent.expected_cli: gemini` (or
-omit the field entirely), v1.10.0 does **nothing** to your dispatch
-path. Ordinary `--family gemini` dispatches continue to hit Gemini
-CLI under the legacy code path, with identical receipts and result
-shapes to v1.9.x.
+If your dispatch intents declare `intent.expected_cli: gemini` (or omit the
+field entirely), update them to `intent.expected_cli: agy`. The wrapper now
+refuses `--expected-cli gemini` and `intent.expected_cli: gemini` instead of
+dispatching through the retired Gemini CLI path.
 
-After June 18, 2026, that compatibility guarantee is no longer the
-same thing as consumer/free operational viability. Google ended
-consumer/free Gemini CLI request serving on that date; new
-consumer/free Google-family work should use AGY. Gemini CLI direct
-dispatch remains supported by the framework for legacy, enterprise,
-paid, and API-key entitled hosts.
+Google ended consumer/free Gemini CLI request serving on June 18, 2026; new
+Google-family work should use AGY. Enterprise or paid Gemini CLI entitlement
+does not re-enable framework fallback.
 
 To pick up the latest v1.10 patch without changing anything else:
 
@@ -87,10 +82,8 @@ scripts/llm-dev update --to latest     # resolves to v1.10.3 once published
 scripts/llm-dev doctor
 ```
 
-You can stop here only if your Gemini CLI context is still entitled
-to serve requests, or if this upgrade is purely a schema-compatible
-intermediate step before moving consumer/free Google-family work to
-AGY.
+You can stop here only after your Google-family dispatch intents name
+`expected_cli: agy`.
 
 ## Opt into AGY for a deliverable
 
@@ -124,66 +117,29 @@ substrate instead of Gemini CLI:
 
    The receipt's `execution_cli` field will read `agy`.
 
-## Declare a fallback policy for entitled legacy Gemini hosts
+## AGY health diagnostics
 
-By default, an AGY intent with no fallback policy halts
-`expected-cli-unavailable` when AGY is missing or unhealthy — the
-same exact-check semantics as v1.9.x for explicit `--expected-cli`
-dispatches. If the host's Gemini CLI credentials are still entitled
-through a legacy, enterprise, paid, or API-key path, and you want the
-wrapper to fall back to Gemini CLI on classified AGY health failures,
-declare an `execution_cli_fallback` block on the dispatch intent:
+The wrapper no longer treats every unobservable auth state as broken AGY:
 
-```yaml
-dispatches:
-  - phase: B.1
-    role: peer
-    family: gemini
-    expected_cli: agy
-    execution_cli_fallback:
-      allowed: true
-      allowed_clis:
-        - gemini
-      allowed_reason_codes:
-        - agy-disabled
-        - agy-missing
-        - agy-unhealthy
-        - agy-flag-drift
-        - agy-auth-unobservable
-```
+| Health observation | Meaning | Operator action |
+|---|---|---|
+| `UNOBSERVABLE_NO_STATUS_COMMAND` | AGY help did not advertise a stable `auth status` command. The wrapper did not invoke it. | Continue; do not run auth repair based on this alone. |
+| `auth-unavailable` | Captured output is auth/login-shaped. | Re-run `agy auth login`, then retry. |
+| `local-listener-blocked` | AGY could not bind its local listener. | Fix sandbox/network listener permissions; do not run auth login for this class. |
+| `sandbox-filesystem-denied` | AGY log/crash paths were denied by the sandbox. | Keep wrapper-owned `--log-file` enabled and fix filesystem sandbox permissions. |
+| `flag-drift` | AGY help no longer advertises required wrapper flags. | Re-derive the AGY invocation contract before dispatching. |
 
-When the wrapper falls back, the dispatch result records five
-additional fields so the verifier can mechanically distinguish a
-policy-authorized fallback from an undeclared mismatch:
+When AGY advertises `--log-file`, the wrapper passes a capture-owned path under
+`review-board/.raw/` and records `agy_log_path` / `agy_log_hash` in the result.
 
-- `preferred_execution_cli: agy`
-- `fallback_from_execution_cli: agy`
-- `fallback_policy_applied: true`
-- `fallback_reason_code: <one of the allowed codes>`
-- `fallback_reason_detail: "<human-readable detail>"`
-
-The contract is narrow on purpose:
-
-- `allowed_clis` is hard-restricted to `[gemini]`. Other targets
-  fail at intent-parse time. After June 18, 2026, this is an
-  entitlement-aware legacy fallback, not a consumer/free fallback.
-- `allowed_reason_codes` is a closed enum. Unknown codes fail at
-  intent-parse time.
-- Active `model_restrictions` continue to fail closed under
-  fallback. The `intent_model_restrictions` snapshot is keyed on
-  intent's `expected_cli` (the preferred CLI), so a forged receipt
-  that drops the snapshot or claims a denied model is rejected.
-
-For the full grammar and the verifier behavior, see
-[`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](specs/v1.10.0-agy-fallback-contract-spec.md).
-
-## Rollback knobs
+## Retired knobs
 
 | Knob | Effect |
 |---|---|
-| `--expected-cli gemini` (command line) | One-shot entitled legacy override. Dispatches the current `--family gemini` invocation through Gemini CLI even if the intent declares AGY. The result records override provenance (`expected_cli_override_applied`, `expected_cli`, `intent_expected_cli`) and emits **no** fallback fields. |
-| `LLM_DEV_AGY_DISABLE=1` (env var) | Entitled legacy kill switch. When the intent declares an `execution_cli_fallback` policy that permits `agy-disabled`, the wrapper routes to Gemini CLI and records `fallback_reason_code: agy-disabled`. Without a permitting policy, the wrapper halts `expected-cli-unavailable` (legacy F17 behavior preserved). |
-| Revert the intent | Set `intent.expected_cli: gemini` (or remove the field) on the affected dispatch only for a legacy/enterprise/paid/API-key Gemini CLI context. The wrapper returns to the legacy Gemini-direct path immediately on the next dispatch. |
+| `--expected-cli gemini` | Refused with `gemini-cli-retired`. |
+| `LLM_DEV_AGY_DISABLE=1` | Halts `expected-cli-unavailable`; it does not route to Gemini. |
+| `execution_cli_fallback.allowed: true` | Refused at dispatch parse time. |
+| `intent.expected_cli: gemini` | Refused; update to `expected_cli: agy`. |
 | Pin to an earlier framework tag | `scripts/llm-dev update --to v1.9.6` (or any earlier semver tag). The v1.10.0 schema additions are optional, so older framework checkouts continue to validate v1.10.0-era manifests as long as you remove any AGY-specific fields. |
 
 Run `scripts/llm-dev doctor --intent <dispatch-intent.yaml>` to surface
@@ -227,17 +183,14 @@ bash scripts/verify-all.sh
   cardinality on its own. Strict-P3 certification for **adopter
   deliverables** is unchanged and remains achievable when the
   adopter's CLI fleet provides ≥3 distinct non-author families.
-- **F-AUTH deferred.** AGY 1.0.x ships no `auth` subcommand, so the
-  framework cannot observe AGY credential state directly. The
-  fallback contract treats `agy-auth-unobservable` as a permissible
-  reason code, but a proper credential-class probe is deferred until
-  AGY 1.1.x ships a real `auth` subcommand. Tracked in the v1.10.0
-  retro deferred items.
-- **`allowed_clis` is hard-restricted to `[gemini]`.** v1.10.0 does
-  not generalize the fallback contract to other CLI pairs. A future
-  slice that introduces a second substrate (e.g., another family's
-  alternate CLI) must run its own architecture + spec arc rather
-  than widening the v1.10.0 contract.
+- **Auth status may be unobservable.** When AGY does not advertise a
+  stable `auth status` command, the framework records
+  `UNOBSERVABLE_NO_STATUS_COMMAND` and does not call it. This is not
+  an auth failure.
+- **Execution fallback is retired.** `execution_cli_fallback.allowed:
+  true` is refused. A future alternate substrate must run its own
+  architecture + spec arc rather than widening the retired v1.10.0
+  fallback contract.
 - **AGY plugin / skill / hook activity is non-evidence.** Runtime
   overlays generated for AGY (`scripts/llm-dev generate-overlays
   --target agy`) stamp `evidence_role: none` and
@@ -249,8 +202,9 @@ bash scripts/verify-all.sh
 - Read [`CHANGELOG.md`](../CHANGELOG.md) for the per-version detail
   on every v1.10.0 slice.
 - Read
-  [`docs/specs/v1.10.0-agy-fallback-contract-spec.md`](specs/v1.10.0-agy-fallback-contract-spec.md)
-  for the exact intent / receipt / result-field grammar.
+  [`docs/specs/v1.10.0-agy-google-dispatch-spec.md`](specs/v1.10.0-agy-google-dispatch-spec.md)
+  for the current AGY dispatch contract. The fallback-contract spec is
+  historical context for old receipts only.
 - Read [`framework.md`](../framework.md) for the numbered doctrine,
   phase state machine, and review-board design.
 - Read [`playbook.md`](../playbook.md) for the operator workflow.

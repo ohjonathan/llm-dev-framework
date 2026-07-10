@@ -5,6 +5,12 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+- **AGY health classification (#198).** Shared AGY health classification now
+  distinguishes missing auth-status support, true auth failures, listener bind
+  denial, sandbox filesystem denial, and flag drift. `agy auth status` runs only
+  when advertised, `--log-file` is passed when supported, and retired Gemini CLI
+  dispatch/fallback paths are refused instead of silently routing to Gemini.
+
 ## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
 
 Publishes the first v2 patch release. v2.0.1 preserves the v2.0.0 durable-state

@@ -164,13 +164,13 @@ def main() -> int:
         proc = run_probe(
             missing_agy_bin,
             failures,
-            "post-cutoff host warning with Gemini present and AGY missing",
-            0,
+            "post-cutoff host warning with Gemini present and AGY missing halts",
+            1,
             "--intent",
             str(clean_intent),
             LLM_DEV_PROBE_DATE="2026-06-18",
         )
-        assert_contains(proc, "triggers=host-gemini-without-healthy-agy", "host trigger present", failures)
+        assert_contains(proc, "triggers=host-without-healthy-agy", "host trigger present", failures)
 
         proc = run_probe(
             healthy_bin,

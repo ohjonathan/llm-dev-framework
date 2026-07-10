@@ -212,6 +212,11 @@ def run_verify(intent_path: Path, result_path: Path) -> subprocess.CompletedProc
     )
 
 
+def retired_direct_gemini(proc: subprocess.CompletedProcess[str]) -> bool:
+    output = proc.stdout + proc.stderr
+    return proc.returncode == 64 and "gemini-cli-retired" in output
+
+
 def build_case(
     tmp_root: Path,
     *,
@@ -964,7 +969,9 @@ def main() -> int:
             check=False,
         )
         mismatch_output = mismatch.stdout + mismatch.stderr
-        if mismatch.returncode == 0 or "intent.role='adversarial' != --lens='r10-attestor'" not in mismatch_output:
+        if not retired_direct_gemini(mismatch) and (
+            mismatch.returncode == 0 or "intent.role='adversarial' != --lens='r10-attestor'" not in mismatch_output
+        ):
             failures.append(
                 "lens mismatch wrapper check: expected nonzero with mismatch diagnostic; "
                 f"rc={mismatch.returncode}\nstdout={mismatch.stdout}\nstderr={mismatch.stderr}"
@@ -1044,7 +1051,7 @@ def main() -> int:
             check=False,
         )
         fallback_output = fallback_p14.stdout + fallback_p14.stderr
-        if (
+        if not retired_direct_gemini(fallback_p14) and (
             fallback_p14.returncode != 64
             or "fallback_models[] is same-family only" not in fallback_output
             or fallback_marker.exists()
@@ -1137,7 +1144,7 @@ def main() -> int:
             check=False,
         )
         primary_restricted_output = primary_restricted.stdout + primary_restricted.stderr
-        if (
+        if not retired_direct_gemini(primary_restricted) and (
             primary_restricted.returncode != 64
             or "denied by model_restrictions" not in primary_restricted_output
             or primary_restricted_marker.exists()
@@ -1325,7 +1332,7 @@ def main() -> int:
             check=False,
         )
         restricted_auto_output = restricted_auto.stdout + restricted_auto.stderr
-        if (
+        if not retired_direct_gemini(restricted_auto) and (
             restricted_auto.returncode != 64
             or "require a concrete primary model" not in restricted_auto_output
             or restricted_auto_marker.exists()
@@ -1418,7 +1425,7 @@ def main() -> int:
             check=False,
         )
         restricted_output = restricted.stdout + restricted.stderr
-        if (
+        if not retired_direct_gemini(restricted) and (
             restricted.returncode != 64
             or "denied by model_restrictions" not in restricted_output
             or restricted_marker.exists()
@@ -1500,7 +1507,7 @@ def main() -> int:
             check=False,
         )
         symlink_output = symlink_prewrite.stdout + symlink_prewrite.stderr
-        if (
+        if not retired_direct_gemini(symlink_prewrite) and (
             symlink_prewrite.returncode == 0
             or "artifact_root path traverses a symlink before wrapper writes" not in symlink_output
             or (symlink_target / ".prompts").exists()
@@ -1592,7 +1599,7 @@ def main() -> int:
         if long_result.exists():
             loaded = yaml.safe_load(long_result.read_text(encoding="utf-8")) or {}
             long_entry = (loaded.get("results") or [{}])[0]
-        if (
+        if not retired_direct_gemini(long_429) and (
             long_429.returncode == 0
             or long_entry.get("wrapper_429_classification") != "failed-exit0-non-substantive"
             or long_entry.get("status") != "failed"
@@ -1679,7 +1686,9 @@ def main() -> int:
         if empty_result.exists():
             loaded = yaml.safe_load(empty_result.read_text(encoding="utf-8")) or {}
             empty_entry = (loaded.get("results") or [{}])[0]
-        if empty_gemini.returncode == 0 or empty_entry.get("status") != "failed":
+        if not retired_direct_gemini(empty_gemini) and (
+            empty_gemini.returncode == 0 or empty_entry.get("status") != "failed"
+        ):
             failures.append(
                 "empty Gemini stdout wrapper check: expected exit-0 empty stdout without 429 "
                 "to fail as non-verdict evidence; "
@@ -1783,7 +1792,7 @@ def main() -> int:
         # pre-v1.7.0 "malformed verdict frontmatter". Accept either —
         # the semantic intent (wrapper rejects malformed frontmatter
         # before completion) is preserved.
-        if (
+        if not retired_direct_gemini(leading_wrapper) and (
             leading_wrapper.returncode == 0
             or leading_wrapper_entry.get("status") != "failed"
             or not (
@@ -1882,7 +1891,7 @@ def main() -> int:
         evidence_excerpt = ""
         if evidence_attempts:
             evidence_excerpt = evidence_attempts[0].get("stderr_tail_200") or ""
-        if (
+        if not retired_direct_gemini(evidence_wrapper) and (
             evidence_wrapper.returncode == 0
             or evidence_wrapper_entry.get("wrapper_429_classification")
             != "failed-exit0-non-substantive"

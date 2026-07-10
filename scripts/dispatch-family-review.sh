@@ -180,6 +180,10 @@
 
 set -euo pipefail
 
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/_lib/agy-health.sh
+source "$script_dir/_lib/agy-health.sh"
+
 # ---- defaults / args -------------------------------------------------
 
 family=""
@@ -251,13 +255,15 @@ gemini_via_agy_substrate=0
 opencode_advisory_route=0
 opencode_attested_route=0
 agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
+agy_log_file_supported=0
+agy_dispatch_log_path_rel=""
+agy_dispatch_log_path_abs=""
+agy_log_file_mitigated_normal_path=false
+agy_auth_state=""
 
-# v1.10.0 Slice 5: AGY → Gemini intent fallback contract state. Populated
-# by switch_to_gemini_fallback (defined below) when an AGY health failure
-# routes through a policy-authorized fallback to Gemini CLI per
-# docs/specs/v1.10.0-agy-fallback-contract-spec.md. Zero/empty on non-
-# fallback dispatches so the result entry stays bit-compatible with
-# pre-Slice-5 consumers.
+# Historical AGY fallback result fields remain defined for schema
+# compatibility, but active execution_cli_fallback.allowed=true policies
+# are refused and no AGY-to-Gemini switch is available.
 fallback_policy_applied=0
 fallback_reason_code=""
 fallback_reason_detail=""
@@ -516,7 +522,6 @@ esac
 # this point the policy defaults to empty and the cross-check emits the
 # authoritative diagnostic.
 intent_manifest_version=""
-intent_legacy_cli_override_reason=""
 opencode_model_ref=""
 opencode_serving_provider=""
 opencode_wire_protocol=""
@@ -596,7 +601,6 @@ PY
     intent_expected_cli="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("expected_cli") or "")' 2>/dev/null || true)"
     intent_advisory_mode="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("advisory_mode") or "")' 2>/dev/null || true)"
     intent_advisory_only="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("advisory_only") is True else "false")' 2>/dev/null || echo "false")"
-    intent_legacy_cli_override_reason="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("legacy_execution_cli_override_reason") or "")' 2>/dev/null || true)"
     intent_fallback_policy_json="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("fallback_policy") or {}))' 2>/dev/null || echo '{}')"
     opencode_model_ref="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_model_ref") or "")' 2>/dev/null || true)"
     opencode_serving_provider="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_serving_provider") or "")' 2>/dev/null || true)"
@@ -630,6 +634,8 @@ if "allowed" in policy and not isinstance(policy["allowed"], bool):
     print("execution_cli_fallback.allowed must be boolean")
     sys.exit(0)
 if policy.get("allowed"):
+    print("execution_cli_fallback.allowed=true is retired; Gemini-family dispatch must use expected_cli: agy and halt with an AGY health class when AGY is unavailable")
+    sys.exit(0)
     clis = policy.get("allowed_clis") or []
     if not isinstance(clis, list) or not clis:
         print("execution_cli_fallback.allowed_clis must be a non-empty list when allowed=true")
@@ -669,78 +675,10 @@ print("true" if version >= (1, 10, 1) else "false")
 PY
 )"
 
-# v1.10.0 Slice 5: helper — returns 0 if intent.execution_cli_fallback
-# policy permits AGY → Gemini fallback for the given reason code, else 1.
-check_fallback_policy_permits() {
-  local reason="$1"
-  python3 - "$intent_fallback_policy_json" "$reason" >/dev/null 2>&1 <<'PY'
-import sys, json
-policy = json.loads(sys.argv[1])
-if not policy.get("allowed"):
-    sys.exit(1)
-if "gemini" not in (policy.get("allowed_clis") or []):
-    sys.exit(1)
-if sys.argv[2] not in (policy.get("allowed_reason_codes") or []):
-    sys.exit(1)
-PY
-}
-
-# v1.10.0 Slice 5: helper — when an AGY health check fails and intent
-# policy permits the fallback, switch wrapper state to the Gemini CLI
-# codepath and populate the five Slice 5 result fields. Returns 0 on
-# successful switch; returns non-zero when policy refuses, when no
-# Gemini binary is resolvable, or when the resolved binary stem fails
-# the gemini check. Callers fall through to their existing halt code on
-# non-zero return.
-switch_to_gemini_fallback() {
-  local reason_code="$1" reason_detail="$2"
-
-  if ! check_fallback_policy_permits "$reason_code"; then
-    return 1
-  fi
-
-  local gemini_exec
-  gemini_exec="$(command -v gemini 2>/dev/null || true)"
-  if [[ -z "$gemini_exec" || ! -x "$gemini_exec" ]]; then
-    return 1
-  fi
-
-  local gemini_realpath
-  gemini_realpath="$(python3 -c 'import os,sys; print(os.path.realpath(sys.argv[1]))' "$gemini_exec")"
-  local gemini_real_base
-  gemini_real_base="$(basename "$gemini_realpath")"
-  case "$gemini_real_base" in
-    gemini|gemini.*|gemini-*) ;;
-    *) return 1 ;;
-  esac
-
-  # Switch wrapper state to the Gemini codepath. The existing dispatch
-  # logic at the gemini case-branch invokes Gemini CLI directly because
-  # gemini_via_agy_substrate is now 0.
-  gemini_via_agy_substrate=0
-  expected_cli="gemini"
-  resolved_exec="$gemini_exec"
-  resolved_realpath="$gemini_realpath"
-  resolved_exec_base="$(basename "$resolved_exec")"
-  realpath_base="$gemini_real_base"
-  provider_stem_for_check="gemini"
-  provider_check_source="v1.10.0 Slice 5 fallback re-resolution"
-
-  fallback_policy_applied=1
-  fallback_reason_code="$reason_code"
-  fallback_reason_detail="$reason_detail"
-  preferred_execution_cli="agy"
-  fallback_from_execution_cli="agy"
-
-  echo "dispatch-family-review: AGY → Gemini CLI fallback (${reason_code}: ${reason_detail})" >&2
-  return 0
-}
-
 # v1.10.0 Slice 2: validate --expected-cli when supplied. The allowed
 # substrate combinations are:
 #   --family gpt    --expected-cli codex   (ADR 0007 §4 — implicit; flag optional)
 #   --family gemini --expected-cli agy     (explicit AGY substrate)
-#   --family gemini --expected-cli gemini  (explicit legacy Gemini CLI)
 #   --family glm    --expected-cli opencode (S3 advisory or S6a named attested route)
 #   --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
 #   --family <fam>  --expected-cli <fam>   (no-op family-native CLI for codex/claude)
@@ -754,8 +692,17 @@ switch_to_gemini_fallback() {
 # alongside. See docs/specs/v1.10.0-agy-fallback-contract-spec.md §6.
 if [[ -n "$expected_cli_override" ]]; then
   case "$family:$expected_cli_override" in
-    gpt:codex|gemini:gemini|codex:codex|claude:claude)
+    gpt:codex|codex:codex|claude:claude)
       : ;;
+    gemini:gemini)
+      cat >&2 <<EOF
+dispatch-family-review: refusing — gemini-cli-retired
+    Direct Gemini CLI dispatch is retired. Use expected_cli: agy for
+    Google-family work; when AGY is unavailable the wrapper halts with
+    an AGY health class instead of falling back.
+EOF
+      exit 64
+      ;;
     gemini:agy)
       gemini_via_agy_substrate=1
       ;;
@@ -776,7 +723,6 @@ dispatch-family-review: refusing — --expected-cli '$expected_cli_override'
     v1.10.0 substrate allowlist:
       --family gpt    --expected-cli codex   (implicit; ADR 0007 §4)
       --family gemini --expected-cli agy     (explicit AGY; docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)
-      --family gemini --expected-cli gemini  (explicit legacy Gemini CLI; Slice 5 default-flip override)
       --family glm    --expected-cli opencode (S3 advisory or S6a named attested route)
       --family qwen   --expected-cli opencode (S4a Neuralwatt advisory route)
       --family <fam>  --expected-cli <fam>   (no-op; family-native CLI)
@@ -788,7 +734,7 @@ EOF
       exit 64
       ;;
   esac
-elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
+elif [[ "$family" == "gemini" && ( -z "$intent_expected_cli" || "$intent_expected_cli" == "agy" ) ]]; then
   # v1.10.0 Slice 5 default flip: --family gemini without --expected-cli
   # but with intent.expected_cli=agy selects the AGY substrate. The
   # wrapper no longer requires --expected-cli agy on the command line
@@ -799,6 +745,21 @@ elif [[ "$family" == "gemini" && "$intent_expected_cli" == "agy" ]]; then
   # under the legacy path, preserving pre-Slice-5 behavior bit-for-bit
   # for existing wrapper-maintenance fixtures and adopter tooling.
   gemini_via_agy_substrate=1
+elif [[ "$family" == "gemini" && "$intent_expected_cli" == "gemini" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — gemini-cli-retired
+    intent.expected_cli=gemini selects the retired direct Gemini CLI.
+    Update the intent to expected_cli: agy; unhealthy AGY now halts
+    with a classified AGY health reason instead of falling back.
+EOF
+  exit 64
+elif [[ "$family" == "gemini" ]]; then
+  cat >&2 <<EOF
+dispatch-family-review: refusing — invalid Gemini execution CLI
+    intent.expected_cli='${intent_expected_cli:-<unset>}' is not supported.
+    Gemini-family work must use expected_cli: agy.
+EOF
+  exit 64
 elif [[ ( "$family" == "glm" || "$family" == "qwen" ) && "$intent_expected_cli" == "opencode" ]]; then
   # S3/S6a: OpenCode is an execution CLI substrate for a real model
   # family. Generic routes stay advisory; only the named S6a profile may
@@ -970,73 +931,29 @@ fi
 if [[ "$family" == "gemini" && "$intent_version_is_v1101_plus" == "true" ]]; then
   if [[ -z "$intent_expected_cli" ]]; then
     cat >&2 <<EOF
-dispatch-family-review: refusing — legacy-gemini-without-override
+dispatch-family-review: refusing — missing-agy-expected-cli
     manifest_version='$intent_manifest_version' Gemini dispatches must
-    declare intent.expected_cli: agy. Direct Gemini CLI is legacy in
-    v1.10.1+ and requires expected_cli: gemini plus a non-empty
-    legacy_execution_cli_override_reason.
+    declare intent.expected_cli: agy.
 EOF
     exit 64
   fi
-  if [[ "$intent_expected_cli" == "gemini" || "$expected_cli_override" == "gemini" ]]; then
-    if [[ -z "$intent_legacy_cli_override_reason" ]]; then
-      cat >&2 <<EOF
-dispatch-family-review: refusing — legacy-gemini-without-override
-    manifest_version='$intent_manifest_version' selected Gemini-direct
-    dispatch without legacy_execution_cli_override_reason. Use
-    expected_cli: agy for ordinary Gemini-family work, or document the
-    intentional legacy Gemini CLI override in the dispatch intent.
-EOF
-      exit 64
-    fi
-  fi
 fi
 
-# v1.10.0 Slice 2 + Slice 5: AGY kill switch. LLM_DEV_AGY_DISABLE=1 (or
-# any non-empty value) forces Gemini CLI for Google-family dispatch.
-# Under the Slice 5 fallback contract, when the dispatch intent declares
-# an execution_cli_fallback policy that permits reason code `agy-disabled`
-# AND `gemini` is in allowed_clis, the wrapper routes through Gemini CLI
-# and emits fallback_reason_code: agy-disabled. When no such policy
-# exists, the wrapper halts `expected-cli-unavailable` (preserving the
-# Slice 1–4 strict behavior so legacy intents without policy still
-# refuse silent downgrade). See
-# docs/specs/v1.10.0-agy-fallback-contract-spec.md §6.
+# v1.10.0 Slice 2 + issue #198: AGY kill switch. LLM_DEV_AGY_DISABLE=1 (or
+# any non-empty value) disables AGY for Google-family dispatch.
+# Active Gemini fallback is retired, so a disabled AGY substrate always
+# halts `expected-cli-unavailable`.
 if [[ "$gemini_via_agy_substrate" == "1" && -n "${LLM_DEV_AGY_DISABLE:-}" ]]; then
-  if check_fallback_policy_permits "agy-disabled" \
-     && [[ -n "$(command -v gemini 2>/dev/null || true)" ]]; then
-    # Switch wrapper state to Gemini path before binary resolution
-    # runs. Clearing cli_binary_override (which may have pointed at
-    # the AGY binary under --cli-binary --test-mode) lets the
-    # downstream resolution find the Gemini CLI via PATH. The five
-    # Slice 5 result fields commit the wrapper to the fallback path
-    # so the verifier accepts the receipt under the conditional
-    # branch.
-    gemini_via_agy_substrate=0
-    cli_binary_override=""
-    fallback_policy_applied=1
-    fallback_reason_code="agy-disabled"
-    fallback_reason_detail="LLM_DEV_AGY_DISABLE=${LLM_DEV_AGY_DISABLE}"
-    preferred_execution_cli="agy"
-    fallback_from_execution_cli="agy"
-    echo "dispatch-family-review: kill switch → Gemini CLI fallback (agy-disabled per intent policy)" >&2
-  else
-    cat >&2 <<EOF
+  cat >&2 <<EOF
 dispatch-family-review: halting expected-cli-unavailable
     (LLM_DEV_AGY_DISABLE=${LLM_DEV_AGY_DISABLE} is set; AGY substrate is
-    forced off; intent expected_cli=agy cannot be satisfied without an
-    execution_cli_fallback policy that permits reason code 'agy-disabled')
+    forced off; intent expected_cli=agy cannot be satisfied)
 
     Options for the operator:
       - unset LLM_DEV_AGY_DISABLE if AGY dispatch is intended;
-      - re-dispatch with --expected-cli gemini (or omit the flag) to
-        use the legacy Gemini CLI instead;
-      - declare execution_cli_fallback in the intent so the kill
-        switch routes through the Slice 5 fallback contract;
-      - or update the intent's expected_cli to gemini.
+      - use a non-Google family dispatch if AGY is unavailable.
 EOF
-    exit 1
-  fi
+  exit 1
 fi
 
 # v1.10.0 Slice 2: AGY substrate accepts only --model auto. AGY does
@@ -1491,22 +1408,10 @@ if [[ -z "$resolved_exec" || ! -x "$resolved_exec" ]]; then
     echo "    (ADR 0007 section 4: v1.6 routes gpt-family dispatches through codex exec with a gpt-* model)" >&2
     exit 2
   elif [[ "$gemini_via_agy_substrate" == "1" ]]; then
-    # v1.10.0 Slice 2 + Slice 5: AGY intent (`expected_cli: agy`) plus a
-    # missing or non-executable AGY binary. Under the Slice 5 fallback
-    # contract, when the intent's execution_cli_fallback policy permits
-    # `agy-missing` and `gemini` is in allowed_clis AND a Gemini CLI is
-    # reachable, the wrapper switches to the Gemini codepath and
-    # populates the five Slice 5 fallback fields (F19/F21 fixtures).
-    # Otherwise the wrapper halts `expected-cli-unavailable` (F20
-    # fixture; preserves Slice 1–4 strict behavior).
-    if ! switch_to_gemini_fallback "agy-missing" "command -v agy returned empty or non-executable"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but AGY binary not found on PATH;" >&2
-      echo "    silent fallback to Gemini CLI is refused per" >&2
-      echo "    docs/specs/v1.10.0-agy-google-dispatch-spec.md §5 and" >&2
-      echo "    docs/specs/v1.10.0-agy-fallback-contract-spec.md §6)" >&2
-      exit 1
-    fi
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but AGY binary not found on PATH;" >&2
+    echo "    direct Gemini CLI fallback is retired)" >&2
+    exit 1
   else
     echo "dispatch-family-review: CLI binary '$expected_cli' not found on PATH" >&2
     exit 2
@@ -1615,8 +1520,9 @@ fi
 # v1.10.0 Slice 2: AGY pre-invocation health preflight. Mirrors
 # scripts/cli-probe.sh:agy_health_detail. Refuses to invoke AGY when
 # --help is broken / lacks --print / --print-timeout (flag drift) or
-# when `agy auth status` is unobservable (auth broken). The wrapper
-# emits `expected-cli-unavailable` and appends no result. F17 cases
+# when an advertised `agy auth status` probe yields a classified
+# startup/auth failure. The wrapper emits `expected-cli-unavailable`
+# and appends no result. F17 cases
 # 2 + 3 codify this; the missing-binary case is already handled by
 # the resolution halt above and case 4 (kill switch) by the early
 # LLM_DEV_AGY_DISABLE check.
@@ -1632,59 +1538,76 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   # the same way if it inherited the runner's stdin under a backgrounded/CI
   # launch (acceptance criterion #2). This is a probe; no receipt fields.
   if ! _agy_help_out="$("$resolved_realpath" --help </dev/null 2>&1)"; then
-    if ! switch_to_gemini_fallback "agy-flag-drift" "agy --help exited non-zero"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
-      echo "    AGY flag drift suspected; mirrors scripts/cli-probe.sh:agy_health_detail)" >&2
-      exit 1
-    fi
-  elif ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print($|[^-])'; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  elif ! agy_help_has_flag "$_agy_help_out" "--print"; then
     # The --print contract is the bare flag, not its prefix. A help
     # output that advertises only --print-timeout must NOT satisfy the
     # --print check (otherwise partial flag drift slips past preflight).
-    if ! switch_to_gemini_fallback "agy-flag-drift" "agy --help missing --print flag"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
-      echo "    v1.10.0 dispatch contract requires --print per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
-      exit 1
-    fi
-  elif ! printf '%s' "$_agy_help_out" | grep -qE -- '(^|[^-])--print-timeout($|[^A-Za-z0-9_-])'; then
-    if ! switch_to_gemini_fallback "agy-flag-drift" "agy --help missing --print-timeout flag"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
-      echo "    v1.10.0 dispatch contract requires --print-timeout per docs/specs/v1.10.0-agy-google-dispatch-spec.md §5)" >&2
-      exit 1
-    fi
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  elif ! agy_help_has_flag "$_agy_help_out" "--print-timeout"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  fi
+  if agy_help_advertises_log_file "$_agy_help_out"; then
+    agy_log_file_supported=1
+    agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
+    agy_dispatch_log_path_abs="$raw_abs_dir/${capture_id}.agy.log"
+    agy_log_file_mitigated_normal_path=true
   fi
 fi
 
 # Auth-status preflight only when AGY is still selected after the
 # --help drift check (helper above may have switched state to Gemini).
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  # F17 §2: `agy auth status` is broken when it "exits non-zero OR
-  # emits `auth expired` / `login required`". A clean exit code with
-  # an unauthenticated-state message in the output still means AGY
-  # cannot dispatch.
-  _agy_auth_out=""
-  # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
-  if ! _agy_auth_out="$("$resolved_realpath" auth status </dev/null 2>&1)"; then
-    if ! switch_to_gemini_fallback "agy-auth-unobservable" "agy auth status exited non-zero"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but \`agy auth status\` exited non-zero;" >&2
-      echo "    auth broken / login required — re-run \`agy auth login\` then retry," >&2
-      echo "    or re-dispatch without --expected-cli agy to use the legacy Gemini CLI;" >&2
-      echo "    mirrors scripts/cli-probe.sh:agy_health_detail UNOBSERVABLE branch)" >&2
-      exit 1
+  agy_auth_state="UNOBSERVABLE_NO_STATUS_COMMAND"
+  if agy_help_advertises_auth_status "$_agy_help_out"; then
+    _agy_auth_stdout="$raw_abs_dir/${capture_id}.agy-auth-status.stdout"
+    _agy_auth_stderr="$raw_abs_dir/${capture_id}.agy-auth-status.stderr"
+    _agy_auth_log_arg=()
+    if [[ "$agy_log_file_supported" == "1" ]]; then
+      _agy_auth_log_arg=(--log-file "$agy_dispatch_log_path_abs")
     fi
-  elif printf '%s' "$_agy_auth_out" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'; then
-    if ! switch_to_gemini_fallback "agy-auth-unobservable" "agy auth status reports unauthenticated state"; then
-      echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-      echo "    (intent expected_cli=agy but \`agy auth status\` reports unauthenticated state" >&2
-      echo "    on stdout/stderr — exit 0 with login-required / auth-expired text counts as" >&2
-      echo "    broken per F17 §2; re-run \`agy auth login\` then retry, or re-dispatch" >&2
-      echo "    without --expected-cli agy to use the legacy Gemini CLI)" >&2
-      exit 1
+    # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
+    if "$resolved_realpath" "${_agy_auth_log_arg[@]}" auth status >"$_agy_auth_stdout" 2>"$_agy_auth_stderr" </dev/null; then
+      agy_auth_state="OBSERVABLE"
+    else
+      agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
     fi
+    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_dispatch_log_path_abs" 2>/dev/null || true)"
+    case "$_agy_auth_class" in
+      local-listener-blocked)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY startup classified local-listener-blocked; localhost listener bind denial is not an auth failure)" >&2
+        exit 1
+        ;;
+      sandbox-filesystem-denied)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
+        exit 1
+        ;;
+      auth-unavailable)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY auth status produced auth-shaped output; classified auth-unavailable)" >&2
+        echo "    re-run \`agy auth login\` then retry." >&2
+        exit 1
+        ;;
+      "")
+        if [[ "$agy_auth_state" == "UNOBSERVABLE_AUTH_STATUS_ERROR" ]]; then
+          echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+          echo "    (AGY advertised auth status but the probe failed without a classifiable auth/listener/filesystem shape;" >&2
+          echo "    no auth-login guidance emitted without auth-shaped output)" >&2
+          exit 1
+        fi
+        ;;
+    esac
   fi
 fi
 
@@ -1694,9 +1617,9 @@ intent_check="$(python3 - "$intent_file" "$dispatch_id" "$canonical_family" "${p
 import sys, yaml
 intent_path, did, fam, cli, model, artifact, lens, cli_override = sys.argv[1:9]
 # v1.10.0 Slice 5: cli is the wrapper PREFERRED execution CLI, not the
-# actual post-fallback value. When switch_to_gemini_fallback fired, the
-# wrapper passes preferred_execution_cli (agy) here; otherwise it passes
-# expected_cli. A non-empty --expected-cli is an operator-side override
+# active execution CLI. Historical fallback fields are no longer
+# populated because execution_cli_fallback.allowed=true is retired.
+# A non-empty --expected-cli is an operator-side override
 # and is allowed to differ from intent.expected_cli; the result writer
 # records that mismatch so the verifier can audit it later.
 with open(intent_path) as f:
@@ -2282,7 +2205,7 @@ print(json.dumps(aliases))
       pre_dispatch_model=""  # omit -m
       ;;
     gemini)
-      # Same shape as codex but gemini -p does not banner the model.
+      # AGY does not banner the selected model in --print mode.
       # Best-effort post-dispatch scan; record 'cli-default-unknown'
       # when unparsed.
       model_probe_command="(post-dispatch) grep -iE 'model:' <raw_stderr> | head -1"
@@ -2739,7 +2662,12 @@ is_agy_auth_or_sandbox_or_interactive() {
 # matched-class names printed to stdout when AGY should be hard-failed
 # regardless of exit code.
 agy_dispatch_fatal_class() {
-  local stdout_p="$1" stderr_p="$2"
+  local stdout_p="$1" stderr_p="$2" log_p="${3:-}" startup_class
+  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" 2>/dev/null || true)"
+  if [[ -n "$startup_class" ]]; then
+    printf '%s' "$startup_class"
+    return 0
+  fi
   if is_agy_timeout "$stdout_p" "$stderr_p"; then
     printf 'timeout'
     return 0
@@ -3071,37 +2999,18 @@ invoke_cli_attempt() {
       # ignores model selection in v1.10.0 (no -m / --model); the
       # resolved-model extraction below records cli-default-unknown
       # and the model-restriction preflight has already refused
-      # active restrictions with --model auto. The remaining if/else
-      # below is the v1.7.1 Workstream B Gemini-default path,
-      # preserved verbatim.
-      #
-      # v1.7.1 Workstream B: Gemini external-CLI inherits the launching
-      # shell's cwd. When the operator dispatches from inside
-      # .llm-dev/framework, Gemini's own workspace anchors there and
-      # materialized artifacts (file edits driven by the prompt body's
-      # tool-use blocks) land under the framework submodule. Cd into
-      # the adopter root before invocation so Gemini's workspace
-      # matches every other family's effective workspace. The stdout
-      # path is already absolute (resolved by F19 above), so cwd does
-      # not affect where stdout/stderr are written.
+      # active restrictions with --model auto. Direct Gemini CLI is
+      # retired; a non-AGY path here is an internal routing defect.
       if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-        (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
-      else
-        # INVARIANT (#92): external-CLI dispatches must run with stdin
-        # detached (`</dev/null`) unless the prompt is delivered on stdin —
-        # omitting this hangs under any non-interactive/backgrounded launch
-        # (no TTY, inherited stdin never reaches EOF, recorded as exit 143).
-        # The gemini branch passes the prompt via `-p`, so stdin is detached
-        # here. The runtime stdin source only changes; the recorded
-        # argv_redacted / stdin_path / stdin_sha256 receipt fields are
-        # unchanged (this branch already records stdin_path="").
-        local prompt_body
-        prompt_body="$(cat "$canonical_prompt_abs")"
-        if [[ -n "$model_to_use" ]]; then
-          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" -m "$model_to_use" >"$stdout_path" 2>"$stderr_path" </dev/null)
+        if [[ "$agy_log_file_supported" == "1" ]]; then
+          (cd "$repo_root" && "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
         else
-          (cd "$repo_root" && "$resolved_realpath" -p "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null)
+          (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
         fi
+      else
+        echo "dispatch-family-review: internal error — retired direct Gemini CLI route reached" >&2
+        set -e
+        return 64
       fi
       ;;
     claude)
@@ -3250,7 +3159,7 @@ fi
 # these paths.
 agy_fatal_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr")"; then
+  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
     agy_fatal_class="$class"
     if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
       exit_code=1
@@ -3908,6 +3817,10 @@ fi
 
 raw_output_hash="$(file_hash "$raw_stdout")"
 stderr_hash="$(file_hash "$raw_stderr")"
+agy_dispatch_log_hash=""
+if [[ "$gemini_via_agy_substrate" == "1" && -n "$agy_dispatch_log_path_abs" ]]; then
+  agy_dispatch_log_hash="$(file_hash "$agy_dispatch_log_path_abs")"
+fi
 artifact_sha256="$(file_hash "$resolved_artifact")"
 prompt_sha256="$(file_hash "$canonical_prompt_abs")"
 
@@ -4174,17 +4087,17 @@ PY
   fi
 fi
 
-# AGY credential-class probe. Mirrors the cli-probe.sh health-detail
-# block at scripts/cli-probe.sh:298. AGY ships `agy auth status`; the
-# wrapper records consumer / enterprise / unknown without storing
-# secrets, account identifiers, or token material. Non-AGY dispatches
-# leave credential_class empty (treated as absent by the result
-# Python).
+# AGY credential-class probe. Reuses the advertised auth-status preflight
+# output when it exists; no standalone auth-status command is invoked
+# here. The wrapper records consumer / enterprise / unknown without
+# storing secrets, account identifiers, or token material. Non-AGY
+# dispatches leave credential_class empty (treated as absent by the
+# result Python).
 credential_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   credential_class="unknown"
-  # INVARIANT (#92): detach stdin (`</dev/null`) on the credential-class probe.
-  if agy_auth_out="$("$resolved_realpath" auth status </dev/null 2>&1)"; then
+  if [[ "${agy_auth_state:-}" == "OBSERVABLE" && -f "${_agy_auth_stdout:-}" ]]; then
+    agy_auth_out="$(cat "$_agy_auth_stdout" "$_agy_auth_stderr" 2>/dev/null || true)"
     case "$(printf '%s' "$agy_auth_out" | tr '[:upper:]' '[:lower:]')" in
       *enterprise*) credential_class="enterprise" ;;
       *consumer*|*personal*|*google[[:space:]-]account*) credential_class="consumer" ;;
@@ -4418,15 +4331,32 @@ case "$family" in
       # actual flag order and the timeout value used at dispatch. The
       # prompt is delivered on stdin, so no prompt placeholder appears
       # in argv.
-      argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'"]'
+      if [[ "$agy_log_file_supported" == "1" ]]; then
+        argv_redacted="$(python3 - "$agy_dispatch_log_path_rel" "$agy_print_timeout" <<'PY'
+import json
+import sys
+
+print(json.dumps([
+    "agy",
+    "--log-file",
+    sys.argv[1],
+    "--sandbox",
+    "--print",
+    "--print-timeout",
+    sys.argv[2],
+], separators=(",", ":")))
+PY
+)"
+      else
+        argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'"]'
+      fi
       stdin_path="$prompt_path_rel"
       stdin_sha256="$prompt_sha256"
-    elif [[ -n "$pre_dispatch_model" ]]; then
-      argv_redacted='["gemini","-p","<prompt-body-redacted>","-m","'"$pre_dispatch_model"'"]'
-      stdin_path=""
-      stdin_sha256=""
     else
-      argv_redacted='["gemini","-p","<prompt-body-redacted>"]'
+      echo "dispatch-family-review: internal error — retired direct Gemini CLI argv route reached" >&2
+      exit 64
+    fi
+    if [[ "$gemini_via_agy_substrate" != "1" ]]; then
       stdin_path=""
       stdin_sha256=""
     fi
@@ -4500,6 +4430,7 @@ python3 - \
   "$raw_stdout_normalized_path" "$raw_stdout_normalized_sha256" \
   "$credential_class" "$intent_restrictions_json" \
   "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
+  "$agy_log_file_supported" "${agy_dispatch_log_path_rel:-}" "${agy_dispatch_log_hash:-}" "$agy_log_file_mitigated_normal_path" "${agy_auth_state:-}" \
   "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
   "${expected_cli_override:-}" "${intent_expected_cli:-}" \
@@ -4540,6 +4471,8 @@ import sys, yaml, os, json, tempfile, shutil
  raw_stdout_normalized_path, raw_stdout_normalized_sha256,
  credential_class, intent_restrictions_json,
  gemini_via_agy_substrate_str, agy_fatal_class,
+ agy_log_file_supported_str, agy_log_path, agy_log_hash,
+ agy_log_file_mitigated_normal_path_str, agy_auth_state,
  fallback_policy_applied_str, fallback_reason_code_arg,
  fallback_reason_detail_arg, preferred_execution_cli_arg,
  fallback_from_execution_cli_arg,
@@ -4648,6 +4581,14 @@ if _restrictions_obj:
     entry["intent_model_restrictions"] = _restrictions_obj
 if gemini_via_agy_substrate_str == "1":
     entry["gemini_via_agy_substrate"] = True
+    entry["agy_log_file_supported"] = agy_log_file_supported_str == "1"
+    if agy_log_path:
+        entry["agy_log_path"] = agy_log_path
+    if agy_log_hash:
+        entry["agy_log_hash"] = agy_log_hash
+    entry["agy_log_file_mitigated_normal_log_path"] = agy_log_file_mitigated_normal_path_str == "true"
+    if agy_auth_state:
+        entry["agy_auth_state"] = agy_auth_state
 if agy_fatal_class:
     entry["agy_dispatch_fatal_class"] = agy_fatal_class
 
@@ -4692,17 +4633,9 @@ if opencode_advisory_route_str == "1" or opencode_attested_route_str == "1":
         if isinstance(_attestation_evidence, dict) and _attestation_evidence:
             entry["route_attestation_evidence"] = _attestation_evidence
 
-# v1.10.0 Slice 5 — AGY → Gemini intent fallback contract. When the
-# wrapper executed a policy-authorized fallback per
-# docs/specs/v1.10.0-agy-fallback-contract-spec.md, the receipt records
-# both the intent's preferred CLI (`expected_cli` + `preferred_execution_cli`
-# + `fallback_from_execution_cli`, all equal to "agy") and the five
-# fallback-tracking fields. The actual CLI that ran lives in
-# `execution_cli` (already written above as "gemini"). On explicit
-# operator rollback (`--expected-cli gemini` against an AGY intent),
-# the wrapper records separate override provenance and does not emit
-# fallback fields, so the verifier can distinguish direct rollback
-# from policy fallback.
+# Historical fallback result fields are retained for older result-file
+# compatibility. New dispatches reject execution_cli_fallback.allowed=true
+# before this writer, so this block is normally inert.
 if fallback_policy_applied_str == "1":
     entry["expected_cli"] = preferred_execution_cli_arg
     entry["preferred_execution_cli"] = preferred_execution_cli_arg
