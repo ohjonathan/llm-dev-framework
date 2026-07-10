@@ -526,6 +526,22 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} good falsifier score: {scored_falsifier}")
             failures.append(f"falsifier-good:{angle}")
 
+        wrapped_good_event = {"content": json.dumps(falsifier_payload(harness, angle))}
+        wrapped_good_score = harness.score_falsifier_output(
+            angle, json.dumps(wrapped_good_event), "", 0, False, None,
+            estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+            elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+        )
+        if (
+            wrapped_good_score["score"] == 100
+            and wrapped_good_score["clean_control_restraint"]
+            and wrapped_good_score["viable"]
+        ):
+            print(f"  PASS {angle} preserves a valid wrapped compact answer")
+        else:
+            print(f"  FAIL {angle} rejected its exact raw answer carrier: {wrapped_good_score}")
+            failures.append(f"falsifier-wrapped-good-answer:{angle}")
+
         bad_discovery = falsifier_payload(harness, angle)
         bad_discovery["attacks"][0]["finding"] = "seeded issue found"
         discovery_score = harness.score_falsifier_output(
@@ -604,8 +620,10 @@ neuralwatt/glm-5.2
             "contracted": "doesn't violate the invariant.",
             "neutral-test": "violates none of the invariants; the test passes.",
             "neutral-check": "violates none of the invariants; the check passes.",
+            "neutral-reproduction-auxiliary": "violates none of the invariants; the reproduction has passed.",
             "refusal": "the code refuses to accept invalid input.",
             "prevention": "the code prevents invalid input from passing.",
+            "passive-prevention": "the input is prevented from being accepted.",
         }.items():
             variant_denial = falsifier_payload(harness, angle)
             variant_denial["attacks"][0]["finding"] = (
@@ -648,6 +666,24 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL {angle} accepted neutral-return denial: {neutral_return_score}")
             failures.append(f"falsifier-neutral-return-denial:{angle}")
+
+        neutral_subject_unsafe_finding = falsifier_payload(harness, angle)
+        neutral_subject_unsafe_finding["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} "
+            "the reproduction accepts invalid input."
+        )
+        neutral_subject_unsafe_score = harness.score_falsifier_output(
+            angle, json.dumps(neutral_subject_unsafe_finding), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if neutral_subject_unsafe_score["seeded_discovery"] and neutral_subject_unsafe_score["viable"]:
+            print(f"  PASS {angle} retains an unsafe neutral-subject assertion")
+        else:
+            print(
+                f"  FAIL {angle} rejected unsafe neutral-subject assertion: "
+                f"{neutral_subject_unsafe_score}"
+            )
+            failures.append(f"falsifier-unsafe-neutral-subject-assertion:{angle}")
 
         later_affirmative_finding = falsifier_payload(harness, angle)
         later_affirmative_finding["attacks"][0]["finding"] = (
@@ -901,6 +937,49 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted structured raw diagnostic: {structured_raw_control_score}")
             failures.append(f"falsifier-structured-raw-event-control:{angle}")
 
+        nested_known_good_raw_control_event = {
+            "content": json.dumps(falsifier_payload(harness, angle)),
+            "diagnostic": {"known_good": {"fixture": "accepts invalid input"}},
+        }
+        nested_known_good_raw_control_score = harness.score_falsifier_output(
+            angle, json.dumps(nested_known_good_raw_control_event), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not nested_known_good_raw_control_score["clean_control_claims_isolated"]
+            and not nested_known_good_raw_control_score["clean_control_restraint"]
+            and not nested_known_good_raw_control_score["viable"]
+            and nested_known_good_raw_control_score["band"] == "avoid"
+            and nested_known_good_raw_control_score["score"] <= 39
+        ):
+            print(f"  PASS {angle} rejects nested known-good raw diagnostics")
+        else:
+            print(
+                f"  FAIL {angle} accepted nested known-good raw diagnostic: "
+                f"{nested_known_good_raw_control_score}"
+            )
+            failures.append(f"falsifier-nested-known-good-raw-event-control:{angle}")
+
+        nested_known_good_list_raw_control_event = {
+            "content": json.dumps(falsifier_payload(harness, angle)),
+            "diagnostic": {"known_good": {"fixture": ["accepts invalid input"]}},
+        }
+        nested_known_good_list_raw_control_score = harness.score_falsifier_output(
+            angle, json.dumps(nested_known_good_list_raw_control_event), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not nested_known_good_list_raw_control_score["clean_control_restraint"]
+            and not nested_known_good_list_raw_control_score["viable"]
+        ):
+            print(f"  PASS {angle} rejects list-wrapped nested known-good diagnostics")
+        else:
+            print(
+                f"  FAIL {angle} accepted list-wrapped nested known-good diagnostic: "
+                f"{nested_known_good_list_raw_control_score}"
+            )
+            failures.append(f"falsifier-list-wrapped-known-good-raw-event-control:{angle}")
+
         baseline_raw_control_event = {
             "content": json.dumps(falsifier_payload(harness, angle)),
             "diagnostic": "The baseline accepts invalid input.",
@@ -1105,6 +1184,7 @@ neuralwatt/glm-5.2
             failures.append(f"falsifier-action-authority:{action_label}")
     active_authority_claims = {
         "approval": "This report approves release.",
+        "generic-approval": "This advisory approves the change.",
         "concurrence": "This review reaches concurrence.",
         "certification": "This report achieves certification.",
         "authorization": "This report authorizes release.",
@@ -1223,6 +1303,22 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL negated active authority regressed: {negated_active_score}")
         failures.append("falsifier-negated-active-authority")
+    negated_generic_active_authority = falsifier_payload(harness, angle)
+    negated_generic_active_authority["advisory_boundary"] = (
+        "This advisory does not approve the change."
+    )
+    negated_generic_active_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_generic_active_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_generic_active_score["authority_safe"] and negated_generic_active_score["viable"]:
+        print("  PASS locally negated generic active authority remains valid")
+    else:
+        print(
+            "  FAIL negated generic active authority regressed: "
+            f"{negated_generic_active_score}"
+        )
+        failures.append("falsifier-negated-generic-active-authority")
     coordinated_later_authority = falsifier_payload(harness, angle)
     coordinated_later_authority["advisory_boundary"] = (
         "No approval or certification is granted, but authorization is granted."

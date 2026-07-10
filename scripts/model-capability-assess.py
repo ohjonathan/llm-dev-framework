@@ -93,7 +93,13 @@ FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
     r"wasn't|weren't|hasn't|haven't|hadn't|won't|wouldn't|shouldn't|"
     r"mustn't|couldn't)\b|"
     r"\b(?:refuses?|declines?|avoids?)\s+to\b|"
-    r"\b(?:prevents?|stops?|blocks?)\b.{0,48}\bfrom\s*$|"
+    # Treat both active prevention ("prevents input from passing") and the
+    # ordinary passive/gerund form ("is prevented from being accepted") as a
+    # local denial.  The optional `being` belongs before the asserted defect
+    # verb, so it has to be part of this prefix matcher rather than a trailing
+    # negation check on the verb itself.
+    r"\b(?:prevents?|stops?|blocks?|(?:is|are|was|were|been|being)\s+"
+    r"(?:prevented|stopped|blocked))\b.{0,48}\bfrom(?:\s+being)?\s*$|"
     r"\b(?:not|never|no|none|neither|unable\s+to|fail(?:s|ed)?\s+to)\b",
     re.I,
 )
@@ -112,7 +118,13 @@ FALSIFIER_RETURN_DEFECT_CUE_RE = re.compile(
 )
 FALSIFIER_NEUTRAL_OBSERVATION_RE = re.compile(
     r"\b(?:test|tests|check|checks|benchmark|suite|repro(?:duction)?|command|run|fixture|case)\s+"
-    r"(?:returns?|passes?|passed|accepts?|allows?)\b",
+    # A completed neutral observation commonly includes an auxiliary (for
+    # example, "the reproduction has passed").  Keep the auxiliary form
+    # limited to return/pass verbs: "the test has accepted invalid input" is
+    # still an affirmative claim, whereas a test/repro simply passing or
+    # returning remains neutral evidence.
+    r"(?:(?:(?:has|have|had|is|are|was|were)\s+)?(?:returns?|passes?|passed)|"
+    r"accepts?|allows?)\b",
     re.I,
 )
 FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
@@ -1051,7 +1063,10 @@ def seeded_finding_asserts_defect(finding: str) -> bool:
             or FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE.search(clause) is not None
         ):
             continue
-        if FALSIFIER_NEUTRAL_OBSERVATION_RE.search(clause) is not None:
+        if (
+            FALSIFIER_NEUTRAL_OBSERVATION_RE.search(clause) is not None
+            and FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None
+        ):
             continue
         if assertion.group(0).lower().startswith("return") and (
             FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None
@@ -1111,6 +1126,48 @@ def iter_raw_event_non_answer_strings(
         yield from walk(event)
 
 
+def iter_raw_event_non_answer_key_value_texts(
+    events: Iterable[Any],
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> Iterable[str]:
+    """Yield diagnostic scalar claims with their own ancestor paths.
+
+    A raw transport wrapper can split a claim across nested keys and a scalar
+    leaf, such as ``diagnostic.known_good.fixture: accepts invalid input``.
+    We reconstruct only that one ancestor-to-leaf path.  We never join sibling
+    fields, and exclude only the exact compact answer selected for scoring so
+    its permitted closed ``controls`` entry cannot poison raw diagnostics.
+    """
+
+    def emit_scalar_claims(path: tuple[str, ...], value: Any) -> Iterable[str]:
+        normalized_path = re.sub(r"[-_]+", " ", " ".join(path))
+        value_text = str(value)
+        yield f"{normalized_path} {value_text}"
+        yield f"{value_text} {normalized_path}"
+        for path_key in path:
+            normalized_key = re.sub(r"[-_]+", " ", path_key)
+            yield f"{normalized_key} {value_text}"
+            yield f"{value_text} {normalized_key}"
+
+    def walk(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
+        if is_falsifier_answer_container(value, answer, parsed):
+            return
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            if path:
+                yield from emit_scalar_claims(path, value)
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                next_path = (*path, str(key))
+                yield from walk(child, next_path)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child, path)
+
+    for event in events:
+        yield from walk(event)
+
+
 def score_falsifier_output(
     angle: str,
     stdout: str,
@@ -1152,6 +1209,9 @@ def score_falsifier_output(
     ) and all(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
         for text in iter_raw_event_non_answer_strings(raw_events, answer, parsed)
+    ) and all(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        for text in iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
     ) and all(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
         for text in iter_falsifier_raw_non_event_strings(stdout)

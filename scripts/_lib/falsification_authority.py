@@ -13,6 +13,16 @@ import re
 
 AUTHORITY_PATTERNS = (
     re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
+    # These active verbs are themselves authority acts.  Do not require a
+    # release/D.6-shaped object: an advisory statement that "approves the
+    # change" is still a positive approval claim.  Target-dependent verbs
+    # such as concur/reach/achieve/grant remain covered by the more specific
+    # patterns below so ordinary advisory agreement is not widened
+    # unnecessarily.
+    re.compile(
+        r"\b(?:approve(?:s|d)?|certif(?:y|ies|ied)|authoriz(?:e|es|ed))\b",
+        re.I,
+    ),
     re.compile(r"\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
     re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
     re.compile(
