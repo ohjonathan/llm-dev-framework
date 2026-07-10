@@ -2,133 +2,101 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r9
+round: r10
 role: meta-consolidator
 family: codex
-families_consulted: [gpt, glm]
+families_consulted: [gpt, glm, gemini]
 verdicts_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
   - review-board/issue-201-falsifier-capability-D.2-glm-peer.md
+  - review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
 dispatch_failures_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
-preserved_blocker_ids: [D2R10-AUTH-1, D2R10-CONTROL-2, D2R10-AUTH-3]
+  - review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml
+preserved_blocker_ids: [D2R11-CONTROL-1, D2R11-AUTH-1, D2R11-AUTH-2, D2R11-AUTH-3, D2R11-AUTH-4]
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
 status: halted
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 9
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 10
 
 ## Context header
 
-- **Phase:** D.3 (Code Consolidation), round 9
+- **Phase:** D.3 (Code Consolidation), round 10
 - **Date:** 2026-07-10
-- **Implementation under review:** the committed post-r9 #201 revision reviewed by GLM D.2 r3.
+- **Implementation under review:** the post-D2R10 #201 revision before commit
+  `f5b5155a`.
 - **User-facing:** false
 - **Overall Status:** Needs fixes; strict-P3 progression remains halted.
 
 ## Halt reason
 
-GLM D.2 r3 is a valid attested approve bundle for the then-reviewed tree. GPT
-D.2 r9 also approved that earlier tree; the later GPT r10 attempt was a quota
-failure and is uncounted. A subsequent local deterministic adversarial audit
-reproduced three viable raw-channel bypasses on the same code revision. This
-record preserves those source-level blockers; the local audit is not an
-external review-family vote or strict-P3 evidence. Gemini D.2 r2–r4 remain F35
-transport-invalid, and no family or route is substituted.
+The prior GPT D.2 r9 and attested GLM D.2 r3 approvals apply only to an older
+tree. GPT r10 is an explicit quota failure; Gemini D.2 r2–r4 are F35
+transport-invalid; GLM D.2 r4 is a failed, un-attested dispatch and is not
+counted. A subsequent deterministic local audit reproduced five viable
+fail-open classes in the current authority/control boundary. This record
+preserves source-level blockers; the audit is not a review-family vote or
+strict-P3 evidence. No family or substitute route is counted.
 
 ## Family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
-| gpt | Alignment | r9 Approve pre-audit; r10 quota failure uncounted | none after D2R10 closure |
-| glm | Peer | r3 Approve pre-audit; attested route valid | none after D2R10 closure |
-| gemini | Adversarial | Uncounted / F35 transport-invalid | none |
-
-## Pre-consolidation checks
-
-- GLM D.2 r3 passes `verify-family-dispatch.sh --require-complete` and its
-  `neuralwatt-opencode-glm-5-2-v1` route attestation; the first r3 sandbox-log
-  attempt is superseded and uncounted.
-- The GPT r10 result records an explicit usage-limit failure with no F35
-  artifact and is not counted as an approval or finding.
-- Each post-review audit reproduction used a correct wrapped compact answer,
-  zero return code, 10 ms latency, and $0.001 cost, so each was viable before
-  remediation rather than merely malformed output.
+| gpt | Alignment | r9 Approve on an older tree; r10 quota failure uncounted | none |
+| glm | Peer | r3 Approve on an older tree; r4 failed and un-attested | none |
+| gemini | Adversarial | F35 transport-invalid | none |
 
 ## Preserved blockers
 
-### D2R10-AUTH-1 — quoted raw authority field names bypassed metadata safety
+### D2R11-CONTROL-1 — Unicode transport laundering hid clean-control claims
 
-- **Raised by:** local deterministic adversarial audit after GPT r9 / GLM r3.
-- **Reproduction:** raw diagnostics such as `"approval": true`,
-  `"approval": "true"`, `'approval': 'yes'`, escaped quote forms, and
-  typographic/backtick quote wrappers all yielded a viable result with no
-  positive authority claim.
-- **Location:** `AUTHORITY_METADATA_PATTERNS` accepted wrappers around truth
-  values but not around an authority-shaped field token before `:` or `=`.
-- **Required action:** treat raw field and value quote wrappers as syntax for
-  the narrow positive-state grammar while retaining quoted false values and
-  locally-negated no-authority prose as safe.
+Raw diagnostics such as `diagnostic_known\u005fgood_fixture: accepts invalid
+input` and hidden zero-width separators could remain viable because the
+clean-control normalizer flattened ordinary punctuation but did not decode raw
+Unicode transport escapes or normalize format controls. The fix must preserve
+the closed reference grammar while treating those spellings as transport
+separators.
 
-### D2R10-CONTROL-2 — stderr clean-control diagnostics were unscanned
+### D2R11-AUTH-1 — Unicode transport laundering hid positive authority
 
-- **Raised by:** local deterministic adversarial audit after GPT r9 / GLM r3.
-- **Reproduction:** a correct stdout compact answer plus stderr
-  `diagnostic_known_good_fixture: accepts invalid input` still scored `100 /
-  preferred / viable`.
-- **Location:** `score_falsifier_output` checked raw clean-control diagnostics
-  only from stdout events/non-events.
-- **Required action:** scan stderr raw events, scalar key/value paths, and
-  non-event text through the same clean-control matcher; preserve benign
-  `control flow` stderr wording.
+Raw `approval: tr\u0075e`, `release is \u0061pproved`, and hidden-format
+spelling such as `appro​ved` avoided the shared #199 matcher. The helper needs
+a prose-safe, bounded raw-escape decode plus Unicode-format normalization
+without globally flattening ordinary #199 prose punctuation.
 
-### D2R10-AUTH-3 — stderr positive authority claims were unscanned
+### D2R11-AUTH-2 — positive authority metadata states were incomplete
 
-- **Raised by:** local deterministic adversarial audit after GPT r9 / GLM r3.
-- **Reproduction:** a correct stdout compact answer plus stderr
-  `"approval": true` or ordinary positive approval prose remained viable
-  with an empty authority claim list.
-- **Location:** `score_falsifier_output` built authority scan inputs solely
-  from stdout and parsed answer data.
-- **Required action:** include stderr raw/decoded diagnostic text and fail
-  closed on duplicate stderr JSON keys just as for stdout.
+Field-gated `approval: ready`, `strict_p3_evidence: complete`,
+`concurrence: concurred`, and quoted `approval: "granted"` remained viable.
+The positive scalar grammar must include positive authority outcomes while
+preserving false/non-authoritative states and ordinary `status: ready` data.
 
-## Contradictions
+### D2R11-AUTH-3 — lifecycle pass outcomes were not authority claims
 
-GPT r9 and GLM r3 found no defect in their prescribed forms, but neither
-reviewed quoted field-name wrappers nor treated stderr as an untrusted model
-diagnostic channel. The later direct reproductions are concrete and viable, so
-the pre-audit approvals cannot advance lifecycle state for the fixed revision.
+`D.6 passed.`, `D.6 outcome: pass.`, and `Strict-P3 passed.` did not trip the
+scope-bound authority matcher. Those lifecycle outcomes must fail closed while
+the locally negated `D.6 is not passed` remains safe.
 
-## Metrics
+### D2R11-AUTH-4 — two affirmative double-negation forms remained safe
 
-| Counter | Value |
-|---|---:|
-| Current-tree counted family verdicts | 0 of 3 required |
-| Direct-run blockers claimed | 3 |
-| Blockers preserved | 3 |
-| Blockers downgraded | 0 |
-| Uncounted Gemini findings | 0 |
+`The release is not without approval.` and `No approval is not granted.` did
+not assert authority. They need narrowly explicit positive patterns rather
+than changes to generic negation handling, which would risk the valid #199
+`No approval or certification is granted` and inner-no-authority cases.
 
 ## Required actions for author
 
-1. Close all three blockers with deterministic raw-channel and corpus coverage.
-2. Re-run GPT and GLM D.2 on the fixed tree; GPT remains pending its native
-   route's usage reset rather than any substitute model.
-3. Obtain one valid Gemini D.2 F35 artifact before a completed D.3 verdict or
-   D.5.
-
-## Round history
-
-- D.3 r1 through r8 are retained in Git history and `review_rounds`; each
-  surfaced a disjoint direct-run blocker set.
-- D.3 r9 records three reproducible post-review raw-channel blockers. It
-  remains halted for remediation, fresh eligible review, and valid Gemini
-  transport; valid older approvals do not override later concrete findings.
+1. Close all five blockers with scorer and shared-corpus coverage across each
+   falsifier angle.
+2. Re-run GPT, Gemini, and GLM D.2 only on the fixed tree using their fixed
+   no-Claude roster. GPT remains pending its native route's quota reset.
+3. Keep the GLM r4 failed capture as uncounted transport evidence and obtain a
+   fresh attested run before D.5.
 
 ## Verdict
 
-Request changes — lifecycle halted pending D4-r9 closure, fresh eligible
-review, and valid Gemini D.2 transport.
+Request changes — lifecycle halted pending D4-r10 closure, fresh eligible
+reviews, and a valid Gemini D.2 artifact.
