@@ -273,6 +273,14 @@ review_rounds:
       - D2R2-SELECT-4
       - D2R2-FINGERPRINT-5
       - D2R2-FALSIFICATION-META-6
+  - phase: "D.3"
+    round: 3
+    preserved_blocker_ids:
+      - D2R3-SEED-1
+      - D2R3-CONTROL-2
+      - D2R3-AUTH-3
+      - D2R3-FINGERPRINT-5
+      - D2R3-FALSIFICATION-META-6
 self_review_caveats:
   - family: codex
     phases: [D.3]
