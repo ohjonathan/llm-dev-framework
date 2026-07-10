@@ -46,6 +46,7 @@ scope:
     - docs/logs/2026-07-09_issue-198-agy-health-classification.md
     - docs/logs/2026-07-09_run-issue-198-external-review-retry.md
     - docs/logs/2026-07-09_run-issue-198-terra-falsification-review.md
+    - docs/logs/2026-07-09_merge-pr-200-issue-198-provider-limited-closeout.md
     - manifests/issue-198-agy-health-classification.yaml
     - review-board/issue-198-agy-health-classification/
     - README.md
