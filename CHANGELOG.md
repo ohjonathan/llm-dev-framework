@@ -5,6 +5,19 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+## v2.0.2 — Falsification review and dispatch reliability (released 2026-07-10; main @ TBD)
+
+Publishes the second v2 patch release. v2.0.2 adds an advisory
+falsification-review loop and hardens AGY and Codex-backed dispatch paths,
+without changing strict-P3 family cardinality or allowing any new metadata to
+become receipt evidence.
+
+- **Advisory falsification review loop (V2-I127 / PR #199).** Adds structured
+  bootstrap and post-board falsification requests, adjudications, emitters,
+  and mechanical verification. For `manifest_version: "2.1.0"` and later,
+  strict-P3 D.6 requires a resolved post-board falsification adjudication;
+  the loop remains advisory and never grants receipt, strict-P3, merge, or
+  release authority.
 - **AGY health classification (#198).** Shared AGY health classification now
   distinguishes missing auth-status support, true auth failures, listener bind
   denial, sandbox filesystem denial, and flag drift. `agy auth status` runs only
@@ -18,6 +31,12 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   preserving prompt-body privacy while satisfying the CLI's required `--print`
   argument. The wrapper and verifier fail closed on old, prerelease,
   malformed, or unparseable version claims.
+- **GPT via Codex dispatch hardening (PR #204).** Detects whether the installed
+  Codex supports code-mode hosting before passing its host flag, so supported
+  older releases remain compatible and current releases wait for the final
+  artifact before recording a review result.
+- **Schema/docs.** `manifest_version` widens additively to `"2.0.2"`; existing
+  v1.0.0–v2.0.1 manifests remain valid unchanged.
 
 ## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
 
