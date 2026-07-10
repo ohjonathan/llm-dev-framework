@@ -323,6 +323,12 @@ review_rounds:
     preserved_blocker_ids:
       - D2R9-CONTROL-1
       - D2R9-AUTH-1
+  - phase: "D.3"
+    round: 9
+    preserved_blocker_ids:
+      - D2R10-AUTH-1
+      - D2R10-CONTROL-2
+      - D2R10-AUTH-3
 self_review_caveats:
   - family: codex
     phases: [D.3]

@@ -49,6 +49,9 @@ status: completed
 | D2R8-REPORT-1 | Generic and falsifier baseline records now derive public `route_key.model_id` from the configured baseline identity rather than raw model output; raw stdout stays operator-local. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R9-CONTROL-1 | Clean-control checking now normalizes every non-alphanumeric transport separator before applying the closed reference grammar, covering slash/backslash flattened raw diagnostics without matching the valid `control flow` wording. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | direct-run |
 | D2R9-AUTH-1 | The narrow positive authority-state grammar now accepts optional raw scalar quotes around `true`, `yes`, and `1`; quoted false states remain non-authoritative and ordinary #199 prose matching remains unchanged. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R10-AUTH-1 | The positive-state matcher now accepts quote wrappers around authority field names as well as values, including escaped, typographic, and backtick forms, without broadening its ordinary prose matcher. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R10-CONTROL-2 | `score_falsifier_output` now passes stderr raw prose, decoded events, and scalar key/value paths through the same clean-control restraint matcher as stdout; benign stderr `control flow` remains safe. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | direct-run |
+| D2R10-AUTH-3 | `score_falsifier_output` now includes stderr raw/decoded diagnostic text in shared authority scanning and fails closed on duplicate stderr JSON keys. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | direct-run |
 
 ## Test-anchor additions
 
@@ -88,6 +91,9 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | adversarial baseline raw `model` identity | D2R8-REPORT-1 | Public generic and falsifier route keys retain configured `gpt-codex`, never raw model output. |
 | `examples/model-capability-assess-fixture.py` | plaintext slash/backslash clean-control diagnostics | D2R9-CONTROL-1 | Non-alphanumeric separator normalization prevents raw transport syntax from splitting `known good fixture`. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | quoted positive and quoted false authority-state matrix | D2R9-AUTH-1 | Quoted `true`/`yes`/`1` states fail closed across raw transport shapes; quoted `false` remains safe. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | quoted field-name, escaped, typographic, and backtick authority matrix | D2R10-AUTH-1 | Field-name wrappers cannot hide a positive authority state, while quoted false remains safe. |
+| `examples/model-capability-assess-fixture.py` | stderr clean-control and control-flow pair | D2R10-CONTROL-2 | stderr is untrusted for restraint checks without rejecting a benign control-flow message. |
+| `examples/model-capability-assess-fixture.py` | stderr authority and duplicate-JSON matrix | D2R10-AUTH-3 | stderr positive states and duplicate-key JSON fail closed. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -127,6 +133,9 @@ status: completed
 | D2R8-REPORT-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R9-CONTROL-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R9-AUTH-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R10-AUTH-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R10-CONTROL-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R10-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -175,6 +184,11 @@ status: completed
   canonical D.3 r8 record remains halted until the fixed tree receives fresh
   GPT/GLM evidence and a valid Gemini F35 artifact; this source closure is not
   lifecycle completion.
+- The D2R10 rows close three post-review raw-channel reproductions through
+  `2343e33f`. They cover quote-wrapped authority field names and the previously
+  unscanned stderr diagnostic channel. The canonical D.3 r9 record remains
+  halted until the fixed tree receives fresh GPT/GLM evidence and a valid
+  Gemini F35 artifact; this source closure is not lifecycle completion.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -200,8 +214,10 @@ status: completed
 | D.4 r7 blockers remaining | 0 observed in deterministic checks; external reruns pending |
 | D.4 r8 preserved blockers source-closed | 2 pending rerun review |
 | D.4 r8 blockers remaining | 0 observed in deterministic checks; external reruns pending |
-| New deterministic regression assertions | 110+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
-| New corpus failure artifacts | 9 |
+| D.4 r9 preserved blockers source-closed | 3 pending rerun review |
+| D.4 r9 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| New deterministic regression assertions | 120+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
+| New corpus failure artifacts | 10 |
 | New blockers introduced by this D.4 round | 0 observed in focused checks |
 
 ## Smoke checks after fix
@@ -212,8 +228,8 @@ status: completed
 | `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
 | `python3 examples/model-routing-redaction-fixture.py` | PASS |
 | `bash scripts/verify-capability.sh` | PASS |
-| `bash scripts/verify-falsification-loop.sh` | PASS (6 pass / 19 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r8 quiescent) |
+| `bash scripts/verify-falsification-loop.sh` | PASS (6 pass / 20 fail corpus artifacts) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r9 quiescent) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
 | `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (issue worktree base; `origin/main` has later unrelated commits) |
 | `git diff --check` | PASS |
@@ -239,3 +255,4 @@ status: completed
 | `bab374d5` | D2R7-CONTROL-1, D2R7-AUTH-1, D2R7-AUTH-2, D2R7-REPORT-1; GLM receipt lineage redaction | Close issue 201 D2 round seven blockers |
 | `210b7b87` | D2R8-CONTROL-1, D2R8-AUTH-1, D2R8-AUTH-2, D2R8-REPORT-1 | Close issue 201 D2 round eight blockers |
 | `cef2033b` | D2R9-CONTROL-1, D2R9-AUTH-1 | Close issue 201 D2 round nine blockers |
+| `2343e33f` | D2R10-AUTH-1, D2R10-CONTROL-2, D2R10-AUTH-3 | Close issue 201 D2 round ten blockers |
