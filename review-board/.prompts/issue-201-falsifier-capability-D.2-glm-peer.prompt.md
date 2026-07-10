@@ -13,10 +13,14 @@ Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
 matcher, and authority corpus. Use file reads only; do not run shell commands.
-This is the D.2 round-2 rerun after six D.3 blockers were fixed. Specifically
-check affirmative same-entry seed discovery, control-claim confinement,
-raw/decoded authority safety, recommendation identity/reporting, special-node
-workspace fingerprints, and advisory frontmatter status/metadata safety.
+This is the D.2 round-3 rerun after six D2R2 direct-run blockers were fixed.
+Specifically check quantified seeded-denial handling, raw diagnostics beside or
+nested with the compact answer carrier, no-space sentence authority and
+duplicate raw JSON safety, non-finite selection inputs, lstat/timestamp plus
+bounded delayed workspace mutation detection, and flat/nested/duplicate
+frontmatter authority paths. Treat the bounded post-run settle window exactly
+as documented; do not require it to claim universal detection of a detached
+writer after that window.
 Evaluate
 correctness and completeness: all three isolated probes, seed/control scoring,
 compact response parsing, exact 100-point rubric, viable caps, deterministic
