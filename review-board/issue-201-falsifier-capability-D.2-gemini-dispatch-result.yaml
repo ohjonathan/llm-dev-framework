@@ -169,3 +169,90 @@ results:
   agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
   supersedes_capture_ids:
   - issue-201-falsifier-capability-D.2-gemini-adversarial.r1.c20260710T162421Z.78699.41c88a1d741ecdffbb97203a06aad777
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675
+  superseded_at: '2026-07-10T17:29:34Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-201-falsifier-capability-D.2-gemini-adversarial
+  capture_id: issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675
+  round: 3
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/.prompts/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.md'
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.md
+  prompt_sha256: sha256:a7fed6c26b52df94360860c03ee5ca0c3c23a30a5ded77d52718f1cbbf7241d6
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T17:27:38Z'
+  ended_at: '2026-07-10T17:29:34Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.raw.txt
+  raw_output_hash: sha256:e8173e6243c1ac0f97b0db104cb3dbc5b267f47dc00a90274003c71d8c80c837
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
+  artifact_sha256: sha256:e8173e6243c1ac0f97b0db104cb3dbc5b267f47dc00a90274003c71d8c80c837
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-10T17:27:38Z'
+    ended_at: '2026-07-10T17:29:34Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: sha256:5703eef30b0e730f2faad9efbf2d8d962fedc535a4f96c0a1da06a3bbceedbde
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T17:27:36Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r3.c20260710T172737Z.41394.c1826c77cb417c3f4f76395123bcb675.agy.log
+  agy_log_hash: sha256:d9915c66e11087cb1bf2317fc3d687ff55e3dcdd5f28f1bd9622169ef4f36e75
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gemini-adversarial.r2.c20260710T172322Z.13024.c6eaf53235cbd4aa5ddadb7bd4ffa9fd
