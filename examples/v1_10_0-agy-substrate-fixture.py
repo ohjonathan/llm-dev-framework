@@ -18,8 +18,9 @@ provenance loop does not cover:
      as argv; receipts record stdin_path / stdin_sha256 for AGY.
   5. Issue #198 health classes: no auth-status command is unobservable
      but not broken, --log-file is passed when advertised, listener bind
-     denial is not auth, and sandbox filesystem denial records the log
-     mitigation.
+     denial is not auth, sandbox filesystem denial records the log
+     mitigation, and transient pre-auth log noise is ignored only after a
+     later definitive silent-auth recovery.
 
 The fixture stubs the AGY binary as a small shell script whose
 behavior is selected by AGY_FIXTURE_MODE. The wrapper resolves the
@@ -117,7 +118,7 @@ case "$1" in
         echo "broken" >&2
         exit 2
         ;;
-      auth_broken|auth_stdout_unauth|auth_status_supported)
+      auth_broken|auth_stdout_unauth|auth_status_supported|auth_status_recovered)
         echo "Usage: agy [--log-file <path>] [--sandbox] [--print] [--print-timeout <seconds>] [PROMPT]"
         echo "  --log-file        wrapper-owned diagnostic log"
         echo "  --sandbox         non-interactive sandbox"
@@ -161,6 +162,13 @@ case "$1" in
           echo "Authenticated as consumer (Google account)"
           exit 0
           ;;
+        auth_status_recovered)
+          write_agy_log "error getting token source: You are not logged into Antigravity."
+          write_agy_log "ChainedAuth: authenticated via keyring (effective: keyring)"
+          write_agy_log "Print mode: silent auth succeeded"
+          echo "Authenticated as consumer (Google account)"
+          exit 0
+          ;;
         *)
           echo "Authenticated as consumer (Google account)"
           exit 0
@@ -190,6 +198,52 @@ case "$1" in
         write_agy_log "Failed to redirect output for CLI /Users/example/.gemini/antigravity-cli/logs/agy.log: permission denied"
         echo "Failed to initialize crash reporter /Users/example/.gemini/antigravity-cli/crashes: operation not permitted" >&2
         exit 1
+        ;;
+      auth_stdout_listener_stderr)
+        # Health-class precedence is global, not stream-ordered: a concrete
+        # listener denial must win over an auth-shaped stdout line.
+        echo "login required"
+        echo "CLI failed to start - listen tcp 127.0.0.1:0: bind: operation not permitted" >&2
+        exit 1
+        ;;
+      sandbox_stdout_listener_stderr)
+        # A listener denial must also win over a lower-priority sandbox
+        # filesystem signal emitted by a different stream.
+        echo "Failed to redirect output for CLI /Users/example/.gemini/antigravity-cli/logs/agy.log: permission denied"
+        echo "CLI failed to start - listen tcp 127.0.0.1:0: bind: operation not permitted" >&2
+        exit 1
+        ;;
+      auth_noise_recovered|auth_failure_after_success|auth_stderr_after_log_recovery)
+        if [[ "$mode" == "auth_noise_recovered" || "$mode" == "auth_stderr_after_log_recovery" ]]; then
+          write_agy_log "error getting token source: You are not logged into Antigravity."
+          write_agy_log "ChainedAuth: authenticated via keyring (effective: keyring)"
+          write_agy_log "Print mode: silent auth succeeded"
+        else
+          write_agy_log "ChainedAuth: authenticated via keyring (effective: keyring)"
+          write_agy_log "Print mode: silent auth succeeded"
+          write_agy_log "error getting token source: You are not logged into Antigravity."
+        fi
+        if [[ "$mode" == "auth_stderr_after_log_recovery" ]]; then
+          echo "login required" >&2
+        fi
+        cat <<'VERDICT'
+---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-substrate-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# AGY auth-log ordering fixture verdict
+
+## Verdict
+
+Approve
+VERDICT
+        exit 0
         ;;
       stdin_required)
         if [[ "$#" -ne 4 ]]; then
@@ -473,6 +527,36 @@ def case_cli_probe_no_auth_status_command(tmp: Path, agy_bin: Path) -> None:
     passed("cli-probe: absent auth status command is unobservable, not broken")
 
 
+def case_cli_probe_recovered_auth_status(tmp: Path, agy_bin: Path) -> None:
+    """An advertised status command may recover after early AGY log noise."""
+    install_cli_probe_stubs(agy_bin.parent)
+    env = os.environ.copy()
+    env["AGY_FIXTURE_MODE"] = "auth_status_recovered"
+    env["PATH"] = f"{agy_bin.parent}{os.pathsep}{env.get('PATH', '')}"
+    raw_dir = ROOT / "review-board" / ".raw"
+    prior_outputs = set(raw_dir.glob("cli-probe-agy-auth-status-*"))
+    try:
+        proc = subprocess.run(
+            ["bash", str(CLI_PROBE)],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+            env=env,
+        )
+        combined = (proc.stdout or "") + (proc.stderr or "")
+        if proc.returncode != 0:
+            fail("cli-probe recovered auth status exit", f"expected zero, got {proc.returncode}", proc)
+        if "| auth state | OBSERVABLE |" not in proc.stdout:
+            fail("cli-probe recovered auth status", "expected OBSERVABLE auth state", proc)
+        if "AUTH_UNAVAILABLE" in combined or "agy_status=auth_unavailable" in combined:
+            fail("cli-probe recovered auth diagnosis", "recovered log noise must not become auth_unavailable", proc)
+        passed("cli-probe: ordered keyring recovery clears only earlier log noise")
+    finally:
+        for output in raw_dir.glob("cli-probe-agy-auth-status-*"):
+            if output not in prior_outputs:
+                output.unlink(missing_ok=True)
+
+
 def case_stdout_429(tmp: Path, agy_bin: Path) -> None:
     reviews = tmp / "stdout-429" / "reviews"
     intent, result, prompt, artifact = make_intent(reviews)
@@ -572,6 +656,44 @@ def case_stdin_prompt_delivery(tmp: Path, agy_bin: Path) -> None:
     if res.get("agy_log_file_mitigated_normal_log_path") is not True:
         fail("stdin-prompt log mitigation", "expected log-file mitigation flag", proc)
     passed("stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded")
+
+
+def case_transient_auth_noise_recovered(tmp: Path, agy_bin: Path) -> None:
+    """A recovered AGY log must not turn a valid verdict into auth failure."""
+    reviews = tmp / "auth-noise-recovered" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="auth_noise_recovered",
+    )
+    if proc.returncode != 0:
+        fail("auth-noise-recovered wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("auth-noise-recovered result count", f"expected 1 result entry, got {len(results)}", proc)
+    entry = results[0]
+    if entry.get("status") != "completed":
+        fail("auth-noise-recovered status", f"expected completed, got {entry.get('status')!r}", proc)
+    if entry.get("agy_auth_state") != "UNOBSERVABLE_NO_STATUS_COMMAND":
+        fail(
+            "auth-noise-recovered auth state",
+            "expected the unsupported status command to remain unobservable",
+            proc,
+        )
+    if entry.get("agy_dispatch_fatal_class") not in (None, ""):
+        fail(
+            "auth-noise-recovered fatal class",
+            f"expected no AGY fatal class, got {entry.get('agy_dispatch_fatal_class')!r}",
+            proc,
+        )
+    log_path = ROOT / str(entry.get("agy_log_path") or "")
+    if not log_path.is_file():
+        fail("auth-noise-recovered log", f"expected AGY log at {log_path}", proc)
+    log_text = log_path.read_text()
+    if "not logged into Antigravity" not in log_text or "silent auth succeeded" not in log_text:
+        fail("auth-noise-recovered log sequence", "fixture did not persist the recovery sequence", proc)
+    passed("auth-noise-recovered: later silent auth clears only earlier log noise")
 
 
 def case_round2_prompt_artifact_path_drift(tmp: Path, agy_bin: Path) -> None:
@@ -851,8 +973,10 @@ def main() -> int:
 
         print("::: v1.10.0 AGY substrate behavior fixture :::")
         case_cli_probe_no_auth_status_command(tmp, agy_bin)
+        case_cli_probe_recovered_auth_status(tmp, agy_bin)
         case_stdout_429(tmp, agy_bin)
         case_stdin_prompt_delivery(tmp, agy_bin)
+        case_transient_auth_noise_recovered(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)
         case_preflight_halt(tmp, agy_bin, "auth_broken", "auth-broken preflight",
                             expected_diag_token="auth-unavailable")
@@ -883,6 +1007,22 @@ def main() -> int:
         case_dispatch_fatal_class(
             tmp, agy_bin, "sandbox_fs_denied",
             "sandbox-filesystem-denied", "sandbox-filesystem-denial",
+        )
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "auth_stdout_listener_stderr",
+            "local-listener-blocked", "auth-stdout-listener-stderr-precedence",
+        )
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "sandbox_stdout_listener_stderr",
+            "local-listener-blocked", "sandbox-stdout-listener-stderr-precedence",
+        )
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "auth_failure_after_success",
+            "auth-unavailable", "auth-failure-after-success",
+        )
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "auth_stderr_after_log_recovery",
+            "auth-unavailable", "auth-stderr-after-log-recovery",
         )
         case_literal_model_rejected(tmp, agy_bin)
         case_forged_snapshot_rejected(tmp)

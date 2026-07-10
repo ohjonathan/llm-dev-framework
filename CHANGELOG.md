@@ -9,7 +9,10 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   distinguishes missing auth-status support, true auth failures, listener bind
   denial, sandbox filesystem denial, and flag drift. `agy auth status` runs only
   when advertised, `--log-file` is passed when supported, and retired Gemini CLI
-  dispatch/fallback paths are refused instead of silently routing to Gemini.
+  dispatch/fallback paths are refused instead of silently routing to Gemini. A
+  ordered keyring-to-silent-auth recovery sequence now clears only earlier
+  log-only auth noise; direct-stream auth failures and auth failures logged
+  after recovery remain fatal.
 
 ## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
 
