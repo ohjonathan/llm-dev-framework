@@ -251,7 +251,28 @@ references:
     relevance: "Defines the advisory capability-assessment and trust-boundary contract."
 
 sibling_deliverable_ids: []
-review_rounds: []
+review_rounds:
+  - phase: "B.3"
+    round: 1
+    preserved_blocker_ids: [B3-CONTROL-1, B3-AUTH-1]
+  - phase: "D.3"
+    round: 1
+    preserved_blocker_ids:
+      - D2-SEED-1
+      - D2-CONTROL-2
+      - D2-AUTH-3
+      - D2-SELECT-4
+      - D2-FINGERPRINT-5
+      - D2-FALSIFICATION-META-6
+  - phase: "D.3"
+    round: 2
+    preserved_blocker_ids:
+      - D2R2-SEED-1
+      - D2R2-CONTROL-2
+      - D2R2-AUTH-3
+      - D2R2-SELECT-4
+      - D2R2-FINGERPRINT-5
+      - D2R2-FALSIFICATION-META-6
 self_review_caveats:
   - family: codex
     phases: [D.3]

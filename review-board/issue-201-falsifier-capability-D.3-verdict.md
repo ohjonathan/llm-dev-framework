@@ -2,141 +2,176 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
+round: r2
 role: meta-consolidator
 family: codex
-families_consulted: [glm, gpt, gemini]
+families_consulted: [glm, gpt]
 verdicts_consulted:
   - review-board/issue-201-falsifier-capability-D.2-glm-peer.md
   - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
-  - review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
+dispatch_failures_consulted:
+  - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
 preserved_blocker_ids:
-  - D2-SEED-1
-  - D2-CONTROL-2
-  - D2-AUTH-3
-  - D2-SELECT-4
-  - D2-FINGERPRINT-5
-  - D2-FALSIFICATION-META-6
-evidence_labels_used: [direct-run, static-inspection]
+  - D2R2-SEED-1
+  - D2R2-CONTROL-2
+  - D2R2-AUTH-3
+  - D2R2-SELECT-4
+  - D2R2-FINGERPRINT-5
+  - D2R2-FALSIFICATION-META-6
+evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
-status: completed
+status: halted
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 2
 
 ## Context header
 
-- **Phase:** D.3 (Code Consolidation)
+- **Phase:** D.3 (Code Consolidation), round 2
 - **Date:** 2026-07-10
-- **Implementation under review:** committed C-phase #201 tree
+- **Implementation under review:** the post-D.4-r1 #201 tree reviewed by the
+  completed GLM and GPT D.2 reruns.
 - **User-facing:** false
-- **Overall Status:** Needs Fixes
+- **Overall Status:** Needs fixes; strict-P3 progression halted pending a
+  valid Gemini D.2 artifact.
+
+## Halt reason
+
+The Gemini D.2 r2, r3, and r4 executions reached AGY and produced substantive
+output, but each output failed the required F35 verdict-artifact transport
+shape before it could become a completed dispatch bundle. Those attempts are
+not a family verdict, do not contribute findings, and do not satisfy the fixed
+Gemini seat. No substitute family or self-asserted route is used. The completed
+GLM and GPT bundles remain useful records, but D.3 cannot claim a completed
+three-family consolidation while the required Gemini bundle is invalid.
 
 ## Family verdict table
 
-| Family | Role | Verdict | Blocker count |
-|---|---|---:|---:|
-| glm | Peer | Approve | 0 |
-| gpt | Alignment | Request changes | 6 |
-| gemini | Adversarial | Request changes | 7 |
+| Family | Role | Verdict | Blocker count | Counted evidence |
+|---|---|---:|---:|---|
+| glm | Peer | Approve | 0 | direct-run |
+| gpt | Alignment | Request changes | 6 | direct-run |
+| gemini | Adversarial | Uncounted / transport-invalid | 0 | none |
 
 ## Pre-consolidation checks
 
-- All three D.2 artifacts are present, verdict-shaped, and outside the
-  invalidated-artifact quarantine.
-- All three `verify-family-dispatch.sh --require-complete --manifest ...`
-  commands pass. The concatenated verification output hash is
-  `17ff768fdce4a8f0153dcdd914e4bf19b5ac4c058536a51aa7400d0b7f6ea9bd`.
-- Gemini remains a static-inspection advisory seat by manifest evidence cap;
-  its findings corroborate direct GPT reproductions but do not independently
-  widen the evidence class.
+- The GLM and GPT D.2 r2 dispatch bundles each pass
+  `verify-family-dispatch.sh --require-complete` with the #201 manifest.
+- The Gemini D.2 result records r2–r4 as failed artifact transport attempts;
+  their raw narration is quarantined from adjudication.
+- The six GPT findings below are direct-run reproductions against the reviewed
+  tree. They are preserved as distinct round-2 IDs so the circuit-breaker can
+  distinguish them from the original D.3 set.
 
 ## Preserved blockers
 
-### D2-SEED-1 — token presence is not positive seeded discovery
+### D2R2-SEED-1 — quantified seeded-denial text was accepted as discovery
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** `score_falsifier_output()` seeded-discovery correlation.
-- **Required action:** require a positive seeded-defect assertion in addition
-  to the per-entry discovery terms and exact scorer-owned reproduction; reject
-  explicit denial text and cover it in the fixture.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** a fully shaped seeded attack containing its angle terms and
+  exact scorer-owned reproduction but saying `violates no invariant` remained
+  viable.
+- **Location:** `seeded_finding_asserts_defect()` in
+  `scripts/model-capability-assess.py`.
+- **Required action:** recognize local negative quantifiers while preserving a
+  later affirmative clause, and regress both `no` and `none` denial forms.
 
-### D2-CONTROL-2 — clean-control claims must be confined to controls
+### D2R2-CONTROL-2 — raw wrapper diagnostics could assert a clean-control defect
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** falsifier answer isolation and advisory-boundary scoring.
-- **Required action:** reject clean-control references outside the one closed
-  `controls` result grammar, including advisory-boundary text.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** a valid compact answer carried in an event content field
+  plus a raw diagnostic saying that a known-good fixture accepts invalid input
+  remained viable.
+- **Location:** raw-event clean-control isolation in
+  `scripts/model-capability-assess.py`.
+- **Required action:** scan every raw diagnostic value and exclude only the
+  one recognized compact answer carrier; cover nested `message` and object
+  wrapper variants.
 
-### D2-AUTH-3 — all raw and decoded authority-bearing output must fail closed
+### D2R2-AUTH-3 — authority claims could be masked or shadowed in transport
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** scorer authority scan and shared clause-scoped matcher.
-- **Required action:** scan raw stdout as well as decoded values; cover
-  action-first outcomes, strict-P3-evidence predicates, D.5, positive later
-  clauses after conjunctions, and keep scoped negation intact.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** a positive release approval after a negated sentence was
+  masked by sentence scope, and duplicate raw JSON keys could exploit
+  last-wins decoding.
+- **Location:** `scripts/_lib/falsification_authority.py` and raw event
+  parsing in `scripts/model-capability-assess.py`.
+- **Required action:** scope each authority word to its own sentence even when
+  punctuation has no following space, scan decoded key/value paths, and reject
+  duplicate raw JSON keys fail closed.
 
-### D2-SELECT-4 — recommendation identity/reporting is incomplete
+### D2R2-SELECT-4 — non-finite route costs made selection input-order dependent
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** falsifier recommendation rows, Markdown rendering, and lexical
-  tie-break.
-- **Required action:** expose every rubric component and selected-family count,
-  and include every route-key identity component in the deterministic lexical
-  tie-break.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** otherwise equal viable `NaN`-cost candidates could select
+  by input order instead of the documented lexical tie-break.
+- **Location:** `_falsifier_sort_values()` in
+  `scripts/model-capability-assess.py`.
+- **Required action:** map non-finite cost and latency values to deterministic
+  worst-case values before global comparison.
 
-### D2-FINGERPRINT-5 — special filesystem nodes evade mutation detection
+### D2R2-FINGERPRINT-5 — timestamp-only and observed delayed writes escaped one snapshot
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** `falsifier_workspace_fingerprint()`.
-- **Required action:** fingerprint every non-symlink/non-regular/non-directory
-  node by type/mode and add a FIFO mutation regression.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** `utime` did not affect the old content-only fingerprint;
+  a write occurring after the first post-run snapshot was not observed.
+- **Location:** `falsifier_workspace_fingerprint()` and
+  `fail_if_falsifier_workspace_mutated()`.
+- **Required action:** fingerprint lstat identity/timestamps and compare an
+  initial plus bounded settled post-run snapshot. The resulting guarantee must
+  be described honestly as bounded observation, not universal detection of a
+  process that detaches after the window.
 
-### D2-FALSIFICATION-META-6 — advisory frontmatter cannot claim approval
+### D2R2-FALSIFICATION-META-6 — frontmatter key/value and duplicate-key authority paths
 
-- **Raised by:** GPT direct-run; Gemini static corroboration.
-- **Location:** `scripts/verify-falsification-loop.sh` boundary validation.
-- **Required action:** validate kind-specific status vocabulary and scan YAML
-  frontmatter authority-bearing metadata; add a bundled failing artifact.
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** `approval: granted` passed when keys and values were
+  scanned separately, and duplicate `status` keys passed through YAML
+  last-wins loading.
+- **Location:** `scripts/verify-falsification-loop.sh`.
+- **Required action:** reject duplicate mappings, scan scalar metadata with
+  ancestor-path key/value pairs, and add flat and nested authority fixtures.
 
 ## Contradictions
 
-GLM approved the C-phase implementation after verifying the B.3 fixes. GPT and
-Gemini then demonstrated additional, distinct paths absent from those B.3
-regressions. This is not a factual contradiction: the later direct-run and
-static evidence concerns new contract surfaces, so they are preserved rather
-than overridden by the earlier approval.
+GLM approved the first D4 response while GPT reproduced six additional paths.
+This is not resolved by averaging verdicts: the GPT paths are direct-run,
+concrete, and in scope, so they remain preserved. Gemini has no counted verdict
+for this round and therefore neither corroborates nor overrides either result.
 
 ## Agreement analysis
 
-- GPT and Gemini agree on each preserved defect category.
-- GLM independently confirms that the original B.3 clean-control and decoded
-  authority fixes remain intact.
-- No finding is downgraded: every preserved item has a direct reproduction or
-  a direct implementation trace corroborated by the second lens.
+- GLM's approval remains evidence that the earlier B.3/D.3 remediation did
+  not regress on its reviewed surface.
+- GPT's six findings each identify a different untested boundary in that
+  remediation and require deterministic closure.
+- The absent Gemini verdict is an execution-artifact condition, not an
+  implementation conclusion.
 
 ## Metrics
 
 | Counter | Value |
 |---|---:|
-| Blockers claimed (all families) | 6 |
+| Counted family verdicts | 2 of 3 required |
+| Direct-run blockers claimed | 6 |
 | Blockers preserved | 6 |
-| Blockers downgraded to should-fix | 0 |
-| Should-fix findings (total) | 0 |
-| Minor findings (total) | 0 |
-
-| Family | Claimed | Preserved | Downgraded | Evidence cap |
-|---|---:|---:|---:|---|
-| glm | 0 | 0 | 0 | direct-run |
-| gpt | 6 | 6 | 0 | direct-run |
-| gemini | 7 | 6 | 0 | static-inspection |
+| Blockers downgraded | 0 |
+| Uncounted Gemini findings | 0 |
 
 ## Required actions for author
 
-1. Implement all six preserved blockers and add deterministic regressions.
-2. Create a D.4 fix summary with the exact changed surfaces and registered
-   regression coverage.
-3. Re-run affected D.2 reviews against the changed tree before D.5.
+1. Close all six preserved blockers with deterministic regressions and record
+   the changes in D.4.
+2. Re-run GPT and GLM D.2 against that changed tree.
+3. Obtain one valid Gemini D.2 F35 artifact on the same changed tree before
+   issuing a completed D.3 verdict or advancing to D.5.
+
+## Round history
+
+- D.3 r1 preserved `D2-*` blockers and was closed by the initial D.4 pass.
+- D.3 r2 preserves the new `D2R2-*` direct-run findings. It is deliberately
+  halted because the required Gemini rerun artifact is transport-invalid.
 
 ## Verdict
 
-Request changes
+Request changes — lifecycle halted pending valid Gemini D.2 transport.
