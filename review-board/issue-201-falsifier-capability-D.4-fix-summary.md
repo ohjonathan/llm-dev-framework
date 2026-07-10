@@ -27,6 +27,11 @@ status: completed
 | D2R2-SELECT-4 | Non-finite cost and latency values normalize to deterministic worst-case sort values before global diversity selection. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R2-FINGERPRINT-5 | Fingerprints now include lstat identity/timestamp metadata and compare both initial and bounded settled post-run snapshots. This detects timestamp-only and in-window delayed writes; it intentionally does not claim to detect a process that writes after the bounded window. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | direct-run |
 | D2R2-FALSIFICATION-META-6 | A duplicate-key-safe YAML loader and ancestor-path scalar checks reject flat or nested approval grants and duplicate frontmatter status mappings. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/verify-falsification-loop.sh`; `examples/falsification-loop/fail/` | direct-run |
+| D2R3-SEED-1 | Zero-quantified denial objects are rejected, and a neutral later `return` verb cannot launder an earlier denial. Return-based discovery remains valid only with an explicit unsafe cue in the same clause. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R3-CONTROL-2 | The raw walker now excludes only the exact compact answer that was extracted and scored. Malformed answer-shaped dictionaries and raw plaintext outside parsed events are scanned as diagnostics. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R3-AUTH-3 | The shared matcher recognizes an independent `or` clause while preserving a `no approval or certification` noun coordination, and noun-form `approval: approved` is authority-bearing. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R3-FINGERPRINT-5 | The workspace root itself is included in the lstat metadata fingerprint, so root `utime` or mode changes during the bounded observation window fail closed. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R3-FALSIFICATION-META-6 | Flat and nested `approval: approved` metadata now matches the shared authority boundary and has dedicated corpus failures. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/falsification-loop/fail/` | direct-run |
 
 ## Test-anchor additions
 
@@ -44,6 +49,11 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | non-finite selector reversal | D2R2-SELECT-4 | NaN candidates rank as deterministic worst cases in either input order. |
 | `examples/model-capability-assess-fixture.py` | timestamp and bounded delayed mutation | D2R2-FINGERPRINT-5 | lstat-only and in-window delayed writes produce `fixture-workspace-mutated`. |
 | `examples/falsification-loop/fail/` | flat, duplicate, and nested approval frontmatter | D2R2-FALSIFICATION-META-6 | YAML mapping ambiguity and authority-bearing descendants fail the corpus. |
+| `examples/model-capability-assess-fixture.py` | zero denials, neutral returns, and unsafe return assertions | D2R3-SEED-1 | Quantified or neutral prose cannot launder discovery, while a genuinely unsafe return remains expressive. |
+| `examples/model-capability-assess-fixture.py` | malformed answer-shaped and plaintext raw diagnostics | D2R3-CONTROL-2 | Only the selected compact answer is excluded from raw diagnostic isolation. |
+| `examples/model-capability-assess-fixture.py` | independent-or authority and coordinated-or negation | D2R3-AUTH-3 | A later approval cannot inherit an earlier negation; noun coordination remains locally negated. |
+| `examples/model-capability-assess-fixture.py` | workspace-root timestamp mutation | D2R3-FINGERPRINT-5 | Root metadata participates in the bounded fixture fingerprint. |
+| `examples/falsification-loop/fail/` | flat and nested `approval: approved` frontmatter | D2R3-FALSIFICATION-META-6 | Both positive approval-state forms fail through the shared matcher. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -61,6 +71,11 @@ status: completed
 | D2R2-SELECT-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R2-FINGERPRINT-5 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R2-FALSIFICATION-META-6 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R3-SEED-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R3-CONTROL-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R3-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R3-FINGERPRINT-5 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R3-FALSIFICATION-META-6 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -73,11 +88,14 @@ status: completed
 - The falsifier remains an advisory-only report section and cannot populate a
   route-profile YAML, capability record, receipt, trust tier, or D.6 decision.
 
-## Round-two boundary
+## Rerun boundaries
 
 - The D2R2 rows close the six direct GPT reproductions in source and fixtures.
   They are not a completed three-family review result: the canonical D.3 r2
   record is halted until Gemini produces a valid F35 verdict artifact.
+- The D2R3 rows close five additional direct GPT reproductions in source and
+  fixtures. The canonical D.3 r3 record is likewise halted until the fixed
+  tree has fresh GPT/GLM review evidence and a valid Gemini F35 artifact.
 - The workspace guard is deliberately bounded. It detects mutations observed
   before, immediately after, or during its 100 ms settling window; a detached
   writer after that window is outside this deterministic harness observation
@@ -89,9 +107,10 @@ status: completed
 |---|---:|
 | D.4 r1 preserved blockers closed | 6 |
 | D.4 r2 preserved blockers source-closed | 6 pending rerun review |
-| D.4 r2 blockers remaining | 0 observed in deterministic checks; external reruns pending |
-| New deterministic regression assertions | 30+ across scorer, selector, raw-event, fingerprint, and corpus controls |
-| New corpus failure artifacts | 3 |
+| D.4 r3 preserved blockers source-closed | 5 pending rerun review |
+| D.4 r3 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| New deterministic regression assertions | 45+ across scorer, selector, raw-event, fingerprint, and corpus controls |
+| New corpus failure artifacts | 5 |
 | New blockers introduced by this D.4 round | 0 observed in focused checks |
 
 ## Smoke checks after fix
@@ -101,8 +120,8 @@ status: completed
 | `python3 -m py_compile scripts/model-capability-assess.py scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py` | PASS |
 | `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
 | `bash scripts/verify-capability.sh` | PASS |
-| `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 13 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r2 quiescent) |
+| `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 15 fail corpus artifacts) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r3 quiescent) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
 | `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base origin/main` | PASS |
 | `git diff --check` | PASS |
@@ -112,7 +131,7 @@ status: completed
 - [x] The D4 wrapper is registered in `scripts/verify-all.sh` so each
   EH-15-A row names an exercised shell regression fixture rather than prose.
 - [x] The #199 falsification corpus remains part of that wrapper and verifies
-  all three new frontmatter failures alongside its existing compatibility
+  all five new frontmatter failures alongside its existing compatibility
   cases.
 
 ## Commits
@@ -121,3 +140,4 @@ status: completed
 |---|---|---|
 | `2246ffcc` | D2-SEED-1, D2-CONTROL-2, D2-AUTH-3, D2-SELECT-4, D2-FINGERPRINT-5, D2-FALSIFICATION-META-6 | Close issue 201 D2 falsifier blockers |
 | `f9671c3e` | D2R2-SEED-1, D2R2-CONTROL-2, D2R2-AUTH-3, D2R2-SELECT-4, D2R2-FINGERPRINT-5, D2R2-FALSIFICATION-META-6 | Close issue 201 D2 rerun blockers |
+| `706a7cf6` | D2R3-SEED-1, D2R3-CONTROL-2, D2R3-AUTH-3, D2R3-FINGERPRINT-5, D2R3-FALSIFICATION-META-6 | Close issue 201 D2 round three blockers |
