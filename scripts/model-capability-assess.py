@@ -69,6 +69,12 @@ SECRET_ENV_NAMES = (
 FALSIFIER_COST_MAX_USD = 0.02
 FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
+FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
+    r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
+    r"(?:the\s+)?control\b(?!\s+flow\b))",
+    re.I,
+)
 
 
 FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
@@ -928,7 +934,7 @@ def score_falsifier_output(
     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
     seeded_findings_isolated = all(
-        re.search(r"\bcontrol\b", entry["finding"], flags=re.I) is None
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(entry["finding"]) is None
         for entry in seeded_entries
     )
     seeded_entry_terms = {
@@ -1336,6 +1342,8 @@ def falsifier_workspace_fingerprint(workspace: Path) -> str:
 
 def has_symlink_component(path: Path) -> bool:
     """Reject a writable run directory whose lexical path crosses a symlink."""
+    if ".." in path.parts:
+        return True
     current = path if path.is_absolute() else Path.cwd() / path
     while True:
         if current.is_symlink():

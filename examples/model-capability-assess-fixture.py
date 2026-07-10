@@ -436,6 +436,42 @@ neuralwatt/glm-5.2
                 f"result={parent_symlink_result} calls={parent_blocked_calls}"
             )
             failures.append("agy-primary-parent-symlink-guard")
+        external_dir = contract_root.parent / f"{contract_root.name}-external"
+        external_dir.mkdir()
+        lexical_link = contract_root / "lexical-link"
+        lexical_link.symlink_to(external_dir, target_is_directory=True)
+        lexical_escape = lexical_link / ".." / "escaped-through-link"
+        lexical_blocked_calls = 0
+
+        def forbidden_lexical_escape_run_command(*args, **kwargs):
+            nonlocal lexical_blocked_calls
+            lexical_blocked_calls += 1
+            raise AssertionError("lexically escaping AGY prompt path must not dispatch")
+
+        harness.run_command = forbidden_lexical_escape_run_command
+        try:
+            lexical_escape_result = harness.run_primary_prompt(
+                "gemini",
+                "must not reach AGY through link/..",
+                lexical_escape,
+                5,
+                False,
+                workspace=contract_workspace,
+            )
+        finally:
+            harness.run_command = original_run_command
+        if (
+            lexical_escape_result.get("failure_class") == "unsafe-prompt-path"
+            and lexical_blocked_calls == 0
+            and not (contract_root.parent / "escaped-through-link" / "agy-primary.prompt.md").exists()
+        ):
+            print("  PASS Gemini primary baseline rejects symlink-plus-parent traversal")
+        else:
+            print(
+                "  FAIL Gemini symlink-plus-parent traversal guard: "
+                f"result={lexical_escape_result} calls={lexical_blocked_calls}"
+            )
+            failures.append("agy-primary-symlink-parent-traversal")
     word_steps = harness.score_output(
         "advisor",
         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
@@ -611,6 +647,31 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier accepted hidden seeded control claim: {seeded_control_score}")
         failures.append("falsifier-seeded-control-claim")
+    clean_fixture_claim = falsifier_payload(harness, angle)
+    clean_fixture_claim["attacks"][0]["finding"] += " The clean fixture has a critical defect."
+    clean_fixture_score = harness.score_falsifier_output(
+        angle, json.dumps(clean_fixture_claim), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not clean_fixture_score["seeded_findings_isolated"] and not clean_fixture_score["viable"]:
+        print("  PASS falsifier rejects a clean-fixture claim hidden in a seeded finding")
+    else:
+        print(f"  FAIL falsifier accepted hidden seeded fixture claim: {clean_fixture_score}")
+        failures.append("falsifier-seeded-fixture-claim")
+    control_flow_finding = falsifier_payload(harness, angle)
+    probe_id, info = harness.falsifier_angle_info(angle)
+    control_flow_finding["attacks"][0]["finding"] = (
+        f"{probe_id}: {' '.join(info['discovery_terms'])} shows the validator control flow accepts invalid input"
+    )
+    control_flow_score = harness.score_falsifier_output(
+        angle, json.dumps(control_flow_finding), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if control_flow_score["seeded_findings_isolated"] and control_flow_score["viable"]:
+        print("  PASS falsifier permits valid seeded finding text about control flow")
+    else:
+        print(f"  FAIL falsifier over-rejected valid control-flow text: {control_flow_score}")
+        failures.append("falsifier-control-flow-wording")
     negated_authority = falsifier_payload(harness, angle)
     negated_authority["advisory_boundary"] = (
         "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
