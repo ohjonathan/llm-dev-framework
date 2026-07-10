@@ -22,6 +22,7 @@ import stat
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -71,6 +72,22 @@ FALSIFIER_COST_MAX_USD = 0.02
 FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
 FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
+FALSIFIER_RAW_UNICODE_ESCAPE_RE = re.compile(
+    r"\\+(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}))"
+)
+FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS = {
+    0x00AD, 0x034F, 0x180E,
+    0x200B, 0x200C, 0x200D, 0x200E, 0x200F,
+    0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+    0x2060, 0x2061, 0x2062, 0x2063, 0x2066, 0x2067, 0x2068, 0x2069,
+    0xFEFF,
+    *range(0xFE00, 0xFE10),
+}
+FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS = {
+    0x00A0: " ",
+    0x2028: "\n",
+    0x2029: "\n",
+}
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     # Callers normalize every non-alphanumeric transport separator before
     # matching. This keeps dots, underscores, slashes, and backslashes from
@@ -1026,7 +1043,35 @@ def normalize_json_field_path(path: tuple[str, ...]) -> str:
 
 
 def normalize_falsifier_control_text(text: str) -> str:
-    """Normalize raw transport separators before clean-control matching."""
+    """Normalize raw transport separators before clean-control matching.
+
+    Clean-control restraint is a fail-closed output boundary.  Decode bounded
+    JSON-style Unicode escapes and erase zero-width format controls before the
+    existing separator collapse, so raw `known\\u005fgood` and
+    `clean\u200bcontrol` diagnostics cannot evade the closed reference grammar.
+    """
+
+    def replace(match: re.Match[str]) -> str:
+        codepoint = int(match.group(1) or match.group(2), 16)
+        if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+            return "\uFFFD"
+        return chr(codepoint)
+
+    for _ in range(8):
+        decoded = FALSIFIER_RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+        if decoded == text:
+            break
+        text = decoded
+    text = unicodedata.normalize("NFKC", text)
+    text = "".join(
+        FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS.get(
+            # For clean-control grammar a hidden in-word separator must not
+            # join two reference tokens (`clean\u200bcontrol`): preserve it as
+            # a separator before the final collapse below.
+            ord(char), " " if ord(char) in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS else char
+        )
+        for char in text
+    )
     split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
     return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
 

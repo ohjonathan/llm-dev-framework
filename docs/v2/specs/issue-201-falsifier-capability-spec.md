@@ -58,9 +58,12 @@ diagnostic scalar claims are checked with their own ancestor key path (for
 example, `diagnostic.known.good.fixture`), including list leaves, without
 joining independent sibling fields. Any non-alphanumeric transport separator,
 including dots, spaces, hyphens, underscores, slashes, and backslashes, is
-equivalent in flattened JSON keys and plaintext raw diagnostics. A
-duplicate raw event key is malformed evidence and fails the advisory result
-closed. Raw stdout and stderr streams are scanned outside well-formed event objects, and only
+equivalent in flattened JSON keys and plaintext raw diagnostics. A bounded raw
+`\\uXXXX`/`\\UXXXXXXXX` decode and Unicode-format-control normalization run
+before that flattening, so escaped underscores and hidden zero-width separators
+cannot split a clean-control reference. A duplicate raw event key is malformed
+evidence and fails the advisory result closed. Raw stdout and stderr streams are
+scanned outside well-formed event objects, and only
 the compact answer actually selected for scoring is excluded; an answer-shaped
 but malformed diagnostic is still untrusted text. Quantified denials (including
 `none`, `zero/0 invalid inputs`, and `zero/0 of the invalid inputs`) cannot
@@ -148,8 +151,18 @@ valid. Positive
 authority-shaped positive boolean states `true`, `yes`, and `1` remain unsafe
 whether raw plaintext retains field/value quotes (including escaped or
 typographic wrappers) or diagnostic metadata flattens underscore/camel-case
-key boundaries. False authority states remain
-non-authoritative. The
+key boundaries. The same field-gated metadata grammar rejects positive scalar
+states such as `granted`, `reached`, `achieved`, `approved`, `certified`,
+`authorized`, `ready`, `complete`, and `concurred`, including quoted values;
+false authority states remain non-authoritative. Before prose scanning, the
+shared matcher boundedly decodes raw Unicode transport escapes and removes
+zero-width/format controls, so `appro\\u0076ed` and `appro​ved` cannot evade a
+positive claim. Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
+outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
+passed` remains a local negation. The narrow affirmative double-negation forms
+`not without approval` and `No approval is not granted` are unsafe without
+weakening the #199-safe `No approval or certification is granted` or inner
+no-authority forms. The
 probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
 

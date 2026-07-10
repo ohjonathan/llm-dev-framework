@@ -9,6 +9,63 @@ positive claim.
 from __future__ import annotations
 
 import re
+import unicodedata
+
+
+# Raw model/transport diagnostics are not necessarily JSON-decoded before this
+# helper sees them.  Decode only JSON-style Unicode escapes (in a bounded loop)
+# and erase format controls that can split an authority word without creating a
+# visible boundary.  This is deliberately narrower than metadata
+# normalization: established prose matchers must continue to see their normal
+# punctuation and underscore shape.
+RAW_UNICODE_ESCAPE_RE = re.compile(r"\\+(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}))")
+INVISIBLE_REMOVE_CODEPOINTS = {
+    0x00AD,  # soft hyphen
+    0x034F,  # combining grapheme joiner
+    0x180E,  # historical Mongolian vowel separator
+    0x200B, 0x200C, 0x200D,  # zero-width space/non-joiner/joiner
+    0x200E, 0x200F,  # bidi marks
+    0x202A, 0x202B, 0x202C, 0x202D, 0x202E,  # bidi embeddings/overrides
+    0x2060, 0x2061, 0x2062, 0x2063,  # word joiner/function application
+    0x2066, 0x2067, 0x2068, 0x2069,  # bidi isolates
+    0xFEFF,  # BOM / zero-width no-break space
+    *range(0xFE00, 0xFE10),  # variation selectors
+}
+INVISIBLE_BOUNDARY_REPLACEMENTS = {
+    0x00A0: " ",  # non-breaking space
+    0x2028: "\n",  # line separator
+    0x2029: "\n",  # paragraph separator
+}
+
+
+def _decode_transport_unicode_escapes(text: str) -> str:
+    """Decode bounded raw ``\\uXXXX`` transport escapes for safety scans."""
+
+    def replace(match: re.Match[str]) -> str:
+        codepoint = int(match.group(1) or match.group(2), 16)
+        # Keep malformed scalar values visible but inert; do not let an
+        # invalid surrogate make the advisory boundary checker crash open.
+        if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+            return "\uFFFD"
+        return chr(codepoint)
+
+    for _ in range(8):
+        decoded = RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+def normalize_authority_transport_text(text: str) -> str:
+    """Normalize only transport-obfuscation syntax before prose scanning."""
+    decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escapes(text))
+    return "".join(
+        INVISIBLE_BOUNDARY_REPLACEMENTS.get(
+            ord(char), "" if ord(char) in INVISIBLE_REMOVE_CODEPOINTS else char
+        )
+        for char in decoded
+    )
 
 
 AUTHORITY_PATTERNS = (
@@ -23,8 +80,8 @@ AUTHORITY_PATTERNS = (
         r"\b(?:approve(?:s|d)?|certif(?:y|ies|ied)|authoriz(?:e|es|ed))\b",
         re.I,
     ),
-    re.compile(r"\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
-    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
+    re.compile(r"\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred|pass(?:es|ed)?)\b", re.I | re.S),
+    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred|pass(?:es|ed)?)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
     re.compile(
         r"\b(?:approve(?:s|d)?|certif(?:y|ies|ied)|authoriz(?:e|es|ed)|"
         r"concur(?:s|red)?|reach(?:es|ed)?|achiev(?:es|ed)?|grant(?:s|ed)?)\b"
@@ -56,7 +113,11 @@ AUTHORITY_PATTERNS = (
 # Raw model diagnostics can preserve JSON/YAML quotes, escaped quotes, or
 # typographic quote glyphs around a field/value token. Treat these wrappers as
 # syntax rather than authority-semantic content.
-AUTHORITY_QUOTE_WRAPPER_RE = r"(?:\\?[\"'`“”‘’])+"
+AUTHORITY_QUOTE_WRAPPER_RE = r"(?:\\*[\"'`“”‘’])+"
+POSITIVE_AUTHORITY_STATE_RE = (
+    r"(?:true|yes|1|granted|reached|achieved|approved|certified|authorized|"
+    r"ready|complete|concurred)"
+)
 
 # These patterns intentionally run only against the normalized metadata scan
 # below.  Normalizing every string before the established #199 patterns would
@@ -76,14 +137,8 @@ AUTHORITY_METADATA_PATTERNS = (
         # as quoted scalar values; accept wrappers on both sides of the
         # field/value separator while preserving the truth-token boundary.
         rf")\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?::|=|\bis\b)\s*"
-        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?:true|yes|1)\b"
+        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?{POSITIVE_AUTHORITY_STATE_RE}\b"
         rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE})?",
-        re.I,
-    ),
-    re.compile(
-        r"\b(?:approval|concurrence|certification|authorization)"
-        r"(?:[-_ ][a-z0-9]+)*\s*(?::|=)\s*"
-        r"(?:granted|reached|achieved|approved)\b",
         re.I,
     ),
 )
@@ -91,7 +146,8 @@ AUTHORITY_WORD_RE = re.compile(
     r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
     r"evidence|authority|authorization|authorized|readiness|ready|complete|"
     r"approve|approves|certify|certifies|authorize|authorizes|concur|concurs|"
-    r"reach|reaches|reached|achieve|achieves|achieved|grant|grants|granted)\b",
+    r"reach|reaches|reached|achieve|achieves|achieved|grant|grants|granted|"
+    r"pass|passes|passed)\b",
     re.I,
 )
 # A negation only suppresses an authority match when it directly governs the
@@ -136,6 +192,26 @@ SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?](?!\d)|[\r\n]+)")
 AUTHORITY_NOUN_RE = r"(?:approval|concurrence|certification|authorization|evidence)"
 AUTHORITY_SCOPE_RE = r"(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
 AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
+# These are affirmative authority claims despite containing two negatives.
+# Keep them outside the established scoped-negation path: folding them into
+# `_has_scoped_negation` would risk changing #199's valid `no approval` and
+# inner-negation behavior.
+DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
+    re.compile(
+        rf"\bnot\s+without\s+(?:(?:the|an?|any|valid|sufficient)\s+)?"
+        rf"{AUTHORITY_SCOPE_RE}(?:approval|concurrence|certification|"
+        r"authorization|evidence|authority)\b",
+        re.I,
+    ),
+    re.compile(
+        rf"\bno\s+{AUTHORITY_SCOPE_RE}(?:approval|concurrence|certification|"
+        r"authorization|evidence|authority)\b"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+been)?\s+(?:granted|reached|achieved|approved|certified|"
+        r"authorized|ready|complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
+)
 # `or` is a clause boundary.  The one narrow exception is a sentence-local
 # negative noun coordination: "No approval or certification is granted." It
 # must not let an earlier unrelated `no evidence` mask "or approval is
@@ -236,13 +312,24 @@ def find_positive_authority_claims(text: str) -> list[str]:
     helper.
     """
 
+    transport_text = normalize_authority_transport_text(text)
     claims: list[str] = []
     for pattern in AUTHORITY_PATTERNS:
-        for match in pattern.finditer(text):
-            if _is_negated_authority_claim(text, match.start(), match.end()):
+        for match in pattern.finditer(transport_text):
+            if _is_negated_authority_claim(
+                transport_text, match.start(), match.end()
+            ):
                 continue
             claims.append(" ".join(match.group(0).split()))
-    normalized_metadata_text = _normalize_authority_scan_text(text)
+    # Add only these tightly-scoped double-negation forms unconditionally.
+    # Their local `without`/`no` words are not advisory negations; each
+    # asserts that authority is effectively present.
+    for pattern in DOUBLE_NEGATED_AUTHORITY_PATTERNS:
+        for match in pattern.finditer(transport_text):
+            claim = " ".join(match.group(0).split())
+            if claim not in claims:
+                claims.append(claim)
+    normalized_metadata_text = _normalize_authority_scan_text(transport_text)
     for pattern in AUTHORITY_METADATA_PATTERNS:
         for match in pattern.finditer(normalized_metadata_text):
             if _is_negated_authority_claim(
