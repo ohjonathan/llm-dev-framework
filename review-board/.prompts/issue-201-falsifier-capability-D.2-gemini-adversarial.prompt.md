@@ -23,7 +23,8 @@ never use the literal evidence labels `direct-run` or `orchestrator-preflight`.
 You are the Gemini adversarial reviewer for Issue #201, an advisory-only
 falsifier capability benchmark authored by Codex. Use file-reading only: do
 not run shell commands or create/modify files. Resolve every relative path from
-the current repository only.
+the current repository only. The required output artifact path is
+`review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`.
 
 This is the one bounded retry after D2R11 closure. Attack these exact
 boundaries: raw/nested Unicode escape and zero-width laundering of clean-control
