@@ -25,6 +25,13 @@ special-node fingerprint, and frontmatter status/metadata checks. The wrapper
 will capture your final stdout as exactly
 `review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`.
 
+TRANSPORT REQUIREMENT: do all reading and reasoning silently. Do not emit a
+plan, permission request, progress update, tool narration, code fence, or any
+text before the artifact. Your complete stdout response must start at byte one
+with the three-character YAML delimiter `---`, contain the one artifact below,
+and end after its bare Verdict word. Any extra text makes this required review
+receipt invalid.
+
 Output ONLY one F35 verdict-shaped Markdown artifact, whose first character is
 - and with no prose before it:
 
