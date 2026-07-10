@@ -938,12 +938,14 @@ a human-readable batch id for real parallel waves.
 ### GPT (Codex substrate) final-message contract (F36, v1.7.0)
 
 GPT-family dispatches run through the Codex CLI substrate (ADR 0007
-§4) with `--output-last-message <artifact-path>`. The final assistant
-message MUST BE the markdown artifact body itself — not a summary, not
-a path announcement, not surrounding meta-commentary. The wrapper
-treats anything else as a summary stub and rejects it under the F35
-shape gate (artifact_status: shape_invalid) before any strict-P3
-receipt is appended.
+§4) with `--disable code_mode_host` before the normal non-interactive
+flags and `--output-last-message <artifact-path>`. Disabling the
+asynchronous code-mode host prevents it from racing the final-message
+artifact. The final assistant message MUST BE the markdown artifact
+body itself — not a summary, not a path announcement, not surrounding
+meta-commentary. The wrapper treats anything else as a summary stub
+and rejects it under the F35 shape gate (artifact_status:
+shape_invalid) before any strict-P3 receipt is appended.
 
 ✅ Acceptable final assistant message:
 ```markdown

@@ -3040,6 +3040,8 @@ invoke_cli_attempt() {
     gpt)
       # v1.6 + ADR 0007 section 4: gpt-family dispatches via codex CLI
       # substrate. Distinguishing axes vs codex-family:
+      #   --disable code_mode_host (prevents asynchronous host-side artifact
+      #     writes racing --output-last-message)
       #   --dangerously-bypass-approvals-and-sandbox (non-interactive)
       #   --sandbox workspace-write (host writes --output-last-message)
       #   --skip-git-repo-check (fixtures may run outside a git tree)
@@ -3053,6 +3055,7 @@ invoke_cli_attempt() {
       # inheriting/blocking on the runner's stdin under a backgrounded/CI
       # launch. Receipt fields are unchanged (stdin_path="").
       "$resolved_realpath" exec \
+        --disable code_mode_host \
         --dangerously-bypass-approvals-and-sandbox \
         --sandbox workspace-write \
         --skip-git-repo-check \
@@ -4421,13 +4424,15 @@ PY
     ;;
   gpt)
     # v1.6: gpt-family argv shape is distinguishable from codex-family argv
-    # by --output-last-message + --model <gpt-* literal> + positional
-    # prompt (vs codex-family's modern three-flag form + stdin '-' sentinel
+    # by --disable code_mode_host + --output-last-message + --model
+    # <gpt-* literal> + positional prompt (vs codex-family's modern
+    # three-flag form + stdin '-' sentinel
     # since PR #13 / merge ea7ec35; both families now share
     # --dangerously-bypass-approvals-and-sandbox + --sandbox workspace-write
-    # + --skip-git-repo-check). pre_dispatch_model is guaranteed non-empty
-    # + gpt-* literal.
-    argv_redacted='["codex","exec","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
+    # + --skip-git-repo-check). code_mode_host stays disabled because its
+    # asynchronous artifact writes can race this branch's final-message
+    # artifact. pre_dispatch_model is guaranteed non-empty + gpt-* literal.
+    argv_redacted='["codex","exec","--disable","code_mode_host","--dangerously-bypass-approvals-and-sandbox","--sandbox","workspace-write","--skip-git-repo-check","--output-last-message","<artifact-path>","--model","'"$pre_dispatch_model"'","<prompt-body-redacted>"]'
     stdin_path=""
     stdin_sha256=""
     ;;
