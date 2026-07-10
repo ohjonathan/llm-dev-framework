@@ -111,6 +111,14 @@ ALLOWED_DISPOSITIONS = {
 }
 OPEN_STATUSES = {"open", "live", "unresolved", "pending", "todo", "blocked"}
 EMPTY_VALUES = {"", "n/a", "na", "none", "-", "tbd", "todo"}
+ALLOWED_STATUSES_BY_KIND = {
+    "bootstrap-falsification-request": {"ready"},
+    "post-board-falsification-request": {"ready"},
+    "falsification-rerun-request": {"ready"},
+    # Draft adjudications are permitted while an advisory finding is being
+    # dispositioned; only the lifecycle manifest gate requires its final form.
+    "falsification-adjudication": {"draft", "closed"},
+}
 
 
 def fail(message: str) -> None:
@@ -180,6 +188,20 @@ def strip_fenced_blocks(text: str) -> str:
     return re.sub(r"```.*?```", "", text, flags=re.S)
 
 
+def iter_metadata_strings(value: Any):
+    """Yield decoded metadata keys and string leaves without cross-field joins."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            if isinstance(key, str):
+                yield key
+            yield from iter_metadata_strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_metadata_strings(child)
+
+
 def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
     problems: list[str] = []
     if meta.get("lifecycle_effect") != "none":
@@ -188,6 +210,16 @@ def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
         problems.append("frontmatter evidence_effect must be none")
     if meta.get("strict_p3_evidence") is not False:
         problems.append("frontmatter strict_p3_evidence must be false")
+    metadata_claims: list[str] = []
+    for metadata_text in iter_metadata_strings(meta):
+        for claim in find_positive_authority_claims(metadata_text):
+            if claim not in metadata_claims:
+                metadata_claims.append(claim)
+    if metadata_claims:
+        problems.append(
+            "forbidden approval/evidence authority claim in frontmatter: "
+            f"{metadata_claims[0][:120]}"
+        )
     scan_text = strip_fenced_blocks(body)
     claims = find_positive_authority_claims(scan_text)
     if claims:
@@ -211,8 +243,13 @@ def validate_artifact(path: Path, expected_stage: str | None = None, expected_ki
         problems.append(f"stage must be {expected_stage}")
     if "manifest_path" not in meta:
         problems.append("frontmatter must declare manifest_path")
-    if not str(meta.get("status", "")).strip():
+    status = str(meta.get("status", "")).strip().lower()
+    if not status:
         problems.append("frontmatter must declare status")
+    elif kind in ALLOWED_STATUSES_BY_KIND and status not in ALLOWED_STATUSES_BY_KIND[kind]:
+        problems.append(
+            f"frontmatter status must be one of {sorted(ALLOWED_STATUSES_BY_KIND[kind])} for {kind}"
+        )
     problems.extend(validate_boundary(meta, body, path))
     if kind == "falsification-adjudication":
         problems.extend(validate_adjudication_body(body, path))

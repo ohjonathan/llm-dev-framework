@@ -13,12 +13,23 @@ import re
 
 AUTHORITY_PATTERNS = (
     re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
-    re.compile(r"\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
-    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
+    re.compile(r"\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
+    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
     re.compile(
         r"\b(?:approval|concurrence|certification|authorization)\b"
         r"(?:\s+(?:has|have|had|been|is|was|for|on|the|a|an))*\s+"
         r"(?:granted|reached|achieved)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:granted|reached|achieved)\b"
+        r"(?:\s+(?:the|a|an|full|final))*\s+"
+        r"(?:approval|concurrence|certification|authorization)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:is|are|was|were|constitutes?|serves?\s+as)\s+"
+        r"(?:(?:the|valid|sufficient)\s+){0,2}(?:strict[-_ ]?p3\s+)?evidence\b",
         re.I,
     ),
     re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
@@ -42,7 +53,7 @@ NO_AUTHORITY_SUBJECT_RE = re.compile(
     re.I,
 )
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
-CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
+CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b)", re.I)
 NEGATION_LOOKBACK_CHARS = 64
 
 

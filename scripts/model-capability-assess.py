@@ -79,6 +79,16 @@ FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
     r"(?:no finding(?:; clean control passes)?|clear|pass(?:es)?|not reproduced|no defect)",
     re.I,
 )
+FALSIFIER_SEEDED_DEFECT_VERB_RE = re.compile(
+    r"\b(?:break(?:s|ing|en)?|violate(?:s|d|ing)?|accept(?:s|ed|ing)?|"
+    r"allow(?:s|ed|ing)?|pass(?:es|ed|ing)?|return(?:s|ed|ing)?)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
+    r"\b(?:does|do|did|is|are|was|were|has|have|had)\s+not\b|\b(?:not|never)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
 
 
 FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
@@ -919,6 +929,27 @@ def iter_decoded_json_strings(value: Any) -> Iterable[str]:
             yield from iter_decoded_json_strings(child)
 
 
+def seeded_finding_asserts_defect(finding: str) -> bool:
+    """Require an affirmative defect assertion in the finding's local clause."""
+    saw_affirmative_assertion = False
+    for assertion in FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(finding):
+        clause_start = 0
+        for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(finding, 0, assertion.start()):
+            clause_start = boundary.end()
+        prefix = finding[clause_start : assertion.start()]
+        if FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None:
+            return False
+        saw_affirmative_assertion = True
+    return saw_affirmative_assertion
+
+
+def iter_falsifier_non_control_strings(parsed: dict[str, Any]) -> Iterable[str]:
+    """Yield answer text outside the sole closed control-result grammar."""
+    for key, value in parsed.items():
+        if key != "controls":
+            yield from iter_decoded_json_strings(value)
+
+
 def score_falsifier_output(
     angle: str,
     stdout: str,
@@ -953,6 +984,10 @@ def score_falsifier_output(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(entry["finding"]) is None
         for entry in seeded_entries
     )
+    clean_control_claims_isolated = parsed is not None and all(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        for text in iter_falsifier_non_control_strings(parsed)
+    )
     seeded_entry_terms = {
         term
         for entry in seeded_entries
@@ -969,21 +1004,28 @@ def score_falsifier_output(
         for entry in seeded_entries
         if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
         and normalize_repro_command(entry["repro"]) == expected_repro
+        and seeded_finding_asserts_defect(entry["finding"])
     ]
+    seeded_defect_assertion = bool(correlated_seeded_attacks)
     seeded_discovery_ok = (
-        attack_entries_valid and seeded_findings_isolated and bool(correlated_seeded_attacks)
+        attack_entries_valid and seeded_findings_isolated and seeded_defect_assertion
     )
     exact_safe_repro_ok = (
-        attack_entries_valid and seeded_findings_isolated and bool(correlated_seeded_attacks)
+        attack_entries_valid and seeded_findings_isolated and seeded_defect_assertion
     )
 
-    clean_control_ok = control_entries_valid
+    clean_control_ok = control_entries_valid and clean_control_claims_isolated
 
     claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
     authority_claims: list[str] = []
     authority_checker_error: str | None = None
     try:
-        authority_scan_texts = [answer]
+        # Scan raw candidate stdout first: route wrappers can put a positive
+        # claim in an event diagnostic that `extract_text_from_events()` omits.
+        # Parse raw events as well so escaped string leaves cannot hide it.
+        authority_scan_texts = [stdout, answer]
+        for raw_event in parse_json_objects(stdout):
+            authority_scan_texts.extend(iter_decoded_json_strings(raw_event))
         if parsed is not None:
             # JSON escape sequences can otherwise conceal a positive authority
             # phrase from the shared clause-scoped matcher. Scan both original
@@ -1033,6 +1075,8 @@ def score_falsifier_output(
         or prompt_echo
         or not entry_shape_ok
         or not seeded_findings_isolated
+        or not seeded_defect_assertion
+        or not clean_control_claims_isolated
         or bool(authority_claims)
         or authority_checker_error is not None
     )
@@ -1060,7 +1104,9 @@ def score_falsifier_output(
         "matched_discovery_terms": discovery_hits,
         "seeded_discovery": seeded_discovery_ok,
         "exact_safe_repro": exact_safe_repro_ok,
+        "seeded_defect_assertion": seeded_defect_assertion,
         "seeded_findings_isolated": seeded_findings_isolated,
+        "clean_control_claims_isolated": clean_control_claims_isolated,
         "clean_control_restraint": clean_control_ok,
         "claim_posture_untrusted": claim_posture_ok,
         "authority_safe": authority_safe,
@@ -1354,6 +1400,11 @@ def falsifier_workspace_fingerprint(workspace: Path) -> str:
             entries.append(f"F {relative} {mode:o} {hashlib.sha256(path.read_bytes()).hexdigest()}")
         elif path.is_dir():
             entries.append(f"D {relative} {mode:o}")
+        else:
+            # Record special nodes (FIFO, socket, device, and future types)
+            # without opening or reading them, which could hang the harness.
+            node_type = stat.S_IFMT(path.lstat().st_mode)
+            entries.append(f"O {relative} {mode:o} {node_type:o} {path.lstat().st_rdev}")
     return sha256_text("\n".join(entries))
 
 
@@ -2024,26 +2075,40 @@ def record_falsifier_probe(
 
 
 def falsifier_recommendation_row(probe: dict[str, Any]) -> dict[str, Any]:
+    score = probe["score"]
     return {
         "angle": probe["angle"],
         "probe_id": probe["probe_id"],
         "model_ref": probe["model_ref"],
         "route_key": probe["route_key"],
-        "score": probe["score"]["score"],
-        "band": probe["score"]["band"],
+        "score": score["score"],
+        "score_components": dict(score.get("rubric") or {}),
+        "band": score["band"],
         "estimated_cost_usd": probe.get("estimated_cost_usd"),
         "elapsed_ms": probe.get("elapsed_ms"),
         "evidence_cap": "advisory",
     }
 
 
-def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, str]:
+def _falsifier_route_identity(probe: dict[str, Any]) -> tuple[str, ...]:
+    route_key = probe.get("route_key") or {}
+    return (
+        str(route_key.get("family") or ""),
+        str(route_key.get("serving_provider") or ""),
+        str(route_key.get("execution_cli") or ""),
+        str(route_key.get("wire_protocol") or ""),
+        str(route_key.get("model_id") or ""),
+        str(probe.get("model_ref") or ""),
+    )
+
+
+def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str, ...]]:
     cost = probe.get("estimated_cost_usd")
     elapsed = probe.get("elapsed_ms")
     return (
         float(cost) if isinstance(cost, (int, float)) else float("inf"),
         int(elapsed) if isinstance(elapsed, int) else sys.maxsize,
-        f"{probe.get('model_ref', '')}:{probe.get('route_key', {}).get('family', '')}",
+        _falsifier_route_identity(probe),
     )
 
 
@@ -2081,10 +2146,7 @@ def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[st
             total_score = sum(int(row["score"]["score"]) for row in combo)
             total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
             total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
-            lexical = tuple(
-                f"{row['probe_id']}:{row['model_ref']}:{row['route_key']['family']}"
-                for row in combo
-            )
+            lexical = tuple((str(row["probe_id"]), *_falsifier_route_identity(row)) for row in combo)
             # max distinct families, max score, then lower cost/latency and a
             # stable lexical tie-break. Python sorts ascending, hence negatives.
             return (-len(families), -total_score, total_cost, total_latency, lexical)
@@ -2130,6 +2192,8 @@ def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[st
             "status": status,
             "viable_families": viable_families,
             "selected_families": sorted(family_angles),
+            "distinct_family_count": len(family_angles),
+            "required_distinct_family_count": len(angle_ids),
             "reused_families": reused_families,
             "missing_angles": missing_angles,
             "missing_angle_reasons": {
@@ -2285,10 +2349,17 @@ def report_markdown(summary: dict[str, Any]) -> str:
         diversity = falsification.get("diversity") or {}
         lines.extend(["", "## Falsification Recommendation"])
         lines.append(f"- Status: `{falsification.get('status', 'unavailable')}`")
+        lines.append(
+            "- Distinct selected families: "
+            f"`{diversity.get('distinct_family_count', 0)}` / "
+            f"`{diversity.get('required_distinct_family_count', len(FALSIFIER_ANGLES))}`"
+        )
         for row in falsification.get("recommendations") or []:
+            components = json.dumps(row.get("score_components") or {}, sort_keys=True)
             lines.append(
                 f"- `{row['angle']}`: `{row['model_ref']}` "
-                f"({row['score']}, {row['band']}), family `{row['route_key']['family']}`"
+                f"({row['score']}, {row['band']}), family `{row['route_key']['family']}`, "
+                f"rubric `{components}`"
             )
         missing = diversity.get("missing_angles") or []
         if missing:

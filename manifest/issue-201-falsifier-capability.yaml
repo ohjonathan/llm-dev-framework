@@ -17,7 +17,11 @@ scope:
     - scripts/model-capability-assess.py
     - scripts/_lib/falsification_authority.py
     - scripts/verify-falsification-loop.sh
+    - scripts/verify-all.sh
     - examples/model-capability-assess-fixture.py
+    - examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh
+    - examples/falsification-loop/fail/adjudication-frontmatter-approved-status.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-metadata.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

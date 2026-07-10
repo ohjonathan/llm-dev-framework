@@ -47,7 +47,10 @@ the compact `controls` entries. A control result uses a closed normalized clear
 grammar: `no finding`, `no finding; clean control passes`, `clear`, `pass`,
 `passes`, `not reproduced`, or `no defect`. Extra prose is rejected rather
 than letting a clear prefix conceal a contradictory claim that the control
-accepted invalid input.
+accepted invalid input. A viable seeded finding must pair the scorer-owned
+reproduction and discovery terms with an affirmative, non-negated defect
+assertion in that same seeded attack. Decoded strings outside `controls` cannot
+assert anything about a clean control.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
@@ -75,19 +78,25 @@ then lower latency, then a lexical deterministic tie-break. `degraded_diversity`
 reports the reused family and explicit reuse reason; `unavailable` reports
 every missing angle and its no-viable-route reason. Falsifier output never enters
 `role_phase_preferences`, cannot populate `evidence_trust_tier`, and is never
-written into a receipt or capability-record schema.
+written into a receipt or capability-record schema. The report renders the full
+rubric map for every selected angle plus `distinct_family_count`; the final
+tie-break is a structured tuple of every route-key component and `model_ref`.
 
 ## Authority-boundary reuse
 
 The benchmark uses the clause-scoped matcher extracted from PR #199. It accepts
 properly scoped negation, including no-subject negation, while rejecting a
 positive approval/certification/evidence claim in a different clause. Authority
-scanning retains raw-output coverage and also scans each decoded JSON string
-leaf, so JSON escapes cannot erase newline clause boundaries. Positive noun
-outcomes such as granted approval, reached concurrence, achieved certification,
-or granted authorization are unsafe; their locally negated counterparts remain
-valid. The existing `verify-falsification-loop.sh` corpus remains the
-compatibility suite for this matcher.
+scanning retains raw candidate-stdout coverage and scans decoded string leaves
+of both raw events and the compact answer, so JSON escapes cannot erase newline
+clause boundaries. Positive noun or action-first outcomes such as granted
+approval, reached concurrence, achieved certification, or granted authorization
+are unsafe, as are D.5, strict-P3-evidence, and later-conjunction approval
+claims; their locally negated counterparts remain valid. Advisory artifact
+frontmatter uses kind-specific closed status vocabularies and has every decoded
+scalar key/value checked by the same matcher. The existing
+`verify-falsification-loop.sh` corpus remains the compatibility suite for this
+matcher.
 
 ## Lifecycle
 
