@@ -290,6 +290,13 @@ review_rounds:
       - D2R4-SEED-1
       - D2R4-CONTROL-2
       - D2R4-AUTH-3
+  - phase: "D.3"
+    round: 5
+    preserved_blocker_ids:
+      - D2R6-SEED-1
+      - D2R6-SEED-2
+      - D2R6-CONTROL-3
+      - D2R6-AUTH-4
 self_review_caveats:
   - family: codex
     phases: [D.3]
