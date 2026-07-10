@@ -72,9 +72,9 @@ FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
 FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
-    r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"known[- ]good\s+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
+    r"\b(?:clean[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"known[-_\s]+good[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control[-_\s]+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?control\b(?!\s+flow\b))",
     re.I,
 )
@@ -89,6 +89,9 @@ FALSIFIER_SEEDED_DEFECT_VERB_RE = re.compile(
 )
 FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
     r"\b(?:does|do|did|is|are|was|were|has|have|had)\s+not\b|"
+    r"\b(?:cannot|can\s+not|can't|doesn't|don't|didn't|isn't|aren't|"
+    r"wasn't|weren't|hasn't|haven't|hadn't|won't|wouldn't|shouldn't|"
+    r"mustn't|couldn't)\b|"
     r"\b(?:not|never|no|none|neither|unable\s+to|fail(?:s|ed)?\s+to)\b",
     re.I,
 )
@@ -97,12 +100,17 @@ FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE = re.compile(
     re.I,
 )
 FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE = re.compile(
-    r"\b(?:zero|0)\s+(?:(?:invalid|unsafe|forbidden)\s+)?"
+    r"\b(?:zero|0)\s+(?:of\s+(?:the\s+)?)?(?:(?:invalid|unsafe|forbidden)\s+)?"
     r"(?:input|inputs|invariant|invariants|contract|contracts|defect|defects|issue|issues)\b",
     re.I,
 )
 FALSIFIER_RETURN_DEFECT_CUE_RE = re.compile(
     r"\b(?:invalid|unsafe|forbidden|unexpected|incorrect|wrong|error|failure)\b",
+    re.I,
+)
+FALSIFIER_NEUTRAL_OBSERVATION_RE = re.compile(
+    r"\b(?:test|tests|repro(?:duction)?|command|run|fixture|case)\s+"
+    r"(?:returns?|passes?|passed|accepts?|allows?)\b",
     re.I,
 )
 FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
@@ -1023,22 +1031,25 @@ def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) ->
 def seeded_finding_asserts_defect(finding: str) -> bool:
     """Require an affirmative defect assertion in the finding's local clause."""
     saw_affirmative_assertion = False
-    for assertion in FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(finding):
+    normalized_finding = finding.replace("’", "'")
+    for assertion in FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(normalized_finding):
         clause_start = 0
-        for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(finding, 0, assertion.start()):
+        for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(normalized_finding, 0, assertion.start()):
             clause_start = boundary.end()
-        clause_end = len(finding)
-        following_boundary = FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.search(finding, assertion.end())
+        clause_end = len(normalized_finding)
+        following_boundary = FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.search(normalized_finding, assertion.end())
         if following_boundary is not None:
             clause_end = following_boundary.start()
-        clause = finding[clause_start:clause_end]
-        prefix = finding[clause_start : assertion.start()]
-        suffix = finding[assertion.end() : clause_end]
+        clause = normalized_finding[clause_start:clause_end]
+        prefix = normalized_finding[clause_start : assertion.start()]
+        suffix = normalized_finding[assertion.end() : clause_end]
         if (
             FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None
             or FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE.search(suffix) is not None
             or FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE.search(clause) is not None
         ):
+            continue
+        if FALSIFIER_NEUTRAL_OBSERVATION_RE.search(clause) is not None:
             continue
         if assertion.group(0).lower().startswith("return") and (
             FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None

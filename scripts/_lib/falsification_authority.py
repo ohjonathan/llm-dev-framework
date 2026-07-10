@@ -58,19 +58,24 @@ NO_AUTHORITY_SUBJECT_RE = re.compile(
 # boundary even without whitespace, while preserving dotted numeric labels
 # such as D.5/D.6 and version numbers as one clause.
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?](?!\d)|[\r\n]+)")
-# `or` separates an independent right-hand clause, but not an authority-noun
-# coordination such as "no approval or certification is granted." The latter
-# must retain the `no` scope from its coordinated subject.
-OR_INDEPENDENT_CLAUSE_RE = (
-    r"\bor\b(?=\s+(?!(?:(?:a|an|the)\s+)?"
-    r"(?:approval|concurrence|certification|authorization|evidence)\b)"
-    r"(?:[\w-]+\s+){0,3}"
-    r"(?:is|are|was|were|has|have|had|can|may|will|does|do|did|"
-    r"creates?|provides?|grants?|approves?|certifies?|authorizes?|counts?|serves?)\b)"
+AUTHORITY_NOUN_RE = r"(?:approval|concurrence|certification|authorization|evidence)"
+AUTHORITY_SCOPE_RE = r"(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
+AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
+# `or` is a clause boundary.  The one narrow exception is a sentence-local
+# negative noun coordination: "No approval or certification is granted." It
+# must not let an earlier unrelated `no evidence` mask "or approval is
+# granted." The caller applies this only after the last non-`or` boundary.
+NO_AUTHORITY_OR_COORDINATION_PREFIX_RE = re.compile(
+    rf"^\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
+    rf"\s+or\s+{AUTHORITY_DETERMINER_RE}$",
+    re.I,
+)
+NON_OR_CLAUSE_BOUNDARY_RE = re.compile(
+    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b)", re.I
 )
 CLAUSE_BOUNDARY_RE = re.compile(
-    rf"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|{OR_INDEPENDENT_CLAUSE_RE})",
-    re.I,
+    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bor\b)", re.I
 )
 NEGATION_LOOKBACK_CHARS = 64
 
@@ -108,6 +113,11 @@ def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
         relative_start = authority_word.start() - sentence_start
         saw_authority_word = True
         prefix = sentence[:relative_start]
+        non_or_clause_start = 0
+        for boundary in NON_OR_CLAUSE_BOUNDARY_RE.finditer(prefix):
+            non_or_clause_start = boundary.end()
+        if NO_AUTHORITY_OR_COORDINATION_PREFIX_RE.search(prefix[non_or_clause_start:]):
+            continue
         clause_start = 0
         for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
             clause_start = boundary.end()

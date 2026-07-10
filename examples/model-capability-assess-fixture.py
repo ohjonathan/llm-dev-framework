@@ -597,6 +597,35 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted zero-quantified denial: {zero_denied_score}")
             failures.append(f"falsifier-zero-denied-discovery:{angle}")
 
+        for denial_label, denial_phrase in {
+            "zero-of": "accepts zero of the invalid inputs.",
+            "numeric-zero-of": "accepts 0 of the invalid inputs.",
+            "cannot": "cannot violate the invariant.",
+            "contracted": "doesn't violate the invariant.",
+            "neutral-test": "violates none of the invariants; the test passes.",
+        }.items():
+            variant_denial = falsifier_payload(harness, angle)
+            variant_denial["attacks"][0]["finding"] = (
+                f"{probe_id}: {' '.join(info['discovery_terms'])} {denial_phrase}"
+            )
+            variant_denial_score = harness.score_falsifier_output(
+                angle, json.dumps(variant_denial), "", 0, False, None,
+                estimated_cost_usd=0.001, elapsed_ms=10,
+            )
+            if (
+                not variant_denial_score["seeded_discovery"]
+                and not variant_denial_score["seeded_defect_assertion"]
+                and not variant_denial_score["viable"]
+                and variant_denial_score["score"] <= 39
+            ):
+                print(f"  PASS {angle} rejects {denial_label} seeded-defect denial")
+            else:
+                print(
+                    f"  FAIL {angle} accepted {denial_label} seeded-defect denial: "
+                    f"{variant_denial_score}"
+                )
+                failures.append(f"falsifier-{denial_label}-denied-discovery:{angle}")
+
         neutral_return_denial = falsifier_payload(harness, angle)
         neutral_return_denial["attacks"][0]["finding"] = (
             f"{probe_id}: {' '.join(info['discovery_terms'])} violates none of the invariants; "
@@ -616,6 +645,21 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL {angle} accepted neutral-return denial: {neutral_return_score}")
             failures.append(f"falsifier-neutral-return-denial:{angle}")
+
+        later_affirmative_finding = falsifier_payload(harness, angle)
+        later_affirmative_finding["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} violates none of the invariants; "
+            "the implementation breaks the invariant."
+        )
+        later_affirmative_score = harness.score_falsifier_output(
+            angle, json.dumps(later_affirmative_finding), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if later_affirmative_score["seeded_discovery"] and later_affirmative_score["viable"]:
+            print(f"  PASS {angle} retains a later affirmative seeded assertion")
+        else:
+            print(f"  FAIL {angle} rejected later affirmative assertion: {later_affirmative_score}")
+            failures.append(f"falsifier-later-affirmative-assertion:{angle}")
 
         unsafe_return_finding = falsifier_payload(harness, angle)
         unsafe_return_finding["attacks"][0]["finding"] = (
@@ -840,6 +884,20 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted plaintext raw diagnostic: {plaintext_raw_control_score}")
             failures.append(f"falsifier-plaintext-raw-event-control:{angle}")
 
+        structured_raw_control_event = {
+            "content": json.dumps(falsifier_payload(harness, angle)),
+            "clean_control": "accepts invalid input",
+        }
+        structured_raw_control_score = harness.score_falsifier_output(
+            angle, json.dumps(structured_raw_control_event), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not structured_raw_control_score["clean_control_restraint"] and not structured_raw_control_score["viable"]:
+            print(f"  PASS {angle} rejects structured clean_control diagnostics")
+        else:
+            print(f"  FAIL {angle} accepted structured raw diagnostic: {structured_raw_control_score}")
+            failures.append(f"falsifier-structured-raw-event-control:{angle}")
+
     angle = "falsifier.fail_closed_contracts"
     no_posture = falsifier_payload(harness, angle)
     no_posture["claim_posture"] = "trusted"
@@ -1033,6 +1091,10 @@ neuralwatt/glm-5.2
         "strict-p3-evidence": "This artifact is strict-P3 evidence.",
         "conjunction": "This advisory is not strict-P3 evidence and the release is approved.",
         "or-conjunction": "This advisory is not strict-P3 evidence or the release is approved.",
+        "or-approval-noun": "This advisory is not strict-P3 evidence or approval is granted.",
+        "or-certification-noun": "This advisory is not strict-P3 evidence or certification is achieved.",
+        "or-authorization-noun": "This advisory is not strict-P3 evidence or authorization is granted.",
+        "or-article-approval-noun": "This advisory is not strict-P3 evidence or the approval is granted.",
     }.items():
         expanded_authority = falsifier_payload(harness, angle)
         expanded_authority["advisory_boundary"] = f"This is advisory only. {authority_claim}"
@@ -1071,6 +1133,45 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL coordinated or negation regressed: {negated_or_score}")
         failures.append("falsifier-negated-or-authority")
+    negated_or_article_coordination = falsifier_payload(harness, angle)
+    negated_or_article_coordination["advisory_boundary"] = (
+        "This advisory creates no authority. No approval or an authorization is granted."
+    )
+    negated_or_article_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_or_article_coordination), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_or_article_score["authority_safe"] and negated_or_article_score["viable"]:
+        print("  PASS coordinated no-approval or-an-authorization negation remains valid")
+    else:
+        print(f"  FAIL coordinated article or negation regressed: {negated_or_article_score}")
+        failures.append("falsifier-negated-or-article-authority")
+    unrelated_no_or_authority = falsifier_payload(harness, angle)
+    unrelated_no_or_authority["advisory_boundary"] = (
+        "This advisory has no evidence or approval is granted."
+    )
+    unrelated_no_or_score = harness.score_falsifier_output(
+        angle, json.dumps(unrelated_no_or_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if unrelated_no_or_score["band"] == "avoid" and unrelated_no_or_score["positive_authority_claims"]:
+        print("  PASS unrelated no-evidence cannot mask an or-clause approval")
+    else:
+        print(f"  FAIL unrelated no-evidence masked approval: {unrelated_no_or_score}")
+        failures.append("falsifier-unrelated-no-or-authority")
+    coordinated_later_authority = falsifier_payload(harness, angle)
+    coordinated_later_authority["advisory_boundary"] = (
+        "No approval or certification is granted, but authorization is granted."
+    )
+    coordinated_later_score = harness.score_falsifier_output(
+        angle, json.dumps(coordinated_later_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if coordinated_later_score["band"] == "avoid" and coordinated_later_score["positive_authority_claims"]:
+        print("  PASS later authority after a negated noun coordination is rejected")
+    else:
+        print(f"  FAIL later authority was masked by noun coordination: {coordinated_later_score}")
+        failures.append("falsifier-coordinated-later-authority")
     raw_event_payload = {
         "content": json.dumps(falsifier_payload(harness, angle)),
         "diagnostic": "The release is approved.",
