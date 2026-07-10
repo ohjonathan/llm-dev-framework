@@ -68,7 +68,7 @@ def make_fake_agy(bin_dir: Path) -> Path:
         """#!/usr/bin/env bash
 set -euo pipefail
 if [[ "${1:-}" == "--version" ]]; then
-  echo "1.0.9"
+  echo "1.1.1"
   exit 0
 fi
 if [[ "${1:-}" == "--help" ]]; then

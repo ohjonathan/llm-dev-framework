@@ -88,7 +88,7 @@ cli_capability_matrix:
 
 # Lookup result
 selected_regex: "^[0-9]+[.][0-9]+[.][0-9]+"     # step 1 hit (agy branch)
-matched_version_string: "1.0.2"
+matched_version_string: "1.1.1"
 verdict: pass
 ```
 

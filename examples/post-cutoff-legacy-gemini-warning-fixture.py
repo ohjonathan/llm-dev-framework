@@ -67,7 +67,7 @@ esac
             """#!/bin/bash
 case "$1" in
   --version)
-    echo "1.0.9"
+    echo "1.1.1"
     ;;
   --help)
     echo "agy --sandbox --print --print-timeout"

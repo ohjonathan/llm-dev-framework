@@ -65,7 +65,7 @@ scope:
       command: "python3 examples/v1_10_0-agy-substrate-fixture.py 2>&1 | grep -c 'cli-probe: absent auth status command is unobservable, not broken'"
       expect: "eq:1"
     - name: "AGY fixture covers log-file support"
-      command: "python3 examples/v1_10_0-agy-substrate-fixture.py 2>&1 | grep -c 'stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded'"
+      command: "python3 examples/v1_10_0-agy-substrate-fixture.py 2>&1 | grep -c 'prompt-file-reference: AGY receives only @prompt-path with detached stdin'"
       expect: "eq:1"
     - name: "AGY fixture covers listener classification"
       command: "python3 examples/v1_10_0-agy-substrate-fixture.py 2>&1 | grep -c 'listener-bind-denial: dispatch records local-listener-blocked'"

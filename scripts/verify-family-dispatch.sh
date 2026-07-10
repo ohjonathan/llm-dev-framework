@@ -1279,6 +1279,23 @@ def is_verdict_shaped_gemini_stdout(path):
     )
 
 
+AGY_PRINT_FILE_REFERENCE_MIN_VERSION = (1, 1, 1)
+AGY_STABLE_SEMVER_RE = re.compile(
+    r"(?<![0-9A-Za-z.+-])v?"
+    r"(0|[1-9][0-9]*)[.](0|[1-9][0-9]*)[.](0|[1-9][0-9]*)"
+    r"(?:[+][0-9A-Za-z-]+(?:[.][0-9A-Za-z-]+)*)?"
+    r"(?![0-9A-Za-z.+-])"
+)
+
+
+def agy_version_supports_print_file_reference(value):
+    """Return whether a receipt records stable AGY >= 1.1.1 @file support."""
+    match = AGY_STABLE_SEMVER_RE.search(str(value or ""))
+    if not match:
+        return False
+    return tuple(int(part) for part in match.groups()) >= AGY_PRINT_FILE_REFERENCE_MIN_VERSION
+
+
 def canonical_repo_path_key(path_value, rb_lexical):
     if not path_value:
         return ""
@@ -4271,6 +4288,82 @@ for d in dispatches:
                     allowed_high_entropy_tokens=allowed_high_entropy_tokens,
                 ):
                     add_problem(f"route-redaction: {redaction_problem}")
+
+    # AGY print delivery provenance.  AGY 1.1.1+ receives the canonical
+    # prompt through `--print @<prompt_path>` with detached stdin.  Bind that
+    # portable, redacted reference exactly to prompt_path so a result cannot
+    # claim a hash for one prompt while dispatching another.  Historical AGY
+    # receipts used bare --print plus stdin; retain that validated shape so
+    # old evidence remains verifiable.
+    is_agy_gemini = (
+        not is_orch_consolidation
+        and str(fam or "").lower() == "gemini"
+        and str(exp_cli or "").lower() == "agy"
+        and str(res.get("execution_cli") or "").lower() == "agy"
+    )
+    if is_agy_gemini:
+        argv = res.get("command_argv_redacted")
+        prompt_path_value = res.get("prompt_path")
+        if not isinstance(argv, list) or not all(isinstance(token, str) for token in argv):
+            add_problem("AGY receipt command_argv_redacted must be a list of strings")
+        else:
+            print_positions = [idx for idx, token in enumerate(argv) if token == "--print"]
+            if len(print_positions) != 1:
+                add_problem(
+                    "AGY receipt command_argv_redacted must contain exactly one --print flag"
+                )
+            else:
+                print_index = print_positions[0]
+                at_refs = [token for token in argv if token.startswith("@")]
+                if at_refs:
+                    if not agy_version_supports_print_file_reference(res.get("cli_version")):
+                        add_problem(
+                            "AGY @file receipt requires stable cli_version >= 1.1.1 "
+                            f"(got {res.get('cli_version')!r})"
+                        )
+                    if not isinstance(prompt_path_value, str) or not prompt_path_value:
+                        add_problem("AGY @file receipt requires a non-empty prompt_path")
+                    else:
+                        expected_ref = "@" + prompt_path_value
+                        if len(at_refs) != 1:
+                            add_problem(
+                                "AGY @file receipt must contain exactly one @prompt_path reference"
+                            )
+                        elif at_refs[0] != expected_ref:
+                            add_problem(
+                                "AGY @file receipt reference does not equal @prompt_path "
+                                f"({at_refs[0]!r} != {expected_ref!r})"
+                            )
+                        if (
+                            print_index + 1 >= len(argv)
+                            or argv[print_index + 1] != expected_ref
+                        ):
+                            add_problem(
+                                "AGY @file receipt must place @prompt_path immediately after --print"
+                            )
+                    if res.get("stdin_path") is not None or res.get("stdin_sha256") is not None:
+                        add_problem(
+                            "AGY @file receipt must leave stdin_path and stdin_sha256 null"
+                        )
+                else:
+                    # Legacy stdin form: bare --print either ends argv or is
+                    # followed by another flag (not an operand), and stdin is
+                    # bound to the same canonical prompt sidecar.
+                    if (
+                        print_index + 1 < len(argv)
+                        and not argv[print_index + 1].startswith("-")
+                    ):
+                        add_problem(
+                            "legacy AGY receipt has a non-flag --print operand without @prompt_path"
+                        )
+                    if res.get("stdin_path") != prompt_path_value:
+                        add_problem(
+                            "legacy AGY receipt stdin_path must equal prompt_path"
+                        )
+                    if res.get("stdin_sha256") != res.get("prompt_sha256"):
+                        add_problem(
+                            "legacy AGY receipt stdin_sha256 must equal prompt_sha256"
+                        )
 
     # Emit per-dispatch result.
     if problems:

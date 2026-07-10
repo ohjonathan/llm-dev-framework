@@ -64,7 +64,7 @@ results:
     execution_cli: agy
     gemini_via_agy_substrate: true
     resolved_executable_realpath: /Users/<user>/.local/bin/agy
-    cli_version: "1.0.2"
+    cli_version: "1.1.1"
     artifact_status: completed
     # The five Slice 5 fallback fields are ABSENT — no fallback fired.
     # No preferred_execution_cli, no fallback_from_execution_cli, no

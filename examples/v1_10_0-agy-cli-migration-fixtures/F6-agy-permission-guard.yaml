@@ -28,13 +28,15 @@ forwarded to AGY.
 ## Wrapper-supplied argv (only)
 
 ```
-agy --sandbox --print --print-timeout <CLI_AGY_TIMEOUT?> <prompt-body>
+agy --sandbox --print-timeout <CLI_AGY_TIMEOUT?> --print @<prompt-file> </dev/null
 ```
 
 `<CLI_AGY_TIMEOUT?>` is read from `LLM_DEV_AGY_TIMEOUT` (default
-`10m`). The redacted argv is recorded in `command_argv_redacted` in
-the result entry verbatim (with the prompt body redacted) so
-reviewers can confirm the wrapper-owned shape.
+`10m`). AGY 1.1.1 requires a value for `--print`, so the wrapper passes only
+the canonical `@<prompt-file>` reference, detaches stdin, and records
+`@<prompt-path>` in `command_argv_redacted`. The prompt body never appears in
+argv; `prompt_path` / `prompt_sha256` remain the provenance binding while
+`stdin_path` / `stdin_sha256` are null.
 
 ## Refused operator forms
 

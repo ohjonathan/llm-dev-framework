@@ -202,7 +202,7 @@ sequenceDiagram
     participant Orch as 🎯 Orchestrator<br/>(Claude Code)
     participant Claude as ☁️ Claude family<br/>(Agent-tool dispatch)
     participant Codex as 🔧 Codex<br/>(codex exec …)
-    participant Gemini as 💎 Gemini family<br/>(agy --sandbox --print)
+    participant Gemini as 💎 Gemini family<br/>(agy --sandbox --print @prompt-file)
     participant Git as 🔀 Git/GitHub
 
     Note over Orch: CLI Preflight — scripts/cli-probe.sh
@@ -269,7 +269,7 @@ sequenceDiagram
 > **Dispatch substrate, verbatim** (Codex form set in v1.6, Gemini/AGY in v1.10.0, OpenCode routes in v1.14.0):
 > - **Claude family** — Agent-tool dispatch (the wrapper's `claude -p` form is a rare external-CLI fallback only). No `--effort` flag exists anywhere in the framework.
 > - **Codex** — `codex exec --dangerously-bypass-approvals-and-sandbox --sandbox workspace-write --skip-git-repo-check -` (prompt on stdin). `--full-auto` was retired in Codex CLI 0.130.0.
-> - **Gemini family (default)** — `agy --sandbox --print --print-timeout <duration>` (prompt on stdin); wrapper-owned argv, `intent.expected_cli: agy` for `manifest_version ≥ 1.10.1`.
+> - **Gemini family (default)** — `agy --sandbox --print-timeout <duration> --print @<canonical-prompt-file> </dev/null` (prompt-file reference; stdin detached); wrapper-owned argv, stable AGY `1.1.1+`, and `intent.expected_cli: agy` for `manifest_version ≥ 1.10.1`.
 > - **Gemini family (legacy)** — `gemini -p "<prompt>"`; requires `expected_cli: gemini` **plus** a `legacy_execution_cli_override_reason`, else the wrapper refuses (exit 64). No `--approval-mode` flag.
 > - **GPT** — routed through the codex substrate (`codex exec … --output-last-message <artifact> --model <gpt-*>`); shares vendor `openai` with Codex, so the two cannot count as cross-provider diversity.
 > - **GLM / Qwen (v1.14.0, non-first-party)** — `--family glm|qwen --expected-cli opencode` through the **OpenCode** (OpenAI-compatible) substrate, `serving_provider: neuralwatt`; advisory by default. **GLM** reaches strict-P3 only under the named attestation profile `neuralwatt-opencode-glm-5-2-v1` (`model glm-5.2`), which binds live-probe sidecar evidence; **Qwen** has no attestation profile yet, so it stays advisory-only (`advisory_only`). `family: opencode` is rejected — OpenCode is a substrate, not a family.
@@ -302,7 +302,7 @@ The framework does **not** hard-assign a family to each phase. It fixes only the
 |--------|----------|---------------------------|------------|
 | Claude | `anthropic` | Agent-tool dispatch | first-party |
 | Codex | `openai` | `codex exec …` (stdin) | first-party |
-| Gemini | `google` | `agy --sandbox --print` (legacy `gemini -p`) | first-party |
+| Gemini | `google` | `agy --sandbox --print @prompt-file` (legacy `gemini -p`) | first-party |
 | GPT | `openai` (shares with Codex) | via codex substrate (`--model gpt-*`) | first-party |
 | GLM | `glm` (own slot) | `opencode` (serving: Neuralwatt) | attested via `neuralwatt-opencode-glm-5-2-v1`, else advisory |
 | Qwen | `qwen` (own slot) | `opencode` (serving: Neuralwatt) | advisory |

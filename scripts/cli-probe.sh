@@ -60,6 +60,7 @@ exit_code=0
 # distinguish AGY health-class halts from ordinary partial / drift
 # outcomes.
 agy_status="unknown"
+agy_print_file_reference_status="UNKNOWN"
 gemini_status="unknown"
 opencode_status="unknown"
 
@@ -658,6 +659,16 @@ probe_family() {
   fi
 
   version_out="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$binary" --version 2>&1 | head -1 || true)"
+  if [[ "$family" == "agy" ]]; then
+    if agy_version_supports_print_file_reference "$version_out"; then
+      agy_print_file_reference_status="OK"
+    else
+      agy_print_file_reference_status="INCOMPATIBLE"
+      agy_status="version_incompatible"
+      emit "| \`$family\` | \`$version_out\` | \`agy --sandbox --print-timeout <duration> --print @<canonical-prompt-file>\` | **agy-version-incompatible.** Receipt-bearing AGY dispatch requires stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for the \`--print @file\` contract; older or unparseable versions are refused. |"
+      return
+    fi
+  fi
   local version_signature_note=""
   if [[ -n "$manifest_file" ]]; then
     local execution_cli="$family"
@@ -729,8 +740,8 @@ probe_family() {
       notes="Direct Gemini CLI dispatch is retired after the consumer cutoff. Google-family work uses the AGY substrate or halts with an AGY health class."
       ;;
     agy)
-      invocation="agy --sandbox --print"
-      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. See AGY health detail below."
+      invocation="agy --sandbox --print-timeout <duration> --print @<canonical-prompt-file>"
+      notes="v1.10.0+ execution-CLI substrate for Gemini-family work. Stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ is required for the \`--print @file\` contract. The wrapper records \`family: gemini\`, \`execution_cli: agy\`, \`provider_equivalence_class: google\` — NOT a separate strict-P3 family; it passes a canonical prompt-file reference, detaches stdin, and leaves AGY \`stdin_*\` provenance null. Wrapper-owned argv: \`--sandbox\`, \`--print\`, \`--print-timeout\`; operator-supplied flags rejected. See AGY health detail below."
       ;;
     opencode)
       invocation="opencode run --model <provider/model> --dir <repo> <prompt>"
@@ -843,6 +854,7 @@ agy_health_detail() {
 
   if [[ -z "$agy_bin" ]]; then
     emit "| binary presence | NOT_INSTALLED | \`command -v agy\` returned empty; AGY-routed dispatch is unavailable and no legacy fallback is attempted. |"
+    emit "| \`--print @file\` contract | UNKNOWN | binary not installed; stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ is required. |"
     emit "| \`--print\` support | UNKNOWN | binary not installed |"
     emit "| \`--print-timeout\` support | UNKNOWN | binary not installed |"
     emit "| \`--log-file\` support | UNKNOWN | binary not installed |"
@@ -850,6 +862,19 @@ agy_health_detail() {
     emit "| timeout-shaped stdout | UNKNOWN | binary not installed |"
   else
     emit "| binary presence | INSTALLED | \`$agy_bin\` |"
+    emit "| \`--print @file\` contract | $agy_print_file_reference_status | stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ is required because --help alone cannot distinguish the required argument behavior. |"
+    if [[ "$agy_print_file_reference_status" == "INCOMPATIBLE" ]]; then
+      # The version gate already establishes that this binary cannot execute
+      # receipt-bearing @file dispatch. Do not make a lower-value --help or
+      # auth-status call against an unsupported binary; auth status may be
+      # interactive, slow, or side-effectful even though the result cannot be
+      # used for lifecycle evidence.
+      emit "| \`--print\` support | NOT_RUN_VERSION_INCOMPATIBLE | stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ is required before flag probing. |"
+      emit "| \`--print-timeout\` support | NOT_RUN_VERSION_INCOMPATIBLE | stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ is required before flag probing. |"
+      emit "| \`--log-file\` support | NOT_RUN_VERSION_INCOMPATIBLE | optional probe skipped because the AGY version is incompatible. |"
+      emit "| auth state | NOT_RUN_VERSION_INCOMPATIBLE | auth status is not invoked for an incompatible AGY version. |"
+      emit "| timeout-shaped stdout | NOT_RUN_VERSION_INCOMPATIBLE | dispatch is unavailable before timeout behavior is relevant. |"
+    else
     if agy_help="$(run_with_timeout "$PROBE_TIMEOUT_SECS" "$agy_bin" --help 2>&1)"; then
       if agy_help_has_flag "$agy_help" "--print"; then
         agy_print_ok="OK"
@@ -941,6 +966,7 @@ agy_health_detail() {
     # actually dispatching a slow request — Slice 1 records the
     # invariant, Slice 2 F5 dispatches the fixture-backed proof.
     emit "| timeout-shaped stdout | DEFERRED_TO_SLICE_2_F5 | wrapper hard-fails timeout text in stdout even when exit code is 0 (architecture § 6); proof lives in F5. |"
+    fi
   fi
 
   emit ""
@@ -1020,7 +1046,7 @@ opencode_health_detail
 google_family_agy_blocked=0
 agy_broken=0
 case "$agy_status" in
-  not_installed|flag_drift|local_listener_blocked|sandbox_filesystem_denied|auth_unavailable|auth_unobservable_status_error)
+  not_installed|flag_drift|version_incompatible|local_listener_blocked|sandbox_filesystem_denied|auth_unavailable|auth_unobservable_status_error)
     agy_broken=1
     google_family_agy_blocked=1
     ;;

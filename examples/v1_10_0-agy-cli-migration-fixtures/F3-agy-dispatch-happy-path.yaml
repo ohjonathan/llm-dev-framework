@@ -61,15 +61,17 @@ results:
     execution_cli: agy
     gemini_via_agy_substrate: true
     resolved_executable_realpath: /Users/<user>/.local/bin/agy
-    cli_version: "1.0.2"
+    cli_version: "1.1.1"
     provider_probe_hash: sha256:<hex>
     command_argv_redacted:
       - agy
       - --sandbox
-      - --print
       - --print-timeout
       - 10m
-      - <prompt-body-redacted>
+      - --print
+      - '@<prompt-path>'
+    stdin_path: null
+    stdin_sha256: null
     resolved_model: cli-default-unknown
     credential_class: consumer       # or enterprise; never unknown under active restrictions
     intent_model_restrictions:

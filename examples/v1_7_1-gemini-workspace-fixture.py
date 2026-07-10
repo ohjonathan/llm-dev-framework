@@ -11,8 +11,8 @@ the submodule.
 This fixture pins the wrapper source so a future edit that removes the
 `cd "$repo_root"` wrapping fails closed at conformance time:
 
-  1. The gemini branch of the dispatch case-statement wraps AGY stdin
-     execution in `(cd "$repo_root" && ...)`.
+  1. The gemini branch of the dispatch case-statement wraps AGY
+     prompt-file-reference execution in `(cd "$repo_root" && ...)`.
   2. Retired Gemini-direct invocation variants are not live routes.
   3. The other family branches (codex, claude, gpt) DO NOT have a
      wrapping `cd "$repo_root"` — preserving their v1.7.0 behavior
@@ -61,7 +61,7 @@ def main() -> int:
     # ------- (1) gemini branch has the AGY `(cd "$repo_root" && ...)` wrap -------
     check(
         "(1) gemini branch wraps AGY invocation in `(cd \"$repo_root\" && ...)`",
-        '(cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout"' in source
+        '(cd "$repo_root" && "$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs"' in source
         and "retired direct Gemini CLI argv route reached" in source,
     )
 

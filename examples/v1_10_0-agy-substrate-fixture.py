@@ -14,8 +14,9 @@ provenance loop does not cover:
      only this class may suggest auth login.
   3. AGY flag drift (--help omits --print / --print-timeout). Same
      halt behavior as case 2.
-  4. AGY stdin prompt delivery. The wrapper must not pass prompt text
-     as argv; receipts record stdin_path / stdin_sha256 for AGY.
+  4. AGY prompt-file-reference delivery. AGY receives a canonical
+     `@<prompt-path>` argument, never the prompt body; stdin is detached
+     and receipts continue to bind the canonical prompt sidecar.
   5. Issue #198 health classes: no auth-status command is unobservable
      but not broken, --log-file is passed when advertised, listener bind
      denial is not auth, sandbox filesystem denial records the log
@@ -29,6 +30,7 @@ stub via --cli-binary so PATH manipulation is unnecessary.
 
 from __future__ import annotations
 
+import hashlib
 import json
 import os
 import shutil
@@ -69,11 +71,17 @@ AGY_STUB = r"""#!/usr/bin/env bash
 # AGY behavior stub. Branches on AGY_FIXTURE_MODE.
 mode="${AGY_FIXTURE_MODE:-healthy}"
 log_file=""
+print_value=""
 args=()
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --log-file)
       log_file="${2:-}"
+      shift 2
+      ;;
+    --print)
+      print_value="${2:-}"
+      args+=("$1" "$print_value")
       shift 2
       ;;
     *)
@@ -92,7 +100,14 @@ write_agy_log() {
 
 case "$1" in
   --version)
-    echo "agy fixture-stub 0.0.0"
+    case "$mode" in
+      version_incompatible)    echo "agy fixture-stub 1.1.0" ;;
+      version_prerelease)      echo "agy fixture-stub 1.1.1-rc.1" ;;
+      version_extra_component) echo "agy fixture-stub 1.1.1.2" ;;
+      version_leading_zero)    echo "agy fixture-stub 01.01.01" ;;
+      version_dangling_build)  echo "agy fixture-stub 1.1.1+" ;;
+      *)                       echo "agy fixture-stub 1.1.1" ;;
+    esac
     exit 0
     ;;
   --help)
@@ -118,7 +133,7 @@ case "$1" in
         echo "broken" >&2
         exit 2
         ;;
-      auth_broken|auth_stdout_unauth|auth_status_supported|auth_status_recovered)
+      auth_broken|auth_stdout_unauth|auth_status_supported|auth_status_recovered|version_incompatible|version_prerelease|version_extra_component|version_leading_zero|version_dangling_build)
         echo "Usage: agy [--log-file <path>] [--sandbox] [--print] [--print-timeout <seconds>] [PROMPT]"
         echo "  --log-file        wrapper-owned diagnostic log"
         echo "  --sandbox         non-interactive sandbox"
@@ -126,6 +141,13 @@ case "$1" in
         echo "  --print-timeout   wrapper-owned timeout"
         echo "Commands:"
         echo "  auth status       stable non-secret auth status"
+        exit 0
+        ;;
+      no_log_file)
+        echo "Usage: agy [--sandbox] [--print] [--print-timeout <seconds>] [PROMPT]"
+        echo "  --sandbox         non-interactive sandbox"
+        echo "  --print           wrapper-owned print mode"
+        echo "  --print-timeout   wrapper-owned timeout"
         exit 0
         ;;
       *)
@@ -139,10 +161,12 @@ case "$1" in
     esac
     ;;
   auth)
+    if [[ -n "${AGY_AUTH_STATUS_CALLED_MARKER:-}" ]]; then
+      echo "called" >"$AGY_AUTH_STATUS_CALLED_MARKER"
+    fi
     if [[ "$2" == "status" ]]; then
       case "$mode" in
         no_auth_status_command)
-          [[ -n "${AGY_AUTH_STATUS_CALLED_MARKER:-}" ]] && echo "called" >"$AGY_AUTH_STATUS_CALLED_MARKER"
           echo "auth status should not be called when help does not advertise it" >&2
           exit 77
           ;;
@@ -180,8 +204,8 @@ case "$1" in
     ;;
   --sandbox)
     # Dispatch invocation. The wrapper passes:
-    #   agy --sandbox --print --print-timeout <N>
-    # with the prompt body on stdin.
+    #   agy --sandbox --print-timeout <N> --print @<prompt-file>
+    # with stdin detached. The prompt body never appears in argv.
     stdin_payload="$(cat)"
     case "$mode" in
       stdout_429)
@@ -245,35 +269,61 @@ Approve
 VERDICT
         exit 0
         ;;
-      stdin_required)
-        if [[ "$#" -ne 4 ]]; then
-          echo "agy stub: expected stdin prompt delivery with 4 argv entries, got $# args: $*" >&2
+      prompt_file_reference_required|prompt_file_mutates|no_log_file)
+        if [[ "$#" -ne 5 || "$2" != "--print-timeout" || "$3" != "10m" || "$4" != "--print" ]]; then
+          echo "agy stub: expected prompt-file reference argv, got $# args: $*" >&2
           exit 64
         fi
-        if [[ "$stdin_payload" != *"Review the AGY fixture"* ]]; then
-          echo "agy stub: expected AGY fixture prompt on stdin" >&2
+        if [[ -n "$stdin_payload" ]]; then
+          echo "agy stub: AGY stdin must be detached when --print uses a file reference" >&2
           exit 64
+        fi
+        if [[ "$print_value" != @/* ]]; then
+          echo "agy stub: expected absolute @prompt-file print value, got '$print_value'" >&2
+          exit 64
+        fi
+        prompt_file="${print_value#@}"
+        if [[ ! -f "$prompt_file" ]] || ! grep -q "Review the AGY fixture" "$prompt_file"; then
+          echo "agy stub: expected canonical AGY prompt-file reference" >&2
+          exit 64
+        fi
+        if [[ "$mode" == "prompt_file_mutates" ]]; then
+          printf '\nmutated during AGY dispatch\n' >>"$prompt_file"
         fi
         cat <<'VERDICT'
 ---
 phase: B.1
 role: peer
 family: gemini
-deliverable_id: v1-10-1-agy-stdin-fixture
+deliverable_id: v1-10-1-agy-prompt-file-reference-fixture
 status: completed
 evidence_labels_used:
   - static-inspection
 ---
 
-# AGY stdin fixture verdict
+# AGY prompt-file reference fixture verdict
 
 ## Verdict
 
 Approve
 
-The stub confirms the dispatch wrapper sends AGY prompt content through
-stdin and keeps argv limited to wrapper-owned flags. The fixture body is
-static text; it exists only to exercise receipt provenance.
+The stub confirms the dispatch wrapper passes only a canonical @prompt-file
+reference, detaches stdin, and keeps the prompt body out of argv. The fixture
+body is static text; it exists only to exercise receipt provenance.
+
+The canonical prompt sidecar is copied by the wrapper before dispatch. Its
+repo-relative path and pre-dispatch SHA-256 are recorded in the result so a
+portable verifier can bind the `@` reference to the exact prompt bytes without
+storing an absolute host path or prompt body in command provenance. The stub
+does not infer an authority claim from that evidence: it merely returns a
+well-shaped deterministic verdict for the dispatch wrapper to capture.
+
+The companion negative case mutates the referenced sidecar after reading its
+fixture marker. The wrapper compares the post-dispatch hash with the captured
+pre-dispatch hash, marks that dispatch failed, and withholds any strict-P3
+lifecycle receipt. This length is intentional: the verifier's Gemini raw
+stdout predicate requires a substantive verdict body as well as frontmatter,
+heading, and a verdict section.
 VERDICT
         exit 0
         ;;
@@ -401,6 +451,8 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
                    extra_path_dir: Path | None = None,
                    expected_cli: str = "agy",
                    cli_binary: Path | None = None,
+                   test_mode: bool = True,
+                   use_path_binary: bool = False,
                    extra_args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
@@ -408,6 +460,8 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
         env.update(extra_env)
     if extra_path_dir is not None:
         env["PATH"] = f"{extra_path_dir}{os.pathsep}{env.get('PATH', '')}"
+    if use_path_binary:
+        env["PATH"] = f"{agy_bin.parent}{os.pathsep}{env.get('PATH', '')}"
     rel_artifact = artifact.relative_to(ROOT)
     rel_prompt = prompt.relative_to(ROOT)
     rel_intent = intent.relative_to(ROOT)
@@ -423,9 +477,11 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
         "--artifact-path", str(rel_artifact),
         "--intent-file", str(rel_intent),
         "--result-file", str(rel_result),
-        "--cli-binary", str(cli_binary or agy_bin),
-        "--test-mode",
     ]
+    if not use_path_binary:
+        argv.extend(["--cli-binary", str(cli_binary or agy_bin)])
+    if test_mode:
+        argv.append("--test-mode")
     if orchestrator_family:
         argv.extend(["--orchestrator-family", orchestrator_family])
     if extra_args:
@@ -597,65 +653,187 @@ def case_stdout_429(tmp: Path, agy_bin: Path) -> None:
     passed("stdout-429: refuses M5 fallback + records 429 evidence from stdout")
 
 
-def case_stdin_prompt_delivery(tmp: Path, agy_bin: Path) -> None:
-    reviews = tmp / "stdin-prompt" / "reviews"
+def case_prompt_file_reference_delivery(tmp: Path, agy_bin: Path) -> None:
+    reviews = tmp / "prompt-file-reference" / "reviews"
     intent, result, prompt, artifact = make_intent(reviews)
     proc = invoke_wrapper(
         intent=intent, result=result, prompt=prompt, artifact=artifact,
-        agy_bin=agy_bin, mode="stdin_required",
+        agy_bin=agy_bin, mode="prompt_file_reference_required", test_mode=False,
+        use_path_binary=True,
     )
     if proc.returncode != 0:
-        fail("stdin-prompt wrapper exit", f"expected zero, got {proc.returncode}", proc)
+        fail("prompt-file-reference wrapper exit", f"expected zero, got {proc.returncode}", proc)
     data = yaml.safe_load(result.read_text()) or {}
     results = data.get("results") or []
     if len(results) != 1:
-        fail("stdin-prompt result count", f"expected 1 result entry, got {len(results)}", proc)
+        fail("prompt-file-reference result count", f"expected 1 result entry, got {len(results)}", proc)
     res = results[0]
     if res.get("status") != "completed":
-        fail("stdin-prompt status", f"expected completed, got {res.get('status')!r}", proc)
+        fail("prompt-file-reference status", f"expected completed, got {res.get('status')!r}", proc)
     capture_id = str(res.get("capture_id") or "")
     if not capture_id:
-        fail("stdin-prompt capture_id", "expected wrapper-generated capture_id", proc)
-    expected_stdin = res.get("prompt_path")
-    if res.get("stdin_path") != expected_stdin:
+        fail("prompt-file-reference capture_id", "expected wrapper-generated capture_id", proc)
+    if res.get("stdin_path") is not None or res.get("stdin_sha256") is not None:
         fail(
-            "stdin-prompt stdin_path",
-            f"expected {expected_stdin!r}, got {res.get('stdin_path')!r}",
+            "prompt-file-reference stdin provenance",
+            "AGY file-reference delivery must leave stdin_path/stdin_sha256 null",
             proc,
         )
-    stdin_path = ROOT / str(res.get("stdin_path"))
+    prompt_path = ROOT / str(res.get("prompt_path"))
     raw_path = ROOT / str(res.get("raw_output_path"))
     stderr_path = ROOT / str(res.get("stderr_path"))
-    if stdin_path.name != f"{capture_id}.md" or ".prompts" not in stdin_path.parts:
-        fail("stdin-prompt prompt capture path", f"unexpected prompt path {stdin_path}", proc)
+    if prompt_path.name != f"{capture_id}.md" or ".prompts" not in prompt_path.parts:
+        fail("prompt-file-reference prompt capture path", f"unexpected prompt path {prompt_path}", proc)
     if raw_path.name != f"{capture_id}.raw.txt" or ".raw" not in raw_path.parts:
-        fail("stdin-prompt raw capture path", f"unexpected raw path {raw_path}", proc)
+        fail("prompt-file-reference raw capture path", f"unexpected raw path {raw_path}", proc)
     if stderr_path.name != f"{capture_id}.stderr.txt" or ".raw" not in stderr_path.parts:
-        fail("stdin-prompt stderr capture path", f"unexpected stderr path {stderr_path}", proc)
-    if res.get("stdin_sha256") != res.get("prompt_sha256"):
-        fail(
-            "stdin-prompt stdin_sha256",
-            "expected stdin_sha256 to mirror prompt_sha256",
-            proc,
-        )
+        fail("prompt-file-reference stderr capture path", f"unexpected stderr path {stderr_path}", proc)
     if not res.get("stderr_hash") or not stderr_path.is_file():
-        fail("stdin-prompt stderr_hash", "expected hash-bound stderr capture", proc)
+        fail("prompt-file-reference stderr_hash", "expected hash-bound stderr capture", proc)
     argv = res.get("command_argv_redacted") or []
     if "<prompt-body-redacted>" in argv:
-        fail("stdin-prompt argv redaction", "AGY argv must not include prompt placeholder", proc)
-    if len(argv) != 7 or argv[:2] != ["agy", "--log-file"] or argv[3:] != ["--sandbox", "--print", "--print-timeout", "10m"]:
-        fail("stdin-prompt argv shape", f"unexpected AGY argv redaction: {argv!r}", proc)
+        fail("prompt-file-reference argv redaction", "AGY argv must not include prompt body", proc)
+    expected_ref = "@" + str(res.get("prompt_path") or "")
+    if len(argv) != 8 or argv[:2] != ["agy", "--log-file"] or argv[3:] != ["--sandbox", "--print-timeout", "10m", "--print", expected_ref]:
+        fail("prompt-file-reference argv shape", f"unexpected AGY argv redaction: {argv!r}", proc)
+    if str(ROOT) in " ".join(argv) or expected_ref == "@":
+        fail("prompt-file-reference portable argv", "AGY argv must bind the repo-relative prompt path without a host path", proc)
     if not str(argv[2]).endswith(".agy.log"):
-        fail("stdin-prompt log argv", f"expected wrapper-owned AGY log path, got {argv[2]!r}", proc)
+        fail("prompt-file-reference log argv", f"expected wrapper-owned AGY log path, got {argv[2]!r}", proc)
     if res.get("agy_log_file_supported") is not True:
-        fail("stdin-prompt log support", f"expected agy_log_file_supported=true, got {res.get('agy_log_file_supported')!r}", proc)
+        fail("prompt-file-reference log support", f"expected agy_log_file_supported=true, got {res.get('agy_log_file_supported')!r}", proc)
     if res.get("agy_log_path") != argv[2]:
-        fail("stdin-prompt log path", f"expected agy_log_path={argv[2]!r}, got {res.get('agy_log_path')!r}", proc)
+        fail("prompt-file-reference log path", f"expected agy_log_path={argv[2]!r}, got {res.get('agy_log_path')!r}", proc)
     if not str(res.get("agy_log_hash") or "").startswith("sha256:"):
-        fail("stdin-prompt log hash", f"expected sha256 log hash, got {res.get('agy_log_hash')!r}", proc)
+        fail("prompt-file-reference log hash", f"expected sha256 log hash, got {res.get('agy_log_hash')!r}", proc)
     if res.get("agy_log_file_mitigated_normal_log_path") is not True:
-        fail("stdin-prompt log mitigation", "expected log-file mitigation flag", proc)
-    passed("stdin-prompt: AGY prompt is delivered through stdin and log-file is recorded")
+        fail("prompt-file-reference log mitigation", "expected log-file mitigation flag", proc)
+    verify_proc = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail("prompt-file-reference verifier", "new @file provenance must verify", verify_proc)
+
+    legacy_data = yaml.safe_load(yaml.safe_dump(data))
+    legacy_entry = legacy_data["results"][0]
+    legacy_entry["command_argv_redacted"] = [
+        "agy", "--sandbox", "--print", "--print-timeout", "10m",
+    ]
+    legacy_entry["stdin_path"] = legacy_entry["prompt_path"]
+    legacy_entry["stdin_sha256"] = legacy_entry["prompt_sha256"]
+    legacy_result = reviews / "agy-fixture-legacy-dispatch-result.yaml"
+    write(legacy_result, yaml.safe_dump(legacy_data, sort_keys=False))
+    legacy_verify = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(legacy_result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if legacy_verify.returncode != 0:
+        fail("prompt-file-reference legacy verifier", "historical AGY stdin receipt must remain valid", legacy_verify)
+
+    bad_data = yaml.safe_load(yaml.safe_dump(data))
+    bad_data["results"][0]["command_argv_redacted"][-1] = "@/tmp/foreign-prompt.md"
+    bad_result = reviews / "agy-fixture-bad-reference-dispatch-result.yaml"
+    write(bad_result, yaml.safe_dump(bad_data, sort_keys=False))
+    bad_verify = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(bad_result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if bad_verify.returncode == 0 or "AGY @file receipt reference does not equal @prompt_path" not in bad_verify.stdout:
+        fail("prompt-file-reference verifier rejection", "verifier must reject a forged @file reference", bad_verify)
+    for bad_version in ("1.1.0", "1.1.1-rc.1", "1.1.1.2", "1.1.1+"):
+        bad_version_data = yaml.safe_load(yaml.safe_dump(data))
+        bad_version_data["results"][0]["cli_version"] = bad_version
+        bad_version_result = reviews / f"agy-fixture-bad-version-{bad_version.replace('.', '_').replace('+', 'plus').replace('-', '_')}.yaml"
+        write(bad_version_result, yaml.safe_dump(bad_version_data, sort_keys=False))
+        bad_version_verify = subprocess.run(
+            [
+                "bash", str(VERIFY),
+                "--intent", str(intent.relative_to(ROOT)),
+                "--result", str(bad_version_result.relative_to(ROOT)),
+                "--require-complete",
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        if (
+            bad_version_verify.returncode == 0
+            or "AGY @file receipt requires stable cli_version >= 1.1.1"
+            not in bad_version_verify.stdout
+        ):
+            fail(
+                "prompt-file-reference verifier version rejection",
+                f"verifier must reject unsupported AGY version {bad_version!r}",
+                bad_version_verify,
+            )
+    passed("prompt-file-reference: AGY receives only @prompt-path with detached stdin")
+
+
+def case_prompt_file_reference_without_log(tmp: Path, agy_bin: Path) -> None:
+    """The @file contract does not depend on optional --log-file support."""
+    reviews = tmp / "prompt-file-reference-no-log" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="no_log_file",
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("prompt-file-reference-no-log wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("prompt-file-reference-no-log result count", f"expected one result, got {results!r}", proc)
+    entry = results[0]
+    expected_ref = "@" + str(entry.get("prompt_path") or "")
+    expected_argv = ["agy", "--sandbox", "--print-timeout", "10m", "--print", expected_ref]
+    if entry.get("command_argv_redacted") != expected_argv:
+        fail("prompt-file-reference-no-log argv", f"expected {expected_argv!r}, got {entry.get('command_argv_redacted')!r}", proc)
+    if entry.get("agy_log_file_supported") is not False or entry.get("agy_log_path"):
+        fail("prompt-file-reference-no-log provenance", "unadvertised --log-file must not appear in the result", proc)
+    if entry.get("stdin_path") is not None or entry.get("stdin_sha256") is not None:
+        fail("prompt-file-reference-no-log stdin", "@file delivery must detach stdin", proc)
+    verify_proc = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail("prompt-file-reference-no-log verifier", "no-log @file receipt must verify", verify_proc)
+    passed("prompt-file-reference-no-log: optional log support does not alter @file delivery")
 
 
 def case_transient_auth_noise_recovered(tmp: Path, agy_bin: Path) -> None:
@@ -705,7 +883,7 @@ def case_round2_prompt_artifact_path_drift(tmp: Path, agy_bin: Path) -> None:
         prompt=prompt,
         artifact=artifact,
         agy_bin=agy_bin,
-        mode="stdin_required",
+        mode="prompt_file_reference_required",
         extra_args=[
             "--append-receipt", str((reviews / "receipt-inventory.yaml").relative_to(ROOT)),
             "--phase", "B.1",
@@ -727,6 +905,100 @@ def case_round2_prompt_artifact_path_drift(tmp: Path, agy_bin: Path) -> None:
         if data.get("results"):
             fail("round2 artifact-path drift no-result", "preflight must not append a result", proc)
     passed("round2 prompt preflight: stale artifact paths fail before dispatch")
+
+
+def case_version_incompatible_preflight(
+    tmp: Path,
+    agy_bin: Path,
+    mode: str,
+    label: str,
+) -> None:
+    """Unsupported stable/prerelease/malformed versions halt before auth/model dispatch."""
+    reviews = tmp / mode / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    marker = tmp / f"{mode}-auth-status.marker"
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode=mode,
+        extra_env={"AGY_AUTH_STATUS_CALLED_MARKER": str(marker)},
+    )
+    if proc.returncode == 0:
+        fail(f"{label} wrapper exit", "expected non-zero preflight halt", proc)
+    if "agy-version-incompatible" not in proc.stderr:
+        fail(f"{label} diagnostic", "expected agy-version-incompatible", proc)
+    if marker.exists():
+        fail(f"{label} auth order", "version preflight must halt before agy auth status", proc)
+    if result.exists() and (yaml.safe_load(result.read_text()) or {}).get("results"):
+        fail(f"{label} no-result", "version preflight must not append a result", proc)
+    passed(f"{label}: AGY version preflight halts before dispatch")
+
+
+def case_cli_probe_version_incompatible(tmp: Path, agy_bin: Path) -> None:
+    """The operator probe must expose the same fail-closed version floor."""
+    install_cli_probe_stubs(agy_bin.parent)
+    marker = tmp / "cli-probe-version-incompatible-auth-status.marker"
+    env = os.environ.copy()
+    env["AGY_FIXTURE_MODE"] = "version_incompatible"
+    env["AGY_AUTH_STATUS_CALLED_MARKER"] = str(marker)
+    env["PATH"] = f"{agy_bin.parent}{os.pathsep}{env.get('PATH', '')}"
+    proc = subprocess.run(
+        ["bash", str(CLI_PROBE)],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+        env=env,
+    )
+    combined = (proc.stdout or "") + (proc.stderr or "")
+    if proc.returncode == 0:
+        fail("cli-probe version-incompatible exit", "expected non-zero halt", proc)
+    if "agy-version-incompatible" not in combined or "agy_status=version_incompatible" not in combined:
+        fail("cli-probe version-incompatible diagnosis", "expected explicit AGY version floor diagnosis", proc)
+    if "| `--print @file` contract | INCOMPATIBLE |" not in proc.stdout:
+        fail("cli-probe version-incompatible contract row", "expected incompatible @file contract row", proc)
+    if marker.exists() or "NOT_RUN_VERSION_INCOMPATIBLE" not in proc.stdout:
+        fail("cli-probe version-incompatible auth order", "incompatible AGY must skip auth status", proc)
+    passed("cli-probe: AGY <1.1.1 is version-incompatible")
+
+
+def case_prompt_file_mutation_rejected(tmp: Path, agy_bin: Path) -> None:
+    """A worker-side prompt mutation cannot retain strict-P3 receipt provenance."""
+    reviews = tmp / "prompt-file-mutation" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    receipt = reviews / "receipt-inventory.yaml"
+    original_sha256 = "sha256:" + hashlib.sha256(prompt.read_bytes()).hexdigest()
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="prompt_file_mutates",
+        test_mode=False,
+        use_path_binary=True,
+        extra_args=[
+            "--append-receipt", str(receipt.relative_to(ROOT)),
+            "--phase", "B.1",
+            "--template-id", "03-review-board-peer",
+            "--template-version", "v1.10.1",
+        ],
+    )
+    if proc.returncode == 0:
+        fail("prompt-file-mutation wrapper exit", "expected non-zero integrity failure", proc)
+    if "canonical prompt changed during AGY dispatch" not in proc.stderr:
+        fail("prompt-file-mutation diagnostic", "expected canonical prompt integrity diagnostic", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1 or results[0].get("status") != "failed":
+        fail("prompt-file-mutation failed result", f"expected one failed result, got {results!r}", proc)
+    if results[0].get("prompt_sha256") != original_sha256:
+        fail("prompt-file-mutation pre-dispatch hash", "result must retain the pre-dispatch prompt hash", proc)
+    if receipt.exists():
+        fail("prompt-file-mutation no-receipt", "failed prompt integrity must not append a lifecycle receipt", proc)
+    passed("prompt-file-mutation: changed @file prompt fails and withholds receipt")
 
 
 def case_forged_snapshot_rejected(tmp: Path) -> None:
@@ -974,10 +1246,18 @@ def main() -> int:
         print("::: v1.10.0 AGY substrate behavior fixture :::")
         case_cli_probe_no_auth_status_command(tmp, agy_bin)
         case_cli_probe_recovered_auth_status(tmp, agy_bin)
+        case_cli_probe_version_incompatible(tmp, agy_bin)
         case_stdout_429(tmp, agy_bin)
-        case_stdin_prompt_delivery(tmp, agy_bin)
+        case_prompt_file_reference_delivery(tmp, agy_bin)
+        case_prompt_file_reference_without_log(tmp, agy_bin)
+        case_prompt_file_mutation_rejected(tmp, agy_bin)
         case_transient_auth_noise_recovered(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)
+        case_version_incompatible_preflight(tmp, agy_bin, "version_incompatible", "version-incompatible")
+        case_version_incompatible_preflight(tmp, agy_bin, "version_prerelease", "version-prerelease")
+        case_version_incompatible_preflight(tmp, agy_bin, "version_extra_component", "version-extra-component")
+        case_version_incompatible_preflight(tmp, agy_bin, "version_leading_zero", "version-leading-zero")
+        case_version_incompatible_preflight(tmp, agy_bin, "version_dangling_build", "version-dangling-build")
         case_preflight_halt(tmp, agy_bin, "auth_broken", "auth-broken preflight",
                             expected_diag_token="auth-unavailable")
         case_preflight_halt(tmp, agy_bin, "auth_stdout_unauth",
