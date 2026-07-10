@@ -4,6 +4,11 @@ capability benchmark authored and orchestrated by Codex.
 Use file-reading only. Do not run shell commands. Do not create, save, or
 modify a file; stream the final document to stdout.
 
+Workspace isolation: you are launched with this repository as your current
+working directory. Resolve every relative path here from that directory only.
+Do not inspect, infer, or search another workspace; if a named path is absent,
+report that limitation rather than leaving the repository.
+
 Read the Issue #201 B.1 and D.2 reviewer artifacts, spec, assessor, fixture,
 shared authority matcher, and authority corpus. Verify that the three probe
 angles, scoring caps, control restraint, authority-safe posture, and

@@ -304,6 +304,70 @@ neuralwatt/glm-5.2
     else:
         print("  FAIL AGY stderr rate-limit failure was missed")
         failures.append("agy-stderr-rate")
+    # AGY's current print contract receives one explicit @file argument. This
+    # is a pure harness-level mock: it proves the generated invocation and
+    # prompt content without calling a live Gemini route.
+    with tempfile.TemporaryDirectory(prefix="model-capability-agy-contract-") as td:
+        contract_root = Path(td)
+        contract_out = contract_root / "out"
+        contract_workspace = contract_root / "workspace"
+        contract_workspace.mkdir()
+        contract_prompt = "Return only the compact test answer."
+        captured_agy_call: dict[str, object] = {}
+        original_run_command = harness.run_command
+
+        def fake_agy_run_command(cmd, cwd, timeout_seconds, env=None, input_text=None):
+            captured_agy_call.update(
+                {
+                    "cmd": cmd,
+                    "cwd": cwd,
+                    "timeout_seconds": timeout_seconds,
+                    "env": env,
+                    "input_text": input_text,
+                }
+            )
+            return {
+                "returncode": 0,
+                "stdout": agy_answer,
+                "stderr": "",
+                "elapsed_ms": 1,
+                "timed_out": False,
+                "failure_class": None,
+            }
+
+        harness.run_command = fake_agy_run_command
+        try:
+            agy_result = harness.run_primary_prompt(
+                "gemini",
+                contract_prompt,
+                contract_out,
+                999,
+                False,
+                workspace=contract_workspace,
+            )
+        finally:
+            harness.run_command = original_run_command
+        cmd = captured_agy_call.get("cmd")
+        prompt_reference = cmd[-1] if isinstance(cmd, list) and cmd else ""
+        referenced_path = Path(prompt_reference[1:]) if isinstance(prompt_reference, str) and prompt_reference.startswith("@") else None
+        if (
+            cmd == [
+                "agy",
+                "--sandbox",
+                "--print-timeout",
+                "2m",
+                "--print",
+                f"@{(contract_out / 'agy-primary.prompt.md').resolve()}",
+            ]
+            and captured_agy_call.get("input_text") == ""
+            and referenced_path is not None
+            and referenced_path.read_text(encoding="utf-8") == contract_prompt
+            and agy_result.get("execution_cli") == "agy"
+        ):
+            print("  PASS Gemini primary baseline uses AGY @file print contract with detached stdin")
+        else:
+            print(f"  FAIL Gemini AGY @file print contract: call={captured_agy_call} result={agy_result}")
+            failures.append("agy-primary-file-reference")
     word_steps = harness.score_output(
         "advisor",
         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",

@@ -5,6 +5,11 @@ are Codex.
 Use file-reading only. Do not run shell commands. Do not create, save, or
 modify a file; stream the final document to stdout.
 
+Workspace isolation: you are launched with this repository as your current
+working directory. Resolve every relative path here from that directory only.
+Do not inspect, infer, or search another workspace; if a named path is absent,
+report that limitation rather than leaving the repository.
+
 Read:
 
 - docs/v2/specs/issue-201-falsifier-capability-spec.md

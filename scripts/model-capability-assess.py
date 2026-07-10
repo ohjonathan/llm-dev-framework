@@ -1388,8 +1388,24 @@ def run_primary_prompt(
         result["execution_cli"] = "codex"
         return result
     if name == "gemini":
-        cmd = ["agy", "--sandbox", "--print", "--print-timeout", "2m"]
-        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text=prompt)
+        # AGY 1.1.1+ requires --print to receive an explicit prompt argument.
+        # Keep the prompt in a run-local file rather than on argv so the
+        # process has a reproducible, bounded input contract and no prompt
+        # text leaks into command metadata.
+        out_dir.mkdir(parents=True, exist_ok=True)
+        prompt_path = out_dir / "agy-primary.prompt.md"
+        prompt_path.write_text(prompt, encoding="utf-8")
+        cmd = [
+            "agy",
+            "--sandbox",
+            "--print-timeout",
+            "2m",
+            "--print",
+            f"@{prompt_path.resolve()}",
+        ]
+        # Detached EOF prevents an inherited stdin stream from becoming a
+        # second, ambiguous prompt-delivery channel.
+        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text="")
         result["execution_cli"] = "agy"
         if not result.get("failure_class"):
             result["failure_class"] = agy_failure_from_output(
