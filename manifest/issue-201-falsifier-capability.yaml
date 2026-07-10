@@ -317,6 +317,11 @@ review_rounds:
       - D2R8-AUTH-1
       - D2R8-AUTH-2
       - D2R8-REPORT-1
+  - phase: "D.3"
+    round: 8
+    preserved_blocker_ids:
+      - D2R9-CONTROL-1
+      - D2R9-AUTH-1
 self_review_caveats:
   - family: codex
     phases: [D.3]
