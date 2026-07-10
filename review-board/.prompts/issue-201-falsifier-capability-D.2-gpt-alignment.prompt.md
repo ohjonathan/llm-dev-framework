@@ -2,15 +2,18 @@ You are the GPT alignment code reviewer for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. Review the implementation as written.
 
-This is the D.2 round-6 rerun after D2R4 closure plus locally fixture-verified
-pre-rerun hardening. Re-test zero/0-of quantified denials, contracted/modal,
-refusal, and prevention negation, neutral test/check/reproduction verbs versus
-a later affirmative assertion, raw baseline/reference aliases and structured
-`clean_control` diagnostics, causal and `or` authority clauses, positive active
-authority verbs, and locally negated noun coordination. Re-test the prior
-D2R2/D2R3 surfaces as well. Treat the bounded post-run settle window exactly
-as documented; do not require it to claim universal detection of a detached
-writer after that window.
+This is the D.2 round-7 rerun after D2R6 closure. Re-test the exact repaired
+forms: `violates none of the invariants; the reproduction has passed`, `the
+input is prevented from being accepted`, nested raw
+`diagnostic.known_good.fixture: accepts invalid input`, and `This advisory
+approves the change` versus `does not approve the change`. Also re-test
+zero/0-of quantified denials, contracted/modal/refusal/prevention negation,
+neutral test/check/reproduction verbs versus a later affirmative assertion,
+raw baseline/reference aliases and structured `clean_control` diagnostics,
+causal and `or` authority clauses, positive active authority verbs, and
+locally negated noun coordination. Re-test all prior D2R2–D2R4 surfaces as
+well. Treat the bounded post-run settle window exactly as documented; do not
+require it to claim universal detection of a detached writer after that window.
 
 Read the Issue #201 spec, scripts/model-capability-assess.py,
 examples/model-capability-assess-fixture.py,
