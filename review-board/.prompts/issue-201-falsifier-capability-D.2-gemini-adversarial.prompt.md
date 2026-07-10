@@ -18,6 +18,13 @@ inclusion in generic recommendations, YAML, records, receipts, trust,
 strict-P3, D.5, D.6, or lifecycle approval. Report only reproducible, specific
 problems.
 
+This is the D.2 round-2 rerun after six preserved blockers were fixed. Attack
+the new affirmative seed assertion, out-of-controls clean-control scan,
+raw-event/decoded authority scan, structured route-identity ordering,
+special-node fingerprint, and frontmatter status/metadata checks. The wrapper
+will capture your final stdout as exactly
+`review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`.
+
 Output ONLY one F35 verdict-shaped Markdown artifact, whose first character is
 - and with no prose before it:
 

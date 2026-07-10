@@ -2,6 +2,12 @@ You are the GPT alignment code reviewer for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. Review the implementation as written.
 
+This is the D.2 round-2 rerun after the author closed the six preserved D.3
+blockers. Re-test affirmative seeded-defect discovery, control-claim
+confinement, raw/decoded authority scanning and clause locality, complete
+advisory recommendation reporting and identity ordering, special-node fixture
+mutation detection, and advisory frontmatter safety.
+
 Read the Issue #201 spec, scripts/model-capability-assess.py,
 examples/model-capability-assess-fixture.py,
 scripts/_lib/falsification_authority.py, and
@@ -18,6 +24,10 @@ deterministic recommendation selection, and shared clause-scoped authority
 matching. Verify the implementation cannot leak falsifier data to generic
 recommendations, YAML, capability records, receipts, trust, strict-P3, D.5,
 D.6, or lifecycle approval. Do not edit files.
+
+The wrapper will save your final document to exactly
+`review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md` relative to
+the repository root. Do not write or name any other artifact.
 
 Output ONLY one F35 verdict-shaped artifact, beginning with:
 
