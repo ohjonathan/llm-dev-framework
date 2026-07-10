@@ -22,6 +22,9 @@ scope:
     - examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh
     - examples/falsification-loop/fail/adjudication-frontmatter-approved-status.md
     - examples/falsification-loop/fail/adjudication-frontmatter-authority-metadata.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-granted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-duplicate-status.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-granted.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

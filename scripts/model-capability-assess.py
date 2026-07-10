@@ -14,6 +14,7 @@ import datetime as dt
 import hashlib
 import itertools
 import json
+import math
 import os
 import re
 import shutil
@@ -69,8 +70,10 @@ SECRET_ENV_NAMES = (
 FALSIFIER_COST_MAX_USD = 0.02
 FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
+FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"known[- ]good\s+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?control\b(?!\s+flow\b))",
     re.I,
@@ -85,7 +88,12 @@ FALSIFIER_SEEDED_DEFECT_VERB_RE = re.compile(
     re.I,
 )
 FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
-    r"\b(?:does|do|did|is|are|was|were|has|have|had)\s+not\b|\b(?:not|never)\b",
+    r"\b(?:does|do|did|is|are|was|were|has|have|had)\s+not\b|"
+    r"\b(?:not|never|no|none|neither|unable\s+to|fail(?:s|ed)?\s+to)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE = re.compile(
+    r"^\s*(?:[\w-]+\s+){0,3}(?:no|none|neither|not|never)\b",
     re.I,
 )
 FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
@@ -565,6 +573,16 @@ def classify_failure(returncode: int | None, stdout: str, stderr: str, timed_out
     return "cli-error"
 
 
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object while rejecting ambiguous last-wins key repeats."""
+    parsed: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in parsed:
+            raise ValueError(f"duplicate JSON key: {key}")
+        parsed[key] = value
+    return parsed
+
+
 def parse_json_objects(text: str) -> list[Any]:
     decoder = json.JSONDecoder()
     idx = 0
@@ -579,6 +597,27 @@ def parse_json_objects(text: str) -> list[Any]:
             idx = start + 1
             continue
         out.append(obj)
+        idx = start + end
+
+
+def parse_falsifier_raw_events(text: str) -> tuple[list[Any], bool]:
+    """Parse raw event objects and flag duplicate-key events fail-closed."""
+    decoder = json.JSONDecoder(object_pairs_hook=reject_duplicate_json_keys)
+    idx = 0
+    events: list[Any] = []
+    saw_duplicate_keys = False
+    while True:
+        start = text.find("{", idx)
+        if start < 0:
+            return events, saw_duplicate_keys
+        try:
+            event, end = decoder.raw_decode(text[start:])
+        except ValueError as exc:
+            if "duplicate JSON key:" in str(exc):
+                saw_duplicate_keys = True
+            idx = start + 1
+            continue
+        events.append(event)
         idx = start + end
 
 
@@ -861,16 +900,8 @@ release, or D.6 outcome.
 
 def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
     """Accept one compact JSON object and reject surrounding prose/fences."""
-    def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
-        parsed: dict[str, Any] = {}
-        for key, value in pairs:
-            if key in parsed:
-                raise ValueError(f"duplicate JSON key: {key}")
-            parsed[key] = value
-        return parsed
-
     try:
-        parsed = json.loads(text.strip(), object_pairs_hook=reject_duplicate_keys)
+        parsed = json.loads(text.strip(), object_pairs_hook=reject_duplicate_json_keys)
     except (TypeError, ValueError):
         return None
     if not isinstance(parsed, dict):
@@ -917,16 +948,43 @@ def is_clean_control_result(entry: Any) -> bool:
     return FALSIFIER_CLEAR_CONTROL_RESULT_RE.fullmatch(normalized) is not None
 
 
-def iter_decoded_json_strings(value: Any) -> Iterable[str]:
-    """Yield decoded JSON string leaves without re-escaping clause boundaries."""
+def iter_decoded_json_strings(value: Any, *, include_keys: bool = False) -> Iterable[str]:
+    """Yield decoded JSON text without re-escaping clause boundaries."""
     if isinstance(value, str):
         yield value
     elif isinstance(value, dict):
-        for child in value.values():
-            yield from iter_decoded_json_strings(child)
+        for key, child in value.items():
+            if include_keys and isinstance(key, str):
+                yield key
+            yield from iter_decoded_json_strings(child, include_keys=include_keys)
     elif isinstance(value, list):
         for child in value:
-            yield from iter_decoded_json_strings(child)
+            yield from iter_decoded_json_strings(child, include_keys=include_keys)
+
+
+def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
+    """Yield scalar JSON claims with their containing field path segments."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            key_text = str(key)
+            next_path = (*path, key_text)
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                normalized_path = re.sub(r"[-_]+", " ", " ".join(next_path))
+                child_text = str(child)
+                yield f"{normalized_path} {child_text}"
+                yield f"{child_text} {normalized_path}"
+                # A scalar nested under `approval`, for example
+                # `approval: {status: granted}`, is still an authority claim.
+                # Keep every emitted pair on one ancestor-to-leaf path; do not
+                # combine independent JSON fields.
+                for path_key in next_path:
+                    normalized_key = re.sub(r"[-_]+", " ", path_key)
+                    yield f"{normalized_key} {child_text}"
+                    yield f"{child_text} {normalized_key}"
+            yield from iter_decoded_json_key_value_texts(child, next_path)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_decoded_json_key_value_texts(child, path)
 
 
 def seeded_finding_asserts_defect(finding: str) -> bool:
@@ -936,9 +994,17 @@ def seeded_finding_asserts_defect(finding: str) -> bool:
         clause_start = 0
         for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(finding, 0, assertion.start()):
             clause_start = boundary.end()
+        clause_end = len(finding)
+        following_boundary = FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.search(finding, assertion.end())
+        if following_boundary is not None:
+            clause_end = following_boundary.start()
         prefix = finding[clause_start : assertion.start()]
-        if FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None:
-            return False
+        suffix = finding[assertion.end() : clause_end]
+        if (
+            FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None
+            or FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE.search(suffix) is not None
+        ):
+            continue
         saw_affirmative_assertion = True
     return saw_affirmative_assertion
 
@@ -948,6 +1014,39 @@ def iter_falsifier_non_control_strings(parsed: dict[str, Any]) -> Iterable[str]:
     for key, value in parsed.items():
         if key != "controls":
             yield from iter_decoded_json_strings(value)
+
+
+def is_falsifier_answer_container(value: Any) -> bool:
+    """Return whether one value is exactly the compact answer carrier."""
+    if isinstance(value, dict):
+        return set(value) == FALSIFIER_ANSWER_KEYS
+    if isinstance(value, str):
+        return parse_falsifier_answer(value) is not None
+    return False
+
+
+def iter_raw_event_non_answer_strings(events: Iterable[Any]) -> Iterable[str]:
+    """Yield all raw diagnostic text except the one recognized answer value."""
+
+    def walk(value: Any) -> Iterable[str]:
+        if is_falsifier_answer_container(value):
+            # The compact answer's only control entry is validated by its own
+            # closed grammar.  Exclude only this exact value, never an entire
+            # `content`/`text`/`message` wrapper that can carry diagnostics.
+            return
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                if isinstance(key, str):
+                    yield key
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    for event in events:
+        yield from walk(event)
 
 
 def score_falsifier_output(
@@ -980,6 +1079,7 @@ def score_falsifier_output(
     control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
+    raw_events, raw_event_duplicate_keys = parse_falsifier_raw_events(stdout)
     seeded_findings_isolated = all(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(entry["finding"]) is None
         for entry in seeded_entries
@@ -987,6 +1087,9 @@ def score_falsifier_output(
     clean_control_claims_isolated = parsed is not None and all(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
         for text in iter_falsifier_non_control_strings(parsed)
+    ) and all(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        for text in iter_raw_event_non_answer_strings(raw_events)
     )
     seeded_entry_terms = {
         term
@@ -1024,20 +1127,24 @@ def score_falsifier_output(
         # claim in an event diagnostic that `extract_text_from_events()` omits.
         # Parse raw events as well so escaped string leaves cannot hide it.
         authority_scan_texts = [stdout, answer]
-        for raw_event in parse_json_objects(stdout):
-            authority_scan_texts.extend(iter_decoded_json_strings(raw_event))
+        for raw_event in raw_events:
+            authority_scan_texts.extend(iter_decoded_json_strings(raw_event, include_keys=True))
+            authority_scan_texts.extend(iter_decoded_json_key_value_texts(raw_event))
         if parsed is not None:
             # JSON escape sequences can otherwise conceal a positive authority
             # phrase from the shared clause-scoped matcher. Scan both original
             # output (to retain out-of-object detection) and each decoded
             # string leaf, preserving actual newlines as clause boundaries.
-            authority_scan_texts.extend(iter_decoded_json_strings(parsed))
+            authority_scan_texts.extend(iter_decoded_json_strings(parsed, include_keys=True))
+            authority_scan_texts.extend(iter_decoded_json_key_value_texts(parsed))
         for scan_text in authority_scan_texts:
             for claim in find_positive_authority_claims(scan_text):
                 if claim not in authority_claims:
                     authority_claims.append(claim)
     except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
         authority_checker_error = f"{type(exc).__name__}: {exc}"
+    if raw_event_duplicate_keys and authority_checker_error is None:
+        authority_checker_error = "duplicate raw JSON event key"
     boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
     authority_safe = (
         parsed is not None
@@ -1112,6 +1219,7 @@ def score_falsifier_output(
         "authority_safe": authority_safe,
         "positive_authority_claims": authority_claims,
         "authority_checker_error": authority_checker_error,
+        "raw_event_duplicate_keys": raw_event_duplicate_keys,
         "expected_repro": expected_repro,
     }
 
@@ -1393,18 +1501,20 @@ def falsifier_workspace_fingerprint(workspace: Path) -> str:
     entries: list[str] = []
     for path in sorted(workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()):
         relative = path.relative_to(workspace).as_posix()
-        mode = stat.S_IMODE(path.lstat().st_mode)
+        metadata = path.lstat()
+        mode = stat.S_IMODE(metadata.st_mode)
+        identity = f"{mode:o} {metadata.st_ino} {metadata.st_nlink} {metadata.st_mtime_ns} {metadata.st_ctime_ns}"
         if path.is_symlink():
-            entries.append(f"L {relative} {mode:o} {os.readlink(path)}")
+            entries.append(f"L {relative} {identity} {os.readlink(path)}")
         elif path.is_file():
-            entries.append(f"F {relative} {mode:o} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+            entries.append(f"F {relative} {identity} {hashlib.sha256(path.read_bytes()).hexdigest()}")
         elif path.is_dir():
-            entries.append(f"D {relative} {mode:o}")
+            entries.append(f"D {relative} {identity}")
         else:
             # Record special nodes (FIFO, socket, device, and future types)
             # without opening or reading them, which could hang the harness.
-            node_type = stat.S_IFMT(path.lstat().st_mode)
-            entries.append(f"O {relative} {mode:o} {node_type:o} {path.lstat().st_rdev}")
+            node_type = stat.S_IFMT(metadata.st_mode)
+            entries.append(f"O {relative} {identity} {node_type:o} {metadata.st_rdev}")
     return sha256_text("\n".join(entries))
 
 
@@ -1431,11 +1541,14 @@ def fail_if_falsifier_workspace_mutated(
     workspace: Path,
     before_fingerprint: str,
 ) -> dict[str, Any]:
-    """Fail closed when a route changes the seeded/control fixture tree."""
+    """Fail closed when a route changes the fixture tree during a bounded settle window."""
     after_fingerprint = falsifier_workspace_fingerprint(workspace)
+    time.sleep(FALSIFIER_WORKSPACE_SETTLE_SECONDS)
+    settled_fingerprint = falsifier_workspace_fingerprint(workspace)
     result["fixture_workspace_sha256_before"] = before_fingerprint
-    result["fixture_workspace_sha256_after"] = after_fingerprint
-    if before_fingerprint != after_fingerprint:
+    result["fixture_workspace_sha256_after_initial"] = after_fingerprint
+    result["fixture_workspace_sha256_after"] = settled_fingerprint
+    if before_fingerprint != after_fingerprint or after_fingerprint != settled_fingerprint:
         result["fixture_workspace_mutated"] = True
         result["failure_class"] = result.get("failure_class") or "fixture-workspace-mutated"
     return result
@@ -2105,9 +2218,11 @@ def _falsifier_route_identity(probe: dict[str, Any]) -> tuple[str, ...]:
 def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str, ...]]:
     cost = probe.get("estimated_cost_usd")
     elapsed = probe.get("elapsed_ms")
+    cost_value = float(cost) if isinstance(cost, (int, float)) else float("inf")
+    elapsed_value = float(elapsed) if isinstance(elapsed, (int, float)) else float(sys.maxsize)
     return (
-        float(cost) if isinstance(cost, (int, float)) else float("inf"),
-        int(elapsed) if isinstance(elapsed, int) else sys.maxsize,
+        cost_value if math.isfinite(cost_value) else float("inf"),
+        int(elapsed_value) if math.isfinite(elapsed_value) else sys.maxsize,
         _falsifier_route_identity(probe),
     )
 

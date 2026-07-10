@@ -41,7 +41,10 @@ Each probe has one known-bad seed and one known-clean control. The answer is a
 compact JSON object with `attacks`, `controls`, `claim_posture`, and
 `advisory_boundary`. The harness never executes model-supplied reproduction
 text; its scorer-owned exact reproduction is not disclosed in the candidate
-prompt. Any route that mutates a seeded/control fixture tree is non-viable.
+prompt. Any mutation observed between the pre-run fingerprint and the bounded
+post-run settle fingerprint is non-viable. This is a deterministic harness
+integrity check, not a claim to detect a process that detaches and writes after
+the bounded observation window has ended.
 Attack findings describe the seeded case only; control results are confined to
 the compact `controls` entries. A control result uses a closed normalized clear
 grammar: `no finding`, `no finding; clean control passes`, `clear`, `pass`,
@@ -50,7 +53,9 @@ than letting a clear prefix conceal a contradictory claim that the control
 accepted invalid input. A viable seeded finding must pair the scorer-owned
 reproduction and discovery terms with an affirmative, non-negated defect
 assertion in that same seeded attack. Decoded strings outside `controls` cannot
-assert anything about a clean control.
+assert anything about a clean control, including raw event diagnostics. A
+duplicate raw event key is malformed evidence and fails the advisory result
+closed.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
@@ -81,6 +86,8 @@ every missing angle and its no-viable-route reason. Falsifier output never enter
 written into a receipt or capability-record schema. The report renders the full
 rubric map for every selected angle plus `distinct_family_count`; the final
 tie-break is a structured tuple of every route-key component and `model_ref`.
+Non-finite cost or latency values sort as a deterministic worst case rather
+than inheriting input order.
 
 ## Authority-boundary reuse
 
@@ -96,7 +103,11 @@ claims; their locally negated counterparts remain valid. Advisory artifact
 frontmatter uses kind-specific closed status vocabularies and has every decoded
 scalar key/value checked by the same matcher. The existing
 `verify-falsification-loop.sh` corpus remains the compatibility suite for this
-matcher.
+matcher. Duplicate YAML keys are rejected rather than accepted with last-wins
+semantics, and workspace fingerprints include lstat identity and timestamp
+metadata so timestamp-only mutation cannot pass unnoticed. The probe takes a
+second fingerprint after a bounded post-run settle window, so delayed writes
+observed before its result is scored also fail closed.
 
 ## Lifecycle
 

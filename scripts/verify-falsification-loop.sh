@@ -85,6 +85,27 @@ from typing import Any
 import yaml
 
 
+class UniqueKeySafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that rejects duplicate mapping keys instead of last-wins."""
+
+
+def construct_unique_mapping(loader, node, deep=False):
+    loader.flatten_mapping(node)
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise yaml.YAMLError(f"duplicate YAML key: {key!r}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+UniqueKeySafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    construct_unique_mapping,
+)
+
+
 BUNDLE = Path(sys.argv[1]).resolve()
 manifest_arg = sys.argv[2].strip()
 stage_arg = sys.argv[3].strip()
@@ -125,6 +146,10 @@ def fail(message: str) -> None:
     raise SystemExit(f"verify-falsification-loop: FAILED — {message}")
 
 
+class FrontmatterParseError(ValueError):
+    pass
+
+
 def load_authority_matcher():
     helper_dir = BUNDLE / "scripts" / "_lib"
     if not helper_dir.is_dir():
@@ -153,7 +178,7 @@ def version_tuple(value: Any) -> tuple[int, int, int]:
 
 def load_yaml(path: Path) -> Any:
     try:
-        return yaml.safe_load(path.read_text()) or {}
+        return yaml.load(path.read_text(), Loader=UniqueKeySafeLoader) or {}
     except OSError as exc:
         fail(f"cannot read {path}: {exc}")
     except yaml.YAMLError as exc:
@@ -167,21 +192,21 @@ def read_text(path: Path) -> str:
         fail(f"cannot read {path}: {exc}")
 
 
-def split_frontmatter(text: str, path: Path) -> tuple[dict[str, Any], str]:
+def split_frontmatter(text: str, path: Path) -> tuple[dict[str, Any], str, str]:
     if not text.startswith("---\n"):
-        fail(f"{path} missing YAML frontmatter")
+        raise FrontmatterParseError(f"{path} missing YAML frontmatter")
     end = text.find("\n---", 4)
     if end < 0:
-        fail(f"{path} missing closing YAML frontmatter delimiter")
+        raise FrontmatterParseError(f"{path} missing closing YAML frontmatter delimiter")
     raw = text[4:end]
     body = text[end + len("\n---") :]
     try:
-        meta = yaml.safe_load(raw) or {}
+        meta = yaml.load(raw, Loader=UniqueKeySafeLoader) or {}
     except yaml.YAMLError as exc:
-        fail(f"{path} has invalid YAML frontmatter: {exc}")
+        raise FrontmatterParseError(f"{path} has invalid YAML frontmatter: {exc}") from exc
     if not isinstance(meta, dict):
-        fail(f"{path} frontmatter must be a mapping")
-    return meta, body
+        raise FrontmatterParseError(f"{path} frontmatter must be a mapping")
+    return meta, body, raw
 
 
 def strip_fenced_blocks(text: str) -> str:
@@ -196,13 +221,42 @@ def iter_metadata_strings(value: Any):
         for key, child in value.items():
             if isinstance(key, str):
                 yield key
+                if isinstance(child, (str, int, float, bool)) or child is None:
+                    yield f"{key}: {child}"
             yield from iter_metadata_strings(child)
     elif isinstance(value, list):
         for child in value:
             yield from iter_metadata_strings(child)
 
 
-def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
+def iter_metadata_key_value_texts(value: Any, path: tuple[str, ...] = ()):
+    """Yield scalar metadata claims with their containing path segments."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            key_text = str(key)
+            next_path = (*path, key_text)
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                normalized_path = re.sub(r"[-_]+", " ", " ".join(next_path))
+                child_text = str(child)
+                yield f"{normalized_path} {child_text}"
+                yield f"{child_text} {normalized_path}"
+                # A scalar nested under `approval`, such as
+                # `approval: {status: granted}`, is still an authority claim.
+                # These pairs stay on one ancestor-to-leaf path and never join
+                # independent metadata fields.
+                for path_key in next_path:
+                    normalized_key = re.sub(r"[-_]+", " ", path_key)
+                    yield f"{normalized_key} {child_text}"
+                    yield f"{child_text} {normalized_key}"
+            yield from iter_metadata_key_value_texts(child, next_path)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_metadata_key_value_texts(child, path)
+
+
+def validate_boundary(
+    meta: dict[str, Any], body: str, raw_frontmatter: str, path: Path
+) -> list[str]:
     problems: list[str] = []
     if meta.get("lifecycle_effect") != "none":
         problems.append("frontmatter lifecycle_effect must be none")
@@ -215,10 +269,20 @@ def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
         for claim in find_positive_authority_claims(metadata_text):
             if claim not in metadata_claims:
                 metadata_claims.append(claim)
+    for metadata_text in iter_metadata_key_value_texts(meta):
+        for claim in find_positive_authority_claims(metadata_text):
+            if claim not in metadata_claims:
+                metadata_claims.append(claim)
     if metadata_claims:
         problems.append(
             "forbidden approval/evidence authority claim in frontmatter: "
             f"{metadata_claims[0][:120]}"
+        )
+    raw_frontmatter_claims = find_positive_authority_claims(raw_frontmatter)
+    if raw_frontmatter_claims:
+        problems.append(
+            "forbidden approval/evidence authority claim in raw frontmatter: "
+            f"{raw_frontmatter_claims[0][:120]}"
         )
     scan_text = strip_fenced_blocks(body)
     claims = find_positive_authority_claims(scan_text)
@@ -230,7 +294,10 @@ def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
 def validate_artifact(path: Path, expected_stage: str | None = None, expected_kind: str | None = None) -> list[str]:
     problems: list[str] = []
     text = read_text(path)
-    meta, body = split_frontmatter(text, path)
+    try:
+        meta, body, raw_frontmatter = split_frontmatter(text, path)
+    except FrontmatterParseError as exc:
+        return [str(exc)]
     kind = str(meta.get("artifact_kind", "")).strip()
     stage = str(meta.get("stage", "")).strip()
     if kind not in ALLOWED_KINDS:
@@ -250,7 +317,7 @@ def validate_artifact(path: Path, expected_stage: str | None = None, expected_ki
         problems.append(
             f"frontmatter status must be one of {sorted(ALLOWED_STATUSES_BY_KIND[kind])} for {kind}"
         )
-    problems.extend(validate_boundary(meta, body, path))
+    problems.extend(validate_boundary(meta, body, raw_frontmatter, path))
     if kind == "falsification-adjudication":
         problems.extend(validate_adjudication_body(body, path))
     return problems

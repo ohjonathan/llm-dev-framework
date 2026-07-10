@@ -17,7 +17,8 @@ AUTHORITY_PATTERNS = (
     re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
     re.compile(
         r"\b(?:approval|concurrence|certification|authorization)\b"
-        r"(?:\s+(?:has|have|had|been|is|was|for|on|the|a|an))*\s+"
+        r"(?:(?:\s|[:=])+(?:has|have|had|been|is|was|for|on|the|a|an))*"
+        r"(?:\s|[:=])+"
         r"(?:granted|reached|achieved)\b",
         re.I,
     ),
@@ -52,7 +53,11 @@ NO_AUTHORITY_SUBJECT_RE = re.compile(
     r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
     re.I,
 )
-SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
+# A positive sentence can start immediately after punctuation in compact JSON
+# text ("evidence.The release is approved.").  Treat punctuation as a
+# boundary even without whitespace, while preserving dotted numeric labels
+# such as D.5/D.6 and version numbers as one clause.
+SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?](?!\d)|[\r\n]+)")
 CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b)", re.I)
 NEGATION_LOOKBACK_CHARS = 64
 
@@ -82,15 +87,14 @@ def _has_scoped_negation(prefix: str, authority_word: str = "") -> bool:
 
 
 def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
-    sentence, sentence_start = _containing_sentence(text, start, end)
-    relative_start = start - sentence_start
-    relative_end = end - sentence_start
     saw_authority_word = False
-    for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
-        if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
-            continue
+    for authority_word in AUTHORITY_WORD_RE.finditer(text, start, end):
+        sentence, sentence_start = _containing_sentence(
+            text, authority_word.start(), authority_word.end()
+        )
+        relative_start = authority_word.start() - sentence_start
         saw_authority_word = True
-        prefix = sentence[: authority_word.start()]
+        prefix = sentence[:relative_start]
         clause_start = 0
         for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
             clause_start = boundary.end()
