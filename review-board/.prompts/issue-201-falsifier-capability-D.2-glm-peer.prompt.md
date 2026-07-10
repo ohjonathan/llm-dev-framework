@@ -13,15 +13,18 @@ Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
 matcher, receipt redaction helper/fixture, and authority corpus. Use file reads
-only; do not run shell commands. This is the D.2 round-8 rerun after D2R7
-closure. Specifically check flattened and plaintext dotted
-`diagnostic.known_good.fixture: accepts invalid input`; `it is not false that
-the release is approved` and `does not deny … approved`; value-initial `No
-approval or certification is granted; advisory only`; and a positive authority
-phrase containing arbitrary model text, which must not enter a public report.
-Also inspect the receipt-lineage high-entropy exemption for
-`superseded_by_run_id` and `supersedes_run_ids`, including preservation of
-actual secret-marker detection. Re-test all prior D2R2–D2R6 forms, the shared
+only; do not run shell commands. This is the D.2 round-3 rerun after D2R9
+closure. Specifically inspect the new raw-transport coverage for plaintext
+slash/backslash flattened clean-control paths (while `control flow` remains
+safe) and quoted positive authority states `"true"`, `'yes'`, and `"1"`
+across plain, underscore, and camel-case keys; quoted false states must remain
+safe. Re-check raw `diagnostic_approval: granted`, unquoted positive states,
+the YAML-quoted value-initial `No approval or certification is granted;
+advisory only` boundary, and later positive authority clauses. Confirm an
+arbitrary raw baseline `model` value cannot enter generic or falsifier public
+`route_key.model_id`. Also inspect the receipt-lineage high-entropy exemption
+for `superseded_by_run_id` and `supersedes_run_ids`, including preservation of
+actual secret-marker detection. Re-test all prior D2R2–D2R8 forms, the shared
 #199 corpus, deterministic selection, and the advisory data wall. Treat the
 bounded post-run settle window exactly as documented; do not require it to
 claim universal detection of a detached writer after that window.
