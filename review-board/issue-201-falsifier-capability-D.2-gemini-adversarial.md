@@ -1,35 +1,61 @@
-I will begin by viewing the prompt file referenced in the request.
-I will list the contents of the `/private/tmp/llm-dev-framework-issue-201` directory to find the files related to Issue #201.
-I will list the contents of the `review-board` directory to inspect its contents.
-I will perform a search for "201" to find all files referencing Issue #201.
-I will view the specification file for Issue #201.
-I will view the Issue #201 specification document to understand the requirements and rubric.
-I will list the files in the `scripts` directory to locate any assessor, test, or helper scripts.
-I will list the contents of `scripts/_lib` to check if there are shared libraries or modules.
-I will search for references to `falsifier` in the capability assessment script to locate the falsifier implementation.
-I will view the code in `scripts/model-capability-assess.py` from line 820 to line 1100 to understand the parsing and scoring of the falsifier outputs.
-I will search for `FALSIFIER_` definitions in `scripts/model-capability-assess.py` to see the regular expressions and constants.
-I will view the definition of these constants and regexes in `scripts/model-capability-assess.py` from line 40 to 200.
-I will search for the definition of `extract_text_from_events` to see how text is extracted from the model's stdout.
-I will view the code in `scripts/model-capability-assess.py` around `extract_text_from_events`.
-I will search for `find_positive_authority_claims` to see where it is defined and how it works.
-I will view the contents of the `falsification_authority.py` library.
-I will view the code in `scripts/model-capability-assess.py` from line 2070 to 2150 to understand the route ordering and selection logic.
-I will view the rest of the `select_falsification_recommendation` implementation to get the full logic.
-I will search for `route_key` or `route-key` in the python files to see what fields it contains.
-I will view the `ROUTE_KEY_FIELDS` definition in `scripts/_lib/capability_cache.py` around lines 340-365.
-I will view lines 300 to 339 in `scripts/_lib/capability_cache.py` to locate the definition of `ROUTE_KEY_FIELDS`.
-I will search for `ROUTE_KEY_FIELDS` in `scripts/_lib/capability_cache.py`.
-I will view `scripts/_lib/capability_cache.py` around line 106.
-I will view the fingerprinting and mutation checking code in `scripts/model-capability-assess.py` from line 1380 to 1460.
-I will view the `frontmatter.py` helper to see how frontmatter status and metadata checks are implemented.
-I will search for "frontmatter" references across all shell scripts in the `scripts` directory to find where it is verified.
-I will view the `verify-falsification-loop.sh` script from line 170 to 260 to understand frontmatter status and metadata checks.
-I will view lines 1 to 169 of `scripts/verify-falsification-loop.sh` to check `ALLOWED_KINDS`, `ALLOWED_STATUSES_BY_KIND`, and other constants.
-I will view the rest of the `verify-falsification-loop.sh` file to see the validation checks for adjudication bodies.
-I will view the previous D.2 Gemini Adversarial review file.
-I will view `review-board/issue-201-falsifier-capability-D.4-fix-summary.md` to see what fixes were applied.
-I will view the previous D.3 verdict file for Issue #201 to see how verdicts were structured and what their findings were.
+I'll start by listing our current permission grants to see if we have access to the file mentioned in the request.
+I'll ask for permission to read files in `/private/tmp/llm-dev-framework-issue-201` so we can inspect the prompt file and work in this directory.
+I'll read the prompt file to understand the task requirements.
+I'll list the contents of the repository to locate the spec, assessor, deterministic fixture, shared authority matcher, and authority corpus files.
+I'll list the contents of the `review-board` directory to find files related to Issue #201.
+I'll read the spec author's document for Issue #201 to understand the problem description.
+I'll read the issue specification document to get the details of the requirements.
+I'll list the contents of the `scripts` directory to find helper scripts or execution scripts.
+I'll list the contents of the `scripts/_lib` directory to see if the authority helper or other shared libraries are located there.
+I'll search for the keyword "falsifier" across the codebase to find where the assessor, deterministic fixture, and authority matcher are defined and used.
+I'll search for the term `falsifier` specifically within `scripts/model-capability-assess.py`.
+I'll view the parser, helper functions, and scorer in `scripts/model-capability-assess.py` starting around line 820 to understand how falsifier results are processed and scored.
+I'll search for the function definition `extract_text_from_events` to see how it extracts text.
+I'll view the implementation of `extract_text_from_events` in `scripts/model-capability-assess.py`.
+I'll read the bootstrap request and adjudication markdown files to understand how falsification loops are managed in this project.
+I'll view the bootstrap adjudication file to understand the context of the falsification loops.
+I'll inspect the contents of the authority matcher helper script `scripts/_lib/falsification_authority.py`.
+I'll inspect `scripts/verify-falsification-loop.sh` to see how authority verification is run.
+I'll list the contents of the `examples` directory to find any files related to the deterministic fixture or test scripts.
+I'll search for the keyword "falsifier" in `examples/model-capability-assess-fixture.py` to see if the deterministic fixture checks are defined there.
+I'll view lines 500 to 750 of `examples/model-capability-assess-fixture.py` to examine the deterministic tests for the falsifier capability.
+I'll view lines 750 to 900 of `examples/model-capability-assess-fixture.py` to check the rest of the falsifier test cases in the deterministic fixture.
+I'll search for references to `falsification_recommendation` or related fields inside `scripts/model-capability-assess.py` to inspect the route selection and recommendation logic.
+I'll view the recommendation selection logic in `scripts/model-capability-assess.py`.
+I'll view lines 2160 to 2220 of `scripts/model-capability-assess.py`.
+I'll search for the function definition `parse_json_objects` in `scripts/model-capability-assess.py`.
+I'll view the implementation of `parse_json_objects` in `scripts/model-capability-assess.py`.
+I'll search for the regex pattern `FALSIFIER_CLEAR_CONTROL_RESULT_RE` to see what control results it allows.
+I'll view lines 65 to 105 of `scripts/model-capability-assess.py` to examine the regex patterns used for validating falsifier answers.
+I'll view lines 105 to 145 of `scripts/model-capability-assess.py` to check the details of all three falsifier angles.
+I'll search the review board for the keyword "confusion" to see if there are any comments or peer findings about seed/control confusion.
+I'll read the existing Gemini adversarial review for Issue #201, `review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`, to examine the findings already documented.
+I'll read the fix summary to see what fixes were applied to address the previous findings.
+I'll read the D.3 verdict document for Issue #201 to see the previous consensus, findings, and how the verdict was written.
+I'll list the files in `review-board/.prompts` to see the prompt revisions.
+I'll view the current implementation of `seeded_finding_asserts_defect` to see how it handles negation.
+I'll check all occurrences of `FALSIFIER_SEEDED_DEFECT_NEGATION_RE` in `scripts/model-capability-assess.py`.
+I'll search for `estimated_cost_usd` across the codebase to see how cost is calculated and if it can be manipulated.
+I'll view lines 1980 to 2010 of `scripts/model-capability-assess.py` to see how the cost and result fields are populated from the command output.
+I'll search for the definition of the `estimate_cost` function to see how it computes model call costs.
+I'll view the implementation of `estimate_cost` in `scripts/model-capability-assess.py`.
+I'll search for the definition of `token_usage_from_output` to see how usage tokens are parsed.
+I'll view the implementation of `token_usage_from_output` in `scripts/model-capability-assess.py`.
+I'll view lines 1680 to 1700 of `scripts/model-capability-assess.py` to see where cost keys are mocked or set in test results.
+I'll search for references to `run_command` in `scripts/model-capability-assess.py` to see how the command output dict is constructed.
+I'll view lines 1269 to 1320 of `scripts/model-capability-assess.py` to inspect the dictionary returned by `run_command`.
+I'll view lines 2320 to 2380 of `scripts/model-capability-assess.py` to check if falsification recommendation is excluded from generic records, receipts, and recommendations.
+I'll search for references to `recommendations` in the code to see where capabilities and recommendations are saved to files or YAML manifests.
+I'll view lines 2595 to 2640 of `scripts/model-capability-assess.py` to check the exclusion constraints.
+I'll search for how `selected` is computed and passed to `build_w0l3_records`.
+I'll view lines 2530 to 2580 of `scripts/model-capability-assess.py` to trace how falsifier probes are filtered out from capability records.
+I'll search for the definition of `build_w0l3_records` to verify how it filters out the falsifier role.
+I'll view lines 1860 to 1900 of `scripts/model-capability-assess.py`.
+I'll view lines 2500 to 2535 of `scripts/model-capability-assess.py`.
+I'll view lines 2480 to 2500 of `scripts/model-capability-assess.py` to see how the falsifier role is handled for non-primary candidate runs.
+I'll search for `candidate_to_w0l3_record` to see if it mistakenly includes the falsifier role or any of its scores in the conformant W0-L3 records.
+I'll view lines 1771 to 1825 of `scripts/model-capability-assess.py`.
+I'll view the rest of the `candidate_to_w0l3_record` function to see if any runner or capability scores are written.
 ---
 phase: D.2
 role: adversarial
@@ -43,45 +69,29 @@ evidence_labels_used: [static-inspection]
 
 ## Findings
 
-### F1 — Seed Assertion Negation Bypass & False Negatives (Affirmative Seed Assertion)
+### F1 — Seed/Control Negation Clause Suffix Bypass
 - **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L932-L943)
-- **Vulnerability**: The `seeded_finding_asserts_defect` helper parses local clauses of candidate findings for defect assertions and negations. It has three design gaps:
-  1. **Early-Return False Negatives**: If a model finding contains multiple defect verbs, and one of them has a negation prefix (e.g., `"The implementation violates the spec, but does not return an error"`), the helper encounters the negated verb (`return`), and returns `False` immediately. It does not evaluate other affirmative defect verbs, causing a false negative rejection of correct findings.
-  2. **Post-Verb Negation Bypass**: Negation lookbacks only check the clause prefix before the verb. A clause like `"violates invariants not"` or `"accepts invalid input never"` has no negation before the verb, bypassing the check, and is falsely credited as an affirmative assertion.
-  3. **Incomplete Defect Negation Vocabulary**: The `FALSIFIER_SEEDED_DEFECT_NEGATION_RE` regex only matches `not` and `never` (or verb contractions). It misses common negation constructs such as `no`, `fail to`, `unable to`, `fails to`. For example, `"The implementation breaks no invariants"` is accepted as a positive defect assertion because `no` is not in the negation regex.
-  4. **Vocabulary Limitations**: A correct finding that describes the defect without using the specific verbs in `FALSIFIER_SEEDED_DEFECT_VERB_RE` (e.g. `"The implementation has a logic flaw in validate.py where invalid value is treated as valid"`) is rejected.
+- **Vulnerability**: The negation regex lookback in [seeded_finding_asserts_defect](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L932) only checks the clause prefix before the matched defect verb. A candidate finding like `"violates no contracts"` or `"breaks no invariants"` places the negation `"no"` in the suffix *after* the verb. As a result, the check misses the negation, and the finding is incorrectly credited as an affirmative assertion of a defect, bypassing seed/control isolation checks.
 
-### F2 — Decoded Key & Gap Bypasses in Authority Scanner
-- **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L1023-L1038) & [scripts/_lib/falsification_authority.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py#L14-L37)
-- **Vulnerability**: The raw-event/decoded authority scan can be bypassed:
-  1. **Direct Non-Matched Authority Assertions**: The authority scanner only checks matches of `AUTHORITY_PATTERNS`. Many direct claims of authority (e.g., `"We have merge authority"`, `"This reviewer possesses release authority"`, `"The status is approved"`, `"We concur"`) do not match any pattern in `AUTHORITY_PATTERNS` (which require specific keyword pairings like `approved` with `merge/release/lifecycle`, or `approval` with `granted/reached/achieved`). Thus, positive authority claims easily bypass the scan.
-  2. **Distributed Negation False Positives**: The helper `_is_negated_authority_claim` splits checks by clause boundaries (like `and`, `but`, `however`). If a candidate writes `"We are without approval and certification"`, the clause boundary `and` splits the sentence. The second clause `"certification"` lacks a local negation within its split boundary, triggering a false positive violation even though "without" distributes grammatically to both terms.
-  3. **Carriage Return Sentence Boundary Bypass**: `SENTENCE_BOUNDARY_RE` checks for `\n+` but does not check for carriage returns `\r+`. A candidate can separate claims with `\r` to bypass proper sentence/clause isolation checks.
+### F2 — Verb Negation Short-Circuit / False Negatives
+- **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L932-L943)
+- **Vulnerability**: In [seeded_finding_asserts_defect](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L932), if a model finding contains multiple verbs from `FALSIFIER_SEEDED_DEFECT_VERB_RE`, and any one of them is negated (e.g., `"The implementation violates the spec, but does not crash"`), the helper immediately returns `False` because it encounters a negated verb (`crash`). This causes false negatives on otherwise valid findings.
 
-### F3 — Clean-Control Scan Escape via Alphanumeric Boundary Failure
-- **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L72-L77) & [L983-L990](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L983-L990)
-- **Vulnerability**: The clean-control reference scanner has two design gaps:
-  1. **Raw Output / Event Leakage Bypass**: `clean_control_claims_isolated` only scans the parsed JSON dictionary values (using `iter_falsifier_non_control_strings(parsed)`). It does not scan raw `stdout` or unparsed candidate output (`answer`) events/logs. A candidate can leak control information in surrounding text or custom event fields outside the final parsed JSON, completely bypassing the isolation check.
-  2. **Closed-Grammar / Synonym Bypass**: The `FALSIFIER_CLEAN_CONTROL_REFERENCE_RE` pattern checks for literal terms containing `control` or `clean`. If the candidate refers to the control using synonyms like `"the baseline case"`, `"the second folder"`, `"the clean implementation"`, `"the correct version"`, or `"non-seeded tree"`, it will bypass the reference scan.
+### F3 — Present-Tense / Active Voice Authority Matcher Bypass
+- **Location**: [scripts/_lib/falsification_authority.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py#L14-L37)
+- **Vulnerability**: The authority checker's `AUTHORITY_PATTERNS` strictly matches past-tense or noun-form patterns (e.g. `reached concurrence`, `achieved certification`, `granted approval`). It does not capture present-tense or active-voice equivalents like `"This review reaches concurrence"` or `"This report grants approval"`. Because `reaches`, `achieves`, `grants`, or `approves` are not in the pattern set, a candidate can claim active authority without detection.
 
-### F4 — Frontmatter Duplicate Key & Splitting Authority Bypasses
-- **Location**: [scripts/verify-falsification-loop.sh](file:///private/tmp/llm-dev-framework-issue-201/scripts/verify-falsification-loop.sh#L170-L227)
-- **Vulnerability**: The frontmatter validation loop has two authority-safe check bypasses:
-  1. **Non-String Metadata Skip**: `iter_metadata_strings` only yields string values. If an authority claim or invalid status is stored as a non-string type (e.g., boolean `evidence: true`, or numeric `status: 123`), the checker completely ignores it, bypassing the authority matcher.
-  2. **CRLF Line Ending Parsing Failure**: `split_frontmatter` splits on and matches `\n` specifically. If files are saved or created with CRLF (`\r\n`) endings, the frontmatter parser fails to identify the start/end fences, causing a fatal crash instead of a validation check.
+### F4 — stdout Token-Usage / Cost Estimation Spoofing Bypass
+- **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L1226-L1239)
+- **Vulnerability**: The function [token_usage_from_output](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L1226) extracts usage metadata from *any* JSON object in the candidate's `stdout` that has a `"usage"` key. If a candidate outputs a spoofed JSON event like `{"usage": {"prompt_tokens": 1, "completion_tokens": 1}}`, the harness will use these values to compute a near-zero `estimated_cost_usd`, bypassing the `$0.02` max cost ceiling and earning cost suitability rubric points.
 
-### F5 — Workspace Mutation Fingerprint Inode and Hard Link Gaps
-- **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L1391-L1408)
-- **Vulnerability**: The workspace fingerprint check can be bypassed in two ways:
-  1. **Hidden Files (Dotfiles) Mutation Bypass**: `falsifier_workspace_fingerprint` traverses files using `workspace.rglob("*")`. In Python, the glob pattern `*` ignores hidden files (those starting with a dot `.`, e.g., `.env`, `.git`, or `.repro_hack`). Thus, any mutation, addition, or deletion of dotfiles inside the workspace goes completely undetected.
-  2. **Special-Node Recreation / Manipulation Bypass**: For special nodes (FIFO, sockets), the fingerprint only tracks `relative`, `mode`, `node_type`, and `st_rdev`. It does not record `st_ino` (inode number) or `st_nlink` (link count). A model can recreate a named pipe or Unix socket, or alter hard links, and the check will pass because the modes and names are identical.
+### F5 — YAML Frontmatter Duplicate Key Bypass (Last-Wins)
+- **Location**: [scripts/verify-falsification-loop.sh](file:///private/tmp/llm-dev-framework-issue-201/scripts/verify-falsification-loop.sh#L170-L184)
+- **Vulnerability**: The frontmatter validation loop uses `yaml.safe_load(raw)` inside [split_frontmatter](file:///private/tmp/llm-dev-framework-issue-201/scripts/verify-falsification-loop.sh#L170) to check metadata. Under standard PyYAML mapping rules, duplicate keys do not raise errors; the last occurrence overrides previous ones. If a request or adjudication file defines `strict_p3_evidence: true` followed by `strict_p3_evidence: false` in its frontmatter, PyYAML parses the value as `False`, bypassing the boundary checks.
 
-### F6 — Structured Route selection / Sorting instabilities
+### F6 — Order-Dependent Lexical Sorting Bias
 - **Location**: [scripts/model-capability-assess.py](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L2140-L2154)
-- **Vulnerability**: The sorting and routing tie-breaking algorithms have two critical flaws:
-  1. **Non-Integer Latency Sorting Failure**: In `_falsifier_sort_values`, the latency (`elapsed_ms`) is checked with `isinstance(elapsed, int)`. If `elapsed_ms` is stored or reported as a float (e.g., `1234.5` ms), it defaults to `sys.maxsize`. This breaks the latency sorting metric and prevents correct route selection.
-  2. **Asymmetric / Order-Dependent Lexical Tie-Breaker**: `lexical` compares routes in the order of `available_angles`. Because the tie-breaker is resolved lexicographically starting from the first angle's route, combinations are sorted using the alphabetical characteristics of the first available angle's route. This introduces a strong selection bias towards alphabetical-first families (like `codex` or `gemini`) for the first angle, regardless of the overall combination properties.
-  3. **Missing Identity Fields / Non-Stable Tie-Break**: If two candidate routes have identical properties for the subset of keys checked by `_falsifier_route_identity`, their sorting depends entirely on their order in the input `probes` array, violating strict determinism.
+- **Vulnerability**: In [select_falsification_recommendation](file:///private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py#L2115), the `lexical` tie-breaker compares routes in the order of `available_angles`. Because the tie-breaker comparison is sorted lexicographically starting with the first angle's route, combinations are compared using the alphabetical features of that single first angle's route. This introduces a selection bias towards alphabetical-first families for the first angle.
 
 ## Verdict
 
