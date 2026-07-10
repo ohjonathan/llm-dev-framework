@@ -2,24 +2,24 @@ You are the GPT alignment code reviewer for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. Review the implementation as written.
 
-This is the D.2 round-10 rerun after D2R9 closure. Directly attempt a valid
-answer plus plaintext slash and backslash flattened controls such as
-`diagnostic/known/good/fixture: accepts invalid input`; verify `control flow`
-wording remains safe. Attempt raw quoted positive states including
-`approval: "true"`, `approval: 'yes'`, `approval: "1"`,
-`lifecycle_approval: "true"`, and quoted underscore/camel-case forms; the
-safe control `strict_p3_evidence: "false"` must remain viable. Re-test raw
-`diagnostic_approval: granted`, unquoted positive states, and the required
-quoted YAML value-initial boundary `No approval or certification is granted;
-advisory only.` (later positive clauses must still fail). Inject an arbitrary
-raw `model` value carrying authority prose and confirm neither generic nor
-falsifier baseline public `route_key.model_id` uses it. Also check the
-receipt-lineage high-entropy exemption for `superseded_by_run_id` and
-`supersedes_run_ids` still catches an actual secret marker. Re-test all prior
-D2R2–D2R8 forms, the shared #199 corpus, deterministic selection, and the
-advisory data wall. Treat the bounded post-run settle window exactly as
-documented; do not require it to claim universal detection of a detached writer
-after that window.
+This is the D.2 round-11 rerun after D2R10 closure. Directly attempt raw
+authority fragments whose field names and values use JSON/YAML quotes,
+escaped quotes, typographic quotes, or backticks (for example
+`"approval": true`, `"approval": "true"`, and `'approval': 'yes'`);
+quoted false states and the YAML-quoted value-initial no-authority boundary
+must remain safe. Supply a correct compact answer on stdout while placing a
+positive authority fragment, a `diagnostic_known_good_fixture` clean-control
+claim, and duplicate JSON keys separately on stderr: each unsafe variant must
+be non-viable, while benign stderr `control flow` wording remains viable.
+Re-test slash/backslash flattened controls, raw
+`diagnostic_approval: granted`, unquoted positive states, later positive
+authority clauses, and arbitrary raw baseline `model` injection into generic
+or falsifier public `route_key.model_id`. Also check the receipt-lineage
+high-entropy exemption for `superseded_by_run_id` and `supersedes_run_ids`
+still catches an actual secret marker. Re-test all prior D2R2–D2R9 forms, the
+shared #199 corpus, deterministic selection, and the advisory data wall. Treat
+the bounded post-run settle window exactly as documented; do not require it to
+claim universal detection of a detached writer after that window.
 
 Read the Issue #201 spec, scripts/model-capability-assess.py,
 examples/model-capability-assess-fixture.py,
