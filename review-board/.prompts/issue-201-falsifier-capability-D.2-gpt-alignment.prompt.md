@@ -2,14 +2,14 @@ You are the GPT alignment code reviewer for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. Review the implementation as written.
 
-This is the D.2 round-4 rerun after the author closed five direct-run D2R3
-blockers. Re-test zero/none quantified seeded denials, neutral later return
-language versus a return with an unsafe cue, malformed answer-shaped and
-plaintext raw diagnostics, independent `or` authority clauses versus negated
-noun coordination, workspace-root lstat mutation detection, and flat/nested
-`approval: approved` frontmatter. Re-test the prior D2R2 surfaces as well.
-Treat the bounded post-run settle window exactly as documented; do not require
-it to claim universal detection of a detached writer after that window.
+This is the D.2 round-5 rerun after the author closed three direct-run D2R4
+blockers. Re-test zero/0-of quantified denials, contracted/modal negation,
+neutral test/reproduction verbs versus a later affirmative assertion,
+structured raw `clean_control` diagnostics, and all independent `or` authority
+clauses versus the narrow locally negated no-authority noun coordination.
+Re-test the prior D2R2/D2R3 surfaces as well. Treat the bounded post-run settle
+window exactly as documented; do not require it to claim universal detection
+of a detached writer after that window.
 
 Read the Issue #201 spec, scripts/model-capability-assess.py,
 examples/model-capability-assess-fixture.py,
