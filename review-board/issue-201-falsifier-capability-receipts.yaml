@@ -471,4 +471,41 @@ receipts:
     timestamp: '2026-07-10T17:11:54Z'
   supersedes_run_ids:
   - issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd-alignment
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c-alignment
+  superseded_at: '2026-07-10T18:28:04Z'
+- run_id: issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c-alignment
+  dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c
+  deliverable_id: issue-201-falsifier-capability
+  phase: D.2
+  round: 3
+  role: alignment
+  family: gpt
+  actual_executed_family: gpt
+  provider: gpt
+  template_id: 04-review-board-alignment
+  template_version: 1.0.0
+  prompt_sha256: d1a50286c291955a1253345e1c09fae17ae83cef411964f9e99d921527d64977
+  input_artifact_sha256: d1a50286c291955a1253345e1c09fae17ae83cef411964f9e99d921527d64977
+  output_artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  output_artifact_sha256: 3e48a7839fcd1197634438dd96582c79599dc8e926fb63ff977bd57afbef124e
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c.stderr.txt
+  stderr_sha256: 6b02ce793843a296fd2ba76bf1fce68c080e7268d96f61e887b32b2bab287f3c
+  started_at: '2026-07-10T18:18:11Z'
+  ended_at: '2026-07-10T18:28:04Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T18:18:10Z'
+  supersedes_run_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574-alignment
+  supersession_reason: redispatch round 3
