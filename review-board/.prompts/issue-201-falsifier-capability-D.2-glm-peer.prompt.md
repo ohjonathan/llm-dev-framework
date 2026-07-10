@@ -13,18 +13,19 @@ Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
 matcher, receipt redaction helper/fixture, and authority corpus. Use file reads
-only; do not run shell commands. This is the D.2 round-3 rerun after D2R9
-closure. Specifically inspect the new raw-transport coverage for plaintext
-slash/backslash flattened clean-control paths (while `control flow` remains
-safe) and quoted positive authority states `"true"`, `'yes'`, and `"1"`
-across plain, underscore, and camel-case keys; quoted false states must remain
-safe. Re-check raw `diagnostic_approval: granted`, unquoted positive states,
-the YAML-quoted value-initial `No approval or certification is granted;
-advisory only` boundary, and later positive authority clauses. Confirm an
-arbitrary raw baseline `model` value cannot enter generic or falsifier public
-`route_key.model_id`. Also inspect the receipt-lineage high-entropy exemption
-for `superseded_by_run_id` and `supersedes_run_ids`, including preservation of
-actual secret-marker detection. Re-test all prior D2R2–D2R8 forms, the shared
+only; do not run shell commands. This is the D.2 round-4 rerun after D2R10
+closure. Specifically inspect raw quote wrappers around both authority field
+names and values, including escaped, typographic, and backtick forms; quoted
+false states and the value-initial no-authority boundary must remain safe. Read
+the scorer's stderr handling: a valid stdout answer plus stderr authority or
+clean-control diagnostics must fail closed, duplicate stderr JSON keys must
+fail closed, and benign stderr `control flow` wording must remain safe. Re-test
+plaintext slash/backslash flattened clean-control paths, raw
+`diagnostic_approval: granted`, unquoted positive states, later positive
+authority clauses, and baseline public `route_key.model_id` injection. Also
+inspect the receipt-lineage high-entropy exemption for
+`superseded_by_run_id` and `supersedes_run_ids`, including preservation of
+actual secret-marker detection. Re-test all prior D2R2–D2R9 forms, the shared
 #199 corpus, deterministic selection, and the advisory data wall. Treat the
 bounded post-run settle window exactly as documented; do not require it to
 claim universal detection of a detached writer after that window.
