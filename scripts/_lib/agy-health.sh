@@ -1,6 +1,10 @@
 # shellcheck shell=bash
 # Shared AGY health classifiers for cli-probe.sh and dispatch-family-review.sh.
 
+# Kept as one value so the line-ordered AGY-log recovery rule below uses the
+# exact same failure language as the ordinary stream classifier.
+AGY_AUTH_UNAVAILABLE_PATTERN='auth(entication)?[ _-]?(expired|required|failed|unavailable)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'
+
 agy_help_has_flag() {
   local help_text="$1" flag="$2"
   # Match a standalone long flag. This deliberately prevents --print-timeout
@@ -29,7 +33,36 @@ agy_text_matches_sandbox_filesystem_denied() {
 
 agy_text_matches_auth_unavailable() {
   local text="$1"
-  printf '%s' "$text" | grep -iqE 'auth(entication)?[ _-]?(expired|required|failed|unavailable)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'
+  printf '%s' "$text" | grep -iqE "$AGY_AUTH_UNAVAILABLE_PATTERN"
+}
+
+# AGY v1.1.0 can write unauthenticated background-startup messages before it
+# silently recovers credentials from the keyring.  This exception is narrowly
+# limited to the wrapper-owned AGY log: direct stdout/stderr auth failures
+# remain fatal, and a later auth failure in the log still wins.  The recovery
+# ordered keyring → silent-auth pair must occur after the final auth-failure
+# line. Generic "auth succeeded" and bare token-load messages are not enough.
+agy_log_auth_recovered_after_failure() {
+  local text="$1"
+  printf '%s\n' "$text" | awk -v auth_pattern="$AGY_AUTH_UNAVAILABLE_PATTERN" '
+    {
+      line = tolower($0)
+      if (line ~ auth_pattern) {
+        last_failure = NR
+      }
+      if (line ~ /chainedauth: authenticated via keyring/) {
+        last_keyring_auth = NR
+      }
+      if (line ~ /print mode: silent auth succeeded/) {
+        last_silent_auth = NR
+      }
+    }
+    END {
+      exit !(last_failure > 0 &&
+             last_keyring_auth > last_failure &&
+             last_silent_auth > last_keyring_auth)
+    }
+  '
 }
 
 agy_classify_text() {
@@ -49,15 +82,64 @@ agy_classify_text() {
   return 1
 }
 
+agy_classify_log_text() {
+  local text="$1"
+  if agy_text_matches_local_listener_blocked "$text"; then
+    printf 'local-listener-blocked'
+    return 0
+  fi
+  if agy_text_matches_sandbox_filesystem_denied "$text"; then
+    printf 'sandbox-filesystem-denied'
+    return 0
+  fi
+  if agy_text_matches_auth_unavailable "$text" \
+     && ! agy_log_auth_recovered_after_failure "$text"; then
+    printf 'auth-unavailable'
+    return 0
+  fi
+  return 1
+}
+
 agy_classify_streams() {
-  local text="" path
-  for path in "$@"; do
-    if [[ -n "$path" && -f "$path" ]]; then
-      text="${text}
-$(cat "$path")"
-    fi
-  done
-  agy_classify_text "$text"
+  local stdout_path="${1:-}" stderr_path="${2:-}" log_path="${3:-}"
+  local stdout_text="" stderr_text="" log_text="" combined_text
+  if [[ -n "$stdout_path" && -f "$stdout_path" ]]; then
+    stdout_text="$(cat "$stdout_path")"
+  fi
+  if [[ -n "$stderr_path" && -f "$stderr_path" ]]; then
+    stderr_text="$(cat "$stderr_path")"
+  fi
+  if [[ -n "$log_path" && -f "$log_path" ]]; then
+    log_text="$(cat "$log_path")"
+  fi
+
+  # Preserve the global #198 precedence across every captured stream. A
+  # startup listener or sandbox denial is more specific than a concurrent
+  # auth-shaped line and must not be masked by source ordering.
+  combined_text="${stdout_text}
+${stderr_text}
+${log_text}"
+  if agy_text_matches_local_listener_blocked "$combined_text"; then
+    printf 'local-listener-blocked'
+    return 0
+  fi
+  if agy_text_matches_sandbox_filesystem_denied "$combined_text"; then
+    printf 'sandbox-filesystem-denied'
+    return 0
+  fi
+
+  # Do not let a later success marker in the AGY diagnostic log suppress an
+  # auth failure emitted directly by the command itself. The recovery rule is
+  # available only to the wrapper-owned log.
+  if agy_text_matches_auth_unavailable "$stdout_text" \
+     || agy_text_matches_auth_unavailable "$stderr_text"; then
+    printf 'auth-unavailable'
+    return 0
+  fi
+  if agy_classify_log_text "$log_text"; then
+    return 0
+  fi
+  return 1
 }
 
 agy_status_requires_auth_login() {
