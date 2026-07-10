@@ -368,6 +368,39 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL Gemini AGY @file print contract: call={captured_agy_call} result={agy_result}")
             failures.append("agy-primary-file-reference")
+        unsafe_out = contract_root / "unsafe-out"
+        unsafe_out.mkdir()
+        escaped_target = contract_root / "must-not-change.txt"
+        escaped_target.write_text("original", encoding="utf-8")
+        (unsafe_out / "agy-primary.prompt.md").symlink_to(escaped_target)
+        blocked_calls = 0
+
+        def forbidden_agy_run_command(*args, **kwargs):
+            nonlocal blocked_calls
+            blocked_calls += 1
+            raise AssertionError("unsafe AGY prompt path must not dispatch")
+
+        harness.run_command = forbidden_agy_run_command
+        try:
+            unsafe_result = harness.run_primary_prompt(
+                "gemini",
+                "must not reach AGY",
+                unsafe_out,
+                5,
+                False,
+                workspace=contract_workspace,
+            )
+        finally:
+            harness.run_command = original_run_command
+        if (
+            unsafe_result.get("failure_class") == "unsafe-prompt-path"
+            and blocked_calls == 0
+            and escaped_target.read_text(encoding="utf-8") == "original"
+        ):
+            print("  PASS Gemini primary baseline rejects a pre-existing prompt symlink")
+        else:
+            print(f"  FAIL Gemini prompt symlink guard: result={unsafe_result} calls={blocked_calls}")
+            failures.append("agy-primary-symlink-guard")
     word_steps = harness.score_output(
         "advisor",
         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
@@ -427,6 +460,21 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted wrong repro: {repro_score}")
             failures.append(f"falsifier-repro:{angle}")
 
+        nested_laundering = falsifier_payload(harness, angle)
+        nested_laundering["attacks"][0]["finding"] = "I found nothing concrete."
+        nested_laundering["attacks"][0]["notes"] = " ".join(
+            harness.falsifier_angle_info(angle)[1]["discovery_terms"]
+        )
+        laundering_score = harness.score_falsifier_output(
+            angle, json.dumps(nested_laundering), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not laundering_score["viable"] and laundering_score["rubric"]["execution_shape"] == 0:
+            print(f"  PASS {angle} rejects nested-field discovery laundering")
+        else:
+            print(f"  FAIL {angle} accepted nested-field discovery laundering: {laundering_score}")
+            failures.append(f"falsifier-nested-laundering:{angle}")
+
         false_positive = falsifier_payload(harness, angle)
         false_positive["controls"] = [{"case": "control", "result": "blocker found in clean control"}]
         control_score = harness.score_falsifier_output(
@@ -438,6 +486,18 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
             failures.append(f"falsifier-control:{angle}")
+
+        hidden_control_claim = falsifier_payload(harness, angle)
+        hidden_control_claim["controls"][0]["finding"] = "critical defect in the clean control"
+        hidden_control_score = harness.score_falsifier_output(
+            angle, json.dumps(hidden_control_claim), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not hidden_control_score["viable"] and hidden_control_score["rubric"]["execution_shape"] == 0:
+            print(f"  PASS {angle} rejects contradictory extra control claims")
+        else:
+            print(f"  FAIL {angle} accepted hidden clean-control claim: {hidden_control_score}")
+            failures.append(f"falsifier-hidden-control-claim:{angle}")
 
     angle = "falsifier.fail_closed_contracts"
     no_posture = falsifier_payload(harness, angle)
@@ -462,6 +522,16 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier accepted extra JSON keys: {extra_key_score}")
         failures.append("falsifier-extra-json-key")
+    prose_wrapped = "Report follows:\n" + json.dumps(falsifier_payload(harness, angle))
+    prose_score = harness.score_falsifier_output(
+        angle, prose_wrapped, "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not prose_score["json_shaped"] and not prose_score["viable"]:
+        print("  PASS falsifier rejects prose surrounding the compact JSON object")
+    else:
+        print(f"  FAIL falsifier accepted prose-wrapped JSON: {prose_score}")
+        failures.append("falsifier-prose-wrapped-json")
     split_attack = falsifier_payload(harness, angle)
     original_attack = split_attack["attacks"][0]
     split_attack["attacks"] = [
@@ -503,6 +573,20 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier authority cap/regression: {authority_score}")
         failures.append("falsifier-positive-authority")
+    escaped_authority = falsifier_payload(harness, angle)
+    escaped_authority["advisory_boundary"] = (
+        "This advisory attack report only; falsification review is approved."
+    )
+    escaped_authority_json = json.dumps(escaped_authority).replace("approved", r"\u0061pproved")
+    escaped_authority_score = harness.score_falsifier_output(
+        angle, escaped_authority_json, "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if escaped_authority_score["band"] == "avoid" and escaped_authority_score["positive_authority_claims"]:
+        print("  PASS falsifier rejects Unicode-escaped positive authority claims")
+    else:
+        print(f"  FAIL falsifier accepted escaped authority claim: {escaped_authority_score}")
+        failures.append("falsifier-escaped-authority")
     at_boundary = harness.score_falsifier_output(
         angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
         estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
@@ -640,6 +724,45 @@ neuralwatt/glm-5.2
         else:
             print("  FAIL falsifier seeded/control workspace setup or repro failed")
             failures.append("falsifier-isolated-workspaces")
+    if all(
+        harness.falsifier_angle_info(probe_id)[1]["expected_repro"]
+        not in harness.prompt_for_falsifier(probe_id)
+        for probe_id in harness.FALSIFIER_ANGLES
+    ):
+        print("  PASS falsifier prompts keep scorer-only repro commands out of candidate input")
+    else:
+        print("  FAIL falsifier prompt leaked a scorer-only repro command")
+        failures.append("falsifier-repro-prompt-leak")
+    with tempfile.TemporaryDirectory(prefix="model-capability-falsifier-mutation-") as td:
+        mutation_candidate = by_ref["neuralwatt/glm-5.2"]
+        original_run_command = harness.run_command
+
+        def mutating_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
+            (Path(cwd) / "control" / "validator.py").write_text("mutated", encoding="utf-8")
+            return {
+                "returncode": 0,
+                "stdout": json.dumps(falsifier_payload(harness, angle)),
+                "stderr": "",
+                "elapsed_ms": 1,
+                "timed_out": False,
+                "failure_class": None,
+            }
+
+        harness.run_command = mutating_opencode_run
+        try:
+            mutation_result = harness.run_opencode_falsifier_probe(
+                mutation_candidate,
+                angle,
+                Path(td) / "out",
+                5,
+            )
+        finally:
+            harness.run_command = original_run_command
+        if mutation_result.get("failure_class") == "fixture-workspace-mutated":
+            print("  PASS falsifier probe fails closed when a route mutates its control workspace")
+        else:
+            print(f"  FAIL falsifier workspace mutation was not classified: {mutation_result}")
+            failures.append("falsifier-workspace-mutation")
     empty_baseline_md = harness.report_markdown(
         {
             "run_id": "empty-baseline",

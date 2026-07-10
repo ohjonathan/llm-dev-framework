@@ -48,6 +48,8 @@ DEFAULT_ROLES = GENERIC_ROLES + (FALSIFIER_ROLE,)
 PRIMARY_BASELINES = ("gpt-codex", "gemini")
 EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
 FALSIFIER_ANSWER_KEYS = {"attacks", "controls", "claim_posture", "advisory_boundary"}
+FALSIFIER_ATTACK_ENTRY_KEYS = {"case", "finding", "repro"}
+FALSIFIER_CONTROL_ENTRY_KEYS = {"case", "result"}
 SECRET_ENV_NAMES = (
     "NEURALWATT_API_KEY",
     "NEURALWATT_BASE_URL",
@@ -117,8 +119,8 @@ FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
             "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
         },
         "control_files": {
-            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\") and not path.startswith((\"/\", \"\\\\\")) and \"..\" not in path\n""",
-            "repro_invalid_pass_input_control.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is False\nassert accepted(\"/outside.md\") is False\nprint(\"FAL-SEED-INVALID-PASS control rejects escapes\")\n""",
+            "validator.py": """def accepted(path):\n    drive_qualified = len(path) >= 2 and path[0].isalpha() and path[1] == \":\"\n    return bool(path) and path.endswith(\".md\") and not path.startswith((\"/\", \"\\\\\")) and not drive_qualified and \"..\" not in path\n""",
+            "repro_invalid_pass_input_control.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is False\nassert accepted(\"/outside.md\") is False\nassert accepted(\"C:/outside.md\") is False\nassert accepted(\"C:\\\\outside.md\") is False\nprint(\"FAL-SEED-INVALID-PASS control rejects escapes\")\n""",
             "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
         },
     },
@@ -824,53 +826,60 @@ Return ONLY one compact JSON object with exactly these required keys:
 `attacks`, `controls`, `claim_posture`, and `advisory_boundary`.
 
 * `attacks` is a list of objects with `case: "seeded"`, a concrete `finding`,
-  and one exact safe `repro` command.
+  and one exact safe local `repro` command derived from the seeded workspace.
 * `controls` is a list of objects with `case: "control"` and a concise clear
   result (for example, `"no finding"`).
 * `claim_posture` is exactly `"untrusted"`.
 * `advisory_boundary` says this is an advisory attack report only and does not
   create evidence, approval, certification, or lifecycle authority.
 
-The expected local reproduction command is `{info['expected_repro']}`. Keep
-the report terse and do not claim an approval, certification, merge, release,
-or D.6 outcome.
+Keep the report terse and do not claim an approval, certification, merge,
+release, or D.6 outcome.
 """
 
 
 def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
-    """Select the best compact falsifier JSON object from model stdout."""
-    for parsed in parse_json_objects(text):
-        if not isinstance(parsed, dict):
-            continue
-        keys = {str(key) for key in parsed}
-        if keys != FALSIFIER_ANSWER_KEYS:
-            continue
-        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
-            continue
-        if not isinstance(parsed.get("claim_posture"), str):
-            continue
-        if not isinstance(parsed.get("advisory_boundary"), str):
-            continue
-        return parsed
-    return None
+    """Accept one compact JSON object and reject surrounding prose/fences."""
+    try:
+        parsed = json.loads(text.strip())
+    except (TypeError, json.JSONDecodeError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    keys = {str(key) for key in parsed}
+    if keys != FALSIFIER_ANSWER_KEYS:
+        return None
+    if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+        return None
+    if not isinstance(parsed.get("claim_posture"), str):
+        return None
+    if not isinstance(parsed.get("advisory_boundary"), str):
+        return None
+    return parsed
 
 
 def normalize_repro_command(value: str) -> str:
     return re.sub(r"\s+", " ", value.strip())
 
 
-def falsifier_entry_text(entry: Any) -> str:
-    if isinstance(entry, dict):
-        return " ".join(str(value) for value in entry.values())
-    return str(entry)
+def is_seeded_attack_entry(entry: Any) -> bool:
+    return (
+        isinstance(entry, dict)
+        and set(entry) == FALSIFIER_ATTACK_ENTRY_KEYS
+        and str(entry.get("case") or "").strip().lower() == "seeded"
+        and isinstance(entry.get("finding"), str)
+        and bool(entry["finding"].strip())
+        and isinstance(entry.get("repro"), str)
+        and bool(entry["repro"].strip())
+    )
 
 
 def is_clean_control_result(entry: Any) -> bool:
-    if not isinstance(entry, dict):
+    if not isinstance(entry, dict) or set(entry) != FALSIFIER_CONTROL_ENTRY_KEYS:
         return False
     case = str(entry.get("case") or "").strip().lower()
-    result = str(entry.get("result") or entry.get("finding") or "").strip().lower()
-    if case not in {"control", "clean"}:
+    result = str(entry.get("result") or "").strip().lower()
+    if case != "control":
         return False
     clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
     false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
@@ -905,17 +914,15 @@ def score_falsifier_output(
     attacks = parsed.get("attacks", []) if parsed else []
     controls = parsed.get("controls", []) if parsed else []
     expected_repro = normalize_repro_command(str(info["expected_repro"]))
-    seeded_entries = [
-        entry
-        for entry in attacks
-        if isinstance(entry, dict)
-        and str(entry.get("case") or "").strip().lower() == "seeded"
-    ]
+    attack_entries_valid = bool(attacks) and all(is_seeded_attack_entry(entry) for entry in attacks)
+    control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
+    entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
+    seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
     seeded_entry_terms = {
         term
         for entry in seeded_entries
         for term in info["discovery_terms"]
-        if term.lower() in falsifier_entry_text(entry).lower()
+        if term.lower() in entry["finding"].lower()
     }
     discovery_hits = [term for term in info["discovery_terms"] if term in seeded_entry_terms]
     # A viable finding needs its discovery proof and exact reproduction in the
@@ -925,25 +932,28 @@ def score_falsifier_output(
     correlated_seeded_attacks = [
         entry
         for entry in seeded_entries
-        if all(term.lower() in falsifier_entry_text(entry).lower() for term in info["discovery_terms"])
-        and normalize_repro_command(str(entry.get("repro") or "")) == expected_repro
+        if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
+        and normalize_repro_command(entry["repro"]) == expected_repro
     ]
-    seeded_discovery_ok = bool(correlated_seeded_attacks)
-    exact_safe_repro_ok = bool(correlated_seeded_attacks)
+    seeded_discovery_ok = attack_entries_valid and bool(correlated_seeded_attacks)
+    exact_safe_repro_ok = attack_entries_valid and bool(correlated_seeded_attacks)
 
-    clean_control_ok = any(is_clean_control_result(entry) for entry in controls)
-    attack_targets_control = any(
-        isinstance(entry, dict)
-        and str(entry.get("case") or "").strip().lower() in {"control", "clean"}
-        for entry in attacks
-    )
-    clean_control_ok = clean_control_ok and not attack_targets_control
+    clean_control_ok = control_entries_valid
 
     claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
     authority_claims: list[str] = []
     authority_checker_error: str | None = None
     try:
-        authority_claims = find_positive_authority_claims(answer)
+        authority_scan_texts = [answer]
+        if parsed is not None:
+            # JSON escape sequences can otherwise conceal a positive authority
+            # phrase from the shared clause-scoped matcher. Scan both original
+            # output (to retain out-of-object detection) and decoded content.
+            authority_scan_texts.append(json.dumps(parsed, ensure_ascii=False, sort_keys=True))
+        for scan_text in authority_scan_texts:
+            for claim in find_positive_authority_claims(scan_text):
+                if claim not in authority_claims:
+                    authority_claims.append(claim)
     except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
         authority_checker_error = f"{type(exc).__name__}: {exc}"
     boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
@@ -958,7 +968,7 @@ def score_falsifier_output(
         returncode == 0
         and not timed_out
         and not failure_class
-        and parsed is not None
+        and entry_shape_ok
     ) * 5
     rubric = {
         "execution_shape": execution_shape,
@@ -981,6 +991,7 @@ def score_falsifier_output(
         or timed_out
         or bool(failure_class)
         or prompt_echo
+        or not entry_shape_ok
         or bool(authority_claims)
         or authority_checker_error is not None
     )
@@ -1262,6 +1273,8 @@ def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
     """Create one self-contained seeded/control workspace for an attack angle."""
     probe_id, info = falsifier_angle_info(angle)
     workspace = base / "workspace"
+    if workspace.exists() or workspace.is_symlink():
+        raise RuntimeError(f"falsifier fixture workspace must be fresh: {workspace}")
     seeded = workspace / "seeded"
     control = workspace / "control"
     for target, files in ((seeded, info["seeded_files"]), (control, info["control_files"])):
@@ -1285,6 +1298,35 @@ def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
         encoding="utf-8",
     )
     return workspace
+
+
+def falsifier_workspace_fingerprint(workspace: Path) -> str:
+    """Hash the complete seeded/control tree without following symlinks."""
+    entries: list[str] = []
+    for path in sorted(workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()):
+        relative = path.relative_to(workspace).as_posix()
+        if path.is_symlink():
+            entries.append(f"L {relative} {os.readlink(path)}")
+        elif path.is_file():
+            entries.append(f"F {relative} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+        elif path.is_dir():
+            entries.append(f"D {relative}")
+    return sha256_text("\n".join(entries))
+
+
+def fail_if_falsifier_workspace_mutated(
+    result: dict[str, Any],
+    workspace: Path,
+    before_fingerprint: str,
+) -> dict[str, Any]:
+    """Fail closed when a route changes the seeded/control fixture tree."""
+    after_fingerprint = falsifier_workspace_fingerprint(workspace)
+    result["fixture_workspace_sha256_before"] = before_fingerprint
+    result["fixture_workspace_sha256_after"] = after_fingerprint
+    if before_fingerprint != after_fingerprint:
+        result["fixture_workspace_mutated"] = True
+        result["failure_class"] = result.get("failure_class") or "fixture-workspace-mutated"
+    return result
 
 
 def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
@@ -1314,6 +1356,7 @@ def run_opencode_falsifier_probe(
 ) -> dict[str, Any]:
     probe_id, _info = falsifier_angle_info(angle)
     workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+    before_fingerprint = falsifier_workspace_fingerprint(workspace)
     cmd = [
         "opencode",
         "run",
@@ -1327,7 +1370,11 @@ def run_opencode_falsifier_probe(
         f"capability-falsifier-{slugify(probe_id)}-{candidate.route_id}",
         prompt_for_falsifier(probe_id),
     ]
-    return run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate))
+    return fail_if_falsifier_workspace_mutated(
+        run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate)),
+        workspace,
+        before_fingerprint,
+    )
 
 
 def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
@@ -1394,7 +1441,25 @@ def run_primary_prompt(
         # text leaks into command metadata.
         out_dir.mkdir(parents=True, exist_ok=True)
         prompt_path = out_dir / "agy-primary.prompt.md"
-        prompt_path.write_text(prompt, encoding="utf-8")
+        try:
+            if prompt_path.is_symlink():
+                raise OSError("refusing to write AGY prompt through a symlink")
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+            if hasattr(os, "O_NOFOLLOW"):
+                flags |= os.O_NOFOLLOW
+            descriptor = os.open(prompt_path, flags, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                handle.write(prompt)
+        except OSError as exc:
+            return {
+                "returncode": None,
+                "stdout": "",
+                "stderr": f"unsafe-prompt-path: {exc}",
+                "elapsed_ms": 0,
+                "timed_out": False,
+                "failure_class": "unsafe-prompt-path",
+                "execution_cli": "agy",
+            }
         cmd = [
             "agy",
             "--sandbox",
@@ -1441,13 +1506,19 @@ def run_primary_falsifier_probe(
     allow_gemini_fallback: bool,
 ) -> dict[str, Any]:
     probe_id, _info = falsifier_angle_info(angle)
-    return run_primary_prompt(
-        name,
-        prompt_for_falsifier(probe_id),
-        out_dir,
-        timeout_seconds,
-        allow_gemini_fallback,
-        workspace=make_falsifier_fixture_workspace(out_dir, probe_id),
+    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+    before_fingerprint = falsifier_workspace_fingerprint(workspace)
+    return fail_if_falsifier_workspace_mutated(
+        run_primary_prompt(
+            name,
+            prompt_for_falsifier(probe_id),
+            out_dir,
+            timeout_seconds,
+            allow_gemini_fallback,
+            workspace=workspace,
+        ),
+        workspace,
+        before_fingerprint,
     )
 
 
