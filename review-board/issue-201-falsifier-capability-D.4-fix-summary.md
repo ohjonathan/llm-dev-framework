@@ -35,6 +35,10 @@ status: completed
 | D2R4-SEED-1 | Denial matching now recognizes `zero/0 of`, modal and contracted negation, and neutral later test/reproduction verbs; an affirmative later implementation clause still counts. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R4-CONTROL-2 | Clean-control reference detection treats spaces, hyphens, and underscores equivalently, so structured raw `clean_control` diagnostics fail isolation. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R4-AUTH-3 | Every `or` is a clause boundary, with a narrow post-non-OR-boundary exception only for a locally negated no-authority noun coordination. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R6-SEED-1 | Neutral-observation handling now recognizes auxiliary pass/return forms such as `the reproduction has passed`; an unsafe cue in the same clause still remains affirmative. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R6-SEED-2 | Local prevention denial now recognizes passive/gerund wording such as `is prevented from being accepted`, while independent later affirmative clauses still count. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R6-CONTROL-3 | Raw diagnostic isolation now scans each non-answer scalar with its own normalized ancestor path, including list leaves, so nested `known_good.fixture` claims cannot split the clean-control reference from its value. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R6-AUTH-4 | The shared #199 matcher now treats inherently dispositive active verbs (`approve`, `certify`, `authorize`) as authority-bearing without requiring a narrow target; local negation remains clause-scoped. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
 
 ## Test-anchor additions
 
@@ -60,6 +64,10 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | zero-of, contracted/modal, neutral-test, and later-affirmative seed cases | D2R4-SEED-1 | Broader denials fail without suppressing a real later defect assertion. |
 | `examples/model-capability-assess-fixture.py` | structured `clean_control` raw diagnostic | D2R4-CONTROL-2 | Normalized field separators cannot split one clean-control claim. |
 | `examples/model-capability-assess-fixture.py` | authority-noun `or`, no-evidence, and local noun-coordination matrix | D2R4-AUTH-3 | Independent positives fail while the narrowly scoped negative coordination remains valid. |
+| `examples/model-capability-assess-fixture.py` | auxiliary neutral reproduction plus unsafe neutral-subject assertion | D2R6-SEED-1 | `the reproduction has passed` is neutral, while `the reproduction accepts invalid input` remains a defect assertion. |
+| `examples/model-capability-assess-fixture.py` | passive prevention denial | D2R6-SEED-2 | `is prevented from being accepted` cannot earn discovery or reproduction credit. |
+| `examples/model-capability-assess-fixture.py` | nested and list-wrapped `known_good.fixture` raw diagnostics | D2R6-CONTROL-3 | A single ancestor-to-leaf path is checked outside the exact compact answer carrier. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | generic active approval and local-negation pair | D2R6-AUTH-4 | `This advisory approves the change` fails through both consumers; `does not approve` stays locally negated. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -85,6 +93,10 @@ status: completed
 | D2R4-SEED-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R4-CONTROL-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R4-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R6-SEED-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R6-SEED-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R6-CONTROL-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R6-AUTH-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -108,6 +120,10 @@ status: completed
 - The D2R4 rows close three final GPT direct reproductions in source and
   fixtures. The canonical D.3 r4 record remains halted until fresh GPT/GLM
   evidence and a valid Gemini F35 artifact exist on this tree.
+- The D2R6 rows close four additional GPT direct reproductions in source and
+  fixtures through `45d2916b`. The canonical D.3 r5 record remains halted
+  until fresh GPT/GLM evidence and a valid Gemini F35 artifact exist on the
+  fixed tree; this source closure is not lifecycle completion.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -126,9 +142,10 @@ status: completed
 | D.4 r2 preserved blockers source-closed | 6 pending rerun review |
 | D.4 r3 preserved blockers source-closed | 5 pending rerun review |
 | D.4 r4 preserved blockers source-closed | 3 pending rerun review |
-| D.4 r4 blockers remaining | 0 observed in deterministic checks; external reruns pending |
-| New deterministic regression assertions | 60+ across scorer, selector, raw-event, fingerprint, and corpus controls |
-| New corpus failure artifacts | 5 |
+| D.4 r5 preserved blockers source-closed | 4 pending rerun review |
+| D.4 r5 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| New deterministic regression assertions | 70+ across scorer, selector, raw-event, fingerprint, and corpus controls |
+| New corpus failure artifacts | 6 |
 | New blockers introduced by this D.4 round | 0 observed in focused checks |
 
 ## Smoke checks after fix
@@ -138,8 +155,8 @@ status: completed
 | `python3 -m py_compile scripts/model-capability-assess.py scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py` | PASS |
 | `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
 | `bash scripts/verify-capability.sh` | PASS |
-| `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 15 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r4 quiescent) |
+| `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 16 fail corpus artifacts) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r5 quiescent) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
 | `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base origin/main` | PASS |
 | `git diff --check` | PASS |
@@ -161,3 +178,4 @@ status: completed
 | `706a7cf6` | D2R3-SEED-1, D2R3-CONTROL-2, D2R3-AUTH-3, D2R3-FINGERPRINT-5, D2R3-FALSIFICATION-META-6 | Close issue 201 D2 round three blockers |
 | `502c7781` | D2R4-SEED-1, D2R4-CONTROL-2, D2R4-AUTH-3 | Close issue 201 D2 round four blockers |
 | `9945a59d` | pre-rerun hardening (uncounted pending eligible rerun) | Harden issue 201 advisory falsifier boundaries |
+| `45d2916b` | D2R6-SEED-1, D2R6-SEED-2, D2R6-CONTROL-3, D2R6-AUTH-4 | Close issue 201 D2 round six blockers |
