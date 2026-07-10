@@ -214,9 +214,9 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-scope-lock
     category: scope
-    description: "Only Issue #201 owned paths change."
+    description: "Only Issue #201 owned paths differ from the isolated worktree base."
     verification:
-      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base main"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e"
       expect: "exit-0"
   - id: G-non-claude-review-roster
     category: cardinality
@@ -309,6 +309,13 @@ review_rounds:
       - D2R7-AUTH-1
       - D2R7-AUTH-2
       - D2R7-REPORT-1
+  - phase: "D.3"
+    round: 7
+    preserved_blocker_ids:
+      - D2R8-CONTROL-1
+      - D2R8-AUTH-1
+      - D2R8-AUTH-2
+      - D2R8-REPORT-1
 self_review_caveats:
   - family: codex
     phases: [D.3]

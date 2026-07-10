@@ -43,6 +43,10 @@ status: completed
 | D2R7-AUTH-1 | The #199 matcher now accepts only a negation that directly governs the authority predicate; unrelated/double-negated predicates cannot mask a later positive outcome. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
 | D2R7-AUTH-2 | Raw authority scanning excludes the exact compact answer carrier and renders declared scalar paths as `path: value`, preserving a value-initial locally negated noun coordination. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 | D2R7-REPORT-1 | Public falsifier probe records replace raw matched authority text with a safe count; detailed strings remain only in operator-local raw transcripts. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R8-CONTROL-1 | The clean-control matcher now uses an alphanumeric-only left boundary, so underscore-separated flattened paths such as `diagnostic_known_good_fixture` are treated like the already-covered dot, hyphen, and space forms. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
+| D2R8-AUTH-1 | The shared matcher adds a narrow positive authority-metadata grammar for boolean/granted states and normalizes only metadata-shaped underscore/camel-case joins; ordinary #199 prose patterns continue to scan supplied text unchanged. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R8-AUTH-2 | The verifier now emits forward-only normalized `path: value` metadata claims, and the shared noun-coordination matcher accepts a YAML opening quote before a locally negated value-initial boundary. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/verify-falsification-loop.sh`; `scripts/_lib/falsification_authority.py`; `examples/falsification-loop/pass/` | direct-run |
+| D2R8-REPORT-1 | Generic and falsifier baseline records now derive public `route_key.model_id` from the configured baseline identity rather than raw model output; raw stdout stays operator-local. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | direct-run |
 
 ## Test-anchor additions
 
@@ -76,6 +80,10 @@ status: completed
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | double-negation, negated-denial, and inner-negation authority matrix | D2R7-AUTH-1 | A double negation is unsafe, while a genuinely inner no-authority assertion remains safe. |
 | `examples/model-capability-assess-fixture.py` | value-initial no-authority coordination through raw scorer transport | D2R7-AUTH-2 | `No approval or certification is granted; advisory only.` keeps its local scope after wrapper scanning. |
 | `examples/model-capability-assess-fixture.py` | raw matched-authority public-report redaction | D2R7-REPORT-1 | Arbitrary model text cannot survive in public probe score serialization. |
+| `examples/model-capability-assess-fixture.py` | plaintext and JSON underscore control diagnostics | D2R8-CONTROL-1 | `diagnostic_known_good_fixture` cannot hide a clean-control claim in either raw transport shape. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | positive boolean, granted-state, underscore, and camel-case authority metadata | D2R8-AUTH-1 | Authority-shaped fields with `true`, `yes`, `1`, or granted state fail closed, while `strict_p3_evidence: false` remains safe. |
+| `examples/falsification-loop/pass/` | quoted frontmatter value-initial no-authority boundary | D2R8-AUTH-2 | A YAML-quoted `No approval or certification is granted` value preserves its local negation through the verifier. |
+| `examples/model-capability-assess-fixture.py` | adversarial baseline raw `model` identity | D2R8-REPORT-1 | Public generic and falsifier route keys retain configured `gpt-codex`, never raw model output. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -109,6 +117,10 @@ status: completed
 | D2R7-AUTH-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R7-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R7-REPORT-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R8-CONTROL-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R8-AUTH-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R8-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R8-REPORT-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -144,6 +156,13 @@ status: completed
   r6 record remains halted until fresh GPT/GLM evidence and a valid Gemini F35
   artifact exist on the fixed tree; this source closure is not lifecycle
   completion.
+- The D2R8 rows close four additional GPT direct reproductions in source and
+  fixtures through `210b7b87`. The repair is intentionally split between the
+  shared authority helper, raw metadata verifier, and report recorder so
+  positive metadata fails closed without changing #199 prose semantics. The
+  canonical D.3 r7 record remains halted until fresh GPT/GLM evidence and a
+  valid Gemini F35 artifact exist on the fixed tree; this source closure is
+  not lifecycle completion.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -165,8 +184,10 @@ status: completed
 | D.4 r5 preserved blockers source-closed | 4 pending rerun review |
 | D.4 r6 preserved blockers source-closed | 4 pending rerun review |
 | D.4 r6 blockers remaining | 0 observed in deterministic checks; external reruns pending |
-| New deterministic regression assertions | 90+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
-| New corpus failure artifacts | 7 |
+| D.4 r7 preserved blockers source-closed | 4 pending rerun review |
+| D.4 r7 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| New deterministic regression assertions | 100+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
+| New corpus failure artifacts | 8 |
 | New blockers introduced by this D.4 round | 0 observed in focused checks |
 
 ## Smoke checks after fix
@@ -177,10 +198,10 @@ status: completed
 | `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
 | `python3 examples/model-routing-redaction-fixture.py` | PASS |
 | `bash scripts/verify-capability.sh` | PASS |
-| `bash scripts/verify-falsification-loop.sh` | PASS (5 pass / 17 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r6 quiescent) |
+| `bash scripts/verify-falsification-loop.sh` | PASS (6 pass / 18 fail corpus artifacts) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r7 quiescent) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base origin/main` | PASS |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (issue worktree base; `origin/main` has later unrelated commits) |
 | `git diff --check` | PASS |
 
 ## Smoke-check re-baseline
@@ -202,3 +223,4 @@ status: completed
 | `9945a59d` | pre-rerun hardening (uncounted pending eligible rerun) | Harden issue 201 advisory falsifier boundaries |
 | `45d2916b` | D2R6-SEED-1, D2R6-SEED-2, D2R6-CONTROL-3, D2R6-AUTH-4 | Close issue 201 D2 round six blockers |
 | `bab374d5` | D2R7-CONTROL-1, D2R7-AUTH-1, D2R7-AUTH-2, D2R7-REPORT-1; GLM receipt lineage redaction | Close issue 201 D2 round seven blockers |
+| `210b7b87` | D2R8-CONTROL-1, D2R8-AUTH-1, D2R8-AUTH-2, D2R8-REPORT-1 | Close issue 201 D2 round eight blockers |
