@@ -42,6 +42,8 @@ compact JSON object with `attacks`, `controls`, `claim_posture`, and
 `advisory_boundary`. The harness never executes model-supplied reproduction
 text; its scorer-owned exact reproduction is not disclosed in the candidate
 prompt. Any route that mutates a seeded/control fixture tree is non-viable.
+Attack findings describe the seeded case only; control results are confined to
+the compact `controls` entries.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control

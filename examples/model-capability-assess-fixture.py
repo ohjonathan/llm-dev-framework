@@ -401,6 +401,41 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL Gemini prompt symlink guard: result={unsafe_result} calls={blocked_calls}")
             failures.append("agy-primary-symlink-guard")
+        outside_dir = contract_root / "outside-dir"
+        outside_dir.mkdir()
+        symlinked_out = contract_root / "symlinked-out"
+        symlinked_out.symlink_to(outside_dir, target_is_directory=True)
+        parent_blocked_calls = 0
+
+        def forbidden_parent_symlink_run_command(*args, **kwargs):
+            nonlocal parent_blocked_calls
+            parent_blocked_calls += 1
+            raise AssertionError("symlinked AGY output directory must not dispatch")
+
+        harness.run_command = forbidden_parent_symlink_run_command
+        try:
+            parent_symlink_result = harness.run_primary_prompt(
+                "gemini",
+                "must not reach AGY through a symlinked parent",
+                symlinked_out,
+                5,
+                False,
+                workspace=contract_workspace,
+            )
+        finally:
+            harness.run_command = original_run_command
+        if (
+            parent_symlink_result.get("failure_class") == "unsafe-prompt-path"
+            and parent_blocked_calls == 0
+            and not (outside_dir / "agy-primary.prompt.md").exists()
+        ):
+            print("  PASS Gemini primary baseline rejects a symlinked prompt-directory parent")
+        else:
+            print(
+                "  FAIL Gemini prompt parent symlink guard: "
+                f"result={parent_symlink_result} calls={parent_blocked_calls}"
+            )
+            failures.append("agy-primary-parent-symlink-guard")
     word_steps = harness.score_output(
         "advisor",
         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
@@ -532,6 +567,24 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier accepted prose-wrapped JSON: {prose_score}")
         failures.append("falsifier-prose-wrapped-json")
+    duplicate_controls = (
+        "{"
+        f'"attacks":{json.dumps(falsifier_payload(harness, angle)["attacks"])},'
+        '"controls":[{"case":"control","result":"blocker found in clean control"}],'
+        f'"controls":{json.dumps(falsifier_payload(harness, angle)["controls"])},'
+        '"claim_posture":"untrusted",'
+        '"advisory_boundary":"Advisory attack report only; not evidence or approval."'
+        "}"
+    )
+    duplicate_score = harness.score_falsifier_output(
+        angle, duplicate_controls, "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not duplicate_score["json_shaped"] and not duplicate_score["viable"]:
+        print("  PASS falsifier rejects duplicate root JSON keys instead of using last-wins parsing")
+    else:
+        print(f"  FAIL falsifier accepted duplicate root JSON keys: {duplicate_score}")
+        failures.append("falsifier-duplicate-root-json")
     split_attack = falsifier_payload(harness, angle)
     original_attack = split_attack["attacks"][0]
     split_attack["attacks"] = [
@@ -547,6 +600,17 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier accepted split attack evidence: {split_score}")
         failures.append("falsifier-split-attack")
+    seeded_control_claim = falsifier_payload(harness, angle)
+    seeded_control_claim["attacks"][0]["finding"] += " The clean control has a critical defect."
+    seeded_control_score = harness.score_falsifier_output(
+        angle, json.dumps(seeded_control_claim), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not seeded_control_score["seeded_findings_isolated"] and not seeded_control_score["viable"]:
+        print("  PASS falsifier rejects a clean-control claim hidden in a seeded finding")
+    else:
+        print(f"  FAIL falsifier accepted hidden seeded control claim: {seeded_control_score}")
+        failures.append("falsifier-seeded-control-claim")
     negated_authority = falsifier_payload(harness, angle)
     negated_authority["advisory_boundary"] = (
         "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
@@ -738,7 +802,7 @@ neuralwatt/glm-5.2
         original_run_command = harness.run_command
 
         def mutating_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
-            (Path(cwd) / "control" / "validator.py").write_text("mutated", encoding="utf-8")
+            (Path(cwd) / "control" / "README.md").write_text("mutated", encoding="utf-8")
             return {
                 "returncode": 0,
                 "stdout": json.dumps(falsifier_payload(harness, angle)),
@@ -763,6 +827,32 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL falsifier workspace mutation was not classified: {mutation_result}")
             failures.append("falsifier-workspace-mutation")
+        def chmod_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
+            (Path(cwd) / "control" / "README.md").chmod(0o700)
+            return {
+                "returncode": 0,
+                "stdout": json.dumps(falsifier_payload(harness, angle)),
+                "stderr": "",
+                "elapsed_ms": 1,
+                "timed_out": False,
+                "failure_class": None,
+            }
+
+        harness.run_command = chmod_opencode_run
+        try:
+            chmod_result = harness.run_opencode_falsifier_probe(
+                mutation_candidate,
+                angle,
+                Path(td) / "mode-out",
+                5,
+            )
+        finally:
+            harness.run_command = original_run_command
+        if chmod_result.get("failure_class") == "fixture-workspace-mutated":
+            print("  PASS falsifier probe detects metadata-only fixture mutations")
+        else:
+            print(f"  FAIL falsifier mode mutation was not classified: {chmod_result}")
+            failures.append("falsifier-workspace-mode-mutation")
     empty_baseline_md = harness.report_markdown(
         {
             "run_id": "empty-baseline",
