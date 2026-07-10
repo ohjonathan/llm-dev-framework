@@ -1,0 +1,35 @@
+manifest_version: "2.1.0"
+authoring_session_family: gpt
+meta_orchestrator_family: gpt
+deliverable_author_family: codex
+deliverable_author_families:
+  - codex
+artifact_root: review-board
+deliverable_id: issue-198-agy-health-classification
+strict_p3_claim: false
+review_board_classification:
+  mode: issue_198_pr200_post_board_advisory_falsification_terra
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: none
+  rationale: "Advisory post-board falsification retry requested by the operator; this is not review-family evidence, D.5 evidence, D.6 approval, merge authority, or release authority."
+dispatches:
+  - dispatch_id: issue-198-agy-health-classification-post-board-falsification-gpt-terra
+    family: gpt
+    role: adversarial
+    review_mode: post-board-advisory-falsification
+    expected_provider: gpt
+    expected_cli: codex
+    expected_model: gpt-5.6-terra
+    expected_artifact: review-board/issue-198-agy-health-classification/post-board-falsification-review-gpt-terra.md
+    prompt_path: review-board/issue-198-agy-health-classification/prompts/post-board-falsification-gpt-terra.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    lifecycle_effect: none
+    evidence_effect: none
+    strict_p3_evidence: false
+    fallback_models: []
+    template_id: v2-i127-post-board-falsification-request
+    template_version: 1.0.0
+    scope: "Attack PR #200 issue #198 after the D.5 retry using the V2-I127 post-board falsification stance; produce no certification or merge-readiness claim."
+    status: pending
