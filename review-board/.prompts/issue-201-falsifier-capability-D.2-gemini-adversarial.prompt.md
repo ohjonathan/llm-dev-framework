@@ -37,5 +37,6 @@ evidence_labels_used: [static-inspection]
 ## Verdict
 
 The first non-blank line under Verdict must be exactly Approve, Concur, Request
-changes, or Reject. Do not claim direct-run evidence, certification, merge
-authority, or release authority.
+changes, or Reject. Do not claim that you executed code or tests, or that you
+have certification, merge authority, or release authority. Outside frontmatter,
+never use the literal evidence labels `direct-run` or `orchestrator-preflight`.

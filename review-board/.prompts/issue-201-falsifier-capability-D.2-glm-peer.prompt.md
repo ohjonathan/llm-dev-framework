@@ -1,17 +1,28 @@
 You are the GLM peer code reviewer for Issue #201, an advisory-only falsifier
 capability benchmark authored and orchestrated by Codex.
 
+Write the complete verdict-shaped Markdown document to exactly
+`review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md` relative
+to the repository root, and create no other files. Do not write the expected
+artifact directly; the wrapper will validate and promote this sibling file to
+`review-board/issue-201-falsifier-capability-D.2-glm-peer.md`. In the artifact
+body, do not include URLs, hashes, capture IDs, generated artifact filenames,
+or opaque tokens longer than 30 characters. After writing the sibling file,
+respond only with this exact plain-text confirmation:
+Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
+
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
-matcher, and authority corpus. You may run the deterministic fixture, the
-authority corpus verifier, and the capability trust-wall verifier. Evaluate
+matcher, and authority corpus. Use file reads only; do not run shell commands.
+Evaluate
 correctness and completeness: all three isolated probes, seed/control scoring,
 compact response parsing, exact 100-point rubric, viable caps, deterministic
 global diversity selection, and reuse of the #199 clause-scoped matcher.
 Confirm that no code path promotes advisory output into generic routing, YAML,
 records, receipts, trust, strict-P3, D.5, D.6, or lifecycle authority. Do not
-edit files.
+edit files other than the one required sibling artifact above.
 
-Output ONLY one F35 verdict-shaped Markdown artifact, beginning with:
+Put ONLY one F35 verdict-shaped Markdown artifact in that sibling file,
+beginning with:
 
 ---
 phase: D.2
