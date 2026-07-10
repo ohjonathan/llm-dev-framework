@@ -12,19 +12,19 @@ respond only with this exact plain-text confirmation:
 Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Read the Issue #201 spec, assessor, deterministic fixture, shared authority
-matcher, and authority corpus. Use file reads only; do not run shell commands.
-This is the D.2 round-7 rerun after D2R6 closure. Specifically check the exact
-repaired forms: `violates none of the invariants; the reproduction has passed`,
-`the input is prevented from being accepted`, nested raw
-`diagnostic.known_good.fixture: accepts invalid input`, and `This advisory
-approves the change` versus `does not approve the change`. Also check
-zero/0-of quantified denials, contracted/modal/refusal/prevention negation,
-neutral test/check/reproduction verbs versus a later affirmative assertion,
-raw baseline/reference aliases and structured `clean_control` diagnostics,
-causal and `or` authority clauses, positive active authority verbs, and
-locally negated noun coordination. Re-test all prior D2R2–D2R4 surfaces as
-well. Treat the bounded post-run settle window exactly as documented; do not
-require it to claim universal detection of a detached writer after that window.
+matcher, receipt redaction helper/fixture, and authority corpus. Use file reads
+only; do not run shell commands. This is the D.2 round-8 rerun after D2R7
+closure. Specifically check flattened and plaintext dotted
+`diagnostic.known_good.fixture: accepts invalid input`; `it is not false that
+the release is approved` and `does not deny … approved`; value-initial `No
+approval or certification is granted; advisory only`; and a positive authority
+phrase containing arbitrary model text, which must not enter a public report.
+Also inspect the receipt-lineage high-entropy exemption for
+`superseded_by_run_id` and `supersedes_run_ids`, including preservation of
+actual secret-marker detection. Re-test all prior D2R2–D2R6 forms, the shared
+#199 corpus, deterministic selection, and the advisory data wall. Treat the
+bounded post-run settle window exactly as documented; do not require it to
+claim universal detection of a detached writer after that window.
 Evaluate
 correctness and completeness: all three isolated probes, seed/control scoring,
 compact response parsing, exact 100-point rubric, viable caps, deterministic
