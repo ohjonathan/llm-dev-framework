@@ -1,0 +1,42 @@
+I'll investigate the codebase before producing the verdict artifact.
+Now let me read the key source files for the review.
+Now let me read the probe, dispatch, and fixture files plus run verification commands.
+Let me read the fixture, the remaining dispatch script, and run verifications.
+Let me look at the fatal-class recording and the post-board falsification artifacts.
+Let me read the fatal-class function and surrounding dispatch logic.
+Let me run the smoke checks to verify claims, and inspect the fallback-contract spec for the retired-path invariant.
+Let me confirm the falsification loop gate is intact and check the D.6 chain references.
+All verification gates pass directly: schema ok, bash `-n` ok, substrate fixture 17/17 pass, post-board falsification loop ok, scope ok. No reproduced blocker found.
+
+---
+deliverable_id: issue-198-agy-health-classification
+phase: B.1
+role: adversarial
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 GLM Adversarial Review
+
+## Attack Surface
+
+Re-derived the issue #198 invariants from the spec's seven requirements, the manifest gates, and the shared helper. Falsified each named surface rather than confirming author claims.
+
+- **unadvertised auth status**: the helper tokenizes `auth` + separator + `status` as a standalone token; probe and dispatch only invoke the status subcommand when advertised, else default to the unobservable-not-broken state. The no-command fixture uses a marker file to prove the subcommand is never called; it passed.
+- **log-file support**: boundary regex flags the bare long flag and rejects prefix collisions (`--log-file-timeout` cannot satisfy it). The flag is routed into both the auth-status probe argv and the dispatch argv; the stdin-prompt fixture confirms argv starts with the log flag and the recorded path ends in the agy log suffix.
+- **listener bind denial**: matched first in the classifier precedence; the bare bind-denied phrase is scoped to `bind:` so a plain sandbox permission-denied line cannot be misclassed as a listener halt. Both the listener and sandbox fatal-class cases assert that auth-login guidance is absent from stderr; both passed.
+- **sandbox filesystem denial**: classifier keys on the agy log/crash paths plus redirect and crash-reporter failure phrases; the sandbox case records the log-support flag, the log-mitigation flag, and the wrapper-owned log path. All three assertions held.
+- **auth-only guidance**: the auth-login remediation text is emitted solely on the auth-shape class in both probe and dispatch preflight; the non-auth startup classes explicitly state no auth-login guidance.
+- **retired Gemini paths**: direct `--expected-cli gemini` override, intent-declared gemini, and `execution_cli_fallback.allowed: true` are all refused before any result write; three retired-Gemini fixture cases pass. The fallback-contract spec marks the active fallback as historical-only.
+- **post-board falsification**: the manifest marks post-board adjudication required and gates D.6 on the loop verifier; the verifier exits zero and the adjudication is closed with no reproduced blocker. The mandatory-before-D.6 chain is intact.
+
+## Issues Found
+
+No reproduced blocker. Direct-run evidence: schema validation ok, `bash -n` on all three changed scripts ok, the substrate fixture 17 of 17 pass, the post-board falsification loop ok, and the changed-path scope check ok. Reviewed tip short SHA `6e97f56f`.
+
+Non-blocking observation (one line): in the dispatch policy validator, the retired allowed-true branch prints the refusal and exits before the adjacent allowed-clis / reason-codes checks, leaving that validation dead for the true case; not exploitable because the refusal fires first and the false case is equivalent to an omitted policy (no fallback). Noting only, since no path to a reproduced failure exists.
+
+## Verdict
+
+Approve

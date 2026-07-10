@@ -25,16 +25,22 @@ scope:
     - docs/trackers/issue-198-agy-health-classification.md
     - docs/reviews/issue-198-agy-health-classification-B.1-codex-adversarial.md
     - docs/reviews/issue-198-agy-health-classification-B.1-claude-sonnet-peer.md
+    - docs/reviews/issue-198-agy-health-classification-B.1-claude-peer.md
     - docs/reviews/issue-198-agy-health-classification-B.1-gemini-alignment.md
+    - docs/reviews/issue-198-agy-health-classification-B.1-glm-adversarial.md
     - docs/reviews/issue-198-agy-health-classification-B.3-canonical-verdict.md
     - docs/reviews/issue-198-agy-health-classification-D.2-codex-adversarial.md
     - docs/reviews/issue-198-agy-health-classification-D.2-claude-sonnet-peer.md
+    - docs/reviews/issue-198-agy-health-classification-D.2-claude-peer.md
     - docs/reviews/issue-198-agy-health-classification-D.2-gemini-alignment.md
+    - docs/reviews/issue-198-agy-health-classification-D.2-glm-adversarial.md
     - docs/reviews/issue-198-agy-health-classification-D.3-canonical-verdict.md
     - docs/reviews/issue-198-agy-health-classification-D.4-fix-summary.md
     - docs/reviews/issue-198-agy-health-classification-D.5-codex-verifier.md
     - docs/reviews/issue-198-agy-health-classification-D.5-claude-sonnet-verifier.md
+    - docs/reviews/issue-198-agy-health-classification-D.5-claude-verifier.md
     - docs/reviews/issue-198-agy-health-classification-D.5-gemini-verifier.md
+    - docs/reviews/issue-198-agy-health-classification-D.5-glm-verifier.md
     - docs/reviews/issue-198-agy-health-classification-D.6-final-approval.md
     - docs/retros/issue-198-agy-health-classification-retro.md
     - docs/logs/2026-07-09_issue-198-agy-health-classification.md
@@ -44,6 +50,9 @@ scope:
     - CHANGELOG.md
   allowed_path_patterns:
     - review-board/issue-198-agy-health-classification/**
+    - review-board/.prompts/issue-198-agy-health-classification-*
+    - review-board/.raw/issue-198-agy-health-classification-*
+    - review-board/.route-attestation/issue-198-agy-health-classification-*
   forbidden_paths:
     - .github/
   forbidden_symbols:
@@ -94,9 +103,9 @@ model_assignments:
       codex: spec-author
   - phase: "B.1"
     assignments:
-      codex: adversarial
-      claude-sonnet: peer
+      claude: peer
       gemini: alignment
+      glm: adversarial
   - phase: "B.3"
     assignments:
       codex: meta-consolidator
@@ -105,9 +114,9 @@ model_assignments:
       codex: implementation-author
   - phase: "D.2"
     assignments:
-      codex: adversarial
-      claude-sonnet: peer
+      claude: peer
       gemini: alignment
+      glm: adversarial
   - phase: "D.3"
     assignments:
       codex: meta-consolidator
@@ -116,15 +125,20 @@ model_assignments:
       codex: fix-author
   - phase: "D.5"
     assignments:
-      codex: verifier
-      claude-sonnet: verifier
+      claude: verifier
       gemini: verifier
+      glm: verifier
   - phase: "D.6"
     assignments:
       codex: final-approval
 
 cli_capability_matrix:
   codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  claude:
     shell: true
     git: true
     test_runner: true
@@ -143,6 +157,13 @@ cli_capability_matrix:
     test_runner: false
     doc_index: true
     evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
 
 smoke_checks:
   - phase: "C"
@@ -209,9 +230,9 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-cardinality-1
     category: cardinality
-    description: "B.1/D.2/D.5 artifacts preserve the planned Codex, Claude, and Gemini review-family slots, with provider/tool gaps recorded honestly."
+    description: "B.1/D.2/D.5 artifacts preserve the external strict-P3 retry board slots: Claude, Gemini-through-AGY, and attested GLM."
     verification:
-      command: "test -f docs/reviews/issue-198-agy-health-classification-B.1-codex-adversarial.md && test -f docs/reviews/issue-198-agy-health-classification-B.1-claude-sonnet-peer.md && test -f docs/reviews/issue-198-agy-health-classification-B.1-gemini-alignment.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-codex-adversarial.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-claude-sonnet-peer.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-gemini-alignment.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-codex-verifier.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-claude-sonnet-verifier.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-gemini-verifier.md"
+      command: "test -f docs/reviews/issue-198-agy-health-classification-B.1-claude-peer.md && test -f docs/reviews/issue-198-agy-health-classification-B.1-gemini-alignment.md && test -f docs/reviews/issue-198-agy-health-classification-B.1-glm-adversarial.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-claude-peer.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-gemini-alignment.md && test -f docs/reviews/issue-198-agy-health-classification-D.2-glm-adversarial.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-claude-verifier.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-gemini-verifier.md && test -f docs/reviews/issue-198-agy-health-classification-D.5-glm-verifier.md"
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence

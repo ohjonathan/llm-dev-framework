@@ -1,0 +1,66 @@
+All invariants hold under direct-run evidence. Composing the verdict artifact to stdout.
+---
+id: issue-198-agy-health-classification-B.1-glm-adversarial
+deliverable_id: issue-198-agy-health-classification
+phase: B.1
+role: adversarial
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 GLM Adversarial Review
+
+Review target:
+- PR: https://github.com/ohjonathan/llm-dev-framework/pull/200
+- Issue: https://github.com/ohjonathan/llm-dev-framework/issues/198
+- Branch: `codex/issue-198-agy-health-classification`
+- Deliverable commit: `6e97f56f` (working tree dirty on manifest + lifecycle-receipts only; AGY health scripts unchanged from this commit).
+
+Route: attested Neuralwatt/OpenCode GLM route (manifest `cli_capability_matrix.glm.execution_clis.opencode`, profile `neuralwatt-opencode-glm-5-2-v1` in `scripts/dispatch-family-review.sh:459`).
+
+## Attack Surface
+
+Invariants re-derived from issue #198 spec (`docs/specs/issue-198-agy-health-classification-spec.md`), manifest, and the diff. Each was falsified, not confirmed.
+
+1. **No stable auth-status command ⇒ must not invoke it, must not label auth broken.**
+   `agy_help_advertises_auth_status` (`scripts/_lib/agy-health.sh:11`) gates both probe and dispatch preflight (`scripts/cli-probe.sh:892`, `scripts/dispatch-family-review.sh:1571`). Default state is `UNOBSERVABLE_NO_STATUS_COMMAND` and `auth_unobservable_no_status_command` is *excluded* from the AGY-broken case list (`scripts/cli-probe.sh:1023`), so absent status command is non-fatal. Fixture `case_cli_probe_no_auth_status_command` uses a marker file to prove `agy auth status` is never called when help omits it → PASS (direct run).
+
+2. **`--log-file` detection + propagation to probe/dispatch paths.**
+   `agy_help_advertises_log_file` → `agy_help_has_flag` (`scripts/_lib/agy-health.sh:16`) uses the boundary regex `(^|[^A-Za-z0-9_-])--log-file($|[^A-Za-z0-9_-])`. The `--print`/`--print-timeout` exact-flag matcher (`scripts/_lib/agy-health.sh:8`) deliberately rejects `--print-timeout` from satisfying bare `--print` (verified the negated class excludes `-`). `--log-file` is passed to the probe auth-status call (`scripts/cli-probe.sh:899`), the dispatch auth preflight (`scripts/dispatch-family-review.sh:1576`), and the real dispatch argv (`scripts/dispatch-family-review.sh:3006`). Fixture `case_stdin_prompt_delivery` asserts argv `["agy","--log-file","…agy.log","--sandbox","--print","--print-timeout","10m"]` → PASS (direct run).
+
+3. **Listener bind denial must not be labeled auth.**
+   `agy_text_matches_local_listener_blocked` is tried *first* in `agy_classify_text` (`scripts/_lib/agy-health.sh:37`), ahead of auth. Listener class detail explicitly emits "do not run auth login" (`scripts/cli-probe.sh:917`) and the dispatch preflight halts `expected-cli-unavailable` with no login guidance (`scripts/dispatch-family-review.sh:1586-1589`). Fixture `case_dispatch_fatal_class(listener_blocked)` asserts `agy auth login` is absent from stderr → PASS (direct run).
+
+4. **Sandbox filesystem denial must record log mitigation.**
+   Sandbox matcher (`scripts/_lib/agy-health.sh:25`) is premise-bound (`.gemini/antigravity-cli/(log|logs|crash|crashes)` ∨ `failed to redirect output for cli` ∨ `failed to initialize crash reporter`) so bare "permission denied" does not misfire. Fatal-class path sets `agy_log_file_supported`, `agy_log_file_mitigated_normal_log_path`, and `agy_log_path …agy.log` (result writer `scripts/dispatch-family-review.sh:4584-4593`). Fixture `case_dispatch_fatal_class(sandbox_fs_denied)` asserts all three → PASS (direct run).
+
+5. **Auth guidance only for auth-shaped output.**
+   `agy auth login` appears at exactly two sites, both gated to the `auth-unavailable` class: `scripts/dispatch-family-review.sh:1599` (preflight) and `scripts/cli-probe.sh:927` (probe). Listener/sandbox/empty-error branches deliberately withhold it (`scripts/dispatch-family-review.sh:1603-1608`). No post-dispatch fatal branch emits login guidance. Fixture asserts non-auth classes carry no login text → PASS (direct run).
+
+6. **Retired Gemini direct/fallback paths stay impossible.**
+   `--expected-cli gemini` and `intent.expected_cli=gemini` both refuse `gemini-cli-retired` (`scripts/dispatch-family-review.sh:698-705`, `749-755`); the non-AGY `gemini)` dispatch arm is dead (`scripts/dispatch-family-review.sh:3010-3014`). Active `execution_cli_fallback.allowed=true` is refused with `allowed=true is retired` *before* the unreachable per-field validation (`scripts/dispatch-family-review.sh:636-638`). Fixtures `case_expected_cli_gemini_override_for_agy_intent`, `case_fallback_policy_allowed_rejected`, `case_slice5_invalid_policy_rejected` → PASS (direct run). cli-probe `gemini` row is hard-coded `retired` (`scripts/cli-probe.sh:798`).
+
+7. **Post-board advisory falsification mandatory before D.6.**
+   Manifest declares `advisory_falsification.post_board.required: true` and binds both `G-falsification-1` (gate) and the D.6 smoke check `verify-falsification-loop.sh --stage post_board`. Direct run: `verify-falsification-loop … --stage post_board` → exit 0.
+
+Direct-run gates executed (all exit 0):
+- `bash -n scripts/cli-probe.sh scripts/dispatch-family-review.sh scripts/_lib/agy-health.sh` → OK
+- `python3 examples/v1_10_0-agy-substrate-fixture.py` → 17/17 PASS
+- `bash scripts/verify-schema.sh --manifest manifests/issue-198-agy-health-classification.yaml` → ok
+- `bash scripts/verify-changed-path-scope.sh --manifest … --base main` → OK (68 paths in scope)
+- `bash scripts/verify-falsification-loop.sh --manifest … --stage post_board` → OK
+
+## Issues Found
+
+No blocker reproduced. Direct-run evidence confirms every issue-#198 invariant holds.
+
+Non-blocking observations (do not halt B.1; surfaced for transparency, not for side quests):
+- **Dirty working tree on manifest + lifecycle-receipts.** `git diff` shows the B.1/D.2/D.5 roster reshaping (`codex`↔`glm` adversarial swap, `claude-sonnet`→`claude` peer) and matching cardinality-gate rewrite. These are within-scope housekeeping changes uncommitted on top of `6e97f56f`; they do not touch `agy-health.sh`/`cli-probe.sh`/`dispatch-family-review.sh`/the fixture, so the AGY health logic under review is at the reviewed SHA.
+- **G-cardinality-1 path shape.** The gate references `docs/reviews/issue-198-…-<phase>-<family>-<role>.md`, while the B.1 GLM artifact is directed to `review-board/issue-198-…/B.1-glm-adversarial.md`. This is a manifest/gate-design tension, not a code defect; it is resolved across B.1/D.2/D.5 as those family artifacts are authored. Not a B.1 blocker.
+
+No reproduction means no blocker.
+
+## Verdict
+
+Approve
