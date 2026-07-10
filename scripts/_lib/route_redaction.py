@@ -519,6 +519,12 @@ RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS = frozenset({
     "dispatch_batch_id",
     "producer",
     "run_id",
+    # Supersession lineage uses the same wrapper-generated run identifier as
+    # run_id.  The fields appear in receipt records (including attested GLM
+    # rows) and must not trip only the entropy heuristic on an otherwise
+    # redaction-safe deterministic identifier.
+    "superseded_by_run_id",
+    "supersedes_run_ids",
     "superseded_by_capture_id",
     "supersedes_capture_ids",
 })

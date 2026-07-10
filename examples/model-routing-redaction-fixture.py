@@ -759,6 +759,40 @@ def main():
             "helper-record",
         ),
     )
+    # Receipt supersession fields carry the same wrapper-generated run-id
+    # lineage as run_id itself.  They are not raw credentials, but must remain
+    # subject to ordinary secret markers even while the entropy heuristic is
+    # suppressed for their deterministic identifier shape.
+    expect_helper_clean(
+        failures,
+        "attested-route-supersession-run-lineage-pass",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "superseded_by_run_id": (
+                    "issue-201-falsifier-capability-D.2-glm-peer."
+                    "r1.c20260710T160542Z.71977.33482c20665a664b65a9055bb63e0c77-peer"
+                ),
+                "supersedes_run_ids": [
+                    "issue-201-falsifier-capability-D.2-glm-peer."
+                    "r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070-peer"
+                ],
+            },
+            "helper-record",
+        ),
+    )
+    expect_helper_problem(
+        failures,
+        "attested-route-supersession-run-lineage-still-catches-secret",
+        validate_record_redaction(
+            {
+                **redacted_endpoint("neuralwatt"),
+                "supersedes_run_ids": ["sk-live-abcdefghijklmnopqrstuvwxyz123456"],
+            },
+            "helper-record",
+        ),
+        ["secret-redaction", "sk-token"],
+    )
     known_deliverable_id = "company-os-phase4-s1-gate-clock-integrity"
     unknown_deliverable_id = "company-os-phase4-s1-gate-clock-integrity-x9"
     known_deliverable_tokens = allowed_high_entropy_tokens_from_manifest(

@@ -16,9 +16,11 @@ scope:
   allowed_paths:
     - scripts/model-capability-assess.py
     - scripts/_lib/falsification_authority.py
+    - scripts/_lib/route_redaction.py
     - scripts/verify-falsification-loop.sh
     - scripts/verify-all.sh
     - examples/model-capability-assess-fixture.py
+    - examples/model-routing-redaction-fixture.py
     - examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh
     - examples/falsification-loop/fail/adjudication-frontmatter-approved-status.md
     - examples/falsification-loop/fail/adjudication-frontmatter-authority-metadata.md
@@ -28,6 +30,7 @@ scope:
     - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-granted.md
     - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-approved.md
     - examples/falsification-loop/fail/adjudication-authority-claim-active-approval.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-double-negation.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

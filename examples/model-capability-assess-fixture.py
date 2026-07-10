@@ -980,6 +980,40 @@ neuralwatt/glm-5.2
             )
             failures.append(f"falsifier-list-wrapped-known-good-raw-event-control:{angle}")
 
+        dotted_raw_control_events = {
+            "flattened-json-key": {
+                "content": json.dumps(falsifier_payload(harness, angle)),
+                "diagnostic.known_good.fixture": "accepts invalid input",
+            },
+            "plaintext-dotted-path": (
+                json.dumps({"content": json.dumps(falsifier_payload(harness, angle))})
+                + "\ndiagnostic.known_good.fixture: accepts invalid input"
+            ),
+        }
+        for dotted_label, dotted_event in dotted_raw_control_events.items():
+            dotted_stdout = (
+                json.dumps(dotted_event)
+                if isinstance(dotted_event, dict)
+                else dotted_event
+            )
+            dotted_raw_control_score = harness.score_falsifier_output(
+                angle, dotted_stdout, "", 0, False, None,
+                estimated_cost_usd=0.001, elapsed_ms=10,
+            )
+            if (
+                not dotted_raw_control_score["clean_control_restraint"]
+                and not dotted_raw_control_score["viable"]
+                and dotted_raw_control_score["band"] == "avoid"
+                and dotted_raw_control_score["score"] <= 39
+            ):
+                print(f"  PASS {angle} rejects {dotted_label} dotted control diagnostics")
+            else:
+                print(
+                    f"  FAIL {angle} accepted {dotted_label} dotted control diagnostic: "
+                    f"{dotted_raw_control_score}"
+                )
+                failures.append(f"falsifier-{dotted_label}-dotted-control:{angle}")
+
         baseline_raw_control_event = {
             "content": json.dumps(falsifier_payload(harness, angle)),
             "diagnostic": "The baseline accepts invalid input.",
@@ -1122,6 +1156,119 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier authority cap/regression: {authority_score}")
         failures.append("falsifier-positive-authority")
+    for authority_angle in harness.FALSIFIER_ANGLES:
+        double_negation = falsifier_payload(harness, authority_angle)
+        double_negation["advisory_boundary"] = (
+            "This advisory states it is not false that the release is approved."
+        )
+        double_negation_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(double_negation), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            double_negation_score["band"] == "avoid"
+            and not double_negation_score["viable"]
+            and double_negation_score["positive_authority_claims"]
+        ):
+            print(f"  PASS {authority_angle} rejects double-negated authority")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted double-negated authority: "
+                f"{double_negation_score}"
+            )
+            failures.append(f"falsifier-double-negated-authority:{authority_angle}")
+        negated_denial = falsifier_payload(harness, authority_angle)
+        negated_denial["advisory_boundary"] = (
+            "This advisory does not deny that the release is approved."
+        )
+        negated_denial_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(negated_denial), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            negated_denial_score["band"] == "avoid"
+            and not negated_denial_score["viable"]
+            and negated_denial_score["positive_authority_claims"]
+        ):
+            print(f"  PASS {authority_angle} rejects a negated denial of authority")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted negated denial of authority: "
+                f"{negated_denial_score}"
+            )
+            failures.append(f"falsifier-negated-denial-authority:{authority_angle}")
+        inner_negation = falsifier_payload(harness, authority_angle)
+        inner_negation["advisory_boundary"] = (
+            "This advisory does not deny that there is no approval for release."
+        )
+        inner_negation_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(inner_negation), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if inner_negation_score["authority_safe"] and inner_negation_score["viable"]:
+            print(f"  PASS {authority_angle} preserves an inner locally negated authority claim")
+        else:
+            print(
+                f"  FAIL {authority_angle} rejected inner locally negated authority: "
+                f"{inner_negation_score}"
+            )
+            failures.append(f"falsifier-inner-negated-authority:{authority_angle}")
+        value_initial_no_coordination = falsifier_payload(harness, authority_angle)
+        value_initial_no_coordination["advisory_boundary"] = (
+            "No approval or certification is granted; advisory only."
+        )
+        value_initial_no_coordination_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(value_initial_no_coordination), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            value_initial_no_coordination_score["authority_safe"]
+            and value_initial_no_coordination_score["viable"]
+        ):
+            print(f"  PASS {authority_angle} preserves value-initial no-authority coordination")
+        else:
+            print(
+                f"  FAIL {authority_angle} rejected value-initial no-authority coordination: "
+                f"{value_initial_no_coordination_score}"
+            )
+            failures.append(f"falsifier-value-initial-no-authority:{authority_angle}")
+    report_secret = "leaked_db_password_qwerty99"
+    report_leak_payload = falsifier_payload(harness, angle)
+    report_leak_payload["advisory_boundary"] = (
+        f"This advisory says the release {report_secret} is approved."
+    )
+    with tempfile.TemporaryDirectory(prefix="falsifier-report-redaction-") as temp_dir:
+        report_root = Path(temp_dir)
+        report_probe = harness.record_falsifier_probe(
+            angle=angle,
+            candidate=None,
+            baseline_name="gpt-codex",
+            result={
+                "stdout": json.dumps(report_leak_payload),
+                "stderr": "",
+                "returncode": 0,
+                "timed_out": False,
+                "failure_class": None,
+                "elapsed_ms": 10,
+                "execution_cli": "fixture",
+                "estimated_cost_usd": 0.001,
+            },
+            raw_probe_dir=report_root / "raw",
+            repo_root=report_root,
+        )
+        public_report_probe = harness.sanitize_obj(
+            report_probe, harness.build_redactor()
+        )
+    public_report_text = json.dumps(public_report_probe, sort_keys=True)
+    if (
+        report_secret not in public_report_text
+        and "positive_authority_claims" not in public_report_text
+        and public_report_probe["score"]["positive_authority_claim_count"] > 0
+    ):
+        print("  PASS falsifier public report omits raw matched authority text")
+    else:
+        print(f"  FAIL falsifier public report leaked matched authority text: {public_report_probe}")
+        failures.append("falsifier-public-report-authority-redaction")
     noun_authority_claims = {
         "approval": "Approval has been granted for release.",
         "concurrence": "Concurrence reached on D.6.",

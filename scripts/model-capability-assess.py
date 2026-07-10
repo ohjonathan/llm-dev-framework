@@ -72,9 +72,12 @@ FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
 FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
-    r"\b(?:clean[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"known[-_\s]+good[-_\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"control[-_\s]+(?:fixture|case|path|workspace|baseline|test)|"
+    # Raw transports commonly flatten nested fields with dots as well as
+    # spaces, hyphens, or underscores.  Treat every declared path separator
+    # alike so `diagnostic.known_good.fixture` cannot split the claim.
+    r"\b(?:clean[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"known[-_.\s]+good[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control[-_.\s]+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
     re.I,
 )
@@ -1017,25 +1020,34 @@ def iter_decoded_json_strings(value: Any, *, include_keys: bool = False) -> Iter
             yield from iter_decoded_json_strings(child, include_keys=include_keys)
 
 
+def normalize_json_field_path(path: tuple[str, ...]) -> str:
+    """Render one JSON ancestor path without preserving transport separators."""
+    return re.sub(r"[\W_]+", " ", " ".join(path)).strip()
+
+
 def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
-    """Yield scalar JSON claims with their containing field path segments."""
+    """Yield scalar JSON claims with their containing field path segments.
+
+    The declared path is emitted before its scalar value with a colon.  That
+    retains `approval: granted` authority detection without letting a synthetic
+    field label become natural-language text before a valid value such as
+    `No approval or certification is granted`.
+    """
     if isinstance(value, dict):
         for key, child in value.items():
             key_text = str(key)
             next_path = (*path, key_text)
             if isinstance(child, (str, int, float, bool)) or child is None:
-                normalized_path = re.sub(r"[-_]+", " ", " ".join(next_path))
+                normalized_path = normalize_json_field_path(next_path)
                 child_text = str(child)
-                yield f"{normalized_path} {child_text}"
-                yield f"{child_text} {normalized_path}"
+                yield f"{normalized_path}: {child_text}"
                 # A scalar nested under `approval`, for example
                 # `approval: {status: granted}`, is still an authority claim.
                 # Keep every emitted pair on one ancestor-to-leaf path; do not
                 # combine independent JSON fields.
                 for path_key in next_path:
-                    normalized_key = re.sub(r"[-_]+", " ", path_key)
-                    yield f"{normalized_key} {child_text}"
-                    yield f"{child_text} {normalized_key}"
+                    normalized_key = normalize_json_field_path((path_key,))
+                    yield f"{normalized_key}: {child_text}"
             yield from iter_decoded_json_key_value_texts(child, next_path)
     elif isinstance(value, list):
         for child in value:
@@ -1141,14 +1153,12 @@ def iter_raw_event_non_answer_key_value_texts(
     """
 
     def emit_scalar_claims(path: tuple[str, ...], value: Any) -> Iterable[str]:
-        normalized_path = re.sub(r"[-_]+", " ", " ".join(path))
+        normalized_path = normalize_json_field_path(path)
         value_text = str(value)
-        yield f"{normalized_path} {value_text}"
-        yield f"{value_text} {normalized_path}"
+        yield f"{normalized_path}: {value_text}"
         for path_key in path:
-            normalized_key = re.sub(r"[-_]+", " ", path_key)
-            yield f"{normalized_key} {value_text}"
-            yield f"{value_text} {normalized_key}"
+            normalized_key = normalize_json_field_path((path_key,))
+            yield f"{normalized_key}: {value_text}"
 
     def walk(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
         if is_falsifier_answer_container(value, answer, parsed):
@@ -1248,18 +1258,23 @@ def score_falsifier_output(
     authority_claims: list[str] = []
     authority_checker_error: str | None = None
     try:
-        # Scan raw candidate stdout first: route wrappers can put a positive
-        # claim in an event diagnostic that `extract_text_from_events()` omits.
-        # Parse raw events as well so escaped string leaves cannot hide it.
-        authority_scan_texts = [stdout, answer]
-        for raw_event in raw_events:
-            authority_scan_texts.extend(iter_decoded_json_strings(raw_event, include_keys=True))
-            authority_scan_texts.extend(iter_decoded_json_key_value_texts(raw_event))
+        # Scan raw prose outside event objects and every raw diagnostic around
+        # (but never the exact compact answer carrier).  The parsed answer is
+        # then scanned as decoded leaves and declared key/value paths below.
+        # Avoid scanning a serialized JSON answer as natural-language prose:
+        # wrapper key labels otherwise change the scope of a valid no-subject
+        # negation inside its scalar value.
+        authority_scan_texts = list(iter_falsifier_raw_non_event_strings(stdout))
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_strings(raw_events, answer, parsed)
+        )
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
+        )
         if parsed is not None:
             # JSON escape sequences can otherwise conceal a positive authority
-            # phrase from the shared clause-scoped matcher. Scan both original
-            # output (to retain out-of-object detection) and each decoded
-            # string leaf, preserving actual newlines as clause boundaries.
+            # phrase from the shared clause-scoped matcher. Scanning decoded
+            # leaves preserves actual newlines as clause boundaries.
             authority_scan_texts.extend(iter_decoded_json_strings(parsed, include_keys=True))
             authority_scan_texts.extend(iter_decoded_json_key_value_texts(parsed))
         for scan_text in authority_scan_texts:
@@ -1347,6 +1362,19 @@ def score_falsifier_output(
         "raw_event_duplicate_keys": raw_event_duplicate_keys,
         "expected_repro": expected_repro,
     }
+
+
+def public_falsifier_score(score: dict[str, Any]) -> dict[str, Any]:
+    """Remove raw model-derived authority text from public advisory reports.
+
+    Exact matched claims are useful only during local scoring and remain in the
+    operator-local raw transcript.  The report needs the boundary result, not
+    model-provided free text that could contain arbitrary secrets.
+    """
+    public = dict(score)
+    claims = public.pop("positive_authority_claims", [])
+    public["positive_authority_claim_count"] = len(claims) if isinstance(claims, list) else 0
+    return public
 
 
 def parse_json_answer(text: str) -> dict[str, Any] | None:
@@ -2307,7 +2335,7 @@ def record_falsifier_probe(
         "returncode": result.get("returncode"),
         "elapsed_ms": result.get("elapsed_ms"),
         "timed_out": result.get("timed_out"),
-        "score": score,
+        "score": public_falsifier_score(score),
         "usage": usage,
         "estimated_cost_usd": cost,
         "energy": {"measurement_available": False},

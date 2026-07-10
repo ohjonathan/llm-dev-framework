@@ -60,7 +60,29 @@ AUTHORITY_WORD_RE = re.compile(
     r"reach|reaches|reached|achieve|achieves|achieved|grant|grants|granted)\b",
     re.I,
 )
-NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
+# A negation only suppresses an authority match when it directly governs the
+# matched authority predicate.  Searching for any nearby `not` made phrases
+# such as "it is not false that the release is approved" falsely safe.
+DIRECT_AUTHORITY_NEGATION_TAIL_RE = re.compile(
+    r"(?:\b(?:not|never|without|no)\s*|"
+    r"\b(?:does|do|did|is|are|was|were|has|have|had|can|could|will|would|should|must)\s+"
+    r"not(?:\s+been)?\s*|"
+    r"\b(?:doesn't|don't|didn't|isn't|aren't|wasn't|weren't|hasn't|haven't|hadn't|"
+    r"can't|couldn't|won't|wouldn't|shouldn't|mustn't)\s*)$",
+    re.I,
+)
+NEGATED_AUTHORITY_ACTION_TAIL_RE = re.compile(
+    r"\b(?:does|do|did|is|are|was|were|has|have|had|can|could|will|would|should|must)\s+"
+    r"not\s+(?:count(?:s)?\s+as|create(?:s)?|provide(?:s)?|grant(?:s)?|"
+    r"serve(?:s)?\s+as|constitute(?:s)?)(?:\s+(?:the|a|an|valid|sufficient|"
+    r"strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle))*\s*$",
+    re.I,
+)
+NEGATED_AUTHORITY_SCOPE_TAIL_RE = re.compile(
+    r"\b(?:is|are|was|were|has|have|had)\s+not\s+"
+    r"(?:(?:the|a|an|valid|sufficient|strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\s+)+$",
+    re.I,
+)
 NO_AUTHORITY_RE = re.compile(
     r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
     r"(?:approval|concurrence|certification|evidence|authority|authorization|readiness)\b",
@@ -122,7 +144,9 @@ def _has_scoped_negation(prefix: str, authority_word: str = "") -> bool:
     # cannot mask a later positive approval/certification claim.
     scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
     return bool(
-        NEGATION_RE.search(scoped_prefix)
+        DIRECT_AUTHORITY_NEGATION_TAIL_RE.search(scoped_prefix)
+        or NEGATED_AUTHORITY_ACTION_TAIL_RE.search(scoped_prefix)
+        or NEGATED_AUTHORITY_SCOPE_TAIL_RE.search(scoped_prefix)
         # The prefix ends immediately before the matched authority word.  Add
         # that word only for the `no approval`-style local-negation predicate;
         # this preserves clause locality while letting noun-form outcomes keep
