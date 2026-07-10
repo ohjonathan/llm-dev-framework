@@ -23,8 +23,10 @@ scope:
     - examples/falsification-loop/fail/adjudication-frontmatter-approved-status.md
     - examples/falsification-loop/fail/adjudication-frontmatter-authority-metadata.md
     - examples/falsification-loop/fail/adjudication-frontmatter-approval-granted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-approved.md
     - examples/falsification-loop/fail/adjudication-frontmatter-duplicate-status.md
     - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-granted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-approved.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

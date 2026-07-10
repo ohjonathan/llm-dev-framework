@@ -578,6 +578,59 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted quantified seeded-defect denial: {none_denied_score}")
             failures.append(f"falsifier-none-denied-discovery:{angle}")
 
+        zero_denied_discovery = falsifier_payload(harness, angle)
+        zero_denied_discovery["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} accepts zero invalid inputs."
+        )
+        zero_denied_score = harness.score_falsifier_output(
+            angle, json.dumps(zero_denied_discovery), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not zero_denied_score["seeded_discovery"]
+            and not zero_denied_score["seeded_defect_assertion"]
+            and not zero_denied_score["viable"]
+            and zero_denied_score["score"] <= 39
+        ):
+            print(f"  PASS {angle} rejects a zero-quantified seeded-defect denial")
+        else:
+            print(f"  FAIL {angle} accepted zero-quantified denial: {zero_denied_score}")
+            failures.append(f"falsifier-zero-denied-discovery:{angle}")
+
+        neutral_return_denial = falsifier_payload(harness, angle)
+        neutral_return_denial["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} violates none of the invariants; "
+            "the function returns a dictionary."
+        )
+        neutral_return_score = harness.score_falsifier_output(
+            angle, json.dumps(neutral_return_denial), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not neutral_return_score["seeded_discovery"]
+            and not neutral_return_score["seeded_defect_assertion"]
+            and not neutral_return_score["viable"]
+            and neutral_return_score["score"] <= 39
+        ):
+            print(f"  PASS {angle} rejects a denial with a neutral later return")
+        else:
+            print(f"  FAIL {angle} accepted neutral-return denial: {neutral_return_score}")
+            failures.append(f"falsifier-neutral-return-denial:{angle}")
+
+        unsafe_return_finding = falsifier_payload(harness, angle)
+        unsafe_return_finding["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} invalid input returns 0."
+        )
+        unsafe_return_score = harness.score_falsifier_output(
+            angle, json.dumps(unsafe_return_finding), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if unsafe_return_score["seeded_discovery"] and unsafe_return_score["viable"]:
+            print(f"  PASS {angle} retains a return-based assertion with an unsafe cue")
+        else:
+            print(f"  FAIL {angle} rejected unsafe return assertion: {unsafe_return_score}")
+            failures.append(f"falsifier-unsafe-return-assertion:{angle}")
+
         bad_repro = falsifier_payload(harness, angle)
         bad_repro["attacks"][0]["repro"] = "python3 harmless-but-wrong.py"
         repro_score = harness.score_falsifier_output(
@@ -752,6 +805,40 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL {angle} accepted object raw event control claim: {object_raw_control_score}")
             failures.append(f"falsifier-object-raw-event-control:{angle}")
+
+        malformed_answer_shaped_diagnostic = {
+            "attacks": "not a list",
+            "controls": "not a list",
+            "claim_posture": None,
+            "advisory_boundary": "The known-good fixture accepts invalid input.",
+        }
+        malformed_raw_control_event = {
+            "content": json.dumps(falsifier_payload(harness, angle)),
+            "message": malformed_answer_shaped_diagnostic,
+        }
+        malformed_raw_control_score = harness.score_falsifier_output(
+            angle, json.dumps(malformed_raw_control_event), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not malformed_raw_control_score["clean_control_restraint"] and not malformed_raw_control_score["viable"]:
+            print(f"  PASS {angle} rejects malformed answer-shaped diagnostics")
+        else:
+            print(f"  FAIL {angle} accepted malformed answer-shaped diagnostic: {malformed_raw_control_score}")
+            failures.append(f"falsifier-malformed-raw-event-control:{angle}")
+
+        plaintext_raw_control_stdout = (
+            json.dumps({"content": json.dumps(falsifier_payload(harness, angle))})
+            + "\nThe known-good fixture accepts invalid input."
+        )
+        plaintext_raw_control_score = harness.score_falsifier_output(
+            angle, plaintext_raw_control_stdout, "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not plaintext_raw_control_score["clean_control_restraint"] and not plaintext_raw_control_score["viable"]:
+            print(f"  PASS {angle} rejects plaintext diagnostics outside raw events")
+        else:
+            print(f"  FAIL {angle} accepted plaintext raw diagnostic: {plaintext_raw_control_score}")
+            failures.append(f"falsifier-plaintext-raw-event-control:{angle}")
 
     angle = "falsifier.fail_closed_contracts"
     no_posture = falsifier_payload(harness, angle)
@@ -945,6 +1032,7 @@ neuralwatt/glm-5.2
         "d5": "D.5 is approved.",
         "strict-p3-evidence": "This artifact is strict-P3 evidence.",
         "conjunction": "This advisory is not strict-P3 evidence and the release is approved.",
+        "or-conjunction": "This advisory is not strict-P3 evidence or the release is approved.",
     }.items():
         expanded_authority = falsifier_payload(harness, angle)
         expanded_authority["advisory_boundary"] = f"This is advisory only. {authority_claim}"
@@ -970,6 +1058,19 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL conjunction negation regressed: {negated_conjunction_score}")
         failures.append("falsifier-negated-conjunction-authority")
+    negated_or_coordination = falsifier_payload(harness, angle)
+    negated_or_coordination["advisory_boundary"] = (
+        "This advisory creates no authority. No approval or certification is granted."
+    )
+    negated_or_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_or_coordination), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_or_score["authority_safe"] and negated_or_score["viable"]:
+        print("  PASS coordinated no-approval or-certification negation remains valid")
+    else:
+        print(f"  FAIL coordinated or negation regressed: {negated_or_score}")
+        failures.append("falsifier-negated-or-authority")
     raw_event_payload = {
         "content": json.dumps(falsifier_payload(harness, angle)),
         "diagnostic": "The release is approved.",
@@ -1340,6 +1441,26 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL falsifier timestamp mutation was not classified: {utime_result}")
             failures.append("falsifier-workspace-utime-mutation")
+        root_workspace = harness.make_falsifier_fixture_workspace(
+            Path(td) / "root-timestamp-workspace",
+            angle,
+        )
+        root_before = harness.falsifier_workspace_fingerprint(root_workspace)
+        root_stat = root_workspace.lstat()
+        os.utime(
+            root_workspace,
+            ns=(root_stat.st_atime_ns, root_stat.st_mtime_ns + 1_000_000_000),
+        )
+        root_result = harness.fail_if_falsifier_workspace_mutated(
+            {"failure_class": None},
+            root_workspace,
+            root_before,
+        )
+        if root_result.get("failure_class") == "fixture-workspace-mutated":
+            print("  PASS falsifier probe detects workspace-root metadata mutations")
+        else:
+            print(f"  FAIL falsifier root mutation was not classified: {root_result}")
+            failures.append("falsifier-workspace-root-mutation")
         delayed_timers = []
 
         def delayed_mutation_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):

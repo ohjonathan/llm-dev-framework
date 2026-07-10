@@ -96,6 +96,15 @@ FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE = re.compile(
     r"^\s*(?:[\w-]+\s+){0,3}(?:no|none|neither|not|never)\b",
     re.I,
 )
+FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE = re.compile(
+    r"\b(?:zero|0)\s+(?:(?:invalid|unsafe|forbidden)\s+)?"
+    r"(?:input|inputs|invariant|invariants|contract|contracts|defect|defects|issue|issues)\b",
+    re.I,
+)
+FALSIFIER_RETURN_DEFECT_CUE_RE = re.compile(
+    r"\b(?:invalid|unsafe|forbidden|unexpected|incorrect|wrong|error|failure)\b",
+    re.I,
+)
 FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
 
 
@@ -621,6 +630,30 @@ def parse_falsifier_raw_events(text: str) -> tuple[list[Any], bool]:
         idx = start + end
 
 
+def iter_falsifier_raw_non_event_strings(text: str) -> Iterable[str]:
+    """Yield stdout text outside well-formed raw JSON event objects."""
+    decoder = json.JSONDecoder(object_pairs_hook=reject_duplicate_json_keys)
+    cursor = 0
+    idx = 0
+    while True:
+        start = text.find("{", idx)
+        if start < 0:
+            if cursor < len(text):
+                yield text[cursor:]
+            return
+        try:
+            _event, end = decoder.raw_decode(text[start:])
+        except ValueError:
+            # Leave malformed text in the next emitted diagnostic span. A
+            # malformed event must not hide prose beside a valid answer event.
+            idx = start + 1
+            continue
+        if cursor < start:
+            yield text[cursor:start]
+        cursor = start + end
+        idx = cursor
+
+
 def extract_text_from_events(stdout: str) -> str:
     pieces: list[str] = []
     for line in stdout.splitlines():
@@ -998,12 +1031,20 @@ def seeded_finding_asserts_defect(finding: str) -> bool:
         following_boundary = FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.search(finding, assertion.end())
         if following_boundary is not None:
             clause_end = following_boundary.start()
+        clause = finding[clause_start:clause_end]
         prefix = finding[clause_start : assertion.start()]
         suffix = finding[assertion.end() : clause_end]
         if (
             FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None
             or FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE.search(suffix) is not None
+            or FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE.search(clause) is not None
         ):
+            continue
+        if assertion.group(0).lower().startswith("return") and (
+            FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None
+        ):
+            # A neutral report that a reproduction or function "returns a
+            # dictionary" is not itself an affirmative defect assertion.
             continue
         saw_affirmative_assertion = True
     return saw_affirmative_assertion
@@ -1016,20 +1057,28 @@ def iter_falsifier_non_control_strings(parsed: dict[str, Any]) -> Iterable[str]:
             yield from iter_decoded_json_strings(value)
 
 
-def is_falsifier_answer_container(value: Any) -> bool:
-    """Return whether one value is exactly the compact answer carrier."""
-    if isinstance(value, dict):
-        return set(value) == FALSIFIER_ANSWER_KEYS
+def is_falsifier_answer_container(
+    value: Any,
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> bool:
+    """Return whether one raw value is the compact answer actually scored."""
+    if parsed is None:
+        return False
     if isinstance(value, str):
-        return parse_falsifier_answer(value) is not None
-    return False
+        return value.strip() == answer.strip()
+    return isinstance(value, dict) and value == parsed
 
 
-def iter_raw_event_non_answer_strings(events: Iterable[Any]) -> Iterable[str]:
+def iter_raw_event_non_answer_strings(
+    events: Iterable[Any],
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> Iterable[str]:
     """Yield all raw diagnostic text except the one recognized answer value."""
 
     def walk(value: Any) -> Iterable[str]:
-        if is_falsifier_answer_container(value):
+        if is_falsifier_answer_container(value, answer, parsed):
             # The compact answer's only control entry is validated by its own
             # closed grammar.  Exclude only this exact value, never an entire
             # `content`/`text`/`message` wrapper that can carry diagnostics.
@@ -1089,7 +1138,10 @@ def score_falsifier_output(
         for text in iter_falsifier_non_control_strings(parsed)
     ) and all(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
-        for text in iter_raw_event_non_answer_strings(raw_events)
+        for text in iter_raw_event_non_answer_strings(raw_events, answer, parsed)
+    ) and all(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        for text in iter_falsifier_raw_non_event_strings(stdout)
     )
     seeded_entry_terms = {
         term
@@ -1499,8 +1551,11 @@ def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
 def falsifier_workspace_fingerprint(workspace: Path) -> str:
     """Hash the complete seeded/control tree without following symlinks."""
     entries: list[str] = []
-    for path in sorted(workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()):
-        relative = path.relative_to(workspace).as_posix()
+    paths = [workspace, *sorted(
+        workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()
+    )]
+    for path in paths:
+        relative = "." if path == workspace else path.relative_to(workspace).as_posix()
         metadata = path.lstat()
         mode = stat.S_IMODE(metadata.st_mode)
         identity = f"{mode:o} {metadata.st_ino} {metadata.st_nlink} {metadata.st_mtime_ns} {metadata.st_ctime_ns}"

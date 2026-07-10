@@ -55,7 +55,12 @@ reproduction and discovery terms with an affirmative, non-negated defect
 assertion in that same seeded attack. Decoded strings outside `controls` cannot
 assert anything about a clean control, including raw event diagnostics. A
 duplicate raw event key is malformed evidence and fails the advisory result
-closed.
+closed. The raw stream is scanned outside well-formed event objects, and only
+the compact answer actually selected for scoring is excluded; an answer-shaped
+but malformed diagnostic is still untrusted text. Quantified denials (including
+`none` and `zero invalid inputs`) cannot become discovery through a neutral
+later reproduction return, while a return statement with an explicit unsafe
+cue remains an affirmative assertion.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
@@ -104,10 +109,14 @@ frontmatter uses kind-specific closed status vocabularies and has every decoded
 scalar key/value checked by the same matcher. The existing
 `verify-falsification-loop.sh` corpus remains the compatibility suite for this
 matcher. Duplicate YAML keys are rejected rather than accepted with last-wins
-semantics, and workspace fingerprints include lstat identity and timestamp
-metadata so timestamp-only mutation cannot pass unnoticed. The probe takes a
-second fingerprint after a bounded post-run settle window, so delayed writes
-observed before its result is scored also fail closed.
+semantics, and workspace fingerprints include the workspace root plus every
+descendant's lstat identity and timestamp metadata so timestamp-only mutation
+cannot pass unnoticed. The matcher treats an independent `or` clause like an
+independent `and` clause without breaking a locally negated authority-noun
+coordination, and positive `approval: approved` metadata is unsafe just as
+`approval: granted` is. The probe takes a second fingerprint after a bounded
+post-run settle window, so delayed writes observed before its result is scored
+also fail closed.
 
 ## Lifecycle
 

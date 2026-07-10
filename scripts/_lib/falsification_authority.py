@@ -19,7 +19,7 @@ AUTHORITY_PATTERNS = (
         r"\b(?:approval|concurrence|certification|authorization)\b"
         r"(?:(?:\s|[:=])+(?:has|have|had|been|is|was|for|on|the|a|an))*"
         r"(?:\s|[:=])+"
-        r"(?:granted|reached|achieved)\b",
+        r"(?:granted|reached|achieved|approved)\b",
         re.I,
     ),
     re.compile(
@@ -58,7 +58,20 @@ NO_AUTHORITY_SUBJECT_RE = re.compile(
 # boundary even without whitespace, while preserving dotted numeric labels
 # such as D.5/D.6 and version numbers as one clause.
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?](?!\d)|[\r\n]+)")
-CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b)", re.I)
+# `or` separates an independent right-hand clause, but not an authority-noun
+# coordination such as "no approval or certification is granted." The latter
+# must retain the `no` scope from its coordinated subject.
+OR_INDEPENDENT_CLAUSE_RE = (
+    r"\bor\b(?=\s+(?!(?:(?:a|an|the)\s+)?"
+    r"(?:approval|concurrence|certification|authorization|evidence)\b)"
+    r"(?:[\w-]+\s+){0,3}"
+    r"(?:is|are|was|were|has|have|had|can|may|will|does|do|did|"
+    r"creates?|provides?|grants?|approves?|certifies?|authorizes?|counts?|serves?)\b)"
+)
+CLAUSE_BOUNDARY_RE = re.compile(
+    rf"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|{OR_INDEPENDENT_CLAUSE_RE})",
+    re.I,
+)
 NEGATION_LOOKBACK_CHARS = 64
 
 
