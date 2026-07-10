@@ -5,7 +5,7 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
-## v2.0.2 — Falsification review and dispatch reliability (released 2026-07-10; main @ TBD)
+## v2.0.2 — Falsification review and dispatch reliability (released 2026-07-10; main @ `14ae340f`)
 
 Publishes the second v2 patch release. v2.0.2 adds an advisory
 falsification-review loop and hardens AGY and Codex-backed dispatch paths,
@@ -38,7 +38,7 @@ become receipt evidence.
 - **Schema/docs.** `manifest_version` widens additively to `"2.0.2"`; existing
   v1.0.0–v2.0.1 manifests remain valid unchanged.
 
-## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
+## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ `8baacbdb`)
 
 Publishes the first v2 patch release. v2.0.1 preserves the v2.0.0 durable-state
 spine and strict-P3 semantics while shipping targeted bug fixes, release-gate
@@ -82,7 +82,7 @@ capability, run-state, or goal-card metadata becomes receipt evidence.
   adopters can stamp this patch bundle while existing v1.0.0-v2.0.0 manifests
   remain valid unchanged.
 
-## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ TBD)
+## v2.0.0 — llm-dev-v2 (released 2026-07-05; spine + release batch; main @ `94f7a0bc`)
 
 Releases the **llm-dev-v2** durable-state spine plus the final release-prep batch folded in before
 the tag. v2 names run state, coverage state, capability/cache state, route resolution,

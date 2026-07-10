@@ -741,7 +741,8 @@ first-class:
   by definition.
 - **Meta Orchestrator one-shot handoff checklist.** Template 24 §
   10.5 requires 9 fields in any one-shot implementation-orchestrator
-  handoff prompt. `playbook.md § Meta-orchestrator role § Standard
+  handoff prompt (widened to 10 fields — Worktree Isolation — in
+  v2.0.1, PR #192). `playbook.md § Meta-orchestrator role § Standard
   outputs` adds the paired **O7** entry. Mechanical enforcement via
   `scripts/check-meta-orchestrator-handoff.sh` + fixture pair under
   `examples/meta-orchestrator-handoff/`, wired into
@@ -1772,6 +1773,64 @@ validation block before review resumes.
 
 ---
 
+## v1.10.1 – v1.14.0 — Released interlude (2026-05-26 → 2026-06-22)
+
+> **Backfill note (2026-07-09).** These nine releases shipped while roadmap
+> writing was concentrated in `docs/v2/` planning documents; this consolidated
+> section restores the per-release record. Full detail lives in
+> [`CHANGELOG.md`](CHANGELOG.md) (each heading below matches a CHANGELOG
+> section) — this file carries the one-paragraph "why" per release.
+
+- **v1.10.1 — Open-Issue Remediation (2026-05-26).** Hard-fails zero-attempt
+  provider-limited fallback (`orchestrator-self-grant`), moves AGY prompt
+  bodies to stdin with receipt-recorded hashes, defaults new Gemini-family
+  intents to `expected_cli: agy` (legacy override reason required), and lands
+  the retargeted R-27 per-family `--version` signature gate. Closed #26/#27.
+- **v1.10.2 — Redispatch Evidence Repair (2026-05-26).** Closes the redispatch
+  evidence-overwrite risk (#61): per-execution `capture_id` paths, stderr
+  hashes + supersession metadata, duplicate-active-row rejection, and
+  `scripts/llm-dev repair-redispatch` for pre-fix histories.
+- **v1.10.3 — Adopter Retro Hardening (2026-06-04).** Gemini wrapper H1
+  parity, verdict-diagnostic tightening, GPT literal-pin authoring identity,
+  `actual_executed_family` receipts, explicit `authorship.*`, and the
+  `--allow-gated` / authoring-constraint / post-D.6-scope / handoff-base
+  operator surfaces.
+- **v1.11.0 — Adopter Retro Ergonomics (2026-06-10).** Closes the issue #64
+  Phase E retro backlog (all seven items, additive): scoped cleanliness gates
+  (`clean-tree-scoped.sh`), `llm-dev lint-artifact` F35 preflight with wrapper
+  parity, and companion ergonomics.
+- **v1.11.1 — Verifier Correctness, Release Integrity & Docs Truth
+  (2026-06-13).** Closes the 2026-06-11 framework-review findings across three
+  dogfooded slices: `set -euo pipefail` in the lifecycle/gate runners (closed
+  a live false-pass), vendor-equivalence in `reviewer_family_substitutes`,
+  strict-p3 named fail-closed diagnostics, release-integrity and
+  `verify-live-docs` docs-truth gates. All tightenings version-gated
+  ≥ 1.11.1.
+- **v1.12.0 — Lib Consolidation (2026-06-13).** `scripts/_lib/` becomes the
+  single source of truth (`provider_equivalence.py`, `semver.py`,
+  `visible_text.py`) for logic previously copied across five verifiers —
+  ending the copy-drift class the v1.11.1 board proved. Literal predicate
+  tier byte-identical; NFKC-folded normalized tier ≥ 1.11.1.
+- **v1.12.1 — Gemini CLI Cutoff Advisory (2026-06-19).** Documents Google's
+  2026-06-18 consumer/free Gemini CLI serving cutoff; AGY becomes the normal
+  Google-family path for new consumer/free work; non-failing
+  `post-cutoff-legacy-gemini-warning` probe added.
+- **v1.13.0 — Mechanical Consumers & Blind-Review Isolation (2026-06-19).**
+  Closes #65/#66/#67 (design tier): R-30 mechanical consumers for the four
+  declarative-only v1.3 fields, R-13 blind-review isolation, and the R-28/R-29
+  signed-provenance **design** (#66 implementation stays maintainer-gated).
+- **v1.14.0 — Model Routing, OpenCode & Route Profiles (2026-06-22).** The
+  north-star routing tuple (`family` / `serving_provider` / `execution_cli` /
+  `wire_protocol` / `evidence_trust_tier`; `family` stays the only strict-P3
+  cardinality axis), route trust + redaction gates, OpenCode as an
+  OpenAI-compatible advisory substrate, Neuralwatt-served Qwen/GLM dogfood,
+  and the first non-first-party strict-P3 promotion path: named attestation
+  profile `neuralwatt-opencode-glm-5-2-v1`. RPUX-1a lands
+  `.llm-dev/routes.yaml` + `verify-route-profile.sh`; the v2 master proposal
+  and route-planner proposal enter the tree.
+
+---
+
 ## v2.0.0 — State layer, route planner & FSM-readiness
 
 > **Scope redefined (2026-06-26).** v2.0.0 was originally scoped as a *manifest
@@ -1859,7 +1918,8 @@ V2-FSM-GOV (#74), V2-I126, #66 implementation if maintainer-authorized, and the 
 backlog (#94/I94 route-state carryover, I122 tactical timeout, #121, #123, #124, #125, #129,
 EH-9/#138, EH-12, #149, #150, #153, and #87). V2-I95 Artifact Library is implemented only on
 `wip/preserve-v2i95-v2i125-move6` and remains unmerged; EH-15-C opportunistic anti-pattern lints
-remain unbuilt/deferred. The v2.0.0 tag/GitHub release remain maintainer-only.
+remain unbuilt/deferred. The **v2.0.0 tag was published 2026-07-06**; Move-6 sequencing now lives
+in [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 Runbook: [`docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md`](docs/v2/orchestrator-prompts/wave-4-shadow-equivalence.md);
 closure report [`docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`](docs/v2/handoffs/2026-07-05_wave-4-closure-report.md);
 retro [`docs/v2/retros/v2-wave-4-retrospective.md`](docs/v2/retros/v2-wave-4-retrospective.md).
@@ -1896,6 +1956,50 @@ manifest schema and strict-P3 semantics are preserved.
 resolving a manifest + token fill into a prompt suite, tracker rows, branch map, and
 `validation-plan.sh`, enforcing the generator-spec invariants. Deferred behind the
 state-layer work; revisit as a later v2.x or v3 item.
+
+---
+
+## v2.0.1 — Released 2026-07-09 (patch fixes + fallback tooling)
+
+First v2 patch release; preserves the v2.0.0 durable-state spine and strict-P3
+semantics. No new route / capability / run-state / goal-card metadata becomes
+receipt evidence.
+
+- **#186** — redaction: `dispatch_id` / `dispatch_batch_id` exempted from the
+  high-entropy scan (identifier-slug class, same as `capture_id` / `run_id`).
+- **#187 → PR #189** — orchestrator role clarity: implementation orchestrator
+  owns the slice lifecycle end-to-end (D.2→D.6); fix-summary regression
+  fixtures wired into `verify-all`.
+- **#188 → PR #192** — dedicated-worktree isolation required for parallel
+  slice implementation orchestrators; Template 24 § 10.5 widened to 10 fields.
+- **#190 → PR #193** — `scripts/llm-dev record-fallback-receipt`: mechanical
+  generator for the `provider_limited_fallback` receipt that
+  `verify-lifecycle --mode provider-limited-fallback` requires (fail-closed:
+  failed external-cli row only, blockage-evidence hash-bound, never
+  `strict_p3_candidate`).
+- **#191 → PR #194** — attested-route redaction no longer false-positives on a
+  deliverable's own id slug (exact-token manifest allowlist, producer +
+  verifier paths).
+- **#196 → PR #197** — `verify-all.sh` release-stable: live probes gated
+  behind `LLM_DEV_VERIFY_LIVE_PROBES`; `is_temp_or_mock_exec_path` symlink/
+  `/private/tmp` correctness; at-rest exemption drift-pin widened 9→13.
+
+**Post-tag merges (Unreleased, heading for v2.1.0):** V2-I127 advisory
+falsification review loop (#199 — advisory-only; its own strict-P3 board is
+still pending); #198 AGY health classification (#200, #202 + print-file
+compatibility — merged provider-limited, strict-P3 certification queued on
+external-family availability); GPT-Codex dispatch host hardening (#204).
+
+---
+
+## Next — open-issue sequencing (2026-07-09)
+
+The full tiered plan for closing the open backlog — substrate health first,
+then landing finished-but-unlanded work (#201, the legacy-Gemini-CLI
+retirement board, V2-I127's board), then the #153+#149 verifier pair, the
+`wip/preserve-v2i95-v2i125-move6` salvage, and the V2-LCP → V2-FSM-GOV
+design umbrellas — lives in
+[`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
 ---
 
