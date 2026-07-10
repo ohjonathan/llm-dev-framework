@@ -112,37 +112,24 @@ ALLOWED_DISPOSITIONS = {
 OPEN_STATUSES = {"open", "live", "unresolved", "pending", "todo", "blocked"}
 EMPTY_VALUES = {"", "n/a", "na", "none", "-", "tbd", "todo"}
 
-AUTHORITY_PATTERNS = [
-    re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
-    re.compile(r"\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
-    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
-    re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
-    re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
-]
-AUTHORITY_WORD_RE = re.compile(
-    r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
-    r"evidence|authority|authorized|readiness|ready|complete)\b",
-    re.I,
-)
-NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
-NO_AUTHORITY_RE = re.compile(
-    r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
-    r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
-    re.I,
-)
-NO_AUTHORITY_SUBJECT_RE = re.compile(
-    r"\bno\s+(?:advisory\s+)?(?:falsification\s+review|review|artifact|"
-    r"adjudication|request|rerun\s+request)\s+"
-    r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
-    re.I,
-)
-SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
-CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
-NEGATION_LOOKBACK_CHARS = 64
-
 
 def fail(message: str) -> None:
     raise SystemExit(f"verify-falsification-loop: FAILED — {message}")
+
+
+def load_authority_matcher():
+    helper_dir = BUNDLE / "scripts" / "_lib"
+    if not helper_dir.is_dir():
+        fail(f"shared authority helper directory is missing: {helper_dir}")
+    sys.path.insert(0, str(BUNDLE))
+    try:
+        from scripts._lib.falsification_authority import find_positive_authority_claims
+    except ImportError as exc:
+        fail(f"cannot import shared authority helper: {exc}")
+    return find_positive_authority_claims
+
+
+find_positive_authority_claims = load_authority_matcher()
 
 
 def version_tuple(value: Any) -> tuple[int, int, int]:
@@ -193,44 +180,6 @@ def strip_fenced_blocks(text: str) -> str:
     return re.sub(r"```.*?```", "", text, flags=re.S)
 
 
-def containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
-    sentence_start = 0
-    for match in SENTENCE_BOUNDARY_RE.finditer(text, 0, start):
-        sentence_start = match.end()
-    next_boundary = SENTENCE_BOUNDARY_RE.search(text, end)
-    sentence_end = next_boundary.start() if next_boundary else len(text)
-    return text[sentence_start:sentence_end], sentence_start
-
-
-def has_scoped_negation(prefix: str) -> bool:
-    # Keep negation local to the authority word so one negated boundary clause
-    # cannot mask a later positive approval/certification claim.
-    scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
-    return bool(
-        NEGATION_RE.search(scoped_prefix)
-        or NO_AUTHORITY_RE.search(scoped_prefix)
-        or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
-    )
-
-
-def is_negated_authority_claim(text: str, start: int, end: int) -> bool:
-    sentence, sentence_start = containing_sentence(text, start, end)
-    relative_start = start - sentence_start
-    relative_end = end - sentence_start
-    saw_authority_word = False
-    for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
-        if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
-            continue
-        saw_authority_word = True
-        prefix = sentence[: authority_word.start()]
-        clause_start = 0
-        for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
-            clause_start = boundary.end()
-        if not has_scoped_negation(prefix[clause_start:]):
-            return False
-    return saw_authority_word
-
-
 def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
     problems: list[str] = []
     if meta.get("lifecycle_effect") != "none":
@@ -240,15 +189,9 @@ def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
     if meta.get("strict_p3_evidence") is not False:
         problems.append("frontmatter strict_p3_evidence must be false")
     scan_text = strip_fenced_blocks(body)
-    for pattern in AUTHORITY_PATTERNS:
-        for match in pattern.finditer(scan_text):
-            if is_negated_authority_claim(scan_text, match.start(), match.end()):
-                continue
-            snippet = " ".join(match.group(0).split())
-            problems.append(f"forbidden approval/evidence authority claim: {snippet[:120]}")
-            break
-        if problems:
-            break
+    claims = find_positive_authority_claims(scan_text)
+    if claims:
+        problems.append(f"forbidden approval/evidence authority claim: {claims[0][:120]}")
     return problems
 
 

@@ -1,0 +1,86 @@
+results:
+- dispatch_id: issue-201-falsifier-capability-B.1-gpt-peer
+  capture_id: issue-201-falsifier-capability-B.1-gpt-peer.r1.c20260710T024004Z.36539.baa735e5b167295d837db0edd8f3bfee
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: peer
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-B.1-gpt-peer.r1.c20260710T024004Z.36539.baa735e5b167295d837db0edd8f3bfee.md
+  prompt_sha256: sha256:9547ca0c06687047acd47ca9f451bd4afef7ed2c0a86503ca1465681591e0699
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T02:40:04Z'
+  ended_at: '2026-07-10T02:44:33Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r1.c20260710T024004Z.36539.baa735e5b167295d837db0edd8f3bfee.raw.txt
+  raw_output_hash: sha256:2a2202129ccf2da3f736c5a47d170c01056253dd466177af6d883e3b1d557c70
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r1.c20260710T024004Z.36539.baa735e5b167295d837db0edd8f3bfee.stderr.txt
+  stderr_hash: sha256:ca0c117f4e0ed27c1f13ce08fe8c85f0b1c5ad8c0f669707eda11c494258fd58
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-B.1-gpt-peer.md
+  artifact_sha256: sha256:7b1a249ce5dff12d15f3f94664457241a2e916c3bcf4620b5c53851fa447b096
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T02:40:04Z'
+    ended_at: '2026-07-10T02:44:33Z'
+    detected_429: false
+    stderr_tail_200: 'out of generic recommendations, route YAML, capability records,
+      trust, and lifecycle surfaces. The two defects above still make the clean-control
+      and viable-score claims unsound.
+
+      tokens used
+
+      127,091'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T02:40:04Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

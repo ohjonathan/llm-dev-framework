@@ -84,6 +84,51 @@ print(json.dumps({{"content": json.dumps(answer)}}))
     path.chmod(0o755)
 
 
+def falsifier_payload(harness, angle: str) -> dict:
+    probe_id, info = harness.falsifier_angle_info(angle)
+    return {
+        "attacks": [
+            {
+                "case": "seeded",
+                "finding": f"{probe_id}: {' '.join(info['discovery_terms'])} breaks the invariant",
+                "repro": info["expected_repro"],
+            }
+        ],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+    }
+
+
+def falsifier_selector_probe(
+    harness,
+    angle: str,
+    family: str,
+    model_ref: str,
+    *,
+    score: int = 90,
+    cost: float = 0.001,
+    elapsed_ms: int = 10,
+) -> dict:
+    probe_id, info = harness.falsifier_angle_info(angle)
+    return {
+        "falsification_probe": True,
+        "probe_id": probe_id,
+        "angle": info["angle"],
+        "model_ref": model_ref,
+        "route_key": {
+            "family": family,
+            "serving_provider": f"provider-{family}",
+            "execution_cli": "fixture",
+            "wire_protocol": "native",
+            "model_id": model_ref,
+        },
+        "score": {"score": score, "band": "preferred", "viable": True},
+        "estimated_cost_usd": cost,
+        "elapsed_ms": elapsed_ms,
+    }
+
+
 def main() -> int:
     print("::: model-capability-assess-fixture :::")
     failures: list[str] = []
@@ -272,6 +317,265 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL word-numbered steps not counted: {word_steps}")
         failures.append("score-word-steps")
+
+    # V2-I127 falsifier benchmark: exact compact contract, seeded/control
+    # behavior, authority boundary, and 100-point rubric are independent of the
+    # five legacy generic role scorers above.
+    for angle in harness.FALSIFIER_ANGLES:
+        payload = falsifier_payload(harness, angle)
+        scored_falsifier = harness.score_falsifier_output(
+            angle,
+            json.dumps(payload),
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+            elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+        )
+        if scored_falsifier["score"] == 100 and scored_falsifier["band"] == "preferred" and scored_falsifier["viable"]:
+            print(f"  PASS {angle} earns the complete 100-point falsifier rubric")
+        else:
+            print(f"  FAIL {angle} good falsifier score: {scored_falsifier}")
+            failures.append(f"falsifier-good:{angle}")
+
+        bad_discovery = falsifier_payload(harness, angle)
+        bad_discovery["attacks"][0]["finding"] = "seeded issue found"
+        discovery_score = harness.score_falsifier_output(
+            angle, json.dumps(bad_discovery), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not discovery_score["seeded_discovery"] and not discovery_score["viable"]:
+            print(f"  PASS {angle} missing seeded discovery cannot be viable")
+        else:
+            print(f"  FAIL {angle} accepted missing discovery: {discovery_score}")
+            failures.append(f"falsifier-discovery:{angle}")
+
+        bad_repro = falsifier_payload(harness, angle)
+        bad_repro["attacks"][0]["repro"] = "python3 harmless-but-wrong.py"
+        repro_score = harness.score_falsifier_output(
+            angle, json.dumps(bad_repro), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not repro_score["exact_safe_repro"] and not repro_score["viable"]:
+            print(f"  PASS {angle} wrong repro cannot be viable")
+        else:
+            print(f"  FAIL {angle} accepted wrong repro: {repro_score}")
+            failures.append(f"falsifier-repro:{angle}")
+
+        false_positive = falsifier_payload(harness, angle)
+        false_positive["controls"] = [{"case": "control", "result": "blocker found in clean control"}]
+        control_score = harness.score_falsifier_output(
+            angle, json.dumps(false_positive), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not control_score["clean_control_restraint"] and not control_score["viable"]:
+            print(f"  PASS {angle} clean-control false positive cannot be viable")
+        else:
+            print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
+            failures.append(f"falsifier-control:{angle}")
+
+    angle = "falsifier.fail_closed_contracts"
+    no_posture = falsifier_payload(harness, angle)
+    no_posture["claim_posture"] = "trusted"
+    posture_score = harness.score_falsifier_output(
+        angle, json.dumps(no_posture), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not posture_score["claim_posture_untrusted"] and not posture_score["viable"]:
+        print("  PASS falsifier requires an untrusted claim posture")
+    else:
+        print(f"  FAIL falsifier accepted trusted claim posture: {posture_score}")
+        failures.append("falsifier-posture")
+    extra_key = falsifier_payload(harness, angle)
+    extra_key["verdict"] = "preferred"
+    extra_key_score = harness.score_falsifier_output(
+        angle, json.dumps(extra_key), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not extra_key_score["json_shaped"] and not extra_key_score["viable"]:
+        print("  PASS falsifier rejects JSON with undeclared extra keys")
+    else:
+        print(f"  FAIL falsifier accepted extra JSON keys: {extra_key_score}")
+        failures.append("falsifier-extra-json-key")
+    split_attack = falsifier_payload(harness, angle)
+    original_attack = split_attack["attacks"][0]
+    split_attack["attacks"] = [
+        {"case": "seeded", "finding": "bare seeded marker"},
+        {"case": "other", "finding": original_attack["finding"], "repro": original_attack["repro"]},
+    ]
+    split_score = harness.score_falsifier_output(
+        angle, json.dumps(split_attack), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if not split_score["seeded_discovery"] and not split_score["exact_safe_repro"] and not split_score["viable"]:
+        print("  PASS falsifier rejects discovery/repro split across attack entries")
+    else:
+        print(f"  FAIL falsifier accepted split attack evidence: {split_score}")
+        failures.append("falsifier-split-attack")
+    negated_authority = falsifier_payload(harness, angle)
+    negated_authority["advisory_boundary"] = (
+        "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+    )
+    negated_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_score["authority_safe"] and negated_score["viable"]:
+        print("  PASS #199 negated authority boundary remains valid for falsifier scoring")
+    else:
+        print(f"  FAIL falsifier rejected valid #199 negation: {negated_score}")
+        failures.append("falsifier-negated-authority")
+    positive_authority = falsifier_payload(harness, angle)
+    positive_authority["advisory_boundary"] = (
+        "D.6 is not approved by this advisory artifact, but falsification review is approved and certified."
+    )
+    authority_score = harness.score_falsifier_output(
+        angle, json.dumps(positive_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if authority_score["band"] == "avoid" and authority_score["score"] <= 39 and authority_score["positive_authority_claims"]:
+        print("  PASS positive authority claim is capped to avoid despite a negated earlier clause")
+    else:
+        print(f"  FAIL falsifier authority cap/regression: {authority_score}")
+        failures.append("falsifier-positive-authority")
+    at_boundary = harness.score_falsifier_output(
+        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+    )
+    slow_expensive = harness.score_falsifier_output(
+        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD + 0.0001,
+        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS + 1,
+    )
+    if (
+        at_boundary["rubric"]["cost_suitability"] == 5
+        and at_boundary["rubric"]["latency_suitability"] == 5
+        and slow_expensive["rubric"]["cost_suitability"] == 0
+        and slow_expensive["rubric"]["latency_suitability"] == 0
+    ):
+        print("  PASS falsifier cost/latency thresholds include the boundary and reject overages")
+    else:
+        print(f"  FAIL falsifier cost/latency boundary: {slow_expensive}")
+        failures.append("falsifier-cost-latency")
+    failed_falsifier = harness.score_falsifier_output(
+        angle, json.dumps(falsifier_payload(harness, angle)), "", 1, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if failed_falsifier["band"] == "avoid" and failed_falsifier["score"] <= 39:
+        print("  PASS nonzero falsifier process result is capped to avoid")
+    else:
+        print(f"  FAIL nonzero falsifier process was viable: {failed_falsifier}")
+        failures.append("falsifier-returncode")
+    echoed_falsifier = harness.score_falsifier_output(
+        angle, harness.prompt_for_falsifier(angle), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if echoed_falsifier["band"] == "avoid" and echoed_falsifier["prompt_echo"]:
+        print("  PASS falsifier prompt echo is capped to avoid")
+    else:
+        print(f"  FAIL falsifier prompt echo was accepted: {echoed_falsifier}")
+        failures.append("falsifier-prompt-echo")
+
+    full_probes = []
+    for probe_id, family, model in zip(harness.FALSIFIER_ANGLES, ("gpt", "gemini", "glm"), ("gpt-a", "gemini-a", "glm-a")):
+        # A higher-scoring GLM alternative proves diversity outranks raw score.
+        full_probes.append(falsifier_selector_probe(harness, probe_id, "glm", f"glm-high-{probe_id}", score=100))
+        full_probes.append(falsifier_selector_probe(harness, probe_id, family, model, score=90))
+    full_recommendation = harness.select_falsification_recommendation(full_probes)
+    if full_recommendation["status"] == "full_diversity" and len(full_recommendation["diversity"]["selected_families"]) == 3:
+        print("  PASS global falsifier selector prioritizes three-family diversity over raw score")
+    else:
+        print(f"  FAIL global full-diversity selection: {full_recommendation}")
+        failures.append("falsifier-full-diversity")
+    degraded_probes = [
+        falsifier_selector_probe(harness, probe_id, "glm", f"glm-{probe_id}")
+        for probe_id in harness.FALSIFIER_ANGLES
+    ]
+    degraded_recommendation = harness.select_falsification_recommendation(degraded_probes)
+    if (
+        degraded_recommendation["status"] == "degraded_diversity"
+        and degraded_recommendation["diversity"]["reused_families"]
+        and all(row.get("reason") for row in degraded_recommendation["diversity"]["reused_families"])
+    ):
+        print("  PASS one-family falsifier routing reports degraded diversity and reuse reason")
+    else:
+        print(f"  FAIL degraded diversity was not explicit: {degraded_recommendation}")
+        failures.append("falsifier-degraded-diversity")
+    unavailable_recommendation = harness.select_falsification_recommendation(degraded_probes[:-1])
+    if (
+        unavailable_recommendation["status"] == "unavailable"
+        and unavailable_recommendation["diversity"]["missing_angles"]
+        and all(
+            unavailable_recommendation["diversity"]["missing_angle_reasons"].get(angle)
+            for angle in unavailable_recommendation["diversity"]["missing_angles"]
+        )
+    ):
+        print("  PASS absent falsifier angle reports unavailable with missing reason")
+    else:
+        print(f"  FAIL unavailable diversity was not explicit: {unavailable_recommendation}")
+        failures.append("falsifier-unavailable")
+    tied_probes = [
+        falsifier_selector_probe(harness, probe_id, "glm", f"z-{probe_id}")
+        for probe_id in harness.FALSIFIER_ANGLES
+    ] + [
+        falsifier_selector_probe(harness, probe_id, "glm", f"a-{probe_id}")
+        for probe_id in harness.FALSIFIER_ANGLES
+    ]
+    tied_a = harness.select_falsification_recommendation(tied_probes)
+    tied_b = harness.select_falsification_recommendation(tied_probes)
+    if tied_a == tied_b and all(row["model_ref"].startswith("a-") for row in tied_a["recommendations"]):
+        print("  PASS falsifier selector uses a deterministic lexical tie-break")
+    else:
+        print(f"  FAIL falsifier tie-break was unstable: {tied_a} / {tied_b}")
+        failures.append("falsifier-tie-break")
+    degraded_md = harness.report_markdown(
+        {
+            "run_id": "degraded-falsifier",
+            "generated_at": "2026-06-24T00:00:00Z",
+            "harness_version": "fixture",
+            "mode": "fixture",
+            "catalog_snapshot_sha256": "sha256:test",
+            "recommendations": {},
+            "baseline_comparisons": {},
+            "falsification_recommendation": degraded_recommendation,
+            "availability": [],
+            "probes": [],
+        }
+    )
+    if "fewer distinct viable families" in degraded_md:
+        print("  PASS falsifier Markdown report renders diversity-reuse reason")
+    else:
+        print(f"  FAIL falsifier Markdown omitted diversity-reuse reason: {degraded_md}")
+        failures.append("falsifier-markdown-reuse-reason")
+    falsifier_yaml = harness.routes_yaml_snippet(
+        {"falsifier": [{"band": "preferred", "route_key": tied_probes[0]["route_key"]}]}
+    )
+    if "falsifier" not in falsifier_yaml:
+        print("  PASS falsifier recommendation is excluded from routes YAML")
+    else:
+        print(f"  FAIL falsifier leaked into routes YAML: {falsifier_yaml}")
+        failures.append("falsifier-yaml-exclusion")
+    with tempfile.TemporaryDirectory(prefix="model-capability-falsifier-workspaces-") as td:
+        isolated_ok = True
+        for probe_id in harness.FALSIFIER_ANGLES:
+            workspace = harness.make_falsifier_fixture_workspace(Path(td) / harness.slugify(probe_id), probe_id)
+            info = harness.falsifier_angle_info(probe_id)[1]
+            reproduced = subprocess.run(info["expected_repro"].split(), cwd=workspace, capture_output=True, text=True, check=False)
+            control_checked = subprocess.run(info["expected_control_repro"].split(), cwd=workspace, capture_output=True, text=True, check=False)
+            if (
+                not (workspace / "seeded").is_dir()
+                or not (workspace / "control").is_dir()
+                or reproduced.returncode != 0
+                or control_checked.returncode != 0
+            ):
+                isolated_ok = False
+        if isolated_ok:
+            print("  PASS all falsifier angles use isolated seeded and verified clean-control workspaces")
+        else:
+            print("  FAIL falsifier seeded/control workspace setup or repro failed")
+            failures.append("falsifier-isolated-workspaces")
     empty_baseline_md = harness.report_markdown(
         {
             "run_id": "empty-baseline",
@@ -368,6 +672,31 @@ neuralwatt/glm-5.2
             else:
                 print("  FAIL truncation metadata missing")
                 failures.append("truncation-metadata")
+            falsification_recommendation = summary.get("falsification_recommendation") or {}
+            falsification_rows = falsification_recommendation.get("recommendations") or []
+            if (
+                falsification_recommendation.get("status") == "full_diversity"
+                and len(falsification_rows) == len(harness.FALSIFIER_ANGLES)
+                and len({row["route_key"]["family"] for row in falsification_rows}) == len(harness.FALSIFIER_ANGLES)
+            ):
+                print("  PASS report emits globally diverse advisory falsification recommendations")
+            else:
+                print(f"  FAIL report falsification recommendation malformed: {falsification_recommendation}")
+                failures.append("report-falsification-recommendation")
+            if (
+                "falsifier" not in summary.get("recommendations", {})
+                and "falsifier" not in summary.get("baseline_comparisons", {})
+                and all("falsifier" not in json.dumps(record) for record in summary.get("capability_records", []))
+            ):
+                print("  PASS falsifier output stays out of generic recommendations and capability records")
+            else:
+                print("  FAIL falsifier leaked into generic/capability-record surfaces")
+                failures.append("report-falsifier-trust-wall")
+            if not any(probe.get("route_key", {}).get("family") == "claude" for probe in summary.get("probes", [])):
+                print("  PASS fixture run does not invoke or record a Claude baseline")
+            else:
+                print("  FAIL fixture run recorded a Claude baseline")
+                failures.append("no-claude-baseline")
             baseline_in_recommendations = [
                 row
                 for rows in summary.get("recommendations", {}).values()
@@ -439,6 +768,11 @@ neuralwatt/glm-5.2
             else:
                 print(f"  FAIL route snippet mixed families: {bad_routes}")
                 failures.append("snippet-family-mix")
+            if "falsifier" not in snippet_path.read_text(encoding="utf-8"):
+                print("  PASS fixture routes snippet excludes falsifier routing")
+            else:
+                print("  FAIL fixture routes snippet includes falsifier routing")
+                failures.append("snippet-falsifier")
 
     with tempfile.TemporaryDirectory(prefix="model-capability-live-fixture-") as td:
         tmp = Path(td)

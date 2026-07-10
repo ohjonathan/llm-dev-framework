@@ -1,0 +1,38 @@
+manifest_version: "2.1.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: issue_201_falsifier_capability_b1_glm_adversarial
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "One-row attested GLM adversarial review. The literal GLM pin is segregated into its own same-family P14 bundle; Codex remains the deliverable author and meta-orchestrator."
+dispatches:
+  - dispatch_id: issue-201-falsifier-capability-B.1-glm-adversarial
+    family: glm
+    role: adversarial
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/issue-201-falsifier-capability-B.1-glm-adversarial.md
+    prompt_path: review-board/.prompts/issue-201-falsifier-capability-B.1-glm-adversarial.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    scope: "Adversarially attack the design for score laundering, false discoveries, unsafe authority claims, non-deterministic family diversity, and any path from advisory capability output to lifecycle or trust authority."
+    status: pending
+deliverable_id: issue-201-falsifier-capability

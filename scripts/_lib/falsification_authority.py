@@ -1,0 +1,96 @@
+"""Authority-boundary detection shared by advisory falsification consumers.
+
+Advisory falsification artifacts must not claim lifecycle, evidence, or merge
+authority.  The matcher deliberately scopes negation to the clause containing
+each authority word so a preceding boundary statement cannot mask a later
+positive claim.
+"""
+
+from __future__ import annotations
+
+import re
+
+
+AUTHORITY_PATTERNS = (
+    re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
+    re.compile(r"\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
+    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
+    re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
+    re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
+)
+AUTHORITY_WORD_RE = re.compile(
+    r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
+    r"evidence|authority|authorized|readiness|ready|complete)\b",
+    re.I,
+)
+NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
+NO_AUTHORITY_RE = re.compile(
+    r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
+    r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
+    re.I,
+)
+NO_AUTHORITY_SUBJECT_RE = re.compile(
+    r"\bno\s+(?:advisory\s+)?(?:falsification\s+review|review|artifact|"
+    r"adjudication|request|rerun\s+request)\s+"
+    r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
+    re.I,
+)
+SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
+CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
+NEGATION_LOOKBACK_CHARS = 64
+
+
+def _containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
+    sentence_start = 0
+    for match in SENTENCE_BOUNDARY_RE.finditer(text, 0, start):
+        sentence_start = match.end()
+    next_boundary = SENTENCE_BOUNDARY_RE.search(text, end)
+    sentence_end = next_boundary.start() if next_boundary else len(text)
+    return text[sentence_start:sentence_end], sentence_start
+
+
+def _has_scoped_negation(prefix: str) -> bool:
+    # Keep negation local to the authority word so one negated boundary clause
+    # cannot mask a later positive approval/certification claim.
+    scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
+    return bool(
+        NEGATION_RE.search(scoped_prefix)
+        or NO_AUTHORITY_RE.search(scoped_prefix)
+        or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
+    )
+
+
+def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
+    sentence, sentence_start = _containing_sentence(text, start, end)
+    relative_start = start - sentence_start
+    relative_end = end - sentence_start
+    saw_authority_word = False
+    for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
+        if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
+            continue
+        saw_authority_word = True
+        prefix = sentence[: authority_word.start()]
+        clause_start = 0
+        for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
+            clause_start = boundary.end()
+        if not _has_scoped_negation(prefix[clause_start:]):
+            return False
+    return saw_authority_word
+
+
+def find_positive_authority_claims(text: str) -> list[str]:
+    """Return normalized authority claims that are not locally negated.
+
+    Results retain the verifier's historical pattern priority.  Callers that
+    only need a boolean can treat any non-empty result as a boundary violation.
+    The input is intentionally scanned as supplied; consumers that ignore code
+    fences should strip them before calling this helper.
+    """
+
+    claims: list[str] = []
+    for pattern in AUTHORITY_PATTERNS:
+        for match in pattern.finditer(text):
+            if _is_negated_authority_claim(text, match.start(), match.end()):
+                continue
+            claims.append(" ".join(match.group(0).split()))
+    return claims

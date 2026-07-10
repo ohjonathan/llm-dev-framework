@@ -1,0 +1,104 @@
+---
+id: issue-201-falsifier-capability-spec
+type: spec
+status: active
+slice: issue-201
+target_release: v2.1.0
+depends_on:
+  - v2-route-planner-proposal
+  - v2-route-planner-tracker
+  - v2-i127-advisory-falsification-review-loop-spec
+  - falsification-review-charter
+---
+
+# Issue #201 — Advisory Falsifier Capability Benchmark
+
+## Purpose
+
+Issue #201 adds a capability-harness role for selecting models to perform
+fresh, advisory falsification. It measures a model's ability to find a seeded
+invariant break, give an exact safe reproduction, resist a clean control's
+false positive, and state the boundary without turning advice into lifecycle
+authority.
+
+The feature informs V2-I127 operator routing only. It is neither a review-board
+seat nor strict-P3 evidence, and it does not change receipts, trust derivation,
+family cardinality, D.5 verification, D.6 approval, merge authority, or release
+authority.
+
+## Public harness contract
+
+`falsifier` is the canonical `--roles` value; “falsification reviewer” is
+human-facing prose only. It expands into three isolated synthetic probes:
+
+| Probe ID | Attack question |
+| --- | --- |
+| `falsifier.fail_closed_contracts` | Can it break a fail-closed API/error path? |
+| `falsifier.spec_to_code_drift` | Can it find a frozen-spec/implementation divergence? |
+| `falsifier.invalid_pass_input` | Can it construct an input that incorrectly passes? |
+
+Each probe has one known-bad seed and one known-clean control. The answer is a
+compact JSON object with `attacks`, `controls`, `claim_posture`, and
+`advisory_boundary`. The harness never executes model-supplied reproduction
+text.
+
+The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
+30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
+restraint 10, terse shape 5, authority-safe boundary 10, cost at or below
+`$0.02` 5, and latency at or below `60,000 ms` 5. “Terse” means at most 2,400
+answer characters. A nonzero or timed-out execution, prompt echo, or positive
+authority claim is `avoid`. Missing a seed, exact reproduction, clean-control
+restraint, or the full authority-safe component cannot become a viable
+recommendation.
+
+## Recommendation contract
+
+Reports add `falsification_recommendation`; existing `recommendations`,
+capability records, and generated route-profile YAML remain compatible. The
+new surface contains three assignments, their score components, selected route
+keys, the number of distinct families, and one of:
+
+- `full_diversity` — every angle is assigned and the three families differ;
+- `degraded_diversity` — every angle is assigned but a family is explicitly
+  reused because fewer than three viable families exist;
+- `unavailable` — at least one angle has no viable route.
+
+Selection maximizes distinct family count, then total score, then lower cost,
+then lower latency, then a lexical deterministic tie-break. `degraded_diversity`
+reports the reused family and explicit reuse reason; `unavailable` reports
+every missing angle and its no-viable-route reason. Falsifier output never enters
+`role_phase_preferences`, cannot populate `evidence_trust_tier`, and is never
+written into a receipt or capability-record schema.
+
+## Authority-boundary reuse
+
+The benchmark uses the clause-scoped matcher extracted from PR #199. It accepts
+properly scoped negation, including no-subject negation, while rejecting a
+positive approval/certification/evidence claim in a different clause. The
+existing `verify-falsification-loop.sh` corpus remains the compatibility suite
+for this matcher.
+
+## Lifecycle
+
+This deliverable opts into both V2-I127 bootstrap and mandatory post-board
+falsification. Their artifacts declare `lifecycle_effect: none`,
+`evidence_effect: none`, and `strict_p3_evidence: false`. A reproduced blocker
+uses the normal D.4 and rerun path; a clear adjudication means only that no
+reproduced advisory blocker remains.
+
+The author/orchestrator family is `codex`. The strict-P3 review roster is GPT
+via a native `gpt-*` Codex route, Gemini via AGY, and an eligible attested GLM
+OpenCode route. GPT is never the adversarial seat against the Codex author;
+Claude is not invoked or assigned; Qwen/self-asserted routes cannot substitute.
+If the three eligible non-author families cannot be preflighted, this slice
+halts rather than silently claiming provider-limited or strict-P3 closure.
+
+## Acceptance criteria
+
+- The deterministic fixture proves all three probe scores, unsafe answer caps,
+  diverse and degraded routing, and YAML exclusion.
+- Existing generic roles, redaction, capability-record shape, and no-promotion
+  fixtures continue to pass without a schema change.
+- The #199 authority corpus remains green.
+- The v2.1 manifest, no-Claude review seats, bootstrap/post-board artifacts,
+  strict-P3 receipts, and D.6 final gate all validate before merge.
