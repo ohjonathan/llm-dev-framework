@@ -4309,7 +4309,12 @@ elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentica
     print("auth-401-403")
 elif re.search(r"\b(404|not found|model not found|unknown model)\b", text):
     print("not-found-404")
-elif re.search(r"\b(500|501|502|503|504|server error|bad gateway|service unavailable|gateway timeout|internal error)\b", text):
+elif re.search(
+    r"\b(?:http(?:/\d(?:\.\d)?)?\s+|status(?:\s+code)?\s*[:=]\s*)"
+    r"(?:500|501|502|503|504)\b|"
+    r"\b(?:server error|bad gateway|service unavailable|gateway timeout|internal error)\b",
+    text,
+):
     print("server-5xx")
 elif re.search(r"\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b", text):
     print("timeout")
