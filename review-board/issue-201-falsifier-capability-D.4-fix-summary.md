@@ -108,6 +108,11 @@ status: completed
 - The D2R4 rows close three final GPT direct reproductions in source and
   fixtures. The canonical D.3 r4 record remains halted until fresh GPT/GLM
   evidence and a valid Gemini F35 artifact exist on this tree.
+- `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
+  counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
+  forms, baseline aliases, causal authority clauses, and active authority
+  verbs. It receives no lifecycle credit until an eligible family reviews this
+  changed tree.
 - The workspace guard is deliberately bounded. It detects mutations observed
   before, immediately after, or during its 100 ms settling window; a detached
   writer after that window is outside this deterministic harness observation
@@ -155,3 +160,4 @@ status: completed
 | `f9671c3e` | D2R2-SEED-1, D2R2-CONTROL-2, D2R2-AUTH-3, D2R2-SELECT-4, D2R2-FINGERPRINT-5, D2R2-FALSIFICATION-META-6 | Close issue 201 D2 rerun blockers |
 | `706a7cf6` | D2R3-SEED-1, D2R3-CONTROL-2, D2R3-AUTH-3, D2R3-FINGERPRINT-5, D2R3-FALSIFICATION-META-6 | Close issue 201 D2 round three blockers |
 | `502c7781` | D2R4-SEED-1, D2R4-CONTROL-2, D2R4-AUTH-3 | Close issue 201 D2 round four blockers |
+| `9945a59d` | pre-rerun hardening (uncounted pending eligible rerun) | Harden issue 201 advisory falsifier boundaries |
