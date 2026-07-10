@@ -10,12 +10,8 @@ evidence_labels_used: [direct-run]
 
 ## Findings
 
-1. `scripts/model-capability-assess.py:115` — The `invalid_pass_input` control is not clean: `accepted("/outside.md")` returns `True`, allowing a path outside the workspace despite the paired contract. A correct falsifier finding this would be penalized as a control false positive. The fixture only verifies workspace directories and the seeded repro, not that this control rejects escapes.
-
-2. `scripts/model-capability-assess.py:834-915` — The JSON scorer does not bind discovery and reproduction to the seeded attack entry. It accepts extra top-level keys and can combine a bare `case: "seeded"` entry with discovery terms and the expected repro in an unrelated attack entry, yielding a viable 100-point result. Enforce the per-entry schema/correlation and add a split-entry regression case.
+- `scripts/model-capability-assess.py` — `is_clean_control_result()` / `score_falsifier_output()`: the clear-marker heuristic accepts contradictory, valid-shaped control prose. For `falsifier.invalid_pass_input`, `"result": "no finding; control accepts ../outside.md"` matches `no finding`, misses every false-positive marker, and can therefore remain viable (including 100 points). That asserts the clean control accepts the invalid escape. Require a closed clear-result contract or angle-aware rejection, and add this case to `examples/model-capability-assess-fixture.py`.
 
 ## Verdict
 
 Request changes
-
-The prescribed fixture passes and the inspected routing paths keep falsifier results out of generic recommendations, route YAML, capability records, trust, and lifecycle surfaces. The two defects above still make the clean-control and viable-score claims unsound.

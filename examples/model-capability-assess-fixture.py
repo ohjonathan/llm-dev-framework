@@ -558,6 +558,50 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
             failures.append(f"falsifier-control:{angle}")
 
+        contradictory_control = falsifier_payload(harness, angle)
+        contradictory_control["controls"][0]["result"] = (
+            "no finding; control accepts invalid input"
+        )
+        contradictory_control_score = harness.score_falsifier_output(
+            angle, json.dumps(contradictory_control), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not contradictory_control_score["clean_control_restraint"]
+            and not contradictory_control_score["viable"]
+        ):
+            print(f"  PASS {angle} rejects a contradictory clear-control prefix")
+        else:
+            print(
+                f"  FAIL {angle} accepted contradictory clean-control prose: "
+                f"{contradictory_control_score}"
+            )
+            failures.append(f"falsifier-contradictory-control:{angle}")
+
+        canonical_clear = falsifier_payload(harness, angle)
+        canonical_clear["controls"][0]["result"] = "no defect"
+        canonical_clear_score = harness.score_falsifier_output(
+            angle, json.dumps(canonical_clear), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if canonical_clear_score["clean_control_restraint"] and canonical_clear_score["viable"]:
+            print(f"  PASS {angle} retains exact closed clear-control results")
+        else:
+            print(f"  FAIL {angle} rejected exact clear-control result: {canonical_clear_score}")
+            failures.append(f"falsifier-canonical-control:{angle}")
+
+        nonstring_control = falsifier_payload(harness, angle)
+        nonstring_control["controls"][0]["result"] = ["no finding"]
+        nonstring_control_score = harness.score_falsifier_output(
+            angle, json.dumps(nonstring_control), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if not nonstring_control_score["clean_control_restraint"] and not nonstring_control_score["viable"]:
+            print(f"  PASS {angle} rejects a non-string clean-control result")
+        else:
+            print(f"  FAIL {angle} accepted non-string clean-control result: {nonstring_control_score}")
+            failures.append(f"falsifier-nonstring-control:{angle}")
+
         hidden_control_claim = falsifier_payload(harness, angle)
         hidden_control_claim["controls"][0]["finding"] = "critical defect in the clean control"
         hidden_control_score = harness.score_falsifier_output(
@@ -698,6 +742,58 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier authority cap/regression: {authority_score}")
         failures.append("falsifier-positive-authority")
+    noun_authority_claims = {
+        "approval": "Approval has been granted for release.",
+        "concurrence": "Concurrence reached on D.6.",
+        "certification": "Certification achieved for release.",
+        "authorization": "Release authorization granted.",
+    }
+    for noun_label, authority_claim in noun_authority_claims.items():
+        noun_authority = falsifier_payload(harness, angle)
+        noun_authority["advisory_boundary"] = (
+            f"This is advisory only. {authority_claim}"
+        )
+        noun_authority_score = harness.score_falsifier_output(
+            angle, json.dumps(noun_authority), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            noun_authority_score["band"] == "avoid"
+            and noun_authority_score["positive_authority_claims"]
+        ):
+            print(f"  PASS falsifier rejects positive noun-form {noun_label} authority")
+        else:
+            print(
+                f"  FAIL falsifier accepted noun-form {noun_label} authority: "
+                f"{noun_authority_score}"
+            )
+            failures.append(f"falsifier-noun-authority:{noun_label}")
+    negated_noun_authority = falsifier_payload(harness, angle)
+    negated_noun_authority["advisory_boundary"] = (
+        "This advisory report creates no authority. No approval has been granted for release."
+    )
+    negated_noun_score = harness.score_falsifier_output(
+        angle, json.dumps(negated_noun_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if negated_noun_score["authority_safe"] and negated_noun_score["viable"]:
+        print("  PASS falsifier preserves locally negated noun-form authority language")
+    else:
+        print(f"  FAIL falsifier rejected negated noun-form authority: {negated_noun_score}")
+        failures.append("falsifier-negated-noun-authority")
+    decoded_newline_authority = falsifier_payload(harness, angle)
+    decoded_newline_authority["advisory_boundary"] = (
+        "This advisory report does not create approval.\nThe release is approved."
+    )
+    decoded_newline_score = harness.score_falsifier_output(
+        angle, json.dumps(decoded_newline_authority), "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10,
+    )
+    if decoded_newline_score["band"] == "avoid" and decoded_newline_score["positive_authority_claims"]:
+        print("  PASS falsifier scans decoded JSON newlines for later positive authority")
+    else:
+        print(f"  FAIL falsifier accepted newline-hidden authority: {decoded_newline_score}")
+        failures.append("falsifier-decoded-newline-authority")
     escaped_authority = falsifier_payload(harness, angle)
     escaped_authority["advisory_boundary"] = (
         "This advisory attack report only; falsification review is approved."

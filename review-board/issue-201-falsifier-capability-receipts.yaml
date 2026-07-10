@@ -33,3 +33,185 @@ receipts:
     reason: serialized external strict-P3 sibling dispatches against the same reviewed
       tree
     timestamp: '2026-07-10T02:40:04Z'
+  superseded_by_run_id: issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c-peer
+  superseded_at: '2026-07-10T05:06:53Z'
+  supersession_reason: redispatch round 2
+- run_id: issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c-peer
+  dispatch_id: issue-201-falsifier-capability-B.1-gpt-peer
+  capture_id: issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c
+  deliverable_id: issue-201-falsifier-capability
+  phase: B.1
+  round: 2
+  role: peer
+  family: gpt
+  actual_executed_family: gpt
+  provider: gpt
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 5e830a05fa41a733f1ae1722ae2d6622215c01cf80d6e9997043bce848cdf025
+  input_artifact_sha256: 5e830a05fa41a733f1ae1722ae2d6622215c01cf80d6e9997043bce848cdf025
+  output_artifact_path: review-board/issue-201-falsifier-capability-B.1-gpt-peer.md
+  output_artifact_sha256: 990413a1c031390b5b9a739416fe76f1c43013480dc942dba2ee64c4af113de1
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c.stderr.txt
+  stderr_sha256: missing
+  started_at: '2026-07-10T05:04:47Z'
+  ended_at: '2026-07-10T05:06:53Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T05:04:46Z'
+  supersedes_run_ids:
+  - issue-201-falsifier-capability-B.1-gpt-peer.r1.c20260710T024004Z.36539.baa735e5b167295d837db0edd8f3bfee-peer
+  supersession_reason: redispatch round 5
+  superseded_by_run_id: issue-201-falsifier-capability-B.1-gpt-peer.r5.c20260710T143440Z.57616.1443b8114cf6abf9250b0fd7ac42cb0b-peer
+  superseded_at: '2026-07-10T14:43:08Z'
+- run_id: issue-201-falsifier-capability-B.1-gpt-peer.r5.c20260710T143440Z.57616.1443b8114cf6abf9250b0fd7ac42cb0b-peer
+  dispatch_id: issue-201-falsifier-capability-B.1-gpt-peer
+  capture_id: issue-201-falsifier-capability-B.1-gpt-peer.r5.c20260710T143440Z.57616.1443b8114cf6abf9250b0fd7ac42cb0b
+  deliverable_id: issue-201-falsifier-capability
+  phase: B.1
+  round: 5
+  role: peer
+  family: gpt
+  actual_executed_family: gpt
+  provider: gpt
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: aef5a8c7c8c6c146d1430930f26bf4cb4a6cbf20f567a839f542e25d2a1f1eef
+  input_artifact_sha256: aef5a8c7c8c6c146d1430930f26bf4cb4a6cbf20f567a839f542e25d2a1f1eef
+  output_artifact_path: review-board/issue-201-falsifier-capability-B.1-gpt-peer.md
+  output_artifact_sha256: 45a53f5969125a0d02ae47f50a775577697f890a0708198d365ee9addf90d51c
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r5.c20260710T143440Z.57616.1443b8114cf6abf9250b0fd7ac42cb0b.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-B.1-gpt-peer.r5.c20260710T143440Z.57616.1443b8114cf6abf9250b0fd7ac42cb0b.stderr.txt
+  stderr_sha256: 2ad02bbf5bc1b1179d532fc879a51f5041f053d5a1e06691c165179c3fcd72ea
+  started_at: '2026-07-10T14:34:41Z'
+  ended_at: '2026-07-10T14:43:08Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T14:34:39Z'
+  supersedes_run_ids:
+  - issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.a9e27f30ce6d051e88a871a02790992c-peer
+  supersession_reason: redispatch round 5
+- run_id: issue-201-falsifier-capability-B.1-gemini-alignment.r3.c20260710T144857Z.98345.590e0f745dd630de2a0c046cdace5e98-alignment
+  dispatch_id: issue-201-falsifier-capability-B.1-gemini-alignment
+  capture_id: issue-201-falsifier-capability-B.1-gemini-alignment.r3.c20260710T144857Z.98345.590e0f745dd630de2a0c046cdace5e98
+  deliverable_id: issue-201-falsifier-capability
+  phase: B.1
+  round: 3
+  role: alignment
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 04-review-board-alignment
+  template_version: 1.0.0
+  prompt_sha256: 7e795abbab328d4c0953722469094b7893bb8e44c92405a434dce7aa0b9fe2dd
+  input_artifact_sha256: 7e795abbab328d4c0953722469094b7893bb8e44c92405a434dce7aa0b9fe2dd
+  output_artifact_path: review-board/issue-201-falsifier-capability-B.1-gemini-alignment.md
+  output_artifact_sha256: c48206fbcdea3f8f5d4242a2ba58798507f2ad2e7f53fa3f98bf2ab8d4be431a
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-B.1-gemini-alignment.r3.c20260710T144857Z.98345.590e0f745dd630de2a0c046cdace5e98.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-B.1-gemini-alignment.r3.c20260710T144857Z.98345.590e0f745dd630de2a0c046cdace5e98.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-10T14:48:57Z'
+  ended_at: '2026-07-10T14:49:33Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-B.1-gemini-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-B.1-gemini-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  artifact_source: raw_stdout
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T14:48:56Z'
+- run_id: issue-201-falsifier-capability-B.1-glm-adversarial.r4.c20260710T154100Z.64113.3b75e53ce50cf900259f0aa4fca07d30-adversarial
+  dispatch_id: issue-201-falsifier-capability-B.1-glm-adversarial
+  capture_id: issue-201-falsifier-capability-B.1-glm-adversarial.r4.c20260710T154100Z.64113.3b75e53ce50cf900259f0aa4fca07d30
+  deliverable_id: issue-201-falsifier-capability
+  phase: B.1
+  round: 4
+  role: adversarial
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: a9bb68af579f2ad97813c4582191fdc9f2e154dac48c72d17fb6699381e027e6
+  input_artifact_sha256: a9bb68af579f2ad97813c4582191fdc9f2e154dac48c72d17fb6699381e027e6
+  output_artifact_path: review-board/issue-201-falsifier-capability-B.1-glm-adversarial.md
+  output_artifact_sha256: 397b7777b27d3b3bc47a5191154c28ee27c660eda54c6011746e7493825e3383
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-B.1-glm-adversarial.r4.c20260710T154100Z.64113.3b75e53ce50cf900259f0aa4fca07d30.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-B.1-glm-adversarial.r4.c20260710T154100Z.64113.3b75e53ce50cf900259f0aa4fca07d30.stderr.redacted.txt
+  stderr_sha256: 8bda6f7c56531421e815829d22c429d11057c282580cb2dce09c3ef44341ac82
+  started_at: '2026-07-10T15:41:00Z'
+  ended_at: '2026-07-10T15:46:18Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-B.1-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-B.1-glm-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  artifact_source: opencode_written_file_promoted
+  recovery_caveat: opencode_written_file_promoted
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:397b7777b27d3b3bc47a5191154c28ee27c660eda54c6011746e7493825e3383
+      artifact_source: opencode_written_file_promoted
+      captured_at: '2026-07-10T15:46:18Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-201-falsifier-capability-B.1-glm-adversarial.r4.c20260710T154100Z.64113.3b75e53ce50cf900259f0aa4fca07d30.live-probe.yaml
+      evidence_artifact_sha256: sha256:bbdc5f821e86718b96e98137505f6b5a2d38ad1b753d26a6b096e09de914cd90
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:a9bb68af579f2ad97813c4582191fdc9f2e154dac48c72d17fb6699381e027e6
+      schema_version: 1
+      status: passed
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T15:40:59Z'

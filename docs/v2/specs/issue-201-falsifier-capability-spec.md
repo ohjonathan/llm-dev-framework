@@ -43,7 +43,11 @@ compact JSON object with `attacks`, `controls`, `claim_posture`, and
 text; its scorer-owned exact reproduction is not disclosed in the candidate
 prompt. Any route that mutates a seeded/control fixture tree is non-viable.
 Attack findings describe the seeded case only; control results are confined to
-the compact `controls` entries.
+the compact `controls` entries. A control result uses a closed normalized clear
+grammar: `no finding`, `no finding; clean control passes`, `clear`, `pass`,
+`passes`, `not reproduced`, or `no defect`. Extra prose is rejected rather
+than letting a clear prefix conceal a contradictory claim that the control
+accepted invalid input.
 
 The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
 30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
@@ -77,9 +81,13 @@ written into a receipt or capability-record schema.
 
 The benchmark uses the clause-scoped matcher extracted from PR #199. It accepts
 properly scoped negation, including no-subject negation, while rejecting a
-positive approval/certification/evidence claim in a different clause. The
-existing `verify-falsification-loop.sh` corpus remains the compatibility suite
-for this matcher.
+positive approval/certification/evidence claim in a different clause. Authority
+scanning retains raw-output coverage and also scans each decoded JSON string
+leaf, so JSON escapes cannot erase newline clause boundaries. Positive noun
+outcomes such as granted approval, reached concurrence, achieved certification,
+or granted authorization are unsafe; their locally negated counterparts remain
+valid. The existing `verify-falsification-loop.sh` corpus remains the
+compatibility suite for this matcher.
 
 ## Lifecycle
 

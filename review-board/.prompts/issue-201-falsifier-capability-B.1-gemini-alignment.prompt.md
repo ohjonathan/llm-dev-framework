@@ -2,6 +2,12 @@ You are the Gemini alignment reviewer for Issue #201, an advisory-only
 falsifier capability benchmark. The deliverable author and meta-orchestrator
 are Codex.
 
+This is recovery round 3. The first attempt could not start AGY inside the
+restricted execution sandbox; the second completed a static review but was
+rejected solely because it repeated a disallowed evidence-label word in a
+negated disclaimer. Write the replacement artifact at
+`review-board/issue-201-falsifier-capability-B.1-gemini-alignment.md`.
+
 Use file-reading only. Do not run shell commands. Do not create, save, or
 modify a file; stream the final document to stdout.
 
@@ -45,5 +51,6 @@ evidence_labels_used: [static-inspection]
 ## Verdict
 
 The first non-blank line under Verdict must be exactly Approve, Concur, Request
-changes, or Reject. Do not claim direct-run evidence, certification, merge
-authority, or release authority.
+changes, or Reject. Do not claim that you executed code or tests, or that you
+have certification, merge authority, or release authority. Outside frontmatter,
+never use the literal evidence labels `direct-run` or `orchestrator-preflight`.

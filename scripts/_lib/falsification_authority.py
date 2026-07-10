@@ -15,18 +15,24 @@ AUTHORITY_PATTERNS = (
     re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
     re.compile(r"\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
     re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
+    re.compile(
+        r"\b(?:approval|concurrence|certification|authorization)\b"
+        r"(?:\s+(?:has|have|had|been|is|was|for|on|the|a|an))*\s+"
+        r"(?:granted|reached|achieved)\b",
+        re.I,
+    ),
     re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
     re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
 )
 AUTHORITY_WORD_RE = re.compile(
     r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
-    r"evidence|authority|authorized|readiness|ready|complete)\b",
+    r"evidence|authority|authorization|authorized|readiness|ready|complete)\b",
     re.I,
 )
 NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
 NO_AUTHORITY_RE = re.compile(
     r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
-    r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
+    r"(?:approval|concurrence|certification|evidence|authority|authorization|readiness)\b",
     re.I,
 )
 NO_AUTHORITY_SUBJECT_RE = re.compile(
@@ -49,13 +55,17 @@ def _containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
     return text[sentence_start:sentence_end], sentence_start
 
 
-def _has_scoped_negation(prefix: str) -> bool:
+def _has_scoped_negation(prefix: str, authority_word: str = "") -> bool:
     # Keep negation local to the authority word so one negated boundary clause
     # cannot mask a later positive approval/certification claim.
     scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
     return bool(
         NEGATION_RE.search(scoped_prefix)
-        or NO_AUTHORITY_RE.search(scoped_prefix)
+        # The prefix ends immediately before the matched authority word.  Add
+        # that word only for the `no approval`-style local-negation predicate;
+        # this preserves clause locality while letting noun-form outcomes keep
+        # #199's established negation behavior.
+        or NO_AUTHORITY_RE.search(f"{scoped_prefix}{authority_word}")
         or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
     )
 
@@ -73,7 +83,7 @@ def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
         clause_start = 0
         for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
             clause_start = boundary.end()
-        if not _has_scoped_negation(prefix[clause_start:]):
+        if not _has_scoped_negation(prefix[clause_start:], authority_word.group(0)):
             return False
     return saw_authority_word
 

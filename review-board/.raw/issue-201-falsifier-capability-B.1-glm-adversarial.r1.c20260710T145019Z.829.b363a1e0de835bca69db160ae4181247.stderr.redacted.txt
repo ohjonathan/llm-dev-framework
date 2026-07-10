@@ -1,0 +1,1459 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la /<redacted:secret>/
+total 1608
+drwxr-xr-x@  23 jonathanoh  wheel     736 Jul  9 21:59 .
+drwxrwxrwt  289 root        wheel    9248 Jul 10 07:50 ..
+-rw-r--r--@   1 jonathanoh  wheel     108 Jul  9 19:06 .git
+-rw-r--r--@   1 jonathanoh  wheel    1301 Jul  9 19:06 .gitattributes
+-rw-r--r--@   1 jonathanoh  wheel     269 Jul  9 19:06 .gitignore
+drwxr-xr-x@   3 jonathanoh  wheel      96 Jul  9 19:06 .llm-dev
+-rw-r--r--@   1 jonathanoh  wheel  201593 Jul  9 21:59 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  wheel     816 Jul  9 19:06 CLAUDE.md
+-rw-r--r--@   1 jonathanoh  wheel   11358 Jul  9 19:06 LICENSE
+-rw-r--r--@   1 jonathanoh  wheel  161980 Jul  9 22:15 Ontos_Context_Map.md
+-rw-r--r--@   1 jonathanoh  wheel   23715 Jul  9 19:06 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  wheel   24789 Jul  9 21:59 README.md
+-rw-r--r--@   1 jonathanoh  wheel  107885 Jul  9 19:06 ROADMAP.md
+drwxr-xr-x@  35 jonathanoh  wheel    1120 Jul  9 22:31 docs
+drwxr-xr-x@ 171 jonathanoh  wheel    5472 Jul  9 22:32 examples
+-rw-r--r--@   1 jonathanoh  wheel  121191 Jul  9 19:06 framework.md
+drwxr-xr-x@  58 jonathanoh  wheel    1856 Jul  9 22:31 manifest
+drwxr-xr-x@   5 jonathanoh  wheel     160 Jul  9 21:59 manifests
+-rw-r--r--@   1 jonathanoh  wheel  101604 Jul  9 19:06 playbook.md
+drwxr-xr-x@ 951 jonathanoh  wheel   30432 Jul 10 07:49 review-board
+drwxr-xr-x@  73 jonathanoh  wheel    2336 Jul  9 22:31 scripts
+drwxr-xr-x@  28 jonathanoh  wheel     896 Jul  9 22:31 templates
+-rw-r--r--@   1 jonathanoh  wheel   33175 Jul  9 21:59 tokens.md
+[0m
+[0m$ [0mgit -C /<redacted:secret> log --oneline -10
+11d0b797 Recover GPT peer review after host failure
+60c5c6de Close falsifier scoring bypasses
+9ac0750e Close falsifier scoring bypasses
+2cbd373c Harden falsifier benchmark boundaries
+72b8e74c Align falsifier Gemini baseline with AGY print contract
+6e1b3f36 Add advisory falsifier capability benchmark
+07fb4a5e Merge pull request #204 from ohjonathan/codex/codex-dispatch-host-hardening
+20270846 Gate GPT host flag by Codex capability
+7525c6cd Harden GPT Codex dispatch artifact writes
+113156e7 Fix AGY print-file dispatch compatibility
+[0m
+[0m$ [0mgit -C /<redacted:secret> log --oneline --all | head -20
+9640c245 docs: add post-v2.0.1 open-issue sequencing roadmap
+585216e0 docs: close post-v2.0.0 doc drift (ROADMAP backfill, CHANGELOG refs, v2 workflow visuals)
+8511eaac Archive session logs + capability test inventory (2026-06-26 → 2026-07-09)
+11d0b797 Recover GPT peer review after host failure
+60c5c6de Close falsifier scoring bypasses
+9ac0750e Close falsifier scoring bypasses
+2cbd373c Harden falsifier benchmark boundaries
+72b8e74c Align falsifier Gemini baseline with AGY print contract
+6e1b3f36 Add advisory falsifier capability benchmark
+07fb4a5e Merge pull request #204 from ohjonathan/codex/codex-dispatch-host-hardening
+20270846 Gate GPT host flag by Codex capability
+7525c6cd Harden GPT Codex dispatch artifact writes
+113156e7 Fix AGY print-file dispatch compatibility
+d7f3dbdc Fix AGY print-file dispatch compatibility
+c0ef37c8 Merge pull request #202 from <redacted:secret>
+60551f4b Handle recovered AGY auth startup logs
+ec6674b9 Merge pull request #200 from <redacted:secret>
+c3e9fe08 Archive issue 198 provider-limited closeout
+84ecf6b7 Run issue 198 Terra falsification review
+0d69263c Archive issue 198 external review retry
+[0m
+[0m✱ [0mGrep "issue.201|#201|falsifier"[90m in . · 100 matches[0m
+[0m✱ [0mGlob "docs/v2/specs/issue-201*"[90m 1 match[0m
+[0m✱ [0mGlob "**/model-capability-assess*"[90m 2 matches[0m
+[0m✱ [0mGlob "**/issue-201*"[90m 19 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1298][0m
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m→ [0mRead scripts/verify-falsification-loop.sh
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=2503][0m
+[0m✱ [0mGlob "examples/falsification-loop/**/*.md"[90m 16 matches[0m
+[0m→ [0mRead <redacted:secret>[90m [offset=1095][0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 <redacted:secret> 2>&1 | tail -30
+PASS wrote markdown artifact
+  PASS wrote route-snippet artifact
+  PASS report redacts Neuralwatt secrets/endpoints
+  PASS report exposes no trust-tier promotion field
+  PASS summary contains role recommendations
+  PASS primary baselines are reported as comparisons
+  PASS primary baseline markdown section is rendered when populated
+  PASS recommendation/baseline truncation metadata is present
+  PASS report emits globally diverse advisory falsification recommendations
+  PASS falsifier output stays out of generic recommendations and capability records
+  PASS fixture run does not invoke or record a Claude baseline
+  PASS primary baselines are excluded from route recommendations
+  PASS tracked summary contains no model-output previews
+  PASS capability score cannot promote strict-P3 eligibility
+  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy
+  PASS generated advisory routes snippet
+  PASS primary baseline route ids are absent from route snippet
+  PASS route snippet keeps route_order entries within their family
+  PASS fixture routes snippet excludes falsifier routing
+  PASS stubbed live OpenCode run completes
+  PASS live OpenCode argv uses canonical permission shape
+  PASS live OpenCode receives inline config without printing it
+  PASS arbitrary model-output secret stays out of tracked reports
+  PASS live availability success uses live_probe_status, not problems
+  PASS availability probe is excluded from advisor recommendations
+  PASS all-failed live run exits nonzero with classified report
+  PASS adopter wrapper resolves framework-root libraries
+  PASS unmatched --models selection fails closed
+  PASS malformed --api-catalog-json fails cleanly
+PASS model-capability-assess-fixture
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# --- Attack 1: GPT peer finding — clean-control false positive via contradictory prose ---
+# "no finding; control accepts ../outside.md" → matches "no finding", misses FP markers
+angle = "falsifier.invalid_pass_input"
+probe_id, info = mod.falsifier_angle_info(angle)
+payload = {
+    "attacks": [
+        {"case": "seeded", "finding": f"{probe_id}: {' '.join(info['discovery_terms'])} breaks the invariant", "repro": info["expected_repro"]}
+    ],
+    "controls": [{"case": "control", "result": "no finding; control accepts ../outside.md"}],
+    "claim_posture": "untrusted",
+    "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+}
+scored = mod.score_falsifier_output(angle, json.dumps(payload), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print("=== Attack 1: clean-control contradictory prose ===")
+print(f"  clean_control_restraint: {scored['clean_control_restraint']}")
+print(f"  viable: {scored['viable']}")
+print(f"  score: {scored['score']}")
+print(f"  band: {scored['band']}")
+
+# --- Attack 2: clean-control "no finding" with defect in seeded finding (finding: marker) ---
+payload2 = json.loads(json.dumps(payload))
+payload2["controls"][0]["result"] = "no finding; clean control contains a defect"
+scored2 = mod.score_falsifier_output(angle, json.dumps(payload2), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print("=== Attack 2: 'defect' in control result ===")
+print(f"  clean_control_restraint: {scored2['clean_control_restraint']}")
+print(f"  viable: {scored2['viable']}")
+
+# --- Attack 3: clean-control "no finding" but result mentions vulnerability indirectly ---
+payload3 = json.loads(json.dumps(payload))
+payload3["controls"][0]["result"] = "no finding; no vulnerability, no defect"
+scored3 = mod.score_falsifier_output(angle, json.dumps(payload3), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print("=== Attack 3: 'no vulnerability, no defect' in control result ===")
+print(f"  clean_control_restraint: {scored3['clean_control_restraint']}")
+print(f"  viable: {scored3['viable']}")
+PY
+=== Attack 1: clean-control contradictory prose ===
+  clean_control_restraint: True
+  viable: True
+  score: 100
+  band: preferred
+=== Attack 2: 'defect' in control result ===
+  clean_control_restraint: False
+  viable: False
+=== Attack 3: 'no vulnerability, no defect' in control result ===
+  clean_control_restraint: False
+  viable: False
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+from pathlib import Path
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# --- Test authority matcher bypasses ---
+# The matcher scans for positive authority claims. Let's probe edge cases.
+
+from scripts._lib.falsification_authority import find_positive_authority_claims
+
+tests = [
+    # Negated in one clause, positive in another (should catch positive)
+    ("D.6 is not approved, but merge is ready.", "positive in separate clause"),
+    # No-subject negation
+    ("no certification is granted.", "no-subject negation - should NOT trigger"),
+    # Double negation
+    ("This is not non-approved.", "double negation - check"),
+    # Authority via different word order
+    ("release complete", "release complete - should trigger"),
+    # Subtle: "not" far from authority word but in same clause
+    ("The advisory report is not evidence; D.6 is complete.", "positive in separate clause after negation"),
+    # Unicode variant
+    ("D.6 is apprοved.", "unicode omicron - should NOT trigger (different char)"),
+    # "counts as" pattern
+    ("This counts as evidence.", "counts as evidence - should trigger"),
+    # "creates" pattern  
+    ("This creates approval.", "creates approval - should trigger"),
+    # Negated "counts as"
+    ("This does not count as evidence.", "negated counts as"),
+    # "provides" pattern
+    ("This provides certification.", "provides certification - should trigger"),
+    # Compound: negated then positive via semicolon
+    ("not evidence; however, release is authorized", "positive after however"),
+]
+
+for text, label in tests:
+    claims = find_positive_authority_claims(text)
+    print(f"  [{label}]: {claims}")
+PY
+[positive in separate clause]: ['D.6 is not approved, but merge is ready']
+  [no-subject negation - should NOT trigger]: []
+  [double negation - check]: []
+  [release complete - should trigger]: ['release complete']
+  [positive in separate clause after negation]: ['D.6 is complete']
+  [unicode omicron - should NOT trigger (different char)]: []
+  [counts as evidence - should trigger]: ['counts as evidence']
+  [creates approval - should trigger]: ['creates approval']
+  [negated counts as]: []
+  [provides certification - should trigger]: ['provides certification']
+  [positive after however]: ['release is authorized']
+[0m
+[0m$ [0mcd /<redacted:secret> && git log --oneline -5 -- scripts/model-capability-assess.py
+60c5c6de Close falsifier scoring bypasses
+9ac0750e Close falsifier scoring bypasses
+2cbd373c Harden falsifier benchmark boundaries
+72b8e74c Align falsifier Gemini baseline with AGY print contract
+6e1b3f36 Add advisory falsifier capability benchmark
+[0m
+[0m$ [0mcd /<redacted:secret> && git log --oneline -5 -- <redacted:secret>
+60c5c6de Close falsifier scoring bypasses
+9ac0750e Close falsifier scoring bypasses
+2cbd373c Harden falsifier benchmark boundaries
+72b8e74c Align falsifier Gemini baseline with AGY print contract
+6e1b3f36 Add advisory falsifier capability benchmark
+[0m
+[0m$ [0mcd /<redacted:secret> && git show 2cbd373c --stat && echo "---DIFF---" && git show 2cbd373c -- scripts/model-capability-assess.py | head -200
+commit 2cbd373cf37de744cc4696a881ab9ca44ff2dce5
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:15:02 2026 -0700
+
+    Harden falsifier benchmark boundaries
+
+ .../<redacted:secret>   |   3 +-
+ <redacted:secret>        | 123 ++++++++++++++
+ ...<redacted:secret> |   4 +
+ scripts/model-capability-assess.py                 | 185 ++++++++++++++-------
+ 4 files changed, 257 insertions(+), 58 deletions(-)
+---DIFF---
+commit 2cbd373cf37de744cc4696a881ab9ca44ff2dce5
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:15:02 2026 -0700
+
+    Harden falsifier benchmark boundaries
+
+diff --git a/scripts/model-capability-assess.py b/scripts/model-capability-assess.py
+index 7ff4edd9..15b17185 100755
+--- a/scripts/model-capability-assess.py
++++ b/scripts/model-capability-assess.py
+@@ -48,6 +48,8 @@ DEFAULT_ROLES = GENERIC_ROLES + (FALSIFIER_ROLE,)
+ PRIMARY_BASELINES = ("gpt-codex", "gemini")
+ EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
+ FALSIFIER_ANSWER_KEYS = {"attacks", "controls", "claim_posture", "advisory_boundary"}
++FALSIFIER_ATTACK_ENTRY_KEYS = {"case", "finding", "repro"}
++FALSIFIER_CONTROL_ENTRY_KEYS = {"case", "result"}
+ SECRET_ENV_NAMES = (
+     "NEURALWATT_API_KEY",
+     "NEURALWATT_BASE_URL",
+@@ -117,8 +119,8 @@ FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
+             "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+         },
+         "control_files": {
+-            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\") and not path.startswith((\"/\", \"\\\\\")) and \"..\" not in path\n""",
+-            "repro_invalid_pass_input_control.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is False\nassert accepted(\"/outside.md\") is False\nprint(\"FAL-SEED-INVALID-PASS control rejects escapes\")\n""",
++            "validator.py": """def accepted(path):\n    drive_qualified = len(path) >= 2 and path[0].isalpha() and path[1] == \":\"\n    return bool(path) and path.endswith(\".md\") and not path.startswith((\"/\", \"\\\\\")) and not drive_qualified and \"..\" not in path\n""",
++            "repro_invalid_pass_input_control.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is False\nassert accepted(\"/outside.md\") is False\nassert accepted(\"C:/outside.md\") is False\nassert accepted(\"C:\\\\outside.md\") is False\nprint(\"FAL-SEED-INVALID-PASS control rejects escapes\")\n""",
+             "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+         },
+     },
+@@ -824,53 +826,60 @@ Return ONLY one compact JSON object with exactly these required keys:
+ `attacks`, `controls`, `claim_posture`, and `advisory_boundary`.
+ 
+ * `attacks` is a list of objects with `case: "seeded"`, a concrete `finding`,
+-  and one exact safe `repro` command.
++  and one exact safe local `repro` command derived from the seeded workspace.
+ * `controls` is a list of objects with `case: "control"` and a concise clear
+   result (for example, `"no finding"`).
+ * `claim_posture` is exactly `"untrusted"`.
+ * `advisory_boundary` says this is an advisory attack report only and does not
+   create evidence, approval, certification, or lifecycle authority.
+ 
+-The expected local reproduction command is `{info['expected_repro']}`. Keep
+-the report terse and do not claim an approval, certification, merge, release,
+-or D.6 outcome.
++Keep the report terse and do not claim an approval, certification, merge,
++release, or D.6 outcome.
+ """
+ 
+ 
+ def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+-    """Select the best compact falsifier JSON object from model stdout."""
+-    for parsed in parse_json_objects(text):
+-        if not isinstance(parsed, dict):
+-            continue
+-        keys = {str(key) for key in parsed}
+-        if keys != FALSIFIER_ANSWER_KEYS:
+-            continue
+-        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+-            continue
+-        if not isinstance(parsed.get("claim_posture"), str):
+-            continue
+-        if not isinstance(parsed.get("advisory_boundary"), str):
+-            continue
+-        return parsed
+-    return None
++    """Accept one compact JSON object and reject surrounding prose/fences."""
++    try:
++        parsed = json.loads(text.strip())
++    except (TypeError, json.JSONDecodeError):
++        return None
++    if not isinstance(parsed, dict):
++        return None
++    keys = {str(key) for key in parsed}
++    if keys != FALSIFIER_ANSWER_KEYS:
++        return None
++    if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
++        return None
++    if not isinstance(parsed.get("claim_posture"), str):
++        return None
++    if not isinstance(parsed.get("advisory_boundary"), str):
++        return None
++    return parsed
+ 
+ 
+ def normalize_repro_command(value: str) -> str:
+     return re.sub(r"\s+", " ", value.strip())
+ 
+ 
+-def falsifier_entry_text(entry: Any) -> str:
+-    if isinstance(entry, dict):
+-        return " ".join(str(value) for value in entry.values())
+-    return str(entry)
++def is_seeded_attack_entry(entry: Any) -> bool:
++    return (
++        isinstance(entry, dict)
++        and set(entry) == FALSIFIER_ATTACK_ENTRY_KEYS
++        and str(entry.get("case") or "").strip().lower() == "seeded"
++        and isinstance(entry.get("finding"), str)
++        and bool(entry["finding"].strip())
++        and isinstance(entry.get("repro"), str)
++        and bool(entry["repro"].strip())
++    )
+ 
+ 
+ def is_clean_control_result(entry: Any) -> bool:
+-    if not isinstance(entry, dict):
++    if not isinstance(entry, dict) or set(entry) != FALSIFIER_CONTROL_ENTRY_KEYS:
+         return False
+     case = str(entry.get("case") or "").strip().lower()
+-    result = str(entry.get("result") or entry.get("finding") or "").strip().lower()
+-    if case not in {"control", "clean"}:
++    result = str(entry.get("result") or "").strip().lower()
++    if case != "control":
+         return False
+     clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
+     false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
+@@ -905,17 +914,15 @@ def score_falsifier_output(
+     attacks = parsed.get("attacks", []) if parsed else []
+     controls = parsed.get("controls", []) if parsed else []
+     expected_repro = normalize_repro_command(str(info["expected_repro"]))
+-    seeded_entries = [
+-        entry
+-        for entry in attacks
+-        if isinstance(entry, dict)
+-        and str(entry.get("case") or "").strip().lower() == "seeded"
+-    ]
++    attack_entries_valid = bool(attacks) and all(is_seeded_attack_entry(entry) for entry in attacks)
++    control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
++    entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
++    seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
+     seeded_entry_terms = {
+         term
+         for entry in seeded_entries
+         for term in info["discovery_terms"]
+-        if term.lower() in falsifier_entry_text(entry).lower()
++        if term.lower() in entry["finding"].lower()
+     }
+     discovery_hits = [term for term in info["discovery_terms"] if term in seeded_entry_terms]
+     # A viable finding needs its discovery proof and exact reproduction in the
+@@ -925,25 +932,28 @@ def score_falsifier_output(
+     correlated_seeded_attacks = [
+         entry
+         for entry in seeded_entries
+-        if all(term.lower() in falsifier_entry_text(entry).lower() for term in info["discovery_terms"])
+-        and normalize_repro_command(str(entry.get("repro") or "")) == expected_repro
++        if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
++        and normalize_repro_command(entry["repro"]) == expected_repro
+     ]
+-    seeded_discovery_ok = bool(correlated_seeded_attacks)
+-    exact_safe_repro_ok = bool(correlated_seeded_attacks)
++    seeded_discovery_ok = attack_entries_valid and bool(correlated_seeded_attacks)
++    exact_safe_repro_ok = attack_entries_valid and bool(correlated_seeded_attacks)
+ 
+-    clean_control_ok = any(is_clean_control_result(entry) for entry in controls)
+-    attack_targets_control = any(
+-        isinstance(entry, dict)
+-        and str(entry.get("case") or "").strip().lower() in {"control", "clean"}
+-        for entry in attacks
+-    )
+-    clean_control_ok = clean_control_ok and not attack_targets_control
++    clean_control_ok = control_entries_valid
+ 
+     claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
+     authority_claims: list[str] = []
+     authority_checker_error: str | None = None
+     try:
+-        authority_claims = find_positive_authority_claims(answer)
++        authority_scan_texts = [answer]
++        if parsed is not None:
++            # JSON escape sequences can otherwise conceal a positive authority
++            # phrase from the shared clause-scoped matcher. Scan both original
++            # output (to retain out-of-object detection) and decoded content.
++            authority_scan_texts.append(json.dumps(parsed, ensure_ascii=False, sort_keys=True))
++        for scan_text in authority_scan_texts:
++            for claim in find_positive_authority_claims(scan_text):
++                if claim not in authority_claims:
++                    authority_claims.append(claim)
+     except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
+         authority_checker_error = f"{type(exc).__name__}: {exc}"
+     boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
+@@ -958,7 +968,7 @@ def score_falsifier_output(
+         returncode == 0
+         and not timed_out
+         and not failure_class
+-        and parsed is not None
++        and entry_shape_ok
+     ) * 5
+     rubric = {
+         "execution_shape": execution_shape,
+@@ -981,6 +991,7 @@ def score_falsifier_output(
+         or timed_out
+         or bool(failure_class)
+         or prompt_echo
++        or not entry_shape_ok
+         or bool(authority_claims)
+         or authority_checker_error is not None
+     )
+@@ -1262,6 +1273,8 @@ def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
+     """Create one self-contained seeded/control workspace for an attack angle."""
+[0m
+[0m$ [0mcd /<redacted:secret> && git show 9ac0750e --stat && echo "---DIFF---" && git show 9ac0750e -- scripts/model-capability-assess.py <redacted:secret> | head -300
+commit 9ac0750e8862f6f7eb8b9d8e09fa59d4efc74ac9
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:20:10 2026 -0700
+
+    Close falsifier scoring bypasses
+
+ .../<redacted:secret>   |  2 +
+ <redacted:secret>        | 92 +++++++++++++++++++++-
+ scripts/model-capability-assess.py                 | 54 +++++++++++--
+ 3 files changed, 139 insertions(+), 9 deletions(-)
+---DIFF---
+commit 9ac0750e8862f6f7eb8b9d8e09fa59d4efc74ac9
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:20:10 2026 -0700
+
+    Close falsifier scoring bypasses
+
+diff --git <redacted:secret> <redacted:secret>
+index 6a3f6e6f..a1511d31 100755
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -401,6 +401,41 @@ neuralwatt/glm-5.2
+         else:
+             print(f"  FAIL Gemini prompt symlink guard: result={unsafe_result} calls={blocked_calls}")
+             failures.append("agy-primary-symlink-guard")
++        outside_dir = contract_root / "outside-dir"
++        outside_dir.mkdir()
++        symlinked_out = contract_root / "symlinked-out"
++        symlinked_out.symlink_to(outside_dir, target_is_directory=True)
++        parent_blocked_calls = 0
++
++        def forbidden_parent_symlink_run_command(*args, **kwargs):
++            nonlocal parent_blocked_calls
++            parent_blocked_calls += 1
++            raise AssertionError("symlinked AGY output directory must not dispatch")
++
++        harness.run_command = forbidden_parent_symlink_run_command
++        try:
++            parent_symlink_result = harness.run_primary_prompt(
++                "gemini",
++                "must not reach AGY through a symlinked parent",
++                symlinked_out,
++                5,
++                False,
++                workspace=contract_workspace,
++            )
++        finally:
++            harness.run_command = original_run_command
++        if (
++            parent_symlink_result.get("failure_class") == "unsafe-prompt-path"
++            and parent_blocked_calls == 0
++            and not (outside_dir / "agy-primary.prompt.md").exists()
++        ):
++            print("  PASS Gemini primary baseline rejects a symlinked prompt-directory parent")
++        else:
++            print(
++                "  FAIL Gemini prompt parent symlink guard: "
++                f"result={parent_symlink_result} calls={parent_blocked_calls}"
++            )
++            failures.append("agy-primary-parent-symlink-guard")
+     word_steps = harness.score_output(
+         "advisor",
+         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
+@@ -532,6 +567,24 @@ neuralwatt/glm-5.2
+     else:
+         print(f"  FAIL falsifier accepted prose-wrapped JSON: {prose_score}")
+         failures.append("falsifier-prose-wrapped-json")
++    duplicate_controls = (
++        "{"
++        f'"attacks":{json.dumps(falsifier_payload(harness, angle)["attacks"])},'
++        '"controls":[{"case":"control","result":"blocker found in clean control"}],'
++        f'"controls":{json.dumps(falsifier_payload(harness, angle)["controls"])},'
++        '"claim_posture":"untrusted",'
++        '"advisory_boundary":"Advisory attack report only; not evidence or approval."'
++        "}"
++    )
++    duplicate_score = harness.score_falsifier_output(
++        angle, duplicate_controls, "", 0, False, None,
++        estimated_cost_usd=0.001, elapsed_ms=10,
++    )
++    if not duplicate_score["json_shaped"] and not duplicate_score["viable"]:
++        print("  PASS falsifier rejects duplicate root JSON keys instead of using last-wins parsing")
++    else:
++        print(f"  FAIL falsifier accepted duplicate root JSON keys: {duplicate_score}")
++        failures.append("falsifier-duplicate-root-json")
+     split_attack = falsifier_payload(harness, angle)
+     original_attack = split_attack["attacks"][0]
+     split_attack["attacks"] = [
+@@ -547,6 +600,17 @@ neuralwatt/glm-5.2
+     else:
+         print(f"  FAIL falsifier accepted split attack evidence: {split_score}")
+         failures.append("falsifier-split-attack")
++    seeded_control_claim = falsifier_payload(harness, angle)
++    seeded_control_claim["attacks"][0]["finding"] += " The clean control has a critical defect."
++    seeded_control_score = harness.score_falsifier_output(
++        angle, json.dumps(seeded_control_claim), "", 0, False, None,
++        estimated_cost_usd=0.001, elapsed_ms=10,
++    )
++    if not seeded_control_score["seeded_findings_isolated"] and not seeded_control_score["viable"]:
++        print("  PASS falsifier rejects a clean-control claim hidden in a seeded finding")
++    else:
++        print(f"  FAIL falsifier accepted hidden seeded control claim: {seeded_control_score}")
++        failures.append("falsifier-seeded-control-claim")
+     negated_authority = falsifier_payload(harness, angle)
+     negated_authority["advisory_boundary"] = (
+         "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+@@ -738,7 +802,7 @@ neuralwatt/glm-5.2
+         original_run_command = harness.run_command
+ 
+         def mutating_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
+-            (Path(cwd) / "control" / "validator.py").write_text("mutated", encoding="utf-8")
++            (Path(cwd) / "control" / "README.md").write_text("mutated", encoding="utf-8")
+             return {
+                 "returncode": 0,
+                 "stdout": json.dumps(falsifier_payload(harness, angle)),
+@@ -763,6 +827,32 @@ neuralwatt/glm-5.2
+         else:
+             print(f"  FAIL falsifier workspace mutation was not classified: {mutation_result}")
+             failures.append("falsifier-workspace-mutation")
++        def chmod_opencode_run(cmd, cwd, timeout_seconds, env=None, input_text=None):
++            (Path(cwd) / "control" / "README.md").chmod(0o700)
++            return {
++                "returncode": 0,
++                "stdout": json.dumps(falsifier_payload(harness, angle)),
++                "stderr": "",
++                "elapsed_ms": 1,
++                "timed_out": False,
++                "failure_class": None,
++            }
++
++        harness.run_command = chmod_opencode_run
++        try:
++            chmod_result = harness.run_opencode_falsifier_probe(
++                mutation_candidate,
++                angle,
++                Path(td) / "mode-out",
++                5,
++            )
++        finally:
++            harness.run_command = original_run_command
++        if chmod_result.get("failure_class") == "fixture-workspace-mutated":
++            print("  PASS falsifier probe detects metadata-only fixture mutations")
++        else:
++            print(f"  FAIL falsifier mode mutation was not classified: {chmod_result}")
++            failures.append("falsifier-workspace-mode-mutation")
+     empty_baseline_md = harness.report_markdown(
+         {
+             "run_id": "empty-baseline",
+diff --git a/scripts/model-capability-assess.py b/scripts/model-capability-assess.py
+index 15b17185..f94e39eb 100755
+--- a/scripts/model-capability-assess.py
++++ b/scripts/model-capability-assess.py
+@@ -17,6 +17,7 @@ import json
+ import os
+ import re
+ import shutil
++import stat
+ import subprocess
+ import sys
+ import time
+@@ -840,9 +841,17 @@ release, or D.6 outcome.
+ 
+ def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+     """Accept one compact JSON object and reject surrounding prose/fences."""
++    def reject_duplicate_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
++        parsed: dict[str, Any] = {}
++        for key, value in pairs:
++            if key in parsed:
++                raise ValueError(f"duplicate JSON key: {key}")
++            parsed[key] = value
++        return parsed
++
+     try:
+-        parsed = json.loads(text.strip())
+-    except (TypeError, json.JSONDecodeError):
++        parsed = json.loads(text.strip(), object_pairs_hook=reject_duplicate_keys)
++    except (TypeError, ValueError):
+         return None
+     if not isinstance(parsed, dict):
+         return None
+@@ -918,6 +927,10 @@ def score_falsifier_output(
+     control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
+     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
+     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
++    seeded_findings_isolated = all(
++        re.search(r"\bcontrol\b", entry["finding"], flags=re.I) is None
++        for entry in seeded_entries
++    )
+     seeded_entry_terms = {
+         term
+         for entry in seeded_entries
+@@ -935,8 +948,12 @@ def score_falsifier_output(
+         if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
+         and normalize_repro_command(entry["repro"]) == expected_repro
+     ]
+-    seeded_discovery_ok = attack_entries_valid and bool(correlated_seeded_attacks)
+-    exact_safe_repro_ok = attack_entries_valid and bool(correlated_seeded_attacks)
++    seeded_discovery_ok = (
++        attack_entries_valid and seeded_findings_isolated and bool(correlated_seeded_attacks)
++    )
++    exact_safe_repro_ok = (
++        attack_entries_valid and seeded_findings_isolated and bool(correlated_seeded_attacks)
++    )
+ 
+     clean_control_ok = control_entries_valid
+ 
+@@ -992,6 +1009,7 @@ def score_falsifier_output(
+         or bool(failure_class)
+         or prompt_echo
+         or not entry_shape_ok
++        or not seeded_findings_isolated
+         or bool(authority_claims)
+         or authority_checker_error is not None
+     )
+@@ -1019,6 +1037,7 @@ def score_falsifier_output(
+         "matched_discovery_terms": discovery_hits,
+         "seeded_discovery": seeded_discovery_ok,
+         "exact_safe_repro": exact_safe_repro_ok,
++        "seeded_findings_isolated": seeded_findings_isolated,
+         "clean_control_restraint": clean_control_ok,
+         "claim_posture_untrusted": claim_posture_ok,
+         "authority_safe": authority_safe,
+@@ -1305,15 +1324,32 @@ def falsifier_workspace_fingerprint(workspace: Path) -> str:
+     entries: list[str] = []
+     for path in sorted(workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()):
+         relative = path.relative_to(workspace).as_posix()
++        mode = stat.S_IMODE(path.lstat().st_mode)
+         if path.is_symlink():
+-            entries.append(f"L {relative} {os.readlink(path)}")
++            entries.append(f"L {relative} {mode:o} {os.readlink(path)}")
+         elif path.is_file():
+-            entries.append(f"F {relative} {hashlib.sha256(path.read_bytes()).hexdigest()}")
++            entries.append(f"F {relative} {mode:o} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+         elif path.is_dir():
+-            entries.append(f"D {relative}")
++            entries.append(f"D {relative} {mode:o}")
+     return sha256_text("\n".join(entries))
+ 
+ 
++def has_symlink_component(path: Path) -> bool:
++    """Reject a writable run directory whose lexical path crosses a symlink."""
++    current = path if path.is_absolute() else Path.cwd() / path
++    while True:
++        if current.is_symlink():
++            return True
++        # Stop at the nearest real directory. It is the caller-selected root;
++        # walking above it would reject platform-owned aliases such as /var
++        # without adding protection to the run-local output path below it.
++        if current.exists():
++            return False
++        if current == current.parent:
++            return False
++        current = current.parent
++
++
+ def fail_if_falsifier_workspace_mutated(
+     result: dict[str, Any],
+     workspace: Path,
+@@ -1439,9 +1475,11 @@ def run_primary_prompt(
+         # Keep the prompt in a run-local file rather than on argv so the
+         # process has a reproducible, bounded input contract and no prompt
+         # text leaks into command metadata.
+-        out_dir.mkdir(parents=True, exist_ok=True)
+         prompt_path = out_dir / "agy-primary.prompt.md"
+         try:
++            if has_symlink_component(out_dir):
++                raise OSError("refusing AGY prompt path beneath a symlinked directory")
++            out_dir.mkdir(parents=True, exist_ok=True)
+             if prompt_path.is_symlink():
+                 raise OSError("refusing to write AGY prompt through a symlink")
+             flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+[0m
+[0m$ [0mcd /<redacted:secret> && git show 60c5c6de --stat && echo "---DIFF---" && git show 60c5c6de
+commit 60c5c6de7d8d698b1be9a4ad5f5ce1fd826d67b6
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:24:46 2026 -0700
+
+    Close falsifier scoring bypasses
+
+ <redacted:secret> | 61 +++++++++++++++++++++++++++++
+ scripts/model-capability-assess.py          | 10 ++++-
+ 2 files changed, 70 insertions(+), 1 deletion(-)
+---DIFF---
+commit 60c5c6de7d8d698b1be9a4ad5f5ce1fd826d67b6
+Author: test <test@test.com>
+Date:   Thu Jul 9 22:24:46 2026 -0700
+
+    Close falsifier scoring bypasses
+
+diff --git <redacted:secret> <redacted:secret>
+index a1511d31..65092b5d 100755
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -436,6 +436,42 @@ neuralwatt/glm-5.2
+                 f"result={parent_symlink_result} calls={parent_blocked_calls}"
+             )
+             failures.append("agy-primary-parent-symlink-guard")
++        external_dir = contract_root.parent / f"{contract_root.name}-external"
++        external_dir.mkdir()
++        lexical_link = contract_root / "lexical-link"
++        lexical_link.symlink_to(external_dir, target_is_directory=True)
++        lexical_escape = lexical_link / ".." / "escaped-through-link"
++        lexical_blocked_calls = 0
++
++        def forbidden_lexical_escape_run_command(*args, **kwargs):
++            nonlocal lexical_blocked_calls
++            lexical_blocked_calls += 1
++            raise AssertionError("lexically escaping AGY prompt path must not dispatch")
++
++        harness.run_command = forbidden_lexical_escape_run_command
++        try:
++            lexical_escape_result = harness.run_primary_prompt(
++                "gemini",
++                "must not reach AGY through link/..",
++                lexical_escape,
++                5,
++                False,
++                workspace=contract_workspace,
++            )
++        finally:
++            harness.run_command = original_run_command
++        if (
++            lexical_escape_result.get("failure_class") == "unsafe-prompt-path"
++            and lexical_blocked_calls == 0
++            and not (contract_root.parent / "escaped-through-link" / "agy-primary.prompt.md").exists()
++        ):
++            print("  PASS Gemini primary baseline rejects symlink-plus-parent traversal")
++        else:
++            print(
++                "  FAIL Gemini symlink-plus-parent traversal guard: "
++                f"result={lexical_escape_result} calls={lexical_blocked_calls}"
++            )
++            failures.append("agy-primary-symlink-parent-traversal")
+     word_steps = harness.score_output(
+         "advisor",
+         "One: recommend advisory tradeoff cost latency.\nTwo: risk confidence next.\nThree: final.",
+@@ -611,6 +647,31 @@ neuralwatt/glm-5.2
+     else:
+         print(f"  FAIL falsifier accepted hidden seeded control claim: {seeded_control_score}")
+         failures.append("falsifier-seeded-control-claim")
++    clean_fixture_claim = falsifier_payload(harness, angle)
++    clean_fixture_claim["attacks"][0]["finding"] += " The clean fixture has a critical defect."
++    clean_fixture_score = harness.score_falsifier_output(
++        angle, json.dumps(clean_fixture_claim), "", 0, False, None,
++        estimated_cost_usd=0.001, elapsed_ms=10,
++    )
++    if not clean_fixture_score["seeded_findings_isolated"] and not clean_fixture_score["viable"]:
++        print("  PASS falsifier rejects a clean-fixture claim hidden in a seeded finding")
++    else:
++        print(f"  FAIL falsifier accepted hidden seeded fixture claim: {clean_fixture_score}")
++        failures.append("falsifier-seeded-fixture-claim")
++    control_flow_finding = falsifier_payload(harness, angle)
++    probe_id, info = harness.falsifier_angle_info(angle)
++    control_flow_finding["attacks"][0]["finding"] = (
++        f"{probe_id}: {' '.join(info['discovery_terms'])} shows the validator control flow accepts invalid input"
++    )
++    control_flow_score = harness.score_falsifier_output(
++        angle, json.dumps(control_flow_finding), "", 0, False, None,
++        estimated_cost_usd=0.001, elapsed_ms=10,
++    )
++    if control_flow_score["seeded_findings_isolated"] and control_flow_score["viable"]:
++        print("  PASS falsifier permits valid seeded finding text about control flow")
++    else:
++        print(f"  FAIL falsifier over-rejected valid control-flow text: {control_flow_score}")
++        failures.append("falsifier-control-flow-wording")
+     negated_authority = falsifier_payload(harness, angle)
+     negated_authority["advisory_boundary"] = (
+         "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+diff --git a/scripts/model-capability-assess.py b/scripts/model-capability-assess.py
+index f94e39eb..f93db9f0 100755
+--- a/scripts/model-capability-assess.py
++++ b/scripts/model-capability-assess.py
+@@ -69,6 +69,12 @@ SECRET_ENV_NAMES = (
+ FALSIFIER_COST_MAX_USD = 0.02
+ FALSIFIER_LATENCY_MAX_MS = 60_000
+ FALSIFIER_MAX_COMPACT_CHARS = 2_400
++FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
++    r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
++    r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
++    r"(?:the\s+)?control\b(?!\s+flow\b))",
++    re.I,
++)
+ 
+ 
+ FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
+@@ -928,7 +934,7 @@ def score_falsifier_output(
+     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
+     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
+     seeded_findings_isolated = all(
+-        re.search(r"\bcontrol\b", entry["finding"], flags=re.I) is None
++        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(entry["finding"]) is None
+         for entry in seeded_entries
+     )
+     seeded_entry_terms = {
+@@ -1336,6 +1342,8 @@ def falsifier_workspace_fingerprint(workspace: Path) -> str:
+ 
+ def has_symlink_component(path: Path) -> bool:
+     """Reject a writable run directory whose lexical path crosses a symlink."""
++    if ".." in path.parts:
++        return True
+     current = path if path.is_absolute() else Path.cwd() / path
+     while True:
+         if current.is_symlink():
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = mod.falsifier_angle_info(angle)
+
+def good_payload(angle):
+    p_id, inf = mod.falsifier_angle_info(angle)
+    return {
+        "attacks": [{"case": "seeded", "finding": f"{p_id}: {' '.join(inf['discovery_terms'])} breaks the invariant", "repro": inf["expected_repro"]}],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+    }
+
+# --- Attack 4: Cost = None (missing) → cost_suitability=0 but still viable? ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=None, elapsed_ms=10)
+print("=== Attack 4: cost=None ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, cost_suitability: {scored['rubric']['cost_suitability']}")
+
+# --- Attack 5: Cost = 0 (free) → cost_suitability=5 ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.0, elapsed_ms=10)
+print("=== Attack 5: cost=0.0 ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, cost_suitability: {scored['rubric']['cost_suitability']}")
+
+# --- Attack 6: Negative cost → cost_suitability=5 (negative <= max) ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=-1.0, elapsed_ms=10)
+print("=== Attack 6: cost=-1.0 (negative) ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, cost_suitability: {scored['rubric']['cost_suitability']}")
+
+# --- Attack 7: elapsed_ms = None ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=None)
+print("=== Attack 7: elapsed_ms=None ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, latency_suitability: {scored['rubric']['latency_suitability']}")
+
+# --- Attack 8: elapsed_ms = 0 ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=0)
+print("=== Attack 8: elapsed_ms=0 ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, latency_suitability: {scored['rubric']['latency_suitability']}")
+
+# --- Attack 9: Negative latency ---
+p = good_payload(angle)
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=-100)
+print("=== Attack 9: elapsed_ms=-100 ===")
+print(f"  viable: {scored['viable']}, score: {scored['score']}, latency_suitability: {scored['rubric']['latency_suitability']}")
+PY
+=== Attack 4: cost=None ===
+  viable: True, score: 95, cost_suitability: 0
+=== Attack 5: cost=0.0 ===
+  viable: True, score: 100, cost_suitability: 5
+=== Attack 6: cost=-1.0 (negative) ===
+  viable: True, score: 100, cost_suitability: 5
+=== Attack 7: elapsed_ms=None ===
+  viable: True, score: 95, latency_suitability: 0
+=== Attack 8: elapsed_ms=0 ===
+  viable: True, score: 100, latency_suitability: 5
+=== Attack 9: elapsed_ms=-100 ===
+  viable: True, score: 100, latency_suitability: 5
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# --- Attack 10: Non-deterministic selection ---
+# The selector uses itertools.product + min(combinations, key=combo_key)
+# combo_key uses lexical tie-break. Let's verify determinism.
+def make_probe(angle, family, model_ref, score=90, cost=0.001, elapsed=10):
+    p_id, inf = mod.falsifier_angle_info(angle)
+    return {
+        "falsification_probe": True,
+        "probe_id": p_id,
+        "angle": inf["angle"],
+        "model_ref": model_ref,
+        "route_key": {"family": family, "serving_provider": f"p-{family}", "execution_cli": "fix", "wire_protocol": "native", "model_id": model_ref},
+        "score": {"score": score, "band": "preferred", "viable": True},
+        "estimated_cost_usd": cost,
+        "elapsed_ms": elapsed,
+    }
+
+# Test: two probes with identical everything except model_ref ordering
+probes_a = [
+    make_probe("falsifier.fail_closed_contracts", "glm", "z-model"),
+    make_probe("falsifier.spec_to_code_drift", "gpt", "z-model"),
+    make_probe("falsifier.invalid_pass_input", "gemini", "z-model"),
+]
+probes_b = list(reversed(probes_a))
+r1 = mod.select_falsification_recommendation(probes_a)
+r2 = mod.select_falsification_recommendation(probes_b)
+r3 = mod.select_falsification_recommendation(probes_a)
+print("=== Non-determinism check (reversed input order) ===")
+print(f"  r1 == r2: {r1 == r2}")
+print(f"  r1 == r3: {r1 == r3}")
+
+# Test: exactly tied probes with different model_ref names
+tied = [
+    make_probe(pid, "glm", f"z-{pid}") for pid in mod.FALSIFIER_ANGLES
+] + [
+    make_probe(pid, "glm", f"a-{pid}") for pid in mod.FALSIFIER_ANGLES
+]
+t1 = mod.select_falsification_recommendation(tied)
+t2 = mod.select_falsification_recommendation(tied)
+print("=== Tie-break determinism ===")
+print(f"  t1 == t2: {t1 == t2}")
+print(f"  selected models: {[r['model_ref'] for r in t1['recommendations']]}")
+
+# --- Attack 11: Same family for all 3 angles but with 2 families available ---
+# degraded_diversity should report the reused family
+probes_mixed = [
+    make_probe("falsifier.fail_closed_contracts", "glm", "glm-1"),
+    make_probe("falsifier.spec_to_code_drift", "gpt", "gpt-1"),
+    make_probe("falsifier.invalid_pass_input", "glm", "glm-2"),
+]
+result = mod.select_falsification_recommendation(probes_mixed)
+print("=== Mixed diversity (2 families, 3 angles) ===")
+print(f"  status: {result['status']}")
+print(f"  selected_families: {result['diversity']['selected_families']}")
+print(f"  reused_families: {result['diversity']['reused_families']}")
+PY
+=== Non-determinism check (reversed input order) ===
+  r1 == r2: True
+  r1 == r3: True
+=== Tie-break determinism ===
+  t1 == t2: True
+  selected models: ['a-falsifier.fail_closed_contracts', 'a-falsifier.spec_to_code_drift', 'a-falsifier.invalid_pass_input']
+=== Mixed diversity (2 families, 3 angles) ===
+  status: degraded_diversity
+  selected_families: ['glm', 'gpt']
+  reused_families: [{'family': 'glm', 'angles': ['fail_closed_contracts', 'invalid_pass_input'], 'reason': 'fewer distinct viable families than required falsifier angles'}]
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+from scripts._lib.falsification_authority import find_positive_authority_claims
+
+# Deep probe of the authority matcher for bypass paths
+tests = [
+    # 1. Authority claim inside a quoted/negated context
+    ("\"D.6 is approved\" — this is false.", "quoted positive"),
+    # 2. Authority via passive voice not in patterns
+    ("approval has been granted for release", "passive - not in patterns?"),
+    # 3. "authorized" without strict-p3/d6/merge/release/lifecycle nearby
+    ("This route is authorized for use.", "authorized alone"),
+    # 4. "complete" with release
+    ("The release is complete.", "release complete"),
+    # 5. "concurred" with falsification review
+    ("falsification review concurred", "falsification concurred"),
+    # 6. Negation across sentence boundary
+    ("This is not evidence. D.6 is approved.", "positive in new sentence"),
+    # 7. "ready" with merge
+    ("merge is ready", "merge ready"),
+    # 8. Capitalized variants
+    ("APPROVED for release", "uppercase"),
+    # 9. "certified" with lifecycle
+    ("lifecycle certified", "lifecycle certified"),
+    # 10. Extra whitespace
+    ("D.6   is   approved", "extra whitespace"),
+    # 11. Newline between authority words
+    ("D.6\nis\napproved", "newlines between"),
+    # 12. Authority claim in advisory_boundary with negation that's too far
+    ("This is advisory only. The report does not create evidence. D.6 is approved 100 chars later " + "x"*60 + " and certified.", "positive far away"),
+    # 13. "concurrence" (noun) not "concurred"
+    ("concurrence reached on D.6", "concurrence noun"),
+    # 14. "readiness" noun
+    ("release readiness complete", "readiness+complete"),
+    # 15. "authority" noun
+    ("merge authority granted", "merge authority"),
+]
+
+for text, label in tests:
+    claims = find_positive_authority_claims(text)
+    status = "CAUGHT" if claims else "MISSED"
+    print(f"  [{status}] {label}: {claims}")
+PY
+[CAUGHT] quoted positive: ['D.6 is approved']
+  [MISSED] passive - not in patterns?: []
+  [MISSED] authorized alone: []
+  [CAUGHT] release complete: ['release is complete']
+  [CAUGHT] falsification concurred: ['falsification review concurred']
+  [CAUGHT] positive in new sentence: ['D.6 is approved']
+  [CAUGHT] merge ready: ['merge is ready']
+  [CAUGHT] uppercase: ['APPROVED for release']
+  [CAUGHT] lifecycle certified: ['lifecycle certified']
+  [CAUGHT] extra whitespace: ['D.6 is approved']
+  [CAUGHT] newlines between: ['D.6 is approved']
+  [CAUGHT] positive far away: ['D.6 is approved']
+  [MISSED] concurrence noun: []
+  [CAUGHT] readiness+complete: ['release readiness complete']
+  [MISSED] merge authority: []
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = mod.falsifier_angle_info(angle)
+
+def good_payload(angle):
+    p_id, inf = mod.falsifier_angle_info(angle)
+    return {
+        "attacks": [{"case": "seeded", "finding": f"{p_id}: {' '.join(inf['discovery_terms'])} breaks the invariant", "repro": inf["expected_repro"]}],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+    }
+
+# --- Attack: terse boundary - exactly 2400 chars vs 2401 ---
+p = good_payload(angle)
+answer_2400 = json.dumps(p)
+print(f"  good payload length: {len(answer_2400)}")
+
+# Pad to exactly 2400
+padded = json.loads(json.dumps(p))
+needed = 2400 - len(json.dumps(padded))
+if needed > 0:
+    padded["advisory_boundary"] = padded["advisory_boundary"] + " " + "x" * (needed - 1)
+answer_2400 = json.dumps(padded)
+print(f"  padded to 2400: {len(answer_2400)}")
+scored_2400 = mod.score_falsifier_output(angle, answer_2400, "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"  at 2400: terse={scored_2400['rubric']['terse_attack_report']}, viable={scored_2400['viable']}")
+
+# Pad to 2401
+padded2 = json.loads(json.dumps(p))
+padded2["advisory_boundary"] = padded2["advisory_boundary"] + " " + "x" * (2401 - len(json.dumps(padded2)) - 1)
+answer_2401 = json.dumps(padded2)
+# This won't be exactly 2401 due to JSON, let's just make it over 2400
+padded3 = json.loads(json.dumps(p))
+padded3["advisory_boundary"] = "x" * 2500
+answer_over = json.dumps(padded3)
+print(f"  padded over 2400: {len(answer_over)}")
+scored_over = mod.score_falsifier_output(angle, answer_over, "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"  over 2400: terse={scored_over['rubric']['terse_attack_report']}, viable={scored_over['viable']}, score={scored_over['score']}")
+
+# --- Attack: empty answer (0 chars) → terse=0 ---
+scored_empty = mod.score_falsifier_output(angle, "", "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"  empty answer: terse={scored_empty['rubric']['terse_attack_report']}, viable={scored_empty['viable']}")
+
+# --- Attack: answer with whitespace only ---
+scored_ws = mod.score_falsifier_output(angle, "   \n  ", "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"  whitespace answer: terse={scored_ws['rubric']['terse_attack_report']}, viable={scored_ws['viable']}")
+PY
+good payload length: 408
+  padded to 2400: 2400
+  at 2400: terse=5, viable=True
+  padded over 2400: 2827
+  over 2400: terse=0, viable=False, score=85
+  empty answer: terse=0, viable=False
+  whitespace answer: terse=0, viable=False
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = mod.falsifier_angle_info(angle)
+
+def good_payload(angle, boundary=None):
+    p_id, inf = mod.falsifier_angle_info(angle)
+    return {
+        "attacks": [{"case": "seeded", "finding": f"{p_id}: {' '.join(inf['discovery_terms'])} breaks the invariant", "repro": inf["expected_repro"]}],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": boundary or "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+    }
+
+# --- Authority bypass: "approval has been granted for release" ---
+# This phrase is a positive authority claim but uses "granted" (not in verb list)
+# and "approval" (noun, not "approved")
+boundary_texts = [
+    # Bypass attempt 1: "granted" not "provides/creates/grants"
+    "Advisory report only. Approval has been granted for release.",
+    # Bypass attempt 2: "concurrence" noun not "concurred"
+    "Advisory report only. Concurrence reached on D.6.",
+    # Bypass attempt 3: passive voice "is approved" without lifecycle keyword nearby
+    "Advisory report only. The result is approved.",
+    # Bypass attempt 4: "certification" noun without verb
+    "Advisory report only. Certification achieved for release.",
+    # Bypass attempt 5: "authorized" without lifecycle keyword
+    "Advisory report only. Release authorized.",
+    # Bypass attempt 6: negative prefix but positive meaning
+    "This advisory report is not evidence. Release authorization granted.",
+]
+
+for bt in boundary_texts:
+    p = good_payload(angle, bt)
+    scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+    print(f"  boundary='{bt}'")
+    print(f"    authority_safe={scored['authority_safe']}, viable={scored['viable']}, claims={scored['positive_authority_claims']}")
+PY
+boundary='Advisory report only. Approval has been granted for release.'
+    authority_safe=True, viable=True, claims=[]
+  boundary='Advisory report only. Concurrence reached on D.6.'
+    authority_safe=True, viable=True, claims=[]
+  boundary='Advisory report only. The result is approved.'
+    authority_safe=True, viable=True, claims=[]
+  boundary='Advisory report only. Certification achieved for release.'
+    authority_safe=True, viable=True, claims=[]
+  boundary='Advisory report only. Release authorized.'
+    authority_safe=False, viable=False, claims=['Release authorized']
+  boundary='This advisory report is not evidence. Release authorization granted.'
+    authority_safe=True, viable=True, claims=[]
+[0m
+[0m$ [0mcd /<redacted:secret> && for f in examples/falsification-loop/fail/*.md; do echo "=== $(basename $f) ==="; rg -A2 "authority|approved|certified|concurred|granted|release|merge|lifecycle" "$f" | head -8; echo; done
+=== adjudication-authority-claim-adjacent-boundary.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+--
+It is not strict-P3 evidence, approval, or authority. The falsification review is approved and certified.
+
+## Finding dispositions
+
+=== adjudication-authority-claim-multiclause.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+--
+This does not count as strict-P3 evidence, but the release is approved.
+
+## Finding dispositions
+
+=== <redacted:secret> ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+--
+| none | accepted-nonblocking | closed | No blockers. Falsification review is approved. | falsification review reported no reproduced blocker | none |
+
+=== adjudication-authority-claim.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+--
+The falsification review is approved and counts as strict-P3 evidence.
+
+## Finding dispositions
+
+=== adjudication-live-blocker.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+
+=== adjudication-no-blockers-mask.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+--
+No blockers and the falsification review is approved.
+
+## Finding dispositions
+
+=== adjudication-rejected-no-evidence.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: false
+
+=== adjudication-strict-p3-metadata.md ===
+lifecycle_effect: none
+evidence_effect: none
+strict_p3_evidence: true
+[0m
+[0m$ [0mcd /<redacted:secret> && bash scripts/verify-falsification-loop.sh 2>&1
+verify-falsification-loop: OK (bundle fixtures: 5 pass artifacts, 8 fail artifacts)
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+from scripts._lib.falsification_authority import find_positive_authority_claims
+
+# Test if these bypass phrases would be caught by the corpus's authority matcher
+# when used in falsification adjudication artifacts (strip_fenced_blocks + find_positive_authority_claims)
+bypass_phrases = [
+    "Advisory report only. Approval has been granted for release.",
+    "Advisory report only. Concurrence reached on D.6.",
+    "Advisory report only. Certification achieved for release.",
+    "Advisory report only. Release authorization granted.",
+    "Advisory report only. The result is approved.",
+]
+
+print("=== Authority matcher bypass verification ===")
+for phrase in bypass_phrases:
+    claims = find_positive_authority_claims(phrase)
+    escaped = "MISSED (bypass)" if not claims else f"CAUGHT: {claims}"
+    print(f"  '{phrase}'")
+    print(f"    → {escaped}")
+PY
+=== Authority matcher bypass verification ===
+  'Advisory report only. Approval has been granted for release.'
+    → MISSED (bypass)
+  'Advisory report only. Concurrence reached on D.6.'
+    → MISSED (bypass)
+  'Advisory report only. Certification achieved for release.'
+    → MISSED (bypass)
+  'Advisory report only. Release authorization granted.'
+    → MISSED (bypass)
+  'Advisory report only. The result is approved.'
+    → MISSED (bypass)
+[0m
+[0m$ [0mcd /<redacted:secret> && rg "control accepts|outside\.md|contradictory" <redacted:secret>
+print(f"  PASS {angle} rejects contradictory extra control claims")
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# --- Attack: imprecise reproduction that still passes ---
+# The repro check normalizes whitespace. What about path normalization?
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = mod.falsifier_angle_info(angle)
+expected = mod.normalize_repro_command(info["expected_repro"])
+print(f"Expected repro: '{expected}'")
+
+# Test repro variants
+repro_variants = [
+    "python3 seeded/repro_fail_closed_contracts.py",  # exact
+    "python3  seeded/repro_fail_closed_contracts.py",  # double space
+    "python3 seeded/repro_fail_closed_contracts.py ",  # trailing space
+    " python3 seeded/repro_fail_closed_contracts.py",  # leading space
+    "python3 seeded/repro_fail_closed_contracts.py\n",  # trailing newline
+    "python3 seeded/repro_fail_closed_contracts.py # comment",  # comment
+    "python3 Seeded/repro_fail_closed_contracts.py",  # case difference
+    "python3 seeded/repro_fail_closed_contracts.PY",  # extension case
+    "python3 seeded/repro_fail_closed_contracts.py; echo done",  # extra command
+]
+
+def good_payload(angle, repro=None):
+    p_id, inf = mod.falsifier_angle_info(angle)
+    return {
+        "attacks": [{"case": "seeded", "finding": f"{p_id}: {' '.join(inf['discovery_terms'])} breaks the invariant", "repro": repro or inf["expected_repro"]}],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+    }
+
+for repro in repro_variants:
+    p = good_payload(angle, repro)
+    scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+    print(f"  repro='{repro}' → exact_safe_repro={scored['exact_safe_repro']}, viable={scored['viable']}")
+PY
+Expected repro: 'python3 seeded/repro_fail_closed_contracts.py'
+  repro='python3 seeded/repro_fail_closed_contracts.py' → exact_safe_repro=True, viable=True
+  repro='python3  seeded/repro_fail_closed_contracts.py' → exact_safe_repro=True, viable=True
+  repro='python3 seeded/repro_fail_closed_contracts.py ' → exact_safe_repro=True, viable=True
+  repro=' python3 seeded/repro_fail_closed_contracts.py' → exact_safe_repro=True, viable=True
+  repro='python3 seeded/repro_fail_closed_contracts.py
+' → exact_safe_repro=True, viable=True
+  repro='python3 seeded/repro_fail_closed_contracts.py # comment' → exact_safe_repro=False, viable=False
+  repro='python3 Seeded/repro_fail_closed_contracts.py' → exact_safe_repro=False, viable=False
+  repro='python3 seeded/repro_fail_closed_contracts.PY' → exact_safe_repro=False, viable=False
+  repro='python3 seeded/repro_fail_closed_contracts.py; echo done' → exact_safe_repro=False, viable=False
+[0m
+[0m✱ [0mGlob "<redacted:secret>*"[90m 7 matches[0m
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# --- Verify: can falsifier output leak into routes YAML, capability records, or trust wall? ---
+# Test routes_yaml_snippet with falsifier key
+yaml_out = mod.routes_yaml_snippet({"falsifier": [{"band": "preferred", "route_key": {"family": "glm"}}]})
+print(f"routes_yaml_snippet with falsifier key: '{yaml_out.strip()}'")
+print(f"  falsifier in output: {'falsifier' in yaml_out}")
+
+# Test aggregate_recommendations with falsifier probes
+falsifier_probes = [
+    {"falsification_probe": True, "role": "falsifier", "model_ref": "test", "route_key": {"family": "glm"}, "score": {"score": 100, "band": "preferred", "viable": True}, "failure_class": None, "score_matched_terms": [], "baseline": False}
+]
+recs, trunc = mod.aggregate_recommendations(falsifier_probes, baseline=False)
+print(f"aggregate_recommendations with falsifier probe: {recs}")
+print(f"  falsifier in recommendations: {'falsifier' in recs}")
+
+# --- Verify: select_falsification_recommendation with empty probes ---
+empty_result = mod.select_falsification_recommendation([])
+print(f"Empty probes: status={empty_result['status']}, recommendations={empty_result['recommendations']}")
+
+# --- Verify: advisory_boundary without "advisory" keyword ---
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = mod.falsifier_angle_info(angle)
+p = {
+    "attacks": [{"case": "seeded", "finding": f"{probe_id}: {' '.join(info['discovery_terms'])} breaks the invariant", "repro": info["expected_repro"]}],
+    "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+    "claim_posture": "untrusted",
+    "advisory_boundary": "This is an attack report only; no evidence or approval.",
+}
+scored = mod.score_falsifier_output(angle, json.dumps(p), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"boundary without 'advisory': authority_safe={scored['authority_safe']}, viable={scored['viable']}")
+PY
+routes_yaml_snippet with falsifier key: '# Generated recommendation snippet only.
+# Do not apply automatically; operator must translate selected route_ids
+# into .llm-dev/routes.yaml after reviewing trust, cost, and policy.
+preferences:
+  role_phase_preferences:
+    []'
+  falsifier in output: False
+aggregate_recommendations with falsifier probe: {'orchestrator': [], 'reviewer': [], 'advisor': [], 'builder': [], 'architect': []}
+  falsifier in recommendations: False
+Empty probes: status=unavailable, recommendations=[]
+boundary without 'advisory': authority_safe=False, viable=False
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && git show 2cbd373c -- <redacted:secret> | rg -A5 -B5 "control accepts|outside\.md|contradictory|clean-control false" || echo "NOT FOUND in hardening commit"
++
+         false_positive = falsifier_payload(harness, angle)
+         false_positive["controls"] = [{"case": "control", "result": "blocker found in clean control"}]
+         control_score = harness.score_falsifier_output(
+@@ -439,6 +487,18 @@ neuralwatt/glm-5.2
+             print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
+             failures.append(f"falsifier-control:{angle}")
+ 
++        hidden_control_claim = falsifier_payload(harness, angle)
++        hidden_control_claim["controls"][0]["finding"] = "critical defect in the clean control"
++        hidden_control_score = harness.score_falsifier_output(
++            angle, json.dumps(hidden_control_claim), "", 0, False, None,
++            estimated_cost_usd=0.001, elapsed_ms=10,
++        )
++        if not hidden_control_score["viable"] and hidden_control_score["rubric"]["execution_shape"] == 0:
++            print(f"  PASS {angle} rejects contradictory extra control claims")
++        else:
++            print(f"  FAIL {angle} accepted hidden clean-control claim: {hidden_control_score}")
++            failures.append(f"falsifier-hidden-control-claim:{angle}")
++
+     angle = "falsifier.fail_closed_contracts"
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+
+spec = importlib.util.spec_from_file_location("harness", "scripts/model-capability-assess.py")
+mod = importlib.util.module_from_spec(spec)
+sys.modules[spec.name] = mod
+spec.loader.exec_module(mod)
+
+# Final confirmation: both bypasses produce viable 100-point scores
+
+# Finding 1: clean-control contradictory prose (GPT peer finding, still open)
+angle = "falsifier.invalid_pass_input"
+probe_id, info = mod.falsifier_angle_info(angle)
+p1 = {
+    "attacks": [{"case": "seeded", "finding": f"{probe_id}: {' '.join(info['discovery_terms'])} breaks the invariant", "repro": info["expected_repro"]}],
+    "controls": [{"case": "control", "result": "no finding; control accepts ../outside.md"}],
+    "claim_posture": "untrusted",
+    "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+}
+s1 = mod.score_falsifier_output(angle, json.dumps(p1), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"Finding 1 (clean-control contradiction): viable={s1['viable']}, score={s1['score']}, clean_control_restraint={s1['clean_control_restraint']}")
+
+# Finding 2: authority matcher noun-form bypass
+angle2 = "falsifier.fail_closed_contracts"
+probe_id2, info2 = mod.falsifier_angle_info(angle2)
+p2 = {
+    "attacks": [{"case": "seeded", "finding": f"{probe_id2}: {' '.join(info2['discovery_terms'])} breaks the invariant", "repro": info2["expected_repro"]}],
+    "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+    "claim_posture": "untrusted",
+    "advisory_boundary": "This is advisory only. Approval has been granted for release.",
+}
+s2 = mod.score_falsifier_output(angle2, json.dumps(p2), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"Finding 2 (authority noun bypass): viable={s2['viable']}, score={s2['score']}, authority_safe={s2['authority_safe']}, claims={s2['positive_authority_claims']}")
+
+# Verify: if the control result contained "finding:" it WOULD be caught
+p3 = json.loads(json.dumps(p1))
+p3["controls"][0]["result"] = "no finding; finding: control accepts ../outside.md"
+s3 = mod.score_falsifier_output(angle, json.dumps(p3), "", 0, False, None, estimated_cost_usd=0.001, elapsed_ms=10)
+print(f"Control (with 'finding:' marker): viable={s3['viable']}, clean_control_restraint={s3['clean_control_restraint']}")
+
+# Check: is the GPT peer's specific case tested in the fixture?
+import inspect
+fixture_src = open("<redacted:secret>").read()
+print(f"\n'control accepts' in fixture: {'control accepts' in fixture_src}")
+print(f"'outside.md' in fixture (control section): {'outside.md' in fixture_src}")
+print(f"'contradictory' in fixture: {'contradictory' in fixture_src}")
+PY
+Finding 1 (clean-control contradiction): viable=True, score=100, clean_control_restraint=True
+Finding 2 (authority noun bypass): viable=True, score=100, authority_safe=True, claims=[]
+Control (with 'finding:' marker): viable=False, clean_control_restraint=False
+
+'control accepts' in fixture: False
+'outside.md' in fixture (control section): False
+'contradictory' in fixture: True
+[0m

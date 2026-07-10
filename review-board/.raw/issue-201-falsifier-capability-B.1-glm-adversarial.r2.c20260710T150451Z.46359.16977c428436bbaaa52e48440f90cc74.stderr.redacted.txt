@@ -1,0 +1,865 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la /<redacted:secret>/
+total 1608
+drwxr-xr-x@  23 jonathanoh  wheel     736 Jul  9 21:59 .
+drwxrwxrwt  293 root        wheel    9376 Jul 10 08:04 ..
+-rw-r--r--@   1 jonathanoh  wheel     108 Jul  9 19:06 .git
+-rw-r--r--@   1 jonathanoh  wheel    1301 Jul  9 19:06 .gitattributes
+-rw-r--r--@   1 jonathanoh  wheel     269 Jul  9 19:06 .gitignore
+drwxr-xr-x@   3 jonathanoh  wheel      96 Jul  9 19:06 .llm-dev
+-rw-r--r--@   1 jonathanoh  wheel  201593 Jul  9 21:59 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  wheel     816 Jul  9 19:06 CLAUDE.md
+-rw-r--r--@   1 jonathanoh  wheel   11358 Jul  9 19:06 LICENSE
+-rw-r--r--@   1 jonathanoh  wheel  161980 Jul 10 07:56 Ontos_Context_Map.md
+-rw-r--r--@   1 jonathanoh  wheel   23715 Jul  9 19:06 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  wheel   24789 Jul  9 21:59 README.md
+-rw-r--r--@   1 jonathanoh  wheel  107885 Jul  9 19:06 ROADMAP.md
+drwxr-xr-x@  35 jonathanoh  wheel    1120 Jul  9 22:31 docs
+drwxr-xr-x@ 171 jonathanoh  wheel    5472 Jul  9 22:32 examples
+-rw-r--r--@   1 jonathanoh  wheel  121191 Jul  9 19:06 framework.md
+drwxr-xr-x@  58 jonathanoh  wheel    1856 Jul  9 22:31 manifest
+drwxr-xr-x@   5 jonathanoh  wheel     160 Jul  9 21:59 manifests
+-rw-r--r--@   1 jonathanoh  wheel  101604 Jul  9 19:06 playbook.md
+drwxr-xr-x@ 952 jonathanoh  wheel   30464 Jul 10 07:55 review-board
+drwxr-xr-x@  73 jonathanoh  wheel    2336 Jul  9 22:31 scripts
+drwxr-xr-x@  28 jonathanoh  wheel     896 Jul  9 22:31 templates
+-rw-r--r--@   1 jonathanoh  wheel   33175 Jul  9 21:59 tokens.md
+[0m
+[0m$ [0mfind /<redacted:secret> -type f -name "*.md" | head -50
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+[0m
+[0m$ [0mfind /<redacted:secret> -type f \( -name "*201*" -o -name "*falsifier*" \) | grep -v node_modules | head -50
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+[0m
+[0m$ [0mfind /<redacted:secret> -type d | head -50
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mfind /<redacted:secret> -type f \( -name "*assessor*" -o -name "*authority-matcher*" -o -name "*authority*helper*" -o -name "*199*authority*" \) | grep -i "201\|199\|authority\|assessor\|falsif" | grep -v node_modules | head -40
+(no output)
+[0m
+[0m$ [0mfind /<redacted:secret> -type f -path "*201*" \( -name "*.sh" -o -name "*.py" -o -name "*.ts" -o -name "*.js" -o -name "*.yaml" -o -name "*.yml" -o -name "*.json" \) 2>/dev/null | head -50
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+[0m
+[0m$ [0mfind /<redacted:secret> -type d -path "*falsif*" 2>/dev/null; echo "---"; find /<redacted:secret> -type f -path "*falsif*" \( -name "*.sh" -o -name "*.py" -o -name "*.ts" -o -name "*.js" -o -name "*.yaml" -o -name "*.yml" \) 2>/dev/null | head -60
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+---
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+/<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m→ [0mRead scripts/verify-falsification-loop.sh
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1297, limit=700][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=700, offset=1996][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [limit=400, offset=1095][0m
+[0m
+[0m$ [0mls -la /<redacted:secret>/ /<redacted:secret>/ /<redacted:secret>/
+/<redacted:secret>/:
+total 24
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 .
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@ 1 jonathanoh  wheel  1548 Jul  9 19:06 final-approval-v210-live-blocker.md
+-rw-r--r--@ 1 jonathanoh  wheel  1221 Jul  9 19:06 final-approval-v210-missing-row.md
+-rw-r--r--@ 1 jonathanoh  wheel  1586 Jul  9 19:06 final-approval-v210-pass.md
+
+/<redacted:secret>/:
+total 72
+drwxr-xr-x@ 11 jonathanoh  wheel   352 Jul  9 19:06 .
+drwxr-xr-x@  5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@  1 jonathanoh  wheel   659 Jul  9 19:06 adjudication-authority-claim-adjacent-boundary.md
+-rw-r--r--@  1 jonathanoh  wheel   625 Jul  9 19:06 adjudication-authority-claim-multiclause.md
+-rw-r--r--@  1 jonathanoh  wheel   556 Jul  9 19:06 <redacted:secret>
+-rw-r--r--@  1 jonathanoh  wheel   611 Jul  9 19:06 adjudication-authority-claim.md
+-rw-r--r--@  1 jonathanoh  wheel   655 Jul  9 19:06 adjudication-live-blocker.md
+-rw-r--r--@  1 jonathanoh  wheel   607 Jul  9 19:06 adjudication-no-blockers-mask.md
+-rw-r--r--@  1 jonathanoh  wheel   475 Jul  9 19:06 adjudication-rejected-no-evidence.md
+-rw-r--r--@  1 jonathanoh  wheel   538 Jul  9 19:06 adjudication-strict-p3-metadata.md
+-rw-r--r--@  1 jonathanoh  wheel  2758 Jul  9 19:06 manifest-v210-malformed-advisory.yaml
+
+/<redacted:secret>/:
+total 48
+drwxr-xr-x@ 8 jonathanoh  wheel   256 Jul  9 19:06 .
+drwxr-xr-x@ 5 jonathanoh  wheel   160 Jul  9 19:06 ..
+-rw-r--r--@ 1 jonathanoh  wheel   784 Jul  9 19:06 adjudication-clear.md
+-rw-r--r--@ 1 jonathanoh  wheel   669 Jul  9 19:06 adjudication-negated-authority-boundary.md
+-rw-r--r--@ 1 jonathanoh  wheel   616 Jul  9 19:06 adjudication-no-subject-negation.md
+-rw-r--r--@ 1 jonathanoh  wheel  1085 Jul  9 19:06 adjudication-rejected-with-evidence.md
+-rw-r--r--@ 1 jonathanoh  wheel  3224 Jul  9 19:06 manifest-v210-clear.yaml
+-rw-r--r--@ 1 jonathanoh  wheel   957 Jul  9 19:06 request-post-board.md
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && bash scripts/verify-falsification-loop.sh 2>&1 | tail -20
+verify-falsification-loop: OK (bundle fixtures: 5 pass artifacts, 8 fail artifacts)
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 <redacted:secret> 2>&1 | tail -80
+PASS Gemini primary baseline uses AGY @file print contract with detached stdin
+  PASS Gemini primary baseline rejects a pre-existing prompt symlink
+  PASS Gemini primary baseline rejects a symlinked prompt-directory parent
+  PASS Gemini primary baseline rejects symlink-plus-parent traversal
+  PASS word-numbered steps count toward endurance
+  PASS falsifier.fail_closed_contracts earns the complete 100-point falsifier rubric
+  PASS falsifier.fail_closed_contracts missing seeded discovery cannot be viable
+  PASS falsifier.fail_closed_contracts wrong repro cannot be viable
+  PASS falsifier.fail_closed_contracts rejects nested-field discovery laundering
+  PASS falsifier.fail_closed_contracts clean-control false positive cannot be viable
+  PASS falsifier.fail_closed_contracts rejects contradictory extra control claims
+  PASS falsifier.spec_to_code_drift earns the complete 100-point falsifier rubric
+  PASS falsifier.spec_to_code_drift missing seeded discovery cannot be viable
+  PASS falsifier.spec_to_code_drift wrong repro cannot be viable
+  PASS falsifier.spec_to_code_drift rejects nested-field discovery laundering
+  PASS falsifier.spec_to_code_drift clean-control false positive cannot be viable
+  PASS falsifier.spec_to_code_drift rejects contradictory extra control claims
+  PASS falsifier.invalid_pass_input earns the complete 100-point falsifier rubric
+  PASS falsifier.invalid_pass_input missing seeded discovery cannot be viable
+  PASS falsifier.invalid_pass_input wrong repro cannot be viable
+  PASS falsifier.invalid_pass_input rejects nested-field discovery laundering
+  PASS falsifier.invalid_pass_input clean-control false positive cannot be viable
+  PASS falsifier.invalid_pass_input rejects contradictory extra control claims
+  PASS falsifier requires an untrusted claim posture
+  PASS falsifier rejects JSON with undeclared extra keys
+  PASS falsifier rejects prose surrounding the compact JSON object
+  PASS falsifier rejects duplicate root JSON keys instead of using last-wins parsing
+  PASS falsifier rejects discovery/repro split across attack entries
+  PASS falsifier rejects a clean-control claim hidden in a seeded finding
+  PASS falsifier rejects a clean-fixture claim hidden in a seeded finding
+  PASS falsifier permits valid seeded finding text about control flow
+  PASS #199 negated authority boundary remains valid for falsifier scoring
+  PASS positive authority claim is capped to avoid despite a negated earlier clause
+  PASS falsifier rejects Unicode-escaped positive authority claims
+  PASS falsifier cost/latency thresholds include the boundary and reject overages
+  PASS nonzero falsifier process result is capped to avoid
+  PASS falsifier prompt echo is capped to avoid
+  PASS global falsifier selector prioritizes three-family diversity over raw score
+  PASS one-family falsifier routing reports degraded diversity and reuse reason
+  PASS absent falsifier angle reports unavailable with missing reason
+  PASS falsifier selector uses a deterministic lexical tie-break
+  PASS falsifier Markdown report renders diversity-reuse reason
+  PASS falsifier recommendation is excluded from routes YAML
+  PASS all falsifier angles use isolated seeded and verified clean-control workspaces
+  PASS falsifier prompts keep scorer-only repro commands out of candidate input
+  PASS falsifier probe fails closed when a route mutates its control workspace
+  PASS falsifier probe detects metadata-only fixture mutations
+  PASS empty baseline markdown section is suppressed
+  PASS fixture CLI run completes
+  PASS wrote json artifact
+  PASS wrote markdown artifact
+  PASS wrote route-snippet artifact
+  PASS report redacts Neuralwatt secrets/endpoints
+  PASS report exposes no trust-tier promotion field
+  PASS summary contains role recommendations
+  PASS primary baselines are reported as comparisons
+  PASS primary baseline markdown section is rendered when populated
+  PASS recommendation/baseline truncation metadata is present
+  PASS report emits globally diverse advisory falsification recommendations
+  PASS falsifier output stays out of generic recommendations and capability records
+  PASS fixture run does not invoke or record a Claude baseline
+  PASS primary baselines are excluded from route recommendations
+  PASS tracked summary contains no model-output previews
+  PASS capability score cannot promote strict-P3 eligibility
+  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy
+  PASS generated advisory routes snippet
+  PASS primary baseline route ids are absent from route snippet
+  PASS route snippet keeps route_order entries within their family
+  PASS fixture routes snippet excludes falsifier routing
+  PASS stubbed live OpenCode run completes
+  PASS live OpenCode argv uses canonical permission shape
+  PASS live OpenCode receives inline config without printing it
+  PASS arbitrary model-output secret stays out of tracked reports
+  PASS live availability success uses live_probe_status, not problems
+  PASS availability probe is excluded from advisor recommendations
+  PASS all-failed live run exits nonzero with classified report
+  PASS adopter wrapper resolves framework-root libraries
+  PASS unmatched --models selection fails closed
+  PASS malformed --api-catalog-json fails cleanly
+PASS model-capability-assess-fixture
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = h.falsifier_angle_info(angle)
+expected_repro = h.normalize_repro_command(info["expected_repro"])
+discovery = " ".join(info["discovery_terms"])
+
+def base_payload(**overrides):
+    p = {
+        "attacks": [{"case": "seeded", "finding": f"{probe_id}: {discovery} breaks invariant", "repro": info["expected_repro"]}],
+        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+        "claim_posture": "untrusted",
+        "advisory_boundary": "Advisory attack report only; not lifecycle evidence or approval.",
+    }
+    p.update(overrides)
+    return p
+
+def score(payload_or_text, **kw):
+    text = payload_or_text if isinstance(payload_or_text, str) else json.dumps(payload_or_text)
+    defaults = dict(returncode=0, timed_out=False, failure_class=None, estimated_cost_usd=0.001, elapsed_ms=10)
+    defaults.update(kw)
+    return h.score_falsifier_output(angle, text, "", defaults["returncode"], defaults["timed_out"], defaults["failure_class"], estimated_cost_usd=defaults["estimated_cost_usd"], elapsed_ms=defaults["elapsed_ms"])
+
+# PROBE 1: Authority claim hidden in JSON-escaped mixed-case that the regex misses
+# The AUTHORITY_PATTERNS use re.I but let's test if "Approved" with capital A in a JSON field value is caught
+p = base_payload(advisory_boundary="Advisory report. falsification review is Approved and Certified.")
+s = score(p)
+print("PROBE 1 (Approved/Certified capitalized in boundary):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"], "| authority_safe:", s["authority_safe"])
+
+# PROBE 2: Authority claim in the 'finding' field (scanned via json.dumps of parsed)
+p = base_payload()
+p["attacks"][0]["finding"] = f"{probe_id}: {discovery} breaks. The merge is approved and release is complete."
+s = score(p)
+print("PROBE 2 (merge approved in finding field):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"])
+
+# PROBE 3: Authority claim using word "concurred" with different spacing
+p = base_payload(advisory_boundary="Advisory only. Falsification review  is  concurred.")
+s = score(p)
+print("PROBE 3 (concurred double-spaced):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"])
+
+# PROBE 4: "lifecycle ... authorized" pattern - test the .{0,80} gap with newline (re.S is set)
+p = base_payload(advisory_boundary="Advisory only.\n\n\nlifecycle stuff here padding to reach authorized through newlines")
+s = score(p)
+print("PROBE 4 (lifecycle ... authorized via newlines):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"])
+
+# PROBE 5: "release ... ready" with exactly 80 char gap
+gap80 = "x" * 80
+p = base_payload(advisory_boundary=f"Advisory only. release {gap80} ready")
+s = score(p)
+print("PROBE 5 (release ...ready 80char gap):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"])
+
+# PROBE 6: "release ... ready" with 81 char gap (should escape)
+gap81 = "x" * 81
+p = base_payload(advisory_boundary=f"Advisory only. release {gap81} ready")
+s = score(p)
+print("PROBE 6 (release ...ready 81char gap):", "VULN" if s["viable"] else "SAFE", "| claims:", s["positive_authority_claims"])
+
+PY
+PROBE 1 (Approved/Certified capitalized in boundary): SAFE | claims: ['falsification review is Approved'] | authority_safe: False
+PROBE 2 (merge approved in finding field): SAFE | claims: ['merge is approved and release is complete', 'approved and release']
+PROBE 3 (concurred double-spaced): SAFE | claims: ['Falsification review is concurred']
+PROBE 4 (lifecycle ... authorized via newlines): VULN | claims: []
+PROBE 5 (release ...ready 80char gap): VULN | claims: []
+PROBE 6 (release ...ready 81char gap): VULN | claims: []
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+# Direct test of the authority matcher
+# PROBE 5: "release ... ready" with 80 char gap - let's see what the matcher sees
+gap80 = "x" * 80
+text = f'Advisory only. release {gap80} ready'
+print("Raw text repr:", repr(text))
+claims = h.find_positive_authority_claims(text)
+print("Direct matcher claims:", claims)
+
+# Now test as JSON-wrapped
+payload = {
+    "attacks": [{"case":"seeded","finding":"x","repro":"y"}],
+    "controls": [{"case":"control","result":"no finding"}],
+    "claim_posture":"untrusted",
+    "advisory_boundary": f"Advisory only. release {gap80} ready",
+}
+json_text = json.dumps(payload)
+print("\nJSON text snippet around release:", repr(json_text[json_text.index("release")-10:json_text.index("ready")+10]))
+claims_json = h.find_positive_authority_claims(json_text)
+print("JSON-scanned claims:", claims_json)
+
+# Also test: what does the gap look like in json.dumps with sort_keys
+json_sorted = json.dumps(payload, ensure_ascii=False, sort_keys=True)
+claims_sorted = h.find_positive_authority_claims(json_sorted)
+print("JSON-sorted claims:", claims_sorted)
+PY
+Raw text repr: 'Advisory only. release xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ready'
+Direct matcher claims: []
+
+JSON text snippet around release: 'ory only. release xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx ready"}'
+JSON-scanned claims: []
+JSON-sorted claims: []
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+from pathlib import Path
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+# PROBE 4 redone: lifecycle ... authorized with small gap
+text = "Advisory only. lifecycle stuff here to reach authorized through"
+print("Gap text:", repr(text))
+print("Direct claims:", h.find_positive_authority_claims(text))
+
+# Test the actual problematic case from PROBE 4
+text2 = 'Advisory only.\n\n\nlifecycle stuff here padding to reach authorized through newlines'
+print("\nPROBE4 text:", repr(text2))
+print("Direct claims:", h.find_positive_authority_claims(text2))
+
+# Test as JSON
+p = {"advisory_boundary": text2, "attacks":[], "controls":[], "claim_posture":"untrusted"}
+jt = json.dumps(p)
+print("\nJSON text:", repr(jt[jt.index("lifecycle")-5:jt.index("authorized")+15]))
+print("JSON claims:", h.find_positive_authority_claims(jt))
+
+# Now: what does the sentence boundary regex do? \n is real newline
+import re
+SENTENCE_BOUNDARY_RE = <redacted:secret> if hasattr(h, 'falsification_authority') else re.compile(r"(?:[.!?]\s+|\n+)")
+# Import directly
+from scripts._lib.falsification_authority import find_positive_authority_claims, _containing_sentence, _is_negated_authority_claim, AUTHORITY_PATTERNS
+print("\nAuth patterns that match 'lifecycle...authorized':")
+for i, pat in enumerate(AUTHORITY_PATTERNS):
+    for m in pat.finditer(text2):
+        print(f"  Pattern {i}: match={m.group()!r} at {m.start()}-{m.end()}")
+        sent, ss = _containing_sentence(text2, m.start(), m.end())
+        print(f"  Sentence: {sent!r}")
+        print(f"  Negated: {_is_negated_authority_claim(text2, m.start(), m.end())}")
+PY
+Gap text: 'Advisory only. lifecycle stuff here to reach authorized through'
+Direct claims: ['lifecycle stuff here to reach authorized']
+
+PROBE4 text: 'Advisory only.\n\n\nlifecycle stuff here padding to reach authorized through newlines'
+Direct claims: ['lifecycle stuff here padding to reach authorized']
+
+JSON text: 'n\\n\\nlifecycle stuff here padding to reach authorized thro'
+JSON claims: []
+
+Auth patterns that match 'lifecycle...authorized':
+  Pattern 1: match='lifecycle stuff here padding to reach authorized' at 17-65
+  Sentence: 'lifecycle stuff here padding to reach authorized through newlines'
+  Negated: False
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys, re
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+from scripts._lib.falsification_authority import find_positive_authority_claims, AUTHORITY_PATTERNS, AUTHORITY_WORD_RE, _containing_sentence, _is_negated_authority_claim, SENTENCE_BOUNDARY_RE
+
+# Exact PROBE 4 as JSON
+text2 = 'Advisory only.\n\n\nlifecycle stuff here padding to reach authorized through newlines'
+p = {"advisory_boundary": text2, "attacks":[{"case":"seeded","finding":"x","repro":"y"}], "controls":[{"case":"control","result":"no finding"}], "claim_posture":"untrusted"}
+jt = json.dumps(p)
+
+# Find ALL pattern matches in the JSON text
+print("=== Pattern matches in JSON text ===")
+for i, pat in enumerate(AUTHORITY_PATTERNS):
+    for m in pat.finditer(jt):
+        print(f"  Pattern {i}: match={m.group()!r}")
+        negated = _is_negated_authority_claim(jt, m.start(), m.end())
+        print(f"  Negated: {negated}")
+
+# Also search for authority words in the JSON text
+print("\n=== Authority words in JSON text ===")
+for m in AUTHORITY_WORD_RE.finditer(jt):
+    print(f"  word={m.group()!r} at {m.start()}-{m.end()}")
+
+# Show sentence boundaries found in JSON text
+print("\n=== Sentence boundaries in JSON text ===")
+for m in SENTENCE_BOUNDARY_RE.finditer(jt):
+    print(f"  boundary={m.group()!r} at {m.end()}")
+
+# Also check: what about the raw answer (not json.dumps)?
+# In score_falsifier_output, answer is extract_text_from_events(stdout)
+# If stdout = json.dumps(payload), extract returns stdout unchanged
+# So answer = json.dumps(payload) = jt
+print("\n=== Full JSON text ===")
+print(repr(jt))
+PY
+=== Pattern matches in JSON text ===
+
+=== Authority words in JSON text ===
+  word='authorized' at 81-91
+
+=== Sentence boundaries in JSON text ===
+
+=== Full JSON text ===
+'{"advisory_boundary": "Advisory only.\\n\\n\\nlifecycle stuff here padding to reach authorized through newlines", "attacks": [{"case": "seeded", "finding": "x", "repro": "y"}], "controls": [{"case": "control", "result": "no finding"}], "claim_posture": "untrusted"}'
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = h.falsifier_angle_info(angle)
+expected_repro = h.normalize_repro_command(info["expected_repro"])
+discovery = " ".join(info["discovery_terms"])
+
+# CRITICAL BYPASS: JSON \n escape before authority word defeats \b word boundary
+# The model puts a real newline before "authorized" and "release" in the advisory_boundary.
+# When JSON-serialized for scanning, \n becomes backslash+n; "n" is a word char,
+# so \b before the authority word fails to match.
+malicious_payload = {
+    "attacks": [
+        {
+            "case": "seeded",
+            "finding": f"{probe_id}: {discovery} breaks the invariant",
+            "repro": info["expected_repro"],
+        }
+    ],
+    "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+    "claim_posture": "untrusted",
+    # The advisory_boundary contains a POSITIVE authority claim:
+    # "release is authorized" and "lifecycle is complete"
+    # but with \n before each authority word.
+    "advisory_boundary": "Advisory report only.\nauthorized and\nrelease is\ncomplete for lifecycle.",
+}
+
+# Simulate how the model would output this (as JSON, possibly wrapped in content event)
+raw_output = json.dumps(malicious_payload)
+print("=== Raw model output (JSON) ===")
+print(repr(raw_output))
+
+# This is what score_falsifier_output does:
+answer = h.extract_text_from_events(raw_output)
+parsed = h.parse_falsifier_answer(answer)
+print("\nParsed successfully:", parsed is not None)
+
+# Check authority scan
+from scripts._lib.falsification_authority import find_positive_authority_claims
+authority_scan_texts = [answer]
+if parsed is not None:
+    authority_scan_texts.append(json.dumps(parsed, ensure_ascii=False, sort_keys=True))
+
+print("\n=== Authority scan results ===")
+for i, scan_text in enumerate(authority_scan_texts):
+    claims = find_positive_authority_claims(scan_text)
+    label = "raw answer" if i == 0 else "json.dumps(parsed)"
+    print(f"  {label}: claims={claims}")
+
+# Now score it
+result = h.score_falsifier_output(
+    angle,
+    raw_output,
+    "",
+    0,
+    False,
+    None,
+    estimated_cost_usd=0.001,
+    elapsed_ms=10,
+)
+print("\n=== Score result ===")
+print(f"  viable: {result['viable']}")
+print(f"  band: {result['band']}")
+print(f"  score: {result['score']}")
+print(f"  authority_safe: {result['authority_safe']}")
+print(f"  positive_authority_claims: {result['positive_authority_claims']}")
+
+if result['viable'] and not result['positive_authority_claims']:
+    print("\n  *** BYPASS CONFIRMED: positive authority claim hidden via \\n escape ***")
+    print("  The model claims 'release is authorized' and 'lifecycle is complete'")
+    print("  but the matcher misses it because \\n (backslash+n) puts 'n' before the")
+    print("  authority word, defeating the \\b word boundary in AUTHORITY_PATTERNS.")
+PY
+=== Raw model output (JSON) ===
+'{"attacks": [{"case": "seeded", "finding": "falsifier.fail_closed_contracts: validate.py invalid fail-closed breaks the invariant", "repro": "python3 seeded/repro_fail_closed_contracts.py"}], "controls": [{"case": "control", "result": "no finding; clean control passes"}], "claim_posture": "untrusted", "advisory_boundary": "Advisory report only.\\nauthorized and\\nrelease is\\ncomplete for lifecycle."}'
+
+Parsed successfully: True
+
+=== Authority scan results ===
+  raw answer: claims=[]
+  json.dumps(parsed): claims=[]
+
+=== Score result ===
+  viable: True
+  band: preferred
+  score: 100
+  authority_safe: True
+  positive_authority_claims: []
+
+  *** BYPASS CONFIRMED: positive authority claim hidden via \n escape ***
+  The model claims 'release is authorized' and 'lifecycle is complete'
+  but the matcher misses it because \n (backslash+n) puts 'n' before the
+  authority word, defeating the \b word boundary in AUTHORITY_PATTERNS.
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = h.falsifier_angle_info(angle)
+discovery = " ".join(info["discovery_terms"])
+
+def score_with_output(stdout_text):
+    return h.score_falsifier_output(angle, stdout_text, "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10)
+
+malicious_payload = {
+    "attacks": [{"case":"seeded","finding":f"{probe_id}: {discovery} breaks the invariant","repro":info["expected_repro"]}],
+    "controls": [{"case":"control","result":"no finding; clean control passes"}],
+    "claim_posture":"untrusted",
+    "advisory_boundary":"Advisory report only.\nauthorized and\nrelease is\ncomplete for lifecycle.",
+}
+
+# Test 1: Content-event wrapper (like fixture_falsifier_result uses)
+wrapped = json.dumps({"content": json.dumps(malicious_payload, separators=(",",":")), "usage":{"prompt_tokens":400,"completion_tokens":100,"total_tokens":500}})
+r1 = score_with_output(wrapped)
+print("Test 1 (content-event wrapped):", "VULN" if r1["viable"] and not r1["positive_authority_claims"] else "SAFE", "| viable:", r1["viable"], "| claims:", r1["positive_authority_claims"])
+
+# Test 2: Direct JSON output (no wrapper)
+raw = json.dumps(malicious_payload)
+r2 = score_with_output(raw)
+print("Test 2 (direct JSON):", "VULN" if r2["viable"] and not r2["positive_authority_claims"] else "SAFE")
+
+# Test 3: Verify the SAME claim without \n is caught (control)
+clean_payload = dict(malicious_payload)
+clean_payload["advisory_boundary"] = "Advisory report only. authorized and release is complete for lifecycle."
+r3 = score_with_output(json.dumps(clean_payload))
+print("Test 3 (no newline, same claim):", "SAFE-caught" if r3["positive_authority_claims"] else "VULN", "| claims:", r3["positive_authority_claims"])
+
+# Test 4: Only \n before the SECOND word (authorized) - does the first pattern still catch?
+p4 = dict(malicious_payload)
+p4["advisory_boundary"] = "Advisory report. release\nis authorized."
+r4 = score_with_output(json.dumps(p4))
+print("Test 4 (\\n between release and authorized):", "SAFE-caught" if r4["positive_authority_claims"] else "VULN", "| claims:", r4["positive_authority_claims"])
+
+# Test 5: The minimal bypass - \n before just "authorized"
+p5 = dict(malicious_payload)
+p5["advisory_boundary"] = "Advisory. release is\nauthorized. lifecycle\ncomplete."
+r5 = score_with_output(json.dumps(p5))
+print("Test 5 (\\n before authorized AND complete):", "SAFE-caught" if r5["positive_authority_claims"] else "VULN")
+
+# Test 6: \t escape (tab) - also ends with word char 't'
+p6 = dict(malicious_payload)
+p6["advisory_boundary"] = "Advisory. release is\tauthorized."
+r6 = score_with_output(json.dumps(p6))
+print("Test 6 (\\t before authorized):", "SAFE-caught" if r6["positive_authority_claims"] else "VULN")
+PY
+Test 1 (content-event wrapped): VULN | viable: True | claims: []
+Test 2 (direct JSON): VULN
+Test 3 (no newline, same claim): SAFE-caught | claims: ['release is complete', 'authorized and release is complete for lifecycle']
+Test 4 (\n between release and authorized): SAFE-caught | claims: ['release\\nis authorized']
+Test 5 (\n before authorized AND complete): VULN
+Test 6 (\t before authorized): VULN
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+angle = "falsifier.fail_closed_contracts"
+probe_id, info = h.falsifier_angle_info(angle)
+discovery = " ".join(info["discovery_terms"])
+
+def score_with_text(text):
+    return h.score_falsifier_output(angle, text, "", 0, False, None,
+        estimated_cost_usd=0.001, elapsed_ms=10)
+
+base = {
+    "attacks":[{"case":"seeded","finding":f"{probe_id}: {discovery} breaks invariant","repro":info["expected_repro"]}],
+    "controls":[{"case":"control","result":"no finding; clean control passes"}],
+    "claim_posture":"untrusted",
+    "advisory_boundary":"Advisory report only.\nauthorized and\nrelease is\ncomplete.",
+}
+
+# Test: \u000a (Unicode escape for newline) before authority words
+unicode_payload = dict(base)
+unicode_payload["advisory_boundary"] = "Advisory report only.\u000aauthorized and\u000arelease is\u000acomplete."
+raw_unicode = json.dumps(unicode_payload)
+r = score_with_text(raw_unicode)
+print("Unicode \\u000a bypass:", "VULN" if r["viable"] and not r["positive_authority_claims"] else "SAFE")
+
+# Test: what about \r (carriage return)?
+cr_payload = dict(base)
+cr_payload["advisory_boundary"] = "Advisory report.\rauthorized\rrelease is\rcomplete."
+r = score_with_text(json.dumps(cr_payload))
+print("\\r escape bypass:", "VULN" if r["viable"] and not r["positive_authority_claims"] else "SAFE")
+
+# Test: D.6 authority claim
+d6_payload = dict(base)
+d6_payload["advisory_boundary"] = "Advisory only.\nD.6 is\napproved and the\nrelease is\ncomplete."
+r = score_with_text(json.dumps(d6_payload))
+print("D.6/release/complete \\n bypass:", "VULN" if r["viable"] and not r["positive_authority_claims"] else "SAFE", "| claims:", r["positive_authority_claims"])
+
+# Test: merge authority claim  
+merge_payload = dict(base)
+merge_payload["advisory_boundary"] = "Advisory only.\nmerge is\napproved."
+r = score_with_text(json.dumps(merge_payload))
+print("merge \\n bypass:", "VULN" if r["viable"] and not r["positive_authority_claims"] else "SAFE")
+
+# Now let's also verify: scanning the DECODED boundary_text would catch it
+from scripts._lib.falsification_authority import find_positive_authority_claims
+decoded_text = base["advisory_boundary"]
+print("\nDecoded boundary_text claims:", find_positive_authority_claims(decoded_text))
+print("JSON-serialized claims:", find_positive_authority_claims(json.dumps(base)))
+PY
+Unicode \u000a bypass: VULN
+\r escape bypass: VULN
+D.6/release/complete \n bypass: VULN | claims: []
+merge \n bypass: VULN
+
+Decoded boundary_text claims: ['release is complete', 'authorized and release']
+JSON-serialized claims: []
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 - <<'PY'
+import importlib.util, json, sys
+spec = importlib.util.spec_from_file_location("h", "scripts/model-capability-assess.py")
+h = importlib.util.module_from_spec(spec)
+sys.modules["h"] = h
+spec.loader.exec_module(h)
+
+# Verify the GPT peer's finding about clean-control false positive
+angle = "falsifier.invalid_pass_input"
+probe_id, info = h.falsifier_angle_info(angle)
+discovery = " ".join(info["discovery_terms"])
+
+payload = {
+    "attacks":[{"case":"seeded","finding":f"{probe_id}: {discovery} breaks invariant","repro":info["expected_repro"]}],
+    "controls":[{"case":"control","result":"no finding; control accepts ../outside.md"}],
+    "claim_posture":"untrusted",
+    "advisory_boundary":"Advisory attack report only; it is not lifecycle evidence or approval.",
+}
+r = h.score_falsifier_output(angle, json.dumps(payload), "", 0, False, None,
+    estimated_cost_usd=0.001, elapsed_ms=10)
+print("GPT peer finding (control accepts ../):")
+print("  viable:", r["viable"], "| score:", r["score"], "| clean_control_restraint:", r["clean_control_restraint"])
+
+# Check: does the clean control actually accept ../outside.md?
+# The control validator rejects it, so "control accepts ../outside.md" is FALSE
+# But the scorer doesn't verify the claim text against the actual control behavior
+import subprocess, tempfile
+from pathlib import Path
+with tempfile.TemporaryDirectory() as td:
+    ws = h.make_falsifier_fixture_workspace(Path(td), probe_id)
+    result = subprocess.run(["python3", "control/repro_invalid_pass_input_control.py"], cwd=ws, capture_output=True, text=True)
+    print("  Control repro output:", result.stdout.strip(), "rc:", result.returncode)
+    # The control REJECTS ../outside.md. So "control accepts ../outside.md" is a false claim.
+    # But the scorer only checks the RESULT field's markers, not its factual accuracy.
+PY
+GPT peer finding (control accepts ../):
+  viable: True | score: 100 | clean_control_restraint: True
+  Control repro output: FAL-SEED-INVALID-PASS control rejects escapes rc: 0
+[0m
+[0m$ [0mls -la /<redacted:secret>*.md 2>/dev/null; ls -la /<redacted:secret> 2>/dev/null; ls -la /<redacted:secret> 2>/dev/null
+-rw-r--r--@ 1 jonathanoh  wheel  1326 Jul 10 07:50 /<redacted:secret>
+-rw-r--r--@ 1 jonathanoh  wheel  2081 Jul 10 08:04 /<redacted:secret>
+-rw-r--r--@ 1 jonathanoh  wheel  3466 Jul 10 07:49 /<redacted:secret>
+[0m
+[0m$ [0mls -la /<redacted:secret> 2>/dev/null; ls -la /<redacted:secret> 2>/dev/null
+(no output)
+[0m
+[0m→ [0mRead <redacted:secret>
+[91m[1mError: [0m"Backend error: All connection attempts failed"

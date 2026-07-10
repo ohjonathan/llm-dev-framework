@@ -1,0 +1,10 @@
+I'll start by exploring the repository structure to locate the Issue #201 spec and related files.
+Let me read the spec, manifest, and locate the assessor, fixture, authority matcher, and authority corpus.
+Now let me read the assessor, fixture, authority matcher, and authority corpus files.
+Let me read the rest of the assessor and fixture, plus the authority corpus files.
+Let me read the remaining authority corpus fail examples and the rest of the assessor.
+Let me read the rest of the fixture and the existing peer/adversarial reviews for convention.
+Let me check the existing recovery file and the gemini alignment review for context.
+I now have a thorough understanding of the design. Let me verify the key attack surface I'm focused on — the clean-control restraint heuristic — by re-reading the precise clause logic.
+My analysis is confirmed. The clean-control restraint gate is defeatable: `is_clean_control_result` uses a four-word substring denylist (`blocker`, `vulnerability`, `defect`, `finding:`), so a contradictory control result like `no finding; control accepts the escape path` passes as clear, letting a clean-control false positive reach full viability — directly violating the spec's viability contract. This concurs with and generalizes the GPT peer finding. I'll write the verdict artifact now.
+Created `review-board/issue-201-falsifier-capability-B.1-glm-adversarial.review.md`

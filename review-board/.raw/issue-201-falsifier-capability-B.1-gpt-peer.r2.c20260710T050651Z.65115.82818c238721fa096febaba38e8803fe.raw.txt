@@ -1,0 +1,19 @@
+---
+phase: B.1
+role: peer
+family: gpt
+deliverable_id: issue-201-falsifier-capability
+status: completed
+evidence_labels_used: [direct-run]
+---
+# Issue #201 B.1 GPT Peer Review
+
+## Findings
+
+The prior artifact does not report two design defects; it records an unavailable direct run and consequent unverified checks. The permitted fixture now completes successfully and passes its falsifier, isolation, rubric, selection, and trust-wall assertions.
+
+- `scripts/model-capability-assess.py` — `score_falsifier_output()` clean-control check: `any(is_clean_control_result(entry) for entry in controls)` accepts a response that includes one clear control result plus a second control entry claiming a blocker/defect. It can therefore score 100 and remain viable despite a clean-control false positive. Close the nested control-entry contract and reject contradictory or false-positive control entries; add that coexistence case to the fixture.
+
+## Verdict
+
+Request changes

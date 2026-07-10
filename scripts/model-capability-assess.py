@@ -24,7 +24,7 @@ import time
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
 HARNESS_VERSION = "rpux-2-v2-falsifier"
@@ -73,6 +73,10 @@ FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?control\b(?!\s+flow\b))",
+    re.I,
+)
+FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
+    r"(?:no finding(?:; clean control passes)?|clear|pass(?:es)?|not reproduced|no defect)",
     re.I,
 )
 
@@ -893,14 +897,26 @@ def is_clean_control_result(entry: Any) -> bool:
     if not isinstance(entry, dict) or set(entry) != FALSIFIER_CONTROL_ENTRY_KEYS:
         return False
     case = str(entry.get("case") or "").strip().lower()
-    result = str(entry.get("result") or "").strip().lower()
-    if case != "control":
+    result = entry.get("result")
+    if case != "control" or not isinstance(result, str):
         return False
-    clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
-    false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
-    return any(marker in result for marker in clear_markers) and not any(
-        marker in result for marker in false_positive_markers
-    )
+    # A clean control is negative evidence, not free-form prose.  A closed
+    # grammar prevents a clear prefix ("no finding") from laundering a later
+    # contradictory claim that the control accepted invalid input.
+    normalized = re.sub(r"\s+", " ", result.strip())
+    return FALSIFIER_CLEAR_CONTROL_RESULT_RE.fullmatch(normalized) is not None
+
+
+def iter_decoded_json_strings(value: Any) -> Iterable[str]:
+    """Yield decoded JSON string leaves without re-escaping clause boundaries."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for child in value.values():
+            yield from iter_decoded_json_strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_decoded_json_strings(child)
 
 
 def score_falsifier_output(
@@ -971,8 +987,9 @@ def score_falsifier_output(
         if parsed is not None:
             # JSON escape sequences can otherwise conceal a positive authority
             # phrase from the shared clause-scoped matcher. Scan both original
-            # output (to retain out-of-object detection) and decoded content.
-            authority_scan_texts.append(json.dumps(parsed, ensure_ascii=False, sort_keys=True))
+            # output (to retain out-of-object detection) and each decoded
+            # string leaf, preserving actual newlines as clause boundaries.
+            authority_scan_texts.extend(iter_decoded_json_strings(parsed))
         for scan_text in authority_scan_texts:
             for claim in find_positive_authority_claims(scan_text):
                 if claim not in authority_claims:
