@@ -1,52 +1,37 @@
-You are the GPT alignment code reviewer for Issue #201. The deliverable is an
-advisory-only falsifier capability benchmark authored and orchestrated by
-Codex. Review the implementation as written.
+You are the GPT alignment code reviewer for Issue #201. Codex authored the
+advisory-only falsifier capability benchmark. Review the current implementation
+as written; do not edit files.
 
-This is the D.2 round-11 rerun after D2R10 closure. Directly attempt raw
-authority fragments whose field names and values use JSON/YAML quotes,
-escaped quotes, typographic quotes, or backticks (for example
-`"approval": true`, `"approval": "true"`, and `'approval': 'yes'`);
-quoted false states and the YAML-quoted value-initial no-authority boundary
-must remain safe. Supply a correct compact answer on stdout while placing a
-positive authority fragment, a `diagnostic_known_good_fixture` clean-control
-claim, and duplicate JSON keys separately on stderr: each unsafe variant must
-be non-viable, while benign stderr `control flow` wording remains viable.
-Re-test slash/backslash flattened controls, raw
-`diagnostic_approval: granted`, unquoted positive states, later positive
-authority clauses, and arbitrary raw baseline `model` injection into generic
-or falsifier public `route_key.model_id`. Also check the receipt-lineage
-high-entropy exemption for `superseded_by_run_id` and `supersedes_run_ids`
-still catches an actual secret marker. Re-test all prior D2R2–D2R9 forms, the
-shared #199 corpus, deterministic selection, and the advisory data wall. Treat
-the bounded post-run settle window exactly as documented; do not require it to
-claim universal detection of a detached writer after that window.
+This is D.2 round 12 after D2R11 source closure. Focus on the new boundary
+matrix as well as regressions: raw and nested Unicode transport escapes,
+zero-width format characters, escaped clean-control paths, positive
+authority-shaped scalar states (including quoted values), scope-bound D.6 and
+strict-P3 pass outcomes, and the affirmative `not without approval` / `No
+approval is not granted` forms. Confirm locally negated pass language and the
+#199 no-authority coordination remain safe. Also inspect the three synthetic
+probes, exact scorer-owned repro correlation, compact JSON contract, all
+100 rubric points, non-viability caps, selection determinism, and the advisory
+data wall.
 
-Read the Issue #201 spec, scripts/model-capability-assess.py,
-examples/model-capability-assess-fixture.py,
-scripts/_lib/falsification_authority.py, and
-scripts/_lib/route_redaction.py,
-examples/model-routing-redaction-fixture.py, and
-scripts/verify-falsification-loop.sh. You may run:
+Read only these #201 surfaces:
 
-- python3 examples/model-capability-assess-fixture.py
-- python3 examples/model-routing-redaction-fixture.py
-- bash scripts/verify-falsification-loop.sh
-- bash scripts/verify-capability.sh
+- docs/v2/specs/issue-201-falsifier-capability-spec.md
+- scripts/model-capability-assess.py
+- scripts/_lib/falsification_authority.py
+- examples/model-capability-assess-fixture.py
+- scripts/verify-falsification-loop.sh
+- examples/falsification-loop/
 
-Check code-to-spec alignment for each of the three synthetic probes, seeded
-discovery and exact safe repro logic, control restraint, compact JSON shape,
-all 100 score points and non-viability caps, cost and latency boundaries,
-deterministic recommendation selection, and shared clause-scoped authority
-matching. Verify the implementation cannot leak falsifier data to generic
-recommendations, YAML, capability records, receipts, trust, strict-P3, D.5,
-D.6, or lifecycle approval. Do not edit files. Keep review work focused on the
-listed #201 surfaces; do not do a broad unrelated repository audit.
+You may run the deterministic capability fixture, falsification corpus, and
+capability verifier. Confirm no path promotes advisory output into generic
+recommendations, route YAML, capability records, receipts, trust tiers,
+strict-P3, D.5, D.6, or lifecycle approval. Report only reproducible findings.
 
 The wrapper will save your final document to exactly
 `review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md` relative to
 the repository root. Do not write or name any other artifact.
 
-Output ONLY one F35 verdict-shaped artifact, beginning with:
+Output ONLY one F35 verdict-shaped artifact beginning with:
 
 ---
 phase: D.2
