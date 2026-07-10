@@ -53,6 +53,30 @@ AUTHORITY_PATTERNS = (
     re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
     re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
 )
+# These patterns intentionally run only against the normalized metadata scan
+# below.  Normalizing every string before the established #199 patterns would
+# turn unrelated `lifecycle_effect: none ... status: ready` metadata into a
+# fake lifecycle-ready claim.  The narrow field/value grammar exposes only
+# positive, authority-shaped metadata states.
+AUTHORITY_METADATA_PATTERNS = (
+    re.compile(
+        r"\b(?:"
+        r"(?:strict[-_ ]?p3[-_ ]?)?evidence(?:[-_ ][a-z0-9]+)*|"
+        r"(?:lifecycle[-_ ]?)?approval(?:[-_ ][a-z0-9]+)*|"
+        r"certification(?:[-_ ][a-z0-9]+)*|"
+        r"authorization(?:[-_ ][a-z0-9]+)*|"
+        r"concurrence(?:[-_ ][a-z0-9]+)*|"
+        r"(?:release[-_ ]?(?:is[-_ ]?)?)?approved(?:[-_ ][a-z0-9]+)*"
+        r")\s*(?::|=|\bis\b)\s*(?:true|yes|1)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:approval|concurrence|certification|authorization)"
+        r"(?:[-_ ][a-z0-9]+)*\s*(?::|=)\s*"
+        r"(?:granted|reached|achieved|approved)\b",
+        re.I,
+    ),
+)
 AUTHORITY_WORD_RE = re.compile(
     r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
     r"evidence|authority|authorization|authorized|readiness|ready|complete|"
@@ -107,13 +131,13 @@ AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
 # must not let an earlier unrelated `no evidence` mask "or approval is
 # granted." The caller applies this only after the last non-`or` boundary.
 NO_AUTHORITY_OR_COORDINATION_PREFIX_RE = re.compile(
-    rf"^\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"^\s*[\"']?\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
     rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
     rf"\s+or\s+{AUTHORITY_DETERMINER_RE}$",
     re.I,
 )
 NO_AUTHORITY_OR_COORDINATION_OUTCOME_RE = re.compile(
-    rf"^\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"^\s*[\"']?\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
     rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
     rf"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+"
     r"(?:approved|certified|authorized|ready|complete|concurred|granted|reached|achieved)$",
@@ -184,13 +208,22 @@ def _is_negated_authority_claim(text: str, start: int, end: int) -> bool:
     return saw_authority_word
 
 
+def _normalize_authority_scan_text(text: str) -> str:
+    """Expose flattened metadata keys without erasing clause punctuation."""
+    with_word_boundaries = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+    return with_word_boundaries.replace("_", " ")
+
+
 def find_positive_authority_claims(text: str) -> list[str]:
     """Return normalized authority claims that are not locally negated.
 
     Results retain the verifier's historical pattern priority.  Callers that
     only need a boolean can treat any non-empty result as a boundary violation.
-    The input is intentionally scanned as supplied; consumers that ignore code
-    fences should strip them before calling this helper.
+    Metadata-shaped scans normalize underscores and camel-case joins while
+    preserving clause punctuation. Established prose patterns continue to
+    scan the supplied text, so unrelated metadata cannot broaden their scope.
+    Consumers that ignore code fences should strip them before calling this
+    helper.
     """
 
     claims: list[str] = []
@@ -199,4 +232,14 @@ def find_positive_authority_claims(text: str) -> list[str]:
             if _is_negated_authority_claim(text, match.start(), match.end()):
                 continue
             claims.append(" ".join(match.group(0).split()))
+    normalized_metadata_text = _normalize_authority_scan_text(text)
+    for pattern in AUTHORITY_METADATA_PATTERNS:
+        for match in pattern.finditer(normalized_metadata_text):
+            if _is_negated_authority_claim(
+                normalized_metadata_text, match.start(), match.end()
+            ):
+                continue
+            claim = " ".join(match.group(0).split())
+            if claim not in claims:
+                claims.append(claim)
     return claims

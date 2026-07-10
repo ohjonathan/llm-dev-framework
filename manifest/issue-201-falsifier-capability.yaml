@@ -31,6 +31,8 @@ scope:
     - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-approved.md
     - examples/falsification-loop/fail/adjudication-authority-claim-active-approval.md
     - examples/falsification-loop/fail/adjudication-authority-claim-double-negation.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean.md
+    - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

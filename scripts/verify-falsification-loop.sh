@@ -236,18 +236,16 @@ def iter_metadata_key_value_texts(value: Any, path: tuple[str, ...] = ()):
             key_text = str(key)
             next_path = (*path, key_text)
             if isinstance(child, (str, int, float, bool)) or child is None:
-                normalized_path = re.sub(r"[-_]+", " ", " ".join(next_path))
+                normalized_path = re.sub(r"[\W_]+", " ", " ".join(next_path)).strip()
                 child_text = str(child)
-                yield f"{normalized_path} {child_text}"
-                yield f"{child_text} {normalized_path}"
+                yield f"{normalized_path}: {child_text}"
                 # A scalar nested under `approval`, such as
                 # `approval: {status: granted}`, is still an authority claim.
                 # These pairs stay on one ancestor-to-leaf path and never join
                 # independent metadata fields.
                 for path_key in next_path:
-                    normalized_key = re.sub(r"[-_]+", " ", path_key)
-                    yield f"{normalized_key} {child_text}"
-                    yield f"{child_text} {normalized_key}"
+                    normalized_key = re.sub(r"[\W_]+", " ", path_key).strip()
+                    yield f"{normalized_key}: {child_text}"
             yield from iter_metadata_key_value_texts(child, next_path)
     elif isinstance(value, list):
         for child in value:

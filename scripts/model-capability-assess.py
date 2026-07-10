@@ -74,8 +74,11 @@ FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     # Raw transports commonly flatten nested fields with dots as well as
     # spaces, hyphens, or underscores.  Treat every declared path separator
-    # alike so `diagnostic.known_good.fixture` cannot split the claim.
-    r"\b(?:clean[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
+    # alike so either `diagnostic.known_good.fixture` or
+    # `diagnostic_known_good_fixture` cannot split the claim.  `\b` treats
+    # an underscore as a word character, so use an alphanumeric-only left
+    # boundary instead.
+    r"(?<![A-Za-z0-9])(?:clean[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"known[-_.\s]+good[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
     r"control[-_.\s]+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
@@ -2246,7 +2249,10 @@ def record_probe(
         model_ref = candidate.model_ref
     else:
         family = "gpt" if baseline_name == "gpt-codex" else "gemini"
-        model_id = resolved_model_from_output(str(result.get("stdout") or ""), "auto")
+        # Baseline route identity is configured by the harness.  A model name
+        # echoed in raw model output is untrusted and must never reach the
+        # public report through route_key.model_id.
+        model_id = baseline_name or family
         route_key = {
             "family": family,
             "serving_provider": "openai" if family == "gpt" else "google",
@@ -2300,7 +2306,9 @@ def record_falsifier_probe(
         model_ref = candidate.model_ref
     else:
         family = "gpt" if baseline_name == "gpt-codex" else "gemini"
-        model_id = resolved_model_from_output(str(result.get("stdout") or ""), "auto")
+        # See record_probe: configured baseline identity is the only public
+        # source of truth; raw advisory output remains operator-local.
+        model_id = baseline_name or family
         route_key = {
             "family": family,
             "serving_provider": "openai" if family == "gpt" else "google",
