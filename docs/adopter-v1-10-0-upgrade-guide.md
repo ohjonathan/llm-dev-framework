@@ -101,8 +101,9 @@ substrate instead of Gemini CLI:
        # ...
    ```
 
-2. Install AGY locally. The framework probes for minimum version
-   `1.0.2`; install per Google's Antigravity CLI documentation.
+2. Install stable AGY `1.1.1` or later. The wrapper uses
+   `--print @<canonical-prompt-file>` with detached stdin and refuses older
+   or unparseable versions; operators do not supply that argv themselves.
 
 3. Run your normal dispatch flow. You **do not** need to pass
    `--expected-cli agy` on the command line when the intent already

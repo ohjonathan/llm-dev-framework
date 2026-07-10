@@ -91,7 +91,7 @@ distinct non-author families (strict-P3).
 flowchart LR
     CL["Claude<br/>anthropic"] --> D1["Agent-tool dispatch"]
     CX["Codex<br/>openai"] --> D2["codex exec …"]
-    GM["Gemini<br/>google"] --> D3["agy --sandbox --print"]
+    GM["Gemini<br/>google"] --> D3["agy --sandbox --print @prompt-file"]
     GP["GPT<br/>openai"] --> D4["via codex substrate<br/>--model gpt-*"]
     GL["GLM / Qwen<br/>(v1.14.0)"] --> D5["opencode substrate<br/>Neuralwatt-served"]
 ```
@@ -333,8 +333,10 @@ the upgrade path is
   use the AGY substrate (`intent.expected_cli: agy`) after Google's
   June 18, 2026 Gemini CLI serving cutoff. `--expected-cli gemini`,
   `intent.expected_cli: gemini`, and `execution_cli_fallback.allowed: true`
-  are refused by the wrapper. Minimum probed AGY version is `1.0.2`; install
-  per Google's Antigravity CLI documentation.
+  are refused by the wrapper. Receipt-bearing AGY dispatch requires stable
+  `1.1.1+` for the `--print @<canonical-prompt-file>` contract; older or
+  unparseable versions are refused. Install per Google's Antigravity CLI
+  documentation.
 
 ## Versioning
 

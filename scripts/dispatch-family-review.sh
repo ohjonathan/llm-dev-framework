@@ -1556,6 +1556,17 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
     echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
     exit 1
   fi
+  # AGY 1.1.1 requires an explicit --print argument, but --help still
+  # advertises the bare flag.  Do not guess from help text or permit an older
+  # binary to receive the new @file form: receipt-bearing AGY dispatch is
+  # supported only when a stable, attested version proves the contract.
+  _agy_version_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
+  _agy_version_line="$(printf '%s' "$_agy_version_out" | head -n1)"
+  if ! agy_version_supports_print_file_reference "$_agy_version_line"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (agy-version-incompatible: receipt-bearing AGY dispatch requires stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for --print @<canonical-prompt-file>; got '${_agy_version_line:-unparseable}'; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  fi
   if agy_help_advertises_log_file "$_agy_help_out"; then
     agy_log_file_supported=1
     agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
@@ -2989,9 +3000,10 @@ invoke_cli_attempt() {
       # `expected_cli: agy` AND the operator passes `--expected-cli
       # agy`. The wrapper constructs argv itself per
       # docs/specs/v1.10.0-agy-google-dispatch-spec.md §5:
-      #   agy --sandbox --print --print-timeout <duration>
-      # and sends the prompt body on stdin. AGY prompt text never appears
-      # as an argv argument.
+      #   agy --sandbox --print-timeout <duration> --print @<prompt-file>
+      # AGY 1.1.1 requires an explicit --print value and no longer reads
+      # stdin for it. Pass its @file reference, never the prompt body, and
+      # detach stdin so this branch remains safe under a backgrounded runner.
       # The flags are wrapper-owned and not operator-overridable. AGY
       # in v1.10.0 is treated as writes_files_non_interactively:false;
       # the wrapper captures stdout/stderr and writes verdict
@@ -3003,9 +3015,9 @@ invoke_cli_attempt() {
       # retired; a non-AGY path here is an internal routing defect.
       if [[ "$gemini_via_agy_substrate" == "1" ]]; then
         if [[ "$agy_log_file_supported" == "1" ]]; then
-          (cd "$repo_root" && "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
+          (cd "$repo_root" && "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path" </dev/null)
         else
-          (cd "$repo_root" && "$resolved_realpath" --sandbox --print --print-timeout "$agy_print_timeout" <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path")
+          (cd "$repo_root" && "$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path" </dev/null)
         fi
       else
         echo "dispatch-family-review: internal error — retired direct Gemini CLI route reached" >&2
@@ -3125,6 +3137,16 @@ fallback_reason="none"
 wrapper_429_classification="none"
 primary_model_requested="$pre_dispatch_model"
 effective_model="$pre_dispatch_model"
+
+# Snapshot the exact canonical prompt bytes before any worker opens the file.
+# AGY receives a file reference rather than stdin, so accepting a post-run
+# hash would create a TOCTOU gap between the receipt's claim and the bytes the
+# worker could have read.  The post-dispatch comparison below fails closed.
+prompt_sha256_pre_dispatch="$(file_hash "$canonical_prompt_abs")"
+if [[ "$prompt_sha256_pre_dispatch" == "sha256:missing" ]]; then
+  echo "dispatch-family-review: canonical prompt disappeared before dispatch" >&2
+  exit 1
+fi
 
 attempt_started_at="$started_at"
 invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
@@ -3822,7 +3844,20 @@ if [[ "$gemini_via_agy_substrate" == "1" && -n "$agy_dispatch_log_path_abs" ]]; 
   agy_dispatch_log_hash="$(file_hash "$agy_dispatch_log_path_abs")"
 fi
 artifact_sha256="$(file_hash "$resolved_artifact")"
-prompt_sha256="$(file_hash "$canonical_prompt_abs")"
+prompt_sha256_post_dispatch="$(file_hash "$canonical_prompt_abs")"
+prompt_sha256="$prompt_sha256_pre_dispatch"
+
+# AGY's @file delivery binds the provider invocation to the canonical prompt
+# sidecar.  A changed or removed sidecar means we cannot prove the model saw
+# the bytes in prompt_sha256, even when the verdict itself is well-shaped.
+# This late check deliberately follows artifact recovery so no F36/F38 path
+# can re-promote the failed dispatch.  The receipt append gate sees the failed
+# status and withholds the lifecycle receipt.
+if [[ "$gemini_via_agy_substrate" == "1" \
+   && "$prompt_sha256_post_dispatch" != "$prompt_sha256_pre_dispatch" ]]; then
+  artifact_status="failed"
+  problems+=("canonical prompt changed during AGY dispatch")
+fi
 
 # ---- evidence-cap post-scan -----------------------------------------
 
@@ -4328,11 +4363,11 @@ case "$family" in
       # sandbox print form). Operators do not pass arbitrary AGY argv
       # through the dispatch interface; the wrapper supplies sandbox,
       # print, and print-timeout. The redacted form preserves the
-      # actual flag order and the timeout value used at dispatch. The
-      # prompt is delivered on stdin, so no prompt placeholder appears
-      # in argv.
+      # actual flag order and the timeout value used at dispatch. AGY
+      # receives only a canonical @prompt-file reference; the prompt body
+      # is never placed in argv and stdin is detached.
       if [[ "$agy_log_file_supported" == "1" ]]; then
-        argv_redacted="$(python3 - "$agy_dispatch_log_path_rel" "$agy_print_timeout" <<'PY'
+        argv_redacted="$(python3 - "$agy_dispatch_log_path_rel" "$agy_print_timeout" "$prompt_path_rel" <<'PY'
 import json
 import sys
 
@@ -4341,17 +4376,31 @@ print(json.dumps([
     "--log-file",
     sys.argv[1],
     "--sandbox",
-    "--print",
     "--print-timeout",
     sys.argv[2],
+    "--print",
+    "@" + sys.argv[3],
 ], separators=(",", ":")))
 PY
 )"
       else
-        argv_redacted='["agy","--sandbox","--print","--print-timeout","'"$agy_print_timeout"'"]'
+        argv_redacted="$(python3 - "$agy_print_timeout" "$prompt_path_rel" <<'PY'
+import json
+import sys
+
+print(json.dumps([
+    "agy",
+    "--sandbox",
+    "--print-timeout",
+    sys.argv[1],
+    "--print",
+    "@" + sys.argv[2],
+], separators=(",", ":")))
+PY
+)"
       fi
-      stdin_path="$prompt_path_rel"
-      stdin_sha256="$prompt_sha256"
+      stdin_path=""
+      stdin_sha256=""
     else
       echo "dispatch-family-review: internal error — retired direct Gemini CLI argv route reached" >&2
       exit 64

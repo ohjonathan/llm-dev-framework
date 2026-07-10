@@ -5,6 +5,40 @@
 # exact same failure language as the ordinary stream classifier.
 AGY_AUTH_UNAVAILABLE_PATTERN='auth(entication)?[ _-]?(expired|required|failed|unavailable)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|not (logged|signed) in|unauthenticated'
 
+# AGY 1.1.1 made `--print` require an explicit prompt value.  The
+# framework's receipt-bearing substrate passes a canonical `@file` reference
+# and therefore has one stable, fail-closed minimum version rather than
+# attempting to infer argument semantics from the still-ambiguous --help text.
+AGY_PRINT_FILE_REFERENCE_MIN_VERSION='1.1.1'
+
+# Return zero only for a stable (non-prerelease) AGY semver that supports the
+# wrapper's `--print @<canonical-prompt-file>` delivery form.  Version strings
+# may include a product prefix (for example `agy 1.1.1`), but prereleases are
+# intentionally refused: their command-line behavior has not been attested by
+# the deterministic substrate fixture.
+agy_version_supports_print_file_reference() {
+  local version_text="${1:-}" major minor patch
+  if [[ ! "$version_text" =~ (^|[^0-9A-Za-z.+-])v?(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)($|[^0-9A-Za-z.+-]|[+][0-9A-Za-z-]+([.][0-9A-Za-z-]+)*($|[^0-9A-Za-z.+-])) ]]; then
+    return 1
+  fi
+  major="${BASH_REMATCH[2]}"
+  minor="${BASH_REMATCH[3]}"
+  patch="${BASH_REMATCH[4]}"
+  if (( 10#$major > 1 )); then
+    return 0
+  fi
+  if (( 10#$major < 1 )); then
+    return 1
+  fi
+  if (( 10#$minor > 1 )); then
+    return 0
+  fi
+  if (( 10#$minor < 1 )); then
+    return 1
+  fi
+  (( 10#$patch >= 1 ))
+}
+
 agy_help_has_flag() {
   local help_text="$1" flag="$2"
   # Match a standalone long flag. This deliberately prevents --print-timeout

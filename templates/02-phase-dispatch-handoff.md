@@ -538,8 +538,8 @@ files co-located with the deliverable's review-board:
       command_argv_redacted:         [...]              # prompt content elided
       prompt_path:                   review-board/.prompts/<capture-id>.md    # bundle-rel (v1.3 legacy) OR <artifact_root>/.prompts/<capture-id>.md (v1.4 M8)
       prompt_sha256:                 sha256:<hash>
-      stdin_path:                    review-board/.prompts/<capture-id>.md    # codex and AGY; else null. Same frame as prompt_path.
-      stdin_sha256:                  sha256:<hash>                              # codex and AGY; else null
+      stdin_path:                    review-board/.prompts/<capture-id>.md | null  # codex stdin delivery only; AGY @file delivery is null. Same frame as prompt_path.
+      stdin_sha256:                  sha256:<hash> | null                         # codex stdin delivery only; AGY @file delivery is null
       exit_code:                     <0 on success>
       started_at:                    <iso-8601 UTC>
       ended_at:                      <iso-8601 UTC>
@@ -821,7 +821,7 @@ files co-located with the deliverable's review-board:
   verdict-shape gate. The verifier
   enforces that contract without a warn-only branch.
 - **Result portability.** The wrapper records repo-relative paths for
-  `prompt_path`, `stdin_path`, `raw_output_path`, and `stderr_path` —
+  `prompt_path`, `stdin_path` when present, `raw_output_path`, and `stderr_path` —
   prompts are copied into `review-board/.prompts/<capture-id>.md`,
   stdout/stderr land in `review-board/.raw/`, and the committed
   `dispatch-result.yaml` re-hashes identically on any checkout (CI,
@@ -1076,13 +1076,14 @@ results:
     execution_provider: gemini
     execution_cli: agy
     resolved_executable_realpath: /path/to/agy
-    cli_version: 1.0.2
+    cli_version: <observed stable AGY version; 1.1.1+ required>
     credential_class: consumer
 ```
 
 Wrapper-owned argv only. Operators do not pass arbitrary AGY flags
 through the dispatch interface; the wrapper supplies `--sandbox`,
-`--print`, and `--print-timeout <value>` (from `<CLI_AGY_TIMEOUT?>`).
+`--print-timeout <value>`, and `--print @<canonical-prompt-file>`
+(from `<CLI_AGY_TIMEOUT?>`) with stdin detached.
 The wrapper rejects `--dangerously-skip-permissions`, prompt-mode
 aliases (`--prompt`, `--prompt-interactive`), and background or
 task-resume modes (architecture § 5).
@@ -1125,9 +1126,11 @@ Without `--expected-cli agy`, `--family gemini` continues to select
 Gemini CLI. AGY is opt-in in Slice 2; the default flip is Slice 4.
 With `--expected-cli agy`, the wrapper:
 
-- constructs argv itself as `agy --sandbox --print --print-timeout
-  <duration>` and sends the prompt body on stdin (operators may set
-  `<CLI_AGY_TIMEOUT?>` via `LLM_DEV_AGY_TIMEOUT`; default `10m`);
+- constructs argv itself as `agy [--log-file review-board/.raw/<capture-id>.agy.log]
+  --sandbox --print-timeout <duration> --print @<canonical-prompt-file>
+  </dev/null`; it requires stable AGY `1.1.1+`, passes no prompt body in
+  argv, and operators may set `<CLI_AGY_TIMEOUT?>` via
+  `LLM_DEV_AGY_TIMEOUT` (default `10m`);
 - refuses `--dangerously-skip-permissions`, interactive prompt
   flags, background/task-resume modes, and operator argv that
   removes `--sandbox`, `--print`, or `--print-timeout`;
@@ -1152,7 +1155,8 @@ provenance fields:
 | --- | --- |
 | `execution_cli: agy` | substrate (with `family: gemini`) |
 | `gemini_via_agy_substrate: true` | wrapper attestation that the AGY substrate path ran |
-| `stdin_path` / `stdin_sha256` | canonical prompt provenance for the AGY stdin payload |
+| `prompt_path` / `prompt_sha256` | canonical payload provenance bound to `--print @<prompt_path>` |
+| `stdin_path` / `stdin_sha256` | null for AGY file-reference delivery because stdin is detached |
 | `credential_class` | `consumer` \| `enterprise` \| `unknown` (no secrets) |
 | `intent_model_restrictions` | merged policy snapshot keyed by `family.execution_cli` |
 | `raw_stdout_normalized_path` | DC-19 canonical-stdout path (present only when normalization changed content) |

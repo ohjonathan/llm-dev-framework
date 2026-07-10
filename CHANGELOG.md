@@ -13,6 +13,11 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   ordered keyring-to-silent-auth recovery sequence now clears only earlier
   log-only auth noise; direct-stream auth failures and auth failures logged
   after recovery remain fatal.
+- **AGY print-file dispatch compatibility.** Receipt-bearing AGY `1.1.1+`
+  dispatch now passes only an `@prompt-file` reference (with stdin detached),
+  preserving prompt-body privacy while satisfying the CLI's required `--print`
+  argument. The wrapper and verifier fail closed on old, prerelease,
+  malformed, or unparseable version claims.
 
 ## v2.0.1 — Patch fixes and fallback tooling (released 2026-07-09; main @ TBD)
 

@@ -883,7 +883,7 @@ def case_probe_agy_auth_hang_times_out(tmp: Path, failures: list) -> None:
         binary_dir / "agy",
         "#!/bin/sh\n"
         "case \"$1\" in\n"
-        "  --version) echo 'agy 1.0 (#109 hang fixture)'; exit 0 ;;\n"
+        "  --version) echo 'agy 1.1.1 (#109 hang fixture)'; exit 0 ;;\n"
         "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
         "  auth) sleep 600; exit 0 ;;\n"
         "  *) exit 0 ;;\n"
@@ -1081,7 +1081,7 @@ def case_probe_term_ignoring_child_hard_killed(tmp: Path, failures: list) -> Non
         binary_dir / "agy",
         "#!/bin/sh\n"
         "case \"$1\" in\n"
-        "  --version) echo 'agy 1.0 (#109 TERM-ignore fixture)'; exit 0 ;;\n"
+        "  --version) echo 'agy 1.1.1 (#109 TERM-ignore fixture)'; exit 0 ;;\n"
         "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
         f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
         "  *) exit 0 ;;\n"
@@ -1228,7 +1228,7 @@ def case_probe_perl_primary_not_gnu_timeout(tmp: Path, failures: list) -> None:
         binary_dir / "agy",
         "#!/bin/sh\n"
         "case \"$1\" in\n"
-        "  --version) echo 'agy 1.0 (#109 perl-primary fixture)'; exit 0 ;;\n"
+        "  --version) echo 'agy 1.1.1 (#109 perl-primary fixture)'; exit 0 ;;\n"
         "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
         f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
         "  *) exit 0 ;;\n"
@@ -1418,7 +1418,7 @@ def case_probe_gnu_fallback_passes_kill_after(tmp: Path, failures: list) -> None
         binary_dir / "agy",
         "#!/bin/sh\n"
         "case \"$1\" in\n"
-        "  --version) echo 'agy 1.0 (#109 gnu-fallback fixture)'; exit 0 ;;\n"
+        "  --version) echo 'agy 1.1.1 (#109 gnu-fallback fixture)'; exit 0 ;;\n"
         "  --help) printf '%s\\n' '--sandbox --print --print-timeout'; exit 0 ;;\n"
         f"  auth) trap '' TERM; sleep {term_ignore_sleep}; exit 0 ;;\n"
         "  *) exit 0 ;;\n"
