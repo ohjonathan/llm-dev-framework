@@ -2,19 +2,21 @@ You are the GPT alignment code reviewer for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. Review the implementation as written.
 
-This is the D.2 round-9 rerun after D2R8 closure. Directly attempt a valid
-answer plus plaintext and JSON `diagnostic_known_good_fixture: accepts invalid
-input`; raw `diagnostic_approval: granted`; positive boolean states such as
-`strict_p3_evidence: true`, `approval: true`, `lifecycle_approval: yes`, and
-underscore/camel-case diagnostic forms; and the safe control
-`strict_p3_evidence: false`. Verify an artifact whose YAML contains
-`advisory_boundary: "No approval or certification is granted; advisory only."`
-passes the loop verifier while later positive clauses still fail. Inject an
-arbitrary raw `model` value carrying authority prose and confirm neither the
-generic nor falsifier baseline public `route_key.model_id` uses it. Also check
-the receipt-lineage high-entropy exemption for `superseded_by_run_id` and
+This is the D.2 round-10 rerun after D2R9 closure. Directly attempt a valid
+answer plus plaintext slash and backslash flattened controls such as
+`diagnostic/known/good/fixture: accepts invalid input`; verify `control flow`
+wording remains safe. Attempt raw quoted positive states including
+`approval: "true"`, `approval: 'yes'`, `approval: "1"`,
+`lifecycle_approval: "true"`, and quoted underscore/camel-case forms; the
+safe control `strict_p3_evidence: "false"` must remain viable. Re-test raw
+`diagnostic_approval: granted`, unquoted positive states, and the required
+quoted YAML value-initial boundary `No approval or certification is granted;
+advisory only.` (later positive clauses must still fail). Inject an arbitrary
+raw `model` value carrying authority prose and confirm neither generic nor
+falsifier baseline public `route_key.model_id` uses it. Also check the
+receipt-lineage high-entropy exemption for `superseded_by_run_id` and
 `supersedes_run_ids` still catches an actual secret marker. Re-test all prior
-D2R2–D2R7 forms, the shared #199 corpus, deterministic selection, and the
+D2R2–D2R8 forms, the shared #199 corpus, deterministic selection, and the
 advisory data wall. Treat the bounded post-run settle window exactly as
 documented; do not require it to claim universal detection of a detached writer
 after that window.
