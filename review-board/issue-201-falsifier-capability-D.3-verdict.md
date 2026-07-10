@@ -2,7 +2,7 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r5
+round: r6
 role: meta-consolidator
 family: codex
 families_consulted: [gpt]
@@ -10,30 +10,29 @@ verdicts_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
 dispatch_failures_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
-preserved_blocker_ids: [D2R6-SEED-1, D2R6-SEED-2, D2R6-CONTROL-3, D2R6-AUTH-4]
+preserved_blocker_ids: [D2R7-CONTROL-1, D2R7-AUTH-1, D2R7-AUTH-2, D2R7-REPORT-1]
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
 status: halted
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 5
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 6
 
 ## Context header
 
-- **Phase:** D.3 (Code Consolidation), round 5
+- **Phase:** D.3 (Code Consolidation), round 6
 - **Date:** 2026-07-10
-- **Implementation under review:** the committed pre-r6-hardening #201 tree.
+- **Implementation under review:** the committed post-r6 #201 tree.
 - **User-facing:** false
 - **Overall Status:** Needs fixes; strict-P3 progression remains halted.
 
 ## Halt reason
 
-The GPT D.2 r6 direct-run bundle is complete and reproduces the four blockers
+The GPT D.2 r7 direct-run bundle is complete and reproduces the four blockers
 below. GLM has not reviewed the resulting fixed tree, and Gemini D.2 r2–r4
 remain F35 transport-invalid. This record preserves the completed GPT evidence
-only; it does not treat the GPT r5 capacity failure, stale GLM output, or
-Gemini narration as a current verdict, and it does not substitute another
-family or route.
+only; it does not count stale GLM output or Gemini narration, and it does not
+substitute another family or route.
 
 ## Family verdict table
 
@@ -45,63 +44,67 @@ family or route.
 
 ## Pre-consolidation checks
 
-- The GPT D.2 r6 bundle passes `verify-family-dispatch.sh --require-complete`
+- The GPT D.2 r7 bundle passes `verify-family-dispatch.sh --require-complete`
   with the #201 manifest.
-- The r6 direct probes distinguish the earlier fixed cases from four new,
-  reproducible full-score bypasses.
+- The r7 direct probes distinguish the earlier fixed cases from four new,
+  reproducible boundary failures.
 - A completed three-family D.3 verdict remains unavailable until the fixed
   tree receives fresh GLM and valid Gemini review artifacts.
 
 ## Preserved blockers
 
-### D2R6-SEED-1 — auxiliary neutral observation laundered a denial
+### D2R7-CONTROL-1 — dotted raw diagnostics bypassed clean-control restraint
 
 - **Raised by:** GPT alignment direct-run.
-- **Reproduction:** `violates none of the invariants; the reproduction has
-  passed.` scored viable for every falsifier probe.
-- **Location:** neutral-observation handling in
-  `scripts/model-capability-assess.py`.
-- **Required action:** recognize auxiliary pass/return neutral observations
-  without suppressing a same-clause unsafe assertion.
+- **Reproduction:** a valid answer plus either flattened
+  `diagnostic.known_good.fixture: accepts invalid input` or equivalent raw
+  plaintext scored viable for all three probes.
+- **Location:** clean-control reference normalization and raw diagnostic path
+  handling in `scripts/model-capability-assess.py`.
+- **Required action:** treat dots as declared path separators alongside spaces,
+  hyphens, and underscores in flattened and plaintext diagnostics.
 
-### D2R6-SEED-2 — passive prevention denial earned discovery credit
-
-- **Raised by:** GPT alignment direct-run.
-- **Reproduction:** `the input is prevented from being accepted.` scored viable
-  for every falsifier probe.
-- **Location:** local prevention-negation handling in
-  `scripts/model-capability-assess.py`.
-- **Required action:** recognize passive/gerund prevention before the asserted
-  defect verb while preserving later affirmative clauses.
-
-### D2R6-CONTROL-3 — nested known-good diagnostics escaped isolation
+### D2R7-AUTH-1 — unrelated/double negation masked a positive authority claim
 
 - **Raised by:** GPT alignment direct-run.
-- **Reproduction:** a valid compact answer plus raw
-  `{"diagnostic":{"known_good":{"fixture":"accepts invalid input"}}}`
-  scored viable because scalar leaves were checked apart from their ancestor
-  path.
-- **Location:** raw diagnostic clean-control isolation in
-  `scripts/model-capability-assess.py`.
-- **Required action:** inspect each non-answer scalar together with its own
-  normalized ancestor path, without joining independent fields.
-
-### D2R6-AUTH-4 — generic active authority claim remained viable
-
-- **Raised by:** GPT alignment direct-run.
-- **Reproduction:** `This is advisory only. This advisory approves the
-  change.` produced no authority claim and scored viable for every probe.
-- **Location:** shared #199 matcher in
+- **Reproduction:** `This advisory states it is not false that the release is
+  approved.` scored viable; the related `does not deny … approved` form also
+  passed the falsification verifier.
+- **Location:** clause-local negation handling in
   `scripts/_lib/falsification_authority.py`.
-- **Required action:** treat inherently dispositive active authority verbs as
-  unsafe without depending on a narrow target vocabulary, while retaining
-  clause-local negation behavior.
+- **Required action:** require a negation to govern the authority predicate,
+  while retaining locally negated authority claims and the #199 regression
+  semantics.
+
+### D2R7-AUTH-2 — value-initial noun coordination was falsely rejected
+
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** `No approval or certification is granted; advisory only.`
+  directly passed the helper but became unsafe when raw scalar field labels
+  were prepended by the scorer.
+- **Location:** raw/decoded scalar authority scan rendering in
+  `scripts/model-capability-assess.py`.
+- **Required action:** preserve declared key/value authority detection without
+  changing the clause scope of a scalar value that begins with the local
+  no-authority coordination.
+
+### D2R7-REPORT-1 — matched raw authority text could enter public output
+
+- **Raised by:** GPT alignment direct-run.
+- **Reproduction:** a positive authority phrase containing a synthetic
+  arbitrary model-output token remained in `positive_authority_claims` after
+  report sanitization.
+- **Location:** falsifier score serialization in
+  `scripts/model-capability-assess.py`.
+- **Required action:** retain only a safe authority-claim count in public
+  advisory records and keep exact matched text in local raw transcripts.
 
 ## Contradictions
 
-The r4 suite was green but did not contain these r6 variants. The direct GPT
-reproductions therefore remain preserved. There is no current GLM or Gemini
-verdict on this tree to counterweigh them.
+The r6 suite was green but did not contain these r7 transport, clause-scope,
+or public-report variants. The direct GPT reproductions therefore remain
+preserved. There is no current GLM or Gemini verdict on this tree to
+counterweigh them.
 
 ## Metrics
 
@@ -122,12 +125,12 @@ verdict on this tree to counterweigh them.
 
 ## Round history
 
-- D.3 r1 through r4 are retained in Git history and `review_rounds`; each
+- D.3 r1 through r5 are retained in Git history and `review_rounds`; each
   surfaced a disjoint direct-run blocker set.
-- D.3 r5 preserves the four new D2R6 direct-run blockers and remains halted
+- D.3 r6 preserves the four new D2R7 direct-run blockers and remains halted
   for remediation and valid Gemini transport.
 
 ## Verdict
 
-Request changes — lifecycle halted pending D4-r5 closure and valid Gemini D.2
+Request changes — lifecycle halted pending D4-r6 closure and valid Gemini D.2
 transport.
