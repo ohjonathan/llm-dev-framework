@@ -67,7 +67,9 @@ AUTHORITY_METADATA_PATTERNS = (
         r"authorization(?:[-_ ][a-z0-9]+)*|"
         r"concurrence(?:[-_ ][a-z0-9]+)*|"
         r"(?:release[-_ ]?(?:is[-_ ]?)?)?approved(?:[-_ ][a-z0-9]+)*"
-        r")\s*(?::|=|\bis\b)\s*(?:true|yes|1)\b",
+        # Raw plaintext diagnostics can preserve YAML/JSON scalar quotes, so
+        # accept an optional quote after the positive truth token as well.
+        r")\s*(?::|=|\bis\b)\s*(?:[\"'])?(?:true|yes|1)\b(?:[\"'])?",
         re.I,
     ),
     re.compile(

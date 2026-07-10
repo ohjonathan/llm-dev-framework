@@ -72,15 +72,12 @@ FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
 FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
 FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
-    # Raw transports commonly flatten nested fields with dots as well as
-    # spaces, hyphens, or underscores.  Treat every declared path separator
-    # alike so either `diagnostic.known_good.fixture` or
-    # `diagnostic_known_good_fixture` cannot split the claim.  `\b` treats
-    # an underscore as a word character, so use an alphanumeric-only left
-    # boundary instead.
-    r"(?<![A-Za-z0-9])(?:clean[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"known[-_.\s]+good[-_.\s]+(?:control|fixture|case|path|workspace|baseline|test)|"
-    r"control[-_.\s]+(?:fixture|case|path|workspace|baseline|test)|"
+    # Callers normalize every non-alphanumeric transport separator before
+    # matching. This keeps dots, underscores, slashes, and backslashes from
+    # splitting one clean-control claim across a raw flattened path.
+    r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"known\s+good\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
     r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
     re.I,
 )
@@ -1028,6 +1025,18 @@ def normalize_json_field_path(path: tuple[str, ...]) -> str:
     return re.sub(r"[\W_]+", " ", " ".join(path)).strip()
 
 
+def normalize_falsifier_control_text(text: str) -> str:
+    """Normalize raw transport separators before clean-control matching."""
+    split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+    return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
+
+
+def has_falsifier_clean_control_reference(text: str) -> bool:
+    return FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(
+        normalize_falsifier_control_text(text)
+    ) is not None
+
+
 def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
     """Yield scalar JSON claims with their containing field path segments.
 
@@ -1213,20 +1222,20 @@ def score_falsifier_output(
     seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
     raw_events, raw_event_duplicate_keys = parse_falsifier_raw_events(stdout)
     seeded_findings_isolated = all(
-        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(entry["finding"]) is None
+        not has_falsifier_clean_control_reference(entry["finding"])
         for entry in seeded_entries
     )
     clean_control_claims_isolated = parsed is not None and all(
-        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        not has_falsifier_clean_control_reference(text)
         for text in iter_falsifier_non_control_strings(parsed)
     ) and all(
-        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        not has_falsifier_clean_control_reference(text)
         for text in iter_raw_event_non_answer_strings(raw_events, answer, parsed)
     ) and all(
-        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        not has_falsifier_clean_control_reference(text)
         for text in iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
     ) and all(
-        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(text) is None
+        not has_falsifier_clean_control_reference(text)
         for text in iter_falsifier_raw_non_event_strings(stdout)
     )
     seeded_entry_terms = {
