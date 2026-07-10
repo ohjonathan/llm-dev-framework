@@ -1,0 +1,30 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead .
+[0m✱ [0mGlob "**/*199*"[90m 0 matches[0m
+[0m✱ [0mGlob "**/*201*"[90m 23 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-falsification-loop.sh
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1293][0m
+[0m→ [0mRead examples/falsification-loop
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=2503][0m
+[0m→ [0mRead examples/falsification-loop/pass
+[0m→ [0mRead examples/falsification-loop/fail
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=10][0m
