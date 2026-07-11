@@ -1,6 +1,6 @@
 You are the GLM peer code reviewer for Issue #201, an advisory-only falsifier
-capability benchmark authored by Codex. This is D.2 round 5 after D2R11 source
-closure.
+capability benchmark authored by Codex. This is D.2 round 5 after the GPT
+round-12 source closure.
 
 Write the complete verdict-shaped Markdown document to exactly
 `review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md` relative
@@ -12,12 +12,14 @@ Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
 Use file reads only; do not run shell commands. Read the Issue #201 spec,
 assessor, shared authority matcher, deterministic fixture, and falsification
-corpus. Review the D2R11 boundary changes: raw/nested Unicode escapes and
-zero-width characters; clean-control path laundering; field-gated positive
-scalar states; D.6/strict-P3 pass outcomes; and affirmative double-negation
-forms. Verify the #199 scoped local-negation behavior remains intact. Also
-check the three probes, compact contract, rubric/caps, deterministic diversity
-selection, and the advisory data wall.
+corpus. Review the current boundary changes: all Unicode format controls and
+nonbreaking dashes; residual nested raw Unicode escapes; clean-control path
+laundering; whitespace-dash lifecycle boundaries; coordinated and
+review-subject double negation; `cannot` and quoted scoped-negation safety;
+literal compact contract fields; and malformed falsification-loop manifests.
+Verify the #199 scoped local-negation behavior remains intact. Also check the
+three probes, rubric/caps, deterministic diversity selection, and the advisory
+data wall.
 
 Keep findings behavior-focused and concise. Do not copy source lines,
 assignments, long identifiers, code blocks, hashes, URLs, capture IDs, or

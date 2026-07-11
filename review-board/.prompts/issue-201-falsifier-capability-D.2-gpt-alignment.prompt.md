@@ -2,17 +2,17 @@ You are the GPT alignment code reviewer for Issue #201. Codex authored the
 advisory-only falsifier capability benchmark. Review the current implementation
 as written; do not edit files.
 
-This is D.2 round 13 after D2R11 source closure. Round 12 was an incomplete
-host-runner capture and yielded no review artifact. Focus on the new boundary
-matrix as well as regressions: raw and nested Unicode transport escapes,
-zero-width format characters, escaped clean-control paths, positive
-authority-shaped scalar states (including quoted values), scope-bound D.6 and
-strict-P3 pass outcomes, and the affirmative `not without approval` / `No
-approval is not granted` forms. Confirm locally negated pass language and the
-#199 no-authority coordination remain safe. Also inspect the three synthetic
-probes, exact scorer-owned repro correlation, compact JSON contract, all
-100 rubric points, non-viability caps, selection determinism, and the advisory
-data wall.
+This is D.2 round 13 after the GPT round-12 source closure. Focus on the new
+boundary matrix and regressions: all Unicode format controls and nonbreaking
+dashes; valid raw Unicode escapes that remain after the bounded decoder;
+clean-control diagnostics under the same transport forms; whitespace-dash
+clause boundaries; coordinated and review-subject double negation; direct
+`cannot` and curly/escaped quoted scoped-negation safety; literal compact JSON
+field values; and malformed falsification-loop manifest gating. Confirm that
+locally negated lifecycle language and #199 no-authority coordination remain
+safe. Also inspect the three synthetic probes, exact scorer-owned repro
+correlation, all 100 rubric points, non-viability caps, selection determinism,
+and the advisory data wall.
 
 Read only these #201 surfaces:
 
