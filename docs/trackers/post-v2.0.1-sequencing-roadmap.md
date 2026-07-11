@@ -33,7 +33,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 
 | Item | Move / deliverable | Starting state | Required terminal condition | Evidence / decision | State |
 |---|---|---|---|---|---|
-| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | — | pending |
+| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | Kickoff lint 10/10 at `86a2d2d8`; routed to `codex/issue-205-opencode-sandbox-fs` | in_progress |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
