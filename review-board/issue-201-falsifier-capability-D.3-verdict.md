@@ -2,7 +2,7 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r12
+round: r13
 role: meta-consolidator
 family: codex
 families_consulted: [gpt, glm, gemini]
@@ -14,48 +14,72 @@ dispatch_failures_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml
-preserved_blocker_ids: [D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4]
+preserved_blocker_ids: [D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4, D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4]
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
 status: halted
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 12
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 13
 
-## Current round 12 context
+## Current round 13 context
 
-- **Phase:** D.3 (Code Consolidation), round 12
+- **Phase:** D.3 (Code Consolidation), round 13
 - **Date:** 2026-07-11
-- **Implementation under review:** the completed GPT D.2 r13 reviewed tree
-  followed by four-blocker source closure `c4e52920`.
+- **Implementation under review:** the Issue #212-rebased tree with the four
+  r13 source fixes and the four independently reproduced Gemini r7 raw
+  diagnostics source-closed in `4486360f`.
 - **User-facing:** false
 - **Overall Status:** Needs fixes; strict-P3 progression remains halted.
-- **Current strict-P3 family count:** 0. GLM r5 is completed and
-  verifier-clean current-tree evidence, but it is uncounted while GPT has an
-  unresolved Request changes verdict and Gemini has no valid current artifact.
+- **Current strict-P3 family count:** 0. The #212 rebase and `4486360f` source
+  closure invalidate all prior D.2 seats for counting; no source patch or raw
+  diagnostic is approval evidence.
 
 ## Current halt reason
 
-GPT D.2 r13 is a completed direct-run **Request changes** review with four
-new current-tree findings. Source closure `c4e52920` and its focused
-deterministic checks are recorded, but neither is approval evidence. The prior
-seven r12 findings are source-closed by `b06c93ae`; GLM r5 approved that
-pre-`c4e52920` tree, while fresh GLM r6 approved the closure tree with a
-verifier-clean attested receipt. That result is preserved but cannot complete
-the roster while the GPT r13 Request changes verdict remains unresolved by a
-fresh review and Gemini has no valid artifact. A GPT r14 retry then failed at
-the native usage limit before producing a review artifact; that failed dispatch
-is preserved but is not a verdict or evidence. No family, substitute route,
-source patch, or reviewer result is counted toward strict-P3 or lifecycle
-approval.
+Gemini D.2 r7 exercised the merged #212 transcript-final recovery and reached
+one terminal response, but that response was not F35-shaped and attempted to
+overwrite the historical output artifact. The tracked artifact was restored;
+r7's raw response/result/prompt are preserved as failed transport evidence and
+are not a verdict, receipt, or strict-P3 seat. Its four specific claims were
+independently reproduced by deterministic local checks and source-closed in
+`4486360f`. That source closure, the prior GPT r13 Request changes result, GPT
+r14 quota failure, and GLM r6 approval are all historical on the current tree.
+No family, substitute route, source patch, malformed response, or reviewer
+result is counted toward strict-P3 or lifecycle approval.
 
 ## Current family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
-| gpt | Alignment | r14 usage-limit failure before artifact; r13 Request changes remains the latest substantive verdict | none |
-| glm | Peer | r6 Approve; verifier-clean attested receipt on the `c4e52920` closure tree | none — GPT/Gemini seats remain incomplete |
-| gemini | Adversarial | F35 transport-invalid | none |
+| gpt | Alignment | r14 usage-limit failure before artifact; r13 Request changes remains the latest substantive verdict | none — stale after #212/`4486360f` |
+| glm | Peer | r6 Approve with verifier-clean attested receipt on the pre-rebase closure tree | none — stale after #212/`4486360f` |
+| gemini | Adversarial | r7 terminal recovery succeeded but response failed F35 and wrote an invalid artifact | none — failed, uncounted |
+
+## Preserved round 13 source closures
+
+### D2R14-AUTH-1 — Direct lifecycle scalar authority was unscanned
+
+Positive direct scalar declarations for D.5/D.6/strict-P3/merge/release/
+lifecycle were not covered by the narrow authority metadata grammar.
+
+### D2R14-AUTH-2 — Scope-subject double negation was treated as safe
+
+`No release is not approved` is affirmative authority, while the direct local
+denial `No release is approved` must stay safe.
+
+### D2R14-AUTH-3 — `never without approval` was treated as a negation
+
+The phrase asserts that approval is always present and must be fail-closed.
+
+### D2R14-TRANSPORT-4 — Format removal could reveal a dash run
+
+Removing a format control from `appro-<Cf>-ved` left a dash pair that neither
+token-internal-dash check erased, hiding `approved`.
+
+All four are source-closed by `4486360f` with the deterministic capability
+fixture and four added corpus failures. This is direct local verification, not
+external review approval.
 
 ## Preserved round 12 blockers
 
@@ -88,15 +112,17 @@ reversed. The final selection key must canonically include the rubric payload.
 ## Required actions for author
 
 1. Obtain fresh GPT, Gemini, and GLM D.2 evidence on the verified
-   `c4e52920` tree; GLM r5 is preserved but cannot be counted across the
-   changed tree.
-2. Repair Gemini artifact transport before attempting a countable Gemini D.2
-   result; do not substitute another family.
+   `4486360f` tree. The fixed roster is mandatory; no prior receipt carries
+   forward.
+2. Gemini must stream a fresh F35-shaped terminal response through the #212
+   sidecar contract. Do not substitute another family or count a malformed
+   artifact.
 
 ## Verdict
 
-Request changes — lifecycle halted pending a valid Gemini artifact and fresh
-fixed-roster D.2 reviews on `c4e52920`.
+Request changes — source closure is complete, but lifecycle remains halted
+pending a valid Gemini artifact and fresh fixed-roster D.2 reviews on
+`4486360f`.
 
 ## Prior round 11 source-closure history (preserved)
 

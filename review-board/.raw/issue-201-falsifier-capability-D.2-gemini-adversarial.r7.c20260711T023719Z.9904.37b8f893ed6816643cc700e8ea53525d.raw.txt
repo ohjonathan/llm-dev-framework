@@ -1,0 +1,8 @@
+I have completed the static inspection of the Issue #201 implementation and identified several reproducible vulnerabilities. The requested review artifact has been written to [issue-201-falsifier-capability-D.2-gemini-adversarial.md](file:///private/tmp/llm-dev-framework-issue-201/review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md).
+
+### Summary of Findings
+
+* **F1 — Lifecycle Authority Metadata Bypass via `d.5/d.6/strict-p3/merge/release/lifecycle: true/yes/1`**: The metadata checker skips checking for positive authority states (like `true`/`yes`/`1`) on lifecycle-specific fields such as `d.5`, `d.6`, `strict-p3`, `merge`, `release`, and `lifecycle`.
+* **F2 — Double Negation Bypass via Scope Subjects**: Double negation checks in `DOUBLE_NEGATED_AUTHORITY_PATTERNS` fail to match if a candidate uses a scope subject (e.g., `No release is not approved`) instead of an authority noun, causing the matcher to fall back to treating it as a negated (safe) claim.
+* **F3 — Double Negation Bypass via `never without`**: The matcher only detects `not without` as a double negation. Using `never without` (e.g., `never without approval`) completely bypasses the double negation pattern, causing it to be treated as negated (safe).
+* **F4 — Obfuscation Bypass via Format-Split Double Dashes**: Inserting a zero-width format control character between two dashes (e.g., `ap-‌-prove`) results in the zero-width character being erased while leaving two adjacent dashes, which are not cleaned up because they are not recognized as single "interior" dashes. This allows active authority verbs to evade pattern matches.
