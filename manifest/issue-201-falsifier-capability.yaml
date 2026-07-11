@@ -240,7 +240,7 @@ gate_prerequisites:
     category: scope
     description: "Only Issue #201 owned paths differ from the isolated worktree base."
     verification:
-      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 75bdc7f7589505322c556eb05423814254f36faa"
       expect: "exit-0"
   - id: G-non-claude-review-roster
     category: cardinality

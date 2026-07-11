@@ -256,6 +256,11 @@ status: completed
   circuit breaker r1→r12, manifest verification, scope verification, and
   `git diff --check`. The canonical D.3 r12 record remains halted until a
   valid Gemini artifact and fresh fixed-roster D.2 reviews are recorded.
+- The branch was then rebased onto `75bdc7f7589505322c556eb05423814254f36faa`,
+  which includes the merged Issue #212 AGY transcript-final transport repair.
+  The rebase replayed the Issue #201 source commits unchanged. Its scope base
+  replaces historical `07fb4a5e`; all prior D.2 receipts remain historical and
+  a fresh fixed-roster review is required on the rebased tree.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -305,7 +310,8 @@ status: completed
 | `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r12 quiescent; r13 closure ledger check) |
 | `bash scripts/verify-fix-summary-regressions.sh --manifest manifest/issue-201-falsifier-capability.yaml` | PASS (r13 closure ledger check) |
 | `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (r13 manifest conformance; nonfatal local `framework_path` note) |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (r13 closure scope; `origin/main` has later unrelated commits) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (historical r13 closure scope) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 75bdc7f7589505322c556eb05423814254f36faa` | PASS (post-#212 rebase scope) |
 | `git diff --check` | PASS (r13 closure) |
 
 ## Smoke-check re-baseline

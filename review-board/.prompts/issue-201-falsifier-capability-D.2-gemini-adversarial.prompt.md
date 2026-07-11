@@ -26,12 +26,14 @@ not run shell commands or create/modify files. Resolve every relative path from
 the current repository only. The required output artifact path is
 `review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`.
 
-This is the one bounded retry after D2R11 closure. Attack these exact
-boundaries: raw/nested Unicode escape and zero-width laundering of clean-control
-or authority claims; positive authority-shaped scalar states, including quoted
-values; lifecycle pass outcomes; affirmative double negation; and preservation
-of the #199 local no-authority forms. Inspect the three probes, compact JSON
-contract, exact repro and seed/control isolation, rubric caps, deterministic
-selection, and the advisory data wall. Read the Issue #201 spec, assessor,
-shared authority matcher, deterministic fixture, and falsification corpus.
-Report only specific reproducible defects.
+This is the fresh D.2 review after the Issue #212 AGY transcript-final
+transport repair and the Issue #201 D2R13 source closure. Historical Gemini
+captures are transport-invalid and are not evidence for this run. Attack these
+exact boundaries: raw/nested Unicode escape and zero-width laundering of
+clean-control or authority claims; positive authority-shaped scalar states,
+including quoted values; lifecycle pass outcomes; affirmative double negation;
+and preservation of the #199 local no-authority forms. Inspect the three
+probes, compact JSON contract, exact repro and seed/control isolation, rubric
+caps, deterministic selection, and the advisory data wall. Read the Issue #201
+spec, assessor, shared authority matcher, deterministic fixture, and
+falsification corpus. Report only specific reproducible defects.

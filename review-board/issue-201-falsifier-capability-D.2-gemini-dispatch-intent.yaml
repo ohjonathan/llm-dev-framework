@@ -12,6 +12,7 @@ review_board_classification:
   rationale: "One-row Gemini adversarial code review via AGY. Codex is the deliverable author and meta-orchestrator; this pending intent is not a substitute, result, or receipt."
 dispatches:
   - dispatch_id: issue-201-falsifier-capability-D.2-gemini-adversarial
+    phase: D.2
     family: gemini
     role: adversarial
     review_mode: code-review
