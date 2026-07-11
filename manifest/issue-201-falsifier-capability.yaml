@@ -46,6 +46,11 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-dash-later-lifecycle.md
     - examples/falsification-loop/fail/adjudication-authority-claim-coordinated-double-negation.md
     - examples/falsification-loop/fail/adjudication-authority-claim-review-double-negation.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-format-revealed-unicode-escape.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-pass.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-approve.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-dash.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-ascii-dash.md
     - examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml
     - examples/falsification-loop/fail/manifest-v210-invalid-version.yaml
     - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
@@ -354,6 +359,23 @@ review_rounds:
       - D2R11-AUTH-2
       - D2R11-AUTH-3
       - D2R11-AUTH-4
+  - phase: "D.3"
+    round: 11
+    preserved_blocker_ids:
+      - D2R12-AUTH-1
+      - D2R12-TRANSPORT-2
+      - D2R12-AUTH-3
+      - D2R12-AUTH-4
+      - D2R12-AUTH-5
+      - D2R12-CONTRACT-6
+      - D2R12-LOOP-7
+  - phase: "D.3"
+    round: 12
+    preserved_blocker_ids:
+      - D2R13-TRANSPORT-1
+      - D2R13-AUTH-2
+      - D2R13-TRANSPORT-3
+      - D2R13-SELECT-4
 self_review_caveats:
   - family: codex
     phases: [D.3]

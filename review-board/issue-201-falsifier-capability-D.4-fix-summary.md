@@ -57,6 +57,17 @@ status: completed
 | D2R11-AUTH-2 | The narrow authority-shaped metadata grammar now includes quoted and unquoted positive states through `concurred`, while false states and generic `status: ready` remain non-authoritative. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
 | D2R11-AUTH-3 | Scoped lifecycle outcomes now recognize `pass`, `passes`, and `passed` for strict-P3/D.5/D.6/merge/release/lifecycle contexts; locally negated `D.6 is not passed` remains safe. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
 | D2R11-AUTH-4 | Two narrow affirmative double-negation forms are matched separately from #199's scoped-negation path, preserving no-authority coordination and inner-negation behavior. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | direct-run |
+| D2R12-AUTH-1 | Shared transport normalization removes every Unicode `Cf` character and normalizes Unicode dash punctuation before shared authority and clean-control scans. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-TRANSPORT-2 | A valid raw Unicode escape surviving the bounded decoder is a fail-closed condition for authority and clean-control transport scanning. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-AUTH-3 | Only whitespace-delimited dash forms create a clause boundary, so a later D.6 pass cannot inherit an earlier denial while `Strict-P3` remains one token. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-AUTH-4 | Narrow coordinated-noun and review-subject double-negation patterns detect affirmative authority without widening #199's valid no-authority coordination. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-AUTH-5 | Local `cannot` denial and curly/escaped quoted no-authority forms preserve their scoped-safe behavior through the shared matcher. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/pass/` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-CONTRACT-6 | Compact falsifier labels and the untrusted posture are literal; the boundary must state advisory-only and explicit non-authority. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R12-LOOP-7 | The standalone loop requires an exact `X.Y.Z` manifest version, boolean `required`, and default execution of malformed-manifest corpus fixtures. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/verify-falsification-loop.sh`; `examples/falsification-loop/fail/`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | source closure `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D2R13-TRANSPORT-1 | Source closure interleaves bounded raw-Unicode decode with transport normalization and applies the strict escape view to both authority and clean-control scanning. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `c4e52920`; focused checks PASS |
+| D2R13-AUTH-2 | Source closure treats `cannot not` as an affirmative double negation before evaluating the ordinary direct-`cannot` scoped-safe path. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `c4e52920`; focused checks PASS |
+| D2R13-TRANSPORT-3 | Source closure erases ASCII and Unicode dash punctuation only when it is token-internal, preserving whitespace-dash clause boundaries. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | source closure `c4e52920`; focused checks PASS |
+| D2R13-SELECT-4 | Source closure appends a canonically serialized rubric map to the final selector tie-break. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | source closure `c4e52920`; focused checks PASS |
 
 ## Test-anchor additions
 
@@ -101,6 +112,17 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | stderr authority and duplicate-JSON matrix | D2R10-AUTH-3 | stderr positive states and duplicate-key JSON fail closed. |
 | `examples/model-capability-assess-fixture.py` | raw/nested Unicode escape and zero-width clean-control diagnostics | D2R11-CONTROL-1 | Escaped or hidden transport separators cannot conceal a clean-control claim in stdout or stderr. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | Unicode/invisible authority, positive scalar state, lifecycle pass, and double-negation matrix | D2R11-AUTH-1, D2R11-AUTH-2, D2R11-AUTH-3, D2R11-AUTH-4 | Raw/laundered authority claims fail closed while #199 local negations remain valid. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | Unicode `Cf` and dash-punctuation authority/control matrix | D2R12-AUTH-1 | Every transport spelling reaches the shared authority and clean-control boundary. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | residual nested raw-Unicode-escape matrix | D2R12-TRANSPORT-2 | A valid escape beyond the decode budget fails closed rather than remaining viable. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | whitespace-dash later-lifecycle matrix | D2R12-AUTH-3 | A later D.6 pass is an independent authority clause. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | coordinated-noun and review-subject double-negation matrix | D2R12-AUTH-4 | Affirmative double-negations cannot use the no-authority safe path. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/pass/` | `cannot` and quoted no-authority safe forms | D2R12-AUTH-5 | Local denials and quoted #199-compatible coordination remain viable. |
+| `examples/model-capability-assess-fixture.py` | literal compact falsifier label, posture, and boundary matrix | D2R12-CONTRACT-6 | Whitespace/case variants and a bare advisory boundary are nonviable. |
+| `scripts/verify-falsification-loop.sh`; `examples/falsification-loop/fail/` | malformed manifest version and nonboolean required matrix | D2R12-LOOP-7 | Standalone loop validation cannot bypass required post-board checks. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | format-revealed raw-Unicode-escape authority/control matrix | D2R13-TRANSPORT-1 | A format control cannot form an escape after a prior decode pass. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | positive `cannot not` authority matrix | D2R13-AUTH-2 | Affirmative double negation cannot follow the direct-`cannot` safe path. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | ASCII and U+2011 token-internal dash authority/control matrix | D2R13-TRANSPORT-3 | Token obfuscation cannot split authority or clean-control words. |
+| `examples/model-capability-assess-fixture.py` | same-identity rubric-map reversal matrix | D2R13-SELECT-4 | Equal route rows select the same canonical rubric payload in either input order. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -148,6 +170,17 @@ status: completed
 | D2R11-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R11-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R11-AUTH-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-AUTH-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-TRANSPORT-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-AUTH-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-AUTH-5 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-CONTRACT-6 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R12-LOOP-7 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R13-TRANSPORT-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R13-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R13-TRANSPORT-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R13-SELECT-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -207,6 +240,22 @@ status: completed
   two narrow affirmative double-negation forms. The canonical D.3 r10 record
   remains halted until the fixed tree receives fresh GPT, Gemini, and GLM
   evidence; this source closure is not lifecycle completion.
+- The D2R12 rows source-close seven GPT r12 findings through `b06c93ae`:
+  Unicode-format/dash transport, residual nested escapes, whitespace-dash
+  clause scope, two positive double-negation forms, #199-safe `cannot` and
+  quoted coordination, literal compact fields, and malformed loop manifests.
+  GLM r5 subsequently approved the source-closed tree with a verifier-clean
+  attested receipt recorded by `666e658f`. That result remains uncounted after
+  the later GPT r13 Request changes result; this source closure is not
+  lifecycle completion.
+- The D2R13 rows source-close four GPT r13 findings through `c4e52920`:
+  format-revealed raw escapes, positive `cannot not`, token-internal dash
+  obfuscation, and rubric-map tie nondeterminism. Focused checks passed:
+  Python compilation, the model-capability fixture, falsification-loop corpus
+  (`9` pass / `39` fail), capability verification, fix-summary regression,
+  circuit breaker r1→r12, manifest verification, scope verification, and
+  `git diff --check`. The canonical D.3 r12 record remains halted until a
+  valid Gemini artifact and fresh fixed-roster D.2 reviews are recorded.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -236,23 +285,28 @@ status: completed
 | D.4 r9 blockers remaining | 0 observed in deterministic checks; external reruns pending |
 | D.4 r10 preserved blockers source-closed | 5 pending rerun review |
 | D.4 r10 blockers remaining | 0 observed in deterministic checks; external reruns pending |
+| D.4 r11 preserved blockers source-closed | 7 in `b06c93ae`; GLM r5 verifier-clean review recorded in `666e658f` |
+| D.4 r11 lifecycle evidence remaining | invalidated by later GPT r13 Request changes; no strict-P3 count |
+| D.4 r12 preserved blockers source-closed | 4 in `c4e52920`; focused deterministic checks PASS |
+| D.4 r12 lifecycle evidence remaining | valid Gemini artifact plus fresh GPT/Gemini/GLM D.2 evidence on the `c4e52920` tree |
 | New deterministic regression assertions | 120+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
-| New corpus failure artifacts | 17 |
-| New blockers introduced by this D.4 round | 0 observed in focused checks |
+| New corpus failure artifacts | 30 |
+| New blockers introduced by this D.4 round | 4 from completed GPT D.2 r13; source-closed in `c4e52920`, no lifecycle count |
 
 ## Smoke checks after fix
 
 | Check | Result |
 |---|---|
-| `python3 -m py_compile scripts/model-capability-assess.py scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py` | PASS |
-| `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS |
+| `python3 -m py_compile scripts/model-capability-assess.py scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py` | PASS (r13 focused) |
+| `bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | PASS (r13 focused) |
 | `python3 examples/model-routing-redaction-fixture.py` | PASS |
-| `bash scripts/verify-capability.sh` | PASS |
-| `bash scripts/verify-falsification-loop.sh` | PASS (6 pass / 27 fail corpus artifacts) |
-| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r10 quiescent) |
-| `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (manifest conformance; nonfatal local `framework_path` note) |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (issue worktree base; `origin/main` has later unrelated commits) |
-| `git diff --check` | PASS |
+| `bash scripts/verify-capability.sh` | PASS (r13 focused) |
+| `bash scripts/verify-falsification-loop.sh` | PASS (9 pass / 39 fail corpus artifacts; r13 focused) |
+| `bash scripts/verify-circuit-breaker.sh manifest/issue-201-falsifier-capability.yaml` | PASS (D.3 r1→r12 quiescent; r13 closure ledger check) |
+| `bash scripts/verify-fix-summary-regressions.sh --manifest manifest/issue-201-falsifier-capability.yaml` | PASS (r13 closure ledger check) |
+| `scripts/llm-dev verify manifest/issue-201-falsifier-capability.yaml` | PASS (r13 manifest conformance; nonfatal local `framework_path` note) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 07fb4a5e` | PASS (r13 closure scope; `origin/main` has later unrelated commits) |
+| `git diff --check` | PASS (r13 closure) |
 
 ## Smoke-check re-baseline
 
@@ -277,3 +331,8 @@ status: completed
 | `cef2033b` | D2R9-CONTROL-1, D2R9-AUTH-1 | Close issue 201 D2 round nine blockers |
 | `2343e33f` | D2R10-AUTH-1, D2R10-CONTROL-2, D2R10-AUTH-3 | Close issue 201 D2 round ten blockers |
 | `f5b5155a` | D2R11-CONTROL-1, D2R11-AUTH-1, D2R11-AUTH-2, D2R11-AUTH-3, D2R11-AUTH-4 | Harden falsifier transport authority boundaries |
+| `b06c93ae` | D2R12-AUTH-1, D2R12-TRANSPORT-2, D2R12-AUTH-3, D2R12-AUTH-4, D2R12-AUTH-5, D2R12-CONTRACT-6, D2R12-LOOP-7 | Close issue 201 GPT D2 round twelve blockers |
+| `c4e52920` | D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4 | Close issue 201 GPT D2 round thirteen blockers |
+
+The r13 source closure is deterministic-test evidence only; it is not review,
+strict-P3, D.5, D.6, merge, or lifecycle approval evidence.
