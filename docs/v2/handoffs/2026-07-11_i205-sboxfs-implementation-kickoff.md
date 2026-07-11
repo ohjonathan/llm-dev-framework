@@ -87,15 +87,25 @@ Implement only this behavior:
   `sandbox-filesystem-denied` in the producer, verifier, deterministic fixture,
   live-probe consumer, Template 02 documentation, and CHANGELOG.
 - Classify a strong same-line `FileSystem.open .../opencode/log/opencode.log`
-  signature before local SQLite, HTTP, auth, timeout, and generic output
-  failures. Bare `FileSystem.open`, another file, or prose mentioning
-  `opencode.log` must not match.
+  stderr signature after the existing strong Bun/SQLite migration class and
+  before HTTP, auth, timeout, and generic output failures. Require slash
+  boundaries plus an `opencode.log` word boundary; bare `FileSystem.open`, an
+  adjacent-name path such as `notopencode`, a `.bak` suffix, another file, or
+  stdout/upstream prose mentioning `opencode.log` must not match.
 - Give every OpenCode capture one private writable runtime root with distinct
   `XDG_DATA_HOME` and `XDG_STATE_HOME` children. Scope them only to the
   OpenCode version probe and every primary/fallback attempt for that capture;
   reuse them across bounded retries of that capture, never across captures.
   Clean the root on success, failure, signal, or early exit without breaking
-  the wrapper's existing result/receipt lock cleanup.
+  the wrapper's existing result/receipt lock cleanup. Use one composable
+  cleanup owner (cleanup stack or capture-scoped subshell); do not install an
+  `EXIT` trap that a later `trap - EXIT` silently erases or that overwrites an
+  existing lock cleanup handler.
+- Keep attempt stdout/stderr ephemeral until the local stderr classifier has
+  run and every lexical/realpath spelling of the generated root has been
+  replaced by a fixed marker. Derive raw captures, hashes, stderr tails,
+  promotion inputs, results, receipts, logs, and attestation evidence only from
+  the sanitized bytes; signals/early exits must not strand unsanitized output.
 - Do not override `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and never
   modify or delete the user's OpenCode state.
 - Extend the existing `command_env_redacted` object with only
@@ -108,8 +118,8 @@ Implement only this behavior:
 
 Expected classifier order:
 
-1. `sandbox-filesystem-denied` for the strong log-path signature;
-2. `local-cli-error` for strong Bun/SQLite migration signatures;
+1. `local-cli-error` for strong Bun/SQLite migration signatures;
+2. `sandbox-filesystem-denied` for the strong local stderr log-path signature;
 3. `rate-limit-429`;
 4. `auth-401-403`;
 5. `not-found-404`;
@@ -135,15 +145,19 @@ receipt schemas, `strict_p3_core`, AGY health code, historical evidence, or
 
 The deterministic fixture must prove:
 
-- the observed exact signature and a collision containing local/HTTP/auth
-  markers resolve to `sandbox-filesystem-denied`;
-- near misses for another path, bare `FileSystem.open`, and prose-only
+- the observed exact signature and a collision containing HTTP/auth markers
+  resolve to `sandbox-filesystem-denied`, while a collision with a strong
+  Bun/SQLite migration marker remains `local-cli-error`;
+- near misses for another path, an adjacent directory name, a `.bak` suffix,
+  bare `FileSystem.open`, cross-line tokens, and stdout/upstream prose-only
   `opencode.log` do not resolve to the new class;
 - the verifier accepts the new enum for generic OpenCode, NeuralWatt GLM, and
   NeuralWatt Qwen failed rows, while unknown classes still fail closed;
 - two captures receive different writable XDG homes, caller XDG variables are
   preserved outside the child, stub writes succeed, and runtime roots are
-  removed afterward;
+  removed afterward without erasing existing lock cleanup; use a unique
+  sentinel plus lexical and realpath aliases to prove no generated root bytes
+  survive on any persisted surface;
 - result and receipt YAML contain fixed redaction markers and no generated
   path fragments; and
 - existing classification fixtures remain unchanged and green.
