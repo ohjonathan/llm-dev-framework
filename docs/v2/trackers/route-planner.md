@@ -11,6 +11,8 @@ depends_on:
 
 # v2 Route Planner Tracker
 
+Updated: 2026-07-11
+
 Proposal: `docs/v2/route-planner-proposal.md`
 
 This tracker owns the v2 route-profile, role capability matching, connector
@@ -34,11 +36,11 @@ from the v1 model-routing tracker.
 | ID | Source | Required follow-up | Status |
 | --- | --- | --- | --- |
 | RPUX-1a | Operator feedback 2026-06-20 | Define `.llm-dev/routes.yaml` as the repo-level, operator-owned route-profile contract; validate route tuple shape, model policy, failure policy, credential refs, endpoint-origin handling, execution-risk separation, and role/phase route preferences. | complete |
-| RPUX-1b | Operator feedback 2026-06-20 | Define first-run setup questions and non-interactive installer inputs for model families, connector choices, auto-vs-pinned model policy, failure choices, and role capability matching that populate `.llm-dev/routes.yaml`. | open |
-| RPUX-2 | Operator feedback 2026-06-21 | Add automatic model capability assessment for routes exposed through connectors such as OpenCode/Neuralwatt. Inventory available Qwen, GLM, Kimi, and future model lineages; run role-shaped probes; recommend lifecycle roles with confidence, evidence caps, and expiry metadata. Capability scores must not promote self-asserted router routes to strict-P3. Issue #201 adds an advisory-only three-angle falsifier benchmark and family-diverse post-board routing recommendation. | PR #216 source closure now includes the direct passive `given` authority omission (`0f109c86`). The prior D.6/Phase E candidate and r17/r10 review evidence are historical; fresh GPT/Gemini/GLM D.2, D.5, and D.6 require new direction. Durable cache/resolver integration remains open. |
+| RPUX-1b | Operator feedback 2026-06-20 | Define first-run setup questions and non-interactive installer inputs for model families, connector choices, auto-vs-pinned model policy, failure choices, and role capability matching that populate `.llm-dev/routes.yaml`. | complete — PR #118 `e2e57e05` |
+| RPUX-2 | Operator feedback 2026-06-21 | Add automatic model capability assessment for routes exposed through connectors such as OpenCode/Neuralwatt. Inventory available Qwen, GLM, Kimi, and future model lineages; run role-shaped probes; recommend lifecycle roles with confidence, evidence caps, and expiry metadata. Capability scores must not promote self-asserted router routes to strict-P3. Issue #201 adds an advisory-only three-angle falsifier benchmark and family-diverse post-board routing recommendation. | complete — harness #113; cache PR #144 `bff842f7`; resolver consumption PR #161 `0b26c464`; benchmark PR #216 `5841ea00`. PR #216's D.6-withheld verifier residual is tracked under V2-I127, not as open planner implementation. |
 | RPUX-2a | Operator feedback 2026-06-25 | Define the long-context orchestrator bakeoff and operator route-control surface for constraints such as provider down, quota exhausted, cost pressure, role-specific speed preference, and "show safe alternatives." See `docs/v2/trackers/rpux-2-orchestrator-bakeoff-and-route-control.md`. | proposed |
-| RPUX-3 | Derived from RPUX-1/RPUX-2 | Define the route-resolution FSM and how it interfaces with, but remains separate from, the A/B/C/D/E lifecycle FSM. | open |
-| RPUX-4 | Derived from RPUX-1/RPUX-2 | Define profile/cache secret hygiene beyond RPUX-1a: route profiles now reject raw secrets and secret-bearing endpoint origins; future capability caches and run-state snapshots still need their own hygiene contracts. | open |
+| RPUX-3 | Derived from RPUX-1/RPUX-2 | Define the route-resolution FSM and how it interfaces with, but remains separate from, the A/B/C/D/E lifecycle FSM. | complete — PR #161 `0b26c464` |
+| RPUX-4 | Derived from RPUX-1/RPUX-2 | Define profile/cache secret hygiene beyond RPUX-1a: route profiles now reject raw secrets and secret-bearing endpoint origins; future capability caches and run-state snapshots still need their own hygiene contracts. | complete — profile hygiene PR #118 `e2e57e05`; cache/run-state hygiene PR #145 `32dd94eb` |
 
 ## Acceptance Themes
 

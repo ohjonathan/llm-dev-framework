@@ -1908,7 +1908,9 @@ protocol, `v2-wave4-s5-sc4-shadow-equivalence-spec`, #165 `60ab9bdd`, the BLOCKI
 `strict_p3_review_complete`, `verify-d6-gate --strict-p3` exit 0 (**#168 `23ed1636`**). The Wave-4
 orchestrator prompt + the **Q6 ownership ruling** (addendum-2 — llm-dev owns the canonical VSM
 definition; the fsm engine consumes it; strict-P3 gate evaluation stays in llm-dev) merged **#167
-`878e88b2`**. The SC-4 vacuity guard is discharged (V2-I125); post-D.6 cross-provider PR review
+`878e88b2`**. The SC-4 vacuity fixture discharged that specific application of
+V2-I125; #125 remains open for the mechanical raw-`sqlite3.connect` guard and
+the general defense-in-isolation convention. Post-D.6 cross-provider PR review
 caught one P1 (a `recovery_states={}` fail-closed bypass) — closed pre-merge (now RAISES), D.2/D.5
 re-run 3-family (B.1 stood). Frozen contracts byte-unchanged; SC-2 harness wall intact;
 reconstruction stays scheduling-authoritative. **C5 stays deferred** (never pre-blessed; needs C4
@@ -2004,13 +2006,16 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 ---
 
-## Next — open-issue sequencing (2026-07-09)
+## Next — post-v2.0.2 backlog close (2026-07-11)
 
-The full tiered plan for closing the open backlog — substrate health first,
-then landing finished-but-unlanded work (#201, the legacy-Gemini-CLI
-retirement board, V2-I127's board), then the #153+#149 verifier pair, the
-`wip/preserve-v2i95-v2i125-move6` salvage, and the V2-LCP → V2-FSM-GOV
-design umbrellas — lives in
+The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
+hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
+design/governance freeze, and the remaining implementation bundle. Moves do
+not overlap; only rows within the current eligible move may run in parallel,
+subject to shared-file ownership. #201 is already closed through PR #216
+(`5841ea00`); its D.6-withheld verifier residual is assigned to the V2-I127
+strict-P3 board. The canonical plan and one-item-per-row disposition register
+live in
 [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
 ---
