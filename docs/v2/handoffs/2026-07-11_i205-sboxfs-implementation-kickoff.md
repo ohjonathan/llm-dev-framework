@@ -191,8 +191,8 @@ Phase B.1:
 - `review-board/i205-sboxfs/B.1-codex-peer.md`
 - `review-board/i205-sboxfs/B.1-gemini-alignment.md`
 - `review-board/i205-sboxfs/B.1-glm-adversarial.md`
-- Final round-2 evidence uses `B.1-dispatch-intent.r2.yaml`,
-  `B.1-dispatch-result.r2.yaml`, `.r2` prompt/verdict paths, the same three
+- Final round-2 evidence uses `B.1.r2-dispatch-intent.yaml`,
+  `B.1.r2-dispatch-result.yaml`, `.r2` prompt/verdict paths, the same three
   dispatch IDs, and wrapper-owned `--round 2` supersession links. Seed the r2
   result from the byte-identical r1 result snapshot; only the r2 copy may gain
   result-row backlinks.
@@ -429,7 +429,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1-dispatch-intent.r2.yaml --result review-board/i205-sboxfs/B.1-dispatch-result.r2.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r2-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board
