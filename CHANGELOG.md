@@ -5,6 +5,13 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+- **OpenCode server-error classification (#210 / PR #211).** OpenCode dispatch
+  offset-500 "Unexpected server error" responses are classified precisely
+  instead of collapsing into a generic failure class.
+- **AGY terminal-review transcript binding (#212 / PR #213).** AGY terminal
+  reviews are bound to their transcript sidecars, keeping receipt-bearing
+  review evidence hash-anchored to the captured transcript.
+
 ## v2.0.2 — Falsification review and dispatch reliability (released 2026-07-10; main @ `14ae340f`)
 
 Publishes the second v2 patch release. v2.0.2 adds an advisory

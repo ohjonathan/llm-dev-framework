@@ -1984,11 +1984,21 @@ receipt evidence.
   behind `LLM_DEV_VERIFY_LIVE_PROBES`; `is_temp_or_mock_exec_path` symlink/
   `/private/tmp` correctness; at-rest exemption drift-pin widened 9→13.
 
-**Post-tag merges (Unreleased, heading for v2.1.0):** V2-I127 advisory
-falsification review loop (#199 — advisory-only; its own strict-P3 board is
-still pending); #198 AGY health classification (#200, #202 + print-file
-compatibility — merged provider-limited, strict-P3 certification queued on
-external-family availability); GPT-Codex dispatch host hardening (#204).
+---
+
+## v2.0.2 — Released 2026-07-10 (falsification review + dispatch reliability)
+
+Second v2 patch release (PR #209; `manifest_version` widens additively to
+`"2.0.2"`). Ships the post-v2.0.1 merges: **V2-I127** advisory
+falsification-review loop (#199 — advisory-only; for
+`manifest_version >= 2.1.0` strict-P3 D.6 requires a resolved post-board
+falsification adjudication; the slice's own strict-P3 board is still
+pending); **#198** AGY health classification + recovery ordering +
+print-file dispatch compatibility (#200/#202/#203 — merged
+provider-limited, strict-P3 re-certification queued on external-family
+availability); **GPT-Codex dispatch host hardening** (#204). Post-tag
+(Unreleased): OpenCode offset-500 failure classification (#210 → PR #211)
+and AGY terminal-review transcript-sidecar binding (#212 → PR #213).
 
 ---
 

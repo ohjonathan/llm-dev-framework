@@ -1,11 +1,15 @@
 # Tracker — post-v2.0.1 open-issue sequencing roadmap
 
 Authored: 2026-07-09 (holistic post-v2.0.0 review session).
+Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
+#210→#211 and #212→#213 landed post-tag; #214 RFC filed; #201 actively
+in-flight (concurrent session). Execution routed via
+[`docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md`](../v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md).
 Scope: every open GitHub issue (#66, #87, #94, #121–#126, #129, #138, #149,
 #150, #153, #198, #201) plus the ROADMAP v2.0.0 "Move 6" non-issue backlog
 (V2-LCP/#208, V2-FSM-GOV/#74, V2-I95, EH-12, EH-15-C), the in-flight
-uncommitted workstreams, and the new findings #205–#207 from the 2026-07-09
-review.
+uncommitted workstreams, the new findings #205–#207 from the 2026-07-09
+review, and the #214 evidence-relocation RFC (design-first).
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
 
@@ -34,10 +38,10 @@ gemini-AGY (blocked; the #198 class).
 
 | item | action | size | depends on |
 |---|---|---|---|
-| #201 falsifier role | Branch `codex/issue-201-falsifier-capability` is fully built (spec, manifest, ~6k-insertion harness extension, board attempt). Push, open PR, re-run its board seats that failed on substrate, D.6, merge. | M (mostly review) | Tier 0 |
+| #201 falsifier role | **IN-FLIGHT (2026-07-10): an active concurrent session owns this** — branch `codex/issue-201-falsifier-capability` is running its D.2 board (round ≥15). Do NOT re-route or touch the branch; meta adjudicates the PR when surfaced. | M (adjudicate only) | its own session |
 | legacy-gemini-cli-retirement (+ qwen advisory family) | Re-dispatch the four D.2 seats after Tier 0; D.2→D.5→D.6; commit the currently-untracked `review-board/legacy-gemini-cli-retirement-*` evidence with the deliverable. Retires `gemini -p` dispatch/fallback; introduces qwen-advisory sidecar intents. | M | Tier 0 |
-| V2-I127 board debt | The falsification loop merged (#199) **without its own strict-P3 board** and with `verify-all` RED at merge time (`docs/logs/2026-07-09_implement-v2-i127…:46-51`). Run the pending board; fold in the #206 negation-scoping regression fixtures. CHANGELOG Unreleased entry added this session; README mention lands with the v2.1.0 release. | M | Tier 0 |
-| Post-v2.0.1 continuation prompt | `docs/v2/handoffs/` newest is 2026-07-06 (pre-tag). Author the current meta-orchestrator continuation prompt reflecting v2.0.1 + this sequencing tracker. | S | this doc |
+| V2-I127 board debt | The falsification loop merged (#199) **without its own strict-P3 board** and with `verify-all` RED at merge time (`docs/logs/2026-07-09_implement-v2-i127…:46-51`). Run the pending board; fold in the #206 negation-scoping regression fixtures. Docs now current: v2.0.2 shipped the loop with CHANGELOG + README coverage; only the board debt remains. | M | Tier 0 |
+| Post-v2.0.2 continuation prompt | DONE 2026-07-10: `docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md` seats the meta orchestrator on this tracker. | S | done |
 
 ## Tier 2 — verifier-correctness board pair (Board-tier slices)
 
@@ -68,6 +72,7 @@ current main with its own board tier.
 | V2-FSM-GOV | Draft PR #74 open (`codex/policy-sovereign-fsm-proposal`). Sequenced strictly after V2-LCP. | L | V2-LCP |
 | #126 author-side adversarial pass | Governance-sensitive (changes D.6 closure discipline); additive-gate-only; **strict-P3-capable board, never light-track**; design doc first. | M | design doc |
 | #66 signed provenance impl | Design merged (#118, RFC in-tree). Implementation is explicitly maintainer-authorization-gated — needs a maintainer decision; otherwise close as design-complete. | L (impl) | maintainer decision |
+| #214 evidence-relocation RFC | Design-only RFC (filed 2026-07-10): relocate lifecycle evidence out of the product tree (evidence is ~94% of an adopter PR; root cause of receipt↔evidence drift). Interacts with #129 capture hygiene and the review-board archival policy — design pass first, no build pre-blessing. | M (design) | design doc |
 
 ## Tier 5 — light / opportunistic
 
