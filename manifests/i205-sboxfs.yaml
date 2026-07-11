@@ -1,0 +1,244 @@
+manifest_version: "2.1.0"
+id: i205-sboxfs
+slug: i205-sboxfs
+summary: "Classify the OpenCode sandbox log-open denial as sandbox-filesystem-denied and give every OpenCode capture a private wrapper-owned writable XDG data/state runtime root."
+lifecycle_mode: "framework lifecycle"
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - examples/model-routing-opencode-fixture.py
+    - examples/model-routing-neuralwatt-opencode-live-probe.py
+    - templates/02-phase-dispatch-handoff.md
+    - CHANGELOG.md
+    - docs/specs/i205-sboxfs-spec.md
+    - docs/trackers/i205-sboxfs.md
+    - docs/v2/handoffs/2026-07-11_i205-sboxfs-implementation-kickoff.md
+    - docs/reviews/i205-sboxfs-B.1-codex-peer.r2.md
+    - docs/reviews/i205-sboxfs-B.1-gemini-alignment.r2.md
+    - docs/reviews/i205-sboxfs-B.1-glm-adversarial.r2.md
+    - docs/reviews/i205-sboxfs-B.3-canonical-verdict.md
+    - docs/reviews/i205-sboxfs-D.2-codex-adversarial.md
+    - docs/reviews/i205-sboxfs-D.2-gemini-peer.md
+    - docs/reviews/i205-sboxfs-D.2-glm-alignment.md
+    - docs/reviews/i205-sboxfs-D.3-canonical-verdict.md
+    - docs/reviews/i205-sboxfs-D.4-fix-summary.md
+    - docs/reviews/i205-sboxfs-D.5-codex-verifier.md
+    - docs/reviews/i205-sboxfs-D.5-gemini-verifier.md
+    - docs/reviews/i205-sboxfs-D.5-glm-verifier.md
+    - docs/reviews/i205-sboxfs-D.6-final-approval.md
+    - docs/retros/i205-sboxfs-retro.md
+    - docs/logs/2026-07-11_i205-sboxfs.md
+    - manifests/i205-sboxfs.yaml
+    - review-board/i205-sboxfs/
+  allowed_path_patterns:
+    - review-board/i205-sboxfs/**
+    - docs/reviews/i205-sboxfs-*.md
+  forbidden_paths:
+    - .github/
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/strict_p3_core.py
+    - scripts/verify-all.sh
+  forbidden_symbols:
+    - "\\bHOME="
+    - "XDG_CONFIG_HOME="
+    - "XDG_CACHE_HOME="
+  cardinality_assertions:
+    - name: "fixture pins the observed sandbox log-open signature"
+      command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS wrapper sandbox-filesystem-denied failure class sandbox-filesystem-denied'"
+      expect: "eq:1"
+    - name: "fixture pins sandbox precedence over HTTP/auth/output collisions"
+      command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(collision|permdenied|json-escaped) failure class sandbox-filesystem-denied'"
+      expect: "eq:3"
+    - name: "fixture pins strong Bun/SQLite root cause outranking the sandbox signature"
+      command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS wrapper sandbox-fs-sqlite-collision failure class local-cli-error'"
+      expect: "eq:1"
+    - name: "fixture pins the eight sandbox near-miss negative controls including the stderr upstream envelope and plain stderr prose"
+      command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(other-file|bare-open|notopencode|log-bak|cross-line|stdout-prose|upstream-envelope|plain-prose) failure class malformed-output'"
+      expect: "eq:8"
+    - name: "fixture pins runtime-root isolation, alias-leak scrub, signal cleanup, and child-created artifact scrubbing"
+      command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation'"
+      expect: "eq:14"
+    - name: "i205 scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/i205-sboxfs-spec.md"
+  family_verdict: "docs/reviews/i205-sboxfs-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i205-sboxfs-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/i205-sboxfs-D.4-fix-summary.md"
+  verification: "docs/reviews/i205-sboxfs-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/i205-sboxfs-D.6-final-approval.md"
+  retro: "docs/retros/i205-sboxfs-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "review-board/i205-sboxfs/post-board-falsification-request.md"
+    adjudication_path: "review-board/i205-sboxfs/post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/i205-sboxfs/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "shell syntax"
+        command: "bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh"
+        expect: "exit-0"
+      - name: "opencode routing fixture"
+        command: "python3 examples/model-routing-opencode-fixture.py"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification verifier"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "Do not classify the OpenCode sandbox log-open denial as malformed-output, server-5xx, or auth-401-403."
+    command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS wrapper sandbox-fs-collision failure class sandbox-filesystem-denied'"
+    owns_deliverable_id: i205-sboxfs
+  - name: "Do not let the sandbox class outrank the strong Bun/SQLite migration root-cause class."
+    command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS wrapper sandbox-fs-sqlite-collision failure class local-cli-error'"
+    owns_deliverable_id: i205-sboxfs
+  - name: "Do not widen sandbox-filesystem-denied to bare FileSystem.open, an adjacent directory name, a .bak suffix, cross-line tokens, stdout prose, an upstream stderr envelope, or plain stderr prose quoting the path."
+    command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(bare-open|notopencode|log-bak|cross-line|stdout-prose|upstream-envelope|plain-prose) failure class malformed-output'"
+    owns_deliverable_id: i205-sboxfs
+  - name: "Do not share or leak the wrapper-owned OpenCode XDG runtime root across captures or into persisted evidence, including child-written worker_file and F38 source siblings."
+    command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation'"
+    owns_deliverable_id: i205-sboxfs
+  - name: "Do not regress the #211 offset-500 classifier or the existing OpenCode failure precedence."
+    command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS wrapper offset-500 failure class malformed-output'"
+    owns_deliverable_id: i205-sboxfs
+sibling_deliverable_ids: []
+self_review_caveats: []
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "OpenCode routing fixture passes with the issue #205 sandbox-filesystem and XDG-isolation cases."
+    verification:
+      command: "python3 examples/model-routing-opencode-fixture.py"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "Shell syntax and Python compile checks pass for the changed dispatch/verify/probe surfaces."
+    verification:
+      command: "bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh && python3 -m py_compile examples/model-routing-opencode-fixture.py examples/model-routing-neuralwatt-opencode-live-probe.py"
+      expect: "exit-0"
+  - id: G-schema-1
+    category: test
+    description: "Issue #205 manifest validates at manifest_version 2.1.0 with advisory falsification fields."
+    verification:
+      command: "bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml"
+      expect: "exit-0"
+  - id: G-falsification-1
+    category: blocker-closure
+    description: "Advisory falsification blockers resolved: post-board falsification is adjudicated with no live reproduced blocker."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed paths escape the issue #205 Phase 0 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "B.1 (round 2, final)/D.2/D.5 carry three counted non-author families: codex, gemini through AGY, and attested GLM. Claude is absent from every counted seat."
+    verification:
+      command: "test -f docs/reviews/i205-sboxfs-B.1-codex-peer.r2.md && test -f docs/reviews/i205-sboxfs-B.1-gemini-alignment.r2.md && test -f docs/reviews/i205-sboxfs-B.1-glm-adversarial.r2.md && test -f docs/reviews/i205-sboxfs-D.2-codex-adversarial.md && test -f docs/reviews/i205-sboxfs-D.2-gemini-peer.md && test -f docs/reviews/i205-sboxfs-D.2-glm-alignment.md && test -f docs/reviews/i205-sboxfs-D.5-codex-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-gemini-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-glm-verifier.md"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Canonical verdicts, D.6, and post-board falsification artifacts exist."
+    verification:
+      command: "test -f docs/reviews/i205-sboxfs-B.3-canonical-verdict.md && test -f docs/reviews/i205-sboxfs-D.3-canonical-verdict.md && test -f docs/reviews/i205-sboxfs-D.6-final-approval.md && test -f review-board/i205-sboxfs/post-board-falsification-request.md && test -f review-board/i205-sboxfs/post-board-falsification-adjudication.md"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The issue branch is clean after publication and before maintainer merge review."
+    verification:
+      command: "git status --short --branch"
+      expect: "regex:^## codex/issue-205-opencode-sandbox-fs"
+
+tracker:
+  path: "docs/trackers/i205-sboxfs.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "OpenCode must never die opening its own log: every capture gets a private wrapper-owned writable XDG data/state root, and any residual denial classifies as sandbox-filesystem-denied rather than an upstream HTTP failure or malformed-output."
