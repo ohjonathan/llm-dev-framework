@@ -2,25 +2,59 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r18
+round: r19
 role: meta-consolidator
 family: codex
-families_consulted: [gpt, gemini]
-verdicts_consulted:
-  - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
-  - review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
-dispatch_failures_consulted:
-  - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
-  - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
-preserved_blocker_ids: []
-evidence_labels_used: [direct-run, static-inspection]
+families_consulted: []
+verdicts_consulted: []
+dispatch_failures_consulted: []
+preserved_blocker_ids: [PR216-AUTH-4]
+evidence_labels_used: [static-inspection]
 consolidation_mode: meta-consolidator
 status: completed
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 18
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 19
 
-## Current r18 one-shot D.2 consolidation
+## Current r19 source closure
+
+- **Phase:** D.3 (Code Consolidation), round 19
+- **Date:** 2026-07-11
+- **Implementation under review:** external PR #216 feedback closure `0f109c86`.
+- **User-facing:** false
+- **Overall Status:** Request changes; the strict lifecycle remains halted.
+
+This is a deterministic source-closure record, not a family review. It
+consumes no D.2 verdict or dispatch bundle and creates no strict-P3, D.5,
+D.6, merge, release, or authority evidence.
+
+### PR216-AUTH-4 — Direct passive `given` authority was missed
+
+`Release authority was given.` and `Release authority has been given.` were
+unambiguous positive authority claims but escaped the direct noun-state matcher.
+`given` was already an outer-denial outcome, so this narrow direct-passive
+omission is source-closed in `0f109c86`. The capability fixture exercises both
+positive forms and their locally negated `No release authority ... given` forms;
+the falsification-loop corpus pins each positive form independently.
+
+The prior GPT r17 and Gemini r10 D.2 artifacts remain valid historical records,
+but they do not review `0f109c86`. Fresh GPT/Gemini/GLM D.2, D.5, post-board,
+and D.6 work remain unrun. No family is redispatched or substituted here.
+
+### r19 required action
+
+Do not redispatch or substitute a family without new direction. A later
+strict-lifecycle attempt must begin with one fresh fixed-roster GPT/Gemini/GLM
+D.2 cycle against the `0f109c86` tree; it cannot reuse r17/r10 or any earlier
+D.5 result.
+
+### r19 verdict
+
+Request changes — the deterministic source closure is complete, but it
+invalidates current-tree lifecycle evidence and does not authorize D.5, D.6,
+merge, or Issue #201 closure.
+
+## Prior r18 one-shot D.2 consolidation (historical; invalidated by r19 source change)
 
 - **Phase:** D.3 (Code Consolidation), round 18
 - **Date:** 2026-07-11

@@ -14,10 +14,10 @@ retro_shaped: true
 
 This completed Phase E record describes the earlier candidate and is retained
 as historical evidence. It is not current closure: PR #216 feedback was
-source-closed in `e7d0c73f` and `df1ff6cb`, after which the one-shot fresh D.2
-wave produced GPT r17 Approve and Gemini r10 Request changes. D.3 rejected all
-three Gemini requests as outside the frozen contract, stopped before GLM/D.5,
-and withheld D.6. No merge or Issue closure is currently authorized.
+source-closed in `e7d0c73f`, `df1ff6cb`, and the later direct-passive `given`
+closure `0f109c86`. The latter invalidates the r17/r10 tree: D.3 stopped before
+any fresh GLM/D.5 work and D.6 remains withheld. No merge or Issue closure is
+currently authorized.
 
 ## Lifecycle backing artifacts
 
@@ -122,5 +122,6 @@ benchmark's advisory-only boundary.
 
 ## Merge handoff
 
-The earlier D.6 gate is historical and now withheld. PR merge and Issue #201
-closure require a new explicit direction and a later fresh lifecycle run.
+The earlier D.6 gate is historical and now withheld. The r19 source closure
+also makes the r17/r10 evidence historical. PR merge and Issue #201 closure
+require a new explicit direction and a later fresh lifecycle run.

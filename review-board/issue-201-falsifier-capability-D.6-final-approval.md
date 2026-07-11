@@ -7,19 +7,18 @@ role: final-approval
 family: codex
 author_family: codex
 status: withheld
-halt_reason: "Fresh D.2 stopped after Gemini r10 Request changes; GLM r8 and fresh D.5 are intentionally unrun."
+halt_reason: "D.3 r19 source-closed PR216-AUTH-4 after the r17/r10 wave; fresh GPT/Gemini/GLM D.2 and D.5 are intentionally unrun."
 ---
 
 # D.6 Final-Approval Gate — Issue #201 Falsifier Capability
 
 ## Current status
 
-WITHHELD — this gate table is historical evidence from the pre-PR-#216 source
-tree, not a current approval. D.3 r18 records the one-shot fresh D.2 wave:
-GPT r17 approved, Gemini r10 returned Request changes whose three requested
-grammar expansions were rejected as outside the frozen contract, and GLM r8
-was deliberately not dispatched. Fresh D.5, post-board falsification, and
-this D.6 re-run are therefore not authorized or complete.
+WITHHELD — this gate table is historical evidence from an earlier source tree,
+not a current approval. D.3 r19 source-closed the direct passive `given`
+authority omission in `0f109c86` after the r17/r10 wave. GPT r17 and Gemini
+r10 therefore remain historical records; GLM r8 was not dispatched, and no
+fresh D.5, post-board falsification, or D.6 action is authorized or complete.
 
 `verify-lifecycle.sh` reporting `strict_p3_review_complete` validates receipt
 tuple completeness only; it does not supersede this withheld final-approval
