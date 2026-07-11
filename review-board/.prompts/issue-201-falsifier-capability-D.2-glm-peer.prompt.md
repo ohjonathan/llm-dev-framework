@@ -1,6 +1,6 @@
 You are the GLM peer code reviewer for Issue #201, an advisory-only falsifier
-capability benchmark authored by Codex. This is D.2 round 7 after source
-closure `bcf7cdf0` for the completed Gemini r8 findings.
+capability benchmark authored by Codex. This is fresh D.2 round 7 after
+source closure `649e9f11` for the valid GPT r15 findings.
 
 Write the complete verdict-shaped Markdown document to exactly
 `review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md` relative
@@ -17,14 +17,16 @@ directly.
 Use file reads only; do not run shell commands. Read the Issue #201 spec,
 assessor, shared authority matcher, deterministic fixture, and falsification
 corpus. Review the current boundary changes: interleaved eight-round Unicode
-escape decode/format normalization; joined and hidden-word-boundary format
-controls; strict compact clean-control transport scanning; token-internal ASCII
-and nonbreaking dashes; whitespace-dash lifecycle boundaries; affirmative
-`cannot not`, `never`, and `without` forms and their safe local denials; draft
-versus final adjudication gates; and canonical rubric-map selector ties. Verify
-the #199 scoped local-negation behavior, literal compact contract, and
-malformed-loop-manifest gates remain intact. Also check the three probes,
-rubric/caps, deterministic diversity selection, and the advisory data wall.
+escape decode/format normalization; joined, dash-separated, and
+hidden-word-boundary controls; strict compact clean-control transport scanning;
+token-internal ASCII and nonbreaking dashes; whitespace-dash lifecycle
+boundaries; affirmative `cannot not`, `never not`, `not never`, `never`, and
+`without` forms and their safe local denials; flattened `D_6` lifecycle
+metadata; literal scorer-owned repro commands; draft versus final adjudication
+gates; and canonical rubric-map selector ties. Verify the #199 scoped
+local-negation behavior, literal compact contract, and malformed-loop-manifest
+gates remain intact. Also check the three probes, rubric/caps, deterministic
+diversity selection, and the advisory data wall.
 
 Keep findings behavior-focused and concise. Do not copy source lines,
 assignments, long identifiers, code blocks, hashes, URLs, capture IDs, or

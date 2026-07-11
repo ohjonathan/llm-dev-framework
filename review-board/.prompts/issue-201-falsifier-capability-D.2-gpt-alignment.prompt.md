@@ -2,17 +2,19 @@ You are the GPT alignment code reviewer for Issue #201. Codex authored the
 advisory-only falsifier capability benchmark. Review the current implementation
 as written; do not edit files.
 
-This is D.2 round 15 after source closure `bcf7cdf0` for the completed Gemini
-r8 findings. Focus on the boundary matrix and regressions: interleaved
+This is fresh D.2 round 16 after source closure `649e9f11` for the valid GPT
+r15 findings. Focus on the boundary matrix and regressions: interleaved
 eight-round raw Unicode decoding and format normalization; joined versus
-hidden-word-boundary format controls; strict compact clean-control scanning
-under format/dash laundering; token-internal ASCII and nonbreaking dashes
-versus a whitespace-dash clause boundary; affirmative `cannot not`, `never`,
-and `without` forms versus safe local denials; draft versus final adjudication
-gates; and a same-route, same-score/cost/latency selector tie with different
-rubric maps. Confirm the #199 local-negation and no-authority coordination
-behavior remains safe, plus the prior literal compact JSON contract and
-malformed-loop-manifest gates.
+hidden-word-boundary and dash-separated-token controls; strict compact
+clean-control scanning under format/dash laundering; token-internal ASCII and
+nonbreaking dashes versus a whitespace-dash clause boundary; affirmative
+`cannot not`, `never not`, `not never`, `never`, and `without` forms versus
+safe local denials; flattened `D_6` positive and false metadata; literal
+ASCII scorer-owned repro commands; draft versus final adjudication gates; and
+a same-route, same-score/cost/latency selector tie with different rubric maps.
+Confirm the #199 local-negation and no-authority coordination behavior remains
+safe, plus the prior literal compact JSON contract and malformed-loop-manifest
+gates.
 Also inspect the three synthetic probes, exact scorer-owned repro correlation,
 all 100 rubric points, non-viability caps, selection determinism, and the
 advisory data wall.
