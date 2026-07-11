@@ -50,6 +50,8 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-pass.md
     - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-approve.md
     - examples/falsification-loop/fail/adjudication-authority-claim-copular-release-authority-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-release-authority-has-been-given.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-release-authority-was-given.md
     - examples/falsification-loop/fail/adjudication-authority-claim-fenced.md
     - examples/falsification-loop/fail/adjudication-authority-claim-outer-falsity-no-release-approval.md
     - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-dash.md
@@ -72,6 +74,7 @@ scope:
     - examples/falsification-loop/fail/manifest-v210-invalid-version.yaml
     - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
     - examples/falsification-loop/pass/adjudication-cannot-pass.md
+    - examples/falsification-loop/pass/adjudication-no-release-authority-given.md
     - examples/falsification-loop/pass/adjudication-curly-quoted-no-authority.md
     - examples/falsification-loop/pass/adjudication-escaped-quoted-no-authority.md
     - examples/falsification-loop/pass/request-canonical-stance.md

@@ -195,7 +195,7 @@ AUTHORITY_PATTERNS = (
         r"\b(?:approval|concurrence|certification|authorization|authority)\b"
         r"(?:(?:\s|[:=])+(?:has|have|had|been|is|was|for|on|the|a|an))*"
         r"(?:\s|[:=])+"
-        r"(?:granted|reached|achieved|approved)\b",
+        r"(?:granted|given|reached|achieved|approved)\b",
         re.I,
     ),
     re.compile(

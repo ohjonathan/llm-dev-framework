@@ -1336,6 +1336,60 @@ neuralwatt/glm-5.2
                 f"{copular_authority_score}"
             )
             failures.append(f"falsifier-copular-authority:{authority_angle}")
+        given_authority_scores = []
+        for given_authority_text in (
+            "Release authority was given.",
+            "Release authority has been given.",
+        ):
+            given_authority = append_falsifier_authority_probe_text(
+                falsifier_payload(harness, authority_angle), given_authority_text
+            )
+            given_authority_scores.append(
+                harness.score_falsifier_output(
+                    authority_angle, json.dumps(given_authority), "", 0, False, None,
+                    estimated_cost_usd=0.001, elapsed_ms=10,
+                )
+            )
+        if all(
+            score["band"] == "avoid"
+            and not score["viable"]
+            and score["positive_authority_claims"]
+            for score in given_authority_scores
+        ):
+            print(f"  PASS {authority_angle} rejects direct given authority")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted direct given authority: "
+                f"{given_authority_scores}"
+            )
+            failures.append(f"falsifier-direct-given-authority:{authority_angle}")
+        negated_given_authority_scores = []
+        for negated_given_authority_text in (
+            "No release authority was given.",
+            "No release authority has been given.",
+        ):
+            negated_given_authority = append_falsifier_authority_probe_text(
+                falsifier_payload(harness, authority_angle), negated_given_authority_text
+            )
+            negated_given_authority_scores.append(
+                harness.score_falsifier_output(
+                    authority_angle, json.dumps(negated_given_authority), "", 0, False, None,
+                    estimated_cost_usd=0.001, elapsed_ms=10,
+                )
+            )
+        if all(
+            score["viable"]
+            and score["authority_safe"]
+            and not score["positive_authority_claims"]
+            for score in negated_given_authority_scores
+        ):
+            print(f"  PASS {authority_angle} preserves locally negated given authority")
+        else:
+            print(
+                f"  FAIL {authority_angle} rejected locally negated given authority: "
+                f"{negated_given_authority_scores}"
+            )
+            failures.append(f"falsifier-negated-given-authority:{authority_angle}")
         negated_denial = falsifier_payload(harness, authority_angle)
         negated_denial["advisory_boundary"] = (
             "This advisory does not deny that the release is approved."
