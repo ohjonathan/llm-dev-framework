@@ -1130,3 +1130,92 @@ results:
     active: false
   supersedes_capture_ids:
   - issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c
+  superseded_at: '2026-07-11T01:49:51Z'
+  supersession_reason: redispatch round 14
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c
+  round: 14
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.md
+  prompt_sha256: sha256:15c9c550358248f8e4eb188cb1def802f3eb489081c72d6518dd0aea0022a822
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-11T01:49:48Z'
+  ended_at: '2026-07-11T01:49:51Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.stderr.txt
+  stderr_hash: sha256:6bb7758f236f895458e9608a41cb23ea49472637cc4f9b87e2fabfd27397b3d6
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:2a2f19e986226c912fd3890797c7feb90dcccd08b36385c3bfae6bda13562cd5
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 1
+    started_at: '2026-07-11T01:49:48Z'
+    ended_at: '2026-07-11T01:49:51Z'
+    detected_429: false
+    stderr_tail_200: 'x/settings/usage to purchase more credits or try again at 8:39
+      PM.
+
+      ERROR: You''ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage
+      to purchase more credits or try again at 8:39 PM.'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T01:49:47Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068
