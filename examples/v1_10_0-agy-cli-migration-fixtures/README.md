@@ -68,7 +68,7 @@ captures so they can be re-verified deterministically.
 | F8b | `F8b-agy-family-gate-verifier.yaml`   | Verifier accepts AGY only under `family: gemini` + `execution_cli: agy`; rejects `family: agy` and forged stem/family/provider combinations; provider cardinality unchanged. |
 | F10 | `F10-agy-rate-limit.yaml`             | AGY-shaped rate-limit signals on either stream trip the existing M5 classification; vocabulary unchanged across substrates. |
 | F11 | `F11-model-restrictions.yaml`         | Concrete permitted models pass; denied models, missing `intent_model_restrictions`, `cli-default-unknown`, and `credential_class: unknown` under active restrictions all fail closed. |
-| F12 | `F12-verdict-shape.yaml`              | AGY + Gemini structured verdict-field parity; Issue #42 stdout-shape class via AGY wrapper-captured stdout; outer-fenced normalization (DC-19); empty stdout + worker-written artifact rejected; no raw stdout hash equivalence required. |
+| F12 | `F12-verdict-shape.yaml`              | AGY + Gemini structured verdict-field parity; Issue #42 raw-stdout path plus the bounded Issue #212 transcript-final sidecar path for multiplexed AGY output; outer-fenced normalization (DC-19); empty stdout + worker-written artifact rejected; no raw stdout hash equivalence required. |
 | F17 | `F17-expected-cli-unavailable.yaml`   | Intent `expected_cli: agy` + unhealthy AGY (missing binary / broken auth / failed probe / kill switch) halts with `expected-cli-unavailable` when intent declares no `execution_cli_fallback` policy. Narrowed by Slice 5 — see F20 for the new-default no-policy halt path and F19/F21 for the policy-authorized fallback path. |
 
 ## Slice 3 fixture inventory
