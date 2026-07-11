@@ -179,6 +179,10 @@ Phase A:
 
 Phase B.1:
 
+- The unsuffixed intent/result/prompts/verdicts below are immutable round-1
+  evidence. Preserve byte-identical `.r1` snapshots; do not repurpose the
+  unsuffixed paths after the round-1 Codex blocker and GLM route-redaction
+  failure.
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -187,9 +191,13 @@ Phase B.1:
 - `review-board/i205-sboxfs/B.1-codex-peer.md`
 - `review-board/i205-sboxfs/B.1-gemini-alignment.md`
 - `review-board/i205-sboxfs/B.1-glm-adversarial.md`
-- `docs/reviews/i205-sboxfs-B.1-codex-peer.md`
-- `docs/reviews/i205-sboxfs-B.1-gemini-alignment.md`
-- `docs/reviews/i205-sboxfs-B.1-glm-adversarial.md`
+- Final round-2 evidence uses `B.1-dispatch-intent.r2.yaml`,
+  `B.1-dispatch-result.r2.yaml`, `.r2` prompt/verdict paths, the same three
+  dispatch IDs, and wrapper-owned `--round 2` supersession links. Seed the r2
+  result from the byte-identical r1 result snapshot; only the r2 copy may gain
+  result-row backlinks.
+- Byte-identical normative copies of the final r2 verdicts under
+  `docs/reviews/i205-sboxfs-B.1-*.r2.md`.
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:
@@ -238,9 +246,11 @@ Phase D.5:
 - `docs/reviews/i205-sboxfs-D.5-gemini-verifier.md`
 - `docs/reviews/i205-sboxfs-D.5-glm-verifier.md`
 
-Shared immutable dispatch evidence:
+Shared dispatch evidence:
 
-- `review-board/i205-sboxfs/lifecycle-receipts.yaml`
+- `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
+  append/supersession index; the wrapper may add r2 backlinks to prior rows,
+  but operators must not edit those rows manually.
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
 - attestation sidecars under `review-board/i205-sboxfs/.route-attestation/`
@@ -419,7 +429,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1-dispatch-intent.r2.yaml --result review-board/i205-sboxfs/B.1-dispatch-result.r2.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board
