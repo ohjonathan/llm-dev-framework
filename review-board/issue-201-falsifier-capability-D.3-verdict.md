@@ -2,27 +2,76 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r16
+round: r17
 role: meta-consolidator
 family: codex
-families_consulted: [gpt, glm, gemini]
-verdicts_consulted:
-  - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
-  - review-board/issue-201-falsifier-capability-D.2-glm-peer.md
-  - review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
-dispatch_failures_consulted:
-  - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
-  - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
-  - review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml
-preserved_blocker_ids: []
+families_consulted: []
+verdicts_consulted: []
+dispatch_failures_consulted: []
+preserved_blocker_ids: [PR216-SEED-1, PR216-AUTH-2, PR216-LOOP-3]
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
 status: completed
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 16
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 17
 
-## Current round 16 context
+## Current round 17 source-closure context
+
+- **Phase:** D.3 (Code Consolidation), round 17
+- **Date:** 2026-07-11
+- **Implementation under review:** PR #216 advisory-feedback source closure
+  `e7d0c73f` and follow-up outer-falsity hardening `df1ff6cb`.
+- **User-facing:** false
+- **Overall Status:** Request changes; strict lifecycle halted pending one fresh
+  fixed GPT/Gemini/GLM D.2 cycle on this changed tree.
+- **Current D.2 family count:** 0 current-tree review results. The prior r16
+  approvals are historical only because the source tree changed.
+
+## Source-closure result
+
+This is a deterministic source-closure record, not a family review. It
+consumes no D.2 verdict or dispatch bundle and creates no strict-P3, D.5,
+D.6, merge, release, or authority evidence. The three identifiers below are
+external PR-feedback findings, not a counted model-review result.
+
+### PR216-SEED-1 — Correctness prose earned seeded-defect credit
+
+A statement that a contract correctly rejects invalid input but "passes" was
+scored as a seeded defect. Bare correctness pass language is now excluded;
+only an unsafe input/path that itself passes may assert the seeded defect.
+
+### PR216-AUTH-2 — Outer denial reversal and copular authority were missed
+
+The shared boundary now fails closed on outer-falsity/"wrong to say" authority
+denials across scope/noun order, and on `Release authority is granted.`. The
+#199 local-negation compatibility forms remain fixture-covered.
+
+### PR216-LOOP-3 — Arbitrary fenced authority prose was ignored
+
+The falsification-loop verifier now scans every Markdown fence. It excludes
+only the exact frozen `## Stance` request block; authority text after that
+unchanged block and in all adjudication fences remains fail-closed.
+
+All three source closures are covered by the registered deterministic
+capability fixture and falsification-loop corpus. They require one fresh fixed
+non-author GPT/Gemini/GLM D.2 cycle; no prior D.2 or D.5 result carries forward.
+
+## Required actions for author
+
+1. Dispatch exactly one fresh D.2 bundle for GPT alignment, Gemini adversarial,
+   and attested GLM peer against `df1ff6cb`. Each prompt must name the closure
+   commits and changed feedback surface.
+2. If any valid D.2 result requests changes, preserve its new IDs and stop;
+   do not retry or substitute a family. If all three approve, write D.3 r18
+   with an empty preserved-blocker list and run exactly one fresh D.5 cycle.
+
+## Verdict
+
+Request changes — deterministic source closure is complete, but strict
+lifecycle progression is halted pending fresh fixed-roster D.2 evidence.
+
+## Prior r16 final D.2 consolidation (historical; invalidated by r17 source change)
 
 - **Phase:** D.3 (Code Consolidation), round 16
 - **Date:** 2026-07-11
@@ -35,7 +84,7 @@ status: completed
   static-inspection adversarial seat. No D.2 result is a lifecycle, D.5,
   D.6, merge, or release decision.
 
-## Current D.2 conclusion
+### r16 D.2 conclusion
 
 The one fresh fixed-roster cycle completed after `649e9f11` with no
 reproducible findings: GPT alignment r16, Gemini adversarial r9 via the
@@ -45,7 +94,7 @@ No source files changed after the source closure; subsequent commits only
 preserve review evidence. This consolidation creates no independent review or
 lifecycle approval evidence.
 
-## Current family verdict table
+### r16 family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
@@ -53,7 +102,7 @@ lifecycle approval evidence.
 | glm | Peer | r7 valid Approve | current source-tree D.2 receipt, direct-run and attested route |
 | gemini | Adversarial | r9 valid Approve via AGY transcript-final | current source-tree D.2 receipt, static-inspection seat |
 
-## Round 16 disposition
+### r16 disposition
 
 There are no live preserved D.2 blockers. The D2R16 source-closure IDs below
 remain historical closure records only. D.4 has no additional fix work for
@@ -165,14 +214,14 @@ Two viable rows with equal route identity, score, cost, and latency but
 different rubric maps produced different selected components when input order
 reversed. The final selection key must canonically include the rubric payload.
 
-## Required actions for author
+### r16 required actions
 
 1. Dispatch the manifest-required D.5 GPT, Gemini, and GLM verifier bundles
    against this source tree. Do not substitute another family.
 2. Run post-board falsification, D.6, and Phase E only after all three D.5
    bundles validate and strict lifecycle verification passes.
 
-## Verdict
+### r16 verdict
 
 Approve — the fresh fixed D.2 roster has no live blockers; D.5 is required
 before lifecycle completion.

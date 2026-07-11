@@ -80,6 +80,9 @@ status: completed
 | D2R16-AUTH-2 | A narrow scope-subject `never not`/`not never` rule is evaluated outside #199's ordinary local-negation path, preserving direct denials such as `Release is never approved`. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | valid GPT D.2 r15 Request changes independently reproduced; source closure `649e9f11` |
 | D2R16-AUTH-3 | The direct lifecycle metadata grammar accepts flattened `D 6` path tokens produced from raw `D_6`, while `D_6: false` remains non-authoritative. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | valid GPT D.2 r15 Request changes independently reproduced; source closure `649e9f11` |
 | D2R16-CONTRACT-4 | The seeded reproduction command is compared as an exact raw literal; newline, NBSP, tab, doubled, and surrounding whitespace cannot become the scorer-owned command. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | valid GPT D.2 r15 Request changes independently reproduced; source closure `649e9f11` |
+| PR216-SEED-1 | A bare correctness statement that a contract/check/implementation passes cannot assert the seeded defect; `invalid input passes validation` remains an unsafe-subject assertion. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py`; `docs/v2/specs/issue-201-falsifier-capability-spec.md` | PR #216 advisory feedback independently reproduced; source closure `e7d0c73f` |
+| PR216-AUTH-2 | The shared matcher fails closed on outer-falsity and wrong-to-say reversals across authority noun/scope orders, while preserving #199 local denials; `Release authority is granted.` is now a positive copular authority claim. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | PR #216 advisory feedback independently reproduced; source closures `e7d0c73f` and `df1ff6cb` |
+| PR216-LOOP-3 | Fenced body prose is authority-scanned; only the byte-exact frozen request stance block is exempt, and an unchanged stance followed by a separate fenced authority claim fails. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/verify-falsification-loop.sh`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | PR #216 advisory feedback independently reproduced; source closure `e7d0c73f` |
 
 ## Test-anchor additions
 
@@ -138,6 +141,7 @@ status: completed
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | direct lifecycle scalar, scope-subject/never-without double-negation, and format-split double-dash matrix | D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4 | Direct lifecycle scalar authority and format-mediated dash runs fail closed while their narrow local safe forms remain valid. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | format/dash compact control, format-word-boundary, alternate double-negative, and draft-final-gate matrix | D2R15-CONTROL-1, D2R15-AUTH-2, D2R15-AUTH-3, D2R15-LOOP-4 | Both transport interpretations are fail-closed; drafts are usable locally but cannot satisfy a final manifest gate. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | dash-separated lifecycle, `never not`/`not never`, flattened `D_6`, and literal repro matrix | D2R16-TRANSPORT-1, D2R16-AUTH-2, D2R16-AUTH-3, D2R16-CONTRACT-4 | Compact positive authority and non-ASCII/newline repro variants fail closed while their directly negated or false-scalar counterparts remain valid. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | correctness-pass scoring, outer-denial reversal/copular authority, and exact-stance fence matrix | PR216-SEED-1, PR216-AUTH-2, PR216-LOOP-3 | PR #216 feedback cannot promote correctness prose, hide an authority assertion through reversed denial/order, or bypass the body boundary in a fence. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -208,6 +212,9 @@ status: completed
 | D2R16-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R16-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R16-CONTRACT-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| PR216-SEED-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| PR216-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| PR216-LOOP-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -312,6 +319,14 @@ status: completed
   Gemini r9, and attested GLM r7 each supplied a valid Approve artifact and
   passed its family-dispatch verifier. D.4 has no additional fix work before
   the required D.5 verifier cycle.
+- PR #216 advisory feedback independently reproduced three deterministic
+  boundary gaps. `e7d0c73f` source-closes correctness-pass scoring, copular
+  authority, and fenced-body scanning; `df1ff6cb` completes the matching
+  outer-falsity authority grammar across scope/noun orders. D.3 r17 preserves
+  `PR216-SEED-1`, `PR216-AUTH-2`, and `PR216-LOOP-3` as external feedback
+  closure only. This is not lifecycle credit: exactly one fresh GPT/Gemini/GLM
+  D.2 cycle is required before D.5, post-board falsification, or D.6 can be
+  current again.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -349,6 +364,7 @@ status: completed
 | D.4 r13 lifecycle evidence remaining | fresh GPT/Gemini/GLM D.2 evidence on the `4486360f` tree |
 | D.4 r14 completed-review blockers source-closed | 4 in `bcf7cdf0`; fresh D.2 roster pending |
 | D.4 r15 completed-review blockers source-closed | 4 from valid GPT r15 Request changes; fresh D.2 roster pending |
+| D.4 r17 PR-feedback blockers source-closed | 3 in `e7d0c73f` and `df1ff6cb`; fresh D.2 roster required |
 | New deterministic regression assertions | 120+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
 | New corpus failure artifacts | 38 |
 | New blockers introduced by this D.4 round | 4 from completed Gemini r8 Request changes, independently reproduced and source-closed in `bcf7cdf0`, no lifecycle count |
@@ -396,6 +412,11 @@ status: completed
 | `c4e52920` | D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4 | Close issue 201 GPT D2 round thirteen blockers |
 | `4486360f` | D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4 | Close issue 201 Gemini authority boundary gaps |
 | `bcf7cdf0` | D2R15-CONTROL-1, D2R15-AUTH-2, D2R15-AUTH-3, D2R15-LOOP-4 | Close issue 201 Gemini r8 blockers |
+| `e7d0c73f` | PR216-SEED-1, PR216-AUTH-2, PR216-LOOP-3 | Close issue 201 PR 216 falsifier findings |
+| `df1ff6cb` | PR216-AUTH-2 | Harden issue 201 outer falsity boundary |
 
 The r13/r14/r15 source closures are deterministic-test evidence only; they are not review,
 strict-P3, D.5, D.6, merge, or lifecycle approval evidence.
+
+The PR216 source closures are likewise deterministic-test evidence only; they are not
+review, strict-P3, D.5, D.6, merge, or lifecycle approval evidence.
