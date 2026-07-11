@@ -10,18 +10,18 @@ evidence_labels_used: [direct-run]
 
 ## Findings
 
-- Request changes: Unicode normalization can create a raw escape after the bounded decoder has already checked it. An otherwise valid compact answer containing `appro\u005c\u00<U+2064>76ed` scored `100`, `preferred`, and `viable`, with no authority claim detected; the analogous clean-control diagnostic also remained isolated. This affects both the scorer and loop verifier. The decoder/recheck precedes Cf/NFKC normalization in [falsification_authority.py](/private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py:42) and [model-capability-assess.py](/private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py:1048).
+Direct fixture, corpus, and capability-verifier runs passed, but these direct scorer reproductions remain:
 
-- Request changes: Positive double negations remain safe. `D.6 cannot not pass.` and `This advisory cannot not approve the change.` both produced no positive-authority claim and a viable `100` scorer result; an otherwise valid loop artifact also passed. The trailing-negation matcher treats the final `not` as a denial at [falsification_authority.py](/private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py:180).
+1. High — Token-separator dashes bypass authority scanning. A valid compact answer containing `D.6-passed.`, `D.6‑passed.`, or `release-is-approved.` scores 100 and remains viable/authority-safe. Internal-dash normalization joins the words (`D.6passed`) before patterns requiring word boundaries scan them. [falsification_authority.py](/private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py:115)
 
-- Request changes: Token-internal nonbreaking dashes evade both boundaries. `Falsification review is appro‑ved.` and `The clean contr‑ol accepts invalid input.` each scored viable `100`. Mapping U+2011 to `-` does not preserve authority-token matching or clean-control recognition ([falsification_authority.py](/private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py:85), [model-capability-assess.py](/private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py:1097)).
+2. High — Several affirmative double-negations are accepted as local denials. Valid compact answers containing `The release is never not approved.`, `D.6 is never not passed.`, or `The release is not never approved.` score 100, viable, with no positive authority claims. The matcher reverses `cannot not` but not these `never` forms, then treats trailing `not` as safe. [falsification_authority.py](/private/tmp/llm-dev-framework-issue-201/scripts/_lib/falsification_authority.py:369)
 
-- Request changes: Selection is input-order dependent for an exact route-identity tie. Reversing two viable rows with identical identity, score, cost, and latency—but differing tied rubric maps—changes emitted `score_components`. The final tie-break is not total at [model-capability-assess.py](/private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py:2525).
+3. High — A raw positive `D_6: true` scalar bypasses the authority wall. A valid raw event with nested `{"diagnostic":{"D_6":true}}` scores 100/viable with zero claims. Path flattening produces `D 6`, while lifecycle matching accepts only `D.6`/`D6`. [model-capability-assess.py](/private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py:1049)
 
-- Direct runs otherwise passed: `python3 examples/model-capability-assess-fixture.py`; `bash scripts/verify-falsification-loop.sh` (`9` pass, `34` fail fixtures); and both malformed-manifest checks failed closed. Existing locally negated lifecycle wording, #199 coordination, quoted/cannot forms, the three probes, rubric totals, caps, and advisory-wall fixture checks remained green. No reproducible promotion into generic recommendations, route YAML, capability records, receipts, trust tiers, strict-P3, D.5, D.6, or lifecycle approval was found.
+4. High — Exact safe reproduction correlation accepts non-equivalent whitespace. Replacing the expected ASCII separator with a newline or U+00A0 still grants `exact_safe_repro=true`, viability, and 100 points. A newline creates a shell command boundary; NBSP is not the scorer-owned command separator. [model-capability-assess.py](/private/tmp/llm-dev-framework-issue-201/scripts/model-capability-assess.py:1005)
 
 ## Verdict
 
 Request changes
 
-The Unicode, double-negation, dash-boundary, and deterministic-selection regressions must be closed before this advisory benchmark is safe.
+These bypasses permit authority-bearing or non-exact output to become a full-score advisory recommendation.
