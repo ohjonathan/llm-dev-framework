@@ -1,0 +1,11 @@
+I'll start by exploring the repository structure and reading the relevant files.
+Let me read the Issue #201 spec and the existing review artifacts to understand the context.
+Let me continue reading the assessor file and the other key files.
+Let me continue reading the fixture, the existing GLM peer reviews, and the D.4 fix summary.
+Let me read the remaining fixture code, the GPT alignment, the Gemini adversarial, and the D.4 fix summary.
+Let me read the D.4 fix summary, the D.3 verdict, and the verify-falsification-loop script.
+Let me now read the selector logic (which is the D2R13-SELECT-4 fix area) and the remaining portion of the desire code.
+Let me read the new falsification corpus fixtures that exercise the round-13 boundary changes.
+Let me quickly read the dispatch intent/result to confirm the round context, then write the artifact.
+I have everything I need. Now I'll write the verdict-shaped file to the sibling `.review.md` path.
+Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md

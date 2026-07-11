@@ -40,20 +40,21 @@ GPT D.2 r13 is a completed direct-run **Request changes** review with four
 new current-tree findings. Source closure `c4e52920` and its focused
 deterministic checks are recorded, but neither is approval evidence. The prior
 seven r12 findings are source-closed by `b06c93ae`; GLM r5 approved that
-pre-`c4e52920` tree with a verifier-clean attested receipt recorded by
-`666e658f`, but neither result can overcome the GPT r13 Request changes result
-or carry across the new closure tree. A GPT r14 retry then failed at the native
-usage limit before producing a review artifact; that failed dispatch is
-preserved but is not a verdict or evidence. Gemini D.2 remains F35
-transport-invalid. No family, substitute route, source patch, or reviewer
-result is counted toward strict-P3 or lifecycle approval.
+pre-`c4e52920` tree, while fresh GLM r6 approved the closure tree with a
+verifier-clean attested receipt. That result is preserved but cannot complete
+the roster while the GPT r13 Request changes verdict remains unresolved by a
+fresh review and Gemini has no valid artifact. A GPT r14 retry then failed at
+the native usage limit before producing a review artifact; that failed dispatch
+is preserved but is not a verdict or evidence. No family, substitute route,
+source patch, or reviewer result is counted toward strict-P3 or lifecycle
+approval.
 
 ## Current family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
 | gpt | Alignment | r14 usage-limit failure before artifact; r13 Request changes remains the latest substantive verdict | none |
-| glm | Peer | r5 Approve; verifier-clean attested receipt on the pre-`c4e52920` tree (`666e658f`) | none — the closure changed the tree and the full roster is incomplete |
+| glm | Peer | r6 Approve; verifier-clean attested receipt on the `c4e52920` closure tree | none — GPT/Gemini seats remain incomplete |
 | gemini | Adversarial | F35 transport-invalid | none |
 
 ## Preserved round 12 blockers
