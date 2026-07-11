@@ -410,6 +410,9 @@ review_rounds:
       - D2R16-AUTH-2
       - D2R16-AUTH-3
       - D2R16-CONTRACT-4
+  - phase: "D.3"
+    round: 16
+    preserved_blocker_ids: []
 self_review_caveats:
   - family: codex
     phases: [D.3]

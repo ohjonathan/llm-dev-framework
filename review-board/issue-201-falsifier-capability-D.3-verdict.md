@@ -2,7 +2,7 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r15
+round: r16
 role: meta-consolidator
 family: codex
 families_consulted: [gpt, glm, gemini]
@@ -14,44 +14,51 @@ dispatch_failures_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml
-preserved_blocker_ids: [D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4, D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4, D2R15-CONTROL-1, D2R15-AUTH-2, D2R15-AUTH-3, D2R15-LOOP-4, D2R16-TRANSPORT-1, D2R16-AUTH-2, D2R16-AUTH-3, D2R16-CONTRACT-4]
+preserved_blocker_ids: []
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
-status: halted
+status: completed
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 15
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 16
 
-## Current round 15 context
+## Current round 16 context
 
-- **Phase:** D.3 (Code Consolidation), round 15
+- **Phase:** D.3 (Code Consolidation), round 16
 - **Date:** 2026-07-11
-- **Implementation under review:** the Issue #212-rebased tree with valid GPT
-  D.2 r15 Request-changes findings source-closed by this D.4 update.
+- **Implementation under review:** the Issue #212-rebased source tree with
+  the GPT r15 findings source-closed in `649e9f11`.
 - **User-facing:** false
-- **Overall Status:** Needs fixes; strict-P3 progression remains halted.
-- **Current strict-P3 family count:** 0. The source closure invalidates all
-  prior D.2 seats for counting; no source patch or raw diagnostic is approval
-  evidence.
+- **Overall Status:** D.2 fixed roster complete; proceed to D.5 verification.
+- **Current D.2 family count:** 3 eligible non-author families. GPT and GLM
+  carry direct-run evidence; Gemini is the manifest-declared AGY
+  static-inspection adversarial seat. No D.2 result is a lifecycle, D.5,
+  D.6, merge, or release decision.
 
-## Current halt reason
+## Current D.2 conclusion
 
-GPT D.2 r15 produced a valid Request-changes artifact. Its four findings were
-independently reproduced and source-closed: dash-separated lifecycle claims,
-`never not`/`not never` authority assertions, nested `D_6: true` metadata,
-and non-ASCII or newline reproduction-command whitespace. The r15 review is
-now historical because its source tree changed. Prior Gemini and GLM results
-are also historical. No family, substitute route, source patch, malformed
-response, or reviewer result is counted toward strict-P3 or lifecycle
-approval.
+The one fresh fixed-roster cycle completed after `649e9f11` with no
+reproducible findings: GPT alignment r16, Gemini adversarial r9 via the
+transcript-final AGY path, and attested GLM peer r7 all returned valid F35
+Approve artifacts. The three dispatch bundles pass their family verifiers.
+No source files changed after the source closure; subsequent commits only
+preserve review evidence. This consolidation creates no independent review or
+lifecycle approval evidence.
 
 ## Current family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
-| gpt | Alignment | r15 valid Request changes, four findings source-closed | none — stale after this source closure |
-| glm | Peer | r6 Approve with verifier-clean attested receipt on the pre-r15 tree | none — stale after this source closure |
-| gemini | Adversarial | r8 F35-valid Request changes, historical after the r15 source closure | none — stale after this source closure |
+| gpt | Alignment | r16 valid Approve | current source-tree D.2 receipt, direct-run |
+| glm | Peer | r7 valid Approve | current source-tree D.2 receipt, direct-run and attested route |
+| gemini | Adversarial | r9 valid Approve via AGY transcript-final | current source-tree D.2 receipt, static-inspection seat |
+
+## Round 16 disposition
+
+There are no live preserved D.2 blockers. The D2R16 source-closure IDs below
+remain historical closure records only. D.4 has no additional fix work for
+this cycle. Proceed exactly once to the manifest-required GPT, Gemini, and GLM
+D.5 verifier bundles.
 
 ## Preserved round 15 source closures
 
@@ -76,8 +83,9 @@ must recognize without treating false scalar states as positive authority.
 The scorer accepted a newline or NBSP in place of the canonical ASCII command
 separator. The reproduction contract must compare the raw literal command.
 
-All four are source-closed with deterministic capability-fixture and #199
-corpus coverage. This remains local source evidence, not external approval.
+All four are source-closed in `649e9f11` with deterministic capability-fixture
+and #199 corpus coverage. This remains local source evidence, not external
+approval.
 
 ## Preserved round 14 source closures
 
@@ -159,15 +167,15 @@ reversed. The final selection key must canonically include the rubric payload.
 
 ## Required actions for author
 
-1. Obtain fresh GPT, Gemini, and GLM D.2 evidence on the verified current
-   tree. The fixed roster is mandatory; no prior receipt carries forward.
-2. Gemini must stream a fresh F35-shaped terminal response through the #212
-   sidecar contract. Do not substitute another family or count a malformed
-   artifact.
+1. Dispatch the manifest-required D.5 GPT, Gemini, and GLM verifier bundles
+   against this source tree. Do not substitute another family.
+2. Run post-board falsification, D.6, and Phase E only after all three D.5
+   bundles validate and strict lifecycle verification passes.
 
 ## Verdict
 
-Request changes — source closure is complete, but lifecycle remains halted
+Approve — the fresh fixed D.2 roster has no live blockers; D.5 is required
+before lifecycle completion.
 pending fresh fixed-roster D.2 reviews on `bcf7cdf0`.
 
 ## Prior round 11 source-closure history (preserved)
