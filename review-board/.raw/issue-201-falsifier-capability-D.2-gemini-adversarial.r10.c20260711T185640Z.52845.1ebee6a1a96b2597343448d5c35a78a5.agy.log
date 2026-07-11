@@ -1,0 +1,512 @@
+I0711 11:56:41.699791 53259 server.go:1328] Starting language server process with pid 53259
+I0711 11:56:41.704782 53259 server.go:1378] Language server version: 1.1.1
+I0711 11:56:41.704802 53259 server.go:505] Language server will attempt to listen on host localhost
+I0711 11:56:41.707473 53259 server.go:520] Language server listening on random port at 56093 for HTTPS (gRPC)
+I0711 11:56:41.707768 53259 server.go:528] Language server listening on random port at 56094 for HTTP
+E0711 11:56:41.831582 53259 log.go:398] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.835751 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.835782 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.836445 53259 log_context.go:117] Cache(availableModels): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.836465 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.836623 53259 log.go:398] Failed to poll FetchAvailableModels: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.838847 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.838876 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.839278 53259 launchmanager.go:69] Entering local chrome mode! This is WRONG unless you are running tests or in eval mode on Linux.
+W0711 11:56:41.839398 53259 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.839413 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.839411 53259 log_context.go:117] Cache(fetchAdminControls): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.839452 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.840064 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.840092 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.840213 53259 log_context.go:117] Cache(fetchAdminControls): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.840224 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.840805 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.840842 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.841190 53259 manager.go:98] Creating trajectory store manager with proto store and SQLite store
+W0711 11:56:41.841333 53259 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.841369 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.849843 53259 manager.go:76] Migration [MIGRATION_ID_SIDECAR_USER_CONFIG_BYPASS] is disabled, skipping entirely
+I0711 11:56:41.864757 53259 server.go:2491] Auth succeeded, refreshing features and managers
+E0711 11:56:41.864884 53259 log.go:398] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.865075 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.865090 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.865242 53259 log_context.go:117] Cache(availableModels): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.865254 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.865386 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.865406 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.865418 53259 log.go:398] Failed to poll FetchAvailableModels: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.865577 53259 server.go:2497] State refresh took 0ms
+W0711 11:56:41.865583 53259 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.865591 53259 server.go:2507] [RemoteControl] Subscription callback triggered.
+E0711 11:56:41.865595 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.865605 53259 server.go:2509] [RemoteControl] RemoteControlEnabled value: false
+I0711 11:56:41.865869 53259 server.go:2625] [RemoteControl] Resolved proxyServerURL: ""
+W0711 11:56:41.865902 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.865924 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.866061 53259 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.866072 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.866127 53259 server.go:2095] initialized server successfully in 165.559666ms
+W0711 11:56:41.866836 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.866852 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.867308 53259 auto_updater.go:207] Last check was less than 15 minutes ago, skipping update
+I0711 11:56:41.867323 53259 common.go:130] Launching CLI mode
+E0711 11:56:41.867331 53259 common.go:145] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I0711 11:56:41.867340 53259 common.go:176] CLI app data directory: /Users/jonathanoh/.gemini/antigravity-cli
+W0711 11:56:41.868241 53259 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.868258 53259 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.869046 53259 server.go:233] Creating CLI server backend: product=antigravity workspaceDirs=[/private/tmp/llm-dev-framework-issue-201] appDataDir=/Users/jonathanoh/.gemini/antigravity-cli cascadeManager=true codeAssist=true
+I0711 11:56:41.879521 53259 server.go:1469] Backend project ID updated dynamically to: default-cli-project
+I0711 11:56:41.879814 53259 printmode.go:97] Print mode: starting (promptLength=181, model="", conversationID="")
+I0711 11:56:41.880625 53259 manager.go:304] Initializing CLI store manager for workspace /private/tmp/llm-dev-framework-issue-201
+I0711 11:56:41.884492 53259 cli_setting_manager.go:123] applyUserSettings: inherited useG1Credits=true from /Users/jonathanoh/.gemini/config/config.json
+I0711 11:56:41.884777 53259 cli_setting_manager.go:135] applyUserSettings: stored shared config permissions: allow=76 deny=0 ask=0 from /Users/jonathanoh/.gemini/config/config.json
+I0711 11:56:41.885035 53259 cli_setting_manager.go:785] Skipping telemetry propagation because user is not logged in
+I0711 11:56:41.885043 53259 cli_setting_manager.go:81] CLI settings initialized: permissions=&{Allow:[mcp(ontos/activate) mcp(ontos/get_document) command(git status) command(git log) command(git diff) command(ontos) command(gh) mcp(ontos/query) command(printenv) command(agy) command(file) command(ps) command(tmux) command(/Users/jonathanoh/.local/bin/agy) command(cat) command(/Users/jonathanoh/.antigravity/antigravity/bin/agy) command(/Applications/Antigravity.app/Contents/Resources/bin/language_server) command(curl -fsSL https://antigravity.google/cli/install.sh) command(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/darwin_arm64.json) command(sleep) command(kill $PID) command(brew list) command(security) command(brew info) command(gemini-cli) command(/Users/jonathanoh/.antigravity-ide/antigravity-ide/bin/agy-ide) command(cut) command(strings) command(brew install) command(/opt/homebrew/bin/agy) command(opencode) command(unzip) command(kill $PID1 $PID2 2>/dev/null) command(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) command(git -C .llm-dev/framework status) command(git -C .llm-dev/framework branch -a) command(git -C .llm-dev/framework log origin/codex/issue-198-agy-health-classification -n 5 --oneline) command(git -C .llm-dev/framework log -n 5 --oneline) command(git -C .llm-dev/framework show 6e97f56) command(git -C .llm-dev/framework diff HEAD origin/codex/issue-198-agy-health-classification --stat) command(git -C .llm-dev/framework log origin/main -n 10 --oneline) command(git -C .llm-dev/framework branch -r --contains 6e97f56) command(git -C .llm-dev/framework show origin/codex/issue-198-agy-health-classification:docs/specs/issue-198-agy-health-classification-spec.md) command(git -C /Users/jonathanoh/Developer/workspaces/llm-dev-framework status)] Deny:[] Ask:[]}, toolPermission=request-review
+I0711 11:56:41.885850 53259 hooks_manager.go:53] loaded 0 named hooks from 0 hooks.json file(s)
+I0711 11:56:41.886092 53259 manager.go:465] CLI store manager initialized successfully
+I0711 11:56:41.886354 53259 printmode.go:145] Print mode: enabling terminal sandbox for this session
+I0711 11:56:41.886400 53259 printmode.go:248] Print mode: not authenticated, trying silent auth
+I0711 11:56:41.886490 53259 server.go:2584] GetG1Credits: starting fetch
+W0711 11:56:41.886592 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.886618 53259 log.go:398] error getting token source: You are not logged into Antigravity.
+E0711 11:56:41.886829 53259 credits_manager.go:67] failed to refresh G1 credits: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0711 11:56:41.886838 53259 log_context.go:117] Failed to refresh cache in background: error getting token source: You are not logged into Antigravity.
+I0711 11:56:41.900242 53259 keyring.go:59] keyringAuth: loaded token, expiry=2026-07-11 12:46:53.615496 -0700 PDT expired=false
+I0711 11:56:42.021067 53259 auth.go:132] ChainedAuth: authenticated via keyring (effective: keyring)
+I0711 11:56:42.021099 53259 server_oauth.go:214] applyAuthResult: email=jonathanoh1994@gmail.com, authMethod=consumer, quotaProject=
+I0711 11:56:42.021112 53259 server_oauth.go:219] OAuth: authenticated successfully as jonathanoh1994@gmail.com
+I0711 11:56:42.021125 53259 server_oauth.go:225] b.codeAssistClient.AuthProvider (0x43535503cf30) is same as b.cliAuth (0x43535503cf30)
+W0711 11:56:42.021310 53259 log_context.go:117] Cache(fetchBAICAdminControls): Singleflight refresh failed: admin controls not applicable
+E0711 11:56:42.021375 53259 log.go:398] admin controls not applicable
+W0711 11:56:42.021568 53259 log_context.go:117] Failed to refresh cache in background: admin controls not applicable
+W0711 11:56:42.021625 53259 log_context.go:117] Failed to refresh cache in background: admin controls not applicable
+I0711 11:56:42.920777 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc3dc3ba7acbef5e1
+I0711 11:56:43.239092 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x95d0b09fcd55f1e5
+I0711 11:56:43.241161 53259 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0711 11:56:43.241222 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:43.241283 53259 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0711 11:56:43.467258 53259 printmode.go:250] Print mode: silent auth succeeded
+I0711 11:56:43.467313 53259 input_loop.go:511] Auth done received, triggering experiment refresh
+I0711 11:56:43.467340 53259 experiment_manager.go:35] Starting experiment refresh after login
+I0711 11:56:43.579312 53259 experiment_manager.go:39] Experiments refreshed after login
+I0711 11:56:43.579390 53259 conversation_manager.go:306] Starting new conversation (agent=false)
+I0711 11:56:43.579405 53259 server.go:829] Creating new cascade trajectory (agentScript=false)
+I0711 11:56:43.579412 53259 server.go:832] Conversation using project ID: default-cli-project
+I0711 11:56:43.579946 53259 manager.go:1076] Reloading system slash commands
+I0711 11:56:43.585959 53259 server.go:861] Created conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874
+I0711 11:56:43.586002 53259 server.go:2212] GetConversationDetail: found conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874 (active=true)
+I0711 11:56:43.589321 53259 server.go:2212] GetConversationDetail: found conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874 (active=true)
+I0711 11:56:43.589343 53259 conversation_manager.go:353] project: switching to conversation belonging to project ID: default-cli-project
+I0711 11:56:43.589396 53259 server.go:1469] Backend project ID updated dynamically to: default-cli-project
+I0711 11:56:43.589405 53259 cli_setting_manager.go:199] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I0711 11:56:43.589412 53259 conversation_manager.go:399] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I0711 11:56:43.589418 53259 conversation_manager.go:520] Streaming conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874
+I0711 11:56:43.589565 53259 manager.go:1100] Reloading system slash commands and skills
+I0711 11:56:43.589573 53259 manager.go:1076] Reloading system slash commands
+I0711 11:56:43.590071 53259 manager.go:1080] Slash commands unchanged, skipping update
+I0711 11:56:43.590371 53259 server.go:870] Starting conversation update stream for 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874
+I0711 11:56:43.590391 53259 printmode.go:191] Print mode: conversation=4f7ec6c8-ce73-462d-ab70-2eb3ace6d874, sending message
+I0711 11:56:43.590424 53259 conversation_manager.go:437] Forwarding user message to conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874 (items=1, media=0)
+I0711 11:56:43.590430 53259 server.go:1207] Sending user message to conversation 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874 (items=1, media=0)
+I0711 11:56:43.590876 53259 manager.go:393] Ignoring IDLE update because we are waiting for RUNNING
+W0711 11:56:43.672796 53259 permission_grant_store.go:304] ignoring invalid allow entry "escalate_admin(*)": unknown action "escalate_admin" in grant string: "escalate_admin(*)"
+I0711 11:56:44.158590 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x5c7936652117ea4a
+I0711 11:56:44.158656 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x48e600584aafac01
+I0711 11:56:44.158760 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:44.856733 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x40c655c87402b552
+I0711 11:56:44.856945 53259 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0711 11:56:44.856973 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:44.856986 53259 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0711 11:56:44.857010 53259 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0711 11:56:45.103242 53259 input_loop.go:511] Auth done received, triggering experiment refresh
+I0711 11:56:45.103288 53259 experiment_manager.go:35] Starting experiment refresh after login
+I0711 11:56:45.134490 53259 input_loop.go:511] Auth done received, triggering experiment refresh
+I0711 11:56:45.134522 53259 experiment_manager.go:35] Starting experiment refresh after login
+I0711 11:56:45.193937 53259 experiment_manager.go:39] Experiments refreshed after login
+I0711 11:56:45.194010 53259 manager.go:1076] Reloading system slash commands
+I0711 11:56:45.194543 53259 manager.go:1080] Slash commands unchanged, skipping update
+I0711 11:56:45.199409 53259 experiment_manager.go:39] Experiments refreshed after login
+I0711 11:56:45.199448 53259 manager.go:1076] Reloading system slash commands
+I0711 11:56:45.200064 53259 manager.go:1080] Slash commands unchanged, skipping update
+I0711 11:56:45.286403 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x659f54285672929 ResponseID: 7JFSav_tGfHgz7IPhtiLwQk
+I0711 11:56:45.410053 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:45.551920 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x5b6850d7b93a3e0
+I0711 11:56:45.552330 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:45.873917 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb16e8bc8227cf7e8
+I0711 11:56:46.007273 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x6ba482634ea36500 ResponseID: 7ZFSavyyKsKsz7IPmeLt-AY
+I0711 11:56:46.412784 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd73abf955103c531
+I0711 11:56:46.413007 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:46.413064 53259 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0711 11:56:46.413100 53259 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0711 11:56:46.565541 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5773cdbd35605047 ResponseID: 7ZFSatXnMpDrz7IP88PzoQY
+I0711 11:56:46.677610 53259 input_loop.go:511] Auth done received, triggering experiment refresh
+I0711 11:56:46.677672 53259 experiment_manager.go:35] Starting experiment refresh after login
+I0711 11:56:46.764597 53259 experiment_manager.go:39] Experiments refreshed after login
+I0711 11:56:46.764648 53259 manager.go:1076] Reloading system slash commands
+I0711 11:56:46.765108 53259 manager.go:1080] Slash commands unchanged, skipping update
+I0711 11:56:46.814355 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:47.143534 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc6d4e51a2ae2c458
+I0711 11:56:47.143882 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:47.815137 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xed9bec9b8c550baa
+I0711 11:56:48.172245 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xfecbc4895c4f52fe ResponseID: 75FSauHEFc3pz7IP4P2GwQ8
+I0711 11:56:48.172495 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:48.420660 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:48.843012 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x75f7812c9f51beb4
+I0711 11:56:48.843729 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:49.631374 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x16db047cd1d4585c
+I0711 11:56:49.861065 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x46d1bbdd163c4ab0 ResponseID: 8ZFSaq5S96Cq2w-3w6dw
+I0711 11:56:49.861327 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:50.028046 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:50.615840 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7035cc4b462e5fdb
+I0711 11:56:50.616050 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:51.257149 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xcd31234475cf745a
+I0711 11:56:51.257270 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:51.944476 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x706fbdbe53b51ee
+I0711 11:56:52.625350 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x447cb893a5f55516 ResponseID: 85FSarGFG6Xsz7IPwdikoAk
+I0711 11:56:52.625682 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:52.841645 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:53.282164 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1888d6822e2aea2c
+I0711 11:56:53.282367 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:53.952602 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x5f326160c6fc5f41
+I0711 11:56:53.952963 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:54.669113 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9040f09c5685c4c2
+I0711 11:56:55.017263 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x7c707c17ed0b6923 ResponseID: 9pFSasnyB4Sgz7IPy-Ds8Ac
+I0711 11:56:55.017548 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:55.252917 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:55.676353 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4d62710f40616618
+I0711 11:56:55.676499 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:56.371568 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x69889a2ad27bf23d
+I0711 11:56:56.523878 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xc2a97b95f35acfd ResponseID: 95FSasu5OYCzqtsPpr2W0Q0
+I0711 11:56:56.525159 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:56.660059 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:57.218191 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x883eb386dc43bbb4
+I0711 11:56:57.219806 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:57.938484 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf71bbdc2eeacddef
+I0711 11:56:58.227583 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2f82551e24cc809b ResponseID: -ZFSasiYHK3pz7IPiIewMQ
+I0711 11:56:58.227882 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:58.466409 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:56:59.045123 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd387ef0b90336364
+I0711 11:56:59.045268 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:56:59.869456 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x2563c3d0558367c8
+I0711 11:56:59.910180 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x89a162c1573df62d ResponseID: -5FSasacDtGUmtkP3rKYyA0
+I0711 11:56:59.910468 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:00.072984 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:00.791073 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x5c524dc29b945947
+I0711 11:57:00.791210 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:01.491473 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x490bd68f67733795
+I0711 11:57:02.214664 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x8d77559cd2f259ec ResponseID: _JFSaqSSO8Ksz7IPmeLt-AY
+I0711 11:57:02.218832 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:02.484839 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:02.915864 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x226d17cab4165e81
+I0711 11:57:02.916005 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:03.710444 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xbce71fc8aba3d308
+I0711 11:57:04.167326 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2b6f4f9f9d0b836 ResponseID: _5FSap6NCeuHz7IPh-TLmQg
+I0711 11:57:04.167586 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:04.293029 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:04.985396 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xbbf3f6facc8bf05
+I0711 11:57:04.985659 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:05.785803 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x85f7885f45da4055
+I0711 11:57:06.068810 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2e9de283e17451aa ResponseID: AZJSatrCCsDVz7IPj9iWmQs
+I0711 11:57:06.069072 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:06.301885 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:06.878176 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4116d3520412705c
+I0711 11:57:06.879776 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:07.634752 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x33777ecba1fbe617
+I0711 11:57:08.225223 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xe242ec203bc6a9bf ResponseID: A5JSaqzbBcKsz7IPmeLt-AY
+I0711 11:57:08.226161 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:08.309845 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:08.997200 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x570f383abfcc5153
+I0711 11:57:08.997551 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:09.836005 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc68355f97feb2991
+I0711 11:57:10.114450 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5f6e6ad1d043b543 ResponseID: BZJSavruDoiFz7IPsfaDuQw
+I0711 11:57:10.114716 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:10.316672 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:10.757674 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7d25c8cadffa47e4
+I0711 11:57:10.759064 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:11.587384 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x2518cc73a8d8a1e5
+I0711 11:57:11.954269 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x433bf4a05269b6bd ResponseID: B5JSavanAbSGz7IPn6eO8Ag
+I0711 11:57:11.955232 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:12.125071 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:12.705627 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd6463f3a8864f284
+I0711 11:57:12.708909 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:13.376341 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x6c89e0a6d691bed9
+I0711 11:57:13.759002 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5fb42f768cbd4d0 ResponseID: CJJSavS8O8DVz7IPj9iWmQs
+I0711 11:57:13.759926 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:13.930137 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:14.469891 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa2b942e25e66d6c5
+I0711 11:57:14.470042 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:15.160340 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7deb1cbeb6ad27a7
+I0711 11:57:15.442870 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x67884b88965cf37c ResponseID: CpJSavvTK6jhz7IPgKTR6AI
+I0711 11:57:15.443379 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:15.537587 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:16.101638 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x2216dfdd8d24d8fc
+I0711 11:57:16.101833 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:16.818798 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xcd245227e42e4b62
+I0711 11:57:17.091943 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x4eeb732e9767714a ResponseID: DJJSatKHFYeGz7IP79Tp4AI
+I0711 11:57:17.092859 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:17.345231 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:17.770241 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x471fa59d171ad72e
+I0711 11:57:17.770826 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:18.430183 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xfa4b61a3ff27d101
+I0711 11:57:18.845785 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xfd0cf2fc7cb7dbdd ResponseID: DpJSaqgZhODPsg_HtbTQBg
+I0711 11:57:18.846037 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:18.952980 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:19.481433 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa6e5146e7aceda1c
+I0711 11:57:19.481716 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:20.144606 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x47b14988a6e70ee3
+I0711 11:57:20.777408 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x60e9af35c909cb08 ResponseID: D5JSavzoMKXsz7IPuKijqAk
+I0711 11:57:20.778334 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:20.962368 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:21.478766 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x192ecb105110397c
+I0711 11:57:21.478989 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:22.305381 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xba0166d4dac61843
+I0711 11:57:22.312143 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x47e45b13bd8a3dd5 ResponseID: EZJSat2bMKXsz7IPwdikoAk
+I0711 11:57:22.313057 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:22.570560 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:23.140661 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x52be449eb372061c
+I0711 11:57:23.141000 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:23.794814 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8b7eb9408a74e61f
+I0711 11:57:24.323666 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xe965dffe7f31839b ResponseID: E5JSaqybGpSGz7IPpq2BsQ4
+I0711 11:57:24.323911 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:24.578333 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:25.007150 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb08713841736e3a6
+I0711 11:57:25.007308 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:25.796658 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x2b13a674b06f8931
+I0711 11:57:25.891272 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:26.697124 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf973b1171abf1667
+I0711 11:57:28.019979 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xec3170f237a08432 ResponseID: F5JSaoHGBIiFz7IPsfaDuQw
+I0711 11:57:28.020903 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:28.191410 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:28.713429 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9b4263fea9bdc3ac
+I0711 11:57:28.713554 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:29.381038 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4d607295a1149591
+I0711 11:57:29.542677 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xb3d77179a14438b6 ResponseID: GJJSatjNPKjqz7IPyODGqAo
+I0711 11:57:29.543136 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:29.797085 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:30.239708 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd5c58aa23efe46ac
+I0711 11:57:30.239919 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:30.927434 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9061bb472e808fac
+I0711 11:57:31.232651 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xf615c7c1c28ded9c ResponseID: GpJSasCEIPHgz7IPhtiLwQk
+I0711 11:57:31.233125 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:31.405174 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:31.906745 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7085c804e0c0d6bd
+I0711 11:57:31.907616 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:32.626995 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc08086bf83660e5b
+I0711 11:57:33.033777 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x55552de13d5cb76e ResponseID: HJJSao_oC5-Iz7IP09yZwQk
+I0711 11:57:33.034167 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:33.213027 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:33.702047 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa70098e0dd239211
+I0711 11:57:33.703520 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:34.360538 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8e275a44f71de3bf
+I0711 11:57:34.851115 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xf8f6b25539648f52 ResponseID: HpJSas0ZwIPPsg-ftv6wDg
+I0711 11:57:34.852078 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:35.019690 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:35.558189 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa51681df256a91ea
+I0711 11:57:35.558700 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:36.247128 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd8d38be06434e282
+I0711 11:57:36.608400 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x59157b195bf6cdb6 ResponseID: H5JSarSQNr_sz7IP3d-gkAg
+I0711 11:57:36.608634 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:36.826106 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:37.278556 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa4873f5e2094abc6
+I0711 11:57:37.279916 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:38.058159 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa1aa950892e93b18
+I0711 11:57:38.519261 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x4deb0d7886a82ed4 ResponseID: IZJSau2DJPHgz7IPhtiLwQk
+I0711 11:57:38.520224 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:38.633735 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:39.288230 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa0d114b8fdd68198
+I0711 11:57:39.289468 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:39.954304 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x5ed49a710b3e20a0
+I0711 11:57:40.948326 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xa63da83577f42c8b ResponseID: I5JSasTfJJDrz7IP88PzoQY
+I0711 11:57:40.948780 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:41.044881 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:41.631703 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x63db71a6dc09b8d0
+I0711 11:57:41.631838 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:42.357056 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x38534a0325f273a
+I0711 11:57:42.710568 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x10cb9535b03335c ResponseID: JpJSascGhODPsg_HtbTQBg
+I0711 11:57:42.711285 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:42.853208 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:43.492346 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4e539718184c1d23
+I0711 11:57:43.492482 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:44.185730 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x637a0fa205e6584f
+I0711 11:57:44.654844 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x6f74cce48355732b ResponseID: J5JSauGvOo-Gz7IP3fX36Aw
+I0711 11:57:44.655084 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:44.861545 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:45.321901 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf5b6a27739981bf9
+I0711 11:57:45.323893 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:45.979121 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xdb589df7ff31163a
+I0711 11:57:46.459225 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xd8b703d36eb69628 ResponseID: KZJSaorsKLDhz7IPqbGK0Q8
+I0711 11:57:46.459696 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:46.669126 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:47.172536 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc2c5778c44ecdcb9
+I0711 11:57:47.173424 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:47.876579 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe5e635855e5b4602
+I0711 11:57:48.257900 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xc38282e505cf3d5a ResponseID: K5JSaqTmH8GHz7IP-be76Q0
+I0711 11:57:48.258182 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:48.966895 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xfbafc834d67e54ac
+I0711 11:57:48.967113 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:49.331414 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5302d5c558d52023 ResponseID: K5JSasfFIPvRz7IPktGomQs
+I0711 11:57:49.679997 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1163652ebee52b7a
+I0711 11:57:51.264146 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x67f169f089cdbcb3 ResponseID: LZJSap3SFOqHz7IPsuT-kAs
+I0711 11:57:51.264393 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:51.934958 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf823899cef110aa5
+I0711 11:57:51.935610 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:52.820290 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf73150dd7756ad82
+I0711 11:57:53.101822 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x8fdeaf941953b91f ResponseID: MJJSat3MFJmdz7IP5oT1sAo
+I0711 11:57:53.102765 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:53.919594 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xbdba379a5bd6a834
+I0711 11:57:53.920903 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:54.579908 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x32d540aa78292fa0
+I0711 11:57:55.073098 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:55.127146 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:55.127174 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:55.127180 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:57:55.747078 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9d7a365c5d81fc2b
+I0711 11:57:56.349345 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2127177fa2564dd4 ResponseID: MpJSaov8EomEz7IPvYT04Qk
+I0711 11:57:56.350249 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:57.061338 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x554a699b73eb08b3
+I0711 11:57:57.175293 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:57.837678 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x647c51ef628c990b
+I0711 11:57:57.930284 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:58.588604 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7f53d8737b026723
+I0711 11:57:58.680885 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:57:59.369971 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x16336481de1dbc9
+I0711 11:57:59.388643 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:00.089941 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1bc23259fe94e203
+I0711 11:58:00.479995 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:01.184134 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x866d4024b48843d4
+I0711 11:58:01.326338 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:01.976963 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:02.011149 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x101c896ce9414767
+I0711 11:58:02.013318 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:02.667663 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc383263cbe1b4331
+I0711 11:58:04.057893 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x6f375b493d3e8543 ResponseID: OpJSaq2bGY-Gz7IP3fX36Aw
+I0711 11:58:04.058139 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:04.195530 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:04.741630 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xcf5209cd2403fad2
+I0711 11:58:04.741843 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:05.419167 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe2aa8b3824d9cb79
+I0711 11:58:05.707396 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:06.379282 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc17e653c488db956
+I0711 11:58:09.029492 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xf39e4362fc60c0d3 ResponseID: PpJSapqNLYTgz7IPx7W00AY
+I0711 11:58:09.030057 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:09.703931 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x98011f7759afb29c
+I0711 11:58:09.704063 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:09.845871 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:10.367776 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf942829d74248fb8
+I0711 11:58:10.367919 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:11.004267 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc37880065f43ab05
+I0711 11:58:11.582924 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x8df703c3fdb01424 ResponseID: QpJSatjqMK7pz7IPnJCkGA
+I0711 11:58:11.583821 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:11.864257 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:12.283722 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xff6c1e9b7f72523c
+I0711 11:58:12.283892 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:12.923074 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x3ba91f90697f5961
+I0711 11:58:13.718313 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xba08558a32659818 ResponseID: RJJSapW3KbSGz7IPn6eO8Ag
+I0711 11:58:13.718596 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:13.880821 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:14.385209 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xac5280b2c37a09ad
+I0711 11:58:14.386057 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:15.055347 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x382a2bbbc04e8728
+I0711 11:58:15.690708 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x70787683c9a0086a ResponseID: RpJSavy3MYHhz7IPwKTemQs
+I0711 11:58:15.690956 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:15.895750 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:16.393351 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7c67881a7ae6fb70
+I0711 11:58:16.393610 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:17.057504 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1c7cdadba51388e5
+I0711 11:58:18.361837 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x4be03c98aec1a571 ResponseID: SJJSaun0MMzoz7IP4Kj2kAs
+I0711 11:58:18.362174 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:18.518760 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:19.013704 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb5546b0194836647
+I0711 11:58:19.013913 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:19.726318 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xcbe640dc6ac30dfa
+I0711 11:58:23.667881 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5324acb00a34bc1f ResponseID: S5JSavvfGYTgz7IPx7W00AY
+I0711 11:58:23.668845 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:24.320001 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe711e30086fd0f7a
+I0711 11:58:24.414423 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:25.107553 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa6b16fd9ca594001
+I0711 11:58:25.221520 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:25.893663 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd6c08d5988db6a6a
+I0711 11:58:25.893764 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:26.379202 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:26.610265 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc4aebb456c8ede28
+I0711 11:58:26.610496 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:27.305673 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x437c78f24b5e1e34
+I0711 11:58:28.673640 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x8d282992473396ff ResponseID: U5JSavDpA7Dhz7IPqbGK0Q8
+I0711 11:58:28.674080 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:28.798544 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:29.333603 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe90ccea17515ea0
+I0711 11:58:29.333868 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:30.041186 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa6ca299ffe295a1b
+I0711 11:58:32.100399 53259 run_command_handler.go:489] [sandbox-telemetry] emitting SANDBOX_COMMAND_BLOCKED event with extra=map[command_line:bash scripts/verify-falsification-loop.sh command_output:verify-falsification-loop: SKIP (python3 pyyaml missing)
+ exit_code:2 platform:darwin]
+I0711 11:58:32.101772 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:32.817082 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb3e2b3a69b636bce
+I0711 11:58:35.471549 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xe0a3330806683ad1 ResponseID: WZJSat2yDfvRz7IPktGomQs
+I0711 11:58:35.471787 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:36.222356 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa47d6c1f8c03a0e0
+I0711 11:58:36.351387 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:37.210490 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8e97734c2c66909b
+I0711 11:58:37.211102 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:37.997307 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1b0f57a4f645859a
+I0711 11:58:37.999191 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:38.813106 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xdae79c3248b51cbc
+I0711 11:58:38.813326 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:39.590063 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x40f837f10a23d3ee
+I0711 11:58:39.590296 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:39.676107 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:40.265114 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4eb9936a00cd7e91
+I0711 11:58:41.714074 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x2f8934f5afec2bf6 ResponseID: YJJSaqznDb_sz7IP3d-gkAg
+I0711 11:58:41.714296 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:41.895118 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:42.439225 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe98f2e69afd99d26
+I0711 11:58:42.439471 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:43.103489 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x3b3d5e6352024a9e
+I0711 11:58:44.135891 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5336cf2a49f7229f ResponseID: YpJSaruBPZSGz7IPpq2BsQ4
+I0711 11:58:44.136553 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:44.312538 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:44.851837 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x3193c1f2f2daef58
+I0711 11:58:44.852810 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:45.543997 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x43aeda638cbc7246
+I0711 11:58:47.873594 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x631955de37880c2d ResponseID: ZZJSaqy4E-CFz7IP0_vRuA0
+I0711 11:58:47.873964 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:48.564106 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x276c878e02b907e0
+I0711 11:58:48.564218 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:49.278749 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x945b57f38adc508c
+I0711 11:58:49.278964 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:49.990399 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x38a0026fb6f11afd
+I0711 11:58:49.990510 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:50.644654 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd58fa3e5467cad48
+I0711 11:58:50.697051 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:51.405805 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x85d2efb7c7a475b3
+I0711 11:58:51.587581 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:52.286920 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb781312791d3cd5a
+I0711 11:58:52.389111 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:53.079359 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x3404dc55a75d6e8b
+I0711 11:58:53.411896 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:54.156921 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8510e92c6ad96ee7
+I0711 11:58:54.349337 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:54.989434 53259 printmode_manager.go:91] PlannerResponse without ModifiedResponse encountered
+I0711 11:58:54.997155 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x357296c25ed1259c
+I0711 11:58:54.997279 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:55.731421 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x7657b02655bd0c2c
+I0711 11:58:57.598068 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xb1dd56e368e32144 ResponseID: b5JSasnTIITgz7IP5bW00AY
+I0711 11:58:57.598951 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:58.334801 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9621b7a68efd7e9a
+I0711 11:58:58.335984 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:59.106226 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x87ff667eea6226f6
+I0711 11:58:59.106396 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:58:59.845475 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x21ce525661dca494
+I0711 11:58:59.845730 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:59:00.656177 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x77f5f120820f34bb
+I0711 11:59:00.656552 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:59:01.520856 53259 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x56ce863cb2cbc339
+I0711 11:59:01.520995 53259 server.go:2584] GetG1Credits: starting fetch
+I0711 11:59:01.837684 53259 manager.go:625] CLI store manager shutting down
+I0711 11:59:01.839648 53259 conversation_manager.go:478] Stopping conversation stream
+I0711 11:59:01.839676 53259 server.go:910] Stream goroutine exited for 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874, sending completion signal
+I0711 11:59:01.839687 53259 conversation_manager.go:596] Stream completed for 4f7ec6c8-ce73-462d-ab70-2eb3ace6d874, clearing ResponsePending
+W0711 11:59:01.840102 53259 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled
+E0711 11:59:01.840143 53259 generation.go:721] Failed to record ConversationOffered metrics: failed to get load code assist response: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled
+W0711 11:59:01.840133 53259 log_context.go:117] Failed to refresh cache in background: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled
+I0711 11:59:01.841309 53259 server.go:2375] Language server shutting down
+I0711 11:59:01.841316 53259 server.go:2377] Waiting for migrations to complete to prevent partial migration state...

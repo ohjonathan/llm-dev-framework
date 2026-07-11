@@ -10,6 +10,15 @@ retro_shaped: true
 
 # Retrospective — Issue #201 Falsifier Capability
 
+## Supersession notice — PR #216 feedback
+
+This completed Phase E record describes the earlier candidate and is retained
+as historical evidence. It is not current closure: PR #216 feedback was
+source-closed in `e7d0c73f` and `df1ff6cb`, after which the one-shot fresh D.2
+wave produced GPT r17 Approve and Gemini r10 Request changes. D.3 rejected all
+three Gemini requests as outside the frozen contract, stopped before GLM/D.5,
+and withheld D.6. No merge or Issue closure is currently authorized.
+
 ## Lifecycle backing artifacts
 
 ```yaml
@@ -113,5 +122,5 @@ benchmark's advisory-only boundary.
 
 ## Merge handoff
 
-The D.6 gate records strict-P3 technical closure for this candidate. PR merge
-and Issue #201 closure are deferred to the user's explicit approval.
+The earlier D.6 gate is historical and now withheld. PR merge and Issue #201
+closure require a new explicit direction and a later fresh lifecycle run.

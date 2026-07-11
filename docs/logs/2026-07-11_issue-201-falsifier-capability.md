@@ -13,9 +13,20 @@ created: 2026-07-11
 ## Summary
 
 Implemented Issue #201's advisory-only falsifier capability benchmark and
-completed the fixed non-Claude lifecycle evidence through D.6/Phase E for a
-merge candidate. The candidate remains unmerged pending the user's explicit
-approval.
+source-closed the valid PR #216 feedback. The original D.6/Phase E candidate
+is historical: a one-shot fresh D.2 wave stopped after Gemini r10 Request
+changes, so GLM/D.5/D.6 were not continued and merge is not ready.
+
+## PR #216 feedback supersession
+
+- Valid feedback fixed: correctness prose no longer earns seeded-defect credit;
+  outer-denial and copular authority claims fail closed; arbitrary fenced
+  authority prose is scanned except for the exact frozen request stance.
+- GPT D.2 r17 approved the changed tree. Gemini D.2 r10 returned three
+  reproducible requests, each rejected by D.3 as an intentional closed grammar
+  or speculative authority-policy expansion rather than a source defect.
+- The one-shot roster stopped before GLM r8 and D.5. D.6 is explicitly
+  withheld; no retry, substitute family, merge, or issue closure occurred.
 
 ## Goal
 
@@ -71,4 +82,4 @@ remain deferred under the route-planner roadmap.
 - `bash scripts/verify-falsification-loop.sh`
 - `bash scripts/verify-fix-summary-regressions.sh --manifest manifest/issue-201-falsifier-capability.yaml`
 - `bash scripts/verify-lifecycle.sh manifest/issue-201-falsifier-capability.yaml --mode strict-p3`
-- `bash scripts/verify-d6-gate.sh --strict-p3 --manifest manifest/issue-201-falsifier-capability.yaml review-board/issue-201-falsifier-capability-D.6-final-approval.md`
+- Historical only: `bash scripts/verify-d6-gate.sh --strict-p3 --manifest manifest/issue-201-falsifier-capability.yaml review-board/issue-201-falsifier-capability-D.6-final-approval.md`

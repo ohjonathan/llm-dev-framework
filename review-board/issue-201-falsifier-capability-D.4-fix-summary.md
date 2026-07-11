@@ -327,6 +327,12 @@ status: completed
   closure only. This is not lifecycle credit: exactly one fresh GPT/Gemini/GLM
   D.2 cycle is required before D.5, post-board falsification, or D.6 can be
   current again.
+- Fresh GPT r17 approved the PR #216 closure. Gemini r10 returned a valid
+  Request-changes artifact, but D.3 independently rejected its proposed
+  contract-subject pass grammar and broader authority verbs/prepositions as
+  intentionally outside the frozen #201 contract. No new D.4 blocker is
+  preserved. The one-shot roster stops without GLM r8 or D.5; a new direction
+  is required before any new review wave.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority

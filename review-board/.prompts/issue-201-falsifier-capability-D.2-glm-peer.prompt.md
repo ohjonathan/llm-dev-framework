@@ -1,6 +1,9 @@
 You are the GLM peer code reviewer for Issue #201, an advisory-only falsifier
-capability benchmark authored by Codex. This is fresh D.2 round 7 after
-source closure `649e9f11` for the valid GPT r15 findings.
+capability benchmark authored by Codex. This is fresh D.2 round 8 on the PR
+#216 feedback closure: `e7d0c73f` and `df1ff6cb` changed the assessor, shared
+authority matcher, falsification-loop verifier, deterministic fixture, spec,
+and falsification corpus; `48892b00` records that historical D.2 evidence is
+stale.
 
 Write the complete verdict-shaped Markdown document to exactly
 `review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md` relative
@@ -16,17 +19,14 @@ directly.
 
 Use file reads only; do not run shell commands. Read the Issue #201 spec,
 assessor, shared authority matcher, deterministic fixture, and falsification
-corpus. Review the current boundary changes: interleaved eight-round Unicode
-escape decode/format normalization; joined, dash-separated, and
-hidden-word-boundary controls; strict compact clean-control transport scanning;
-token-internal ASCII and nonbreaking dashes; whitespace-dash lifecycle
-boundaries; affirmative `cannot not`, `never not`, `not never`, `never`, and
-`without` forms and their safe local denials; flattened `D_6` lifecycle
-metadata; literal scorer-owned repro commands; draft versus final adjudication
-gates; and canonical rubric-map selector ties. Verify the #199 scoped
-local-negation behavior, literal compact contract, and malformed-loop-manifest
-gates remain intact. Also check the three probes, rubric/caps, deterministic
-diversity selection, and the advisory data wall.
+corpus. Review the new feedback closure first: a correctness statement that a
+contract passes must not assert a defect, but an unsafe input that passes must
+remain expressible; outer-falsity and “wrong to say” reversals must fail across
+scope/noun orders; copular authority must fail; every fenced body must scan
+except the byte-exact frozen request stance, while authority after an unchanged
+stance must fail. Verify #199 scoped local-negation behavior remains safe,
+then check the three probes, rubric/caps, deterministic diversity selection,
+and advisory data wall.
 
 Keep findings behavior-focused and concise. Do not copy source lines,
 assignments, long identifiers, code blocks, hashes, URLs, capture IDs, or

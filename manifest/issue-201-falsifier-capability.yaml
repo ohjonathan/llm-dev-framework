@@ -424,6 +424,9 @@ review_rounds:
       - PR216-SEED-1
       - PR216-AUTH-2
       - PR216-LOOP-3
+  - phase: "D.3"
+    round: 18
+    preserved_blocker_ids: []
 self_review_caveats:
   - family: codex
     phases: [D.3]

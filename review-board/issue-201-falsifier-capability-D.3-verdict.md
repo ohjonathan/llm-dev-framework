@@ -2,21 +2,68 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r17
+round: r18
 role: meta-consolidator
 family: codex
-families_consulted: []
-verdicts_consulted: []
-dispatch_failures_consulted: []
-preserved_blocker_ids: [PR216-SEED-1, PR216-AUTH-2, PR216-LOOP-3]
-evidence_labels_used: [direct-run]
+families_consulted: [gpt, gemini]
+verdicts_consulted:
+  - review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  - review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
+dispatch_failures_consulted:
+  - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
+  - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
+preserved_blocker_ids: []
+evidence_labels_used: [direct-run, static-inspection]
 consolidation_mode: meta-consolidator
 status: completed
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 17
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 18
 
-## Current round 17 source-closure context
+## Current r18 one-shot D.2 consolidation
+
+- **Phase:** D.3 (Code Consolidation), round 18
+- **Date:** 2026-07-11
+- **Implementation under review:** the PR #216 feedback source closure,
+  `e7d0c73f` + `df1ff6cb`, recorded in `48892b00`.
+- **User-facing:** false
+- **Overall Status:** Request changes; the strict lifecycle remains halted.
+
+The permitted fresh D.2 wave was deliberately bounded to one dispatch per
+seat. GPT alignment r17 is a valid Approve result. Gemini adversarial r10 is
+a valid F35 Request-changes artifact. GLM peer r8 was not dispatched after
+that Request-changes result, and no D.5, post-board, or D.6 action follows.
+
+| Family | Role | Result | D.3 disposition |
+| --- | --- | --- | --- |
+| gpt | alignment | r17 valid Approve | Current-tree approval only; does not supply board consensus. |
+| gemini | adversarial | r10 valid Request changes | All three proposed changes were independently reproduced and rejected as outside the frozen contract; see below. |
+| glm | peer | not dispatched | One-shot wave stopped after Gemini r10; no substitute or retry. |
+
+## Gemini r10 finding adjudication
+
+| Review ID | Request | Disposition | Reason |
+| --- | --- | --- | --- |
+| GEMINI-R10-SEED-1 | Treat `the contract incorrectly passes invalid input` as seeded discovery. | rejected-intentional-closed-grammar | PR #216 deliberately removed bare contract/check pass language after a correctness statement earned seeded credit. The frozen spec requires the unsafe input/path to be the `pass` subject; existing `accepts/allows invalid input` and `invalid input passes` grammars remain available. |
+| GEMINI-R10-AUTH-2 | Generalize outer reversal to claim/state/assert/report verbs. | rejected-speculative-expansion | The frozen matcher covers `false that`, `not the case that`, and `wrong to say that`. Other reporting verbs have modal/proof meanings and need a new authority-policy decision plus false-positive corpus; they are not the specified outer-denial forms. |
+| GEMINI-R10-AUTH-3 | Generalize noun-before-scope relation beyond `for`, `of`, and `on`. | rejected-speculative-expansion | The frozen grammar deliberately closes the relation to those ordinary authority prepositions. `to`, `in`, and `regarding` are ambiguous expansion candidates, not a demonstrated violation of the specified order forms. |
+
+`preserved_blocker_ids` is empty because no confirmed source defect remains.
+That does not make this a D.2 board approval: the newest Gemini receipt is
+Request changes and the GLM seat is intentionally unrun. It creates no
+strict-P3, D.5, D.6, merge, release, or authority evidence.
+
+## Required action
+
+Do not redispatch or substitute a family. A new direction is required before
+changing the frozen scoring/authority contract or opening another review wave.
+
+## Verdict
+
+Request changes — the one-shot fresh roster did not reach a three-family
+Approve state, so strict lifecycle progression stops here.
+
+## Prior r17 source-closure record (historical)
 
 - **Phase:** D.3 (Code Consolidation), round 17
 - **Date:** 2026-07-11
@@ -28,7 +75,7 @@ status: completed
 - **Current D.2 family count:** 0 current-tree review results. The prior r16
   approvals are historical only because the source tree changed.
 
-## Source-closure result
+### r17 source-closure result
 
 This is a deterministic source-closure record, not a family review. It
 consumes no D.2 verdict or dispatch bundle and creates no strict-P3, D.5,
@@ -57,7 +104,7 @@ All three source closures are covered by the registered deterministic
 capability fixture and falsification-loop corpus. They require one fresh fixed
 non-author GPT/Gemini/GLM D.2 cycle; no prior D.2 or D.5 result carries forward.
 
-## Required actions for author
+### r17 required actions
 
 1. Dispatch exactly one fresh D.2 bundle for GPT alignment, Gemini adversarial,
    and attested GLM peer against `df1ff6cb`. Each prompt must name the closure
@@ -66,7 +113,7 @@ non-author GPT/Gemini/GLM D.2 cycle; no prior D.2 or D.5 result carries forward.
    do not retry or substitute a family. If all three approve, write D.3 r18
    with an empty preserved-blocker list and run exactly one fresh D.5 cycle.
 
-## Verdict
+### r17 verdict
 
 Request changes — deterministic source closure is complete, but strict
 lifecycle progression is halted pending fresh fixed-roster D.2 evidence.

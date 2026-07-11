@@ -6,12 +6,26 @@ phase: D.6
 role: final-approval
 family: codex
 author_family: codex
-status: passed
+status: withheld
+halt_reason: "Fresh D.2 stopped after Gemini r10 Request changes; GLM r8 and fresh D.5 are intentionally unrun."
 ---
 
 # D.6 Final-Approval Gate — Issue #201 Falsifier Capability
 
-## Gate table
+## Current status
+
+WITHHELD — this gate table is historical evidence from the pre-PR-#216 source
+tree, not a current approval. D.3 r18 records the one-shot fresh D.2 wave:
+GPT r17 approved, Gemini r10 returned Request changes whose three requested
+grammar expansions were rejected as outside the frozen contract, and GLM r8
+was deliberately not dispatched. Fresh D.5, post-board falsification, and
+this D.6 re-run are therefore not authorized or complete.
+
+`verify-lifecycle.sh` reporting `strict_p3_review_complete` validates receipt
+tuple completeness only; it does not supersede this withheld final-approval
+state or create lifecycle approval.
+
+## Historical gate table (superseded)
 
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|---|---|---|---|
@@ -28,8 +42,8 @@ status: passed
 | 11 | Advisory falsification blockers resolved — post-board adjudication is closed and has no reproduced blocker. | PASSED | command-exit-0 | `bash scripts/verify-falsification-loop.sh --manifest manifest/issue-201-falsifier-capability.yaml --stage post_board` |
 | 12 | Deliverable-owned paths are clean. | PASSED | command-exit-0 | `bash scripts/clean-tree-scoped.sh --manifest manifest/issue-201-falsifier-capability.yaml` |
 
-## Gate outcome
+## Historical gate outcome
 
-PASSED — strict-P3 evidence is complete for the fixed non-Claude roster. This
-gate records lifecycle evidence only; PR merge and Issue #201 closure remain
-subject to the user's explicit approval.
+The prior gate passed for the earlier source tree. It is superseded and cannot
+be used for PR merge or Issue #201 closure. A later D.6 run may pass only after
+an explicitly authorized fresh fixed-roster review and verifier cycle.

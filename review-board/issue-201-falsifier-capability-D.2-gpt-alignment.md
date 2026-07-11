@@ -10,15 +10,7 @@ evidence_labels_used: [direct-run]
 
 ## Findings
 
-No reproducible findings.
-
-Direct runs passed:
-
-- `python3 examples/model-capability-assess-fixture.py`
-- `bash scripts/verify-falsification-loop.sh`
-- `bash scripts/verify-capability.sh`
-
-The boundary matrix, #199 local-negation behavior, final-gate/malformed-manifest checks, scorer-owned literal repro correlation, deterministic rubric tie-break, and advisory data wall all held.
+No reproducible findings. The deterministic fixture and falsification corpus passed. Reviewed boundaries, all three probes, 100-point rubric/caps, deterministic selection, #199 negation coordination, fenced-stance handling, and advisory-only output isolation.
 
 ## Verdict
 
