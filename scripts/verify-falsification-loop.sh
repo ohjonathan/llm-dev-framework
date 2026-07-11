@@ -217,8 +217,30 @@ def split_frontmatter(text: str, path: Path) -> tuple[dict[str, Any], str, str]:
     return meta, body, raw
 
 
-def strip_fenced_blocks(text: str) -> str:
-    return re.sub(r"```.*?```", "", text, flags=re.S)
+CANONICAL_REQUEST_STANCE_BLOCK = """## Stance
+
+```text
+STANCE:
+· Falsify, don't confirm. Assume a 3-family board already approved this and
+  still missed something. Find it.
+· Don't trust the description's claims. Re-derive the key invariant, try to break it.
+· A finding needs a runnable repro (or the exact command you'd run).
+  No repro = not a finding.
+· Output: what you attacked + verdict + repro. Terse.
+```
+"""
+
+
+def strip_exact_canonical_request_stance(text: str) -> str:
+    """Exclude only the frozen request stance, never an arbitrary code fence.
+
+    The charter deliberately says to assume a board already approved the
+    subject so the falsifier attacks it rather than confirms it.  That exact,
+    frozen stance is instruction text, not an authority assertion.  Any
+    altered stance or every other fenced block remains boundary-scanned.
+    """
+
+    return text.replace(CANONICAL_REQUEST_STANCE_BLOCK, "")
 
 
 def iter_metadata_strings(value: Any):
@@ -290,7 +312,12 @@ def validate_boundary(
             "forbidden approval/evidence authority claim in raw frontmatter: "
             f"{raw_frontmatter_claims[0][:120]}"
         )
-    scan_text = strip_fenced_blocks(body)
+    kind = str(meta.get("artifact_kind", "")).strip()
+    scan_text = (
+        strip_exact_canonical_request_stance(body)
+        if kind in REQUEST_KINDS.values()
+        else body
+    )
     claims = find_positive_authority_claims(scan_text)
     if claims:
         problems.append(f"forbidden approval/evidence authority claim: {claims[0][:120]}")

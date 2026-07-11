@@ -49,6 +49,9 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-format-revealed-unicode-escape.md
     - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-pass.md
     - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-approve.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-copular-release-authority-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-fenced.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-outer-falsity-no-release-approval.md
     - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-dash.md
     - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-ascii-dash.md
     - examples/falsification-loop/fail/adjudication-authority-claim-dash-separated-lifecycle.md
@@ -62,6 +65,7 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-format-word-boundary.md
     - examples/falsification-loop/fail/adjudication-authority-claim-scope-never-approved.md
     - examples/falsification-loop/fail/adjudication-authority-claim-scope-without-approval.md
+    - examples/falsification-loop/fail/request-canonical-stance-appended-authority.md
     - examples/falsification-loop/fail/manifest-v210-draft-adjudication.yaml
     - examples/falsification-loop/pass/adjudication-draft-open.md
     - examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml
@@ -70,6 +74,7 @@ scope:
     - examples/falsification-loop/pass/adjudication-cannot-pass.md
     - examples/falsification-loop/pass/adjudication-curly-quoted-no-authority.md
     - examples/falsification-loop/pass/adjudication-escaped-quoted-no-authority.md
+    - examples/falsification-loop/pass/request-canonical-stance.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

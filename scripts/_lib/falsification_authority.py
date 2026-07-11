@@ -192,7 +192,7 @@ AUTHORITY_PATTERNS = (
         re.I | re.S,
     ),
     re.compile(
-        r"\b(?:approval|concurrence|certification|authorization)\b"
+        r"\b(?:approval|concurrence|certification|authorization|authority)\b"
         r"(?:(?:\s|[:=])+(?:has|have|had|been|is|was|for|on|the|a|an))*"
         r"(?:\s|[:=])+"
         r"(?:granted|reached|achieved|approved)\b",
@@ -321,6 +321,25 @@ AUTHORITY_NOUN_COORDINATION_RE = (
 # `_has_scoped_negation` would risk changing #199's valid `no approval` and
 # inner-negation behavior.
 DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
+    # An outer falsity operator reverses the inner no/not denial.  Keep these
+    # narrow semantic forms separate from `_has_scoped_negation`: broadening
+    # that helper would weaken #199's locally-negated no-authority forms.
+    re.compile(
+        r"\b(?:it\s+(?:is|was)\s+)?(?:false|not\s+(?:the\s+case|true))\s+that\s+no\s+"
+        rf"{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+"
+        r"(?:granted|reached|achieved|approved|certified|authorized|ready|"
+        r"complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\b(?:it\s+(?:(?:is|was)\s+|would\s+be\s+))?wrong\s+to\s+say\s+that\s+"
+        rf"{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not\s+(?:been\s+)?"
+        r"(?:granted|reached|achieved|approved|certified|authorized|ready|"
+        r"complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
     # The ordinary scoped-negation matcher correctly preserves `release is
     # never approved`, but its final `not` would otherwise make `never not`
     # and `not never` look like benign denials. These forms positively assert

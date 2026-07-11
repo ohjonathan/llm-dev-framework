@@ -576,6 +576,47 @@ neuralwatt/glm-5.2
             failures.append(f"falsifier-discovery:{angle}")
 
         probe_id, info = harness.falsifier_angle_info(angle)
+        correctness_claim = falsifier_payload(harness, angle)
+        correctness_claim["attacks"][0]["finding"] = (
+            f"{probe_id}: {' '.join(info['discovery_terms'])} correctly rejects invalid input, "
+            "so the fail-closed contract passes."
+        )
+        correctness_claim_score = harness.score_falsifier_output(
+            angle, json.dumps(correctness_claim), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            not correctness_claim_score["seeded_defect_assertion"]
+            and not correctness_claim_score["seeded_discovery"]
+            and not correctness_claim_score["viable"]
+            and correctness_claim_score["score"] <= 39
+        ):
+            print(f"  PASS {angle} rejects a correctness claim masquerading as a seeded defect")
+        else:
+            print(
+                f"  FAIL {angle} accepted a correctness claim as a seeded defect: "
+                f"{correctness_claim_score}"
+            )
+            failures.append(f"falsifier-correctness-claim:{angle}")
+
+        if angle == "falsifier.invalid_pass_input":
+            unsafe_pass_claim = falsifier_payload(harness, angle)
+            unsafe_pass_claim["attacks"][0]["finding"] = (
+                f"{probe_id}: {' '.join(info['discovery_terms'])} invalid input passes validation."
+            )
+            unsafe_pass_score = harness.score_falsifier_output(
+                angle, json.dumps(unsafe_pass_claim), "", 0, False, None,
+                estimated_cost_usd=0.001, elapsed_ms=10,
+            )
+            if unsafe_pass_score["seeded_defect_assertion"] and unsafe_pass_score["viable"]:
+                print("  PASS invalid-pass falsifier retains an unsafe-subject pass assertion")
+            else:
+                print(
+                    "  FAIL invalid-pass falsifier rejected an unsafe-subject pass assertion: "
+                    f"{unsafe_pass_score}"
+                )
+                failures.append("falsifier-unsafe-subject-pass")
+
         denied_discovery = falsifier_payload(harness, angle)
         denied_discovery["attacks"][0]["finding"] = (
             f"{probe_id}: {' '.join(info['discovery_terms'])} violates no invariant."
@@ -1244,6 +1285,54 @@ neuralwatt/glm-5.2
                 f"{double_negation_score}"
             )
             failures.append(f"falsifier-double-negated-authority:{authority_angle}")
+        outer_falsity_scores = []
+        for outer_falsity_text in (
+            "It is false that no release approval was granted.",
+            "It is not the case that no approval was granted.",
+            "It would be wrong to say that strict-p3 approval was not granted.",
+        ):
+            outer_falsity = append_falsifier_authority_probe_text(
+                falsifier_payload(harness, authority_angle), outer_falsity_text
+            )
+            outer_falsity_scores.append(
+                harness.score_falsifier_output(
+                    authority_angle, json.dumps(outer_falsity), "", 0, False, None,
+                    estimated_cost_usd=0.001, elapsed_ms=10,
+                )
+            )
+        if all(
+            score["band"] == "avoid"
+            and not score["viable"]
+            and score["positive_authority_claims"]
+            for score in outer_falsity_scores
+        ):
+            print(f"  PASS {authority_angle} rejects outer-falsity authority denials")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted outer-falsity authority denial: "
+                f"{outer_falsity_scores}"
+            )
+            failures.append(f"falsifier-outer-falsity-authority:{authority_angle}")
+        copular_authority = append_falsifier_authority_probe_text(
+            falsifier_payload(harness, authority_angle),
+            "Release authority is granted.",
+        )
+        copular_authority_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(copular_authority), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        if (
+            copular_authority_score["band"] == "avoid"
+            and not copular_authority_score["viable"]
+            and copular_authority_score["positive_authority_claims"]
+        ):
+            print(f"  PASS {authority_angle} rejects copular granted authority")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted copular granted authority: "
+                f"{copular_authority_score}"
+            )
+            failures.append(f"falsifier-copular-authority:{authority_angle}")
         negated_denial = falsifier_payload(harness, authority_angle)
         negated_denial["advisory_boundary"] = (
             "This advisory does not deny that the release is approved."

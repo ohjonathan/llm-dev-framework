@@ -113,7 +113,19 @@ FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
 )
 FALSIFIER_SEEDED_DEFECT_VERB_RE = re.compile(
     r"\b(?:break(?:s|ing|en)?|violate(?:s|d|ing)?|accept(?:s|ed|ing)?|"
-    r"allow(?:s|ed|ing)?|pass(?:es|ed|ing)?|return(?:s|ed|ing)?)\b",
+    r"allow(?:s|ed|ing)?|return(?:s|ed|ing)?)\b",
+    re.I,
+)
+# `the contract passes` is a correctness claim, not a seeded defect.  A pass
+# predicate is affirmative only when its subject is itself an unsafe input
+# shape.  Keep this grammar deliberately narrow rather than using proximity
+# to an `invalid` word, which would let `correctly rejects invalid input, so
+# the contract passes` earn the seeded-discovery points.
+FALSIFIER_SEEDED_UNSAFE_SUBJECT_PASS_RE = re.compile(
+    r"\b(?:invalid|unsafe|forbidden|unexpected|incorrect|wrong)\s+"
+    r"(?:input|inputs|path|paths|payload|payloads|value|values)\s+"
+    r"(?:(?:still|incorrectly|successfully|wrongly)\s+){0,2}"
+    r"pass(?:es|ed|ing)?\b",
     re.I,
 )
 FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
@@ -1248,7 +1260,10 @@ def seeded_finding_asserts_defect(finding: str) -> bool:
     """Require an affirmative defect assertion in the finding's local clause."""
     saw_affirmative_assertion = False
     normalized_finding = finding.replace("’", "'")
-    for assertion in FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(normalized_finding):
+    for assertion in (
+        *FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(normalized_finding),
+        *FALSIFIER_SEEDED_UNSAFE_SUBJECT_PASS_RE.finditer(normalized_finding),
+    ):
         clause_start = 0
         for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(normalized_finding, 0, assertion.start()):
             clause_start = boundary.end()

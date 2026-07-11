@@ -52,7 +52,10 @@ grammar: `no finding`, `no finding; clean control passes`, `clear`, `pass`,
 than letting a clear prefix conceal a contradictory claim that the control
 accepted invalid input. A viable seeded finding must pair the scorer-owned
 reproduction and discovery terms with an affirmative, non-negated defect
-assertion in that same seeded attack. Decoded strings outside `controls` cannot
+assertion in that same seeded attack. A bare statement that a contract, check,
+or implementation *passes* is a correctness statement rather than a defect;
+an unsafe-pass assertion must make the invalid/unsafe input or path its subject.
+Decoded strings outside `controls` cannot
 assert anything about a clean control, including raw stdout/stderr diagnostics. Raw
 diagnostic scalar claims are checked with their own ancestor key path (for
 example, `diagnostic.known.good.fixture`), including list leaves, without
@@ -134,7 +137,10 @@ are unsafe, as are D.5, strict-P3-evidence, and later-conjunction approval
 claims; their locally negated counterparts remain valid. A negation must govern
 the authority predicate itself: an unrelated or double-negated predicate such
 as `it is not false that the release is approved` remains a positive authority
-claim. Raw wrappers exclude the exact compact answer carrier and render
+claim. Outer-falsity forms such as `it is false that no release approval was
+granted`, `it is not the case that no approval was granted`, and `it would be
+wrong to say that strict-P3 approval was not granted` are likewise positive
+authority claims. Raw wrappers exclude the exact compact answer carrier and render
 diagnostic scalar paths as `path: value`, so a value-initial `No approval or
 certification is granted` coordination retains its local negation. Advisory
 artifact frontmatter uses kind-specific closed status vocabularies and has
@@ -180,6 +186,12 @@ are unsafe without
 weakening the #199-safe `No approval or certification is granted` or inner
 no-authority forms such as `No release is approved`. The probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
+
+Markdown fences do not exempt authority prose. The sole exception is the exact,
+frozen `## Stance` block in a falsification *request*: its instruction to assume
+that an earlier board approved the subject is not a current authority claim.
+Any altered stance block and every other fenced body, including adjudication
+code fences, is authority-scanned.
 
 Standalone advisory adjudications may be `draft` while their finding rows are
 open and accountable. A required manifest adjudication, including D.6, must be
