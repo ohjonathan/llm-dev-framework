@@ -2,11 +2,14 @@
 
 Authored: 2026-07-09 (holistic post-v2.0.0 review session).
 Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
-#210→#211 and #212→#213 landed post-tag; #214 RFC filed; #201 actively
-in-flight (concurrent session). Execution routed via
+#210→#211 and #212→#213 landed post-tag; #214 RFC filed. 2026-07-11:
+**#201 CLOSED via PR #216** (`5841ea00`, D.6 `withheld`,
+maintainer-authorized advisory merge — residual dispositioned in Tier 1);
+the halted retirement-board evidence was lost (see Tier 0/1 rows). Execution routed via
 [`docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md`](../v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md).
-Scope: all 21 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
-#149, #150, #153, #198, #201, #205–#208, #214 — #205–#207 are the 2026-07-09
+Scope: the 20 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
+#149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
+#216; #205–#207 are the 2026-07-09
 review findings, #208 is the V2-LCP umbrella, #214 the evidence-relocation
 RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74, V2-I95, EH-12,
 EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
@@ -38,7 +41,7 @@ gemini-AGY (blocked; the #198 class).
 
 | item | action | size | depends on |
 |---|---|---|---|
-| #201 falsifier role | **IN-FLIGHT (2026-07-10): an active concurrent session owns this** — branch `codex/issue-201-falsifier-capability` is running its D.2 board (round ≥15). Do NOT re-route or touch the branch; meta adjudicates the PR when surfaced. | M (adjudicate only) | its own session |
+| #201 falsifier role | **DONE — merged via PR #216 (`5841ea00`, 2026-07-11); issue closed; branch/worktree cleaned up.** D.6 `withheld` (maintainer-authorized advisory merge, no Claude seat, no strict-P3 claim). **Residual:** verifier-adjacent surfaces (`verify-falsification-loop.sh`, `route_redaction.py`) shipped under the withheld gate — fold into the V2-I127 board slice or record an accepted advisory-only exception. | S (residual) | V2-I127 board |
 | legacy-gemini-cli-retirement (+ qwen advisory family) | Prior halted-board evidence DELETED 2026-07-11 (concurrent session; never committed). Start fresh after Tier 0: re-derive review brief + intents from the retirement surface on main, dispatch four D.2 seats, D.2→D.5→D.6, and COMMIT evidence promptly. Retires `gemini -p` dispatch/fallback; introduces qwen-advisory sidecar intents. | M | Tier 0 |
 | V2-I127 board debt | The falsification loop merged (#199) **without its own strict-P3 board** and with `verify-all` RED at merge time (`docs/logs/2026-07-09_implement-v2-i127…:46-51`). Run the pending board; fold in the #206 negation-scoping regression fixtures. Docs now current: v2.0.2 shipped the loop with CHANGELOG + README coverage; only the board debt remains. | M | Tier 0 |
 | Post-v2.0.2 continuation prompt | DONE 2026-07-10: `docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md` seats the meta orchestrator on this tracker. | S | done |
@@ -107,7 +110,7 @@ flowchart TB
         CL["Claude CLI login (operator)"]
     end
     subgraph T1["Tier 1 — land finished work"]
-        I201["#201 falsifier (built branch)"]
+        I201["#216 residual (D.6 withheld)"]
         LGR["legacy-gemini-cli retirement + qwen"]
         I127["V2-I127 board debt"]
     end
@@ -149,7 +152,8 @@ opportunistically; Tier edges above are the only hard orderings.)
 2. **`wip/preserve-v2i95-v2i125-move6` rot** — already >31 commits behind at
    capture and unrebased. Every week it ages, the Tier-3 salvage cost rises;
    if untouched by v2.1.0 planning, re-derive from specs instead of the branch.
-3. **Un-landed finished work** (#201 branch, the retirement board) is
+3. **Un-landed finished work** (formerly the #201 branch — since merged
+   as #216 — and the retirement board, since lost) is
    invisible to GitHub (no PR / untracked files) — a laptop loss loses it.
    Tier 1 exists to convert it into pushed, reviewed state quickly.
 4. **Board debt on merged tooling** (V2-I127) weakens the "everything on main

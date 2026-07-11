@@ -1997,8 +1997,10 @@ pending); **#198** AGY health classification + recovery ordering +
 print-file dispatch compatibility (#200/#202/#203 — merged
 provider-limited, strict-P3 re-certification queued on external-family
 availability); **GPT-Codex dispatch host hardening** (#204). Post-tag
-(Unreleased): OpenCode offset-500 failure classification (#210 → PR #211)
-and AGY terminal-review transcript-sidecar binding (#212 → PR #213).
+(Unreleased): OpenCode offset-500 failure classification (#210 → PR #211),
+AGY terminal-review transcript-sidecar binding (#212 → PR #213), and the
+advisory falsifier capability benchmark (#201 → PR #216 — merged
+maintainer-authorized, D.6 `withheld`, advisory-only).
 
 ---
 

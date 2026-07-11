@@ -8,6 +8,14 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 - **OpenCode server-error classification (#210 / PR #211).** OpenCode dispatch
   offset-500 "Unexpected server error" responses are classified precisely
   instead of collapsing into a generic failure class.
+- **Advisory falsifier capability benchmark (#201 / PR #216).** Adds the
+  isolated three-angle advisory `falsifier` role to
+  `scripts/model-capability-assess.py` with a deterministic diversity-first
+  recommendation report and `scripts/_lib/falsification_authority.py`;
+  hardens `verify-falsification-loop.sh` authority-claim detection.
+  Advisory-only: scores never promote trust tier, family cardinality, or
+  strict-P3 eligibility. Merged maintainer-authorized with D.6 `withheld`
+  (no strict-P3 lifecycle approval claimed).
 - **AGY terminal-review transcript binding (#212 / PR #213).** AGY terminal
   reviews are bound to their transcript sidecars, keeping receipt-bearing
   review evidence hash-anchored to the captured transcript.
