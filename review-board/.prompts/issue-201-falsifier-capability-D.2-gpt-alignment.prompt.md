@@ -2,17 +2,19 @@ You are the GPT alignment code reviewer for Issue #201. Codex authored the
 advisory-only falsifier capability benchmark. Review the current implementation
 as written; do not edit files.
 
-This is D.2 round 13 after the GPT round-12 source closure. Focus on the new
-boundary matrix and regressions: all Unicode format controls and nonbreaking
-dashes; valid raw Unicode escapes that remain after the bounded decoder;
-clean-control diagnostics under the same transport forms; whitespace-dash
-clause boundaries; coordinated and review-subject double negation; direct
-`cannot` and curly/escaped quoted scoped-negation safety; literal compact JSON
-field values; and malformed falsification-loop manifest gating. Confirm that
-locally negated lifecycle language and #199 no-authority coordination remain
-safe. Also inspect the three synthetic probes, exact scorer-owned repro
-correlation, all 100 rubric points, non-viability caps, selection determinism,
-and the advisory data wall.
+This is D.2 round 14 after source closure `c4e52920` for the GPT round-13
+findings. Focus on the new boundary matrix and regressions: interleaved
+eight-round raw Unicode decoding and format normalization; a format control
+that reveals a later escape; strict clean-control scanning under the same
+transport form; token-internal ASCII and nonbreaking dashes versus a
+whitespace-dash clause boundary; affirmative `cannot not` versus safe direct
+`cannot` and curly/escaped quoted scoped-negation forms; and a same-route,
+same-score/cost/latency selector tie with different rubric maps. Confirm the
+#199 local-negation and no-authority coordination behavior remains safe, plus
+the prior literal compact JSON contract and malformed-loop-manifest gates.
+Also inspect the three synthetic probes, exact scorer-owned repro correlation,
+all 100 rubric points, non-viability caps, selection determinism, and the
+advisory data wall.
 
 Read only these #201 surfaces:
 
