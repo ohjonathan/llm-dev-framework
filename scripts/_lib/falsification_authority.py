@@ -83,32 +83,52 @@ def _normalize_authority_transport_once(text: str) -> str:
     """Decode one layer, then erase/normalize transport obfuscation syntax."""
 
     decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escape_once(text))
-
-    def normalize_char(index: int, char: str) -> str:
+    # Remove/replace invisible transport syntax before identifying dash runs.
+    # Otherwise `appro-<Cf>-ved` leaves two individually non-interior dashes
+    # after the format control disappears and can evade the authority word.
+    transport_chars: list[str] = []
+    for char in decoded:
         codepoint = ord(char)
         if codepoint in INVISIBLE_BOUNDARY_REPLACEMENTS:
-            return INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
+            transport_chars.append(INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint])
+            continue
         # Unicode Cf contains additional invisible format characters beyond
         # the historical allowlist (for example U+2064). Remove every one so
         # `appro<format>ved` cannot evade the authority word boundary.
         if codepoint in INVISIBLE_REMOVE_CODEPOINTS or unicodedata.category(char) == "Cf":
-            return ""
-        # A token-internal dash is an obfuscator, not a clause boundary. The
-        # established authority grammars already allow the joined strictP3
-        # spelling, so erase every interior Pd form (including ASCII `-`) and
-        # normalize only non-token punctuation to ASCII for the whitespace
-        # clause-boundary scan.
-        if unicodedata.category(char) == "Pd":
-            if (
-                0 < index < len(decoded) - 1
-                and decoded[index - 1].isalnum()
-                and decoded[index + 1].isalnum()
-            ):
-                return ""
-            return "-"
-        return char
+            continue
+        transport_chars.append(char)
 
-    return "".join(normalize_char(index, char) for index, char in enumerate(decoded))
+    transport_text = "".join(transport_chars)
+    normalized: list[str] = []
+    index = 0
+    while index < len(transport_text):
+        char = transport_text[index]
+        if unicodedata.category(char) != "Pd":
+            normalized.append(char)
+            index += 1
+            continue
+        # A token-internal dash run is an obfuscator, not a clause boundary.
+        # Treat a run as one unit so format-split double dashes are joined too;
+        # whitespace-delimited runs remain one ordinary boundary dash.
+        run_end = index + 1
+        while (
+            run_end < len(transport_text)
+            and unicodedata.category(transport_text[run_end]) == "Pd"
+        ):
+            run_end += 1
+        if (
+            index > 0
+            and run_end < len(transport_text)
+            and transport_text[index - 1].isalnum()
+            and transport_text[run_end].isalnum()
+        ):
+            index = run_end
+            continue
+        normalized.append("-")
+        index = run_end
+
+    return "".join(normalized)
 
 
 def normalize_authority_transport_text(text: str) -> str:
@@ -200,6 +220,16 @@ AUTHORITY_METADATA_PATTERNS = (
         rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE})?",
         re.I,
     ),
+    # A direct lifecycle field with a positive scalar is itself an authority
+    # claim. Keep this narrower than arbitrary lifecycle metadata so
+    # `lifecycle_effect: none` remains a non-authoritative declaration.
+    re.compile(
+        rf"\b(?:strict[-_ ]?p3|d\.?[56]|merge|release|lifecycle)\b"
+        rf"\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?::|=|\bis\b)\s*"
+        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?{POSITIVE_AUTHORITY_STATE_RE}\b"
+        rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE})?",
+        re.I,
+    ),
 )
 AUTHORITY_WORD_RE = re.compile(
     r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
@@ -237,10 +267,16 @@ NO_AUTHORITY_RE = re.compile(
     r"(?:approval|concurrence|certification|evidence|authority|authorization|readiness)\b",
     re.I,
 )
+AUTHORITY_SCOPE_SUBJECT_RE = r"(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)"
 NO_AUTHORITY_SUBJECT_RE = re.compile(
     r"\bno\s+(?:advisory\s+)?(?:falsification\s+review|review|artifact|"
     r"adjudication|request|rerun\s+request)\s+"
     r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
+    re.I,
+)
+NO_AUTHORITY_SCOPE_SUBJECT_RE = re.compile(
+    rf"\bno\s+{AUTHORITY_SCOPE_SUBJECT_RE}"
+    r"\s+(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
     re.I,
 )
 # A positive sentence can start immediately after punctuation in compact JSON
@@ -252,7 +288,7 @@ AUTHORITY_NOUN_RE = r"(?:approval|concurrence|certification|authorization|eviden
 AUTHORITY_DOUBLE_NEGATION_NOUN_RE = (
     r"(?:approval|concurrence|certification|authorization|evidence|authority)"
 )
-AUTHORITY_SCOPE_RE = r"(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
+AUTHORITY_SCOPE_RE = r"(?:(?:strict[-_ ]?p3|d\.?5|d\.?6|merge|release|lifecycle)\s+){0,3}"
 AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
 AUTHORITY_NOUN_COORDINATION_RE = (
     rf"{AUTHORITY_DOUBLE_NEGATION_NOUN_RE}(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_DOUBLE_NEGATION_NOUN_RE})*"
@@ -263,7 +299,7 @@ AUTHORITY_NOUN_COORDINATION_RE = (
 # inner-negation behavior.
 DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
     re.compile(
-        rf"\bnot\s+without\s+(?:(?:the|an?|any|valid|sufficient)\s+)?"
+        rf"\b(?:not|never)\s+without\s+(?:(?:the|an?|any|valid|sufficient)\s+)?"
         rf"{AUTHORITY_SCOPE_RE}(?:approval|concurrence|certification|"
         r"authorization|evidence|authority)\b",
         re.I,
@@ -280,6 +316,13 @@ DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
         r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
         r"(?:\s+been)?\s+(?:approved|certified|authorized|ready|complete|"
         r"concurred|granted|reached|achieved|pass(?:es|ed)?)\b",
+        re.I,
+    ),
+    re.compile(
+        rf"\bno\s+{AUTHORITY_SCOPE_SUBJECT_RE}"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+been)?\s+(?:granted|reached|achieved|approved|certified|"
+        r"authorized|ready|complete|concurred|pass(?:es|ed)?)\b",
         re.I,
     ),
 )
@@ -346,6 +389,7 @@ def _has_scoped_negation(prefix: str, authority_word: str = "") -> bool:
         # #199's established negation behavior.
         or NO_AUTHORITY_RE.search(f"{scoped_prefix}{authority_word}")
         or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
+        or NO_AUTHORITY_SCOPE_SUBJECT_RE.search(scoped_prefix)
     )
 
 

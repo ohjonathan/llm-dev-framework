@@ -154,8 +154,11 @@ without a narrow target vocabulary, so `This advisory approves the change`
 cannot claim an advisory exception; a locally negated counterpart remains
 valid. Positive
 `approval: approved` metadata is unsafe just as `approval: granted` is;
-authority-shaped positive boolean states `true`, `yes`, and `1` remain unsafe
-whether raw plaintext retains field/value quotes (including escaped or
+authority-shaped positive boolean states `true`, `yes`, and `1` remain unsafe,
+including direct `D.5`, `D.6`, `Strict-P3`, `merge`, `release`, or `lifecycle`
+field states. This remains narrow enough that `lifecycle_effect: none` and
+false lifecycle scalars are non-authoritative. The rule holds whether raw
+plaintext retains field/value quotes (including escaped or
 typographic wrappers) or diagnostic metadata flattens underscore/camel-case
 key boundaries. The same field-gated metadata grammar rejects positive scalar
 states such as `granted`, `reached`, `achieved`, `approved`, `certified`,
@@ -167,14 +170,16 @@ format-split, and zero-width-split authority words cannot evade a positive
 claim. Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
 outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
 passed` remains a local negation. The narrow affirmative double-negation forms
-`not without approval` and `No approval is not granted` are unsafe without
+`not without approval`, `never without approval`, and `No release is not
+approved` are unsafe without
 weakening the #199-safe `No approval or certification is granted` or inner
-no-authority forms. The probe takes a second fingerprint after a bounded post-run settle window, so
+no-authority forms such as `No release is approved`. The probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
 
 All Unicode format controls are normalized before authority/control scanning.
-Token-internal dash punctuation is erased as obfuscation, while only
-whitespace-delimited dash forms create an added clause boundary; ordinary
+Token-internal dash punctuation runs are erased as obfuscation after format
+controls are removed, while only whitespace-delimited dash forms create an
+added clause boundary; ordinary
 `strict-P3` syntax remains intact. A raw Unicode escape that survives the
 bounded decode budget is an explicit fail-closed finding rather than a benign
 string. Coordinated and review-subject double-negation forms such as `No

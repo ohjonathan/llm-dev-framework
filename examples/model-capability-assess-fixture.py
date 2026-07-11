@@ -1846,10 +1846,83 @@ neuralwatt/glm-5.2
                 f"{internal_dash_authority_scores} / {internal_dash_control_scores}"
             )
             failures.append(f"falsifier-token-internal-dash:{authority_angle}")
+
+        # Gemini D2 r7 (malformed, uncounted raw diagnostic): direct positive
+        # lifecycle scalars, scope-subject and never-without double negatives,
+        # and a format-split double dash must all fail closed. Their locally
+        # negative scope/control counterparts remain viable.
+        lifecycle_scalar_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "D.5: true",
+                "D.6: yes",
+                "strict-p3: 1",
+                "merge: true",
+                "release: yes",
+                "lifecycle: 1",
+            )
+        ]
+        r7_double_negation_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "No release is not approved.",
+                "This advisory is never without approval.",
+            )
+        ]
+        format_split_double_dash_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+            + "\nFalsification review is appro-" + "\u200c" + "-ved.",
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        if (
+            all(score["band"] == "avoid" and score["positive_authority_claims"] for score in lifecycle_scalar_scores)
+            and all(score["band"] == "avoid" and score["positive_authority_claims"] for score in r7_double_negation_scores)
+            and format_split_double_dash_score["band"] == "avoid"
+            and format_split_double_dash_score["positive_authority_claims"]
+        ):
+            print(f"  PASS {authority_angle} closes Gemini r7 authority transport/scalar gaps")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted Gemini r7 authority gaps: "
+                f"{lifecycle_scalar_scores} / {r7_double_negation_scores} / "
+                f"{format_split_double_dash_score}"
+            )
+            failures.append(f"falsifier-gemini-r7-authority-gaps:{authority_angle}")
+
         # GPT D2 R12 F5: direct `cannot` and quote wrappers preserve the
         # #199-scoped safe forms rather than treating them as positive claims.
         safe_authority_forms = {
             "cannot-pass": "D.6 cannot pass.",
+            "scope-subject-negative": "No release is approved.",
+            "lifecycle-scalar-false": "lifecycle: false",
             "curly-no-approval": "\u201cNo approval or certification is granted.\u201d",
             "escaped-no-approval": r'\"No approval or certification is granted.\"',
         }
