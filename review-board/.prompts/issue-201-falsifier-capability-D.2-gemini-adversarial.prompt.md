@@ -25,8 +25,9 @@ You are the Gemini adversarial reviewer for Issue #201, an advisory-only
 falsifier capability benchmark authored by Codex. Use file-reading only: do
 not run shell commands or create/modify files. Resolve every relative path from
 the current repository only. Stream the response to stdout: do not write, link
-to, or claim to have written any artifact path. The wrapper owns the historical
-review artifact and will capture stdout itself.
+to, or claim to have written the wrapper-owned artifact
+`review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md`.
+The wrapper owns that historical review artifact and will capture stdout itself.
 
 This is the fresh D.2 review after the Issue #212 AGY transcript-final
 transport repair, the Issue #201 D2R13 source closure, and the D2R14 authority
