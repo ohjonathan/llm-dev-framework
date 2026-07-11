@@ -10,6 +10,10 @@ writing it, respond only with this exact plain-text confirmation:
 
 Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
 
+The wrapper's expected artifact is
+`review-board/issue-201-falsifier-capability-D.2-glm-peer.md`; do not write it
+directly.
+
 Use file reads only; do not run shell commands. Read the Issue #201 spec,
 assessor, shared authority matcher, deterministic fixture, and falsification
 corpus. Review the current boundary changes: all Unicode format controls and
