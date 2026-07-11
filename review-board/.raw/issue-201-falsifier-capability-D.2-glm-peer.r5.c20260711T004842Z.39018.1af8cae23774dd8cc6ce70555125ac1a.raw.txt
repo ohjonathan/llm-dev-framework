@@ -1,0 +1,8 @@
+The existing sibling and promoted artifact are byte-identical D2R9 content. The task is to produce a fresh review of the newer boundary changes. Let me locate and read the actual source files.
+Many new corpus artifacts map to the listed boundary changes. Let me read the spec, shared authority matcher, falsification-loop verifier, and the relevant new corpus artifacts.
+Now let me read the new corpus artifacts exercising the latest boundary changes, and grep the assessor/fixture for the relevant behaviors.
+Let me verify the assessor behaviors: clean-control laundering, lifecycle dash handling, literal compact contract fields, and the fixture's coverage of the new boundary cases.
+Let me read the fixture's relevant test sections for the new boundary cases.
+The fixture confirms GPT D2-R12 findings F1–F6 are all exercised. Let me verify the assessor's clean-control transport normalization, literal contract checks, probes, rubric, selector, and advisory wall.
+I have all the evidence I need: the spec (lines 168–178), the shared matcher (format-control/Cf removal, all-dash normalization, bounded Unicode-escape decode with residual fail-closed, the three separate double-negation forms, `cannot` and quote-wrapper scoped negation), the assessor's clean-control transport normalization and literal contract checks, the scoring rubric/caps, the selector, the advisory-wall guards, and the fixture's GPT D2-R12 F1–F6 assertions plus the malformed-manifest corpus. Writing the sibling artifact now.
+Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md
