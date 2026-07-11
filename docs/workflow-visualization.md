@@ -4,7 +4,7 @@ type: reference
 status: active
 scope: framework
 created: 2026-05-04
-updated: 2026-07-09
+updated: 2026-07-10
 concepts:
   - workflow-visualization
   - phase-state-machine

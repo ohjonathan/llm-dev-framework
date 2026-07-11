@@ -740,9 +740,9 @@ first-class:
   dispatch (fewer than 3 dispatchable non-author families) is fallback
   by definition.
 - **Meta Orchestrator one-shot handoff checklist.** Template 24 §
-  10.5 requires 9 fields in any one-shot implementation-orchestrator
-  handoff prompt (widened to 10 fields — Worktree Isolation — in
-  v2.0.1, PR #192). `playbook.md § Meta-orchestrator role § Standard
+  10.5 requires 10 fields in any one-shot implementation-orchestrator
+  handoff prompt (9 as originally shipped in v1.5.1; the tenth —
+  Worktree Isolation — added in v2.0.1, PR #192). `playbook.md § Meta-orchestrator role § Standard
   outputs` adds the paired **O7** entry. Mechanical enforcement via
   `scripts/check-meta-orchestrator-handoff.sh` + fixture pair under
   `examples/meta-orchestrator-handoff/`, wired into

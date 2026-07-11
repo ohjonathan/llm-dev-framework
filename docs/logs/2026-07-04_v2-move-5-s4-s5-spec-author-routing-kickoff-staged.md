@@ -22,7 +22,7 @@ An equivalence gate with an undefined comparator is unfalsifiable, making S5 a h
 
 ## Decision
 
-Stage PR #163 containing `docs/v2/handoffs/2026-07-04_wave-4-spec-prestep-kickoff.md` to route the parallel-safe spec-authoring sessions for S4 and S5. 
+Stage PR #163 containing `docs/v2/handoffs/2026-07-04_wave-4-spec-prestep-kickoff.md` to route the parallel-safe spec-authoring sessions for S4 and S5.
 
 Key constraints defined for the sessions:
 1. **S4 Spec-Author Requirements**: Must define the formal state×event→state transition table over the ten canonical states, establish additive-only gate predicates (strict-P3 quorum, D.6 gate, `coverage_complete`), re-entrance rules, and the halt-reason vocabulary composing with Template-00 and S1 terminals.

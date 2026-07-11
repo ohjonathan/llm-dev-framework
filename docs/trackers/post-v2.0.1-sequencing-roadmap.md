@@ -5,11 +5,11 @@ Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
 #210→#211 and #212→#213 landed post-tag; #214 RFC filed; #201 actively
 in-flight (concurrent session). Execution routed via
 [`docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md`](../v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md).
-Scope: every open GitHub issue (#66, #87, #94, #121–#126, #129, #138, #149,
-#150, #153, #198, #201) plus the ROADMAP v2.0.0 "Move 6" non-issue backlog
-(V2-LCP/#208, V2-FSM-GOV/#74, V2-I95, EH-12, EH-15-C), the in-flight
-uncommitted workstreams, the new findings #205–#207 from the 2026-07-09
-review, and the #214 evidence-relocation RFC (design-first).
+Scope: all 21 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
+#149, #150, #153, #198, #201, #205–#208, #214 — #205–#207 are the 2026-07-09
+review findings, #208 is the V2-LCP umbrella, #214 the evidence-relocation
+RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74, V2-I95, EH-12,
+EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
 
