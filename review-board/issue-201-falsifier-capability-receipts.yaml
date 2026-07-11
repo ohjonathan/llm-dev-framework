@@ -1235,3 +1235,35 @@ receipts:
   supersedes_run_ids:
   - issue-201-falsifier-capability-D.2-glm-peer.r6.c20260711T015414Z.45405.aad838f55b558473ea6cb156223c6f62-peer
   supersession_reason: redispatch round 7
+- run_id: issue-201-falsifier-capability-D.5-gpt-verifier.r1.c20260711T131213Z.90859.bf8c8ec0385d04299cbae2b8d3233998-verifier
+  dispatch_id: issue-201-falsifier-capability-D.5-gpt-verifier
+  capture_id: issue-201-falsifier-capability-D.5-gpt-verifier.r1.c20260711T131213Z.90859.bf8c8ec0385d04299cbae2b8d3233998
+  deliverable_id: issue-201-falsifier-capability
+  phase: D.5
+  round: 1
+  role: verifier
+  family: gpt
+  actual_executed_family: gpt
+  provider: gpt
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: 047efbc23f5651c49ee13fe8be15b604ee6a8a6aa0044d27963deef967da39b2
+  input_artifact_sha256: 047efbc23f5651c49ee13fe8be15b604ee6a8a6aa0044d27963deef967da39b2
+  output_artifact_path: review-board/issue-201-falsifier-capability-D.5-gpt-verifier.md
+  output_artifact_sha256: e22de6839e93e7edc07ce8ae576a8e7d8325b3fb1fcc34c801d769123ec528dd
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-D.5-gpt-verifier.r1.c20260711T131213Z.90859.bf8c8ec0385d04299cbae2b8d3233998.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.5-gpt-verifier.r1.c20260711T131213Z.90859.bf8c8ec0385d04299cbae2b8d3233998.stderr.txt
+  stderr_sha256: a588e95a932184c17d2e134c95bf1b3d5b24c309f0e58943d76fd2df9acc0350
+  started_at: '2026-07-11T13:12:14Z'
+  ended_at: '2026-07-11T13:14:55Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-D.5-gpt-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-D.5-gpt-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T13:12:12Z'
