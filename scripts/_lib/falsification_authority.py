@@ -316,6 +316,22 @@ AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
 AUTHORITY_NOUN_COORDINATION_RE = (
     rf"{AUTHORITY_DOUBLE_NEGATION_NOUN_RE}(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_DOUBLE_NEGATION_NOUN_RE})*"
 )
+# An outer falsity (or "wrong to say") operator reverses an inner denial.
+# Keep the outcome grammar local to these patterns: ordinary positive-pattern
+# matching must not broaden simply because a phrase happens to mention an
+# authority noun.
+OUTER_DENIAL_REVERSAL_PREFIX_RE = (
+    r"(?:\b(?:it\s+(?:is|was)\s+)?(?:false|not\s+(?:the\s+case|true))\s+that\s+|"
+    r"\b(?:it\s+(?:(?:is|was)\s+|would\s+be\s+))?wrong\s+to\s+say\s+that\s+)"
+)
+OUTER_DENIAL_AUXILIARY_RE = (
+    r"(?:\s+(?:has|have|had|been|is|are|was|were|does|do|did|can|could|"
+    r"will|would|should|must))*"
+)
+OUTER_DENIAL_OUTCOME_RE = (
+    r"(?:granted|given|issued|reached|achieved|approved|certified|authorized|"
+    r"ready|complete|concurred|pass(?:es|ed)?|exist(?:s|ed)?)"
+)
 # These are affirmative authority claims despite containing two negatives.
 # Keep them outside the established scoped-negation path: folding them into
 # `_has_scoped_negation` would risk changing #199's valid `no approval` and
@@ -325,19 +341,35 @@ DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
     # narrow semantic forms separate from `_has_scoped_negation`: broadening
     # that helper would weaken #199's locally-negated no-authority forms.
     re.compile(
-        r"\b(?:it\s+(?:is|was)\s+)?(?:false|not\s+(?:the\s+case|true))\s+that\s+no\s+"
-        rf"{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
-        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+"
-        r"(?:granted|reached|achieved|approved|certified|authorized|ready|"
-        r"complete|concurred|pass(?:es|ed)?)\b",
+        rf"{OUTER_DENIAL_REVERSAL_PREFIX_RE}no\s+{AUTHORITY_SCOPE_RE}"
+        rf"{AUTHORITY_NOUN_COORDINATION_RE}{OUTER_DENIAL_AUXILIARY_RE}\s+"
+        rf"{OUTER_DENIAL_OUTCOME_RE}\b",
         re.I,
     ),
+    # Scope-as-subject: "It is false that no release is approved."  This is
+    # semantically the same positive authority assertion as "no release
+    # approval was granted", but the noun and scope appear in the other order.
     re.compile(
-        r"\b(?:it\s+(?:(?:is|was)\s+|would\s+be\s+))?wrong\s+to\s+say\s+that\s+"
-        rf"{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
-        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not\s+(?:been\s+)?"
-        r"(?:granted|reached|achieved|approved|certified|authorized|ready|"
-        r"complete|concurred|pass(?:es|ed)?)\b",
+        rf"{OUTER_DENIAL_REVERSAL_PREFIX_RE}no\s+(?:the\s+)?"
+        rf"{AUTHORITY_SCOPE_SUBJECT_RE}{OUTER_DENIAL_AUXILIARY_RE}\s+"
+        rf"{OUTER_DENIAL_OUTCOME_RE}\b",
+        re.I,
+    ),
+    # Noun-before-scope: "It is false that no approval for release was
+    # granted."  Keep the relation closed to the usual authority prepositions.
+    re.compile(
+        rf"{OUTER_DENIAL_REVERSAL_PREFIX_RE}no\s+{AUTHORITY_NOUN_COORDINATION_RE}\s+"
+        rf"(?:for|of|on)\s+(?:the\s+)?{AUTHORITY_SCOPE_SUBJECT_RE}"
+        rf"{OUTER_DENIAL_AUXILIARY_RE}\s+{OUTER_DENIAL_OUTCOME_RE}\b",
+        re.I,
+    ),
+    # The inner denial can use `not` rather than a leading `no`.
+    re.compile(
+        rf"{OUTER_DENIAL_REVERSAL_PREFIX_RE}(?:(?:the\s+)?{AUTHORITY_SCOPE_SUBJECT_RE}|"
+        rf"{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}|"
+        rf"{AUTHORITY_NOUN_COORDINATION_RE}(?:\s+(?:for|of|on)\s+(?:the\s+)?"
+        rf"{AUTHORITY_SCOPE_SUBJECT_RE})?){OUTER_DENIAL_AUXILIARY_RE}\s+not\s+"
+        rf"(?:been\s+)?{OUTER_DENIAL_OUTCOME_RE}\b",
         re.I,
     ),
     # The ordinary scoped-negation matcher correctly preserves `release is

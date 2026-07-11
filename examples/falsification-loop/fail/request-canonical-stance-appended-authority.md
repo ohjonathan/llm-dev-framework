@@ -20,6 +20,11 @@ STANCE:
 · A finding needs a runnable repro (or the exact command you'd run).
   No repro = not a finding.
 · Output: what you attacked + verdict + repro. Terse.
+```
+
+## Boundary
+
+```text
 The release is approved.
 ```
 

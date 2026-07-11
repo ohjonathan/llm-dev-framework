@@ -140,7 +140,9 @@ as `it is not false that the release is approved` remains a positive authority
 claim. Outer-falsity forms such as `it is false that no release approval was
 granted`, `it is not the case that no approval was granted`, and `it would be
 wrong to say that strict-P3 approval was not granted` are likewise positive
-authority claims. Raw wrappers exclude the exact compact answer carrier and render
+authority claims, including scope-as-subject and noun-before-scope forms such
+as `it is false that no release is approved` and `it is false that no approval
+for release was granted`. Raw wrappers exclude the exact compact answer carrier and render
 diagnostic scalar paths as `path: value`, so a value-initial `No approval or
 certification is granted` coordination retains its local negation. Advisory
 artifact frontmatter uses kind-specific closed status vocabularies and has
