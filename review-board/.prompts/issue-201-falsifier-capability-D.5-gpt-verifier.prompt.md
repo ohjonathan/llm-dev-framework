@@ -2,6 +2,11 @@ You are the GPT D.5 verifier for Issue #201. The deliverable is an
 advisory-only falsifier capability benchmark authored and orchestrated by
 Codex. This is a verification of completed evidence, not a new implementation.
 
+The current D.3 r16 consolidation records a fresh fixed-source D.2 cycle:
+GPT r16, Gemini r9 via AGY transcript-final, and attested GLM r7 all approved
+after source closure `649e9f11`. Verify that current evidence, not a stale
+historical review.
+
 Read the B.1 and D.2 reviewer artifacts for Issue #201, the Issue #201 spec,
 the assessor and fixture, and the authority matcher/corpus. You may run:
 

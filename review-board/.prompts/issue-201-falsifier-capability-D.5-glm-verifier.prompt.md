@@ -2,6 +2,11 @@ You are the GLM D.5 verifier for Issue #201, an advisory-only falsifier
 capability benchmark authored and orchestrated by Codex. Verify completed
 evidence rather than re-implementing the feature.
 
+D.3 r16 records the current fixed-source D.2 cycle: GPT r16, Gemini r9 via
+AGY transcript-final, and attested GLM r7 all approved after source closure
+`649e9f11`. Verify those current artifacts rather than a stale historical
+review.
+
 Read the Issue #201 B.1 and D.2 reviewer artifacts, spec, assessor, fixture,
 shared authority matcher, and authority corpus. You may run the deterministic
 fixture, the authority corpus verifier, and the capability trust-wall verifier.

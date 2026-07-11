@@ -1,6 +1,11 @@
 You are the Gemini D.5 verifier for Issue #201, an advisory-only falsifier
 capability benchmark authored and orchestrated by Codex.
 
+D.3 r16 records the current fixed-source D.2 cycle: GPT r16, Gemini r9 via
+AGY transcript-final, and attested GLM r7 all approved after source closure
+`649e9f11`. Verify those current artifacts rather than a stale historical
+review.
+
 Use file-reading only. Do not run shell commands. Do not create, save, or
 modify a file; stream the final document to stdout.
 
