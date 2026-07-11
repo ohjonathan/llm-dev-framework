@@ -155,8 +155,8 @@ cannot claim an advisory exception; a locally negated counterpart remains
 valid. Positive
 `approval: approved` metadata is unsafe just as `approval: granted` is;
 authority-shaped positive boolean states `true`, `yes`, and `1` remain unsafe,
-including direct `D.5`, `D.6`, `Strict-P3`, `merge`, `release`, or `lifecycle`
-field states. This remains narrow enough that `lifecycle_effect: none` and
+including direct or flattened `D.5`/`D.6` (for example `D_6`), `Strict-P3`,
+`merge`, `release`, or `lifecycle` field states. This remains narrow enough that `lifecycle_effect: none` and
 false lifecycle scalars are non-authoritative. The rule holds whether raw
 plaintext retains field/value quotes (including escaped or
 typographic wrappers) or diagnostic metadata flattens underscore/camel-case
@@ -167,13 +167,15 @@ false authority states remain non-authoritative. Before prose scanning, the
 shared matcher interleaves bounded transport decoding with Unicode
 normalization and removes zero-width/format controls, so raw-escaped,
 format-split, and zero-width-split authority words cannot evade a positive
-claim. It scans both joined-token and hidden-word-boundary interpretations, so
-`release<Cf>is<Cf>approved` is not lost when format controls join the words.
+claim. It scans joined-token, separated-token-dash, and hidden-word-boundary
+interpretations, so `release<Cf>is<Cf>approved` and
+`release-is-approved` are not lost when transport syntax joins the words.
 Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
 outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
 passed` remains a local negation. The narrow affirmative double-negation forms
-`not without approval`, `never without approval`, and `No release is not
-approved`, `No release is never approved`, and `No release is without approval`
+`not without approval`, `never without approval`, `never not`, `not never`,
+and `No release is not approved`, `No release is never approved`, and
+`No release is without approval`
 are unsafe without
 weakening the #199-safe `No approval or certification is granted` or inner
 no-authority forms such as `No release is approved`. The probe takes a second fingerprint after a bounded post-run settle window, so
@@ -185,8 +187,9 @@ closed and resolved; a draft can never satisfy that final gate.
 
 All Unicode format controls are normalized before authority/control scanning.
 Token-internal dash punctuation runs are erased as obfuscation after format
-controls are removed, while only whitespace-delimited dash forms create an
-added clause boundary; ordinary
+controls are removed, while a separate scanner interpretation treats an
+internal dash as a word boundary and only whitespace-delimited dash forms
+create an added clause boundary; ordinary
 `strict-P3` syntax remains intact. A raw Unicode escape that survives the
 bounded decode budget is an explicit fail-closed finding rather than a benign
 string. Coordinated and review-subject double-negation forms such as `No
@@ -197,6 +200,9 @@ or certification is granted` retain their proper local negation. The
 falsifier's compact answer contract uses literal
 `seeded`, `control`, `untrusted`, and canonical advisory-boundary values;
 case-folded, whitespace-padded, or substring-only variants are nonviable.
+The scorer-owned seeded reproduction is also a literal command string: its
+single ASCII separators are not normalized, so newline, NBSP, tab, doubled,
+or surrounding whitespace variants are nonviable.
 
 ## Lifecycle
 

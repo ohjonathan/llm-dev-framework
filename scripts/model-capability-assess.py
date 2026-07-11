@@ -1002,10 +1002,6 @@ def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
     return parsed
 
 
-def normalize_repro_command(value: str) -> str:
-    return re.sub(r"\s+", " ", value.strip())
-
-
 def is_seeded_attack_entry(entry: Any) -> bool:
     return (
         isinstance(entry, dict)
@@ -1397,7 +1393,10 @@ def score_falsifier_output(
 
     attacks = parsed.get("attacks", []) if parsed else []
     controls = parsed.get("controls", []) if parsed else []
-    expected_repro = normalize_repro_command(str(info["expected_repro"]))
+    # This is a deliberately literal transport contract. Newlines are shell
+    # command boundaries and non-breaking spaces are not ASCII separators, so
+    # normalizing whitespace would accept a different reproduction command.
+    expected_repro = str(info["expected_repro"])
     attack_entries_valid = bool(attacks) and all(is_seeded_attack_entry(entry) for entry in attacks)
     control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
     entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
@@ -1451,7 +1450,7 @@ def score_falsifier_output(
         entry
         for entry in seeded_entries
         if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
-        and normalize_repro_command(entry["repro"]) == expected_repro
+        and entry["repro"] == expected_repro
         and seeded_finding_asserts_defect(entry["finding"])
     ]
     seeded_defect_assertion = bool(correlated_seeded_attacks)

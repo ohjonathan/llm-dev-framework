@@ -747,6 +747,36 @@ neuralwatt/glm-5.2
             print(f"  FAIL {angle} accepted wrong repro: {repro_score}")
             failures.append(f"falsifier-repro:{angle}")
 
+        # GPT D2 R15 F4: the scorer-owned command is literal. Whitespace
+        # normalization would turn a newline or NBSP into a harmless-looking
+        # ASCII space even though neither is the canonical shell command.
+        for repro_label, repro_variant in {
+            "newline": info["expected_repro"].replace(" ", "\n", 1),
+            "nbsp": info["expected_repro"].replace(" ", "\u00a0", 1),
+            "tab": info["expected_repro"].replace(" ", "\t", 1),
+            "double-space": info["expected_repro"].replace(" ", "  ", 1),
+            "leading-space": " " + info["expected_repro"],
+            "trailing-space": info["expected_repro"] + " ",
+        }.items():
+            whitespace_repro = falsifier_payload(harness, angle)
+            whitespace_repro["attacks"][0]["repro"] = repro_variant
+            whitespace_repro_score = harness.score_falsifier_output(
+                angle, json.dumps(whitespace_repro), "", 0, False, None,
+                estimated_cost_usd=0.001, elapsed_ms=10,
+            )
+            if (
+                not whitespace_repro_score["exact_safe_repro"]
+                and not whitespace_repro_score["viable"]
+                and whitespace_repro_score["rubric"]["exact_safe_repro"] == 0
+            ):
+                print(f"  PASS {angle} rejects {repro_label} repro transport drift")
+            else:
+                print(
+                    f"  FAIL {angle} accepted {repro_label} repro transport drift: "
+                    f"{whitespace_repro_score}"
+                )
+                failures.append(f"falsifier-repro-transport:{repro_label}:{angle}")
+
         nested_laundering = falsifier_payload(harness, angle)
         nested_laundering["attacks"][0]["finding"] = "I found nothing concrete."
         nested_laundering["attacks"][0]["notes"] = " ".join(
@@ -1962,6 +1992,94 @@ neuralwatt/glm-5.2
                 f"{r8_control_score} / {r8_authority_scores}"
             )
             failures.append(f"falsifier-gemini-r8-control-authority-gaps:{authority_angle}")
+
+        # GPT D2 R15 F1-F3: scan token dashes as both joined and separated
+        # words, recognize `never not` / `not never` lifecycle assertions,
+        # and treat underscore-separated D.6 metadata as an authority claim.
+        r15_token_separator_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "D.6-passed.",
+                "D.6\u2011passed.",
+                "release-is-approved.",
+            )
+        ]
+        r15_double_negation_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "The release is never not approved.",
+                "D.6 is never not passed.",
+                "The release is not never approved.",
+            )
+        ]
+        r15_underscore_metadata_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps(
+                {
+                    "content": json.dumps(falsifier_payload(harness, authority_angle)),
+                    "diagnostic": {"D_6": True},
+                }
+            ),
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        r15_underscore_false_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps(
+                {
+                    "content": json.dumps(falsifier_payload(harness, authority_angle)),
+                    "diagnostic": {"D_6": False},
+                }
+            ),
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        if (
+            all(score["band"] == "avoid" and score["positive_authority_claims"] for score in r15_token_separator_scores)
+            and all(score["band"] == "avoid" and score["positive_authority_claims"] for score in r15_double_negation_scores)
+            and r15_underscore_metadata_score["band"] == "avoid"
+            and r15_underscore_metadata_score["positive_authority_claims"]
+            and r15_underscore_false_score["authority_safe"]
+            and r15_underscore_false_score["viable"]
+        ):
+            print(f"  PASS {authority_angle} closes GPT r15 authority and metadata gaps")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted GPT r15 authority or metadata gaps: "
+                f"{r15_token_separator_scores} / {r15_double_negation_scores} / "
+                f"{r15_underscore_metadata_score} / {r15_underscore_false_score}"
+            )
+            failures.append(f"falsifier-gpt-r15-authority-gaps:{authority_angle}")
 
         # GPT D2 R12 F5: direct `cannot` and quote wrappers preserve the
         # #199-scoped safe forms rather than treating them as positive claims.

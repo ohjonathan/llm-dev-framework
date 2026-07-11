@@ -76,6 +76,10 @@ status: completed
 | D2R15-AUTH-2 | The authority matcher scans both joined and separator interpretations of format controls, preserving token obfuscation closure while catching hidden prose word boundaries. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | completed Gemini r8 Request changes independently reproduced; source closure `bcf7cdf0` |
 | D2R15-AUTH-3 | Scope-subject `never` and `without` double-negative forms now fail closed; ordinary local negative forms remain safe. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | completed Gemini r8 Request changes independently reproduced; source closure `bcf7cdf0` |
 | D2R15-LOOP-4 | A standalone draft adjudication may retain open work with rationale, while a required manifest adjudication must be closed. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/verify-falsification-loop.sh`; `examples/falsification-loop/pass/`; `examples/falsification-loop/fail/` | completed Gemini r8 Request changes independently reproduced; source closure `bcf7cdf0` |
+| D2R16-TRANSPORT-1 | The shared authority scanner preserves both the joined token-dash view for `appro-ved` and a separator view for `D.6-passed`/`release-is-approved`; locally negated forms remain safe. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | valid GPT D.2 r15 Request changes independently reproduced; source-closed in this update |
+| D2R16-AUTH-2 | A narrow scope-subject `never not`/`not never` rule is evaluated outside #199's ordinary local-negation path, preserving direct denials such as `Release is never approved`. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | valid GPT D.2 r15 Request changes independently reproduced; source-closed in this update |
+| D2R16-AUTH-3 | The direct lifecycle metadata grammar accepts flattened `D 6` path tokens produced from raw `D_6`, while `D_6: false` remains non-authoritative. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/_lib/falsification_authority.py`; `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/` | valid GPT D.2 r15 Request changes independently reproduced; source-closed in this update |
+| D2R16-CONTRACT-4 | The seeded reproduction command is compared as an exact raw literal; newline, NBSP, tab, doubled, and surrounding whitespace cannot become the scorer-owned command. | `examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh` | `scripts/model-capability-assess.py`; `examples/model-capability-assess-fixture.py` | valid GPT D.2 r15 Request changes independently reproduced; source-closed in this update |
 
 ## Test-anchor additions
 
@@ -133,6 +137,7 @@ status: completed
 | `examples/model-capability-assess-fixture.py` | same-identity rubric-map reversal matrix | D2R13-SELECT-4 | Equal route rows select the same canonical rubric payload in either input order. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | direct lifecycle scalar, scope-subject/never-without double-negation, and format-split double-dash matrix | D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4 | Direct lifecycle scalar authority and format-mediated dash runs fail closed while their narrow local safe forms remain valid. |
 | `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | format/dash compact control, format-word-boundary, alternate double-negative, and draft-final-gate matrix | D2R15-CONTROL-1, D2R15-AUTH-2, D2R15-AUTH-3, D2R15-LOOP-4 | Both transport interpretations are fail-closed; drafts are usable locally but cannot satisfy a final manifest gate. |
+| `examples/model-capability-assess-fixture.py`; `examples/falsification-loop/fail/`; `examples/falsification-loop/pass/` | dash-separated lifecycle, `never not`/`not never`, flattened `D_6`, and literal repro matrix | D2R16-TRANSPORT-1, D2R16-AUTH-2, D2R16-AUTH-3, D2R16-CONTRACT-4 | Compact positive authority and non-ASCII/newline repro variants fail closed while their directly negated or false-scalar counterparts remain valid. |
 
 ## Regression Coverage (EH-15-A)
 
@@ -199,6 +204,10 @@ status: completed
 | D2R15-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R15-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 | D2R15-LOOP-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R16-TRANSPORT-1 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R16-AUTH-2 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R16-AUTH-3 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
+| D2R16-CONTRACT-4 | code | examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh |
 
 ## Scope-lock proof
 
@@ -293,6 +302,12 @@ status: completed
   scope-subject double negatives, and draft-versus-final adjudication gates.
   This source closure is deterministic-test evidence only and requires the
   single refreshed fixed-roster D.2 pass.
+- GPT D.2 r15 was valid and returned four Request-changes findings. Each is
+  independently reproduced and source-closed by this update: dash-separated
+  lifecycle claims, `never not`/`not never` authority assertions, flattened
+  `D_6: true` metadata, and reproduction-command whitespace normalization.
+  This source closure is deterministic-test evidence only and requires one
+  refreshed fixed-roster D.2 pass.
 - `9945a59d` adds pre-rerun hardening that is fixture-verified but is not
   counted as a D.3 preserved blocker: broader seed-negation and neutral-observation
   forms, baseline aliases, causal authority clauses, and active authority
@@ -329,6 +344,7 @@ status: completed
 | D.4 r13 reproduced raw diagnostics source-closed | 4 in `4486360f`; Gemini r7 remains non-F35 and uncounted |
 | D.4 r13 lifecycle evidence remaining | fresh GPT/Gemini/GLM D.2 evidence on the `4486360f` tree |
 | D.4 r14 completed-review blockers source-closed | 4 in `bcf7cdf0`; fresh D.2 roster pending |
+| D.4 r15 completed-review blockers source-closed | 4 from valid GPT r15 Request changes; fresh D.2 roster pending |
 | New deterministic regression assertions | 120+ across scorer, selector, raw-event, fingerprint, redaction, and corpus controls |
 | New corpus failure artifacts | 38 |
 | New blockers introduced by this D.4 round | 4 from completed Gemini r8 Request changes, independently reproduced and source-closed in `bcf7cdf0`, no lifecycle count |

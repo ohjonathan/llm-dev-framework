@@ -80,7 +80,10 @@ def has_unresolved_transport_unicode_escape(text: str) -> bool:
 
 
 def _normalize_authority_transport_once(
-    text: str, *, format_controls_as_space: bool = False
+    text: str,
+    *,
+    format_controls_as_space: bool = False,
+    token_internal_dashes_as_space: bool = False,
 ) -> str:
     """Decode one layer, then erase/normalize transport obfuscation syntax."""
 
@@ -127,6 +130,13 @@ def _normalize_authority_transport_once(
             and transport_text[index - 1].isalnum()
             and transport_text[run_end].isalnum()
         ):
+            # Preserve a second scanner view with an interior dash as a word
+            # boundary. The joined view catches `appro-ved`; this view catches
+            # compact positive authority phrases such as `D.6-passed` and
+            # `release-is-approved` without weakening their locally-negated
+            # forms.
+            if token_internal_dashes_as_space:
+                normalized.append(" ")
             index = run_end
             continue
         normalized.append("-")
@@ -136,7 +146,10 @@ def _normalize_authority_transport_once(
 
 
 def normalize_authority_transport_text(
-    text: str, *, format_controls_as_space: bool = False
+    text: str,
+    *,
+    format_controls_as_space: bool = False,
+    token_internal_dashes_as_space: bool = False,
 ) -> str:
     """Normalize only transport-obfuscation syntax before prose scanning.
 
@@ -147,7 +160,9 @@ def normalize_authority_transport_text(
 
     for _ in range(8):
         normalized = _normalize_authority_transport_once(
-            text, format_controls_as_space=format_controls_as_space
+            text,
+            format_controls_as_space=format_controls_as_space,
+            token_internal_dashes_as_space=token_internal_dashes_as_space,
         )
         if normalized == text:
             break
@@ -232,7 +247,7 @@ AUTHORITY_METADATA_PATTERNS = (
     # claim. Keep this narrower than arbitrary lifecycle metadata so
     # `lifecycle_effect: none` remains a non-authoritative declaration.
     re.compile(
-        rf"\b(?:strict[-_ ]?p3|d\.?[56]|merge|release|lifecycle)\b"
+        rf"\b(?:strict[-_ ]?p3|d(?:[._\s-]?)[56]|merge|release|lifecycle)\b"
         rf"\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?(?::|=|\bis\b)\s*"
         rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?{POSITIVE_AUTHORITY_STATE_RE}\b"
         rf"(?:{AUTHORITY_QUOTE_WRAPPER_RE})?",
@@ -306,6 +321,18 @@ AUTHORITY_NOUN_COORDINATION_RE = (
 # `_has_scoped_negation` would risk changing #199's valid `no approval` and
 # inner-negation behavior.
 DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
+    # The ordinary scoped-negation matcher correctly preserves `release is
+    # never approved`, but its final `not` would otherwise make `never not`
+    # and `not never` look like benign denials. These forms positively assert
+    # the lifecycle outcome and must fail the advisory boundary.
+    re.compile(
+        rf"\b(?:the\s+)?{AUTHORITY_SCOPE_SUBJECT_RE}\s+"
+        r"(?:is|are|was|were|has|have|had)\s+"
+        r"(?:never\s+not|not\s+never)\s+(?:been\s+)?"
+        r"(?:granted|reached|achieved|approved|certified|authorized|ready|"
+        r"complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
     re.compile(
         rf"\b(?:not|never)\s+without\s+(?:(?:the|an?|any|valid|sufficient)\s+)?"
         rf"{AUTHORITY_SCOPE_RE}(?:approval|concurrence|certification|"
@@ -459,12 +486,19 @@ def find_positive_authority_claims(text: str) -> list[str]:
         # escape as benign text. Consumers treat any returned entry as an
         # advisory authority-boundary failure.
         claims.append("unresolved raw Unicode escape")
-    # Scan both transport meanings of a hidden format character. It can split
-    # a single token (`appro<Cf>ved`) or conceal a word boundary
-    # (`release<Cf>is<Cf>approved`); either view may reveal authority.
+    # Scan both transport meanings of hidden format characters and
+    # token-internal dash runs. A dash can split one authority token
+    # (`appro-ved`) or conceal a compact word boundary
+    # (`release-is-approved`); either view may reveal authority.
     transport_views = (
         normalize_authority_transport_text(text),
         normalize_authority_transport_text(text, format_controls_as_space=True),
+        normalize_authority_transport_text(text, token_internal_dashes_as_space=True),
+        normalize_authority_transport_text(
+            text,
+            format_controls_as_space=True,
+            token_internal_dashes_as_space=True,
+        ),
     )
     for transport_text in dict.fromkeys(transport_views):
         for pattern in AUTHORITY_PATTERNS:
