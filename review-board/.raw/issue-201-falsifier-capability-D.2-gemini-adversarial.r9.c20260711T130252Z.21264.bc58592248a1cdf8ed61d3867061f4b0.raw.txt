@@ -1,0 +1,61 @@
+I will start by viewing the prompt/issue file provided in the request to understand the task.
+I will list the contents of the `/private/tmp/llm-dev-framework-issue-201/` directory to see the structure of the project and find the relevant files for Issue #201.
+I will search for references to Issue #201 and "falsifier" to locate the spec, assessor, authority matcher, deterministic fixture, and falsification corpus.
+I will search for "authority matcher" in the codebase to find files defining or referencing it.
+I will list the contents of the `/private/tmp/llm-dev-framework-issue-201/scripts` directory to find the assessor and other relevant scripts.
+I will list the files in the `scripts/_lib` directory.
+I will view the contents of `scripts/_lib/falsification_authority.py` to examine the implementation of the shared authority matcher.
+I will list the files in the `examples` directory.
+I will list the contents of the `/private/tmp/llm-dev-framework-issue-201/examples/falsification-loop` directory.
+I will list the contents of the `examples/falsification-loop/pass/` directory to see the successful tests/fixtures.
+I will list the contents of the `examples/falsification-loop/fail/` directory.
+I will list the files in the `docs` directory to see if there is an Issue #201 specification document.
+I will list the files in the `docs/specs` directory.
+I will list the files in the `docs/v2` directory.
+I will list the files in the `docs/v2/specs` directory.
+I will view the specification file for Issue #201.
+I will list the contents of the `examples/fix-summary-regression-fixtures` directory to locate any regression tests or scripts related to Issue #201.
+I will view the `issue-201-falsifier-capability-regression.sh` script to understand what it verifies.
+I will view `scripts/verify-falsification-loop.sh` to understand the falsification loop verification logic.
+I will view the `examples/model-capability-assess-fixture.py` file to understand the deterministic test fixture logic.
+I will search for python function definitions (`def `) in `scripts/model-capability-assess.py` to list the key functions.
+I will view the `scripts/model-capability-assess.py` file from lines 946 to 1350 to examine the falsifier prompt, parsing, normalizations, and assertion logic.
+I will view the next segment of `scripts/model-capability-assess.py` (lines 1350 to 1650) to see how the scoring is implemented and what constants are defined.
+I will view `examples/model-capability-assess-fixture.py` from line 800 to 1400 to see what assertions the deterministic fixture tests.
+I will search for `FALSIFIER_` constants definition in `scripts/model-capability-assess.py`.
+I will view the definition of FALSIFIER constants in `scripts/model-capability-assess.py` (lines 47 to 170) to inspect the regular expressions.
+I will search for functions related to routing or recommendation in `scripts/model-capability-assess.py`.
+I will view `scripts/model-capability-assess.py` from line 2570 to 2750 to inspect the `falsifier_recommendation_row` and `select_falsification_recommendation` functions.
+I will view the imports in `scripts/model-capability-assess.py` to see if all necessary libraries are imported.
+I will search for `route_key` in `scripts/model-capability-assess.py` to see what fields a route-key can contain.
+I will view `scripts/model-capability-assess.py` from line 2180 to 2205 to see how `candidate_to_route_key` is implemented.
+I will view the definition of `find_positive_authority_claims` in `scripts/model-capability-assess.py` (lines 510 to 550) to see how it integrates the authority matcher.
+I will list the files in the `review-board` directory to inspect the recent review history and see if there are other relevant verdicts or reviews.
+I will read the existing review-board file for Issue #201 to see the historical findings and verdict.
+I will view the `issue-201-falsifier-capability-D.2-gpt-alignment.md` file to see the alignment review details for the same round or previous rounds.
+I will list the files in the `review-board/.prompts` directory.
+I will view the `issue-201-falsifier-capability-D.4-fix-summary.md` file to see if any fixes for these findings have already been implemented or described.
+I will view the `issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml` file to trace the history of dispatch rounds.
+I will search for `falsification_recommendation` in `scripts/model-capability-assess.py` to see where the report rendering is implemented.
+I will view `scripts/model-capability-assess.py` from line 2860 to 2920 to check how the report rendering of `falsification_recommendation` is implemented.
+I will view the `issue-201-falsifier-capability-D.3-verdict.md` file to see the verdict phase details.
+I will search for `Verdict` values in the `review-board` directory to see the standard verdict values used by reviewers in this codebase.
+I will view `issue-201-falsifier-capability-D.2-glm-peer.md` to see what verdict the peer reviewer GLM gave.
+---
+phase: D.2
+role: adversarial
+family: gemini
+deliverable_id: issue-201-falsifier-capability
+status: completed
+evidence_mode: static-inspection
+evidence_labels_used: [static-inspection]
+---
+# Issue #201 D.2 Gemini Adversarial Code Review
+
+## Findings
+
+No reproducible findings.
+
+## Verdict
+
+Approve
