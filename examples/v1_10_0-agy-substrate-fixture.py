@@ -22,6 +22,10 @@ provenance loop does not cover:
      denial is not auth, sandbox filesystem denial records the log
      mitigation, and transient pre-auth log noise is ignored only after a
      later definitive silent-auth recovery.
+  6. Issue #212 transcript-final recovery: a multiplexed AGY print stream
+     may recover only from a log-bound, fresh transcript_full terminal model
+     response that reconstructs raw stdout exactly and independently passes
+     F35 plus intent binding.
 
 The fixture stubs the AGY binary as a small shell script whose
 behavior is selected by AGY_FIXTURE_MODE. The wrapper resolves the
@@ -31,6 +35,7 @@ stub via --cli-binary so PATH manipulation is unnecessary.
 from __future__ import annotations
 
 import hashlib
+import importlib.util
 import json
 import os
 import shutil
@@ -38,6 +43,7 @@ import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import yaml
@@ -55,6 +61,19 @@ ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
 CLI_PROBE = BUNDLE / "scripts" / "cli-probe.sh"
 VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
+PYTHON_SITE = str(Path(yaml.__file__).resolve().parent.parent)
+
+
+def load_agy_transcript_module():
+    """Load the helper directly for deterministic #212 path-race probes."""
+    path = BUNDLE / "scripts" / "_lib" / "agy_transcript.py"
+    spec = importlib.util.spec_from_file_location("_agy_transcript_fixture", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("could not load agy_transcript helper")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 def write(path: Path, text: str) -> None:
@@ -133,7 +152,7 @@ case "$1" in
         echo "broken" >&2
         exit 2
         ;;
-      auth_broken|auth_stdout_unauth|auth_status_supported|auth_status_recovered|version_incompatible|version_prerelease|version_extra_component|version_leading_zero|version_dangling_build)
+      auth_broken|auth_stdout_unauth|auth_status_supported|auth_status_recovered|multiplexed_auth_log_isolated|version_incompatible|version_prerelease|version_extra_component|version_leading_zero|version_dangling_build)
         echo "Usage: agy [--log-file <path>] [--sandbox] [--print] [--print-timeout <seconds>] [PROMPT]"
         echo "  --log-file        wrapper-owned diagnostic log"
         echo "  --sandbox         non-interactive sandbox"
@@ -190,6 +209,15 @@ case "$1" in
           write_agy_log "error getting token source: You are not logged into Antigravity."
           write_agy_log "ChainedAuth: authenticated via keyring (effective: keyring)"
           write_agy_log "Print mode: silent auth succeeded"
+          echo "Authenticated as consumer (Google account)"
+          exit 0
+          ;;
+        multiplexed_auth_log_isolated)
+          # This deliberately looks like a print conversation marker.  The
+          # dispatcher must send it to a distinct auth-status log, never the
+          # print-dispatch log that transcript-final recovery parses.
+          write_agy_log "Created conversation aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+          write_agy_log "Print mode: conversation=aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee, auth status only"
           echo "Authenticated as consumer (Google account)"
           exit 0
           ;;
@@ -346,6 +374,91 @@ static-inspection only.
 VERDICT
         exit 0
         ;;
+      multiplexed_*)
+        # AGY can multiplex planner progress and a final model response in
+        # --print stdout.  The fixture writes the production-shaped full
+        # transcript under HOME, because the dispatcher must never use a
+        # test-only discovery bypass.
+        conversation_id="11111111-2222-4333-8444-555555555555"
+        if [[ "$mode" != "multiplexed_missing_marker" ]]; then
+          write_agy_log "Created conversation $conversation_id"
+        fi
+        write_agy_log "Print mode: conversation=$conversation_id, sending message"
+        python3 - "$HOME" "$conversation_id" "$mode" <<'PY'
+import json
+import pathlib
+import sys
+
+home, conversation_id, mode = sys.argv[1:4]
+terminal = '''---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-substrate-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+# AGY transcript-final fixture verdict
+
+## Verdict
+
+Approve
+'''
+if mode == "multiplexed_bad_frontmatter":
+    terminal = terminal.replace("role: peer", "role: adversarial")
+prefix = [
+    "I will inspect the bounded fixture surfaces.",
+    "I will validate the final response contract.",
+]
+rows = [
+    {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[0]},
+    {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[1]},
+    # Production AGY emits MODEL/DONE planner rows for tool actions without a
+    # content key. They must be retained for terminal selection but omitted
+    # from raw stdout reconstruction.
+    {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "tool_calls": [{"name": "view_file"}]},
+    {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "tool_calls": [{"name": "list_dir"}]},
+    # The production terminal omits tool_calls rather than emitting an empty
+    # list. Only the negative tools case adds calls explicitly.
+    {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "content": terminal},
+]
+if mode == "multiplexed_terminal_tools":
+    rows[-1]["tool_calls"] = [{"name": "bad"}]
+elif mode == "multiplexed_multiple_final_candidates":
+    # A completed non-tool response before the actual final response is still
+    # ambiguous, even when the final response is F35-shaped and last.
+    rows.insert(-1, {
+        "type": "PLANNER_RESPONSE",
+        "source": "MODEL",
+        "status": "DONE",
+        "content": "An earlier non-tool completion must not be selected.",
+    })
+elif mode == "multiplexed_ambiguous_final_candidates":
+    # Two independently F35-shaped, tool-call-free MODEL/DONE responses must
+    # fail closed rather than choosing one by position or content.
+    rows.insert(-1, {
+        "type": "PLANNER_RESPONSE",
+        "source": "MODEL",
+        "status": "DONE",
+        "content": terminal.replace(
+            "# AGY transcript-final fixture verdict",
+            "# AGY alternate transcript-final fixture verdict",
+        ),
+    })
+if mode == "multiplexed_terminal_not_last":
+    rows.append({"type": "SYSTEM", "source": "SYSTEM", "status": "DONE", "tool_calls": [], "content": "late bookkeeping"})
+transcript = pathlib.Path(home) / ".gemini" / "antigravity-cli" / "brain" / conversation_id / ".system_generated" / "logs" / "transcript_full.jsonl"
+transcript.parent.mkdir(parents=True, exist_ok=True)
+transcript.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+contents = [row["content"] for row in rows if row.get("type") == "PLANNER_RESPONSE" and row.get("content")]
+raw = "\n".join(contents)
+if mode == "multiplexed_reconstruction_mismatch":
+    raw = "unbound narration\n" + terminal
+print(raw)
+PY
+        exit 0
+        ;;
       *)
         echo "agy stub: dispatch invoked under unexpected mode '$mode'" >&2
         exit 2
@@ -385,10 +498,12 @@ status: pending
     rel_prompt = prompt.relative_to(ROOT)
     intent_data = {
         "authoring_session_family": "codex",
+        "deliverable_id": "agy-substrate-fixture",
         "artifact_root": str(rel_root),
         "dispatches": [
             {
                 "dispatch_id": "agy-substrate-fixture-peer",
+                "phase": "B.1",
                 "family": "gemini",
                 "role": "peer",
                 "review_mode": "phase-b-spec-review",
@@ -874,6 +989,630 @@ def case_transient_auth_noise_recovered(tmp: Path, agy_bin: Path) -> None:
     passed("auth-noise-recovered: later silent auth clears only earlier log noise")
 
 
+def case_transcript_path_safety(tmp: Path) -> None:
+    """Issue #212 P0: helper reads/writes stay inside no-follow FD chains."""
+    agy_transcript = load_agy_transcript_module()
+    base = tmp / "transcript-path-safety"
+    conversation_id = "11111111-2222-4333-8444-555555555555"
+    terminal = """---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-path-safety-fixture
+status: completed
+---
+# AGY transcript path-safety fixture
+
+## Verdict
+
+Approve
+"""
+
+    def setup(name: str) -> dict[str, object]:
+        root = base / name / "reviews"
+        evidence = root / ".raw"
+        home = base / name / "home"
+        evidence.mkdir(parents=True)
+        started_ns = time.time_ns()
+        rows = [
+            {
+                "type": "PLANNER_RESPONSE",
+                "source": "MODEL",
+                "status": "RUNNING",
+                "tool_calls": [],
+                "content": "planner narration",
+            },
+            {
+                "type": "PLANNER_RESPONSE",
+                "source": "MODEL",
+                "status": "DONE",
+                "tool_calls": [{"name": "view_file"}],
+            },
+            {
+                "type": "PLANNER_RESPONSE",
+                "source": "MODEL",
+                "status": "DONE",
+                "content": terminal,
+            },
+        ]
+        transcript = (
+            home
+            / ".gemini"
+            / "antigravity-cli"
+            / "brain"
+            / conversation_id
+            / ".system_generated"
+            / "logs"
+            / "transcript_full.jsonl"
+        )
+        transcript.parent.mkdir(parents=True)
+        transcript.write_text(
+            "".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8"
+        )
+        raw = evidence / "capture.raw.txt"
+        raw.write_bytes(("planner narration\n" + terminal + "\n").encode("utf-8"))
+        log = evidence / "capture.agy.log"
+        log.write_text(
+            f"Created conversation {conversation_id}\n"
+            f"Print mode: conversation={conversation_id}, sending message\n",
+            encoding="utf-8",
+        )
+        return {
+            "root": root,
+            "evidence": evidence,
+            "home": home,
+            "transcript": transcript,
+            "raw": raw,
+            "log": log,
+            "started_ns": started_ns,
+        }
+
+    def capture(paths: dict[str, object], sidecar_name: str = "capture.agy-final.md"):
+        evidence = paths["evidence"]
+        assert isinstance(evidence, Path)
+        return agy_transcript.capture_terminal_sidecar(
+            artifact_root=paths["root"],
+            evidence_dir=evidence,
+            raw_path=paths["raw"],
+            agy_log_path=paths["log"],
+            sidecar_path=evidence / sidecar_name,
+            home=paths["home"],
+            started_ns=paths["started_ns"],
+            phase="B.1",
+            role="peer",
+            family="gemini",
+            deliverable_id="agy-path-safety-fixture",
+        )
+
+    # A normal capture reaches the FD-only sidecar path, and materialization
+    # performs an exact same-directory atomic replacement.
+    happy = setup("happy")
+    happy_result = capture(happy)
+    happy_evidence = happy["evidence"]
+    happy_root = happy["root"]
+    happy_log = happy["log"]
+    assert isinstance(happy_evidence, Path) and isinstance(happy_root, Path) and isinstance(happy_log, Path)
+    happy_sidecar = happy_evidence / "capture.agy-final.md"
+    if not happy_result.get("promoted") or happy_sidecar.read_text() != terminal:
+        fail("transcript path-safety happy capture", str(happy_result))
+    if happy_result.get("agy_log_sha256") != "sha256:" + hashlib.sha256(happy_log.read_bytes()).hexdigest():
+        fail("transcript path-safety capture log hash", str(happy_result))
+    artifact = happy_root / "nested" / "artifact.md"
+    materialized = agy_transcript.materialize_artifact(
+        artifact_root=happy_root,
+        source_path=happy_sidecar,
+        artifact_path=artifact,
+        normalize_gemini_fences=False,
+    )
+    if not materialized.get("materialized") or artifact.read_bytes() != happy_sidecar.read_bytes():
+        fail("transcript path-safety materialize", str(materialized))
+
+    # Freshness is read from the opened transcript descriptor, not a stale
+    # pathname stat made before the secure open.
+    stale = setup("stale")
+    stale_transcript = stale["transcript"]
+    stale_started = stale["started_ns"]
+    assert isinstance(stale_transcript, Path) and isinstance(stale_started, int)
+    os.utime(stale_transcript, ns=(stale_started - 1_000_000, stale_started - 1_000_000))
+    stale_result = capture(stale)
+    if stale_result.get("reason") != "transcript-stale":
+        fail("transcript path-safety stale", str(stale_result))
+
+    # An ancestor symlink below HOME must not be traversed.
+    transcript_symlink = setup("transcript-symlink")
+    symlink_home = transcript_symlink["home"]
+    assert isinstance(symlink_home, Path)
+    source_gemini = symlink_home / ".gemini"
+    outside_gemini = source_gemini.with_name("outside-gemini")
+    os.replace(source_gemini, outside_gemini)
+    os.symlink(outside_gemini, source_gemini)
+    symlink_result = capture(transcript_symlink)
+    if symlink_result.get("reason") != "transcript-symlink":
+        fail("transcript path-safety transcript symlink", str(symlink_result))
+
+    # A pre-existing .raw symlink is rejected before raw/log reads and cannot
+    # attract the final sidecar outside the artifact root.
+    evidence_symlink = setup("evidence-symlink")
+    symlink_evidence = evidence_symlink["evidence"]
+    assert isinstance(symlink_evidence, Path)
+    outside_evidence = symlink_evidence.with_name("outside-raw")
+    os.replace(symlink_evidence, outside_evidence)
+    os.symlink(outside_evidence, symlink_evidence)
+    evidence_result = capture(evidence_symlink)
+    if evidence_result.get("reason") != "evidence-dir-symlink":
+        fail("transcript path-safety evidence symlink", str(evidence_result))
+    if (outside_evidence / "capture.agy-final.md").exists():
+        fail("transcript path-safety evidence symlink", "sidecar escaped to symlink target")
+
+    # Materialization applies the same no-follow rule to a destination parent.
+    artifact_symlink = setup("artifact-symlink")
+    artifact_root = artifact_symlink["root"]
+    artifact_evidence = artifact_symlink["evidence"]
+    assert isinstance(artifact_root, Path) and isinstance(artifact_evidence, Path)
+    source = artifact_evidence / "source.md"
+    source.write_text("sidecar bytes", encoding="utf-8")
+    outside_artifact = artifact_root / "outside-artifact"
+    outside_artifact.mkdir()
+    artifact_parent = artifact_root / "nested"
+    os.symlink(outside_artifact, artifact_parent)
+    bad_materialize = agy_transcript.materialize_artifact(
+        artifact_root=artifact_root,
+        source_path=source,
+        artifact_path=artifact_parent / "artifact.md",
+        normalize_gemini_fences=False,
+    )
+    if bad_materialize.get("materialized") or (outside_artifact / "artifact.md").exists():
+        fail("transcript path-safety artifact symlink", str(bad_materialize))
+
+    # Swap the artifact parent after both source and destination directory FDs
+    # have been opened. The atomic rename path must revalidate and refuse to
+    # write into either the moved directory or the new symlink target.
+    artifact_swap = setup("artifact-swap")
+    swap_root = artifact_swap["root"]
+    swap_evidence = artifact_swap["evidence"]
+    assert isinstance(swap_root, Path) and isinstance(swap_evidence, Path)
+    swap_source = swap_evidence / "source-for-swap.md"
+    swap_source.write_text("sidecar bytes", encoding="utf-8")
+    swap_parent = swap_root / "nested"
+    swap_parent.mkdir()
+    moved_parent = swap_root / "moved-nested"
+    external_parent = swap_root / "external-nested"
+    external_parent.mkdir()
+    original_safe_read = agy_transcript._read_regular_at
+    artifact_swap_state = {"done": False}
+
+    def swap_after_source_read(directory, name, max_bytes, **kwargs):
+        result = original_safe_read(directory, name, max_bytes, **kwargs)
+        if name == "source-for-swap.md" and not artifact_swap_state["done"]:
+            os.replace(swap_parent, moved_parent)
+            os.symlink(external_parent, swap_parent)
+            artifact_swap_state["done"] = True
+        return result
+
+    agy_transcript._read_regular_at = swap_after_source_read
+    try:
+        swapped_materialize = agy_transcript.materialize_artifact(
+            artifact_root=swap_root,
+            source_path=swap_source,
+            artifact_path=swap_parent / "artifact.md",
+            normalize_gemini_fences=False,
+        )
+    finally:
+        agy_transcript._read_regular_at = original_safe_read
+    if (
+        not artifact_swap_state["done"]
+        or swapped_materialize.get("materialized")
+        or (moved_parent / "artifact.md").exists()
+        or (external_parent / "artifact.md").exists()
+    ):
+        fail("transcript path-safety artifact swap", str(swapped_materialize))
+    if swap_parent.is_symlink():
+        swap_parent.unlink()
+    os.replace(moved_parent, swap_parent)
+
+    # Swap the transcript name only after its descriptor has been opened. The
+    # final fstatat identity check must reject it rather than accepting a
+    # filename rebound underneath the reader.
+    replacement = setup("transcript-replaced")
+    replacement_transcript = replacement["transcript"]
+    assert isinstance(replacement_transcript, Path)
+    replacement_file = replacement_transcript.with_name("replacement.jsonl")
+    replacement_file.write_bytes(replacement_transcript.read_bytes())
+    transcript_inode = replacement_transcript.stat().st_ino
+    original_read = agy_transcript.os.read
+    replacement_state = {"done": False}
+
+    def replace_on_transcript_read(fd: int, count: int) -> bytes:
+        if not replacement_state["done"] and os.fstat(fd).st_ino == transcript_inode:
+            os.replace(replacement_file, replacement_transcript)
+            replacement_state["done"] = True
+        return original_read(fd, count)
+
+    agy_transcript.os.read = replace_on_transcript_read
+    try:
+        replaced_result = capture(replacement)
+    finally:
+        agy_transcript.os.read = original_read
+    if (
+        not replacement_state["done"]
+        or replaced_result.get("reason") != "transcript-replaced-after-open"
+    ):
+        fail("transcript path-safety replacement", str(replaced_result))
+
+    # Swap .raw after its FD chain is open, but before sidecar creation. The
+    # revalidation must fail and writes must stay out of both the moved and
+    # external directories.
+    evidence_swap = setup("evidence-swap")
+    swap_evidence = evidence_swap["evidence"]
+    assert isinstance(swap_evidence, Path)
+    moved_evidence = swap_evidence.with_name("moved-raw")
+    external_evidence = swap_evidence.with_name("external-raw")
+    external_evidence.mkdir()
+    original_validate = agy_transcript._validate_terminal
+    swap_state = {"done": False}
+
+    def swap_before_sidecar(*args, **kwargs):
+        if not swap_state["done"]:
+            os.replace(swap_evidence, moved_evidence)
+            os.symlink(external_evidence, swap_evidence)
+            swap_state["done"] = True
+        return original_validate(*args, **kwargs)
+
+    agy_transcript._validate_terminal = swap_before_sidecar
+    try:
+        swap_result = capture(evidence_swap)
+    finally:
+        agy_transcript._validate_terminal = original_validate
+    if (
+        not swap_state["done"]
+        or swap_result.get("reason") != "sidecar-parent-ancestor-replaced"
+        or (moved_evidence / "capture.agy-final.md").exists()
+        or (external_evidence / "capture.agy-final.md").exists()
+    ):
+        fail("transcript path-safety evidence swap", str(swap_result))
+    if swap_evidence.is_symlink():
+        swap_evidence.unlink()
+    os.replace(moved_evidence, swap_evidence)
+
+    passed("transcript-final: fd-relative symlink, stale, replacement, and swap guards fail closed")
+
+
+def case_transcript_final_sidecar(tmp: Path, agy_bin: Path) -> None:
+    """A multiplexed AGY stream may promote only its bound terminal response."""
+    reviews = tmp / "transcript-final" / "reviews"
+    home = tmp / "transcript-final" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    receipt = reviews / "receipt-inventory.yaml"
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_final",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+        extra_args=[
+            "--append-receipt", str(receipt.relative_to(ROOT)),
+            "--phase", "B.1",
+            "--template-id", "03-review-board-peer",
+            "--template-version", "v1.10.2",
+        ],
+    )
+    if proc.returncode != 0:
+        fail("transcript-final wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("transcript-final result", "expected one result row", proc)
+    problems: list[str] = []
+    if entry.get("status") != "completed":
+        problems.append(f"status={entry.get('status')!r}")
+    if entry.get("artifact_source") != "agy_transcript_final":
+        problems.append(f"source={entry.get('artifact_source')!r}")
+    if entry.get("agy_transcript_final_protocol") != "agy-transcript-final-v1":
+        problems.append("protocol missing")
+    if entry.get("agy_transcript_final_phase") != "B.1":
+        problems.append(f"phase={entry.get('agy_transcript_final_phase')!r}")
+    if entry.get("agy_transcript_binding_protocol") != "agy-transcript-binding-v1":
+        problems.append("binding protocol missing")
+    if entry.get("agy_transcript_planner_response_count") != 5:
+        problems.append(f"planner count={entry.get('agy_transcript_planner_response_count')!r}")
+    raw_path = ROOT / str(entry.get("raw_output_path") or "")
+    final_path = ROOT / str(entry.get("agy_transcript_final_path") or "")
+    binding_path = ROOT / str(entry.get("agy_transcript_binding_path") or "")
+    log_path = ROOT / str(entry.get("agy_log_path") or "")
+    binding_bytes = b""
+    binding_doc: dict | None = None
+    if not binding_path.is_file() or not str(entry.get("agy_transcript_binding_sha256") or "").startswith("sha256:"):
+        problems.append("binding path or hash missing")
+    else:
+        binding_bytes = binding_path.read_bytes()
+        if entry.get("agy_transcript_binding_sha256") != "sha256:" + hashlib.sha256(binding_bytes).hexdigest():
+            problems.append("binding hash mismatch")
+        try:
+            parsed_binding = json.loads(binding_bytes.decode("utf-8"))
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            problems.append("binding is not UTF-8 JSON")
+        else:
+            if not isinstance(parsed_binding, dict):
+                problems.append("binding is not an object")
+            else:
+                binding_doc = parsed_binding
+                for key, expected in {
+                    "protocol": "agy-transcript-binding-v1",
+                    "capture_source": "wrapper-owned-agy-log-v1",
+                    "intent_phase": "B.1",
+                    "receipt_phase": "B.1",
+                    "raw_output_path": entry.get("raw_output_path"),
+                    "terminal_sidecar_path": entry.get("agy_transcript_final_path"),
+                    "agy_log_path": entry.get("agy_log_path"),
+                    "capture_log_sha256": entry.get("agy_transcript_capture_log_sha256"),
+                }.items():
+                    if binding_doc.get(key) != expected:
+                        problems.append(f"binding {key}={binding_doc.get(key)!r}")
+    if entry.get("agy_transcript_capture_log_sha256") != entry.get("agy_log_hash"):
+        problems.append("capture-time AGY log hash differs from binding-time log hash")
+    if not log_path.is_file():
+        problems.append("AGY log missing")
+    if not raw_path.is_file() or not final_path.is_file():
+        problems.append("raw or final sidecar missing")
+    else:
+        raw_bytes = raw_path.read_bytes()
+        final_bytes = final_path.read_bytes()
+        if not raw_bytes.startswith(b"I will inspect") or not raw_bytes.endswith(final_bytes + b"\n"):
+            problems.append("raw/final suffix reconstruction not preserved")
+        if artifact.read_bytes() != final_bytes:
+            problems.append("artifact was not copied exactly from terminal sidecar")
+        if raw_bytes == final_bytes:
+            problems.append("raw multiplexed transport was overwritten")
+    if not receipt.is_file():
+        problems.append("completed terminal-sidecar dispatch did not append receipt")
+    if problems:
+        fail("transcript-final wrapper", "; ".join(problems), proc)
+
+    # CI must only need committed raw evidence and the sidecar. Remove the
+    # host transcript tree before re-verification to prove it is never read.
+    shutil.rmtree(home, ignore_errors=True)
+    verify_proc = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail("transcript-final verifier", "portable sidecar evidence must verify without HOME transcript", verify_proc)
+
+    # Result tampering must not repurpose an ordinary raw path as a terminal
+    # sidecar or evade its independently hash-bound provenance.
+    bad = yaml.safe_load(yaml.safe_dump(yaml.safe_load(result.read_text())))
+    bad["results"][0]["agy_transcript_final_sha256"] = "sha256:" + ("0" * 64)
+    bad_result = reviews / "bad-terminal-hash-result.yaml"
+    write(bad_result, yaml.safe_dump(bad, sort_keys=False))
+    bad_verify = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent.relative_to(ROOT)), "--result", str(bad_result.relative_to(ROOT)), "--require-complete"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if bad_verify.returncode == 0 or "sidecar hash mismatch" not in bad_verify.stdout:
+        fail("transcript-final forged sidecar hash", "verifier must reject a forged terminal hash", bad_verify)
+
+    # The terminal phase is intent-owned. Editing the result alone cannot
+    # retarget the F35 contract, even while all captured sidecar bytes remain
+    # unchanged and hash-valid.
+    phase_bad = yaml.safe_load(yaml.safe_dump(yaml.safe_load(result.read_text())))
+    phase_bad["results"][0]["agy_transcript_final_phase"] = "D.5"
+    phase_bad_result = reviews / "bad-terminal-phase-result.yaml"
+    write(phase_bad_result, yaml.safe_dump(phase_bad, sort_keys=False))
+    phase_bad_verify = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent.relative_to(ROOT)), "--result", str(phase_bad_result.relative_to(ROOT)), "--require-complete"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if phase_bad_verify.returncode == 0 or "independently authored dispatch-intent phase" not in phase_bad_verify.stdout:
+        fail("transcript-final forged result phase", "verifier must reject result-only phase retargeting", phase_bad_verify)
+
+    # Re-hashing a tampered binding in the result must not permit an unknown
+    # binding source/schema. This proves the verifier validates content, not
+    # just a result-controlled digest.
+    assert binding_doc is not None and binding_bytes
+    binding_bad_doc = dict(binding_doc)
+    binding_bad_doc["unknown_source_field"] = True
+    binding_bad_bytes = (
+        json.dumps(binding_bad_doc, sort_keys=True, separators=(",", ":")) + "\n"
+    ).encode("utf-8")
+    binding_path.write_bytes(binding_bad_bytes)
+    binding_bad_result_doc = yaml.safe_load(yaml.safe_dump(yaml.safe_load(result.read_text())))
+    binding_bad_result_doc["results"][0]["agy_transcript_binding_sha256"] = (
+        "sha256:" + hashlib.sha256(binding_bad_bytes).hexdigest()
+    )
+    binding_bad_result = reviews / "bad-binding-schema-result.yaml"
+    write(binding_bad_result, yaml.safe_dump(binding_bad_result_doc, sort_keys=False))
+    binding_bad_verify = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent.relative_to(ROOT)), "--result", str(binding_bad_result.relative_to(ROOT)), "--require-complete"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if binding_bad_verify.returncode == 0 or "binding schema is not exact" not in binding_bad_verify.stdout:
+        fail("transcript-final unknown binding schema", "verifier must reject a re-hashed unknown binding field", binding_bad_verify)
+    binding_path.write_bytes(binding_bytes)
+
+    # The capture-local AGY log is part of the same portable evidence chain.
+    # Altering it after capture must fail from its result-bound hash before any
+    # host transcript is consulted.
+    log_bytes = log_path.read_bytes()
+    log_path.write_bytes(log_bytes + b"\nforged post-capture log suffix\n")
+    log_bad_result = reviews / "bad-agy-log-result.yaml"
+    write(log_bad_result, yaml.safe_dump(yaml.safe_load(yaml.safe_dump(yaml.safe_load(result.read_text()))), sort_keys=False))
+    log_bad_verify = subprocess.run(
+        ["bash", str(VERIFY), "--intent", str(intent.relative_to(ROOT)), "--result", str(log_bad_result.relative_to(ROOT)), "--require-complete"],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if log_bad_verify.returncode == 0 or "log hash mismatch" not in log_bad_verify.stdout:
+        fail("transcript-final forged AGY log", "verifier must reject a mutated capture-local AGY log", log_bad_verify)
+    log_path.write_bytes(log_bytes)
+    passed("transcript-final: raw transport is preserved and a bound terminal sidecar verifies portably")
+
+    for mode in (
+        "multiplexed_missing_marker",
+        "multiplexed_reconstruction_mismatch",
+        "multiplexed_terminal_tools",
+        "multiplexed_terminal_not_last",
+        "multiplexed_bad_frontmatter",
+        "multiplexed_multiple_final_candidates",
+        "multiplexed_ambiguous_final_candidates",
+    ):
+        bad_reviews = tmp / mode / "reviews"
+        bad_home = tmp / mode / "home"
+        bad_intent, bad_result, bad_prompt, bad_artifact = make_intent(bad_reviews)
+        bad_proc = invoke_wrapper(
+            intent=bad_intent,
+            result=bad_result,
+            prompt=bad_prompt,
+            artifact=bad_artifact,
+            agy_bin=agy_bin,
+            mode=mode,
+            extra_env={"HOME": str(bad_home), "PYTHONPATH": PYTHON_SITE},
+            extra_args=["--phase", "B.1"],
+        )
+        data = yaml.safe_load(bad_result.read_text()) if bad_result.is_file() else {}
+        row = (data or {}).get("results", [None])[0]
+        if bad_proc.returncode == 0 or not isinstance(row, dict) or row.get("status") == "completed":
+            fail(f"{mode} fail closed", "invalid transcript must not produce a completed review", bad_proc)
+        if row.get("artifact_source") == "agy_transcript_final" or row.get("agy_transcript_final_path"):
+            fail(f"{mode} no-promotion", "invalid transcript must not emit a terminal sidecar", bad_proc)
+        if mode in {"multiplexed_multiple_final_candidates", "multiplexed_ambiguous_final_candidates"} and "terminal-response-ambiguous" not in bad_proc.stderr:
+            fail(f"{mode} ambiguity reason", "multiple terminal candidates must be diagnosed as ambiguous", bad_proc)
+    passed("transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed")
+
+
+def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
+    """Auth-status output cannot pollute print transcript marker evidence."""
+    reviews = tmp / "auth-status-log-isolation" / "reviews"
+    home = tmp / "auth-status-log-isolation" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_auth_log_isolated",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("auth-status log isolation wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("auth-status log isolation result", "expected one result row", proc)
+    capture_id = str(entry.get("capture_id") or "")
+    dispatch_log = ROOT / str(entry.get("agy_log_path") or "")
+    auth_log = dispatch_log.parent / f"{capture_id}.agy-auth.log"
+    auth_conversation = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+    problems: list[str] = []
+    if entry.get("status") != "completed" or entry.get("artifact_source") != "agy_transcript_final":
+        problems.append(f"unexpected completed transcript-final result: {entry!r}")
+    if entry.get("agy_auth_state") != "OBSERVABLE":
+        problems.append(f"auth state={entry.get('agy_auth_state')!r}")
+    if not auth_log.is_file():
+        problems.append("separate auth-status log was not written")
+    elif auth_conversation not in auth_log.read_text(encoding="utf-8"):
+        problems.append("auth-status conversation-shaped marker missing from auth log")
+    if not dispatch_log.is_file():
+        problems.append("print-dispatch log missing")
+    else:
+        dispatch_text = dispatch_log.read_text(encoding="utf-8")
+        if auth_conversation in dispatch_text:
+            problems.append("auth-status marker leaked into print-dispatch log")
+        if dispatch_text.count("Created conversation ") != 1:
+            problems.append("print-dispatch log did not retain exactly one conversation marker")
+    if problems:
+        fail("auth-status log isolation", "; ".join(problems), proc)
+
+    # Portability still relies only on the print log + sidecar, never HOME or
+    # the diagnostic auth-status stream.
+    shutil.rmtree(home, ignore_errors=True)
+    verify_proc = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail("auth-status log isolation verifier", "separated print log must verify portably", verify_proc)
+    passed("transcript-final: auth-status log is isolated from print conversation markers")
+
+
+def case_log_replacement_after_capture(tmp: Path, agy_bin: Path) -> None:
+    """A log replacement between secure capture and binding fails closed."""
+    reviews = tmp / "capture-log-replacement" / "reviews"
+    home = tmp / "capture-log-replacement" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    hook = tmp / "replace-agy-log-after-capture.sh"
+    write_executable(
+        hook,
+        """#!/usr/bin/env bash
+set -euo pipefail
+target="$1"
+replacement="${target}.replacement"
+printf '%s\\n' 'Created conversation 99999999-8888-4777-8666-555555555555' >"$replacement"
+printf '%s\\n' 'Print mode: conversation=99999999-8888-4777-8666-555555555555, replaced after capture' >>"$replacement"
+mv -f "$replacement" "$target"
+""",
+    )
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_final",
+        extra_env={
+            "HOME": str(home),
+            "PYTHONPATH": PYTHON_SITE,
+            "LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK": str(hook),
+        },
+    )
+    if proc.returncode == 0:
+        fail("capture-log replacement wrapper exit", "replacement must fail closed", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("capture-log replacement result", "expected a failed result row", proc)
+    raw_path = ROOT / str(entry.get("raw_output_path") or "")
+    binding_path = raw_path.parent / f"{entry.get('capture_id')}.agy-binding.json"
+    problems: list[str] = []
+    if entry.get("status") == "completed":
+        problems.append("replaced log was marked completed")
+    if entry.get("agy_transcript_binding_path"):
+        problems.append("binding was written after capture-log replacement")
+    if binding_path.exists():
+        problems.append("binding file exists after capture-log replacement")
+    if entry.get("agy_transcript_capture_log_sha256") == entry.get("agy_log_hash"):
+        problems.append("result did not preserve distinct capture and later log hashes")
+    if "AGY transcript-final dispatch log changed after secure capture" not in proc.stderr:
+        problems.append("missing capture-to-binding mismatch diagnostic")
+    if problems:
+        fail("capture-log replacement", "; ".join(problems), proc)
+    passed("transcript-final: replacement between secure capture and binding fails closed")
+
+
 def case_round2_prompt_artifact_path_drift(tmp: Path, agy_bin: Path) -> None:
     reviews = tmp / "round2-path-drift" / "reviews"
     intent, result, prompt, artifact = make_intent(reviews)
@@ -1252,6 +1991,10 @@ def main() -> int:
         case_prompt_file_reference_without_log(tmp, agy_bin)
         case_prompt_file_mutation_rejected(tmp, agy_bin)
         case_transient_auth_noise_recovered(tmp, agy_bin)
+        case_transcript_path_safety(tmp)
+        case_transcript_final_sidecar(tmp, agy_bin)
+        case_auth_status_log_isolation(tmp, agy_bin)
+        case_log_replacement_after_capture(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)
         case_version_incompatible_preflight(tmp, agy_bin, "version_incompatible", "version-incompatible")
         case_version_incompatible_preflight(tmp, agy_bin, "version_prerelease", "version-prerelease")

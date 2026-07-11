@@ -93,7 +93,7 @@ Modes:
                       writes_files_non_interactively: false (or any
                       gemini-via-agy dispatch) records a wrapper-capture
                       artifact_source (raw_stdout / raw_transcript_
-                      promoted), not worker_file. FAIL under
+                      promoted / agy_transcript_final), not worker_file. FAIL under
                       --require-complete; INFO (non-gating) under
                       --allow-pending. Absent = no cross-check.
 
@@ -176,6 +176,7 @@ for intent_file in "${intent_files[@]}"; do
   rc=0
   python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
 import importlib.util
+import json
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
@@ -224,8 +225,21 @@ def _load_lib_module(_lib_dir, _name):
             + " — refusing to import from elsewhere"
         )
     _spec = importlib.util.spec_from_file_location("_llmdev_lib_" + _name, _p)
+    if _spec is None or _spec.loader is None:
+        sys.exit(
+            "verify-family-dispatch: could not construct framework _lib spec: " + _p
+        )
     _mod = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_mod)
+    # Dataclass and postponed-annotation resolution consult sys.modules while
+    # a module body executes. Register the framework-owned spec first, then
+    # remove it on failure so a partially initialized helper cannot leak into
+    # later verification work.
+    sys.modules[_spec.name] = _mod
+    try:
+        _spec.loader.exec_module(_mod)
+    except BaseException:
+        sys.modules.pop(_spec.name, None)
+        raise
     return _mod
 
 
@@ -248,6 +262,23 @@ scan_committed_artifact = _rr.scan_committed_artifact
 # F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
 _vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
 classify_verdict_shape = _vs.classify_verdict_shape
+_agy_transcript = _load_lib_module(bundle / "scripts" / "_lib", "agy_transcript")
+verify_agy_terminal_sidecar = _agy_transcript.verify_sidecar_evidence
+AGY_TRANSCRIPT_PROTOCOL = _agy_transcript.PROTOCOL
+AGY_TRANSCRIPT_BINDING_PROTOCOL = "agy-transcript-binding-v1"
+AGY_TRANSCRIPT_BINDING_SOURCE = "wrapper-owned-agy-log-v1"
+AGY_MAX_LOG_BYTES = 2 * 1024 * 1024
+AGY_CONVERSATION_RE = re.compile(
+    r"\bCreated\s+conversation\s+"
+    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\b",
+    re.IGNORECASE,
+)
+AGY_PRINT_CONVERSATION_RE = re.compile(
+    r"\bPrint\s+mode:\s+conversation="
+    r"([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"
+    r",\s*sending\s+message\b",
+    re.IGNORECASE,
+)
 
 
 def detect_repo_root(bundle_path, intent_path):
@@ -1351,6 +1382,42 @@ def sha256_file(p):
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return "sha256:" + h.hexdigest()
+
+
+def agy_log_conversation_id(log_path):
+    """Return a uniquely marker-bound AGY conversation id or a fail-closed reason.
+
+    This deliberately replays only the capture-local AGY log contract. It
+    never consults ``$HOME`` or a live transcript, so a committed binding can
+    be verified on CI or another host. Keep the marker semantics byte-for-byte
+    aligned with scripts/_lib/agy_transcript.py.
+    """
+    try:
+        if log_path.stat().st_size > AGY_MAX_LOG_BYTES:
+            return None, "log-too-large"
+        log_text = log_path.read_bytes().decode("utf-8")
+    except UnicodeDecodeError:
+        return None, "log-not-utf8"
+    except OSError:
+        return None, "log-unreadable"
+    created_ids = {match.group(1).lower() for match in AGY_CONVERSATION_RE.finditer(log_text)}
+    printed_ids = {match.group(1).lower() for match in AGY_PRINT_CONVERSATION_RE.finditer(log_text)}
+    if not created_ids:
+        return None, "conversation-id-missing"
+    if len(created_ids) != 1 or len(printed_ids) != 1:
+        return None, "conversation-id-ambiguous"
+    created_id = next(iter(created_ids))
+    printed_id = next(iter(printed_ids))
+    if created_id != printed_id:
+        return None, "conversation-id-mismatch"
+    return created_id, None
+
+
+def repo_relative_path_or_none(path):
+    try:
+        return path.resolve().relative_to(repo_root.resolve()).as_posix()
+    except (OSError, RuntimeError, ValueError):
+        return None
 
 
 def load_yaml(p):
@@ -2833,7 +2900,12 @@ for d in dispatches:
             # capture source for OpenCode advisory routes (the wrapper
             # validated + promoted a verdict-shaped sibling file the CLI
             # wrote). Its own integrity is enforced by the F38 block below.
-            _CAPTURE = {"raw_stdout", "raw_transcript_promoted", "opencode_written_file_promoted"}
+            _CAPTURE = {
+                "raw_stdout",
+                "raw_transcript_promoted",
+                "opencode_written_file_promoted",
+                "agy_transcript_final",
+            }
             if _must_capture and _src not in _CAPTURE:
                 _why = (
                     "execution_cli=agy (the AGY substrate always captures stdout)"
@@ -3924,10 +3996,11 @@ for d in dispatches:
                         f"Gemini external-cli result missing {required_field!r} "
                         "(omitted fields require an allowlisted historical result key)"
                     )
-            if res.get("artifact_source") != "raw_stdout":
+            gemini_artifact_source = res.get("artifact_source")
+            if gemini_artifact_source not in {"raw_stdout", "agy_transcript_final"}:
                 add_problem(
-                    f"Gemini wrapper result artifact_source={res.get('artifact_source')!r} "
-                    "must be 'raw_stdout'"
+                    f"Gemini wrapper result artifact_source={gemini_artifact_source!r} "
+                    "must be 'raw_stdout' or the narrow AGY transcript-final source"
                 )
             raw_path_value = res.get("raw_output_path")
             if not raw_path_value:
@@ -3944,17 +4017,364 @@ for d in dispatches:
                     add_problem(f"Gemini raw_output_path file missing: {raw_path}")
                 else:
                     artifact_bytes = resolved_artifact.read_bytes()
-                    raw_bytes = normalized_gemini_stdout_bytes(raw_path)
-                    if artifact_bytes != raw_bytes:
-                        add_problem(
-                            "Gemini raw_stdout canonical mismatch: artifact bytes do not equal "
-                            "normalized raw stdout"
+                    # Preserve the historical raw-stdout mismatch check for
+                    # any missing or unknown discriminator as well.  Only a
+                    # fully declared Issue #212 sidecar may take the narrow
+                    # alternate validation branch.
+                    if gemini_artifact_source != "agy_transcript_final":
+                        raw_bytes = normalized_gemini_stdout_bytes(raw_path)
+                        if artifact_bytes != raw_bytes:
+                            add_problem(
+                                "Gemini raw_stdout canonical mismatch: artifact bytes do not equal "
+                                "normalized raw stdout"
+                            )
+                        if res_status == "completed" and not is_verdict_shaped_gemini_stdout(raw_path):
+                            add_problem(
+                                "Gemini completed external-cli result raw stdout is empty or not "
+                                "verdict-shaped (requires verdict frontmatter, heading, and body)"
+                            )
+                    elif gemini_artifact_source == "agy_transcript_final":
+                        # Issue #212: accept the structured terminal AGY model
+                        # response only with a complete portable evidence chain.
+                        if not (
+                            str(exp_cli or "").lower() == "agy"
+                            and str(res.get("execution_cli") or "").lower() == "agy"
+                            and res.get("gemini_via_agy_substrate") is True
+                        ):
+                            add_problem(
+                                "AGY transcript-final source requires Gemini intent/result execution_cli=agy "
+                                "and gemini_via_agy_substrate=true"
+                            )
+                        required_final_fields = (
+                            "agy_transcript_final_path",
+                            "agy_transcript_final_sha256",
+                            "agy_transcript_capture_log_sha256",
+                            "agy_transcript_full_sha256",
+                            "agy_transcript_conversation_sha256",
+                            "agy_transcript_planner_response_count",
+                            "agy_transcript_raw_reconstruction_sha256",
+                            "agy_transcript_final_protocol",
+                            "agy_transcript_final_phase",
+                            "agy_transcript_binding_path",
+                            "agy_transcript_binding_sha256",
+                            "agy_transcript_binding_protocol",
+                            "agy_log_file_supported",
+                            "agy_log_path",
+                            "agy_log_hash",
                         )
-                    if res_status == "completed" and not is_verdict_shaped_gemini_stdout(raw_path):
-                        add_problem(
-                            "Gemini completed external-cli result raw stdout is empty or not "
-                            "verdict-shaped (requires verdict frontmatter, heading, and body)"
-                        )
+                        for field in required_final_fields:
+                            if field not in res or res.get(field) in (None, ""):
+                                add_problem(
+                                    f"AGY transcript-final result missing {field!r}"
+                                )
+                        for field in (
+                            "agy_transcript_final_sha256",
+                            "agy_transcript_capture_log_sha256",
+                            "agy_transcript_full_sha256",
+                            "agy_transcript_conversation_sha256",
+                            "agy_transcript_raw_reconstruction_sha256",
+                            "agy_transcript_binding_sha256",
+                            "agy_log_hash",
+                        ):
+                            value = res.get(field)
+                            if value and not PROBE_HASH_RE.match(str(value)):
+                                add_problem(
+                                    f"AGY transcript-final {field} must be sha256:<64 hex>"
+                                )
+                        if res.get("agy_transcript_final_protocol") != AGY_TRANSCRIPT_PROTOCOL:
+                            add_problem(
+                                "AGY transcript-final protocol is missing or unsupported"
+                            )
+                        if res.get("agy_transcript_binding_protocol") != AGY_TRANSCRIPT_BINDING_PROTOCOL:
+                            add_problem(
+                                "AGY transcript-final binding protocol is missing or unsupported"
+                            )
+                        if res.get("agy_log_file_supported") is not True:
+                            add_problem(
+                                "AGY transcript-final source requires a wrapper-owned --log-file capture"
+                            )
+                        if not isinstance(res.get("agy_transcript_planner_response_count"), int) or res.get("agy_transcript_planner_response_count") < 1:
+                            add_problem(
+                                "AGY transcript-final planner response count must be a positive integer"
+                            )
+                        if res.get("agy_transcript_raw_reconstruction_sha256") != res.get("raw_output_hash"):
+                            add_problem(
+                                "AGY transcript-final raw reconstruction hash must equal raw_output_hash"
+                            )
+                        if res.get("agy_transcript_capture_log_sha256") != res.get("agy_log_hash"):
+                            add_problem(
+                                "AGY transcript-final capture-time log hash must equal the later binding log hash"
+                            )
+
+                        # P1 phase authority: the terminal response must bind
+                        # to an explicit phase in the dispatch-intent row. The
+                        # result's phase field is evidence to cross-check, not
+                        # an authority source; a forged result cannot select
+                        # its own F35 phase.
+                        intent_phase_raw = d.get("phase")
+                        if not isinstance(intent_phase_raw, str) or not intent_phase_raw.strip():
+                            intent_phase = ""
+                            add_problem(
+                                "AGY transcript-final source requires a non-empty dispatch-intent phase"
+                            )
+                        else:
+                            intent_phase = intent_phase_raw.strip()
+                        if res.get("agy_transcript_final_phase") != intent_phase:
+                            add_problem(
+                                "AGY transcript-final phase must equal the independently authored "
+                                "dispatch-intent phase"
+                            )
+                        expected_deliverable = str(intent.get("deliverable_id") or "").strip()
+                        if not expected_deliverable:
+                            add_problem(
+                                "AGY transcript-final source requires a non-empty intent deliverable_id"
+                            )
+
+                        # The raw --log-file is portable evidence too. Its
+                        # marker-bound conversation hash is recomputed here;
+                        # CI never reads HOME or transcript_full.jsonl.
+                        agy_log_path_value = res.get("agy_log_path")
+                        agy_log_path = None
+                        if not isinstance(agy_log_path_value, str) or not agy_log_path_value:
+                            add_problem("AGY transcript-final log path is missing or invalid")
+                        else:
+                            agy_log_path = resolve_artifact_path(bundle, agy_log_path_value, rb_lexical)
+                            agy_log_symlink = first_symlink_component(agy_log_path, rb_lexical)
+                            agy_log_safe = True
+                            try:
+                                agy_log_path.resolve().relative_to((rb_lexical / ".raw").resolve())
+                            except ValueError:
+                                agy_log_safe = False
+                                add_problem(
+                                    f"AGY transcript-final log path is not anchored under {(rb_lexical / '.raw').resolve()}: {agy_log_path}"
+                                )
+                            if agy_log_symlink is not None:
+                                agy_log_safe = False
+                                add_problem(
+                                    f"AGY transcript-final log path traverses a symlink at {agy_log_symlink}"
+                                )
+                            if agy_log_safe and not agy_log_path.is_file():
+                                add_problem("AGY transcript-final log file missing")
+                                agy_log_path = None
+                            elif agy_log_safe:
+                                if sha256_file(agy_log_path) != res.get("agy_log_hash"):
+                                    add_problem("AGY transcript-final log hash mismatch")
+                                conversation_id, conversation_problem = agy_log_conversation_id(agy_log_path)
+                                if conversation_problem:
+                                    add_problem(
+                                        f"AGY transcript-final log replay: {conversation_problem}"
+                                    )
+                                elif (
+                                    "sha256:" + hashlib.sha256(
+                                        conversation_id.encode("ascii")
+                                    ).hexdigest()
+                                    != res.get("agy_transcript_conversation_sha256")
+                                ):
+                                    add_problem(
+                                        "AGY transcript-final conversation hash does not match the wrapper log"
+                                    )
+
+                        # The binding is a compact, hash-pinned declaration of
+                        # exactly which portable files and intent authority the
+                        # dispatcher used. Reject a renamed, partial, unknown,
+                        # or result-only binding rather than falling back to a
+                        # self-asserted sidecar source.
+                        binding_path_value = res.get("agy_transcript_binding_path")
+                        binding_doc = None
+                        if not isinstance(binding_path_value, str) or not binding_path_value:
+                            add_problem("AGY transcript-final binding path is missing or invalid")
+                        else:
+                            binding_path = resolve_artifact_path(bundle, binding_path_value, rb_lexical)
+                            binding_symlink = first_symlink_component(binding_path, rb_lexical)
+                            binding_safe = True
+                            try:
+                                binding_path.resolve().relative_to((rb_lexical / ".raw").resolve())
+                            except ValueError:
+                                binding_safe = False
+                                add_problem(
+                                    f"AGY transcript-final binding path is not anchored under {(rb_lexical / '.raw').resolve()}: {binding_path}"
+                                )
+                            if binding_symlink is not None:
+                                binding_safe = False
+                                add_problem(
+                                    f"AGY transcript-final binding path traverses a symlink at {binding_symlink}"
+                                )
+                            if binding_safe and not binding_path.is_file():
+                                add_problem("AGY transcript-final binding file missing")
+                            elif binding_safe:
+                                try:
+                                    binding_bytes = binding_path.read_bytes()
+                                    binding_doc = json.loads(binding_bytes.decode("utf-8"))
+                                except (OSError, UnicodeDecodeError, json.JSONDecodeError):
+                                    binding_doc = None
+                                    add_problem("AGY transcript-final binding is not valid UTF-8 JSON")
+                                if sha256_file(binding_path) != res.get("agy_transcript_binding_sha256"):
+                                    add_problem("AGY transcript-final binding hash mismatch")
+
+                        if not isinstance(binding_doc, dict):
+                            if binding_doc is not None:
+                                add_problem("AGY transcript-final binding must be a JSON object")
+                        else:
+                            required_binding_keys = {
+                                "schema_version",
+                                "protocol",
+                                "capture_source",
+                                "capture_id",
+                                "dispatch_id",
+                                "intent_path",
+                                "intent_sha256",
+                                "intent_phase",
+                                "receipt_phase",
+                                "family",
+                                "role",
+                                "deliverable_id",
+                                "prompt_path",
+                                "prompt_sha256",
+                                "agy_log_path",
+                                "agy_log_sha256",
+                                "capture_log_sha256",
+                                "conversation_sha256",
+                                "raw_output_path",
+                                "raw_output_sha256",
+                                "terminal_sidecar_path",
+                                "terminal_sidecar_sha256",
+                                "terminal_protocol",
+                                "transcript_full_sha256",
+                                "planner_response_count",
+                                "raw_reconstruction_sha256",
+                            }
+                            seen_binding_keys = set(binding_doc)
+                            if seen_binding_keys != required_binding_keys:
+                                missing = sorted(required_binding_keys - seen_binding_keys)
+                                extra = sorted(seen_binding_keys - required_binding_keys)
+                                add_problem(
+                                    "AGY transcript-final binding schema is not exact "
+                                    f"(missing={missing!r}, extra={extra!r})"
+                                )
+                            expected_intent_path = repo_relative_path_or_none(intent_path)
+                            if expected_intent_path is None:
+                                add_problem(
+                                    "AGY transcript-final intent is not portable under the verifier repository root"
+                                )
+                                expected_intent_hash = ""
+                            else:
+                                try:
+                                    expected_intent_hash = sha256_file(intent_path)
+                                except OSError:
+                                    expected_intent_hash = ""
+                                    add_problem("AGY transcript-final intent file cannot be re-hashed")
+                            expected_binding = {
+                                "schema_version": 1,
+                                "protocol": AGY_TRANSCRIPT_BINDING_PROTOCOL,
+                                "capture_source": AGY_TRANSCRIPT_BINDING_SOURCE,
+                                "capture_id": res.get("capture_id"),
+                                "dispatch_id": did,
+                                "intent_path": expected_intent_path,
+                                "intent_sha256": expected_intent_hash,
+                                "intent_phase": intent_phase,
+                                "family": fam,
+                                "role": role,
+                                "deliverable_id": expected_deliverable,
+                                "prompt_path": res.get("prompt_path"),
+                                "prompt_sha256": res.get("prompt_sha256"),
+                                "agy_log_path": res.get("agy_log_path"),
+                                "agy_log_sha256": res.get("agy_log_hash"),
+                                "capture_log_sha256": res.get("agy_transcript_capture_log_sha256"),
+                                "conversation_sha256": res.get("agy_transcript_conversation_sha256"),
+                                "raw_output_path": res.get("raw_output_path"),
+                                "raw_output_sha256": res.get("raw_output_hash"),
+                                "terminal_sidecar_path": res.get("agy_transcript_final_path"),
+                                "terminal_sidecar_sha256": res.get("agy_transcript_final_sha256"),
+                                "terminal_protocol": AGY_TRANSCRIPT_PROTOCOL,
+                                "transcript_full_sha256": res.get("agy_transcript_full_sha256"),
+                                "planner_response_count": res.get("agy_transcript_planner_response_count"),
+                                "raw_reconstruction_sha256": res.get("agy_transcript_raw_reconstruction_sha256"),
+                            }
+                            for field, expected_value in expected_binding.items():
+                                if binding_doc.get(field) != expected_value:
+                                    add_problem(
+                                        f"AGY transcript-final binding {field!r} does not match portable provenance"
+                                    )
+                            binding_receipt_phase = binding_doc.get("receipt_phase")
+                            if (
+                                binding_receipt_phase is not None
+                                and (
+                                    not isinstance(binding_receipt_phase, str)
+                                    or binding_receipt_phase != intent_phase
+                                )
+                            ):
+                                add_problem(
+                                    "AGY transcript-final binding receipt_phase must be null or equal intent_phase"
+                                )
+
+                        final_path_value = res.get("agy_transcript_final_path")
+                        if not isinstance(final_path_value, str) or not final_path_value:
+                            add_problem("AGY transcript-final path is missing or invalid")
+                        else:
+                            final_path = resolve_artifact_path(bundle, final_path_value, rb_lexical)
+                            final_symlink = first_symlink_component(final_path, rb_lexical)
+                            final_path_safe = True
+                            try:
+                                final_path.resolve().relative_to((rb_lexical / ".raw").resolve())
+                            except ValueError:
+                                final_path_safe = False
+                                add_problem(
+                                    f"AGY transcript-final path is not anchored under {(rb_lexical / '.raw').resolve()}: {final_path}"
+                                )
+                            if final_symlink is not None:
+                                final_path_safe = False
+                                add_problem(
+                                    f"AGY transcript-final path traverses a symlink at {final_symlink}"
+                                )
+                            if not final_path_safe:
+                                pass
+                            elif not final_path.is_file():
+                                add_problem("AGY transcript-final sidecar file missing")
+                            else:
+                                final_bytes = final_path.read_bytes()
+                                if artifact_bytes != final_bytes:
+                                    add_problem(
+                                        "AGY transcript-final artifact bytes do not equal the captured terminal sidecar"
+                                    )
+                                if sha256_file(final_path) != res.get("agy_transcript_final_sha256"):
+                                    add_problem(
+                                        "AGY transcript-final sidecar hash mismatch"
+                                    )
+                                for replay_problem in verify_agy_terminal_sidecar(
+                                    raw_bytes=raw_path.read_bytes(),
+                                    sidecar_bytes=final_bytes,
+                                    phase=intent_phase,
+                                    role=str(role or ""),
+                                    family=str(fam or ""),
+                                    deliverable_id=expected_deliverable,
+                                ):
+                                    add_problem(f"AGY transcript-final replay: {replay_problem}")
+
+        _agy_final_fields = (
+            "agy_transcript_final_path",
+            "agy_transcript_final_sha256",
+            "agy_transcript_capture_log_sha256",
+            "agy_transcript_full_sha256",
+            "agy_transcript_conversation_sha256",
+            "agy_transcript_planner_response_count",
+            "agy_transcript_raw_reconstruction_sha256",
+            "agy_transcript_final_protocol",
+            "agy_transcript_final_phase",
+            "agy_transcript_binding_path",
+            "agy_transcript_binding_sha256",
+            "agy_transcript_binding_protocol",
+        )
+        if res.get("artifact_source") != "agy_transcript_final" and any(
+            field in res for field in _agy_final_fields
+        ):
+            add_problem(
+                "AGY transcript-final provenance fields are present without "
+                "artifact_source='agy_transcript_final'"
+            )
+        if res.get("artifact_source") == "agy_transcript_final" and not is_gemini_external_cli:
+            add_problem(
+                "AGY transcript-final source is only valid for a Gemini external-cli dispatch"
+            )
 
         # B8. Verdict frontmatter MUST NOT carry execution_provider at all.
         # Doctrine (templates/02 § Ownership invariants): the field is
@@ -4238,6 +4658,8 @@ for d in dispatches:
         "stdin_path":      prompts_root,
         "raw_output_path": raw_root,
         "stderr_path":     raw_root,
+        "agy_transcript_final_path": raw_root,
+        "agy_transcript_binding_path": raw_root,
     }
     if not is_orch_consolidation:
         for field_path, field_hash, label in (
@@ -4245,6 +4667,8 @@ for d in dispatches:
             ("stdin_path",      "stdin_sha256",    "stdin"),
             ("raw_output_path", "raw_output_hash", "raw_output"),
             ("stderr_path",     "stderr_hash",     "stderr"),
+            ("agy_transcript_final_path", "agy_transcript_final_sha256", "agy_transcript_final"),
+            ("agy_transcript_binding_path", "agy_transcript_binding_sha256", "agy_transcript_binding"),
         ):
             path_val = res.get(field_path)
             hash_val = res.get(field_hash)
@@ -4265,6 +4689,13 @@ for d in dispatches:
                 add_problem(
                     f"{label}_path not anchored under {required}: {p} "
                     f"(wrapper writes prompts to <artifact_root>/.prompts/ and raw to <artifact_root>/.raw/)"
+                )
+                continue
+            sidecar_symlink = first_symlink_component(p, rb_lexical)
+            if sidecar_symlink is not None:
+                add_problem(
+                    f"{label}_path traverses a symlink at {sidecar_symlink} → "
+                    f"{sidecar_symlink.resolve()}"
                 )
                 continue
             if not p.is_file():

@@ -258,6 +258,7 @@ agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
 agy_log_file_supported=0
 agy_dispatch_log_path_rel=""
 agy_dispatch_log_path_abs=""
+agy_auth_log_path_abs=""
 agy_log_file_mitigated_normal_path=false
 agy_auth_state=""
 
@@ -1356,6 +1357,8 @@ if [[ -L "$canonical_prompt_abs" ]]; then
 fi
 raw_output_path_rel="$raw_rel_dir/${capture_id}.raw.txt"
 stderr_path_rel="$raw_rel_dir/${capture_id}.stderr.txt"
+agy_transcript_final_path_rel="$raw_rel_dir/${capture_id}.agy-final.md"
+agy_transcript_binding_path_rel="$raw_rel_dir/${capture_id}.agy-binding.json"
 
 # ---- prerequisite check ---------------------------------------------
 
@@ -1571,6 +1574,10 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
     agy_log_file_supported=1
     agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
     agy_dispatch_log_path_abs="$raw_abs_dir/${capture_id}.agy.log"
+    # Auth-status is a distinct AGY invocation.  Never let its startup
+    # chatter share the print-dispatch log whose conversation marker binds
+    # transcript-final recovery.
+    agy_auth_log_path_abs="$raw_abs_dir/${capture_id}.agy-auth.log"
     agy_log_file_mitigated_normal_path=true
   fi
 fi
@@ -1584,7 +1591,7 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
     _agy_auth_stderr="$raw_abs_dir/${capture_id}.agy-auth-status.stderr"
     _agy_auth_log_arg=()
     if [[ "$agy_log_file_supported" == "1" ]]; then
-      _agy_auth_log_arg=(--log-file "$agy_dispatch_log_path_abs")
+      _agy_auth_log_arg=(--log-file "$agy_auth_log_path_abs")
     fi
     # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
     if "$resolved_realpath" "${_agy_auth_log_arg[@]}" auth status >"$_agy_auth_stdout" 2>"$_agy_auth_stderr" </dev/null; then
@@ -1592,7 +1599,7 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
     else
       agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
     fi
-    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_dispatch_log_path_abs" 2>/dev/null || true)"
+    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_auth_log_path_abs" 2>/dev/null || true)"
     case "$_agy_auth_class" in
       local-listener-blocked)
         echo "dispatch-family-review: halting expected-cli-unavailable" >&2
@@ -1671,6 +1678,52 @@ PY
 # Parse "OK <cap>" or blank.
 intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
+
+# The AGY transcript-final recovery binds its terminal model response to the
+# same frontmatter identity that the normal F35 artifact gate requires. Read
+# this from the already-validated intent rather than trusting any worker text.
+#
+# `phase` is deliberately taken from the dispatch-intent row, not from the
+# later dispatch-result or worker verdict. A strict receipt phase, when one is
+# supplied, must agree with it before a transcript-final recovery is allowed.
+# This leaves a portable verifier an independently authored phase source.
+intent_deliverable_id="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import sys, yaml
+
+intent_path, dispatch_id = sys.argv[1:3]
+with open(intent_path, encoding="utf-8") as handle:
+    intent = yaml.safe_load(handle) or {}
+entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == dispatch_id]
+if len(entries) != 1:
+    raise SystemExit(1)
+print(str(intent.get("deliverable_id") or "").strip())
+PY
+)" || {
+  echo "dispatch-family-review: unable to derive intent deliverable_id" >&2
+  exit 1
+}
+
+intent_dispatch_phase="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import sys, yaml
+
+intent_path, dispatch_id = sys.argv[1:3]
+with open(intent_path, encoding="utf-8") as handle:
+    intent = yaml.safe_load(handle) or {}
+entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == dispatch_id]
+if len(entries) != 1:
+    raise SystemExit(1)
+phase = entries[0].get("phase")
+if phase is None:
+    print("")
+elif not isinstance(phase, str):
+    raise SystemExit(1)
+else:
+    print(phase.strip())
+PY
+)" || {
+  echo "dispatch-family-review: unable to derive a valid dispatch-intent phase" >&2
+  exit 1
+}
 
 # ---- M5 (v1.4+): extract fallback_models chain for this dispatch ----
 #
@@ -3178,7 +3231,19 @@ if [[ "$prompt_sha256_pre_dispatch" == "sha256:missing" ]]; then
   exit 1
 fi
 
+# Issue #212 P1: the transcript-final binding records the exact intent bytes
+# that supplied its phase. Snapshot them before the CLI runs so a later intent
+# edit cannot be relabeled as the phase authority for a recovered terminal
+# response. Ordinary raw-stdout routes retain their existing behavior; this
+# snapshot becomes mandatory only when the narrow transcript-final path fires.
+intent_sha256_pre_dispatch="$(file_hash "$intent_file")"
+if [[ "$intent_sha256_pre_dispatch" == "sha256:missing" ]]; then
+  echo "dispatch-family-review: dispatch intent disappeared before dispatch" >&2
+  exit 1
+fi
+
 attempt_started_at="$started_at"
+attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
 invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
 attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
@@ -3401,6 +3466,23 @@ artifact_source="worker_file"
 artifact_write_conflict=false
 artifact_prewrite_sha256=""
 
+# Issue #212: AGY's --print stream can multiplex planner narration and the
+# terminal model response.  Keep the raw stream immutable, and recover only
+# from a transcript-final sidecar whose home-state transcript reconstructs it
+# exactly.  These stay empty for ordinary raw-stdout AGY dispatches.
+agy_transcript_final_path=""
+agy_transcript_final_sha256=""
+agy_transcript_capture_log_sha256=""
+agy_transcript_full_sha256=""
+agy_transcript_conversation_sha256=""
+agy_transcript_planner_response_count=""
+agy_transcript_raw_reconstruction_sha256=""
+agy_transcript_final_protocol=""
+agy_transcript_final_phase=""
+agy_transcript_binding_path=""
+agy_transcript_binding_sha256=""
+agy_transcript_binding_protocol=""
+
 # F36 (v1.7.0, Issue #17): provenance fields for raw-transcript
 # promotion + Gemini stderr-429 shape-gating. Empty by default; set
 # only when the recovery paths fire.
@@ -3429,53 +3511,108 @@ if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
   problems+=("Gemini stderr matched 429 and stdout was not verdict-shaped despite exit_code=0")
 fi
 
-if [[ "$family" == "gemini" && $exit_code -eq 0 ]] && ! is_substantive_raw_output "$raw_stdout"; then
+# AGY transcript-final recovery is deliberately narrow.  It is NOT a raw
+# preamble-strip: the helper must bind a conversation ID from the wrapper log,
+# reconstruct raw stdout from transcript_full planner responses exactly, and
+# validate the final terminal MODEL response against F35 plus the intent.
+# A missing/unsafe transcript simply falls through to the existing F35 failure.
+if [[ "$family" == "gemini" \
+   && "$gemini_via_agy_substrate" == "1" \
+   && $exit_code -eq 0 \
+   && "$primary_detected_429" != "true" \
+   && -f "$raw_stdout" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  if [[ -z "$intent_dispatch_phase" ]]; then
+    problems+=("AGY transcript-final recovery unavailable: dispatch-intent phase missing")
+  elif [[ -n "$receipt_phase" && "$receipt_phase" != "$intent_dispatch_phase" ]]; then
+    problems+=("AGY transcript-final recovery unavailable: receipt phase '$receipt_phase' disagrees with dispatch-intent phase '$intent_dispatch_phase'")
+  elif [[ "$agy_log_file_supported" == "1" \
+     && -n "${agy_dispatch_log_path_abs:-}" \
+     && -f "$agy_dispatch_log_path_abs" \
+     && -n "${HOME:-}" ]]; then
+    _agy_final_sidecar="$raw_abs_dir/${capture_id}.agy-final.md"
+    _agy_final_diag="$(python3 "$bundle/scripts/_lib/agy_transcript.py" capture \
+      --artifact-root "$rb_lexical_abs" \
+      --evidence-dir "$raw_abs_dir" \
+      --raw "$raw_stdout" \
+      --agy-log "$agy_dispatch_log_path_abs" \
+      --sidecar "$_agy_final_sidecar" \
+      --home "$HOME" \
+      --started-ns "$attempt_started_ns" \
+      --phase "$intent_dispatch_phase" \
+      --role "$lens" \
+      --family "$canonical_family" \
+      --deliverable-id "$intent_deliverable_id" 2>/dev/null || true)"
+    _agy_final_promoted="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("promoted") else "false")' 2>/dev/null || printf 'false')"
+    if [[ "$_agy_final_promoted" == "true" ]]; then
+      agy_transcript_final_path="$agy_transcript_final_path_rel"
+      agy_transcript_final_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sidecar_sha256", ""))')"
+      agy_transcript_capture_log_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("agy_log_sha256", ""))')"
+      agy_transcript_full_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_sha256", ""))')"
+      agy_transcript_conversation_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conversation_sha256", ""))')"
+      agy_transcript_planner_response_count="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("planner_response_count", ""))')"
+      agy_transcript_raw_reconstruction_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("raw_reconstruction_sha256", ""))')"
+      agy_transcript_final_protocol="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
+      agy_transcript_final_phase="$intent_dispatch_phase"
+      # Fixture-only race seam: production dispatches ignore this environment
+      # variable.  It lets the deterministic substrate fixture replace the
+      # wrapper-owned log exactly after the secure capture and before the
+      # binding-time hash comparison.
+      if [[ "$test_mode" -eq 1 && -n "${LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK:-}" ]]; then
+        if ! "$LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK" "$agy_dispatch_log_path_abs"; then
+          artifact_status="failed"
+          problems+=("AGY transcript-final test capture hook failed")
+        fi
+      fi
+    else
+      _agy_final_reason="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("reason", "capture-invalid"))' 2>/dev/null || printf 'capture-invalid')"
+      problems+=("AGY transcript-final recovery unavailable: $_agy_final_reason")
+    fi
+  else
+    problems+=("AGY transcript-final recovery unavailable: wrapper log or HOME missing")
+  fi
+fi
+
+if [[ "$family" == "gemini" && $exit_code -eq 0 \
+   && -z "$agy_transcript_final_path" ]] && ! is_substantive_raw_output "$raw_stdout"; then
   artifact_status="failed"
   problems+=("Gemini stdout was not verdict-shaped — completed Gemini dispatches must stream the FULL artifact to stdout: YAML frontmatter + H1 title (not a bare H1 alone, not a summary) + '## Verdict' with a bare verdict word")
 fi
 
 if [[ "$family" == "gemini" && -f "$raw_stdout" ]]; then
-  # Gemini's stdout is the canonical artifact source. Strip optional
-  # markdown fences and overwrite any tool-written artifact, recording
-  # divergence diagnostics when the pre-existing file differed.
-  mkdir -p "$(dirname "$resolved_artifact")"
+  # Gemini's normal artifact source is raw stdout.  The sole exception is a
+  # successful Issue #212 transcript-final sidecar; it is copied exactly (no
+  # fence/preamble normalization) after its own F35 + intent validation.
+  gemini_artifact_input="$raw_stdout"
+  gemini_artifact_normalize="true"
   artifact_source="raw_stdout"
+  if [[ -n "$agy_transcript_final_path" ]]; then
+    gemini_artifact_input="$raw_abs_dir/${capture_id}.agy-final.md"
+    gemini_artifact_normalize="false"
+    artifact_source="agy_transcript_final"
+  fi
   if [[ -d "$resolved_artifact" ]]; then
     artifact_status="failed"
     problems+=("expected artifact path is a directory, not a file: $resolved_artifact")
   else
-    gemini_artifact_diag="$(python3 - "$raw_stdout" "$resolved_artifact" <<'PY'
-import hashlib
-import json
-import os
-import re
-import sys
-raw_path, out_path = sys.argv[1:3]
-with open(raw_path, encoding="utf-8", errors="replace") as f:
-    text = f.read()
-bt = chr(96)
-# Strip optional opening markdown fence.
-text = re.sub(r"^\s*" + bt * 3 + r"[a-zA-Z0-9_+-]*\s*\n", "", text, count=1)
-# Strip optional trailing fence.
-text = re.sub(r"\n\s*" + bt * 3 + r"\s*$", "\n", text)
-normalized = text.encode("utf-8")
-pre_hash = ""
-conflict = False
-if os.path.exists(out_path):
-    with open(out_path, "rb") as f:
-        before = f.read()
-    pre_hash = "sha256:" + hashlib.sha256(before).hexdigest()
-    conflict = before != normalized
-with open(out_path, "w", encoding="utf-8") as f:
-    f.write(text)
-print(json.dumps({
-    "artifact_write_conflict": conflict,
-    "artifact_prewrite_sha256": pre_hash,
-}))
-PY
-)"
-    artifact_write_conflict="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["artifact_write_conflict"]).lower())')"
-    artifact_prewrite_sha256="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["artifact_prewrite_sha256"])')"
+    _gemini_materialize_args=(
+      python3 "$bundle/scripts/_lib/agy_transcript.py" materialize
+      --artifact-root "$rb_lexical_abs"
+      --source "$gemini_artifact_input"
+      --artifact "$resolved_artifact"
+    )
+    if [[ "$gemini_artifact_normalize" == "true" ]]; then
+      _gemini_materialize_args+=(--normalize-gemini-fences)
+    fi
+    gemini_artifact_diag="$("${_gemini_materialize_args[@]}" 2>/dev/null || true)"
+    gemini_artifact_materialized="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("materialized") else "false")' 2>/dev/null || printf 'false')"
+    gemini_artifact_error="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read()).get("error", ""))')"
+    if [[ "$gemini_artifact_materialized" != "true" || -n "$gemini_artifact_error" ]]; then
+      artifact_status="failed"
+      problems+=("Gemini wrapper refused artifact write: ${gemini_artifact_error:-materialize-invalid}")
+    else
+      artifact_write_conflict="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["artifact_write_conflict"]).lower())')"
+      artifact_prewrite_sha256="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["artifact_prewrite_sha256"])')"
+    fi
   fi
 fi
 
@@ -3876,6 +4013,7 @@ fi
 artifact_sha256="$(file_hash "$resolved_artifact")"
 prompt_sha256_post_dispatch="$(file_hash "$canonical_prompt_abs")"
 prompt_sha256="$prompt_sha256_pre_dispatch"
+intent_sha256_post_dispatch="$(file_hash "$intent_file")"
 
 # AGY's @file delivery binds the provider invocation to the canonical prompt
 # sidecar.  A changed or removed sidecar means we cannot prove the model saw
@@ -3887,6 +4025,197 @@ if [[ "$gemini_via_agy_substrate" == "1" \
    && "$prompt_sha256_post_dispatch" != "$prompt_sha256_pre_dispatch" ]]; then
   artifact_status="failed"
   problems+=("canonical prompt changed during AGY dispatch")
+fi
+
+# The only new recovery source needs a stable, independently authored phase
+# authority. The intent snapshot is deliberately scoped to transcript-final
+# recovery, so historical and ordinary raw-stdout AGY behavior is untouched.
+if [[ -n "$agy_transcript_final_path" \
+   && "$intent_sha256_post_dispatch" != "$intent_sha256_pre_dispatch" ]]; then
+  artifact_status="failed"
+  problems+=("dispatch intent changed during AGY transcript-final recovery")
+fi
+
+# `capture` reads the wrapper log through a descriptor-relative no-follow
+# path.  Bind only if the pathname we are about to record still has those
+# exact bytes.  A replacement after capture (including a same-name regular
+# file) must withhold the portable binding and any lifecycle receipt.
+if [[ -n "$agy_transcript_final_path" \
+   && "$agy_dispatch_log_hash" != "$agy_transcript_capture_log_sha256" ]]; then
+  artifact_status="failed"
+  problems+=("AGY transcript-final dispatch log changed after secure capture")
+fi
+
+# Issue #212 P1: commit a compact, capture-local binding for the AGY log,
+# transcript-final sidecar, raw stream, and intent-owned phase. The raw AGY
+# log is already captured under .raw; this JSON contains only stable paths and
+# hashes (never its potentially sensitive contents). The helper writes it by
+# descriptor-relative no-follow path so CI can replay the portable evidence
+# chain without HOME state.
+if [[ -n "$agy_transcript_final_path" \
+   && "$prompt_sha256_post_dispatch" == "$prompt_sha256_pre_dispatch" \
+  && "$intent_sha256_post_dispatch" == "$intent_sha256_pre_dispatch" \
+  && "$agy_dispatch_log_hash" == "$agy_transcript_capture_log_sha256" ]]; then
+  _agy_binding_diag="$(python3 - \
+    "$repo_root" \
+    "$capture_id" "$dispatch_id" "$intent_file" "$intent_sha256_pre_dispatch" \
+    "$intent_dispatch_phase" "$receipt_phase" "$canonical_family" "$lens" \
+    "$intent_deliverable_id" "$prompt_path_rel" "$prompt_sha256" \
+    "$agy_dispatch_log_path_rel" "$agy_dispatch_log_hash" "$agy_transcript_capture_log_sha256" \
+    "$raw_output_path_rel" "$raw_output_hash" \
+    "$agy_transcript_final_path" "$agy_transcript_final_sha256" \
+    "$agy_transcript_full_sha256" "$agy_transcript_conversation_sha256" \
+    "$agy_transcript_planner_response_count" "$agy_transcript_raw_reconstruction_sha256" \
+    "$agy_transcript_final_protocol" <<'PY'
+import hashlib
+import json
+import re
+import sys
+from pathlib import Path
+
+(
+    repo_root_s,
+    capture_id,
+    dispatch_id,
+    intent_path_s,
+    intent_sha256,
+    intent_phase,
+    receipt_phase,
+    family,
+    role,
+    deliverable_id,
+    prompt_path,
+    prompt_sha256,
+    agy_log_path,
+    agy_log_sha256,
+    capture_log_sha256,
+    raw_output_path,
+    raw_output_sha256,
+    terminal_sidecar_path,
+    terminal_sidecar_sha256,
+    transcript_full_sha256,
+    conversation_sha256,
+    planner_response_count_s,
+    raw_reconstruction_sha256,
+    terminal_protocol,
+) = sys.argv[1:]
+
+HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+PROTOCOL = "agy-transcript-binding-v1"
+TERMINAL_PROTOCOL = "agy-transcript-final-v1"
+
+
+def fail(reason):
+    # Keep diagnostics path-free: the result/sidecar holds the portable path,
+    # while a dispatcher error must not leak an arbitrary host path.
+    print("ERR:" + reason)
+    raise SystemExit(0)
+
+
+def sha256_file(path):
+    digest = hashlib.sha256()
+    with path.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(65536), b""):
+            digest.update(chunk)
+    return "sha256:" + digest.hexdigest()
+
+
+if not all((capture_id, dispatch_id, intent_phase, family, role, deliverable_id,
+            prompt_path, agy_log_path, raw_output_path, terminal_sidecar_path)):
+    fail("binding-required-field-missing")
+if receipt_phase and receipt_phase != intent_phase:
+    fail("binding-receipt-phase-mismatch")
+if terminal_protocol != TERMINAL_PROTOCOL:
+    fail("binding-terminal-protocol-invalid")
+if not planner_response_count_s.isdigit() or int(planner_response_count_s) < 1:
+    fail("binding-planner-count-invalid")
+for value in (
+    intent_sha256,
+    prompt_sha256,
+    agy_log_sha256,
+    capture_log_sha256,
+    raw_output_sha256,
+    terminal_sidecar_sha256,
+    transcript_full_sha256,
+    conversation_sha256,
+    raw_reconstruction_sha256,
+):
+    if not HASH_RE.fullmatch(value):
+        fail("binding-hash-invalid")
+if agy_log_sha256 != capture_log_sha256:
+    fail("binding-agy-log-hash-changed")
+
+repo_root = Path(repo_root_s)
+try:
+    intent_path = Path(intent_path_s)
+    intent_real = intent_path.resolve(strict=True)
+    repo_real = repo_root.resolve(strict=True)
+    intent_rel = intent_real.relative_to(repo_real).as_posix()
+except (OSError, RuntimeError, ValueError):
+    fail("binding-intent-path-unsafe")
+try:
+    if sha256_file(intent_real) != intent_sha256:
+        fail("binding-intent-hash-changed")
+except OSError:
+    fail("binding-intent-unreadable")
+
+payload = {
+    "schema_version": 1,
+    "protocol": PROTOCOL,
+    "capture_source": "wrapper-owned-agy-log-v1",
+    "capture_id": capture_id,
+    "dispatch_id": dispatch_id,
+    "intent_path": intent_rel,
+    "intent_sha256": intent_sha256,
+    "intent_phase": intent_phase,
+    "receipt_phase": receipt_phase or None,
+    "family": family,
+    "role": role,
+    "deliverable_id": deliverable_id,
+    "prompt_path": prompt_path,
+    "prompt_sha256": prompt_sha256,
+    "agy_log_path": agy_log_path,
+    "agy_log_sha256": agy_log_sha256,
+    "capture_log_sha256": capture_log_sha256,
+    "conversation_sha256": conversation_sha256,
+    "raw_output_path": raw_output_path,
+    "raw_output_sha256": raw_output_sha256,
+    "terminal_sidecar_path": terminal_sidecar_path,
+    "terminal_sidecar_sha256": terminal_sidecar_sha256,
+    "terminal_protocol": terminal_protocol,
+    "transcript_full_sha256": transcript_full_sha256,
+    "planner_response_count": int(planner_response_count_s),
+    "raw_reconstruction_sha256": raw_reconstruction_sha256,
+}
+# The fd-safe helper receives these canonical bytes and owns the only
+# mutation at the binding destination.
+print("OK:" + json.dumps(payload, ensure_ascii=True, sort_keys=True, separators=(",", ":")))
+PY
+)"
+  case "$_agy_binding_diag" in
+    OK:*)
+      _agy_binding_write="$(python3 "$bundle/scripts/_lib/agy_transcript.py" binding \
+        --artifact-root "$rb_lexical_abs" \
+        --evidence-dir "$raw_abs_dir" \
+        --agy-log "$agy_dispatch_log_path_abs" \
+        --binding "$raw_abs_dir/${capture_id}.agy-binding.json" \
+        --payload-json "${_agy_binding_diag#OK:}" 2>/dev/null || true)"
+      _agy_binding_written="$(printf '%s' "${_agy_binding_write}" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("bound") else "false")' 2>/dev/null || printf 'false')"
+      if [[ "${_agy_binding_written}" == "true" ]]; then
+        agy_transcript_binding_path="$agy_transcript_binding_path_rel"
+        agy_transcript_binding_sha256="$(printf '%s' "${_agy_binding_write}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("binding_sha256", ""))')"
+        agy_transcript_binding_protocol="$(printf '%s' "${_agy_binding_write}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
+      else
+        _agy_binding_reason="$(printf '%s' "${_agy_binding_write}" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("error", "binding-invalid"))' 2>/dev/null || printf 'binding-invalid')"
+        artifact_status="failed"
+        problems+=("AGY transcript-final portable binding unavailable: $_agy_binding_reason")
+      fi
+      ;;
+    *)
+      artifact_status="failed"
+      problems+=("AGY transcript-final portable binding unavailable: ${_agy_binding_diag#ERR:}")
+      ;;
+  esac
 fi
 
 # ---- evidence-cap post-scan -----------------------------------------
@@ -4521,6 +4850,8 @@ python3 - \
   "$credential_class" "$intent_restrictions_json" \
   "$gemini_via_agy_substrate" "${agy_fatal_class:-}" \
   "$agy_log_file_supported" "${agy_dispatch_log_path_rel:-}" "${agy_dispatch_log_hash:-}" "$agy_log_file_mitigated_normal_path" "${agy_auth_state:-}" \
+  "$agy_transcript_final_path" "$agy_transcript_final_sha256" "$agy_transcript_capture_log_sha256" "$agy_transcript_full_sha256" "$agy_transcript_conversation_sha256" "$agy_transcript_planner_response_count" "$agy_transcript_raw_reconstruction_sha256" "$agy_transcript_final_protocol" "$agy_transcript_final_phase" \
+  "$agy_transcript_binding_path" "$agy_transcript_binding_sha256" "$agy_transcript_binding_protocol" \
   "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
   "$preferred_execution_cli" "$fallback_from_execution_cli" \
   "${expected_cli_override:-}" "${intent_expected_cli:-}" \
@@ -4563,6 +4894,13 @@ import sys, yaml, os, json, tempfile, shutil
  gemini_via_agy_substrate_str, agy_fatal_class,
  agy_log_file_supported_str, agy_log_path, agy_log_hash,
  agy_log_file_mitigated_normal_path_str, agy_auth_state,
+ agy_transcript_final_path, agy_transcript_final_sha256,
+ agy_transcript_capture_log_sha256,
+ agy_transcript_full_sha256, agy_transcript_conversation_sha256,
+ agy_transcript_planner_response_count, agy_transcript_raw_reconstruction_sha256,
+ agy_transcript_final_protocol, agy_transcript_final_phase,
+ agy_transcript_binding_path, agy_transcript_binding_sha256,
+ agy_transcript_binding_protocol,
  fallback_policy_applied_str, fallback_reason_code_arg,
  fallback_reason_detail_arg, preferred_execution_cli_arg,
  fallback_from_execution_cli_arg,
@@ -4679,6 +5017,23 @@ if gemini_via_agy_substrate_str == "1":
     entry["agy_log_file_mitigated_normal_log_path"] = agy_log_file_mitigated_normal_path_str == "true"
     if agy_auth_state:
         entry["agy_auth_state"] = agy_auth_state
+if agy_transcript_final_path:
+    entry["agy_transcript_final_path"] = agy_transcript_final_path
+    entry["agy_transcript_final_sha256"] = agy_transcript_final_sha256
+    entry["agy_transcript_capture_log_sha256"] = agy_transcript_capture_log_sha256
+    entry["agy_transcript_full_sha256"] = agy_transcript_full_sha256
+    entry["agy_transcript_conversation_sha256"] = agy_transcript_conversation_sha256
+    try:
+        entry["agy_transcript_planner_response_count"] = int(agy_transcript_planner_response_count)
+    except (TypeError, ValueError):
+        entry["agy_transcript_planner_response_count"] = None
+    entry["agy_transcript_raw_reconstruction_sha256"] = agy_transcript_raw_reconstruction_sha256
+    entry["agy_transcript_final_protocol"] = agy_transcript_final_protocol
+    entry["agy_transcript_final_phase"] = agy_transcript_final_phase
+    if agy_transcript_binding_path:
+        entry["agy_transcript_binding_path"] = agy_transcript_binding_path
+        entry["agy_transcript_binding_sha256"] = agy_transcript_binding_sha256
+        entry["agy_transcript_binding_protocol"] = agy_transcript_binding_protocol
 if agy_fatal_class:
     entry["agy_dispatch_fatal_class"] = agy_fatal_class
 

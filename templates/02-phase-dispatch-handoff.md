@@ -1165,6 +1165,7 @@ provenance fields:
 | `intent_model_restrictions` | merged policy snapshot keyed by `family.execution_cli` |
 | `raw_stdout_normalized_path` | DC-19 canonical-stdout path (present only when normalization changed content) |
 | `raw_stdout_normalized_sha256` | hash of the normalized stdout (paired with the path) |
+| `agy_transcript_final_*` | Issue #212 terminal-sidecar provenance, present only for a verified multiplexed AGY transport recovery |
 | `agy_dispatch_fatal_class` | `timeout` \| `rate-limit` \| `auth-or-sandbox-or-interactive` when a fatal class fired |
 
 `resolved_model` is recorded as `cli-default-unknown` because AGY
@@ -1186,6 +1187,19 @@ otherwise it reads `raw_stdout_path`. Receipt and artifact hashes
 bind the wrapper-written artifact produced from the canonical
 verdict content. Raw AGY stdout and raw Gemini CLI stdout do NOT
 need byte-for-byte hash equivalence across execution CLIs (F12).
+
+#### Issue #212 transcript-final sidecar rule
+
+AGY may multiplex planner narration and a final model response in one print
+stream. The wrapper keeps that raw stdout unchanged. It may set
+`artifact_source: agy_transcript_final` only after a wrapper-owned AGY log
+binds a conversation, a fresh no-symlink `transcript_full.jsonl` exactly
+reconstructs raw stdout, and its sole terminal tool-call-free model response
+passes F35 plus exact intent frontmatter binding. The wrapper writes that
+terminal response to a hash-bound `.raw` sidecar and copies those exact bytes
+to the verdict artifact. The verifier replays the raw/sidecar suffix relation
+without reading host state. This is not a preamble strip; any missing,
+ambiguous, stale, malformed, mismatched, or non-F35 evidence fails closed.
 
 #### Verifier exception (G-scope-1.5)
 

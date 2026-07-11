@@ -12,10 +12,11 @@ proves: |
   AGY and Gemini structured verdict fields classify the same way for
   the same logical verdict (no parity drift across substrates). F12
   covers the Issue #42 Gemini-stdout-shape regression class via AGY
-  wrapper-captured stdout, the F35/F36 outer-fenced verdict-stdout
-  normalization (DC-19), an empty-stdout + worker-written-artifact
-  rejection case, and the no-raw-stdout-hash-equivalence rule across
-  execution CLIs.
+  wrapper-captured stdout, the narrow Issue #212 transcript-final sidecar
+  exception for multiplexed AGY output, the F35/F36 outer-fenced
+  verdict-stdout normalization (DC-19), an empty-stdout + worker-written-
+  artifact rejection case, and the no-raw-stdout-hash-equivalence rule
+  across execution CLIs.
 ---
 
 # F12 — Verdict shape parity (AGY + Gemini)
@@ -46,6 +47,31 @@ Required: a verdict-shaped AGY stdout produces a valid strict-P3-
 eligible receipt; the F35 predicate accepts; no raw-transcript
 promotion is needed because the artifact source is the raw stdout
 itself.
+
+## A.1 Issue #212 multiplexed AGY transcript-final sidecar
+
+AGY `--print` can multiplex planner progress with a final model response. The
+wrapper MUST preserve that raw stdout byte-for-byte. It may use
+`artifact_source: agy_transcript_final` only when all of the following hold:
+
+- the wrapper-owned AGY log binds one matching `Created conversation <uuid>`
+  and `Print mode: conversation=<uuid>, sending message` record;
+- the fresh, regular, no-symlink `transcript_full.jsonl` at the fixed AGY
+  conversation path reconstructs raw stdout exactly, allowing only one final
+  LF variance;
+- exactly one final `PLANNER_RESPONSE` is `source: MODEL`, `status: DONE`,
+  tool-call-free, and last in the transcript;
+- that final response independently passes F35 and exactly matches intent
+  phase, role, family, deliverable, and completed status;
+- a wrapper-owned `.raw/<capture-id>.agy-final.md` sidecar is hash-bound,
+  equals the rendered artifact exactly, and its suffix relation to raw stdout
+  is replayed by the verifier without reading the host transcript.
+
+This is a structured transport binding, not raw preamble stripping. Missing,
+stale, malformed, ambiguous, symlinked, mismatched, or non-F35 transcript
+evidence fails closed. Existing verdict-shaped raw-stdout AGY receipts remain
+on the `raw_stdout` path; empty stdout plus a worker-written artifact remains
+rejected.
 
 ## B. Outer-fenced verdict normalization (DC-19)
 
@@ -125,6 +151,8 @@ agy_artifact.status_vocab == gemini_cli_artifact.status_vocab
 
 - AGY verdict-shaped stdout passes the F35 predicate the same way a
   Gemini verdict-shaped stdout does;
+- multiplexed AGY stdout remains immutable while a log-bound terminal sidecar
+  may become the artifact only under the Issue #212 replay contract;
 - the outer-fence normalizer applies to AGY raw stdout when present;
   receipt records BOTH `raw_stdout_path` AND
   `raw_stdout_normalized_path`;
