@@ -1,0 +1,28 @@
+manifest_version: "2.1.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: issue_201_falsifier_capability_b1_gemini_alignment
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "One-row Gemini alignment review via the AGY substrate. Codex is the deliverable author and meta-orchestrator; this pending intent is not evidence or a result."
+dispatches:
+  - dispatch_id: issue-201-falsifier-capability-B.1-gemini-alignment
+    family: gemini
+    role: alignment
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/issue-201-falsifier-capability-B.1-gemini-alignment.md
+    prompt_path: review-board/.prompts/issue-201-falsifier-capability-B.1-gemini-alignment.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Static alignment review of the advisory falsifier contract: compact JSON, seed/control scoring, clause-scoped authority safety, deterministic recommendation selection, and exclusion from lifecycle evidence."
+    status: pending
+deliverable_id: issue-201-falsifier-capability

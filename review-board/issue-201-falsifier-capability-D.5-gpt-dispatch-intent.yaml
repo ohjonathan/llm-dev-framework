@@ -1,0 +1,28 @@
+manifest_version: "2.1.0"
+authoring_session_family: gpt
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: issue_201_falsifier_capability_d5_gpt_verifier
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "One-row GPT verifier bundle. The native GPT literal pin is isolated under same-family P14 attestation; Codex remains the deliverable author and meta-orchestrator."
+dispatches:
+  - dispatch_id: issue-201-falsifier-capability-D.5-gpt-verifier
+    family: gpt
+    role: verifier
+    review_mode: verify
+    expected_provider: gpt
+    expected_cli: codex
+    expected_model: gpt-5.6-terra
+    expected_artifact: review-board/issue-201-falsifier-capability-D.5-gpt-verifier.md
+    prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.5-gpt-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Verifier review of the completed B.1 and D.2 evidence plus deterministic fixture, authority corpus, capability wall, and advisory-only exclusion."
+    status: pending
+deliverable_id: issue-201-falsifier-capability

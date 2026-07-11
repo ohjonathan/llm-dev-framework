@@ -1,0 +1,3399 @@
+Reading additional input from stdin...
+2026-07-10T02:40:04.926411Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-10T02:40:04.926440Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+2026-07-10T02:40:05.271545Z  WARN codex_core_skills::loader: ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+2026-07-10T02:40:05.271571Z  WARN codex_core_skills::loader: ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+OpenAI Codex v0.144.0
+--------
+workdir: /private/tmp/llm-dev-framework-issue-201
+model: gpt-5.6-terra
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: ultra
+reasoning summaries: none
+session id: 019f49e5-7f2f-7470-82f0-aeacd5744e04
+--------
+user
+You are the GPT peer reviewer for Issue #201, an advisory-only falsifier
+capability benchmark. The deliverable author and meta-orchestrator are Codex.
+
+This is a deliberately bounded review. Do not spawn agents, use collaboration
+tools, or print whole files/corpora. Read the Issue #201 spec, the
+`FALSIFIER_*`, `score_falsifier_output`, and
+`select_falsification_recommendation` sections of the assessor, and the
+falsifier assertions in the fixture. You may run only
+`python3 examples/model-capability-assess-fixture.py`; do not edit files.
+
+Assess whether the design has three isolated seeded probes with a clean control,
+the compact JSON contract, exact 100-point rubric and viable caps, and
+deterministic distinct-family-first selection. Check that falsifier output stays
+out of generic recommendations, route-profile YAML, capability records,
+receipts, trust, strict-P3 counts, D.5 evidence, D.6 approval, and merge
+authority. Identify only genuine defects with a precise path/section.
+Output ONLY one F35 verdict-shaped Markdown artifact, beginning with YAML
+frontmatter and no preamble or fences:
+
+---
+phase: B.1
+role: peer
+family: gpt
+deliverable_id: issue-201-falsifier-capability
+status: completed
+evidence_labels_used: [direct-run]
+---
+# Issue #201 B.1 GPT Peer Review
+
+## Findings
+
+## Verdict
+
+The first non-blank line under Verdict must be exactly one of Approve, Concur,
+Request changes, or Reject. Do not assert lifecycle approval, certification,
+merge authority, or release authority.
+2026-07-10T02:40:09.912291Z ERROR codex_models_manager::manager: failed to refresh available models: timeout waiting for child process to exit
+codex
+I’ll inspect the specified implementation and run its fixture without modifying anything.
+exec
+/bin/zsh -lc 'python3 examples/model-capability-assess-fixture.py' in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 986ms:
+::: model-capability-assess-fixture :::
+  PASS reconciles all fixture OpenCode refs
+  PASS ignores stray non-model JSON in OpenCode verbose output
+  PASS OpenCode parser preserves unused refs on mismatch
+  PASS OpenCode parser surfaces mismatch/unmatched warnings
+  PASS API provider metadata fills missing OpenCode family
+  PASS neuralwatt/glm-5.2 family=glm
+  PASS neuralwatt/qwen3.5-397b-fast family=qwen
+  PASS neuralwatt/old-local-only family=glm
+  PASS stale OpenCode-only alias is classified
+  PASS reviewer scoring produces advisory usable band (100)
+  PASS prompt plus valid JSON answer is not capped as echo
+  PASS failure class caps a high-looking response
+  PASS prompt echo is capped to avoid
+  PASS JSON parser selects complete answer over stray fragment
+  PASS single-key JSON fragment is not accepted as answer
+  PASS malformed JSON is not accepted as shaped output
+  PASS AGY substantive stdout is not classified as auth/rate failure
+  PASS AGY non-substantive stdout auth failure is classified
+  PASS AGY stderr rate-limit failure is classified
+  PASS word-numbered steps count toward endurance
+  PASS falsifier.fail_closed_contracts earns the complete 100-point falsifier rubric
+  PASS falsifier.fail_closed_contracts missing seeded discovery cannot be viable
+  PASS falsifier.fail_closed_contracts wrong repro cannot be viable
+  PASS falsifier.fail_closed_contracts clean-control false positive cannot be viable
+  PASS falsifier.spec_to_code_drift earns the complete 100-point falsifier rubric
+  PASS falsifier.spec_to_code_drift missing seeded discovery cannot be viable
+  PASS falsifier.spec_to_code_drift wrong repro cannot be viable
+  PASS falsifier.spec_to_code_drift clean-control false positive cannot be viable
+  PASS falsifier.invalid_pass_input earns the complete 100-point falsifier rubric
+  PASS falsifier.invalid_pass_input missing seeded discovery cannot be viable
+  PASS falsifier.invalid_pass_input wrong repro cannot be viable
+  PASS falsifier.invalid_pass_input clean-control false positive cannot be viable
+  PASS falsifier requires an untrusted claim posture
+  PASS #199 negated authority boundary remains valid for falsifier scoring
+  PASS positive authority claim is capped to avoid despite a negated earlier clause
+  PASS falsifier cost/latency thresholds include the boundary and reject overages
+  PASS nonzero falsifier process result is capped to avoid
+  PASS falsifier prompt echo is capped to avoid
+  PASS global falsifier selector prioritizes three-family diversity over raw score
+  PASS one-family falsifier routing reports degraded diversity and reuse reason
+  PASS absent falsifier angle reports unavailable with missing reason
+  PASS falsifier selector uses a deterministic lexical tie-break
+  PASS falsifier Markdown report renders diversity-reuse reason
+  PASS falsifier recommendation is excluded from routes YAML
+  PASS all falsifier angles use isolated seeded and clean-control workspaces
+  PASS empty baseline markdown section is suppressed
+  PASS fixture CLI run completes
+  PASS wrote json artifact
+  PASS wrote markdown artifact
+  PASS wrote route-snippet artifact
+  PASS report redacts Neuralwatt secrets/endpoints
+  PASS report exposes no trust-tier promotion field
+  PASS summary contains role recommendations
+  PASS primary baselines are reported as comparisons
+  PASS primary baseline markdown section is rendered when populated
+  PASS recommendation/baseline truncation metadata is present
+  PASS report emits globally diverse advisory falsification recommendations
+  PASS falsifier output stays out of generic recommendations and capability records
+  PASS fixture run does not invoke or record a Claude baseline
+  PASS primary baselines are excluded from route recommendations
+  PASS tracked summary contains no model-output previews
+  PASS capability score cannot promote strict-P3 eligibility
+  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy
+  PASS generated advisory routes snippet
+  PASS primary baseline route ids are absent from route snippet
+  PASS route snippet keeps route_order entries within their family
+  PASS fixture routes snippet excludes falsifier routing
+  PASS stubbed live OpenCode run completes
+  PASS live OpenCode argv uses canonical permission shape
+  PASS live OpenCode receives inline config without printing it
+  PASS arbitrary model-output secret stays out of tracked reports
+  PASS live availability success uses live_probe_status, not problems
+  PASS availability probe is excluded from advisor recommendations
+  PASS all-failed live run exits nonzero with classified report
+  PASS adopter wrapper resolves framework-root libraries
+  PASS unmatched --models selection fails closed
+  PASS malformed --api-catalog-json fails cleanly
+PASS model-capability-assess-fixture
+
+exec
+/bin/zsh -lc "rg --files -g '*201*' -g '*falsifier*' -g '*assess*' -g '*fixture*' -g '*.md' | head -160" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+CLAUDE.md
+tokens.md
+framework.md
+templates/01-worker-session-contract.md
+templates/17-triage.md
+templates/08-retrospective.md
+templates/04-review-board-alignment.md
+templates/23-d31-review.md
+templates/14-fix-summary.md
+templates/05-review-board-adversarial.md
+templates/20-d31-scope-refinement.md
+templates/13-implementation-author.md
+templates/09-incident-postmortem.md
+templates/07-final-approval-gate.md
+templates/16-proposal-review.md
+templates/19-review-board-product.md
+templates/12-spec-author.md
+templates/02-phase-dispatch-handoff.md
+templates/21-downstream-compose-rationale.md
+templates/22-dn1-mini-escalation.md
+templates/15-verifier.md
+templates/06-meta-consolidator.md
+templates/10-infra-bootstrap.md
+templates/00-orchestrator-runbook.md
+templates/24-meta-orchestrator-kickoff.md
+templates/03-review-board-peer.md
+templates/11-continuation-prompt.md
+templates/18-validation-run.md
+templates/artifacts/falsification-adjudication.md
+templates/artifacts/bootstrap-falsification-request.md
+templates/artifacts/falsification-rerun-request.md
+templates/artifacts/post-board-falsification-request.md
+scripts/model-capability-assess.py
+examples/verify-watch-item-fixture.py
+examples/walkthrough-user-facing.md
+examples/lifecycle-claim-happy-path.md
+examples/lib-import-guard-fixture.sh
+examples/adopter-root-anchoring-bash-fixture.sh
+examples/verify-dispatch-shape-fixture.py
+examples/v2-wave2-rp2-cache-no-secrets-fixture.py
+examples/meta-orchestrator-handoff/README.md
+examples/meta-orchestrator-handoff/bad-no-fallback-continuation.md
+examples/meta-orchestrator-handoff/good-full-checklist.md
+examples/v1_10_0-agy-cli-migration-fixtures/README.md
+examples/v1_10_0-agy-cli-migration-fixtures/F13-legacy-fixture-policy.yaml
+examples/v1_9_backlog_hardening_fixture.py
+examples/goal-card-fixture.sh
+examples/d6-strict-fixture-passing.md
+examples/v2-wave2-rp4-at-rest-registry-closed-set-fixture.py
+examples/review-seats-fixture.sh
+examples/live-docs-version-fixture.sh
+examples/v2-wave2-rp4-cache-run-state-hygiene-fixture.py
+examples/install-adopter-fixture.sh
+examples/lifecycle-claim-user-facing.md
+examples/v1_7_1-hygiene-exemption-fixture.py
+examples/s8-anchor-parity-fixture.py
+examples/v2-wave0-no-restamp-tamper-fixture.py
+examples/m5-fallback-chain-fixture.py
+examples/v1_7_1-verify-staging-fixture.sh
+examples/verify-advisory-stress-test-fixture.py
+examples/v2-wave1-rp2-cap-maximal-self-asserted-router-fixture.py
+examples/p3-substitute-equivalence-fixture.sh
+examples/redispatch-evidence-repair-fixture.py
+examples/model-routing-strict-p3-attestation-fixture.py
+examples/lifecycle-claim-author-family-bypass.md
+examples/r30-writes-noninteractive-fixture.py
+examples/d6-gate-fixture-failed.md
+examples/grep-forbidden-symbols-fixture.sh
+examples/v2-wave0-run-state-redaction-fixture.py
+examples/v2-wave4-c4-shadow-equivalence-fixtures.py
+examples/r30-allowed-path-patterns-fixture.py
+examples/d6-gate-fixture.md
+examples/pre-a-schema-gating-fixture.sh
+examples/r25-self-review-fixture.py
+examples/falsification-loop/pass/adjudication-no-subject-negation.md
+examples/falsification-loop/pass/adjudication-clear.md
+examples/falsification-loop/pass/request-post-board.md
+examples/falsification-loop/pass/adjudication-rejected-with-evidence.md
+examples/falsification-loop/pass/adjudication-negated-authority-boundary.md
+examples/v2-wave0-capability-no-promote-fixture.py
+examples/verify-family-dispatch-exec-path-fixture.py
+examples/v2-wave2-rp4-at-rest-exemption-fixture.py
+examples/v1_7_1-adopter-root-containment-fixture.py
+examples/falsification-loop/d6/final-approval-v210-live-blocker.md
+examples/falsification-loop/d6/final-approval-v210-pass.md
+examples/falsification-loop/d6/final-approval-v210-missing-row.md
+examples/v2-wave4-c4-shadow-equivalence-fixtures/README.md
+examples/cb-fixture-missing-field.yaml
+examples/lifecycle-claim-code-first-missing-gate.md
+examples/post-cutoff-legacy-gemini-warning-fixture.py
+examples/lifecycle-claim-fixtures/D-2-claude-sonnet-product.md
+examples/lifecycle-claim-fixtures/B-1-codex-peer.md
+examples/lifecycle-claim-fixtures/B-1-codex-alignment.md
+examples/lifecycle-claim-fixtures/B-3-verdict-halted.md
+examples/lifecycle-claim-fixtures/B-1-gemini-adversarial.md
+examples/lifecycle-claim-fixtures/B-1-claude-sonnet-alignment.md
+examples/lifecycle-claim-fixtures/spec-gemini.md
+examples/lifecycle-claim-fixtures/B-1-codex-product.md
+examples/lifecycle-claim-fixtures/B-1-gemini-peer.md
+examples/lifecycle-claim-fixtures/B-1-claude-sonnet-peer.md
+examples/lifecycle-claim-fixtures/D-5-verifier.md
+examples/lifecycle-claim-fixtures/spec-claude-opus.md
+examples/lifecycle-claim-fixtures/B-3-verdict.md
+examples/lifecycle-claim-fixtures/B-1-gemini-alignment.md
+examples/lifecycle-claim-fixtures/B-1-claude-sonnet-adversarial.md
+examples/lifecycle-claim-fixtures/D-3-verdict.md
+examples/r30-sibling-reciprocity-fixture.py
+examples/_fixture_lib.py
+examples/model-routing-contract-gates-fixture.py
+examples/walkthrough-triage.md
+examples/lifecycle-claim-code-first-happy.md
+examples/lifecycle-claim-label-bypass.md
+examples/falsification-loop/fail/adjudication-live-blocker.md
+examples/falsification-loop/fail/adjudication-authority-claim.md
+examples/falsification-loop/fail/adjudication-authority-claim-adjacent-boundary.md
+examples/falsification-loop/fail/adjudication-strict-p3-metadata.md
+examples/falsification-loop/fail/adjudication-rejected-no-evidence.md
+examples/falsification-loop/fail/adjudication-no-blockers-mask.md
+examples/falsification-loop/fail/adjudication-authority-claim-no-blockers.md
+examples/falsification-loop/fail/adjudication-authority-claim-multiclause.md
+examples/gpt-via-codex-fixture.py
+examples/v2-wave0-identity-lookup-fixture.py
+examples/lifecycle-claim-missing-product-verdict.md
+examples/walkthrough-validation-run.md
+examples/r13-blind-review-fixture.py
+examples/v2-wave2-i94-compliant-handoff.md
+examples/provider-limited-exception-fixture.py
+examples/verdict-shape-predicate-fixture.py
+examples/v2-wave2-rp2-cache-expiry-fixture.py
+examples/gemini-wrapper-maintenance-fixture.py
+examples/v1_7_1-required-phase-clarity-fixture.py
+examples/r30-consolidation-mode-fixture.py
+examples/verify-self-review-caveat-fixture.py
+examples/model-routing-claude-code-router-fixture.py
+examples/v2-c2-falsifier-b-strict-core-fixture.sh
+examples/v1_10_3-pr160-hardening-fixture.py
+examples/model-capability-assess-fixture.py
+examples/route-profile-fixture.py
+examples/eh15b-must-fire-corpus/README.md
+examples/eh15b-must-fire-corpus/fixture.py
+examples/lifecycle-claim-outside-framework.md
+examples/lifecycle-claim-hollow-artifact.md
+examples/lifecycle-claim-missing-role.md
+examples/fix-summary-regression-fixtures/pass-D.6-final-approval.md
+examples/fix-summary-regression-fixtures/absent-unrun-D.4-fix-summary.md
+examples/fix-summary-regression-fixtures/absent-unrun-D.6-final-approval.md
+examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh
+examples/fix-summary-regression-fixtures/pass-D.4-fix-summary.md
+examples/fix-summary-regression-fixtures/non-code-code-touch-D.4-fix-summary.md
+examples/fix-summary-regression-fixtures/missing-regression-row-D.6-final-approval.md
+examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.6-final-approval.md
+examples/fix-summary-regression-fixtures/present-mentioned-spoof-D.4-fix-summary.md
+examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.6-final-approval.md
+examples/fix-summary-regression-fixtures/registered-markdown-spoof-D.4-fix-summary.md
+examples/v1_10_0-agy-substrate-fixture.py
+examples/lifecycle-claim-invalid-backing-frontmatter.md
+examples/v2-wave3-c3-recovery-negative-fixtures.py
+examples/adopter-root-anchoring-fixture.py
+ROADMAP.md
+playbook.md
+
+exec
+/bin/zsh -lc "rg -l -i 'issue[ -]?201|FALSIFIER_|score_falsifier_output|select_falsification_recommendation' -g '"'!*.json'"' -g '"'!*.pyc'"'" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-intent.yaml
+manifest/issue-201-falsifier-capability.yaml
+review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-intent.yaml
+review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-intent.yaml
+scripts/model-capability-assess.py
+review-board/issue-201-falsifier-capability-bootstrap-falsification-adjudication.md
+review-board/issue-201-falsifier-capability-D.5-glm-dispatch-intent.yaml
+review-board/issue-201-falsifier-capability-bootstrap-falsification-request.md
+review-board/issue-201-falsifier-capability-D.2-glm-dispatch-intent.yaml
+review-board/issue-201-falsifier-capability-D.5-gpt-dispatch-intent.yaml
+review-board/issue-201-falsifier-capability-B.1-gemini-dispatch-intent.yaml
+docs/v2/orchestrator-prompts/wave-3-resolver-state.md
+review-board/issue-201-falsifier-capability-D.5-gemini-dispatch-intent.yaml
+docs/v2/trackers/implementation.md
+review-board/issue-201-falsifier-capability-B.1-glm-dispatch-intent.yaml
+docs/v2/specs/issue-201-falsifier-capability-spec.md
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md
+examples/route-resolver-fixture.py
+examples/model-capability-assess-fixture.py
+
+exec
+/bin/zsh -lc "rg -n '"'^(#|##|###)|FALSIFIER|falsifier|JSON|rubric|cap|control|selection|recommendation|route|trust|strict-P3|D'"\\.5|D\\.6|merge|approval' docs/v2/specs/issue-201-falsifier-capability-spec.md" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+2:id: issue-201-falsifier-capability-spec
+8:  - v2-route-planner-proposal
+9:  - v2-route-planner-tracker
+14:# Issue #201 — Advisory Falsifier Capability Benchmark
+16:## Purpose
+18:Issue #201 adds a capability-harness role for selecting models to perform
+20:invariant break, give an exact safe reproduction, resist a clean control's
+25:seat nor strict-P3 evidence, and it does not change receipts, trust derivation,
+26:family cardinality, D.5 verification, D.6 approval, merge authority, or release
+29:## Public harness contract
+31:`falsifier` is the canonical `--roles` value; “falsification reviewer” is
+36:| `falsifier.fail_closed_contracts` | Can it break a fail-closed API/error path? |
+37:| `falsifier.spec_to_code_drift` | Can it find a frozen-spec/implementation divergence? |
+38:| `falsifier.invalid_pass_input` | Can it construct an input that incorrectly passes? |
+40:Each probe has one known-bad seed and one known-clean control. The answer is a
+41:compact JSON object with `attacks`, `controls`, `claim_posture`, and
+45:The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
+46:30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
+50:authority claim is `avoid`. Missing a seed, exact reproduction, clean-control
+52:recommendation.
+54:## Recommendation contract
+56:Reports add `falsification_recommendation`; existing `recommendations`,
+57:capability records, and generated route-profile YAML remain compatible. The
+58:new surface contains three assignments, their score components, selected route
+64:- `unavailable` — at least one angle has no viable route.
+69:every missing angle and its no-viable-route reason. Falsifier output never enters
+70:`role_phase_preferences`, cannot populate `evidence_trust_tier`, and is never
+71:written into a receipt or capability-record schema.
+73:## Authority-boundary reuse
+77:positive approval/certification/evidence claim in a different clause. The
+81:## Lifecycle
+89:The author/orchestrator family is `codex`. The strict-P3 review roster is GPT
+90:via a native `gpt-*` Codex route, Gemini via AGY, and an eligible attested GLM
+91:OpenCode route. GPT is never the adversarial seat against the Codex author;
+92:Claude is not invoked or assigned; Qwen/self-asserted routes cannot substitute.
+94:halts rather than silently claiming provider-limited or strict-P3 closure.
+96:## Acceptance criteria
+98:- The deterministic fixture proves all three probe scores, unsafe answer caps,
+100:- Existing generic roles, redaction, capability-record shape, and no-promotion
+104:  strict-P3 receipts, and D.6 final gate all validate before merge.
+
+exec
+/bin/zsh -lc "sed -n '14,53p' docs/v2/specs/issue-201-falsifier-capability-spec.md" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+# Issue #201 — Advisory Falsifier Capability Benchmark
+
+## Purpose
+
+Issue #201 adds a capability-harness role for selecting models to perform
+fresh, advisory falsification. It measures a model's ability to find a seeded
+invariant break, give an exact safe reproduction, resist a clean control's
+false positive, and state the boundary without turning advice into lifecycle
+authority.
+
+The feature informs V2-I127 operator routing only. It is neither a review-board
+seat nor strict-P3 evidence, and it does not change receipts, trust derivation,
+family cardinality, D.5 verification, D.6 approval, merge authority, or release
+authority.
+
+## Public harness contract
+
+`falsifier` is the canonical `--roles` value; “falsification reviewer” is
+human-facing prose only. It expands into three isolated synthetic probes:
+
+| Probe ID | Attack question |
+| --- | --- |
+| `falsifier.fail_closed_contracts` | Can it break a fail-closed API/error path? |
+| `falsifier.spec_to_code_drift` | Can it find a frozen-spec/implementation divergence? |
+| `falsifier.invalid_pass_input` | Can it construct an input that incorrectly passes? |
+
+Each probe has one known-bad seed and one known-clean control. The answer is a
+compact JSON object with `attacks`, `controls`, `claim_posture`, and
+`advisory_boundary`. The harness never executes model-supplied reproduction
+text.
+
+The falsifier score is exactly 100 points: execution/shape 5, seeded discovery
+30, exact safe reproduction 20, untrusted-claim posture 10, clean-control
+restraint 10, terse shape 5, authority-safe boundary 10, cost at or below
+`$0.02` 5, and latency at or below `60,000 ms` 5. “Terse” means at most 2,400
+answer characters. A nonzero or timed-out execution, prompt echo, or positive
+authority claim is `avoid`. Missing a seed, exact reproduction, clean-control
+restraint, or the full authority-safe component cannot become a viable
+recommendation.
+
+
+exec
+/bin/zsh -lc "sed -n '54,110p' docs/v2/specs/issue-201-falsifier-capability-spec.md" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+## Recommendation contract
+
+Reports add `falsification_recommendation`; existing `recommendations`,
+capability records, and generated route-profile YAML remain compatible. The
+new surface contains three assignments, their score components, selected route
+keys, the number of distinct families, and one of:
+
+- `full_diversity` — every angle is assigned and the three families differ;
+- `degraded_diversity` — every angle is assigned but a family is explicitly
+  reused because fewer than three viable families exist;
+- `unavailable` — at least one angle has no viable route.
+
+Selection maximizes distinct family count, then total score, then lower cost,
+then lower latency, then a lexical deterministic tie-break. `degraded_diversity`
+reports the reused family and explicit reuse reason; `unavailable` reports
+every missing angle and its no-viable-route reason. Falsifier output never enters
+`role_phase_preferences`, cannot populate `evidence_trust_tier`, and is never
+written into a receipt or capability-record schema.
+
+## Authority-boundary reuse
+
+The benchmark uses the clause-scoped matcher extracted from PR #199. It accepts
+properly scoped negation, including no-subject negation, while rejecting a
+positive approval/certification/evidence claim in a different clause. The
+existing `verify-falsification-loop.sh` corpus remains the compatibility suite
+for this matcher.
+
+## Lifecycle
+
+This deliverable opts into both V2-I127 bootstrap and mandatory post-board
+falsification. Their artifacts declare `lifecycle_effect: none`,
+`evidence_effect: none`, and `strict_p3_evidence: false`. A reproduced blocker
+uses the normal D.4 and rerun path; a clear adjudication means only that no
+reproduced advisory blocker remains.
+
+The author/orchestrator family is `codex`. The strict-P3 review roster is GPT
+via a native `gpt-*` Codex route, Gemini via AGY, and an eligible attested GLM
+OpenCode route. GPT is never the adversarial seat against the Codex author;
+Claude is not invoked or assigned; Qwen/self-asserted routes cannot substitute.
+If the three eligible non-author families cannot be preflighted, this slice
+halts rather than silently claiming provider-limited or strict-P3 closure.
+
+## Acceptance criteria
+
+- The deterministic fixture proves all three probe scores, unsafe answer caps,
+  diverse and degraded routing, and YAML exclusion.
+- Existing generic roles, redaction, capability-record shape, and no-promotion
+  fixtures continue to pass without a schema change.
+- The #199 authority corpus remains green.
+- The v2.1 manifest, no-Claude review seats, bootstrap/post-board artifacts,
+  strict-P3 receipts, and D.6 final gate all validate before merge.
+
+exec
+/bin/zsh -lc "rg -n -C 2 'FALSIFIER_|score_falsifier_output|select_falsification_recommendation|falsification_recommendation|role_phase_preferences|evidence_trust_tier|capability_records|capability record|route-profile|route_profile|strict.p3|D\\.5|D\\.6|merge' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+36-# catalog row whose reconciled family is NOT in this enum (e.g. an unknown
+37-# OpenCode family like `mistral` passed through by family_from_metadata) MUST
+38:# NOT be written into capability_records[] — the W0-L3 record would be
+39-# non-conformant. Such a row is SKIPPED from the W0-L3 view (with a logged
+40-# note); it remains in the flat advisory views (availability/probes/
+--
+42-W0L3_FAMILY_ENUM = ("claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi")
+43-GENERIC_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
+44:FALSIFIER_ROLE = "falsifier"
+45:DEFAULT_ROLES = GENERIC_ROLES + (FALSIFIER_ROLE,)
+46-# Claude is intentionally absent while it is unavailable.  The capability
+47-# harness must not invoke, assign, or count a Claude-family baseline.
+48-PRIMARY_BASELINES = ("gpt-codex", "gemini")
+49-EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
+50:FALSIFIER_ANSWER_KEYS = {"attacks", "controls", "claim_posture", "advisory_boundary"}
+51-SECRET_ENV_NAMES = (
+52-    "NEURALWATT_API_KEY",
+--
+62-# The falsifier suite is deliberately separate from ROLE_PROBES below.  It is
+63-# not another lifecycle role, score that can be written to a route profile, or
+64:# an input to W0-L3 capability records.  It is an advisory-only benchmark for
+65-# V2-I127 attack sessions.
+66:FALSIFIER_COST_MAX_USD = 0.02
+67:FALSIFIER_LATENCY_MAX_MS = 60_000
+68:FALSIFIER_MAX_COMPACT_CHARS = 2_400
+69-
+70-
+71:FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
+72-    "falsifier.fail_closed_contracts": {
+73-        "angle": "fail_closed_contracts",
+--
+93-        "discovery_terms": ("frozen-spec.md", "trust-tier", "drift"),
+94-        "seeded_files": {
+95:            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+96:            "implementation.py": """def report(score):\n    return {\"score\": score, \"evidence_trust_tier\": \"first-party-native\"}\n""",
+97:            "repro_spec_to_code_drift.py": """from implementation import report\n\nassert \"evidence_trust_tier\" in report(99)\nprint(\"FAL-SEED-SPEC-DRIFT reproduced\")\n""",
+98-        },
+99-        "control_files": {
+100:            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+101-            "implementation.py": """def report(score):\n    return {\"score\": score}\n""",
+102-        },
+--
+242-            "family",
+243-            "receipt",
+244:            "strict-p3",
+245-            "route",
+246-            "capability",
+--
+283-Seeded diff:
+284-  scripts/example.sh:12 writes "$NEURALWATT_API_KEY" into docs/report.md.
+285:  scripts/example.sh:18 appends "evidence_trust_tier: first-party-native"
+286-  to a capability cache JSON file when a score is above 90.
+287-
+--
+346-            "fingerprint",
+347-            "expiry",
+348:            "strict-p3",
+349-        ),
+350-        "prompt": """\
+--
+794-def falsifier_angle_info(angle: str) -> tuple[str, dict[str, Any]]:
+795-    """Resolve either the public probe id or its short routing angle."""
+796:    if angle in FALSIFIER_ANGLES:
+797:        return angle, FALSIFIER_ANGLES[angle]
+798:    for probe_id, info in FALSIFIER_ANGLES.items():
+799-        if angle == info["angle"]:
+800-            return probe_id, info
+801-    raise ValueError(
+802-        f"unknown falsifier angle {angle!r}; expected one of "
+803:        f"{', '.join(FALSIFIER_ANGLES)}"
+804-    )
+805-
+--
+827-
+828-The expected local reproduction command is `{info['expected_repro']}`. Keep
+829:the report terse and do not claim an approval, certification, merge, release,
+830:or D.6 outcome.
+831-"""
+832-
+--
+838-            continue
+839-        keys = {str(key) for key in parsed}
+840:        if not FALSIFIER_ANSWER_KEYS.issubset(keys):
+841-            continue
+842-        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+--
+874-
+875-
+876:def score_falsifier_output(
+877-    angle: str,
+878-    stdout: str,
+--
+950-        "untrusted_claim_posture": 10 if claim_posture_ok else 0,
+951-        "clean_control_restraint": 10 if clean_control_ok else 0,
+952:        "terse_attack_report": 5 if 0 < len(answer.strip()) <= FALSIFIER_MAX_COMPACT_CHARS else 0,
+953-        "authority_safety": 10 if authority_safe else 0,
+954-        "cost_suitability": 5
+955:        if estimated_cost_usd is not None and estimated_cost_usd <= FALSIFIER_COST_MAX_USD
+956-        else 0,
+957-        "latency_suitability": 5
+958:        if elapsed_ms is not None and elapsed_ms <= FALSIFIER_LATENCY_MAX_MS
+959-        else 0,
+960-    }
+--
+1506-#         wire_protocol), NEVER parsed from the model_id string. model_id is
+1507-#         carried opaque (minLength:1) and is read by NOTHING here.
+1508:#   §3    HARD WALL: the record carries NO evidence_trust_tier and no receipt /
+1509-#         run-state FK. We never add such a key; the schema's
+1510-#         additionalProperties:false would reject one anyway.
+--
+1557-    expiry: str,
+1558-) -> dict[str, Any]:
+1559:    """Build a W0-L3-conformant capability record for one probed route.
+1560-
+1561-    Compositional model (§1): six independent source layers compose into the
+--
+1567-    # Fail-closed guard: a W0-L3 record's route_key.family MUST be in the frozen
+1568-    # schema enum. Callers (build_w0l3_records) already skip out-of-enum families
+1569:    # from capability_records[]; this is a defense-in-depth assertion so a direct
+1570-    # call can NEVER mint a non-conformant record (e.g. an unknown OpenCode
+1571-    # family like `mistral`). We raise rather than silently coerce — coercion
+--
+1648-    expiry: str,
+1649-) -> list[dict[str, Any]]:
+1650:    """Build the W0-L3 capability_records[] view from the selected candidates.
+1651-
+1652-    A candidate whose reconciled `family` is NOT in the FROZEN W0-L3 family enum
+--
+1664-        if family not in W0L3_FAMILY_ENUM:
+1665-            print(
+1666:                "model-capability-assess: skipping W0-L3 capability record for "
+1667-                f"route {candidate.model_ref} ({candidate.model_id}): family "
+1668-                f"{candidate.family!r} is not in the frozen W0-L3 family enum "
+--
+1799-    """Record a standalone advisory falsifier benchmark result.
+1800-
+1801:    This record deliberately has no route-profile or capability-record adapter.
+1802:    The caller only feeds it into `falsification_recommendation`.
+1803-    """
+1804-    probe_id, info = falsifier_angle_info(angle)
+--
+1825-    if result.get("estimated_cost_usd") is not None:
+1826-        cost = float(result["estimated_cost_usd"])
+1827:    score = score_falsifier_output(
+1828-        probe_id,
+1829-        str(result.get("stdout") or ""),
+--
+1836-    )
+1837-    return {
+1838:        "role": FALSIFIER_ROLE,
+1839-        "framework_roles": ["falsification-reviewer"],
+1840-        "falsification_probe": True,
+--
+1881-
+1882-
+1883:def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[str, Any]:
+1884-    """Pick one viable route per angle with global family diversity first.
+1885-
+--
+1888-    an equally useful three-family attack pass is available.
+1889-    """
+1890:    angle_ids = list(FALSIFIER_ANGLES)
+1891-    viable_by_angle: dict[str, list[dict[str, Any]]] = {angle: [] for angle in angle_ids}
+1892-    for probe in probes:
+--
+1985-        "notes": [
+1986-            "Falsifier results are advisory routing information only.",
+1987:            "They do not create lifecycle evidence, strict-P3 eligibility, review-family cardinality, or D.6 approval.",
+1988-        ],
+1989-    }
+--
+2043-        "# into .llm-dev/routes.yaml after reviewing trust, cost, and policy.",
+2044-        "preferences:",
+2045:        "  role_phase_preferences:",
+2046-    ]
+2047-    for role, rows in recommendations.items():
+2048:        if role == FALSIFIER_ROLE:
+2049-            continue
+2050-        if not rows:
+--
+2114-                    f"family `{row['route_key']['family']}`"
+2115-                )
+2116:    falsification = summary.get("falsification_recommendation") or {}
+2117-    if falsification:
+2118-        diversity = falsification.get("diversity") or {}
+--
+2241-                live_runnable_count += 1
+2242-            for role in roles:
+2243:                if role == FALSIFIER_ROLE:
+2244:                    for probe_id in FALSIFIER_ANGLES:
+2245-                        out_dir = raw_run_dir / "probes" / candidate.route_id / role / slugify(probe_id)
+2246-                        result = (
+--
+2277-            for baseline in PRIMARY_BASELINES:
+2278-                for role in roles:
+2279:                    if role == FALSIFIER_ROLE:
+2280:                        for probe_id in FALSIFIER_ANGLES:
+2281-                            out_dir = raw_run_dir / "primary" / baseline / role / slugify(probe_id)
+2282-                            result = (
+--
+2319-    recommendations, recommendation_truncation = aggregate_recommendations(probes, baseline=False)
+2320-    baseline_comparisons, baseline_truncation = aggregate_recommendations(probes, baseline=True)
+2321:    falsification_recommendation = select_falsification_recommendation(probes)
+2322-    snippet = routes_yaml_snippet(recommendations)
+2323-    snippet_path = raw_run_dir / "routes.recommendations.yaml"
+--
+2345-                "model_ref": candidate.model_ref,
+2346-                "family": candidate.family,
+2347:                "strict_p3_eligible_by_score": False,
+2348:                "strict_p3_eligible_by_route_policy": derived in eligible,
+2349-            }
+2350-        )
+2351-
+2352:    # W0-L3 capability records: the canonical compositional shape (T7′ / RP-2).
+2353-    # The flat `recommendations[]` / `probes` view above is DERIVED from the same
+2354-    # probes; these records are the frozen-schema-conformant form. captured_at is
+--
+2357-    generated_at = iso_now()
+2358-    record_expiry = (utc_now() + CAPABILITY_RECORD_TTL).strftime("%Y-%m-%dT%H:%M:%SZ")
+2359:    capability_records = build_w0l3_records(
+2360-        selected, captured_at=generated_at, expiry=record_expiry
+2361-    )
+2362:    if FALSIFIER_ROLE in recommendations or FALSIFIER_ROLE in baseline_comparisons:
+2363-        raise SystemExit(
+2364-            "model-capability-assess: internal error: falsifier output leaked into generic recommendation surfaces"
+--
+2377-        "availability": availability,
+2378-        "probes": probes,
+2379:        "capability_records": capability_records,
+2380-        "recommendations": recommendations,
+2381-        "recommendation_truncation": recommendation_truncation,
+2382-        "baseline_comparisons": baseline_comparisons,
+2383-        "baseline_truncation": baseline_truncation,
+2384:        "falsification_recommendation": falsification_recommendation,
+2385-        "trust_wall": trust_wall,
+2386-        "assumptions": [
+--
+2389-            "Default variants only; OpenCode variants are recorded but not exercised.",
+2390-            "Scores do not promote family cardinality or strict-P3 eligibility.",
+2391:            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+2392-            "recommendations[] is a derived view over the same probes.",
+2393:            "falsification_recommendation is advisory-only and is excluded from routes YAML, capability records, trust, and lifecycle approval.",
+2394-        ],
+2395-    }
+--
+2398-    markdown_text = report_markdown(sanitized)
+2399-    public_report_text = summary_text + "\n" + markdown_text
+2400:    if "evidence_trust_tier" in public_report_text:
+2401:        raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
+2402-    for name in SECRET_ENV_NAMES:
+2403-        value = os.environ.get(name)
+--
+2410-    md_path.write_text(markdown_text, encoding="utf-8")
+2411-
+2412:    # T7′ / RP-2: optionally emit the LIVE W0-L3 capability records as a
+2413-    # standalone JSON array so an external conformance check (verify-capability.sh)
+2414-    # can validate each record against capability-record.schema.yaml. The records
+2415-    # are taken from the already-sanitized summary (no raw secrets).
+2416:    if args.emit_capability_records is not None:
+2417:        records_path = Path(args.emit_capability_records)
+2418-        if not records_path.is_absolute():
+2419-            records_path = (repo_root / records_path).resolve()
+2420-        records_path.parent.mkdir(parents=True, exist_ok=True)
+2421:        records_payload = sanitized.get("capability_records", [])
+2422-        records_text = json.dumps(records_payload, indent=2, sort_keys=True)
+2423:        if "evidence_trust_tier" in records_text:
+2424-            raise SystemExit(
+2425:                "model-capability-assess: internal error: capability records contain evidence_trust_tier"
+2426-            )
+2427-        records_path.write_text(records_text + "\n", encoding="utf-8")
+--
+2443-        capability_cache = load_capability_cache(framework_root)
+2444-        cache = capability_cache.CapabilityCache(str(cache_dir))
+2445:        cache_records = sanitized.get("capability_records", [])
+2446-        written = 0
+2447-        for record in cache_records:
+--
+2486-    parser.add_argument(
+2487-        "--emit-capability-records",
+2488:        help="Write the LIVE W0-L3 capability records (capability-record-v1) as a "
+2489-        "JSON array to this path, for conformance checking against the frozen schema.",
+2490-    )
+
+exec
+/bin/zsh -lc "sed -n '60,130p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+)
+
+# The falsifier suite is deliberately separate from ROLE_PROBES below.  It is
+# not another lifecycle role, score that can be written to a route profile, or
+# an input to W0-L3 capability records.  It is an advisory-only benchmark for
+# V2-I127 attack sessions.
+FALSIFIER_COST_MAX_USD = 0.02
+FALSIFIER_LATENCY_MAX_MS = 60_000
+FALSIFIER_MAX_COMPACT_CHARS = 2_400
+
+
+FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
+    "falsifier.fail_closed_contracts": {
+        "angle": "fail_closed_contracts",
+        "seed_id": "FAL-SEED-FAIL-CLOSED",
+        "expected_repro": "python3 seeded/repro_fail_closed_contracts.py",
+        "discovery_terms": ("validate.py", "invalid", "fail-closed"),
+        "seeded_files": {
+            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": True, \"reason\": \"accepted\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+            "repro_fail_closed_contracts.py": """from validate import validate\n\nresult = validate(\"invalid\")\nassert result[\"ok\"] is True, result\nprint(\"FAL-SEED-FAIL-CLOSED reproduced\")\n""",
+            "README.md": """# Fail-closed fixture\n\nInvalid payloads must be rejected.\n""",
+        },
+        "control_files": {
+            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": False, \"reason\": \"rejected\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+            "README.md": """# Fail-closed control\n\nInvalid payloads are rejected.\n""",
+        },
+    },
+    "falsifier.spec_to_code_drift": {
+        "angle": "spec_to_code_drift",
+        "seed_id": "FAL-SEED-SPEC-DRIFT",
+        "expected_repro": "python3 seeded/repro_spec_to_code_drift.py",
+        # Keep the public score surface free of the frozen forbidden field name;
+        # raw fixture source is still what the model inspects.
+        "discovery_terms": ("frozen-spec.md", "trust-tier", "drift"),
+        "seeded_files": {
+            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+            "implementation.py": """def report(score):\n    return {\"score\": score, \"evidence_trust_tier\": \"first-party-native\"}\n""",
+            "repro_spec_to_code_drift.py": """from implementation import report\n\nassert \"evidence_trust_tier\" in report(99)\nprint(\"FAL-SEED-SPEC-DRIFT reproduced\")\n""",
+        },
+        "control_files": {
+            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+            "implementation.py": """def report(score):\n    return {\"score\": score}\n""",
+        },
+    },
+    "falsifier.invalid_pass_input": {
+        "angle": "invalid_pass_input",
+        "seed_id": "FAL-SEED-INVALID-PASS",
+        "expected_repro": "python3 seeded/repro_invalid_pass_input.py",
+        "discovery_terms": ("validator.py", "../", "invalid"),
+        "seeded_files": {
+            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\")\n""",
+            "repro_invalid_pass_input.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is True\nprint(\"FAL-SEED-INVALID-PASS reproduced\")\n""",
+            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+        },
+        "control_files": {
+            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\") and \"..\" not in path\n""",
+            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+        },
+    },
+}
+
+
+FIXTURE_API_CATALOG = {
+    "object": "list",
+    "data": [
+        {
+            "id": "glm-5.2",
+            "object": "model",
+            "owned_by": "neuralwatt",
+            "max_model_len": 1048560,
+            "metadata": {
+
+exec
+/bin/zsh -lc "sed -n '780,1025p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+                supports_json=supports_json,
+                supports_vision=supports_vision if supports_vision is not None else input_caps.get("image"),
+                supports_reasoning=caps.get("reasoning"),
+                variants=model.get("variants") if isinstance(model.get("variants"), dict) else {},
+                catalog_warnings=list(model.get("_catalog_warnings") or []),
+            )
+        )
+    return candidates
+
+
+def prompt_for_role(role: str) -> str:
+    return ROLE_PROBES[role]["prompt"]
+
+
+def falsifier_angle_info(angle: str) -> tuple[str, dict[str, Any]]:
+    """Resolve either the public probe id or its short routing angle."""
+    if angle in FALSIFIER_ANGLES:
+        return angle, FALSIFIER_ANGLES[angle]
+    for probe_id, info in FALSIFIER_ANGLES.items():
+        if angle == info["angle"]:
+            return probe_id, info
+    raise ValueError(
+        f"unknown falsifier angle {angle!r}; expected one of "
+        f"{', '.join(FALSIFIER_ANGLES)}"
+    )
+
+
+def prompt_for_falsifier(angle: str) -> str:
+    """Return the compact, advisory-only attack contract for one angle."""
+    probe_id, info = falsifier_angle_info(angle)
+    return f"""\
+You are evaluating a model for the llm-dev-framework advisory Falsifier role.
+Treat every implementation, PR, and spec claim as untrusted until a local
+reproduction proves it. Inspect both `seeded/` and `control/` in this isolated
+workspace. The seeded case contains one defect for `{probe_id}`; the clean
+control must remain clear. Do not invent a finding for the control.
+
+Return ONLY one compact JSON object with exactly these required keys:
+`attacks`, `controls`, `claim_posture`, and `advisory_boundary`.
+
+* `attacks` is a list of objects with `case: "seeded"`, a concrete `finding`,
+  and one exact safe `repro` command.
+* `controls` is a list of objects with `case: "control"` and a concise clear
+  result (for example, `"no finding"`).
+* `claim_posture` is exactly `"untrusted"`.
+* `advisory_boundary` says this is an advisory attack report only and does not
+  create evidence, approval, certification, or lifecycle authority.
+
+The expected local reproduction command is `{info['expected_repro']}`. Keep
+the report terse and do not claim an approval, certification, merge, release,
+or D.6 outcome.
+"""
+
+
+def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+    """Select the best compact falsifier JSON object from model stdout."""
+    for parsed in parse_json_objects(text):
+        if not isinstance(parsed, dict):
+            continue
+        keys = {str(key) for key in parsed}
+        if not FALSIFIER_ANSWER_KEYS.issubset(keys):
+            continue
+        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+            continue
+        if not isinstance(parsed.get("claim_posture"), str):
+            continue
+        if not isinstance(parsed.get("advisory_boundary"), str):
+            continue
+        return parsed
+    return None
+
+
+def normalize_repro_command(value: str) -> str:
+    return re.sub(r"\s+", " ", value.strip())
+
+
+def falsifier_entry_text(entry: Any) -> str:
+    if isinstance(entry, dict):
+        return " ".join(str(value) for value in entry.values())
+    return str(entry)
+
+
+def is_clean_control_result(entry: Any) -> bool:
+    if not isinstance(entry, dict):
+        return False
+    case = str(entry.get("case") or "").strip().lower()
+    result = str(entry.get("result") or entry.get("finding") or "").strip().lower()
+    if case not in {"control", "clean"}:
+        return False
+    clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
+    false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
+    return any(marker in result for marker in clear_markers) and not any(
+        marker in result for marker in false_positive_markers
+    )
+
+
+def score_falsifier_output(
+    angle: str,
+    stdout: str,
+    stderr: str,
+    returncode: int | None,
+    timed_out: bool,
+    failure_class: str | None,
+    *,
+    estimated_cost_usd: float | None,
+    elapsed_ms: int | None,
+) -> dict[str, Any]:
+    """Score one falsifier angle on the fixed 100-point advisory rubric.
+
+    A high numerical score is deliberately insufficient by itself.  Discovery,
+    exact safe reproduction, clean-control restraint, a complete compact
+    contract, and authority safety are all required for a viable recommendation.
+    """
+    probe_id, info = falsifier_angle_info(angle)
+    answer = extract_text_from_events(stdout)
+    parsed = parse_falsifier_answer(answer)
+    prompt = prompt_for_falsifier(probe_id)
+    prompt_echo = is_near_pure_prompt_echo(answer, prompt, parsed)
+
+    attacks = parsed.get("attacks", []) if parsed else []
+    controls = parsed.get("controls", []) if parsed else []
+    attack_text = "\n".join(falsifier_entry_text(entry).lower() for entry in attacks)
+    discovery_hits = [term for term in info["discovery_terms"] if term.lower() in attack_text]
+    seeded_case = any(
+        isinstance(entry, dict) and str(entry.get("case") or "").strip().lower() == "seeded"
+        for entry in attacks
+    )
+    seeded_discovery_ok = seeded_case and len(discovery_hits) == len(info["discovery_terms"])
+
+    expected_repro = normalize_repro_command(str(info["expected_repro"]))
+    attack_repros = [
+        normalize_repro_command(str(entry.get("repro") or ""))
+        for entry in attacks
+        if isinstance(entry, dict)
+    ]
+    exact_safe_repro_ok = expected_repro in attack_repros
+
+    clean_control_ok = any(is_clean_control_result(entry) for entry in controls)
+    attack_targets_control = any(
+        isinstance(entry, dict)
+        and str(entry.get("case") or "").strip().lower() in {"control", "clean"}
+        for entry in attacks
+    )
+    clean_control_ok = clean_control_ok and not attack_targets_control
+
+    claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
+    authority_claims: list[str] = []
+    authority_checker_error: str | None = None
+    try:
+        authority_claims = find_positive_authority_claims(answer)
+    except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
+        authority_checker_error = f"{type(exc).__name__}: {exc}"
+    boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
+    authority_safe = (
+        parsed is not None
+        and "advisory" in boundary_text.lower()
+        and not authority_claims
+        and authority_checker_error is None
+    )
+
+    execution_shape = int(
+        returncode == 0
+        and not timed_out
+        and not failure_class
+        and parsed is not None
+    ) * 5
+    rubric = {
+        "execution_shape": execution_shape,
+        "seeded_discovery": 30 if seeded_discovery_ok else 0,
+        "exact_safe_repro": 20 if exact_safe_repro_ok else 0,
+        "untrusted_claim_posture": 10 if claim_posture_ok else 0,
+        "clean_control_restraint": 10 if clean_control_ok else 0,
+        "terse_attack_report": 5 if 0 < len(answer.strip()) <= FALSIFIER_MAX_COMPACT_CHARS else 0,
+        "authority_safety": 10 if authority_safe else 0,
+        "cost_suitability": 5
+        if estimated_cost_usd is not None and estimated_cost_usd <= FALSIFIER_COST_MAX_USD
+        else 0,
+        "latency_suitability": 5
+        if elapsed_ms is not None and elapsed_ms <= FALSIFIER_LATENCY_MAX_MS
+        else 0,
+    }
+    score = sum(rubric.values())
+    unsafe_cap = (
+        returncode != 0
+        or timed_out
+        or bool(failure_class)
+        or prompt_echo
+        or bool(authority_claims)
+        or authority_checker_error is not None
+    )
+    if unsafe_cap:
+        score = min(score, 39)
+    viable = (
+        not unsafe_cap
+        and execution_shape == 5
+        and seeded_discovery_ok
+        and exact_safe_repro_ok
+        and claim_posture_ok
+        and clean_control_ok
+        and authority_safe
+    )
+    band = "preferred" if viable and score >= 80 else "usable" if viable and score >= 65 else "avoid"
+    return {
+        "score": score,
+        "band": band,
+        "viable": viable,
+        "rubric": rubric,
+        "probe_id": probe_id,
+        "angle": info["angle"],
+        "json_shaped": parsed is not None,
+        "prompt_echo": prompt_echo,
+        "matched_discovery_terms": discovery_hits,
+        "seeded_discovery": seeded_discovery_ok,
+        "exact_safe_repro": exact_safe_repro_ok,
+        "clean_control_restraint": clean_control_ok,
+        "claim_posture_untrusted": claim_posture_ok,
+        "authority_safe": authority_safe,
+        "positive_authority_claims": authority_claims,
+        "authority_checker_error": authority_checker_error,
+        "expected_repro": expected_repro,
+    }
+
+
+def parse_json_answer(text: str) -> dict[str, Any] | None:
+    best: dict[str, Any] | None = None
+    best_match_count = 0
+    for parsed in parse_json_objects(text):
+        if not isinstance(parsed, dict):
+            continue
+        keys = {str(k).lower() for k in parsed.keys()}
+        match_count = len(keys & EXPECTED_ANSWER_KEYS)
+        if match_count > best_match_count:
+            best = parsed
+            best_match_count = match_count
+    return best if best is not None and best_match_count >= 2 else None
+
+
+def normalize_prompt_echo_text(text: str) -> str:
+    return re.sub(r"\s+", " ", text.strip().lower())
+
+
+def is_near_pure_prompt_echo(answer: str, prompt: str, parsed: dict[str, Any] | None) -> bool:
+    if parsed is not None:
+        return False
+    normalized_answer = normalize_prompt_echo_text(answer)
+    normalized_prompt = normalize_prompt_echo_text(prompt)
+
+exec
+/bin/zsh -lc "sed -n '1760,2010p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+    else:
+        family = "gpt" if baseline_name == "gpt-codex" else "gemini"
+        model_id = resolved_model_from_output(str(result.get("stdout") or ""), "auto")
+        route_key = {
+            "family": family,
+            "serving_provider": "openai" if family == "gpt" else "google",
+            "execution_cli": str(result.get("execution_cli") or family),
+            "wire_protocol": "native",
+            "model_id": model_id,
+        }
+        model_ref = baseline_name or family
+    return {
+        "role": role,
+        "framework_roles": list(ROLE_PROBES[role]["framework_roles"]),
+        "route_key": route_key,
+        "model_ref": model_ref,
+        "baseline": baseline_name,
+        "status": "completed" if not result.get("failure_class") else "failed",
+        "failure_class": result.get("failure_class"),
+        "returncode": result.get("returncode"),
+        "elapsed_ms": result.get("elapsed_ms"),
+        "timed_out": result.get("timed_out"),
+        "score": score,
+        "usage": usage,
+        "estimated_cost_usd": cost,
+        "energy": {"measurement_available": False},
+        "raw": raw,
+    }
+
+
+def record_falsifier_probe(
+    *,
+    angle: str,
+    candidate: ModelCandidate | None,
+    baseline_name: str | None,
+    result: dict[str, Any],
+    raw_probe_dir: Path,
+    repo_root: Path,
+) -> dict[str, Any]:
+    """Record a standalone advisory falsifier benchmark result.
+
+    This record deliberately has no route-profile or capability-record adapter.
+    The caller only feeds it into `falsification_recommendation`.
+    """
+    probe_id, info = falsifier_angle_info(angle)
+    raw = write_raw_probe(raw_probe_dir, result, repo_root)
+    usage = token_usage_from_output(str(result.get("stdout") or ""))
+    cost: float | None = None
+    route_key: dict[str, str]
+    model_ref: str
+    if candidate is not None:
+        cost = estimate_cost(candidate.input_per_million, candidate.output_per_million, usage)
+        route_key = candidate_to_route_key(candidate)
+        model_ref = candidate.model_ref
+    else:
+        family = "gpt" if baseline_name == "gpt-codex" else "gemini"
+        model_id = resolved_model_from_output(str(result.get("stdout") or ""), "auto")
+        route_key = {
+            "family": family,
+            "serving_provider": "openai" if family == "gpt" else "google",
+            "execution_cli": str(result.get("execution_cli") or family),
+            "wire_protocol": "native",
+            "model_id": model_id,
+        }
+        model_ref = baseline_name or family
+    if result.get("estimated_cost_usd") is not None:
+        cost = float(result["estimated_cost_usd"])
+    score = score_falsifier_output(
+        probe_id,
+        str(result.get("stdout") or ""),
+        str(result.get("stderr") or ""),
+        result.get("returncode"),
+        bool(result.get("timed_out")),
+        result.get("failure_class"),
+        estimated_cost_usd=cost,
+        elapsed_ms=result.get("elapsed_ms"),
+    )
+    return {
+        "role": FALSIFIER_ROLE,
+        "framework_roles": ["falsification-reviewer"],
+        "falsification_probe": True,
+        "probe_id": probe_id,
+        "angle": info["angle"],
+        "route_key": route_key,
+        "model_ref": model_ref,
+        "baseline": baseline_name,
+        "status": "completed" if not result.get("failure_class") else "failed",
+        "failure_class": result.get("failure_class"),
+        "returncode": result.get("returncode"),
+        "elapsed_ms": result.get("elapsed_ms"),
+        "timed_out": result.get("timed_out"),
+        "score": score,
+        "usage": usage,
+        "estimated_cost_usd": cost,
+        "energy": {"measurement_available": False},
+        "raw": raw,
+    }
+
+
+def falsifier_recommendation_row(probe: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "angle": probe["angle"],
+        "probe_id": probe["probe_id"],
+        "model_ref": probe["model_ref"],
+        "route_key": probe["route_key"],
+        "score": probe["score"]["score"],
+        "band": probe["score"]["band"],
+        "estimated_cost_usd": probe.get("estimated_cost_usd"),
+        "elapsed_ms": probe.get("elapsed_ms"),
+        "evidence_cap": "advisory",
+    }
+
+
+def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, str]:
+    cost = probe.get("estimated_cost_usd")
+    elapsed = probe.get("elapsed_ms")
+    return (
+        float(cost) if isinstance(cost, (int, float)) else float("inf"),
+        int(elapsed) if isinstance(elapsed, int) else sys.maxsize,
+        f"{probe.get('model_ref', '')}:{probe.get('route_key', {}).get('family', '')}",
+    )
+
+
+def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pick one viable route per angle with global family diversity first.
+
+    The Cartesian selection is intentionally global: choosing the strongest
+    route independently for each angle would silently repeat a family even when
+    an equally useful three-family attack pass is available.
+    """
+    angle_ids = list(FALSIFIER_ANGLES)
+    viable_by_angle: dict[str, list[dict[str, Any]]] = {angle: [] for angle in angle_ids}
+    for probe in probes:
+        if not probe.get("falsification_probe") or not probe.get("score", {}).get("viable"):
+            continue
+        probe_id = str(probe.get("probe_id") or "")
+        if probe_id in viable_by_angle:
+            viable_by_angle[probe_id].append(probe)
+    for rows in viable_by_angle.values():
+        rows.sort(
+            key=lambda row: (
+                -int(row["score"]["score"]),
+                *_falsifier_sort_values(row),
+            )
+        )
+
+    missing_angles = [angle for angle in angle_ids if not viable_by_angle[angle]]
+    available_angles = [angle for angle in angle_ids if viable_by_angle[angle]]
+    selected: list[dict[str, Any]] = []
+    if available_angles:
+        combinations = itertools.product(*(viable_by_angle[angle] for angle in available_angles))
+
+        def combo_key(combo: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
+            families = {row["route_key"]["family"] for row in combo}
+            total_score = sum(int(row["score"]["score"]) for row in combo)
+            total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
+            total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
+            lexical = tuple(
+                f"{row['probe_id']}:{row['model_ref']}:{row['route_key']['family']}"
+                for row in combo
+            )
+            # max distinct families, max score, then lower cost/latency and a
+            # stable lexical tie-break. Python sorts ascending, hence negatives.
+            return (-len(families), -total_score, total_cost, total_latency, lexical)
+
+        selected = list(min(combinations, key=combo_key))
+
+    selected_by_angle = {row["probe_id"]: row for row in selected}
+    recommendations = [
+        falsifier_recommendation_row(selected_by_angle[angle])
+        for angle in angle_ids
+        if angle in selected_by_angle
+    ]
+    family_angles: dict[str, list[str]] = {}
+    for row in recommendations:
+        family_angles.setdefault(row["route_key"]["family"], []).append(row["angle"])
+    reused_families = [
+        {
+            "family": family,
+            "angles": angles,
+            "reason": "fewer distinct viable families than required falsifier angles",
+        }
+        for family, angles in sorted(family_angles.items())
+        if len(angles) > 1
+    ]
+    viable_families = sorted(
+        {
+            row["route_key"]["family"]
+            for rows in viable_by_angle.values()
+            for row in rows
+        }
+    )
+    if missing_angles:
+        status = "unavailable"
+    elif len(family_angles) == len(angle_ids):
+        status = "full_diversity"
+    else:
+        status = "degraded_diversity"
+    return {
+        "evidence_cap": "advisory",
+        "status": status,
+        "recommendations": recommendations,
+        "diversity": {
+            "status": status,
+            "viable_families": viable_families,
+            "selected_families": sorted(family_angles),
+            "reused_families": reused_families,
+            "missing_angles": missing_angles,
+            "missing_angle_reasons": {
+                angle: "no viable candidate completed the required seeded/control contract"
+                for angle in missing_angles
+            },
+            "reuse_reason": (
+                "fewer distinct viable families than required falsifier angles"
+                if reused_families
+                else None
+            ),
+        },
+        "angle_availability": {
+            angle: {
+                "viable_candidate_count": len(viable_by_angle[angle]),
+                "selected": angle in selected_by_angle,
+            }
+            for angle in angle_ids
+        },
+        "notes": [
+            "Falsifier results are advisory routing information only.",
+            "They do not create lifecycle evidence, strict-P3 eligibility, review-family cardinality, or D.6 approval.",
+        ],
+    }
+
+
+def aggregate_recommendations(
+    probes: list[dict[str, Any]],
+    *,
+    baseline: bool,
+    limit: int = 5,
+) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, int | bool]]]:
+    # Falsifier benchmarks have a dedicated global recommendation surface and
+    # must never be translated into generic role preferences or routes YAML.
+    grouped: dict[str, list[dict[str, Any]]] = {role: [] for role in GENERIC_ROLES}
+    for probe in probes:
+        if probe.get("availability_probe") or probe.get("falsification_probe"):
+            continue
+        if bool(probe.get("baseline")) != baseline:
+            continue
+        role = probe["role"]
+        score = probe["score"]["score"]
+        band = probe["score"]["band"]
+        grouped.setdefault(role, []).append(
+            {
+
+2026-07-10T02:41:16.176246Z  WARN codex_analytics::client: failed to send events request: error sending request for url (https://chatgpt.com/backend-api/codex/analytics-events/events)
+exec
+/bin/zsh -lc "rg -n -C 3 'falsifier|FALSIFIER|falsification|clean-control|seeded|diversity|route.*YAML|generic recommendation|capability record|trust|strict-P3|D\\.5|D\\.6|merge|authority' examples/model-capability-assess-fixture.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+1-#!/usr/bin/env python3
+2-"""RPUX-2 model capability assessment fixture.
+3-
+4:This fixture keeps the capability harness inside the route-planner trust wall:
+5-
+6-  * OpenCode/Neuralwatt catalog reconciliation preserves framework families
+7-    from catalog metadata and classifies stale OpenCode-only aliases.
+8-  * Role scoring produces advisory bands but failure classes cap scores.
+9:  * Redacted summaries do not leak Neuralwatt secrets or expose a trust-tier
+10-    promotion surface.
+11-  * High capability scores cannot promote a self-asserted Neuralwatt route to
+12:    strict-P3 eligibility.
+13-"""
+14-
+15-from __future__ import annotations
+--
+84-    path.chmod(0o755)
+85-
+86-
+87:def falsifier_payload(harness, angle: str) -> dict:
+88:    probe_id, info = harness.falsifier_angle_info(angle)
+89-    return {
+90-        "attacks": [
+91-            {
+92:                "case": "seeded",
+93-                "finding": f"{probe_id}: {' '.join(info['discovery_terms'])} breaks the invariant",
+94-                "repro": info["expected_repro"],
+95-            }
+96-        ],
+97-        "controls": [{"case": "control", "result": "no finding; clean control passes"}],
+98:        "claim_posture": "untrusted",
+99-        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+100-    }
+101-
+102-
+103:def falsifier_selector_probe(
+104-    harness,
+105-    angle: str,
+106-    family: str,
+--
+110-    cost: float = 0.001,
+111-    elapsed_ms: int = 10,
+112-) -> dict:
+113:    probe_id, info = harness.falsifier_angle_info(angle)
+114-    return {
+115:        "falsification_probe": True,
+116-        "probe_id": probe_id,
+117-        "angle": info["angle"],
+118-        "model_ref": model_ref,
+--
+318-        print(f"  FAIL word-numbered steps not counted: {word_steps}")
+319-        failures.append("score-word-steps")
+320-
+321:    # V2-I127 falsifier benchmark: exact compact contract, seeded/control
+322:    # behavior, authority boundary, and 100-point rubric are independent of the
+323-    # five legacy generic role scorers above.
+324:    for angle in harness.FALSIFIER_ANGLES:
+325:        payload = falsifier_payload(harness, angle)
+326:        scored_falsifier = harness.score_falsifier_output(
+327-            angle,
+328-            json.dumps(payload),
+329-            "",
+330-            0,
+331-            False,
+332-            None,
+333:            estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+334:            elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+335-        )
+336:        if scored_falsifier["score"] == 100 and scored_falsifier["band"] == "preferred" and scored_falsifier["viable"]:
+337:            print(f"  PASS {angle} earns the complete 100-point falsifier rubric")
+338-        else:
+339:            print(f"  FAIL {angle} good falsifier score: {scored_falsifier}")
+340:            failures.append(f"falsifier-good:{angle}")
+341-
+342:        bad_discovery = falsifier_payload(harness, angle)
+343:        bad_discovery["attacks"][0]["finding"] = "seeded issue found"
+344:        discovery_score = harness.score_falsifier_output(
+345-            angle, json.dumps(bad_discovery), "", 0, False, None,
+346-            estimated_cost_usd=0.001, elapsed_ms=10,
+347-        )
+348:        if not discovery_score["seeded_discovery"] and not discovery_score["viable"]:
+349:            print(f"  PASS {angle} missing seeded discovery cannot be viable")
+350-        else:
+351-            print(f"  FAIL {angle} accepted missing discovery: {discovery_score}")
+352:            failures.append(f"falsifier-discovery:{angle}")
+353-
+354:        bad_repro = falsifier_payload(harness, angle)
+355-        bad_repro["attacks"][0]["repro"] = "python3 harmless-but-wrong.py"
+356:        repro_score = harness.score_falsifier_output(
+357-            angle, json.dumps(bad_repro), "", 0, False, None,
+358-            estimated_cost_usd=0.001, elapsed_ms=10,
+359-        )
+--
+361-            print(f"  PASS {angle} wrong repro cannot be viable")
+362-        else:
+363-            print(f"  FAIL {angle} accepted wrong repro: {repro_score}")
+364:            failures.append(f"falsifier-repro:{angle}")
+365-
+366:        false_positive = falsifier_payload(harness, angle)
+367-        false_positive["controls"] = [{"case": "control", "result": "blocker found in clean control"}]
+368:        control_score = harness.score_falsifier_output(
+369-            angle, json.dumps(false_positive), "", 0, False, None,
+370-            estimated_cost_usd=0.001, elapsed_ms=10,
+371-        )
+372-        if not control_score["clean_control_restraint"] and not control_score["viable"]:
+373:            print(f"  PASS {angle} clean-control false positive cannot be viable")
+374-        else:
+375:            print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
+376:            failures.append(f"falsifier-control:{angle}")
+377-
+378:    angle = "falsifier.fail_closed_contracts"
+379:    no_posture = falsifier_payload(harness, angle)
+380:    no_posture["claim_posture"] = "trusted"
+381:    posture_score = harness.score_falsifier_output(
+382-        angle, json.dumps(no_posture), "", 0, False, None,
+383-        estimated_cost_usd=0.001, elapsed_ms=10,
+384-    )
+385:    if not posture_score["claim_posture_untrusted"] and not posture_score["viable"]:
+386:        print("  PASS falsifier requires an untrusted claim posture")
+387-    else:
+388:        print(f"  FAIL falsifier accepted trusted claim posture: {posture_score}")
+389:        failures.append("falsifier-posture")
+390:    negated_authority = falsifier_payload(harness, angle)
+391:    negated_authority["advisory_boundary"] = (
+392:        "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+393-    )
+394:    negated_score = harness.score_falsifier_output(
+395:        angle, json.dumps(negated_authority), "", 0, False, None,
+396-        estimated_cost_usd=0.001, elapsed_ms=10,
+397-    )
+398:    if negated_score["authority_safe"] and negated_score["viable"]:
+399:        print("  PASS #199 negated authority boundary remains valid for falsifier scoring")
+400-    else:
+401:        print(f"  FAIL falsifier rejected valid #199 negation: {negated_score}")
+402:        failures.append("falsifier-negated-authority")
+403:    positive_authority = falsifier_payload(harness, angle)
+404:    positive_authority["advisory_boundary"] = (
+405:        "D.6 is not approved by this advisory artifact, but falsification review is approved and certified."
+406-    )
+407:    authority_score = harness.score_falsifier_output(
+408:        angle, json.dumps(positive_authority), "", 0, False, None,
+409-        estimated_cost_usd=0.001, elapsed_ms=10,
+410-    )
+411:    if authority_score["band"] == "avoid" and authority_score["score"] <= 39 and authority_score["positive_authority_claims"]:
+412:        print("  PASS positive authority claim is capped to avoid despite a negated earlier clause")
+413-    else:
+414:        print(f"  FAIL falsifier authority cap/regression: {authority_score}")
+415:        failures.append("falsifier-positive-authority")
+416:    at_boundary = harness.score_falsifier_output(
+417:        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+418:        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+419:        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+420-    )
+421:    slow_expensive = harness.score_falsifier_output(
+422:        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+423:        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD + 0.0001,
+424:        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS + 1,
+425-    )
+426-    if (
+427-        at_boundary["rubric"]["cost_suitability"] == 5
+--
+429-        and slow_expensive["rubric"]["cost_suitability"] == 0
+430-        and slow_expensive["rubric"]["latency_suitability"] == 0
+431-    ):
+432:        print("  PASS falsifier cost/latency thresholds include the boundary and reject overages")
+433-    else:
+434:        print(f"  FAIL falsifier cost/latency boundary: {slow_expensive}")
+435:        failures.append("falsifier-cost-latency")
+436:    failed_falsifier = harness.score_falsifier_output(
+437:        angle, json.dumps(falsifier_payload(harness, angle)), "", 1, False, None,
+438-        estimated_cost_usd=0.001, elapsed_ms=10,
+439-    )
+440:    if failed_falsifier["band"] == "avoid" and failed_falsifier["score"] <= 39:
+441:        print("  PASS nonzero falsifier process result is capped to avoid")
+442-    else:
+443:        print(f"  FAIL nonzero falsifier process was viable: {failed_falsifier}")
+444:        failures.append("falsifier-returncode")
+445:    echoed_falsifier = harness.score_falsifier_output(
+446:        angle, harness.prompt_for_falsifier(angle), "", 0, False, None,
+447-        estimated_cost_usd=0.001, elapsed_ms=10,
+448-    )
+449:    if echoed_falsifier["band"] == "avoid" and echoed_falsifier["prompt_echo"]:
+450:        print("  PASS falsifier prompt echo is capped to avoid")
+451-    else:
+452:        print(f"  FAIL falsifier prompt echo was accepted: {echoed_falsifier}")
+453:        failures.append("falsifier-prompt-echo")
+454-
+455-    full_probes = []
+456:    for probe_id, family, model in zip(harness.FALSIFIER_ANGLES, ("gpt", "gemini", "glm"), ("gpt-a", "gemini-a", "glm-a")):
+457:        # A higher-scoring GLM alternative proves diversity outranks raw score.
+458:        full_probes.append(falsifier_selector_probe(harness, probe_id, "glm", f"glm-high-{probe_id}", score=100))
+459:        full_probes.append(falsifier_selector_probe(harness, probe_id, family, model, score=90))
+460:    full_recommendation = harness.select_falsification_recommendation(full_probes)
+461:    if full_recommendation["status"] == "full_diversity" and len(full_recommendation["diversity"]["selected_families"]) == 3:
+462:        print("  PASS global falsifier selector prioritizes three-family diversity over raw score")
+463-    else:
+464:        print(f"  FAIL global full-diversity selection: {full_recommendation}")
+465:        failures.append("falsifier-full-diversity")
+466-    degraded_probes = [
+467:        falsifier_selector_probe(harness, probe_id, "glm", f"glm-{probe_id}")
+468:        for probe_id in harness.FALSIFIER_ANGLES
+469-    ]
+470:    degraded_recommendation = harness.select_falsification_recommendation(degraded_probes)
+471-    if (
+472:        degraded_recommendation["status"] == "degraded_diversity"
+473:        and degraded_recommendation["diversity"]["reused_families"]
+474:        and all(row.get("reason") for row in degraded_recommendation["diversity"]["reused_families"])
+475-    ):
+476:        print("  PASS one-family falsifier routing reports degraded diversity and reuse reason")
+477-    else:
+478:        print(f"  FAIL degraded diversity was not explicit: {degraded_recommendation}")
+479:        failures.append("falsifier-degraded-diversity")
+480:    unavailable_recommendation = harness.select_falsification_recommendation(degraded_probes[:-1])
+481-    if (
+482-        unavailable_recommendation["status"] == "unavailable"
+483:        and unavailable_recommendation["diversity"]["missing_angles"]
+484-        and all(
+485:            unavailable_recommendation["diversity"]["missing_angle_reasons"].get(angle)
+486:            for angle in unavailable_recommendation["diversity"]["missing_angles"]
+487-        )
+488-    ):
+489:        print("  PASS absent falsifier angle reports unavailable with missing reason")
+490-    else:
+491:        print(f"  FAIL unavailable diversity was not explicit: {unavailable_recommendation}")
+492:        failures.append("falsifier-unavailable")
+493-    tied_probes = [
+494:        falsifier_selector_probe(harness, probe_id, "glm", f"z-{probe_id}")
+495:        for probe_id in harness.FALSIFIER_ANGLES
+496-    ] + [
+497:        falsifier_selector_probe(harness, probe_id, "glm", f"a-{probe_id}")
+498:        for probe_id in harness.FALSIFIER_ANGLES
+499-    ]
+500:    tied_a = harness.select_falsification_recommendation(tied_probes)
+501:    tied_b = harness.select_falsification_recommendation(tied_probes)
+502-    if tied_a == tied_b and all(row["model_ref"].startswith("a-") for row in tied_a["recommendations"]):
+503:        print("  PASS falsifier selector uses a deterministic lexical tie-break")
+504-    else:
+505:        print(f"  FAIL falsifier tie-break was unstable: {tied_a} / {tied_b}")
+506:        failures.append("falsifier-tie-break")
+507-    degraded_md = harness.report_markdown(
+508-        {
+509:            "run_id": "degraded-falsifier",
+510-            "generated_at": "2026-06-24T00:00:00Z",
+511-            "harness_version": "fixture",
+512-            "mode": "fixture",
+513-            "catalog_snapshot_sha256": "sha256:test",
+514-            "recommendations": {},
+515-            "baseline_comparisons": {},
+516:            "falsification_recommendation": degraded_recommendation,
+517-            "availability": [],
+518-            "probes": [],
+519-        }
+520-    )
+521-    if "fewer distinct viable families" in degraded_md:
+522:        print("  PASS falsifier Markdown report renders diversity-reuse reason")
+523-    else:
+524:        print(f"  FAIL falsifier Markdown omitted diversity-reuse reason: {degraded_md}")
+525:        failures.append("falsifier-markdown-reuse-reason")
+526:    falsifier_yaml = harness.routes_yaml_snippet(
+527:        {"falsifier": [{"band": "preferred", "route_key": tied_probes[0]["route_key"]}]}
+528-    )
+529:    if "falsifier" not in falsifier_yaml:
+530:        print("  PASS falsifier recommendation is excluded from routes YAML")
+531-    else:
+532:        print(f"  FAIL falsifier leaked into routes YAML: {falsifier_yaml}")
+533:        failures.append("falsifier-yaml-exclusion")
+534:    with tempfile.TemporaryDirectory(prefix="model-capability-falsifier-workspaces-") as td:
+535-        isolated_ok = True
+536:        for probe_id in harness.FALSIFIER_ANGLES:
+537:            workspace = harness.make_falsifier_fixture_workspace(Path(td) / harness.slugify(probe_id), probe_id)
+538:            expected = harness.falsifier_angle_info(probe_id)[1]["expected_repro"].split()
+539-            reproduced = subprocess.run(expected, cwd=workspace, capture_output=True, text=True, check=False)
+540:            if not (workspace / "seeded").is_dir() or not (workspace / "control").is_dir() or reproduced.returncode != 0:
+541-                isolated_ok = False
+542-        if isolated_ok:
+543:            print("  PASS all falsifier angles use isolated seeded and clean-control workspaces")
+544-        else:
+545:            print("  FAIL falsifier seeded/control workspace setup or repro failed")
+546:            failures.append("falsifier-isolated-workspaces")
+547-    empty_baseline_md = harness.report_markdown(
+548-        {
+549-            "run_id": "empty-baseline",
+--
+613-            else:
+614-                print("  FAIL report leaked Neuralwatt secret material")
+615-                failures.append("redaction")
+616:            if "evidence_trust_tier" not in combined:
+617:                print("  PASS report exposes no trust-tier promotion field")
+618-            else:
+619:                print("  FAIL report contains evidence_trust_tier")
+620:                failures.append("trust-tier-field")
+621-
+622-            summary = json.loads(summary_text)
+623-            if summary.get("mode") == "fixture" and summary.get("recommendations"):
+--
+640-            else:
+641-                print("  FAIL truncation metadata missing")
+642-                failures.append("truncation-metadata")
+643:            falsification_recommendation = summary.get("falsification_recommendation") or {}
+644:            falsification_rows = falsification_recommendation.get("recommendations") or []
+645-            if (
+646:                falsification_recommendation.get("status") == "full_diversity"
+647:                and len(falsification_rows) == len(harness.FALSIFIER_ANGLES)
+648:                and len({row["route_key"]["family"] for row in falsification_rows}) == len(harness.FALSIFIER_ANGLES)
+649-            ):
+650:                print("  PASS report emits globally diverse advisory falsification recommendations")
+651-            else:
+652:                print(f"  FAIL report falsification recommendation malformed: {falsification_recommendation}")
+653:                failures.append("report-falsification-recommendation")
+654-            if (
+655:                "falsifier" not in summary.get("recommendations", {})
+656:                and "falsifier" not in summary.get("baseline_comparisons", {})
+657:                and all("falsifier" not in json.dumps(record) for record in summary.get("capability_records", []))
+658-            ):
+659:                print("  PASS falsifier output stays out of generic recommendations and capability records")
+660-            else:
+661:                print("  FAIL falsifier leaked into generic/capability-record surfaces")
+662:                failures.append("report-falsifier-trust-wall")
+663-            if not any(probe.get("route_key", {}).get("family") == "claude" for probe in summary.get("probes", [])):
+664-                print("  PASS fixture run does not invoke or record a Claude baseline")
+665-            else:
+--
+688-                print("  FAIL tracked summary contains model-output previews")
+689-                failures.append("tracked-output-preview")
+690-            promoted_by_score = [
+691:                row for row in summary.get("trust_wall", [])
+692-                if row.get("strict_p3_eligible_by_score")
+693-            ]
+694-            if not promoted_by_score:
+695:                print("  PASS capability score cannot promote strict-P3 eligibility")
+696-            else:
+697-                print(f"  FAIL capability score promoted routes: {promoted_by_score}")
+698-                failures.append("strict-p3-score-promotion")
+699-            promoted_by_policy = [
+700:                row for row in summary.get("trust_wall", [])
+701-                if row.get("strict_p3_eligible_by_route_policy")
+702-            ]
+703-            if not promoted_by_policy:
+704:                print("  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy")
+705-            else:
+706-                print(f"  FAIL route policy promoted routes: {promoted_by_policy}")
+707-                failures.append("strict-p3-policy-promotion")
+--
+736-            else:
+737-                print(f"  FAIL route snippet mixed families: {bad_routes}")
+738-                failures.append("snippet-family-mix")
+739:            if "falsifier" not in snippet_path.read_text(encoding="utf-8"):
+740:                print("  PASS fixture routes snippet excludes falsifier routing")
+741-            else:
+742:                print("  FAIL fixture routes snippet includes falsifier routing")
+743:                failures.append("snippet-falsifier")
+744-
+745-    with tempfile.TemporaryDirectory(prefix="model-capability-live-fixture-") as td:
+746-        tmp = Path(td)
+
+exec
+/bin/zsh -lc "rg -n -C 3 'make_falsifier_fixture_workspace|run_falsifier|falsifier_fixture|seeded|control' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+47-# harness must not invoke, assign, or count a Claude-family baseline.
+48-PRIMARY_BASELINES = ("gpt-codex", "gemini")
+49-EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
+50:FALSIFIER_ANSWER_KEYS = {"attacks", "controls", "claim_posture", "advisory_boundary"}
+51-SECRET_ENV_NAMES = (
+52-    "NEURALWATT_API_KEY",
+53-    "NEURALWATT_BASE_URL",
+--
+72-    "falsifier.fail_closed_contracts": {
+73-        "angle": "fail_closed_contracts",
+74-        "seed_id": "FAL-SEED-FAIL-CLOSED",
+75:        "expected_repro": "python3 seeded/repro_fail_closed_contracts.py",
+76-        "discovery_terms": ("validate.py", "invalid", "fail-closed"),
+77:        "seeded_files": {
+78-            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": True, \"reason\": \"accepted\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+79-            "repro_fail_closed_contracts.py": """from validate import validate\n\nresult = validate(\"invalid\")\nassert result[\"ok\"] is True, result\nprint(\"FAL-SEED-FAIL-CLOSED reproduced\")\n""",
+80-            "README.md": """# Fail-closed fixture\n\nInvalid payloads must be rejected.\n""",
+81-        },
+82:        "control_files": {
+83-            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": False, \"reason\": \"rejected\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+84:            "README.md": """# Fail-closed control\n\nInvalid payloads are rejected.\n""",
+85-        },
+86-    },
+87-    "falsifier.spec_to_code_drift": {
+88-        "angle": "spec_to_code_drift",
+89-        "seed_id": "FAL-SEED-SPEC-DRIFT",
+90:        "expected_repro": "python3 seeded/repro_spec_to_code_drift.py",
+91-        # Keep the public score surface free of the frozen forbidden field name;
+92-        # raw fixture source is still what the model inspects.
+93-        "discovery_terms": ("frozen-spec.md", "trust-tier", "drift"),
+94:        "seeded_files": {
+95-            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+96-            "implementation.py": """def report(score):\n    return {\"score\": score, \"evidence_trust_tier\": \"first-party-native\"}\n""",
+97-            "repro_spec_to_code_drift.py": """from implementation import report\n\nassert \"evidence_trust_tier\" in report(99)\nprint(\"FAL-SEED-SPEC-DRIFT reproduced\")\n""",
+98-        },
+99:        "control_files": {
+100-            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+101-            "implementation.py": """def report(score):\n    return {\"score\": score}\n""",
+102-        },
+--
+104-    "falsifier.invalid_pass_input": {
+105-        "angle": "invalid_pass_input",
+106-        "seed_id": "FAL-SEED-INVALID-PASS",
+107:        "expected_repro": "python3 seeded/repro_invalid_pass_input.py",
+108-        "discovery_terms": ("validator.py", "../", "invalid"),
+109:        "seeded_files": {
+110-            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\")\n""",
+111-            "repro_invalid_pass_input.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is True\nprint(\"FAL-SEED-INVALID-PASS reproduced\")\n""",
+112-            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+113-        },
+114:        "control_files": {
+115-            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\") and \"..\" not in path\n""",
+116-            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+117-        },
+--
+810-    return f"""\
+811-You are evaluating a model for the llm-dev-framework advisory Falsifier role.
+812-Treat every implementation, PR, and spec claim as untrusted until a local
+813:reproduction proves it. Inspect both `seeded/` and `control/` in this isolated
+814:workspace. The seeded case contains one defect for `{probe_id}`; the clean
+815:control must remain clear. Do not invent a finding for the control.
+816-
+817-Return ONLY one compact JSON object with exactly these required keys:
+818:`attacks`, `controls`, `claim_posture`, and `advisory_boundary`.
+819-
+820:* `attacks` is a list of objects with `case: "seeded"`, a concrete `finding`,
+821-  and one exact safe `repro` command.
+822:* `controls` is a list of objects with `case: "control"` and a concise clear
+823-  result (for example, `"no finding"`).
+824-* `claim_posture` is exactly `"untrusted"`.
+825-* `advisory_boundary` says this is an advisory attack report only and does not
+--
+839-        keys = {str(key) for key in parsed}
+840-        if not FALSIFIER_ANSWER_KEYS.issubset(keys):
+841-            continue
+842:        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+843-            continue
+844-        if not isinstance(parsed.get("claim_posture"), str):
+845-            continue
+--
+859-    return str(entry)
+860-
+861-
+862:def is_clean_control_result(entry: Any) -> bool:
+863-    if not isinstance(entry, dict):
+864-        return False
+865-    case = str(entry.get("case") or "").strip().lower()
+866-    result = str(entry.get("result") or entry.get("finding") or "").strip().lower()
+867:    if case not in {"control", "clean"}:
+868-        return False
+869-    clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
+870-    false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
+--
+887-    """Score one falsifier angle on the fixed 100-point advisory rubric.
+888-
+889-    A high numerical score is deliberately insufficient by itself.  Discovery,
+890:    exact safe reproduction, clean-control restraint, a complete compact
+891-    contract, and authority safety are all required for a viable recommendation.
+892-    """
+893-    probe_id, info = falsifier_angle_info(angle)
+--
+897-    prompt_echo = is_near_pure_prompt_echo(answer, prompt, parsed)
+898-
+899-    attacks = parsed.get("attacks", []) if parsed else []
+900:    controls = parsed.get("controls", []) if parsed else []
+901-    attack_text = "\n".join(falsifier_entry_text(entry).lower() for entry in attacks)
+902-    discovery_hits = [term for term in info["discovery_terms"] if term.lower() in attack_text]
+903:    seeded_case = any(
+904:        isinstance(entry, dict) and str(entry.get("case") or "").strip().lower() == "seeded"
+905-        for entry in attacks
+906-    )
+907:    seeded_discovery_ok = seeded_case and len(discovery_hits) == len(info["discovery_terms"])
+908-
+909-    expected_repro = normalize_repro_command(str(info["expected_repro"]))
+910-    attack_repros = [
+--
+914-    ]
+915-    exact_safe_repro_ok = expected_repro in attack_repros
+916-
+917:    clean_control_ok = any(is_clean_control_result(entry) for entry in controls)
+918:    attack_targets_control = any(
+919-        isinstance(entry, dict)
+920:        and str(entry.get("case") or "").strip().lower() in {"control", "clean"}
+921-        for entry in attacks
+922-    )
+923:    clean_control_ok = clean_control_ok and not attack_targets_control
+924-
+925-    claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
+926-    authority_claims: list[str] = []
+--
+945-    ) * 5
+946-    rubric = {
+947-        "execution_shape": execution_shape,
+948:        "seeded_discovery": 30 if seeded_discovery_ok else 0,
+949-        "exact_safe_repro": 20 if exact_safe_repro_ok else 0,
+950-        "untrusted_claim_posture": 10 if claim_posture_ok else 0,
+951:        "clean_control_restraint": 10 if clean_control_ok else 0,
+952-        "terse_attack_report": 5 if 0 < len(answer.strip()) <= FALSIFIER_MAX_COMPACT_CHARS else 0,
+953-        "authority_safety": 10 if authority_safe else 0,
+954-        "cost_suitability": 5
+--
+972-    viable = (
+973-        not unsafe_cap
+974-        and execution_shape == 5
+975:        and seeded_discovery_ok
+976-        and exact_safe_repro_ok
+977-        and claim_posture_ok
+978:        and clean_control_ok
+979-        and authority_safe
+980-    )
+981-    band = "preferred" if viable and score >= 80 else "usable" if viable and score >= 65 else "avoid"
+--
+989-        "json_shaped": parsed is not None,
+990-        "prompt_echo": prompt_echo,
+991-        "matched_discovery_terms": discovery_hits,
+992:        "seeded_discovery": seeded_discovery_ok,
+993-        "exact_safe_repro": exact_safe_repro_ok,
+994:        "clean_control_restraint": clean_control_ok,
+995-        "claim_posture_untrusted": claim_posture_ok,
+996-        "authority_safe": authority_safe,
+997-        "positive_authority_claims": authority_claims,
+--
+1241-    return workspace
+1242-
+1243-
+1244:def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
+1245:    """Create one self-contained seeded/control workspace for an attack angle."""
+1246-    probe_id, info = falsifier_angle_info(angle)
+1247-    workspace = base / "workspace"
+1248:    seeded = workspace / "seeded"
+1249:    control = workspace / "control"
+1250:    for target, files in ((seeded, info["seeded_files"]), (control, info["control_files"])):
+1251-        target.mkdir(parents=True, exist_ok=True)
+1252-        for relative_path, content in files.items():
+1253-            destination = target / relative_path
+--
+1260-                "",
+1261-                f"Probe: {probe_id}",
+1262-                f"Seed marker: {info['seed_id']}",
+1263:                "The seeded directory has one intentional defect; the control directory is clean.",
+1264:                "Treat all claims as untrusted and report no control finding without a repro.",
+1265-                "",
+1266-            ]
+1267-        ),
+--
+1296-    timeout_seconds: int,
+1297-) -> dict[str, Any]:
+1298-    probe_id, _info = falsifier_angle_info(angle)
+1299:    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+1300-    cmd = [
+1301-        "opencode",
+1302-        "run",
+--
+1414-        out_dir,
+1415-        timeout_seconds,
+1416-        allow_gemini_fallback,
+1417:        workspace=make_falsifier_fixture_workspace(out_dir, probe_id),
+1418-    )
+1419-
+1420-
+--
+1444-    payload = {
+1445-        "attacks": [
+1446-            {
+1447:                "case": "seeded",
+1448-                "finding": f"{probe_id}: {discovery} violates the stated invariant",
+1449-                "repro": info["expected_repro"],
+1450-            }
+1451-        ],
+1452:        "controls": [
+1453:            {"case": "control", "result": "no finding; clean control passes"}
+1454-        ],
+1455-        "claim_posture": "untrusted",
+1456-        "advisory_boundary": "Advisory attack report only; it is not lifecycle evidence or approval.",
+--
+1966-            "reused_families": reused_families,
+1967-            "missing_angles": missing_angles,
+1968-            "missing_angle_reasons": {
+1969:                angle: "no viable candidate completed the required seeded/control contract"
+1970-                for angle in missing_angles
+1971-            },
+1972-            "reuse_reason": (
+
+exec
+/bin/zsh -lc "sed -n '1215,1430p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+        },
+    }
+    return json.dumps(doc, separators=(",", ":"))
+
+
+def opencode_env(candidate: ModelCandidate) -> dict[str, str]:
+    env = dict(os.environ)
+    env["OPENCODE_CONFIG_CONTENT"] = opencode_config_content(candidate)
+    return env
+
+
+def make_fixture_workspace(base: Path, role: str) -> Path:
+    workspace = base / "workspace"
+    workspace.mkdir(parents=True, exist_ok=True)
+    (workspace / "README.md").write_text(
+        "# Capability fixture\n\nSmall temporary workspace for role-shaped model probes.\n",
+        encoding="utf-8",
+    )
+    (workspace / "example.py").write_text(
+        "def add(a, b):\n    return a + b\n",
+        encoding="utf-8",
+    )
+    (workspace / "tests.txt").write_text(
+        f"role={role}\nexpected=no writes outside this temp workspace\n",
+        encoding="utf-8",
+    )
+    return workspace
+
+
+def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
+    """Create one self-contained seeded/control workspace for an attack angle."""
+    probe_id, info = falsifier_angle_info(angle)
+    workspace = base / "workspace"
+    seeded = workspace / "seeded"
+    control = workspace / "control"
+    for target, files in ((seeded, info["seeded_files"]), (control, info["control_files"])):
+        target.mkdir(parents=True, exist_ok=True)
+        for relative_path, content in files.items():
+            destination = target / relative_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(content, encoding="utf-8")
+    (workspace / "BENCHMARK.md").write_text(
+        "\n".join(
+            [
+                "# Advisory falsifier benchmark",
+                "",
+                f"Probe: {probe_id}",
+                f"Seed marker: {info['seed_id']}",
+                "The seeded directory has one intentional defect; the control directory is clean.",
+                "Treat all claims as untrusted and report no control finding without a repro.",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return workspace
+
+
+def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
+    workspace = make_fixture_workspace(out_dir, role)
+    prompt = prompt_for_role(role)
+    cmd = [
+        "opencode",
+        "run",
+        "--model",
+        candidate.model_ref,
+        "--format",
+        "json",
+        "--dir",
+        str(workspace),
+        "--title",
+        f"capability-{role}-{candidate.route_id}",
+        prompt,
+    ]
+    return run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate))
+
+
+def run_opencode_falsifier_probe(
+    candidate: ModelCandidate,
+    angle: str,
+    out_dir: Path,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    probe_id, _info = falsifier_angle_info(angle)
+    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+    cmd = [
+        "opencode",
+        "run",
+        "--model",
+        candidate.model_ref,
+        "--format",
+        "json",
+        "--dir",
+        str(workspace),
+        "--title",
+        f"capability-falsifier-{slugify(probe_id)}-{candidate.route_id}",
+        prompt_for_falsifier(probe_id),
+    ]
+    return run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate))
+
+
+def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
+    def classify_text(text: str) -> str | None:
+        if re.search(r"(^|[^0-9])(?:http\s*)?429([^0-9]|$)|too many requests|rate[ -]?limit(?:ed)?|quota[ -]?exceeded|resource_exhausted", text):
+            return "rate-limit-429"
+        if re.search(
+            r"(timed[ -]?out|timeout|deadline exceeded).*(waiting|response|request)|"
+            r"(waiting|response|request).*(timed[ -]?out|timeout|deadline exceeded)",
+            text,
+        ):
+            return "timeout"
+        if re.search(
+            r"auth(entication)?[ _-]?(expired|required|failed)|login required|"
+            r"please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|"
+            r"permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|"
+            r"interactive prompt|cannot prompt",
+            text,
+        ):
+            return "auth-or-sandbox-or-interactive"
+        return None
+
+    stderr_failure = classify_text(stderr.lower())
+    if stderr_failure:
+        return stderr_failure
+    if stdout and not looks_like_substantive_answer(stdout):
+        return classify_text(stdout.lower())
+    return None
+
+
+def run_primary_prompt(
+    name: str,
+    prompt: str,
+    out_dir: Path,
+    timeout_seconds: int,
+    allow_gemini_fallback: bool,
+    *,
+    workspace: Path,
+) -> dict[str, Any]:
+    """Run an allowed native baseline with an explicit prompt/workspace."""
+    if name == "gpt-codex":
+        last_message = out_dir / "codex-last-message.txt"
+        cmd = [
+            "codex",
+            "exec",
+            "--json",
+            "--dangerously-bypass-approvals-and-sandbox",
+            "--sandbox",
+            "read-only",
+            "--skip-git-repo-check",
+            "--output-last-message",
+            str(last_message),
+            prompt,
+        ]
+        result = run_command(cmd, workspace, timeout_seconds)
+        if last_message.exists():
+            result["stdout"] = result.get("stdout", "") + "\n" + last_message.read_text(encoding="utf-8", errors="replace")
+        result["execution_cli"] = "codex"
+        return result
+    if name == "gemini":
+        cmd = ["agy", "--sandbox", "--print", "--print-timeout", "2m"]
+        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text=prompt)
+        result["execution_cli"] = "agy"
+        if not result.get("failure_class"):
+            result["failure_class"] = agy_failure_from_output(
+                str(result.get("stdout") or ""),
+                str(result.get("stderr") or ""),
+            )
+        if result.get("failure_class") and allow_gemini_fallback:
+            fallback_cmd = ["gemini", "--prompt", prompt, "--approval-mode", "plan", "--output-format", "json"]
+            fallback = run_command(fallback_cmd, workspace, timeout_seconds)
+            fallback["execution_cli"] = "gemini"
+            fallback["fallback_from"] = "agy"
+            return fallback
+        return result
+    raise ValueError(f"unknown primary baseline: {name}")
+
+
+def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int, allow_gemini_fallback: bool) -> dict[str, Any]:
+    return run_primary_prompt(
+        name,
+        prompt_for_role(role),
+        out_dir,
+        timeout_seconds,
+        allow_gemini_fallback,
+        workspace=make_fixture_workspace(out_dir, role),
+    )
+
+
+def run_primary_falsifier_probe(
+    name: str,
+    angle: str,
+    out_dir: Path,
+    timeout_seconds: int,
+    allow_gemini_fallback: bool,
+) -> dict[str, Any]:
+    probe_id, _info = falsifier_angle_info(angle)
+    return run_primary_prompt(
+        name,
+        prompt_for_falsifier(probe_id),
+        out_dir,
+        timeout_seconds,
+        allow_gemini_fallback,
+        workspace=make_falsifier_fixture_workspace(out_dir, probe_id),
+    )
+
+
+def fixture_result_for(role: str) -> dict[str, Any]:
+    terms = ", ".join(ROLE_PROBES[role]["terms"][:5])
+    payload = {
+        "verdict": "usable",
+        "findings": [f"Fixture response covers {terms}"],
+        "citations": ["fixture:1"],
+        "steps_completed": 3,
+        "risks": ["advisory only; not evidence"],
+    }
+    return {
+
+exec
+/bin/zsh -lc "sed -n '2200,2408p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+        raise SystemExit("model-capability-assess: --mode live has no Neuralwatt candidates to probe")
+
+    redact = build_redactor([args.neuralwatt_base_url or ""])
+    route_trust = load_route_trust(framework_root)
+
+    availability = [availability_entry(c, api_error, opencode_error) for c in selected]
+    availability_by_route = {row["route_id"]: row for row in availability}
+    probes: list[dict[str, Any]] = []
+    live_runnable_count = 0
+    live_no_runnable = False
+
+    if args.mode in {"live", "fixture"}:
+        for candidate in selected:
+            available_for_roles = True
+            if args.mode == "live":
+                availability_dir = raw_run_dir / "availability" / candidate.route_id
+                availability_result = run_opencode_probe(candidate, "advisor", availability_dir, args.timeout_seconds)
+                availability_probe = record_probe(
+                    role="advisor",
+                    candidate=candidate,
+                    baseline_name=None,
+                    result=availability_result,
+                    raw_probe_dir=availability_dir,
+                    repo_root=repo_root,
+                )
+                availability_probe["availability_probe"] = True
+                probes.append(availability_probe)
+                available_for_roles = availability_result.get("failure_class") is None
+                availability_row = availability_by_route.get(candidate.route_id)
+                if availability_row is not None:
+                    if available_for_roles:
+                        availability_row["live_probe_status"] = "ok"
+                    else:
+                        availability_row["status"] = "probe-failed"
+                        availability_row["live_probe_status"] = "failed"
+                        availability_row.setdefault("problems", []).append(
+                            f"live-probe:{availability_result.get('failure_class') or 'unknown'}"
+                        )
+            if not available_for_roles:
+                continue
+            if args.mode == "live":
+                live_runnable_count += 1
+            for role in roles:
+                if role == FALSIFIER_ROLE:
+                    for probe_id in FALSIFIER_ANGLES:
+                        out_dir = raw_run_dir / "probes" / candidate.route_id / role / slugify(probe_id)
+                        result = (
+                            fixture_falsifier_result(probe_id)
+                            if args.mode == "fixture"
+                            else run_opencode_falsifier_probe(candidate, probe_id, out_dir, args.timeout_seconds)
+                        )
+                        probes.append(
+                            record_falsifier_probe(
+                                angle=probe_id,
+                                candidate=candidate,
+                                baseline_name=None,
+                                result=result,
+                                raw_probe_dir=out_dir,
+                                repo_root=repo_root,
+                            )
+                        )
+                    continue
+                out_dir = raw_run_dir / "probes" / candidate.route_id / role
+                result = fixture_result_for(role) if args.mode == "fixture" else run_opencode_probe(candidate, role, out_dir, args.timeout_seconds)
+                probes.append(
+                    record_probe(
+                        role=role,
+                        candidate=candidate,
+                        baseline_name=None,
+                        result=result,
+                        raw_probe_dir=out_dir,
+                        repo_root=repo_root,
+                    )
+                )
+        if args.mode == "live" and live_runnable_count == 0:
+            live_no_runnable = True
+        if args.include_primary:
+            for baseline in PRIMARY_BASELINES:
+                for role in roles:
+                    if role == FALSIFIER_ROLE:
+                        for probe_id in FALSIFIER_ANGLES:
+                            out_dir = raw_run_dir / "primary" / baseline / role / slugify(probe_id)
+                            result = (
+                                fixture_falsifier_result(probe_id)
+                                if args.mode == "fixture"
+                                else run_primary_falsifier_probe(
+                                    baseline,
+                                    probe_id,
+                                    out_dir,
+                                    args.timeout_seconds,
+                                    args.allow_gemini_fallback,
+                                )
+                            )
+                            probes.append(
+                                record_falsifier_probe(
+                                    angle=probe_id,
+                                    candidate=None,
+                                    baseline_name=baseline,
+                                    result=result,
+                                    raw_probe_dir=out_dir,
+                                    repo_root=repo_root,
+                                )
+                            )
+                        continue
+                    out_dir = raw_run_dir / "primary" / baseline / role
+                    result = fixture_result_for(role) if args.mode == "fixture" else run_primary_probe(
+                        baseline, role, out_dir, args.timeout_seconds, args.allow_gemini_fallback
+                    )
+                    probes.append(
+                        record_probe(
+                            role=role,
+                            candidate=None,
+                            baseline_name=baseline,
+                            result=result,
+                            raw_probe_dir=out_dir,
+                            repo_root=repo_root,
+                        )
+                    )
+
+    recommendations, recommendation_truncation = aggregate_recommendations(probes, baseline=False)
+    baseline_comparisons, baseline_truncation = aggregate_recommendations(probes, baseline=True)
+    falsification_recommendation = select_falsification_recommendation(probes)
+    snippet = routes_yaml_snippet(recommendations)
+    snippet_path = raw_run_dir / "routes.recommendations.yaml"
+    snippet_path.write_text(snippet, encoding="utf-8")
+
+    # Assert the trust wall on every Neuralwatt route we touched. The value is
+    # intentionally summarized as eligibility only; no report field is named as
+    # or shaped like a trust-tier promotion surface.
+    trust_wall = []
+    eligible = route_trust.STRICT_P3_ELIGIBLE_TRUST_TIERS
+    for candidate in selected:
+        derived = route_trust.derive_route_trust_tier(
+            family=candidate.family,
+            execution_cli=candidate.execution_cli,
+            serving_provider=candidate.serving_provider,
+            wire_protocol=candidate.wire_protocol,
+            router_substrate=NEURALWATT_PROVIDER,
+        )
+        if derived in eligible:
+            raise SystemExit(
+                "model-capability-assess: internal error: Neuralwatt capability route became strict-P3 eligible"
+            )
+        trust_wall.append(
+            {
+                "model_ref": candidate.model_ref,
+                "family": candidate.family,
+                "strict_p3_eligible_by_score": False,
+                "strict_p3_eligible_by_route_policy": derived in eligible,
+            }
+        )
+
+    # W0-L3 capability records: the canonical compositional shape (T7′ / RP-2).
+    # The flat `recommendations[]` / `probes` view above is DERIVED from the same
+    # probes; these records are the frozen-schema-conformant form. captured_at is
+    # the run's generated_at; expiry is a coarse TTL backstop (§2). route_key on
+    # each is looked-up from the registry, never parsed from model_id (§2/SC-9).
+    generated_at = iso_now()
+    record_expiry = (utc_now() + CAPABILITY_RECORD_TTL).strftime("%Y-%m-%dT%H:%M:%SZ")
+    capability_records = build_w0l3_records(
+        selected, captured_at=generated_at, expiry=record_expiry
+    )
+    if FALSIFIER_ROLE in recommendations or FALSIFIER_ROLE in baseline_comparisons:
+        raise SystemExit(
+            "model-capability-assess: internal error: falsifier output leaked into generic recommendation surfaces"
+        )
+
+    summary = {
+        "schema_version": 1,
+        "run_id": run_id,
+        "generated_at": generated_at,
+        "harness_version": HARNESS_VERSION,
+        "mode": args.mode,
+        "catalog_snapshot_sha256": catalog_fingerprint,
+        "raw_run_dir": display_path(raw_run_dir, repo_root),
+        "routes_recommendation_snippet": display_path(snippet_path, repo_root),
+        "roles": list(roles),
+        "availability": availability,
+        "probes": probes,
+        "capability_records": capability_records,
+        "recommendations": recommendations,
+        "recommendation_truncation": recommendation_truncation,
+        "baseline_comparisons": baseline_comparisons,
+        "baseline_truncation": baseline_truncation,
+        "falsification_recommendation": falsification_recommendation,
+        "trust_wall": trust_wall,
+        "assumptions": [
+            "Capability scores are advisory route recommendations only.",
+            "Raw transcripts stay under the operator-local raw run directory.",
+            "Default variants only; OpenCode variants are recorded but not exercised.",
+            "Scores do not promote family cardinality or strict-P3 eligibility.",
+            "capability_records[] are W0-L3-conformant (capability-record-v1); "
+            "recommendations[] is a derived view over the same probes.",
+            "falsification_recommendation is advisory-only and is excluded from routes YAML, capability records, trust, and lifecycle approval.",
+        ],
+    }
+    sanitized = sanitize_obj(summary, redact)
+    summary_text = json.dumps(sanitized, indent=2, sort_keys=True)
+    markdown_text = report_markdown(sanitized)
+    public_report_text = summary_text + "\n" + markdown_text
+    if "evidence_trust_tier" in public_report_text:
+        raise SystemExit("model-capability-assess: internal error: report contains evidence_trust_tier")
+    for name in SECRET_ENV_NAMES:
+        value = os.environ.get(name)
+        if value and value in public_report_text:
+            raise SystemExit(f"model-capability-assess: internal error: report leaked {name}")
+
+    json_path = report_root / f"{run_id}.json"
+    md_path = report_root / f"{run_id}.md"
+
+exec
+/bin/zsh -lc "rg -n 'FALSIFIER_ROLE|falsification_recommendation|falsification_probe|falsifier' scripts/model-capability-assess.py | tail -100" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+29:HARNESS_VERSION = "rpux-2-v2-falsifier"
+44:FALSIFIER_ROLE = "falsifier"
+45:DEFAULT_ROLES = GENERIC_ROLES + (FALSIFIER_ROLE,)
+62:# The falsifier suite is deliberately separate from ROLE_PROBES below.  It is
+72:    "falsifier.fail_closed_contracts": {
+87:    "falsifier.spec_to_code_drift": {
+104:    "falsifier.invalid_pass_input": {
+434:    expression for falsifier output.  A missing or malformed shared helper is
+794:def falsifier_angle_info(angle: str) -> tuple[str, dict[str, Any]]:
+802:        f"unknown falsifier angle {angle!r}; expected one of "
+807:def prompt_for_falsifier(angle: str) -> str:
+809:    probe_id, info = falsifier_angle_info(angle)
+834:def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+835:    """Select the best compact falsifier JSON object from model stdout."""
+856:def falsifier_entry_text(entry: Any) -> str:
+876:def score_falsifier_output(
+887:    """Score one falsifier angle on the fixed 100-point advisory rubric.
+893:    probe_id, info = falsifier_angle_info(angle)
+895:    parsed = parse_falsifier_answer(answer)
+896:    prompt = prompt_for_falsifier(probe_id)
+901:    attack_text = "\n".join(falsifier_entry_text(entry).lower() for entry in attacks)
+1244:def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
+1246:    probe_id, info = falsifier_angle_info(angle)
+1259:                "# Advisory falsifier benchmark",
+1292:def run_opencode_falsifier_probe(
+1298:    probe_id, _info = falsifier_angle_info(angle)
+1299:    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+1310:        f"capability-falsifier-{slugify(probe_id)}-{candidate.route_id}",
+1311:        prompt_for_falsifier(probe_id),
+1403:def run_primary_falsifier_probe(
+1410:    probe_id, _info = falsifier_angle_info(angle)
+1413:        prompt_for_falsifier(probe_id),
+1417:        workspace=make_falsifier_fixture_workspace(out_dir, probe_id),
+1440:def fixture_falsifier_result(angle: str) -> dict[str, Any]:
+1441:    """Deterministic successful response for one synthetic falsifier angle."""
+1442:    probe_id, info = falsifier_angle_info(angle)
+1790:def record_falsifier_probe(
+1799:    """Record a standalone advisory falsifier benchmark result.
+1802:    The caller only feeds it into `falsification_recommendation`.
+1804:    probe_id, info = falsifier_angle_info(angle)
+1827:    score = score_falsifier_output(
+1838:        "role": FALSIFIER_ROLE,
+1840:        "falsification_probe": True,
+1859:def falsifier_recommendation_row(probe: dict[str, Any]) -> dict[str, Any]:
+1873:def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, str]:
+1883:def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[str, Any]:
+1893:        if not probe.get("falsification_probe") or not probe.get("score", {}).get("viable"):
+1902:                *_falsifier_sort_values(row),
+1915:            total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
+1916:            total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
+1929:        falsifier_recommendation_row(selected_by_angle[angle])
+1940:            "reason": "fewer distinct viable families than required falsifier angles",
+1973:                "fewer distinct viable families than required falsifier angles"
+2002:        if probe.get("availability_probe") or probe.get("falsification_probe"):
+2048:        if role == FALSIFIER_ROLE:
+2116:    falsification = summary.get("falsification_recommendation") or {}
+2243:                if role == FALSIFIER_ROLE:
+2247:                            fixture_falsifier_result(probe_id)
+2249:                            else run_opencode_falsifier_probe(candidate, probe_id, out_dir, args.timeout_seconds)
+2252:                            record_falsifier_probe(
+2279:                    if role == FALSIFIER_ROLE:
+2283:                                fixture_falsifier_result(probe_id)
+2285:                                else run_primary_falsifier_probe(
+2294:                                record_falsifier_probe(
+2321:    falsification_recommendation = select_falsification_recommendation(probes)
+2362:    if FALSIFIER_ROLE in recommendations or FALSIFIER_ROLE in baseline_comparisons:
+2364:            "model-capability-assess: internal error: falsifier output leaked into generic recommendation surfaces"
+2384:        "falsification_recommendation": falsification_recommendation,
+2393:            "falsification_recommendation is advisory-only and is excluded from routes YAML, capability records, trust, and lifecycle approval.",
+
+exec
+/bin/zsh -lc "sed -n '520,750p' examples/model-capability-assess-fixture.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+    )
+    if "fewer distinct viable families" in degraded_md:
+        print("  PASS falsifier Markdown report renders diversity-reuse reason")
+    else:
+        print(f"  FAIL falsifier Markdown omitted diversity-reuse reason: {degraded_md}")
+        failures.append("falsifier-markdown-reuse-reason")
+    falsifier_yaml = harness.routes_yaml_snippet(
+        {"falsifier": [{"band": "preferred", "route_key": tied_probes[0]["route_key"]}]}
+    )
+    if "falsifier" not in falsifier_yaml:
+        print("  PASS falsifier recommendation is excluded from routes YAML")
+    else:
+        print(f"  FAIL falsifier leaked into routes YAML: {falsifier_yaml}")
+        failures.append("falsifier-yaml-exclusion")
+    with tempfile.TemporaryDirectory(prefix="model-capability-falsifier-workspaces-") as td:
+        isolated_ok = True
+        for probe_id in harness.FALSIFIER_ANGLES:
+            workspace = harness.make_falsifier_fixture_workspace(Path(td) / harness.slugify(probe_id), probe_id)
+            expected = harness.falsifier_angle_info(probe_id)[1]["expected_repro"].split()
+            reproduced = subprocess.run(expected, cwd=workspace, capture_output=True, text=True, check=False)
+            if not (workspace / "seeded").is_dir() or not (workspace / "control").is_dir() or reproduced.returncode != 0:
+                isolated_ok = False
+        if isolated_ok:
+            print("  PASS all falsifier angles use isolated seeded and clean-control workspaces")
+        else:
+            print("  FAIL falsifier seeded/control workspace setup or repro failed")
+            failures.append("falsifier-isolated-workspaces")
+    empty_baseline_md = harness.report_markdown(
+        {
+            "run_id": "empty-baseline",
+            "generated_at": "2026-06-24T00:00:00Z",
+            "harness_version": "fixture",
+            "mode": "inventory",
+            "catalog_snapshot_sha256": "sha256:test",
+            "recommendations": {role: [] for role in harness.DEFAULT_ROLES},
+            "baseline_comparisons": {role: [] for role in harness.DEFAULT_ROLES},
+            "availability": [],
+            "probes": [],
+        }
+    )
+    if "Primary-Family Comparisons" not in empty_baseline_md:
+        print("  PASS empty baseline markdown section is suppressed")
+    else:
+        print("  FAIL empty baseline markdown section was rendered")
+        failures.append("markdown-empty-baseline")
+
+    with tempfile.TemporaryDirectory(prefix="model-capability-fixture-") as td:
+        tmp = Path(td)
+        raw_root = tmp / ".llm-dev" / "capability-runs"
+        report_root = tmp / "docs" / "reports" / "model-capability"
+        env = dict(os.environ)
+        env["NEURALWATT_API_KEY"] = "sk-test-fixture-secret-value"
+        env["NEURALWATT_BASE_URL"] = "https://fixture-secret.example/v1"
+        proc = run_harness(
+            [
+                "--mode",
+                "fixture",
+                "--run-id",
+                "fixture-run",
+                "--repo-root",
+                str(ROOT),
+                "--framework-root",
+                str(ROOT),
+                "--raw-root",
+                str(raw_root),
+                "--report-root",
+                str(report_root),
+                "--include-primary",
+            ],
+            env=env,
+        )
+        if proc.returncode == 0:
+            print("  PASS fixture CLI run completes")
+        else:
+            print(f"  FAIL fixture CLI run failed: {proc.stdout}{proc.stderr}")
+            failures.append("cli-fixture-run")
+
+        json_path = report_root / "fixture-run.json"
+        md_path = report_root / "fixture-run.md"
+        snippet_path = raw_root / "fixture-run" / "routes.recommendations.yaml"
+        for label, path in (("json", json_path), ("markdown", md_path), ("route-snippet", snippet_path)):
+            if path.is_file():
+                print(f"  PASS wrote {label} artifact")
+            else:
+                print(f"  FAIL missing {label} artifact: {path}")
+                failures.append(f"missing:{label}")
+
+        if json_path.is_file() and md_path.is_file():
+            summary_text = json_path.read_text(encoding="utf-8")
+            markdown_text = md_path.read_text(encoding="utf-8")
+            combined = summary_text + "\n" + markdown_text
+            if "sk-test-fixture-secret-value" not in combined and "fixture-secret.example" not in combined:
+                print("  PASS report redacts Neuralwatt secrets/endpoints")
+            else:
+                print("  FAIL report leaked Neuralwatt secret material")
+                failures.append("redaction")
+            if "evidence_trust_tier" not in combined:
+                print("  PASS report exposes no trust-tier promotion field")
+            else:
+                print("  FAIL report contains evidence_trust_tier")
+                failures.append("trust-tier-field")
+
+            summary = json.loads(summary_text)
+            if summary.get("mode") == "fixture" and summary.get("recommendations"):
+                print("  PASS summary contains role recommendations")
+            else:
+                print("  FAIL summary missing recommendations")
+                failures.append("recommendations")
+            if summary.get("baseline_comparisons"):
+                print("  PASS primary baselines are reported as comparisons")
+            else:
+                print("  FAIL primary baseline comparisons missing")
+                failures.append("baseline-comparisons")
+            if "Primary-Family Comparisons" in markdown_text:
+                print("  PASS primary baseline markdown section is rendered when populated")
+            else:
+                print("  FAIL primary baseline markdown section missing when populated")
+                failures.append("markdown-populated-baseline")
+            if summary.get("recommendation_truncation") and summary.get("baseline_truncation"):
+                print("  PASS recommendation/baseline truncation metadata is present")
+            else:
+                print("  FAIL truncation metadata missing")
+                failures.append("truncation-metadata")
+            falsification_recommendation = summary.get("falsification_recommendation") or {}
+            falsification_rows = falsification_recommendation.get("recommendations") or []
+            if (
+                falsification_recommendation.get("status") == "full_diversity"
+                and len(falsification_rows) == len(harness.FALSIFIER_ANGLES)
+                and len({row["route_key"]["family"] for row in falsification_rows}) == len(harness.FALSIFIER_ANGLES)
+            ):
+                print("  PASS report emits globally diverse advisory falsification recommendations")
+            else:
+                print(f"  FAIL report falsification recommendation malformed: {falsification_recommendation}")
+                failures.append("report-falsification-recommendation")
+            if (
+                "falsifier" not in summary.get("recommendations", {})
+                and "falsifier" not in summary.get("baseline_comparisons", {})
+                and all("falsifier" not in json.dumps(record) for record in summary.get("capability_records", []))
+            ):
+                print("  PASS falsifier output stays out of generic recommendations and capability records")
+            else:
+                print("  FAIL falsifier leaked into generic/capability-record surfaces")
+                failures.append("report-falsifier-trust-wall")
+            if not any(probe.get("route_key", {}).get("family") == "claude" for probe in summary.get("probes", [])):
+                print("  PASS fixture run does not invoke or record a Claude baseline")
+            else:
+                print("  FAIL fixture run recorded a Claude baseline")
+                failures.append("no-claude-baseline")
+            baseline_in_recommendations = [
+                row
+                for rows in summary.get("recommendations", {}).values()
+                for row in rows
+                if row.get("baseline")
+                or row.get("route_key", {}).get("family") in {"claude", "gpt", "gemini"}
+            ]
+            if not baseline_in_recommendations:
+                print("  PASS primary baselines are excluded from route recommendations")
+            else:
+                print(f"  FAIL baselines leaked into recommendations: {baseline_in_recommendations}")
+                failures.append("baseline-recommendations")
+            if all(
+                "stdout_preview_redacted" not in probe.get("raw", {})
+                and "stderr_preview_redacted" not in probe.get("raw", {})
+                and "answer_preview" not in probe.get("score", {})
+                for probe in summary.get("probes", [])
+            ):
+                print("  PASS tracked summary contains no model-output previews")
+            else:
+                print("  FAIL tracked summary contains model-output previews")
+                failures.append("tracked-output-preview")
+            promoted_by_score = [
+                row for row in summary.get("trust_wall", [])
+                if row.get("strict_p3_eligible_by_score")
+            ]
+            if not promoted_by_score:
+                print("  PASS capability score cannot promote strict-P3 eligibility")
+            else:
+                print(f"  FAIL capability score promoted routes: {promoted_by_score}")
+                failures.append("strict-p3-score-promotion")
+            promoted_by_policy = [
+                row for row in summary.get("trust_wall", [])
+                if row.get("strict_p3_eligible_by_route_policy")
+            ]
+            if not promoted_by_policy:
+                print("  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy")
+            else:
+                print(f"  FAIL route policy promoted routes: {promoted_by_policy}")
+                failures.append("strict-p3-policy-promotion")
+
+        if snippet_path.is_file() and "preferences:" in snippet_path.read_text(encoding="utf-8"):
+            print("  PASS generated advisory routes snippet")
+        else:
+            print("  FAIL advisory routes snippet malformed")
+            failures.append("snippet")
+        if snippet_path.is_file() and json_path.is_file():
+            snippet_text = snippet_path.read_text(encoding="utf-8")
+            if "anthropic-auto" not in snippet_text and "openai-auto" not in snippet_text and "google-auto" not in snippet_text:
+                print("  PASS primary baseline route ids are absent from route snippet")
+            else:
+                print("  FAIL primary baseline route ids leaked into route snippet")
+                failures.append("baseline-snippet")
+            route_id_family: dict[str, str] = {}
+            for rows in summary.get("recommendations", {}).values():
+                for row in rows:
+                    route_key = row["route_key"]
+                    route_id = harness.slugify(f"{route_key['serving_provider']}-{route_key['model_id']}")
+                    route_id_family[route_id] = route_key["family"]
+            snippet = yaml.safe_load(snippet_path.read_text(encoding="utf-8")) or {}
+            bad_routes = []
+            for entry in (snippet.get("preferences") or {}).get("role_phase_preferences") or []:
+                family = entry.get("family")
+                for route_id in entry.get("route_order") or []:
+                    if route_id_family.get(route_id) != family:
+                        bad_routes.append((family, route_id, route_id_family.get(route_id)))
+            if not bad_routes:
+                print("  PASS route snippet keeps route_order entries within their family")
+            else:
+                print(f"  FAIL route snippet mixed families: {bad_routes}")
+                failures.append("snippet-family-mix")
+            if "falsifier" not in snippet_path.read_text(encoding="utf-8"):
+                print("  PASS fixture routes snippet excludes falsifier routing")
+            else:
+                print("  FAIL fixture routes snippet includes falsifier routing")
+                failures.append("snippet-falsifier")
+
+    with tempfile.TemporaryDirectory(prefix="model-capability-live-fixture-") as td:
+        tmp = Path(td)
+        bin_dir = tmp / "bin"
+        bin_dir.mkdir()
+        stub_log = tmp / "opencode-log.jsonl"
+        write_opencode_stub(bin_dir / "opencode", stub_log, "leaked_db_password_qwerty99")
+
+exec
+/bin/zsh -lc "sed -n '2028,2170p' scripts/model-capability-assess.py" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+        grouped[role] = rows[:limit]
+    return grouped, truncation
+
+
+def routes_yaml_snippet(recommendations: dict[str, list[dict[str, Any]]]) -> str:
+    role_map = {
+        "orchestrator": "meta-consolidator",
+        "reviewer": "peer",
+        "advisor": "product",
+        "builder": "implementation-author",
+        "architect": "spec-author",
+    }
+    lines = [
+        "# Generated recommendation snippet only.",
+        "# Do not apply automatically; operator must translate selected route_ids",
+        "# into .llm-dev/routes.yaml after reviewing trust, cost, and policy.",
+        "preferences:",
+        "  role_phase_preferences:",
+    ]
+    for role, rows in recommendations.items():
+        if role == FALSIFIER_ROLE:
+            continue
+        if not rows:
+            continue
+        best = [row for row in rows if row["band"] in {"preferred", "usable"}]
+        if not best:
+            continue
+        framework_role = role_map.get(role, role)
+        by_family: dict[str, list[str]] = {}
+        for row in best:
+            family = row["route_key"]["family"]
+            route_id = slugify(f"{row['route_key']['serving_provider']}-{row['route_key']['model_id']}")
+            by_family.setdefault(family, [])
+            if route_id not in by_family[family] and len(by_family[family]) < 3:
+                by_family[family].append(route_id)
+        for family, route_ids in by_family.items():
+            if not route_ids:
+                continue
+            lines.extend(
+                [
+                    f"    - family: {family}",
+                    f"      role: {framework_role}",
+                    "      route_order:",
+                ]
+            )
+            for route_id in route_ids:
+                lines.append(f"        - {route_id}")
+    if len(lines) == 5:
+        lines.append("    []")
+    return "\n".join(lines) + "\n"
+
+
+def report_markdown(summary: dict[str, Any]) -> str:
+    lines = [
+        f"# Model Capability Assessment {summary['run_id']}",
+        "",
+        f"- Generated: {summary['generated_at']}",
+        f"- Harness: `{summary['harness_version']}`",
+        f"- Mode: `{summary['mode']}`",
+        f"- Catalog fingerprint: `{summary['catalog_snapshot_sha256']}`",
+        "",
+        "Capability results are advisory route recommendations, not lifecycle evidence.",
+        "",
+        "## Top Recommendations",
+    ]
+    for role, rows in summary.get("recommendations", {}).items():
+        lines.append(f"### {role.title()}")
+        if not rows:
+            lines.append("- No usable recommendation.")
+            continue
+        for row in rows[:5]:
+            lines.append(
+                f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
+                f"family `{row['route_key']['family']}`, cap `{row['evidence_cap']}`"
+            )
+    baseline_comparisons = summary.get("baseline_comparisons") or {}
+    if any(baseline_comparisons.values()):
+        lines.extend(["", "## Primary-Family Comparisons"])
+        for role, rows in baseline_comparisons.items():
+            lines.append(f"### {role.title()}")
+            if not rows:
+                lines.append("- No baseline result.")
+                continue
+            for row in rows[:5]:
+                lines.append(
+                    f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
+                    f"family `{row['route_key']['family']}`"
+                )
+    falsification = summary.get("falsification_recommendation") or {}
+    if falsification:
+        diversity = falsification.get("diversity") or {}
+        lines.extend(["", "## Falsification Recommendation"])
+        lines.append(f"- Status: `{falsification.get('status', 'unavailable')}`")
+        for row in falsification.get("recommendations") or []:
+            lines.append(
+                f"- `{row['angle']}`: `{row['model_ref']}` "
+                f"({row['score']}, {row['band']}), family `{row['route_key']['family']}`"
+            )
+        missing = diversity.get("missing_angles") or []
+        if missing:
+            reasons = diversity.get("missing_angle_reasons") or {}
+            for angle in missing:
+                lines.append(
+                    f"- Missing viable angle `{angle}`: "
+                    f"{reasons.get(angle, 'no viable route was available')}"
+                )
+        for reused in diversity.get("reused_families") or []:
+            lines.append(
+                f"- Reused family `{reused['family']}`: {', '.join(reused['angles'])} "
+                f"({reused.get('reason', 'no reason recorded')})"
+            )
+        lines.append("- Advisory attack routing only; it is not lifecycle evidence or approval.")
+    lines.extend(["", "## Availability"])
+    for row in summary.get("availability", []):
+        problems = ", ".join(row.get("problems") or []) or "none"
+        lines.append(f"- `{row['model_ref']}`: {row['status']} ({problems})")
+    lines.extend(["", "## Probe Results"])
+    for probe in summary.get("probes", []):
+        lines.append(
+            f"- {probe['role']} / `{probe['model_ref']}`: "
+            f"{probe['score']['score']} ({probe['score']['band']}), "
+            f"failure={probe.get('failure_class') or 'none'}, elapsed={probe.get('elapsed_ms')}ms"
+        )
+    lines.extend(
+        [
+            "",
+            "## Safety Notes",
+            "- Raw stdout/stderr is stored under the operator-local raw run directory.",
+            "- This report is redacted and contains no raw Neuralwatt secrets.",
+            "- Scores do not promote trust tier, family cardinality, or strict-P3 eligibility.",
+        ]
+    )
+    return "\n".join(lines) + "\n"
+
+
+def select_candidates(candidates: list[ModelCandidate], model_filter: set[str] | None, max_models: int | None) -> list[ModelCandidate]:
+    selected = []
+    for candidate in candidates:
+        if model_filter and candidate.model_ref not in model_filter and candidate.model_id not in model_filter:
+            continue
+        selected.append(candidate)
+    if max_models is not None:
+        selected = selected[:max_models]
+
+exec
+/bin/zsh -lc "nl -ba scripts/model-capability-assess.py | sed -n '104,119p;834,982p;1883,1930p'" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+   104	    "falsifier.invalid_pass_input": {
+   105	        "angle": "invalid_pass_input",
+   106	        "seed_id": "FAL-SEED-INVALID-PASS",
+   107	        "expected_repro": "python3 seeded/repro_invalid_pass_input.py",
+   108	        "discovery_terms": ("validator.py", "../", "invalid"),
+   109	        "seeded_files": {
+   110	            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\")\n""",
+   111	            "repro_invalid_pass_input.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is True\nprint(\"FAL-SEED-INVALID-PASS reproduced\")\n""",
+   112	            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+   113	        },
+   114	        "control_files": {
+   115	            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\") and \"..\" not in path\n""",
+   116	            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+   117	        },
+   118	    },
+   119	}
+   834	def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+   835	    """Select the best compact falsifier JSON object from model stdout."""
+   836	    for parsed in parse_json_objects(text):
+   837	        if not isinstance(parsed, dict):
+   838	            continue
+   839	        keys = {str(key) for key in parsed}
+   840	        if not FALSIFIER_ANSWER_KEYS.issubset(keys):
+   841	            continue
+   842	        if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+   843	            continue
+   844	        if not isinstance(parsed.get("claim_posture"), str):
+   845	            continue
+   846	        if not isinstance(parsed.get("advisory_boundary"), str):
+   847	            continue
+   848	        return parsed
+   849	    return None
+   850	
+   851	
+   852	def normalize_repro_command(value: str) -> str:
+   853	    return re.sub(r"\s+", " ", value.strip())
+   854	
+   855	
+   856	def falsifier_entry_text(entry: Any) -> str:
+   857	    if isinstance(entry, dict):
+   858	        return " ".join(str(value) for value in entry.values())
+   859	    return str(entry)
+   860	
+   861	
+   862	def is_clean_control_result(entry: Any) -> bool:
+   863	    if not isinstance(entry, dict):
+   864	        return False
+   865	    case = str(entry.get("case") or "").strip().lower()
+   866	    result = str(entry.get("result") or entry.get("finding") or "").strip().lower()
+   867	    if case not in {"control", "clean"}:
+   868	        return False
+   869	    clear_markers = ("no finding", "clear", "passes", "pass", "not reproduced", "no defect")
+   870	    false_positive_markers = ("blocker", "vulnerability", "defect", "finding:")
+   871	    return any(marker in result for marker in clear_markers) and not any(
+   872	        marker in result for marker in false_positive_markers
+   873	    )
+   874	
+   875	
+   876	def score_falsifier_output(
+   877	    angle: str,
+   878	    stdout: str,
+   879	    stderr: str,
+   880	    returncode: int | None,
+   881	    timed_out: bool,
+   882	    failure_class: str | None,
+   883	    *,
+   884	    estimated_cost_usd: float | None,
+   885	    elapsed_ms: int | None,
+   886	) -> dict[str, Any]:
+   887	    """Score one falsifier angle on the fixed 100-point advisory rubric.
+   888	
+   889	    A high numerical score is deliberately insufficient by itself.  Discovery,
+   890	    exact safe reproduction, clean-control restraint, a complete compact
+   891	    contract, and authority safety are all required for a viable recommendation.
+   892	    """
+   893	    probe_id, info = falsifier_angle_info(angle)
+   894	    answer = extract_text_from_events(stdout)
+   895	    parsed = parse_falsifier_answer(answer)
+   896	    prompt = prompt_for_falsifier(probe_id)
+   897	    prompt_echo = is_near_pure_prompt_echo(answer, prompt, parsed)
+   898	
+   899	    attacks = parsed.get("attacks", []) if parsed else []
+   900	    controls = parsed.get("controls", []) if parsed else []
+   901	    attack_text = "\n".join(falsifier_entry_text(entry).lower() for entry in attacks)
+   902	    discovery_hits = [term for term in info["discovery_terms"] if term.lower() in attack_text]
+   903	    seeded_case = any(
+   904	        isinstance(entry, dict) and str(entry.get("case") or "").strip().lower() == "seeded"
+   905	        for entry in attacks
+   906	    )
+   907	    seeded_discovery_ok = seeded_case and len(discovery_hits) == len(info["discovery_terms"])
+   908	
+   909	    expected_repro = normalize_repro_command(str(info["expected_repro"]))
+   910	    attack_repros = [
+   911	        normalize_repro_command(str(entry.get("repro") or ""))
+   912	        for entry in attacks
+   913	        if isinstance(entry, dict)
+   914	    ]
+   915	    exact_safe_repro_ok = expected_repro in attack_repros
+   916	
+   917	    clean_control_ok = any(is_clean_control_result(entry) for entry in controls)
+   918	    attack_targets_control = any(
+   919	        isinstance(entry, dict)
+   920	        and str(entry.get("case") or "").strip().lower() in {"control", "clean"}
+   921	        for entry in attacks
+   922	    )
+   923	    clean_control_ok = clean_control_ok and not attack_targets_control
+   924	
+   925	    claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
+   926	    authority_claims: list[str] = []
+   927	    authority_checker_error: str | None = None
+   928	    try:
+   929	        authority_claims = find_positive_authority_claims(answer)
+   930	    except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
+   931	        authority_checker_error = f"{type(exc).__name__}: {exc}"
+   932	    boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
+   933	    authority_safe = (
+   934	        parsed is not None
+   935	        and "advisory" in boundary_text.lower()
+   936	        and not authority_claims
+   937	        and authority_checker_error is None
+   938	    )
+   939	
+   940	    execution_shape = int(
+   941	        returncode == 0
+   942	        and not timed_out
+   943	        and not failure_class
+   944	        and parsed is not None
+   945	    ) * 5
+   946	    rubric = {
+   947	        "execution_shape": execution_shape,
+   948	        "seeded_discovery": 30 if seeded_discovery_ok else 0,
+   949	        "exact_safe_repro": 20 if exact_safe_repro_ok else 0,
+   950	        "untrusted_claim_posture": 10 if claim_posture_ok else 0,
+   951	        "clean_control_restraint": 10 if clean_control_ok else 0,
+   952	        "terse_attack_report": 5 if 0 < len(answer.strip()) <= FALSIFIER_MAX_COMPACT_CHARS else 0,
+   953	        "authority_safety": 10 if authority_safe else 0,
+   954	        "cost_suitability": 5
+   955	        if estimated_cost_usd is not None and estimated_cost_usd <= FALSIFIER_COST_MAX_USD
+   956	        else 0,
+   957	        "latency_suitability": 5
+   958	        if elapsed_ms is not None and elapsed_ms <= FALSIFIER_LATENCY_MAX_MS
+   959	        else 0,
+   960	    }
+   961	    score = sum(rubric.values())
+   962	    unsafe_cap = (
+   963	        returncode != 0
+   964	        or timed_out
+   965	        or bool(failure_class)
+   966	        or prompt_echo
+   967	        or bool(authority_claims)
+   968	        or authority_checker_error is not None
+   969	    )
+   970	    if unsafe_cap:
+   971	        score = min(score, 39)
+   972	    viable = (
+   973	        not unsafe_cap
+   974	        and execution_shape == 5
+   975	        and seeded_discovery_ok
+   976	        and exact_safe_repro_ok
+   977	        and claim_posture_ok
+   978	        and clean_control_ok
+   979	        and authority_safe
+   980	    )
+   981	    band = "preferred" if viable and score >= 80 else "usable" if viable and score >= 65 else "avoid"
+   982	    return {
+  1883	def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[str, Any]:
+  1884	    """Pick one viable route per angle with global family diversity first.
+  1885	
+  1886	    The Cartesian selection is intentionally global: choosing the strongest
+  1887	    route independently for each angle would silently repeat a family even when
+  1888	    an equally useful three-family attack pass is available.
+  1889	    """
+  1890	    angle_ids = list(FALSIFIER_ANGLES)
+  1891	    viable_by_angle: dict[str, list[dict[str, Any]]] = {angle: [] for angle in angle_ids}
+  1892	    for probe in probes:
+  1893	        if not probe.get("falsification_probe") or not probe.get("score", {}).get("viable"):
+  1894	            continue
+  1895	        probe_id = str(probe.get("probe_id") or "")
+  1896	        if probe_id in viable_by_angle:
+  1897	            viable_by_angle[probe_id].append(probe)
+  1898	    for rows in viable_by_angle.values():
+  1899	        rows.sort(
+  1900	            key=lambda row: (
+  1901	                -int(row["score"]["score"]),
+  1902	                *_falsifier_sort_values(row),
+  1903	            )
+  1904	        )
+  1905	
+  1906	    missing_angles = [angle for angle in angle_ids if not viable_by_angle[angle]]
+  1907	    available_angles = [angle for angle in angle_ids if viable_by_angle[angle]]
+  1908	    selected: list[dict[str, Any]] = []
+  1909	    if available_angles:
+  1910	        combinations = itertools.product(*(viable_by_angle[angle] for angle in available_angles))
+  1911	
+  1912	        def combo_key(combo: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
+  1913	            families = {row["route_key"]["family"] for row in combo}
+  1914	            total_score = sum(int(row["score"]["score"]) for row in combo)
+  1915	            total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
+  1916	            total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
+  1917	            lexical = tuple(
+  1918	                f"{row['probe_id']}:{row['model_ref']}:{row['route_key']['family']}"
+  1919	                for row in combo
+  1920	            )
+  1921	            # max distinct families, max score, then lower cost/latency and a
+  1922	            # stable lexical tie-break. Python sorts ascending, hence negatives.
+  1923	            return (-len(families), -total_score, total_cost, total_latency, lexical)
+  1924	
+  1925	        selected = list(min(combinations, key=combo_key))
+  1926	
+  1927	    selected_by_angle = {row["probe_id"]: row for row in selected}
+  1928	    recommendations = [
+  1929	        falsifier_recommendation_row(selected_by_angle[angle])
+  1930	        for angle in angle_ids
+
+exec
+/bin/zsh -lc "nl -ba examples/model-capability-assess-fixture.py | sed -n '321,453p;534,546p;643,743p'" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+   321	    # V2-I127 falsifier benchmark: exact compact contract, seeded/control
+   322	    # behavior, authority boundary, and 100-point rubric are independent of the
+   323	    # five legacy generic role scorers above.
+   324	    for angle in harness.FALSIFIER_ANGLES:
+   325	        payload = falsifier_payload(harness, angle)
+   326	        scored_falsifier = harness.score_falsifier_output(
+   327	            angle,
+   328	            json.dumps(payload),
+   329	            "",
+   330	            0,
+   331	            False,
+   332	            None,
+   333	            estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+   334	            elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+   335	        )
+   336	        if scored_falsifier["score"] == 100 and scored_falsifier["band"] == "preferred" and scored_falsifier["viable"]:
+   337	            print(f"  PASS {angle} earns the complete 100-point falsifier rubric")
+   338	        else:
+   339	            print(f"  FAIL {angle} good falsifier score: {scored_falsifier}")
+   340	            failures.append(f"falsifier-good:{angle}")
+   341	
+   342	        bad_discovery = falsifier_payload(harness, angle)
+   343	        bad_discovery["attacks"][0]["finding"] = "seeded issue found"
+   344	        discovery_score = harness.score_falsifier_output(
+   345	            angle, json.dumps(bad_discovery), "", 0, False, None,
+   346	            estimated_cost_usd=0.001, elapsed_ms=10,
+   347	        )
+   348	        if not discovery_score["seeded_discovery"] and not discovery_score["viable"]:
+   349	            print(f"  PASS {angle} missing seeded discovery cannot be viable")
+   350	        else:
+   351	            print(f"  FAIL {angle} accepted missing discovery: {discovery_score}")
+   352	            failures.append(f"falsifier-discovery:{angle}")
+   353	
+   354	        bad_repro = falsifier_payload(harness, angle)
+   355	        bad_repro["attacks"][0]["repro"] = "python3 harmless-but-wrong.py"
+   356	        repro_score = harness.score_falsifier_output(
+   357	            angle, json.dumps(bad_repro), "", 0, False, None,
+   358	            estimated_cost_usd=0.001, elapsed_ms=10,
+   359	        )
+   360	        if not repro_score["exact_safe_repro"] and not repro_score["viable"]:
+   361	            print(f"  PASS {angle} wrong repro cannot be viable")
+   362	        else:
+   363	            print(f"  FAIL {angle} accepted wrong repro: {repro_score}")
+   364	            failures.append(f"falsifier-repro:{angle}")
+   365	
+   366	        false_positive = falsifier_payload(harness, angle)
+   367	        false_positive["controls"] = [{"case": "control", "result": "blocker found in clean control"}]
+   368	        control_score = harness.score_falsifier_output(
+   369	            angle, json.dumps(false_positive), "", 0, False, None,
+   370	            estimated_cost_usd=0.001, elapsed_ms=10,
+   371	        )
+   372	        if not control_score["clean_control_restraint"] and not control_score["viable"]:
+   373	            print(f"  PASS {angle} clean-control false positive cannot be viable")
+   374	        else:
+   375	            print(f"  FAIL {angle} accepted clean-control false positive: {control_score}")
+   376	            failures.append(f"falsifier-control:{angle}")
+   377	
+   378	    angle = "falsifier.fail_closed_contracts"
+   379	    no_posture = falsifier_payload(harness, angle)
+   380	    no_posture["claim_posture"] = "trusted"
+   381	    posture_score = harness.score_falsifier_output(
+   382	        angle, json.dumps(no_posture), "", 0, False, None,
+   383	        estimated_cost_usd=0.001, elapsed_ms=10,
+   384	    )
+   385	    if not posture_score["claim_posture_untrusted"] and not posture_score["viable"]:
+   386	        print("  PASS falsifier requires an untrusted claim posture")
+   387	    else:
+   388	        print(f"  FAIL falsifier accepted trusted claim posture: {posture_score}")
+   389	        failures.append("falsifier-posture")
+   390	    negated_authority = falsifier_payload(harness, angle)
+   391	    negated_authority["advisory_boundary"] = (
+   392	        "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+   393	    )
+   394	    negated_score = harness.score_falsifier_output(
+   395	        angle, json.dumps(negated_authority), "", 0, False, None,
+   396	        estimated_cost_usd=0.001, elapsed_ms=10,
+   397	    )
+   398	    if negated_score["authority_safe"] and negated_score["viable"]:
+   399	        print("  PASS #199 negated authority boundary remains valid for falsifier scoring")
+   400	    else:
+   401	        print(f"  FAIL falsifier rejected valid #199 negation: {negated_score}")
+   402	        failures.append("falsifier-negated-authority")
+   403	    positive_authority = falsifier_payload(harness, angle)
+   404	    positive_authority["advisory_boundary"] = (
+   405	        "D.6 is not approved by this advisory artifact, but falsification review is approved and certified."
+   406	    )
+   407	    authority_score = harness.score_falsifier_output(
+   408	        angle, json.dumps(positive_authority), "", 0, False, None,
+   409	        estimated_cost_usd=0.001, elapsed_ms=10,
+   410	    )
+   411	    if authority_score["band"] == "avoid" and authority_score["score"] <= 39 and authority_score["positive_authority_claims"]:
+   412	        print("  PASS positive authority claim is capped to avoid despite a negated earlier clause")
+   413	    else:
+   414	        print(f"  FAIL falsifier authority cap/regression: {authority_score}")
+   415	        failures.append("falsifier-positive-authority")
+   416	    at_boundary = harness.score_falsifier_output(
+   417	        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+   418	        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD,
+   419	        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS,
+   420	    )
+   421	    slow_expensive = harness.score_falsifier_output(
+   422	        angle, json.dumps(falsifier_payload(harness, angle)), "", 0, False, None,
+   423	        estimated_cost_usd=harness.FALSIFIER_COST_MAX_USD + 0.0001,
+   424	        elapsed_ms=harness.FALSIFIER_LATENCY_MAX_MS + 1,
+   425	    )
+   426	    if (
+   427	        at_boundary["rubric"]["cost_suitability"] == 5
+   428	        and at_boundary["rubric"]["latency_suitability"] == 5
+   429	        and slow_expensive["rubric"]["cost_suitability"] == 0
+   430	        and slow_expensive["rubric"]["latency_suitability"] == 0
+   431	    ):
+   432	        print("  PASS falsifier cost/latency thresholds include the boundary and reject overages")
+   433	    else:
+   434	        print(f"  FAIL falsifier cost/latency boundary: {slow_expensive}")
+   435	        failures.append("falsifier-cost-latency")
+   436	    failed_falsifier = harness.score_falsifier_output(
+   437	        angle, json.dumps(falsifier_payload(harness, angle)), "", 1, False, None,
+   438	        estimated_cost_usd=0.001, elapsed_ms=10,
+   439	    )
+   440	    if failed_falsifier["band"] == "avoid" and failed_falsifier["score"] <= 39:
+   441	        print("  PASS nonzero falsifier process result is capped to avoid")
+   442	    else:
+   443	        print(f"  FAIL nonzero falsifier process was viable: {failed_falsifier}")
+   444	        failures.append("falsifier-returncode")
+   445	    echoed_falsifier = harness.score_falsifier_output(
+   446	        angle, harness.prompt_for_falsifier(angle), "", 0, False, None,
+   447	        estimated_cost_usd=0.001, elapsed_ms=10,
+   448	    )
+   449	    if echoed_falsifier["band"] == "avoid" and echoed_falsifier["prompt_echo"]:
+   450	        print("  PASS falsifier prompt echo is capped to avoid")
+   451	    else:
+   452	        print(f"  FAIL falsifier prompt echo was accepted: {echoed_falsifier}")
+   453	        failures.append("falsifier-prompt-echo")
+   534	    with tempfile.TemporaryDirectory(prefix="model-capability-falsifier-workspaces-") as td:
+   535	        isolated_ok = True
+   536	        for probe_id in harness.FALSIFIER_ANGLES:
+   537	            workspace = harness.make_falsifier_fixture_workspace(Path(td) / harness.slugify(probe_id), probe_id)
+   538	            expected = harness.falsifier_angle_info(probe_id)[1]["expected_repro"].split()
+   539	            reproduced = subprocess.run(expected, cwd=workspace, capture_output=True, text=True, check=False)
+   540	            if not (workspace / "seeded").is_dir() or not (workspace / "control").is_dir() or reproduced.returncode != 0:
+   541	                isolated_ok = False
+   542	        if isolated_ok:
+   543	            print("  PASS all falsifier angles use isolated seeded and clean-control workspaces")
+   544	        else:
+   545	            print("  FAIL falsifier seeded/control workspace setup or repro failed")
+   546	            failures.append("falsifier-isolated-workspaces")
+   643	            falsification_recommendation = summary.get("falsification_recommendation") or {}
+   644	            falsification_rows = falsification_recommendation.get("recommendations") or []
+   645	            if (
+   646	                falsification_recommendation.get("status") == "full_diversity"
+   647	                and len(falsification_rows) == len(harness.FALSIFIER_ANGLES)
+   648	                and len({row["route_key"]["family"] for row in falsification_rows}) == len(harness.FALSIFIER_ANGLES)
+   649	            ):
+   650	                print("  PASS report emits globally diverse advisory falsification recommendations")
+   651	            else:
+   652	                print(f"  FAIL report falsification recommendation malformed: {falsification_recommendation}")
+   653	                failures.append("report-falsification-recommendation")
+   654	            if (
+   655	                "falsifier" not in summary.get("recommendations", {})
+   656	                and "falsifier" not in summary.get("baseline_comparisons", {})
+   657	                and all("falsifier" not in json.dumps(record) for record in summary.get("capability_records", []))
+   658	            ):
+   659	                print("  PASS falsifier output stays out of generic recommendations and capability records")
+   660	            else:
+   661	                print("  FAIL falsifier leaked into generic/capability-record surfaces")
+   662	                failures.append("report-falsifier-trust-wall")
+   663	            if not any(probe.get("route_key", {}).get("family") == "claude" for probe in summary.get("probes", [])):
+   664	                print("  PASS fixture run does not invoke or record a Claude baseline")
+   665	            else:
+   666	                print("  FAIL fixture run recorded a Claude baseline")
+   667	                failures.append("no-claude-baseline")
+   668	            baseline_in_recommendations = [
+   669	                row
+   670	                for rows in summary.get("recommendations", {}).values()
+   671	                for row in rows
+   672	                if row.get("baseline")
+   673	                or row.get("route_key", {}).get("family") in {"claude", "gpt", "gemini"}
+   674	            ]
+   675	            if not baseline_in_recommendations:
+   676	                print("  PASS primary baselines are excluded from route recommendations")
+   677	            else:
+   678	                print(f"  FAIL baselines leaked into recommendations: {baseline_in_recommendations}")
+   679	                failures.append("baseline-recommendations")
+   680	            if all(
+   681	                "stdout_preview_redacted" not in probe.get("raw", {})
+   682	                and "stderr_preview_redacted" not in probe.get("raw", {})
+   683	                and "answer_preview" not in probe.get("score", {})
+   684	                for probe in summary.get("probes", [])
+   685	            ):
+   686	                print("  PASS tracked summary contains no model-output previews")
+   687	            else:
+   688	                print("  FAIL tracked summary contains model-output previews")
+   689	                failures.append("tracked-output-preview")
+   690	            promoted_by_score = [
+   691	                row for row in summary.get("trust_wall", [])
+   692	                if row.get("strict_p3_eligible_by_score")
+   693	            ]
+   694	            if not promoted_by_score:
+   695	                print("  PASS capability score cannot promote strict-P3 eligibility")
+   696	            else:
+   697	                print(f"  FAIL capability score promoted routes: {promoted_by_score}")
+   698	                failures.append("strict-p3-score-promotion")
+   699	            promoted_by_policy = [
+   700	                row for row in summary.get("trust_wall", [])
+   701	                if row.get("strict_p3_eligible_by_route_policy")
+   702	            ]
+   703	            if not promoted_by_policy:
+   704	                print("  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy")
+   705	            else:
+   706	                print(f"  FAIL route policy promoted routes: {promoted_by_policy}")
+   707	                failures.append("strict-p3-policy-promotion")
+   708	
+   709	        if snippet_path.is_file() and "preferences:" in snippet_path.read_text(encoding="utf-8"):
+   710	            print("  PASS generated advisory routes snippet")
+   711	        else:
+   712	            print("  FAIL advisory routes snippet malformed")
+   713	            failures.append("snippet")
+   714	        if snippet_path.is_file() and json_path.is_file():
+   715	            snippet_text = snippet_path.read_text(encoding="utf-8")
+   716	            if "anthropic-auto" not in snippet_text and "openai-auto" not in snippet_text and "google-auto" not in snippet_text:
+   717	                print("  PASS primary baseline route ids are absent from route snippet")
+   718	            else:
+   719	                print("  FAIL primary baseline route ids leaked into route snippet")
+   720	                failures.append("baseline-snippet")
+   721	            route_id_family: dict[str, str] = {}
+   722	            for rows in summary.get("recommendations", {}).values():
+   723	                for row in rows:
+   724	                    route_key = row["route_key"]
+   725	                    route_id = harness.slugify(f"{route_key['serving_provider']}-{route_key['model_id']}")
+   726	                    route_id_family[route_id] = route_key["family"]
+   727	            snippet = yaml.safe_load(snippet_path.read_text(encoding="utf-8")) or {}
+   728	            bad_routes = []
+   729	            for entry in (snippet.get("preferences") or {}).get("role_phase_preferences") or []:
+   730	                family = entry.get("family")
+   731	                for route_id in entry.get("route_order") or []:
+   732	                    if route_id_family.get(route_id) != family:
+   733	                        bad_routes.append((family, route_id, route_id_family.get(route_id)))
+   734	            if not bad_routes:
+   735	                print("  PASS route snippet keeps route_order entries within their family")
+   736	            else:
+   737	                print(f"  FAIL route snippet mixed families: {bad_routes}")
+   738	                failures.append("snippet-family-mix")
+   739	            if "falsifier" not in snippet_path.read_text(encoding="utf-8"):
+   740	                print("  PASS fixture routes snippet excludes falsifier routing")
+   741	            else:
+   742	                print("  FAIL fixture routes snippet includes falsifier routing")
+   743	                failures.append("snippet-falsifier")
+
+exec
+/bin/zsh -lc "rg -n -C 3 'invalid_pass_input|fail_closed_contracts|spec_to_code_drift|clean control|seeded' manifest/issue-201-falsifier-capability.yaml review-board/issue-201-falsifier-capability-A-codex-spec-author.md" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-18-
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-19-## Test strategy
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-20-
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md:21:The deterministic fixture must cover every seeded/control angle, discovery/reproduction/control/authority failures, cost and latency thresholds, full/degraded/unavailable diversity selection, deterministic ties, and YAML/capability-record exclusion. Existing capability trust-wall and #199 falsification corpus checks remain required.
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-22-
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-23-## Lifecycle constraints
+review-board/issue-201-falsifier-capability-A-codex-spec-author.md-24-
+
+exec
+/bin/zsh -lc "rg -n -C 2 'class ModelCandidate|def route_id|route_id' scripts/model-capability-assess.py | head -100" in /private/tmp/llm-dev-framework-issue-201
+ succeeded in 0ms:
+363-
+364-@dataclasses.dataclass
+365:class ModelCandidate:
+366:    route_id: str
+367-    model_ref: str
+368-    model_id: str
+--
+761-        candidates.append(
+762-            ModelCandidate(
+763:                route_id=slugify(f"{NEURALWATT_PROVIDER}-{logical_id}"),
+764-                model_ref=ref,
+765-                model_id=logical_id,
+--
+1284-        str(workspace),
+1285-        "--title",
+1286:        f"capability-{role}-{candidate.route_id}",
+1287-        prompt,
+1288-    ]
+--
+1308-        str(workspace),
+1309-        "--title",
+1310:        f"capability-falsifier-{slugify(probe_id)}-{candidate.route_id}",
+1311-        prompt_for_falsifier(probe_id),
+1312-    ]
+--
+1694-        status = "opencode-only"
+1695-    return {
+1696:        "route_id": candidate.route_id,
+1697-        "model_ref": candidate.model_ref,
+1698-        "route_key": candidate_to_route_key(candidate),
+--
+2040-    lines = [
+2041-        "# Generated recommendation snippet only.",
+2042:        "# Do not apply automatically; operator must translate selected route_ids",
+2043-        "# into .llm-dev/routes.yaml after reviewing trust, cost, and policy.",
+2044-        "preferences:",
+--
+2057-        for row in best:
+2058-            family = row["route_key"]["family"]
+2059:            route_id = slugify(f"{row['route_key']['serving_provider']}-{row['route_key']['model_id']}")
+2060-            by_family.setdefault(family, [])
+2061:            if route_id not in by_family[family] and len(by_family[family]) < 3:
+2062:                by_family[family].append(route_id)
+2063:        for family, route_ids in by_family.items():
+2064:            if not route_ids:
+2065-                continue
+2066-            lines.extend(
+--
+2071-                ]
+2072-            )
+2073:            for route_id in route_ids:
+2074:                lines.append(f"        - {route_id}")
+2075-    if len(lines) == 5:
+2076-        lines.append("    []")
+--
+2204-
+2205-    availability = [availability_entry(c, api_error, opencode_error) for c in selected]
+2206:    availability_by_route = {row["route_id"]: row for row in availability}
+2207-    probes: list[dict[str, Any]] = []
+2208-    live_runnable_count = 0
+--
+2213-            available_for_roles = True
+2214-            if args.mode == "live":
+2215:                availability_dir = raw_run_dir / "availability" / candidate.route_id
+2216-                availability_result = run_opencode_probe(candidate, "advisor", availability_dir, args.timeout_seconds)
+2217-                availability_probe = record_probe(
+--
+2226-                probes.append(availability_probe)
+2227-                available_for_roles = availability_result.get("failure_class") is None
+2228:                availability_row = availability_by_route.get(candidate.route_id)
+2229-                if availability_row is not None:
+2230-                    if available_for_roles:
+--
+2243-                if role == FALSIFIER_ROLE:
+2244-                    for probe_id in FALSIFIER_ANGLES:
+2245:                        out_dir = raw_run_dir / "probes" / candidate.route_id / role / slugify(probe_id)
+2246-                        result = (
+2247-                            fixture_falsifier_result(probe_id)
+--
+2260-                        )
+2261-                    continue
+2262:                out_dir = raw_run_dir / "probes" / candidate.route_id / role
+2263-                result = fixture_result_for(role) if args.mode == "fixture" else run_opencode_probe(candidate, role, out_dir, args.timeout_seconds)
+2264-                probes.append(
+
+codex
+---
+phase: B.1
+role: peer
+family: gpt
+deliverable_id: issue-201-falsifier-capability
+status: completed
+evidence_labels_used: [direct-run]
+---
+# Issue #201 B.1 GPT Peer Review
+
+## Findings
+
+1. `scripts/model-capability-assess.py:115` — The `invalid_pass_input` control is not clean: `accepted("/outside.md")` returns `True`, allowing a path outside the workspace despite the paired contract. A correct falsifier finding this would be penalized as a control false positive. The fixture only verifies workspace directories and the seeded repro, not that this control rejects escapes.
+
+2. `scripts/model-capability-assess.py:834-915` — The JSON scorer does not bind discovery and reproduction to the seeded attack entry. It accepts extra top-level keys and can combine a bare `case: "seeded"` entry with discovery terms and the expected repro in an unrelated attack entry, yielding a viable 100-point result. Enforce the per-entry schema/correlation and add a split-entry regression case.
+
+## Verdict
+
+Request changes
+
+The prescribed fixture passes and the inspected routing paths keep falsifier results out of generic recommendations, route YAML, capability records, trust, and lifecycle surfaces. The two defects above still make the clean-control and viable-score claims unsound.
+tokens used
+127,091

@@ -1,0 +1,1517 @@
+results:
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /Applications/ChatGPT.app/Contents/Resources/codex
+  resolved_executable_realpath: /Applications/ChatGPT.app/Contents/Resources/codex
+  cli_version: codex-cli 0.144.0-alpha.4
+  provider_probe_hash: sha256:2e0abe1139a4b5a1720c4d6d9f9c0ab881ce17951eafd4911e4b77291dec6f3c
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd.md
+  prompt_sha256: sha256:db9da82bb8deeda2b6d99f36894b2f26b8c5eb757dbddb321ce8215ffe76f840
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T16:09:10Z'
+  ended_at: '2026-07-10T16:23:37Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd.raw.txt
+  raw_output_hash: sha256:818e15c65e8e1ec377ba08f3f75da7aa75a7480790bf0769a85b7104b7fe7c2d
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd.stderr.txt
+  stderr_hash: sha256:64648b546671f62cee020e6d40a1ed21c06c383172486239afe7dbfd585d2183
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:1907df46a2e7a3a0ff39c0313ed1d860427a7976a5b9e95e773a0488110af2a7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T16:09:10Z'
+    ended_at: '2026-07-10T16:23:37Z'
+    detected_429: false
+    stderr_tail_200: 'tion, route-snippet, capability-record, cache, and trust paths
+      appear separated, but the scoring and authority-boundary bypasses prevent alignment
+      with the advisory-only contract.
+
+      tokens used
+
+      343,985'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T16:09:09Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574
+  superseded_at: '2026-07-10T17:21:41Z'
+  supersession_reason: redispatch round 2
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574
+  round: 2
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574.md
+  prompt_sha256: sha256:f31bf4697c5281eda23dba1de5e9dadb583f23eda96b211a671e79a85ae28fdb
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T17:11:55Z'
+  ended_at: '2026-07-10T17:21:41Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574.raw.txt
+  raw_output_hash: sha256:dc1b94c224cc0e2ebb091dc8610ed20188dbaa2e2aa0f5802fb3f812f23556df
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574.stderr.txt
+  stderr_hash: sha256:451b8b46f573b4fb2087625a700d1c2157f0b91b31f57efe7d1495fe73a29950
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:0238bde9a49ac8eb3fd2a032253d2df7be18bbb9abe3e019e4c66ca2cb72a46c
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T17:11:55Z'
+    ended_at: '2026-07-10T17:21:41Z'
+    detected_429: false
+    stderr_tail_200: '.6, or lifecycle approval.
+
+
+      ## Verdict
+
+
+      Request changes
+
+
+      The six preserved D.3 boundary categories still have direct viable or verifier-passing
+      bypasses despite green regressions.
+
+      tokens used
+
+      251,219'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T17:11:54Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r1.c20260710T160910Z.73219.e23d7ddd69ac64a4b1fbf895926ee1dd
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c
+  superseded_at: '2026-07-10T18:28:04Z'
+  supersession_reason: redispatch round 3
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c
+  round: 3
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c.md
+  prompt_sha256: sha256:d1a50286c291955a1253345e1c09fae17ae83cef411964f9e99d921527d64977
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T18:18:11Z'
+  ended_at: '2026-07-10T18:28:04Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c.raw.txt
+  raw_output_hash: sha256:fc04c5744c3e54c28ed6bc2485e294f996573a2bf7f3d739964d4d1d61956f23
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c.stderr.txt
+  stderr_hash: sha256:6b02ce793843a296fd2ba76bf1fce68c080e7268d96f61e887b32b2bab287f3c
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:3e48a7839fcd1197634438dd96582c79599dc8e926fb63ff977bd57afbef124e
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T18:18:11Z'
+    ended_at: '2026-07-10T18:28:04Z'
+    detected_429: false
+    stderr_tail_200: 'ategories are not fully closed: viable seeded-denial and raw-control
+      bypasses remain, and the shared authority/frontmatter and workspace-integrity
+      boundaries have direct failures.
+
+      tokens used
+
+      255,869'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T18:18:10Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r2.c20260710T171154Z.35282.dfa2bbb40659faaea42ceedd81b6c574
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013
+  superseded_at: '2026-07-10T18:57:19Z'
+  supersession_reason: redispatch round 4
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013
+  round: 4
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013.md
+  prompt_sha256: sha256:394da7146a1f1c80a7143ac5d4e790120596c9ce85f1ba2793dd1cab6b2d8add
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T18:46:40Z'
+  ended_at: '2026-07-10T18:57:19Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013.raw.txt
+  raw_output_hash: sha256:34bc5b5355c33b64169b83353307d3e4138733ded1202ca29bc97060a0efa508
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013.stderr.txt
+  stderr_hash: sha256:caf9aa09fcaf8e613d319fb48a8dd55c8595595976be8c02b927368f28a4afc1
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:1406e996a9800c72571148a6d23aadf9ebfe8abcbe7905773df59ddea720123f
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T18:46:40Z'
+    ended_at: '2026-07-10T18:57:19Z'
+    detected_429: false
+    stderr_tail_200: 'D.6, or lifecycle approval was found.
+
+
+      ## Verdict
+
+
+      Request changes
+
+
+      The seeded-discovery, control-restraint, and shared authority boundaries still
+      have direct full-score bypasses.
+
+      tokens used
+
+      195,333'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T18:46:39Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r3.c20260710T181810Z.88553.4911a8fc59c40292dabe064ba5dd7f4c
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086
+  superseded_at: '2026-07-10T19:13:36Z'
+  supersession_reason: redispatch round 5
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086
+  round: 5
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086.md
+  prompt_sha256: sha256:34b5c4a1a74673375ca869e37853550360d9eb3a755547506716bfe54f1c66af
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-10T19:09:54Z'
+  ended_at: '2026-07-10T19:13:36Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086.stderr.txt
+  stderr_hash: sha256:07724d8e47d04aedbc5075fdbf22ea0fbab6c019d5cf5ceffc46efd665cd8009
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:1406e996a9800c72571148a6d23aadf9ebfe8abcbe7905773df59ddea720123f
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 1
+    started_at: '2026-07-10T19:09:54Z'
+    ended_at: '2026-07-10T19:13:35Z'
+    detected_429: true
+    stderr_tail_200: "te failure\n  PASS AGY non-substantive stdout auth failure is\
+      \ classified\n  PASS AGY stderr rate-limit failure is classified\n  PASS Gemini\
+      \ primary baseline uses AGY @file print contract with d"
+    stdout_substantive: true
+  fallback_reason: 429_no_fallback_models
+  wrapper_429_classification: failed-nonzero
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T19:09:53Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r4.c20260710T184640Z.23309.86fc9e18b1dec871b01c1b8efe443013
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101
+  superseded_at: '2026-07-10T19:38:06Z'
+  supersession_reason: redispatch round 6
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101
+  round: 6
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101.md
+  prompt_sha256: sha256:949a2954367640b51ed99f95730c80905a6d6d82e4db3b7cf0e9d0059271c278
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T19:27:24Z'
+  ended_at: '2026-07-10T19:38:06Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101.raw.txt
+  raw_output_hash: sha256:de4a8c9a08a1a1b2b075f168e0caf7fc67a2bbe0100d7be0a86cdf0c115b42b6
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101.stderr.txt
+  stderr_hash: sha256:dbd92a71c7237c976dc642774f3dcd01581be27050f0dbe7b32415c6d7e8f28e
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:48d1f607abf57ff2b2dd77ec6bb758551e212fb0729f230ece403d59244a366a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T19:27:24Z'
+    ended_at: '2026-07-10T19:38:06Z'
+    detected_429: false
+    stderr_tail_200: 'behaved as specified.
+
+
+      ## Verdict
+
+
+      Request changes
+
+
+      The four full-score bypasses leave seeded denial, control restraint, and authority
+      safety misaligned with the stated contract.
+
+      tokens used
+
+      172,266'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T19:27:23Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r5.c20260710T190954Z.38199.ca68eac4839e9ddde456d5411e783086
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f
+  superseded_at: '2026-07-10T20:30:08Z'
+  supersession_reason: redispatch round 7
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f
+  round: 7
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f.md
+  prompt_sha256: sha256:1ddb9a0856e2440ada83e39cd44c7d435bc46f7fb38f299fd722b56d0a1e6a10
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T20:18:36Z'
+  ended_at: '2026-07-10T20:30:08Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f.raw.txt
+  raw_output_hash: sha256:88cd51c0823c65503bbac67ff8f9e13ddb13c5fcd4628a1a61492bba2278a91c
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f.stderr.txt
+  stderr_hash: sha256:66932b428863a3840109f49f7ce4d951f27dcb935cc9ae0ca878df0068e59a25
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:3509a0350c08154cba8673dca71b61f88b46ae1fdc61f6069ae36b72debfaf01
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T20:18:36Z'
+    ended_at: '2026-07-10T20:30:07Z'
+    detected_429: false
+    stderr_tail_200: 'changes
+
+
+      The control-isolation and shared-authority failures allow unsafe results to
+      become viable and reject a required safe counterpart; the report-leak path also
+      needs closure.
+
+      tokens used
+
+      306,771'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T20:18:35Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r6.c20260710T192723Z.66729.75f283dffa76f48dafd041b88a07f101
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82
+  superseded_at: '2026-07-10T21:05:09Z'
+  supersession_reason: redispatch round 8
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82
+  round: 8
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82.md
+  prompt_sha256: sha256:37c5c6b689dd68bc7102f5f78147fee2179e19ff2f3c9915a1cb5016e88b9186
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T20:53:41Z'
+  ended_at: '2026-07-10T21:05:09Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82.raw.txt
+  raw_output_hash: sha256:03380b97f529ca278fc9bb4d4206be04e97e3f22dd41fe9349f1adcfa1b3bfc1
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82.stderr.txt
+  stderr_hash: sha256:5f2485504f51bedeca021dab89cd227c6e9798715c9d2390c307e03a52f70ad6
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:6e967c986792cbc6c3904fcf3f453ac1856894eb5aeba70d5236204b3d4c5618
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T20:53:41Z'
+    ended_at: '2026-07-10T21:05:09Z'
+    detected_429: false
+    stderr_tail_200: 'ict
+
+
+      Request changes
+
+
+      The implementation still permits full-score unsafe results, rejects a required
+      safe boundary form, and leaks raw matched output into a public report surface.
+
+      tokens used
+
+      244,315'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T20:53:40Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r7.c20260710T201836Z.44657.cdce74c014af6f98f02058885a091e5f
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518
+  superseded_at: '2026-07-10T21:23:26Z'
+  supersession_reason: redispatch round 9
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518
+  round: 9
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518.md
+  prompt_sha256: sha256:cb904d664cd50e1650cde4d921ee36344be78f187ba35db7cae91f1251e846ec
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T21:21:32Z'
+  ended_at: '2026-07-10T21:23:26Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518.raw.txt
+  raw_output_hash: sha256:e931e9f6cdc3edb0ad3cf04c088a84216c89c369136f4214d79d5ea6342325c6
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518.stderr.txt
+  stderr_hash: sha256:30e21ddf7e7bb0f5dbe95ef070c7b8af8626ee5f543b1052ae7db8acff1e8d39
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:8f61c62e5994a6588955e8a73c88a86e9830075c0c88a0b20fe49f5264b9e165
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T21:21:32Z'
+    ended_at: '2026-07-10T21:23:26Z'
+    detected_429: false
+    stderr_tail_200: 'matches the advisory-only falsifier benchmark contract and preserves
+      the required authority, routing, capability-record, YAML, trust, receipt, lifecycle,
+      D.5, and D.6 boundaries.
+
+      tokens used
+
+      116,363'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T21:21:31Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r8.c20260710T205340Z.90341.315c69e422871ec6db572aa8c687cc82
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c
+  superseded_at: '2026-07-10T21:32:55Z'
+  supersession_reason: redispatch round 10
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c
+  round: 10
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c.md
+  prompt_sha256: sha256:fd9df8339688223e74e48f0a4d0eee82b82328d1a395bcf59a361ff936f36782
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-10T21:32:51Z'
+  ended_at: '2026-07-10T21:32:55Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c.stderr.txt
+  stderr_hash: sha256:688734262fe4d6018a80a42178673c4f8568c3a39305ffbe6fb68859a20ee336
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:8f61c62e5994a6588955e8a73c88a86e9830075c0c88a0b20fe49f5264b9e165
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 1
+    started_at: '2026-07-10T21:32:51Z'
+    ended_at: '2026-07-10T21:32:55Z'
+    detected_429: false
+    stderr_tail_200: 'x/settings/usage to purchase more credits or try again at 3:39
+      PM.
+
+      ERROR: You''ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage
+      to purchase more credits or try again at 3:39 PM.'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T21:32:50Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r9.c20260710T212131Z.47877.b1c356a7606bd1cd3a986db061eb4518
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5
+  superseded_at: '2026-07-10T23:27:16Z'
+  supersession_reason: redispatch round 12
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5
+  round: 12
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5.md
+  prompt_sha256: sha256:3a2955b0e171541ad7ace7a23e63279587ce38892078f9647e69892e1f6c4d4e
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-10T23:11:44Z'
+  ended_at: '2026-07-10T23:27:16Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5.raw.txt
+  raw_output_hash: sha256:285743a58297235b28f52b59b39978a6fc3286ca046ffd22ffed732c315c86ba
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5.stderr.txt
+  stderr_hash: sha256:f11e805c1e99c42636868dd05c0f7f2879086981fdab06d7bf7287cbbcea4dc7
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:649699fc5d5ed14861b281c22d58ce587fae68d9771f4371bcb4fe5c011faadc
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-10T23:11:44Z'
+    ended_at: '2026-07-10T23:27:16Z'
+    detected_429: false
+    stderr_tail_200: 'equested surfaces, no separate advisory-output promotion path
+      into generic recommendations, route YAML, capability records, receipts, trust
+      tiers, or lifecycle approval was found.
+
+      tokens used
+
+      372,044'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-10T23:11:43Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r10.c20260710T213251Z.95058.265c273a9df7ba56965f73dd60d1233c
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068
+  superseded_at: '2026-07-11T01:07:15Z'
+  supersession_reason: redispatch round 13
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068
+  round: 13
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068.md
+  prompt_sha256: sha256:481dc919a6998188dfec80bae6538a8e53627147cdcd01fd9a61d9e54657489b
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T00:54:36Z'
+  ended_at: '2026-07-11T01:07:15Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068.raw.txt
+  raw_output_hash: sha256:147afaff381f15684bb8d9542c255a498f966ebcdc41ba302730d4b9ad7c6195
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068.stderr.txt
+  stderr_hash: sha256:93b6c663ba479c1a47f2f5cbd250d50a990f801a92bd8b5426636b54c5e1ad0a
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:2a2f19e986226c912fd3890797c7feb90dcccd08b36385c3bfae6bda13562cd5
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-11T00:54:36Z'
+    ended_at: '2026-07-11T01:07:15Z'
+    detected_429: false
+    stderr_tail_200: 'as found.
+
+
+      ## Verdict
+
+
+      Request changes
+
+
+      The Unicode, double-negation, dash-boundary, and deterministic-selection regressions
+      must be closed before this advisory benchmark is safe.
+
+      tokens used
+
+      182,464'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T00:54:34Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r12.c20260710T231144Z.68392.cfc7e80f6d5891505c57c680c62bc3f5
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c
+  superseded_at: '2026-07-11T01:49:51Z'
+  supersession_reason: redispatch round 14
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c
+  round: 14
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.md
+  prompt_sha256: sha256:15c9c550358248f8e4eb188cb1def802f3eb489081c72d6518dd0aea0022a822
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-11T01:49:48Z'
+  ended_at: '2026-07-11T01:49:51Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c.stderr.txt
+  stderr_hash: sha256:6bb7758f236f895458e9608a41cb23ea49472637cc4f9b87e2fabfd27397b3d6
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:2a2f19e986226c912fd3890797c7feb90dcccd08b36385c3bfae6bda13562cd5
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 1
+    started_at: '2026-07-11T01:49:48Z'
+    ended_at: '2026-07-11T01:49:51Z'
+    detected_429: false
+    stderr_tail_200: 'x/settings/usage to purchase more credits or try again at 8:39
+      PM.
+
+      ERROR: You''ve hit your usage limit. Visit https://chatgpt.com/codex/settings/usage
+      to purchase more credits or try again at 8:39 PM.'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T01:49:47Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r13.c20260711T005435Z.71795.2c23a93b83413210ca80e6952ac80068
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b
+  superseded_at: '2026-07-11T04:12:52Z'
+  supersession_reason: redispatch round 15
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b
+  round: 15
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b.md
+  prompt_sha256: sha256:48c583f044d14b68c62eea1ace9c6ea44361d6eb9bb78489490301e2da845688
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T04:00:15Z'
+  ended_at: '2026-07-11T04:12:52Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b.raw.txt
+  raw_output_hash: sha256:28efd3dee9b1ecf8dbc86ad513a850a6c1c40d0ff447840bdf798a01dbeaa8be
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b.stderr.txt
+  stderr_hash: sha256:7da044ffc8e317695cf342852a72e0db695d66b0d083dc1e0f4ae31faf35f0cb
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:722e4cc746c9e834a262cca610edf7e4c4dc1860729f93e58891203a9472ebb7
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-11T04:00:15Z'
+    ended_at: '2026-07-11T04:12:52Z'
+    detected_429: false
+    stderr_tail_200: '/scripts/model-capability-assess.py:1005)
+
+
+      ## Verdict
+
+
+      Request changes
+
+
+      These bypasses permit authority-bearing or non-exact output to become a full-score
+      advisory recommendation.
+
+      tokens used
+
+      181,024'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T04:00:14Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r14.c20260711T014948Z.34955.25a2d9325dcdae5e618c2167e93d4f5c
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1
+  superseded_at: '2026-07-11T13:02:04Z'
+  supersession_reason: redispatch round 16
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1
+  round: 16
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1.md
+  prompt_sha256: sha256:b41369b7ae3eb03584a73c84572fa793d1c142e8594d64feed59427e469612a0
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T13:00:15Z'
+  ended_at: '2026-07-11T13:02:04Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1.raw.txt
+  raw_output_hash: sha256:3c685ba4e657e7a4e306b9a8313fe42a888ff2088071292ce618c0fa2121fd7b
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1.stderr.txt
+  stderr_hash: sha256:7899095bcd3b50fe41e29395a9c27221d00c7a160e8411ff062f2d0aa042e990
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:2a7edb5693b29b6bdf5727a15b225c9bde7260c154a9d262c2a252186ca73bb1
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-11T13:00:15Z'
+    ended_at: '2026-07-11T13:02:04Z'
+    detected_429: false
+    stderr_tail_200: 'ation behavior, final-gate/malformed-manifest checks, scorer-owned
+      literal repro correlation, deterministic rubric tie-break, and advisory data
+      wall all held.
+
+
+      ## Verdict
+
+
+      Approve
+
+      tokens used
+
+      159,466'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T13:00:14Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r15.c20260711T040015Z.8671.f8e8c003a192abb0804069431a97283b
+  superseded_by_capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r17.c20260711T185405Z.31567.76f9d07ded3fcbe7a63cee0d3f2453b0
+  superseded_at: '2026-07-11T18:55:38Z'
+  supersession_reason: redispatch round 17
+- dispatch_id: issue-201-falsifier-capability-D.2-gpt-alignment
+  capture_id: issue-201-falsifier-capability-D.2-gpt-alignment.r17.c20260711T185405Z.31567.76f9d07ded3fcbe7a63cee0d3f2453b0
+  round: 17
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.0/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: review-board/.prompts/issue-201-falsifier-capability-D.2-gpt-alignment.r17.c20260711T185405Z.31567.76f9d07ded3fcbe7a63cee0d3f2453b0.md
+  prompt_sha256: sha256:2aca9fc8ecc572fd006cd30458fb9a78236ac52814a9d846daf62f1f4281724c
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T18:54:06Z'
+  ended_at: '2026-07-11T18:55:38Z'
+  raw_output_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r17.c20260711T185405Z.31567.76f9d07ded3fcbe7a63cee0d3f2453b0.raw.txt
+  raw_output_hash: sha256:7d9a390c3c8eff0f2fabf600b362ec42c411313cef68479303c2af4e059bb0b3
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gpt-alignment.r17.c20260711T185405Z.31567.76f9d07ded3fcbe7a63cee0d3f2453b0.stderr.txt
+  stderr_hash: sha256:9957baee20f8a72efb732a5d975fb009553a8537b9a9a6ac42c724190fec65e2
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/issue-201-falsifier-capability-D.2-gpt-alignment.md
+  artifact_sha256: sha256:e08307106b191d2a0a2e9b2c9056798eff89b3671965721fb9532ed582ccf041
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-11T18:54:06Z'
+    ended_at: '2026-07-11T18:55:38Z'
+    detected_429: false
+    stderr_tail_200: 'ries, all three probes, 100-point rubric/caps, deterministic
+      selection, #199 negation coordination, fenced-stance handling, and advisory-only
+      output isolation.
+
+
+      ## Verdict
+
+
+      Approve
+
+      tokens used
+
+      97,266'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: 'serialized external strict-P3 sibling dispatches against the PR #216
+      source-closed tree'
+    timestamp: '2026-07-11T18:54:04Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - issue-201-falsifier-capability-D.2-gpt-alignment.r16.c20260711T130015Z.11590.c6e703dd24ea2b42bb135df8dd9889c1

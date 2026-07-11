@@ -1,0 +1,673 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -20
+3014452a Record issue 201 Gemini D5 verification
+c6747d4f Record issue 201 GPT D5 verification
+dfd8abc3 Refresh issue 201 D5 verifier prompts
+1fb96517 Consolidate issue 201 fixed D2 roster
+c0b88158 Record issue 201 GLM D2 round seven approval
+85fc906d Record issue 201 Gemini D2 round nine approval
+7005f7a3 Record issue 201 GPT D2 round sixteen approval
+c6ed9a6f Refresh issue 201 D2 prompts after GPT closure
+649e9f11 Close issue 201 GPT D2 round fifteen blockers
+cc97a92f Record issue 201 GPT D2 round fifteen blockers
+6952074f Refresh issue 201 final D2 review prompts
+36f8e8c4 Record issue 201 Gemini r8 closure
+bcf7cdf0 Close issue 201 Gemini r8 blockers
+d398fcc4 Clarify issue 201 Gemini wrapper artifact contract
+ef093bf6 Record issue 201 uncounted Gemini r7 closure
+4486360f Close issue 201 Gemini authority boundary gaps
+daede2e5 Refresh issue 201 AGY review after transcript repair
+90810ff5 Record issue 201 GLM D2 round six review
+c4c3c4c3 Record issue 201 GPT D2 round fourteen quota failure
+e1b4da35 Prepare issue 201 D2 post-round-thirteen prompts
+[0m
+[0m→ [0mRead .
+[0m→ [0mRead .llm-dev
+[0m
+[0m$ [0mgit log --oneline --all | head -5; echo "---BRANCH---"; git branch -a
+3014452a Record issue 201 Gemini D5 verification
+c6747d4f Record issue 201 GPT D5 verification
+dfd8abc3 Refresh issue 201 D5 verifier prompts
+1fb96517 Consolidate issue 201 fixed D2 roster
+c0b88158 Record issue 201 GLM D2 round seven approval
+---BRANCH---
++ codex/agy-print-file-reference
++ codex/agy-transient-auth-log-recovery
++ codex/codex-dispatch-host-hardening
+  codex/glm-5-2-proposal-review
+* codex/issue-201-falsifier-capability
++ codex/issue-210-opencode-server-5xx
++ codex/issue-212-agy-final-message
+  codex/policy-sovereign-fsm-proposal
++ codex/v2-0-2-release-prep
+  codex/v2-build-decisions
++ docs/post-v2.0.2-roadmap-and-meta-prompt
+  main
+  opencode/happy-circuit
+  opencode/jolly-panda
+  opencode/kind-cabin
+  opencode/proud-canyon
+  opencode/sunny-engine
++ opencode/swift-moon
+  opencode/witty-wizard
+  pr-172-review
++ pr-215
+  v2/eh-2-reratification-kickoff
+  wip/preserve-v2i95-v2i125-move6
+  remotes/origin/HEAD -> origin/main
+  remotes/origin/codex/agy-print-file-reference
+  <redacted:secret>
+  remotes/origin/codex/codex-dispatch-host-hardening
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  remotes/origin/codex/v2-0-2-release-prep
+  remotes/origin/codex/v2-build-decisions
+  <redacted:secret>
+  remotes/origin/main
+  remotes/origin/pr-215
+  remotes/origin/pr-215-rereview
+  remotes/origin/v2/eh-2-reratification-kickoff
+  remotes/origin/wip/preserve-v2i95-v2i125-move6
+  remotes/pr/173
+[0m
+[0m✱ [0mGrep "issue-201"[90m in . · 100 matches[0m
+[0m→ [0mRead review-board
+[0m→ [0mRead scripts
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/_lib
+[0m→ [0mRead scripts/model-capability-assess.py
+[0m→ [0mRead scripts/verify-falsification-loop.sh
+[0m→ [0mRead scripts/verify-capability.sh
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=1277][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=2526, limit=700][0m
+[0m
+[0m$ [0mgit log --oneline 649e9f11..HEAD -- scripts/model-capability-assess.py scripts/_lib/falsification_authority.py scripts/verify-falsification-loop.sh scripts/verify-capability.sh <redacted:secret> <redacted:secret> <redacted:secret>
+1fb96517 Consolidate issue 201 fixed D2 roster
+[0m
+[0m$ [0mgit diff --stat 649e9f11..HEAD -- scripts/model-capability-assess.py scripts/_lib/falsification_authority.py scripts/verify-falsification-loop.sh scripts/verify-capability.sh <redacted:secret> <redacted:secret> <redacted:secret>
+<redacted:secret> | 3 +++
+ 1 file changed, 3 insertions(+)
+[0m
+[0m$ [0mls <redacted:secret> 2>&1; echo "---GPT D5 result---"; cat <redacted:secret> 2>&1; echo "---GEMINI D5 result---"; cat <redacted:secret> 2>&1
+ls: <redacted:secret>: No such file or directory
+---GPT D5 result---
+results:
+- dispatch_id: <redacted:secret>
+  capture_id: <redacted:secret>
+  round: 1
+  family: gpt
+  actual_executed_family: gpt
+  role: verifier
+  execution_provider: gpt
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /<redacted:secret>
+  cli_version: codex-cli 0.144.0
+  provider_probe_hash: sha256:7a4d967c53f8ec4daa3e3d4be8b31558e6057e92654d23aa1e7d9b4f5a7452c7
+  model_id: gpt-5.6-terra
+  resolved_model: gpt-5.6-terra
+  model_probe_command: (none) same-family literal accepted under P14
+  model_candidate_list:
+  - gpt-5.6-terra
+  model_selection_rule: same-family-literal
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --disable
+  - code_mode_host
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - --output-last-message
+  - <artifact-path>
+  - --model
+  - gpt-5.6-terra
+  - <prompt-body-redacted>
+  prompt_path: <redacted:secret>
+  prompt_sha256: sha256:047efbc23f5651c49ee13fe8be15b604ee6a8a6aa0044d27963deef967da39b2
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T13:12:14Z'
+  ended_at: '2026-07-11T13:14:55Z'
+  raw_output_path: <redacted:secret>
+  raw_output_hash: sha256:c363f5e1721df1c74594bde83230710f26ecd1ff1b892e86bd54b08a502f3aa9
+  stderr_path: <redacted:secret>
+  stderr_hash: sha256:a588e95a932184c17d2e134c95bf1b3d5b24c309f0e58943d76fd2df9acc0350
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: <redacted:secret>
+  artifact_sha256: sha256:e22de6839e93e7edc07ce8ae576a8e7d8325b3fb1fcc34c801d769123ec528dd
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: gpt-5.6-terra
+  model_used: gpt-5.6-terra
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: gpt-5.6-terra
+    exit_code: 0
+    started_at: '2026-07-11T13:12:14Z'
+    ended_at: '2026-07-11T13:14:55Z'
+    detected_429: false
+    stderr_tail_200: 'D.6, merge, and release authority.
+
+
+      ## Verdict
+
+
+      Approve
+
+
+      The reviewed D.2 evidence is current to the post-`649e9f11` fixed source, and
+      the advisory-only benchmark boundaries hold.
+
+      tokens used
+
+      152,950'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T13:12:12Z'
+  intent_model_restrictions:
+    family: gpt
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+---GEMINI D5 result---
+results:
+- dispatch_id: <redacted:secret>
+  capture_id: <redacted:secret>
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: verifier
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: <redacted:secret>
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - <redacted:secret>
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@<redacted:secret>'
+  prompt_path: <redacted:secret>
+  prompt_sha256: sha256:a35bf69b7319fb408effe21a18006cc6b9847e539997be26f4ec5b57ed34afb1
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-11T13:15:45Z'
+  ended_at: '2026-07-11T13:16:48Z'
+  raw_output_path: <redacted:secret>
+  raw_output_hash: sha256:4d40b48742db7344ebf143e8cb313ce8b897acadc509409310d2b6af2f8f10db
+  stderr_path: <redacted:secret>
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: <redacted:secret>
+  artifact_sha256: sha256:4d40b48742db7344ebf143e8cb313ce8b897acadc509409310d2b6af2f8f10db
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-11T13:15:45Z'
+    ended_at: '2026-07-11T13:16:48Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T13:15:44Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: <redacted:secret>
+  agy_log_hash: sha256:a28a241ef6301884f5114e5a7cb55d753d3089b9698ae0f8a8689fb664eaa6b3
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+[0m
+[0m$ [0mgit diff 649e9f11..HEAD -- <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+index b69daad9..88485143 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -410,6 +410,9 @@ review_rounds:
+       - D2R16-AUTH-2
+       - D2R16-AUTH-3
+       - D2R16-CONTRACT-4
++  - phase: "D.3"
++    round: 16
++    preserved_blocker_ids: []
+ self_review_caveats:
+   - family: codex
+     phases: [D.3]
+[0m
+[0m$ [0mgrep -l "status: completed" <redacted:secret>-*-dispatch-result.yaml | sort; echo "---D2 GPT result---"; grep -E "family:|role:|status:|evidence_cap:|evidence_labels_used:|exit_code:" <redacted:secret>; echo "---D2 GLM result---"; grep -E "family:|role:|status:|evidence_cap:|evidence_labels_used:|exit_code:" <redacted:secret>; echo "---D2 GEMINI result---"; grep -E "family:|role:|status:|evidence_cap:|evidence_labels_used:|exit_code:" <redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+---D2 GPT result---
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 1
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  status: failed
+    exit_code: 1
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 1
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  status: failed
+    exit_code: 1
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 1
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  status: failed
+    exit_code: 1
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+  family: gpt
+  actual_executed_family: gpt
+  role: alignment
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gpt
+---D2 GLM result---
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 1
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  status: failed
+    exit_code: 1
+    family: glm
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: glm
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  exit_code: 0
+  evidence_cap: direct-run
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: glm
+      family: glm
+      status: passed
+---D2 GEMINI result---
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 1
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 1
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  status: failed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gemini
+  family: gemini
+  actual_executed_family: gemini
+  role: adversarial
+  exit_code: 0
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  status: completed
+    exit_code: 0
+    family: gemini
+[0m
+[0m$ [0mpython3 <redacted:secret> 2>&1 | tail -20; echo "EXIT=$?"
+PASS fixture run does not invoke or record a Claude baseline
+  PASS primary baselines are excluded from route recommendations
+  PASS tracked summary contains no model-output previews
+  PASS capability score cannot promote strict-P3 eligibility
+  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy
+  PASS generated advisory routes snippet
+  PASS primary baseline route ids are absent from route snippet
+  PASS route snippet keeps route_order entries within their family
+  PASS fixture routes snippet excludes falsifier routing
+  PASS stubbed live OpenCode run completes
+  PASS live OpenCode argv uses canonical permission shape
+  PASS live OpenCode receives inline config without printing it
+  PASS arbitrary model-output secret stays out of tracked reports
+  PASS live availability success uses live_probe_status, not problems
+  PASS availability probe is excluded from advisor recommendations
+  PASS all-failed live run exits nonzero with classified report
+  PASS adopter wrapper resolves framework-root libraries
+  PASS unmatched --models selection fails closed
+  PASS malformed --api-catalog-json fails cleanly
+PASS model-capability-assess-fixture
+EXIT=0
+[0m
+[0m$ [0mbash scripts/verify-falsification-loop.sh 2>&1 | tail -10; echo "EXIT=$?"
+verify-falsification-loop: OK (bundle fixtures: 10 pass artifacts, 51 fail artifacts)
+EXIT=0
+[0m
+[0m$ [0mbash scripts/verify-capability.sh 2>&1 | tail -15; echo "EXIT=$?"
+PASS rejected: root FK field 'dispatch_id'
+  PASS rejected: root FK field 'attempt_id'
+  PASS rejected: root FK field 'route_resolution_id'
+  PASS rejected: unknown root prop
+  PASS rejected: unknown route_key prop
+  PASS rejected: unknown model_capabilities prop
+  PASS rejected: unknown effective_route_capabilities prop
+  PASS rejected: unknown policy_caps.clamped_by prop
+  PASS rejected: missing required 'expiry'
+  PASS rejected: family not in frozen enum
+  PASS mirror root props == frozen schema root props
+  PASS mirror route_key props == frozen schema
+  PASS mirror nested-object props == frozen schema (all levels)
+PASS v2-wave2-rp2-cache-w0l3-shape-fixture
+verify-capability: OK
+EXIT=0
+[0m
+[0m$ [0mbash <redacted:secret> --manifest <redacted:secret> 2>&1 | tail -5; echo "EXIT=$?"
+verify-fix-summary-regressions: OK <redacted:secret>
+verify-fix-summary-regressions: OK (1 summary path(s) inspected)
+EXIT=0
+[0m
+[0m$ [0mawk '/^  capture_id:/{print FILENAME": "$0}' <redacted:secret> <redacted:secret> <redacted:secret> | tail -6
+<redacted:secret>:   capture_id: <redacted:secret>
+<redacted:secret>:   capture_id: <redacted:secret>
+<redacted:secret>:   capture_id: <redacted:secret>
+<redacted:secret>:   capture_id: <redacted:secret>
+<redacted:secret>:   capture_id: <redacted:secret>
+<redacted:secret>:   capture_id: <redacted:secret>
+[0m

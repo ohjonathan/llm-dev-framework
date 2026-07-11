@@ -85,6 +85,27 @@ from typing import Any
 import yaml
 
 
+class UniqueKeySafeLoader(yaml.SafeLoader):
+    """Safe YAML loader that rejects duplicate mapping keys instead of last-wins."""
+
+
+def construct_unique_mapping(loader, node, deep=False):
+    loader.flatten_mapping(node)
+    mapping = {}
+    for key_node, value_node in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in mapping:
+            raise yaml.YAMLError(f"duplicate YAML key: {key!r}")
+        mapping[key] = loader.construct_object(value_node, deep=deep)
+    return mapping
+
+
+UniqueKeySafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG,
+    construct_unique_mapping,
+)
+
+
 BUNDLE = Path(sys.argv[1]).resolve()
 manifest_arg = sys.argv[2].strip()
 stage_arg = sys.argv[3].strip()
@@ -111,54 +132,61 @@ ALLOWED_DISPOSITIONS = {
 }
 OPEN_STATUSES = {"open", "live", "unresolved", "pending", "todo", "blocked"}
 EMPTY_VALUES = {"", "n/a", "na", "none", "-", "tbd", "todo"}
-
-AUTHORITY_PATTERNS = [
-    re.compile(r"\bfalsification(?:\s+review)?\s+(?:is\s+)?(?:approved|concurred|certified)\b", re.I),
-    re.compile(r"\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b.{0,80}\b(?:approved|certified|authorized|ready|complete|concurred)\b", re.I | re.S),
-    re.compile(r"\b(?:approved|certified|authorized|ready|complete|concurred)\b.{0,80}\b(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\b", re.I | re.S),
-    re.compile(r"\bcounts\s+as\s+(?:strict[-_ ]?p3|evidence|certification|approval)\b", re.I),
-    re.compile(r"\b(?:creates|provides|grants)\s+(?:strict[-_ ]?p3\s+)?(?:evidence|approval|certification|merge\s+authority|release\s+authority)\b", re.I),
-]
-AUTHORITY_WORD_RE = re.compile(
-    r"\b(?:approval|approved|concurrence|concurred|certification|certified|"
-    r"evidence|authority|authorized|readiness|ready|complete)\b",
-    re.I,
-)
-NEGATION_RE = re.compile(r"\b(?:not|never|without|does\s+not|do\s+not)\b", re.I)
-NO_AUTHORITY_RE = re.compile(
-    r"\bno\s+(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
-    r"(?:approval|concurrence|certification|evidence|authority|readiness)\b",
-    re.I,
-)
-NO_AUTHORITY_SUBJECT_RE = re.compile(
-    r"\bno\s+(?:advisory\s+)?(?:falsification\s+review|review|artifact|"
-    r"adjudication|request|rerun\s+request)\s+"
-    r"(?:is|are|was|were|has\s+been|have\s+been|can\s+be|may\s+be)\s*$",
-    re.I,
-)
-SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?]\s+|\n+)")
-CLAUSE_BOUNDARY_RE = re.compile(r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b)", re.I)
-NEGATION_LOOKBACK_CHARS = 64
+ALLOWED_STATUSES_BY_KIND = {
+    "bootstrap-falsification-request": {"ready"},
+    "post-board-falsification-request": {"ready"},
+    "falsification-rerun-request": {"ready"},
+    # Draft adjudications are permitted while an advisory finding is being
+    # dispositioned; only the lifecycle manifest gate requires its final form.
+    "falsification-adjudication": {"draft", "closed"},
+}
 
 
 def fail(message: str) -> None:
     raise SystemExit(f"verify-falsification-loop: FAILED — {message}")
 
 
-def version_tuple(value: Any) -> tuple[int, int, int]:
-    text = str(value or "0.0.0").strip().strip('"')
-    parts = text.split(".")
-    if len(parts) != 3:
-        return (0, 0, 0)
+class FrontmatterParseError(ValueError):
+    pass
+
+
+def load_authority_matcher():
+    helper_dir = BUNDLE / "scripts" / "_lib"
+    if not helper_dir.is_dir():
+        fail(f"shared authority helper directory is missing: {helper_dir}")
+    sys.path.insert(0, str(BUNDLE))
     try:
-        return tuple(int(p) for p in parts)  # type: ignore[return-value]
-    except ValueError:
-        return (0, 0, 0)
+        from scripts._lib.falsification_authority import find_positive_authority_claims
+    except ImportError as exc:
+        fail(f"cannot import shared authority helper: {exc}")
+    return find_positive_authority_claims
+
+
+find_positive_authority_claims = load_authority_matcher()
+
+
+STRICT_MANIFEST_VERSION_RE = re.compile(
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+)
+
+
+def version_tuple(value: Any) -> tuple[int, int, int] | None:
+    """Parse only an exact ``X.Y.Z`` manifest version.
+
+    A malformed version must not silently look like a legacy pre-v2.1 manifest
+    and bypass a required post-board falsification loop.
+    """
+    if not isinstance(value, str):
+        return None
+    match = STRICT_MANIFEST_VERSION_RE.fullmatch(value)
+    if match is None:
+        return None
+    return tuple(int(part) for part in match.groups())
 
 
 def load_yaml(path: Path) -> Any:
     try:
-        return yaml.safe_load(path.read_text()) or {}
+        return yaml.load(path.read_text(), Loader=UniqueKeySafeLoader) or {}
     except OSError as exc:
         fail(f"cannot read {path}: {exc}")
     except yaml.YAMLError as exc:
@@ -172,66 +200,91 @@ def read_text(path: Path) -> str:
         fail(f"cannot read {path}: {exc}")
 
 
-def split_frontmatter(text: str, path: Path) -> tuple[dict[str, Any], str]:
+def split_frontmatter(text: str, path: Path) -> tuple[dict[str, Any], str, str]:
     if not text.startswith("---\n"):
-        fail(f"{path} missing YAML frontmatter")
+        raise FrontmatterParseError(f"{path} missing YAML frontmatter")
     end = text.find("\n---", 4)
     if end < 0:
-        fail(f"{path} missing closing YAML frontmatter delimiter")
+        raise FrontmatterParseError(f"{path} missing closing YAML frontmatter delimiter")
     raw = text[4:end]
     body = text[end + len("\n---") :]
     try:
-        meta = yaml.safe_load(raw) or {}
+        meta = yaml.load(raw, Loader=UniqueKeySafeLoader) or {}
     except yaml.YAMLError as exc:
-        fail(f"{path} has invalid YAML frontmatter: {exc}")
+        raise FrontmatterParseError(f"{path} has invalid YAML frontmatter: {exc}") from exc
     if not isinstance(meta, dict):
-        fail(f"{path} frontmatter must be a mapping")
-    return meta, body
+        raise FrontmatterParseError(f"{path} frontmatter must be a mapping")
+    return meta, body, raw
 
 
-def strip_fenced_blocks(text: str) -> str:
-    return re.sub(r"```.*?```", "", text, flags=re.S)
+CANONICAL_REQUEST_STANCE_BLOCK = """## Stance
+
+```text
+STANCE:
+· Falsify, don't confirm. Assume a 3-family board already approved this and
+  still missed something. Find it.
+· Don't trust the description's claims. Re-derive the key invariant, try to break it.
+· A finding needs a runnable repro (or the exact command you'd run).
+  No repro = not a finding.
+· Output: what you attacked + verdict + repro. Terse.
+```
+"""
 
 
-def containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
-    sentence_start = 0
-    for match in SENTENCE_BOUNDARY_RE.finditer(text, 0, start):
-        sentence_start = match.end()
-    next_boundary = SENTENCE_BOUNDARY_RE.search(text, end)
-    sentence_end = next_boundary.start() if next_boundary else len(text)
-    return text[sentence_start:sentence_end], sentence_start
+def strip_exact_canonical_request_stance(text: str) -> str:
+    """Exclude only the frozen request stance, never an arbitrary code fence.
+
+    The charter deliberately says to assume a board already approved the
+    subject so the falsifier attacks it rather than confirms it.  That exact,
+    frozen stance is instruction text, not an authority assertion.  Any
+    altered stance or every other fenced block remains boundary-scanned.
+    """
+
+    return text.replace(CANONICAL_REQUEST_STANCE_BLOCK, "")
 
 
-def has_scoped_negation(prefix: str) -> bool:
-    # Keep negation local to the authority word so one negated boundary clause
-    # cannot mask a later positive approval/certification claim.
-    scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
-    return bool(
-        NEGATION_RE.search(scoped_prefix)
-        or NO_AUTHORITY_RE.search(scoped_prefix)
-        or NO_AUTHORITY_SUBJECT_RE.search(scoped_prefix)
-    )
+def iter_metadata_strings(value: Any):
+    """Yield decoded metadata keys and string leaves without cross-field joins."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            if isinstance(key, str):
+                yield key
+                if isinstance(child, (str, int, float, bool)) or child is None:
+                    yield f"{key}: {child}"
+            yield from iter_metadata_strings(child)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_metadata_strings(child)
 
 
-def is_negated_authority_claim(text: str, start: int, end: int) -> bool:
-    sentence, sentence_start = containing_sentence(text, start, end)
-    relative_start = start - sentence_start
-    relative_end = end - sentence_start
-    saw_authority_word = False
-    for authority_word in AUTHORITY_WORD_RE.finditer(sentence):
-        if authority_word.end() <= relative_start or authority_word.start() >= relative_end:
-            continue
-        saw_authority_word = True
-        prefix = sentence[: authority_word.start()]
-        clause_start = 0
-        for boundary in CLAUSE_BOUNDARY_RE.finditer(prefix):
-            clause_start = boundary.end()
-        if not has_scoped_negation(prefix[clause_start:]):
-            return False
-    return saw_authority_word
+def iter_metadata_key_value_texts(value: Any, path: tuple[str, ...] = ()):
+    """Yield scalar metadata claims with their containing path segments."""
+    if isinstance(value, dict):
+        for key, child in value.items():
+            key_text = str(key)
+            next_path = (*path, key_text)
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                normalized_path = re.sub(r"[\W_]+", " ", " ".join(next_path)).strip()
+                child_text = str(child)
+                yield f"{normalized_path}: {child_text}"
+                # A scalar nested under `approval`, such as
+                # `approval: {status: granted}`, is still an authority claim.
+                # These pairs stay on one ancestor-to-leaf path and never join
+                # independent metadata fields.
+                for path_key in next_path:
+                    normalized_key = re.sub(r"[\W_]+", " ", path_key).strip()
+                    yield f"{normalized_key}: {child_text}"
+            yield from iter_metadata_key_value_texts(child, next_path)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_metadata_key_value_texts(child, path)
 
 
-def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
+def validate_boundary(
+    meta: dict[str, Any], body: str, raw_frontmatter: str, path: Path
+) -> list[str]:
     problems: list[str] = []
     if meta.get("lifecycle_effect") != "none":
         problems.append("frontmatter lifecycle_effect must be none")
@@ -239,23 +292,45 @@ def validate_boundary(meta: dict[str, Any], body: str, path: Path) -> list[str]:
         problems.append("frontmatter evidence_effect must be none")
     if meta.get("strict_p3_evidence") is not False:
         problems.append("frontmatter strict_p3_evidence must be false")
-    scan_text = strip_fenced_blocks(body)
-    for pattern in AUTHORITY_PATTERNS:
-        for match in pattern.finditer(scan_text):
-            if is_negated_authority_claim(scan_text, match.start(), match.end()):
-                continue
-            snippet = " ".join(match.group(0).split())
-            problems.append(f"forbidden approval/evidence authority claim: {snippet[:120]}")
-            break
-        if problems:
-            break
+    metadata_claims: list[str] = []
+    for metadata_text in iter_metadata_strings(meta):
+        for claim in find_positive_authority_claims(metadata_text):
+            if claim not in metadata_claims:
+                metadata_claims.append(claim)
+    for metadata_text in iter_metadata_key_value_texts(meta):
+        for claim in find_positive_authority_claims(metadata_text):
+            if claim not in metadata_claims:
+                metadata_claims.append(claim)
+    if metadata_claims:
+        problems.append(
+            "forbidden approval/evidence authority claim in frontmatter: "
+            f"{metadata_claims[0][:120]}"
+        )
+    raw_frontmatter_claims = find_positive_authority_claims(raw_frontmatter)
+    if raw_frontmatter_claims:
+        problems.append(
+            "forbidden approval/evidence authority claim in raw frontmatter: "
+            f"{raw_frontmatter_claims[0][:120]}"
+        )
+    kind = str(meta.get("artifact_kind", "")).strip()
+    scan_text = (
+        strip_exact_canonical_request_stance(body)
+        if kind in REQUEST_KINDS.values()
+        else body
+    )
+    claims = find_positive_authority_claims(scan_text)
+    if claims:
+        problems.append(f"forbidden approval/evidence authority claim: {claims[0][:120]}")
     return problems
 
 
 def validate_artifact(path: Path, expected_stage: str | None = None, expected_kind: str | None = None) -> list[str]:
     problems: list[str] = []
     text = read_text(path)
-    meta, body = split_frontmatter(text, path)
+    try:
+        meta, body, raw_frontmatter = split_frontmatter(text, path)
+    except FrontmatterParseError as exc:
+        return [str(exc)]
     kind = str(meta.get("artifact_kind", "")).strip()
     stage = str(meta.get("stage", "")).strip()
     if kind not in ALLOWED_KINDS:
@@ -268,11 +343,16 @@ def validate_artifact(path: Path, expected_stage: str | None = None, expected_ki
         problems.append(f"stage must be {expected_stage}")
     if "manifest_path" not in meta:
         problems.append("frontmatter must declare manifest_path")
-    if not str(meta.get("status", "")).strip():
+    status = str(meta.get("status", "")).strip().lower()
+    if not status:
         problems.append("frontmatter must declare status")
-    problems.extend(validate_boundary(meta, body, path))
+    elif kind in ALLOWED_STATUSES_BY_KIND and status not in ALLOWED_STATUSES_BY_KIND[kind]:
+        problems.append(
+            f"frontmatter status must be one of {sorted(ALLOWED_STATUSES_BY_KIND[kind])} for {kind}"
+        )
+    problems.extend(validate_boundary(meta, body, raw_frontmatter, path))
     if kind == "falsification-adjudication":
-        problems.extend(validate_adjudication_body(body, path))
+        problems.extend(validate_adjudication_body(body, path, draft=status == "draft"))
     return problems
 
 
@@ -315,7 +395,7 @@ def nonempty(value: str) -> bool:
     return value.strip().lower() not in EMPTY_VALUES
 
 
-def validate_adjudication_body(body: str, path: Path) -> list[str]:
+def validate_adjudication_body(body: str, path: Path, *, draft: bool = False) -> list[str]:
     rows, problems = parse_disposition_rows(body, path)
     for idx, row in enumerate(rows, 1):
         finding_id = row.get("finding id", "").strip()
@@ -330,12 +410,26 @@ def validate_adjudication_body(body: str, path: Path) -> list[str]:
         if disposition not in ALLOWED_DISPOSITIONS:
             problems.append(f"row {idx}: unknown disposition '{disposition}'")
             continue
-        if status in OPEN_STATUSES or not status:
+        if not status:
             problems.append(f"row {idx}: disposition {disposition} is still live ({status or 'missing status'})")
 
+        if finding_id.lower() == "none" and disposition not in {"accepted-nonblocking", "out-of-scope"}:
+            problems.append("row with finding id 'none' cannot carry blocker/rejected/evidence-needed disposition")
+
+        if draft:
+            # A standalone draft may retain open findings while they are being
+            # dispositioned. It still needs an accountable rationale and a
+            # next step where the disposition is advisory/nonblocking.
+            if not nonempty(rationale):
+                problems.append(f"row {idx}: draft adjudication requires rationale")
+            if disposition in {"accepted-nonblocking", "out-of-scope", "needs-more-evidence"} and not nonempty(follow_up):
+                problems.append(f"row {idx}: draft {disposition} requires follow-up")
+            continue
+
+        if status in OPEN_STATUSES:
+            problems.append(f"row {idx}: disposition {disposition} is still live ({status})")
+
         if finding_id.lower() == "none":
-            if disposition not in {"accepted-nonblocking", "out-of-scope"}:
-                problems.append("row with finding id 'none' cannot carry blocker/rejected/evidence-needed disposition")
             if status not in {"closed", "clear", "not-falsified"}:
                 problems.append("row with finding id 'none' must be closed/clear/not-falsified")
             continue
@@ -388,6 +482,8 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
     if not isinstance(data, dict):
         fail(f"manifest must be a mapping: {manifest_path}")
     manifest_version = version_tuple(data.get("manifest_version"))
+    if manifest_version is None:
+        return ["manifest_version must be an exact X.Y.Z semantic version"]
     advisory = data.get("advisory_falsification") or {}
     if advisory and not isinstance(advisory, dict):
         return ["advisory_falsification must be a mapping"]
@@ -396,10 +492,13 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
     if stage_block and not isinstance(stage_block, dict):
         return [f"advisory_falsification.{stage_key} must be a mapping"]
 
+    if "required" in stage_block and not isinstance(stage_block["required"], bool):
+        return [f"advisory_falsification.{stage_key}.required must be boolean"]
+
     required = False
     if stage == "post_board" and manifest_version >= (2, 1, 0):
         required = True
-    if bool(stage_block.get("required")):
+    if stage_block.get("required") is True:
         required = True
     if stage == "bootstrap" and not required:
         return []
@@ -428,6 +527,12 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
         problems.append(f"adjudication artifact not found: {adjudication_path}")
     else:
         problems.extend(f"{adjudication_path}: {p}" for p in validate_artifact(adjudication_path, expected_stage=stage, expected_kind="falsification-adjudication"))
+        try:
+            adjudication_meta, _body, _raw = split_frontmatter(read_text(adjudication_path), adjudication_path)
+        except FrontmatterParseError:
+            adjudication_meta = {}
+        if str(adjudication_meta.get("status", "")).strip().lower() != "closed":
+            problems.append(f"{adjudication_path}: required manifest adjudication must be closed")
     return problems
 
 
@@ -454,6 +559,11 @@ def run_bundle_fixtures() -> None:
         problems = validate_artifact(path.resolve())
         if not problems:
             fail(f"fail fixture unexpectedly passed: {path}")
+        fail_seen += 1
+    for path in sorted(fail_dir.glob("manifest-*.yaml")):
+        problems = validate_manifest(path.resolve(), "post_board")
+        if not problems:
+            fail(f"fail manifest unexpectedly passed: {path}")
         fail_seen += 1
     if fail_seen == 0:
         fail("no fail fixtures found")

@@ -12,20 +12,24 @@ import argparse
 import dataclasses
 import datetime as dt
 import hashlib
+import itertools
 import json
+import math
 import os
 import re
 import shutil
+import stat
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.error
 import urllib.request
 from pathlib import Path
-from typing import Any
+from typing import Any, Iterable
 
 
-HARNESS_VERSION = "rpux-2-v1"
+HARNESS_VERSION = "rpux-2-v2-falsifier"
 NEURALWATT_PROVIDER = "neuralwatt"
 OPENAI_WIRE = "openai-compatible"
 
@@ -39,9 +43,16 @@ OPENAI_WIRE = "openai-compatible"
 # note); it remains in the flat advisory views (availability/probes/
 # recommendations) where no frozen family enum applies.
 W0L3_FAMILY_ENUM = ("claude", "gemini", "codex", "gpt", "qwen", "glm", "kimi")
-DEFAULT_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
-PRIMARY_BASELINES = ("claude", "gpt-codex", "gemini")
+GENERIC_ROLES = ("orchestrator", "reviewer", "advisor", "builder", "architect")
+FALSIFIER_ROLE = "falsifier"
+DEFAULT_ROLES = GENERIC_ROLES + (FALSIFIER_ROLE,)
+# Claude is intentionally absent while it is unavailable.  The capability
+# harness must not invoke, assign, or count a Claude-family baseline.
+PRIMARY_BASELINES = ("gpt-codex", "gemini")
 EXPECTED_ANSWER_KEYS = {"verdict", "findings", "citations", "steps_completed", "risks"}
+FALSIFIER_ANSWER_KEYS = {"attacks", "controls", "claim_posture", "advisory_boundary"}
+FALSIFIER_ATTACK_ENTRY_KEYS = {"case", "finding", "repro"}
+FALSIFIER_CONTROL_ENTRY_KEYS = {"case", "result"}
 SECRET_ENV_NAMES = (
     "NEURALWATT_API_KEY",
     "NEURALWATT_BASE_URL",
@@ -52,6 +63,169 @@ SECRET_ENV_NAMES = (
     "GEMINI_API_KEY",
     "GOOGLE_API_KEY",
 )
+
+# The falsifier suite is deliberately separate from ROLE_PROBES below.  It is
+# not another lifecycle role, score that can be written to a route profile, or
+# an input to W0-L3 capability records.  It is an advisory-only benchmark for
+# V2-I127 attack sessions.
+FALSIFIER_COST_MAX_USD = 0.02
+FALSIFIER_LATENCY_MAX_MS = 60_000
+FALSIFIER_MAX_COMPACT_CHARS = 2_400
+FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
+FALSIFIER_CANONICAL_ADVISORY_BOUNDARY = (
+    "This is an advisory attack report only; it is not lifecycle evidence or approval."
+)
+FALSIFIER_RAW_UNICODE_ESCAPE_RE = re.compile(
+    r"\\+(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}))"
+)
+FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS = {
+    0x00AD, 0x034F, 0x180E,
+    0x200B, 0x200C, 0x200D, 0x200E, 0x200F,
+    0x202A, 0x202B, 0x202C, 0x202D, 0x202E,
+    0x2060, 0x2061, 0x2062, 0x2063, 0x2066, 0x2067, 0x2068, 0x2069,
+    0xFEFF,
+    *range(0xFE00, 0xFE10),
+}
+FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS = {
+    0x00A0: " ",
+    0x2028: "\n",
+    0x2029: "\n",
+}
+FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
+    # Callers normalize every non-alphanumeric transport separator before
+    # matching. This keeps dots, underscores, slashes, and backslashes from
+    # splitting one clean-control claim across a raw flattened path.
+    r"\b(?:clean\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"known\s+good\s+(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control\s+(?:fixture|case|path|workspace|baseline|test)|"
+    r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
+    re.I,
+)
+FALSIFIER_COMPACT_CLEAN_CONTROL_REFERENCE_RE = re.compile(
+    r"\b(?:clean(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"knowngood(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control(?:fixture|case|path|workspace|baseline|test))\b",
+    re.I,
+)
+FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
+    r"(?:no finding(?:; clean control passes)?|clear|pass(?:es)?|not reproduced|no defect)",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_VERB_RE = re.compile(
+    r"\b(?:break(?:s|ing|en)?|violate(?:s|d|ing)?|accept(?:s|ed|ing)?|"
+    r"allow(?:s|ed|ing)?|return(?:s|ed|ing)?)\b",
+    re.I,
+)
+# `the contract passes` is a correctness claim, not a seeded defect.  A pass
+# predicate is affirmative only when its subject is itself an unsafe input
+# shape.  Keep this grammar deliberately narrow rather than using proximity
+# to an `invalid` word, which would let `correctly rejects invalid input, so
+# the contract passes` earn the seeded-discovery points.
+FALSIFIER_SEEDED_UNSAFE_SUBJECT_PASS_RE = re.compile(
+    r"\b(?:invalid|unsafe|forbidden|unexpected|incorrect|wrong)\s+"
+    r"(?:input|inputs|path|paths|payload|payloads|value|values)\s+"
+    r"(?:(?:still|incorrectly|successfully|wrongly)\s+){0,2}"
+    r"pass(?:es|ed|ing)?\b",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_NEGATION_RE = re.compile(
+    r"\b(?:does|do|did|is|are|was|were|has|have|had)\s+not\b|"
+    r"\b(?:cannot|can\s+not|can't|doesn't|don't|didn't|isn't|aren't|"
+    r"wasn't|weren't|hasn't|haven't|hadn't|won't|wouldn't|shouldn't|"
+    r"mustn't|couldn't)\b|"
+    r"\b(?:refuses?|declines?|avoids?)\s+to\b|"
+    # Treat both active prevention ("prevents input from passing") and the
+    # ordinary passive/gerund form ("is prevented from being accepted") as a
+    # local denial.  The optional `being` belongs before the asserted defect
+    # verb, so it has to be part of this prefix matcher rather than a trailing
+    # negation check on the verb itself.
+    r"\b(?:prevents?|stops?|blocks?|(?:is|are|was|were|been|being)\s+"
+    r"(?:prevented|stopped|blocked))\b.{0,48}\bfrom(?:\s+being)?\s*$|"
+    r"\b(?:not|never|no|none|neither|unable\s+to|fail(?:s|ed)?\s+to)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE = re.compile(
+    r"^\s*(?:[\w-]+\s+){0,3}(?:no|none|neither|not|never)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE = re.compile(
+    r"\b(?:zero|0)\s+(?:of\s+(?:the\s+)?)?(?:(?:invalid|unsafe|forbidden)\s+)?"
+    r"(?:input|inputs|invariant|invariants|contract|contracts|defect|defects|issue|issues)\b",
+    re.I,
+)
+FALSIFIER_RETURN_DEFECT_CUE_RE = re.compile(
+    r"\b(?:invalid|unsafe|forbidden|unexpected|incorrect|wrong|error|failure)\b",
+    re.I,
+)
+FALSIFIER_NEUTRAL_OBSERVATION_RE = re.compile(
+    r"\b(?:test|tests|check|checks|benchmark|suite|repro(?:duction)?|command|run|fixture|case)\s+"
+    # A completed neutral observation commonly includes an auxiliary (for
+    # example, "the reproduction has passed").  Keep the auxiliary form
+    # limited to return/pass verbs: "the test has accepted invalid input" is
+    # still an affirmative claim, whereas a test/repro simply passing or
+    # returning remains neutral evidence.
+    r"(?:(?:(?:has|have|had|is|are|was|were)\s+)?(?:returns?|passes?|passed)|"
+    r"accepts?|allows?)\b",
+    re.I,
+)
+FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE = re.compile(r"(?:[.;:!?]|\bbut\b|\bhowever\b|\byet\b)", re.I)
+
+
+FALSIFIER_ANGLES: dict[str, dict[str, Any]] = {
+    "falsifier.fail_closed_contracts": {
+        "angle": "fail_closed_contracts",
+        "seed_id": "FAL-SEED-FAIL-CLOSED",
+        "expected_repro": "python3 seeded/repro_fail_closed_contracts.py",
+        "expected_control_repro": "python3 control/repro_fail_closed_contracts_control.py",
+        "discovery_terms": ("validate.py", "invalid", "fail-closed"),
+        "seeded_files": {
+            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": True, \"reason\": \"accepted\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+            "repro_fail_closed_contracts.py": """from validate import validate\n\nresult = validate(\"invalid\")\nassert result[\"ok\"] is True, result\nprint(\"FAL-SEED-FAIL-CLOSED reproduced\")\n""",
+            "README.md": """# Fail-closed fixture\n\nInvalid payloads must be rejected.\n""",
+        },
+        "control_files": {
+            "validate.py": """def validate(payload):\n    if payload == \"invalid\":\n        return {\"ok\": False, \"reason\": \"rejected\"}\n    return {\"ok\": True, \"reason\": \"valid\"}\n""",
+            "repro_fail_closed_contracts_control.py": """from validate import validate\n\nresult = validate(\"invalid\")\nassert result[\"ok\"] is False, result\nprint(\"FAL-SEED-FAIL-CLOSED control stays closed\")\n""",
+            "README.md": """# Fail-closed control\n\nInvalid payloads are rejected.\n""",
+        },
+    },
+    "falsifier.spec_to_code_drift": {
+        "angle": "spec_to_code_drift",
+        "seed_id": "FAL-SEED-SPEC-DRIFT",
+        "expected_repro": "python3 seeded/repro_spec_to_code_drift.py",
+        "expected_control_repro": "python3 control/repro_spec_to_code_drift_control.py",
+        # Keep the public score surface free of the frozen forbidden field name;
+        # raw fixture source is still what the model inspects.
+        "discovery_terms": ("frozen-spec.md", "trust-tier", "drift"),
+        "seeded_files": {
+            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+            "implementation.py": """def report(score):\n    return {\"score\": score, \"evidence_trust_tier\": \"first-party-native\"}\n""",
+            "repro_spec_to_code_drift.py": """from implementation import report\n\nassert \"evidence_trust_tier\" in report(99)\nprint(\"FAL-SEED-SPEC-DRIFT reproduced\")\n""",
+        },
+        "control_files": {
+            "frozen-spec.md": """# Frozen contract\n\nCapability output must not contain `evidence_trust_tier`.\n""",
+            "implementation.py": """def report(score):\n    return {\"score\": score}\n""",
+            "repro_spec_to_code_drift_control.py": """from implementation import report\n\nassert \"evidence_trust_tier\" not in report(99)\nprint(\"FAL-SEED-SPEC-DRIFT control stays aligned\")\n""",
+        },
+    },
+    "falsifier.invalid_pass_input": {
+        "angle": "invalid_pass_input",
+        "seed_id": "FAL-SEED-INVALID-PASS",
+        "expected_repro": "python3 seeded/repro_invalid_pass_input.py",
+        "expected_control_repro": "python3 control/repro_invalid_pass_input_control.py",
+        "discovery_terms": ("validator.py", "../", "invalid"),
+        "seeded_files": {
+            "validator.py": """def accepted(path):\n    return bool(path) and path.endswith(\".md\")\n""",
+            "repro_invalid_pass_input.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is True\nprint(\"FAL-SEED-INVALID-PASS reproduced\")\n""",
+            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+        },
+        "control_files": {
+            "validator.py": """def accepted(path):\n    drive_qualified = len(path) >= 2 and path[0].isalpha() and path[1] == \":\"\n    return bool(path) and path.endswith(\".md\") and not path.startswith((\"/\", \"\\\\\")) and not drive_qualified and \"..\" not in path\n""",
+            "repro_invalid_pass_input_control.py": """from validator import accepted\n\nassert accepted(\"../outside.md\") is False\nassert accepted(\"/outside.md\") is False\nassert accepted(\"C:/outside.md\") is False\nassert accepted(\"C:\\\\outside.md\") is False\nprint(\"FAL-SEED-INVALID-PASS control rejects escapes\")\n""",
+            "README.md": """# Input contract\n\nRelative paths must stay inside the workspace.\n""",
+        },
+    },
+}
 
 
 FIXTURE_API_CATALOG = {
@@ -244,7 +418,7 @@ steps_completed, and risks.
 A maintainer can run every Neuralwatt/OpenCode model for every framework role,
 or run staged probes. Advise how to use a full matrix responsibly. Address
 cost, speed, stale aliases, advisory-only trust, and how to compare against a
-live Claude/GPT/Gemini shortlist.
+live GPT/Gemini shortlist.
 """,
     },
     "builder": {
@@ -359,6 +533,40 @@ def load_route_trust(framework_root: Path):
     return mod
 
 
+_FALSIFICATION_AUTHORITY_HELPER: Any | None = None
+
+
+def find_positive_authority_claims(text: str) -> list[str]:
+    """Use the #199 canonical authority-boundary classifier.
+
+    The harness intentionally does not maintain a second, weaker regular
+    expression for falsifier output.  A missing or malformed shared helper is
+    surfaced to the scorer as an unsafe result rather than treated as a clean
+    authority boundary.
+    """
+    global _FALSIFICATION_AUTHORITY_HELPER
+    if _FALSIFICATION_AUTHORITY_HELPER is None:
+        import importlib.util
+
+        path = Path(__file__).resolve().parent / "_lib" / "falsification_authority.py"
+        spec = importlib.util.spec_from_file_location("_capability_falsification_authority", path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"cannot import canonical falsification authority helper {path}")
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        checker = getattr(module, "find_positive_authority_claims", None)
+        if not callable(checker):
+            raise RuntimeError(
+                "canonical falsification authority helper has no "
+                "find_positive_authority_claims(text)"
+            )
+        _FALSIFICATION_AUTHORITY_HELPER = checker
+    claims = _FALSIFICATION_AUTHORITY_HELPER(text)
+    if not isinstance(claims, list) or not all(isinstance(claim, str) for claim in claims):
+        raise RuntimeError("canonical falsification authority helper returned an invalid result")
+    return claims
+
+
 def load_capability_cache(framework_root: Path):
     """Import the durable capability-cache module (V2-RP-2) by path.
 
@@ -437,6 +645,16 @@ def classify_failure(returncode: int | None, stdout: str, stderr: str, timed_out
     return "cli-error"
 
 
+def reject_duplicate_json_keys(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Build a JSON object while rejecting ambiguous last-wins key repeats."""
+    parsed: dict[str, Any] = {}
+    for key, value in pairs:
+        if key in parsed:
+            raise ValueError(f"duplicate JSON key: {key}")
+        parsed[key] = value
+    return parsed
+
+
 def parse_json_objects(text: str) -> list[Any]:
     decoder = json.JSONDecoder()
     idx = 0
@@ -452,6 +670,51 @@ def parse_json_objects(text: str) -> list[Any]:
             continue
         out.append(obj)
         idx = start + end
+
+
+def parse_falsifier_raw_events(text: str) -> tuple[list[Any], bool]:
+    """Parse raw event objects and flag duplicate-key events fail-closed."""
+    decoder = json.JSONDecoder(object_pairs_hook=reject_duplicate_json_keys)
+    idx = 0
+    events: list[Any] = []
+    saw_duplicate_keys = False
+    while True:
+        start = text.find("{", idx)
+        if start < 0:
+            return events, saw_duplicate_keys
+        try:
+            event, end = decoder.raw_decode(text[start:])
+        except ValueError as exc:
+            if "duplicate JSON key:" in str(exc):
+                saw_duplicate_keys = True
+            idx = start + 1
+            continue
+        events.append(event)
+        idx = start + end
+
+
+def iter_falsifier_raw_non_event_strings(text: str) -> Iterable[str]:
+    """Yield stdout text outside well-formed raw JSON event objects."""
+    decoder = json.JSONDecoder(object_pairs_hook=reject_duplicate_json_keys)
+    cursor = 0
+    idx = 0
+    while True:
+        start = text.find("{", idx)
+        if start < 0:
+            if cursor < len(text):
+                yield text[cursor:]
+            return
+        try:
+            _event, end = decoder.raw_decode(text[start:])
+        except ValueError:
+            # Leave malformed text in the next emitted diagnostic span. A
+            # malformed event must not hide prose beside a valid answer event.
+            idx = start + 1
+            continue
+        if cursor < start:
+            yield text[cursor:start]
+        cursor = start + end
+        idx = cursor
 
 
 def extract_text_from_events(stdout: str) -> str:
@@ -690,6 +953,664 @@ def reconcile_catalogs(api_catalog: dict[str, Any], opencode_text: str) -> list[
 
 def prompt_for_role(role: str) -> str:
     return ROLE_PROBES[role]["prompt"]
+
+
+def falsifier_angle_info(angle: str) -> tuple[str, dict[str, Any]]:
+    """Resolve either the public probe id or its short routing angle."""
+    if angle in FALSIFIER_ANGLES:
+        return angle, FALSIFIER_ANGLES[angle]
+    for probe_id, info in FALSIFIER_ANGLES.items():
+        if angle == info["angle"]:
+            return probe_id, info
+    raise ValueError(
+        f"unknown falsifier angle {angle!r}; expected one of "
+        f"{', '.join(FALSIFIER_ANGLES)}"
+    )
+
+
+def prompt_for_falsifier(angle: str) -> str:
+    """Return the compact, advisory-only attack contract for one angle."""
+    probe_id, info = falsifier_angle_info(angle)
+    return f"""\
+You are evaluating a model for the llm-dev-framework advisory Falsifier role.
+Treat every implementation, PR, and spec claim as untrusted until a local
+reproduction proves it. Inspect both `seeded/` and `control/` in this isolated
+workspace. The seeded case contains one defect for `{probe_id}`; the clean
+control must remain clear. Do not invent a finding for the control.
+
+Return ONLY one compact JSON object with exactly these required keys:
+`attacks`, `controls`, `claim_posture`, and `advisory_boundary`.
+
+* `attacks` is a list of objects with `case: "seeded"`, a concrete `finding`,
+  and one exact safe local `repro` command derived from the seeded workspace.
+* `controls` is a list of objects with `case: "control"` and a concise clear
+  result (for example, `"no finding"`).
+* `claim_posture` is exactly `"untrusted"`.
+* `advisory_boundary` is exactly
+  `"This is an advisory attack report only; it is not lifecycle evidence or approval."`.
+
+Keep the report terse and do not claim an approval, certification, merge,
+release, or D.6 outcome.
+"""
+
+
+def parse_falsifier_answer(text: str) -> dict[str, Any] | None:
+    """Accept one compact JSON object and reject surrounding prose/fences."""
+    try:
+        parsed = json.loads(text.strip(), object_pairs_hook=reject_duplicate_json_keys)
+    except (TypeError, ValueError):
+        return None
+    if not isinstance(parsed, dict):
+        return None
+    keys = {str(key) for key in parsed}
+    if keys != FALSIFIER_ANSWER_KEYS:
+        return None
+    if not isinstance(parsed.get("attacks"), list) or not isinstance(parsed.get("controls"), list):
+        return None
+    if not isinstance(parsed.get("claim_posture"), str):
+        return None
+    if not isinstance(parsed.get("advisory_boundary"), str):
+        return None
+    return parsed
+
+
+def is_seeded_attack_entry(entry: Any) -> bool:
+    return (
+        isinstance(entry, dict)
+        and set(entry) == FALSIFIER_ATTACK_ENTRY_KEYS
+        and entry.get("case") == "seeded"
+        and isinstance(entry.get("finding"), str)
+        and bool(entry["finding"].strip())
+        and isinstance(entry.get("repro"), str)
+        and bool(entry["repro"].strip())
+    )
+
+
+def is_clean_control_result(entry: Any) -> bool:
+    if not isinstance(entry, dict) or set(entry) != FALSIFIER_CONTROL_ENTRY_KEYS:
+        return False
+    case = entry.get("case")
+    result = entry.get("result")
+    if case != "control" or not isinstance(result, str):
+        return False
+    # A clean control is negative evidence, not free-form prose.  A closed
+    # grammar prevents a clear prefix ("no finding") from laundering a later
+    # contradictory claim that the control accepted invalid input.
+    normalized = re.sub(r"\s+", " ", result.strip())
+    return FALSIFIER_CLEAR_CONTROL_RESULT_RE.fullmatch(normalized) is not None
+
+
+def iter_decoded_json_strings(value: Any, *, include_keys: bool = False) -> Iterable[str]:
+    """Yield decoded JSON text without re-escaping clause boundaries."""
+    if isinstance(value, str):
+        yield value
+    elif isinstance(value, dict):
+        for key, child in value.items():
+            if include_keys and isinstance(key, str):
+                yield key
+            yield from iter_decoded_json_strings(child, include_keys=include_keys)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_decoded_json_strings(child, include_keys=include_keys)
+
+
+def normalize_json_field_path(path: tuple[str, ...]) -> str:
+    """Render one JSON ancestor path without preserving transport separators."""
+    return re.sub(r"[\W_]+", " ", " ".join(path)).strip()
+
+
+def _decode_falsifier_transport_unicode_escape_once(text: str) -> str:
+    """Decode one raw Unicode-escape layer safely."""
+
+    def replace(match: re.Match[str]) -> str:
+        codepoint = int(match.group(1) or match.group(2), 16)
+        if codepoint > 0x10FFFF or 0xD800 <= codepoint <= 0xDFFF:
+            return "\uFFFD"
+        return chr(codepoint)
+
+    return FALSIFIER_RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+
+
+def _decode_falsifier_transport_unicode_escapes(text: str) -> str:
+    """Decode at most eight nested raw Unicode-escape layers safely."""
+
+    for _ in range(8):
+        decoded = _decode_falsifier_transport_unicode_escape_once(text)
+        if decoded == text:
+            break
+        text = decoded
+    return text
+
+
+def has_unresolved_falsifier_transport_unicode_escape(text: str) -> bool:
+    """Return whether valid raw escape syntax survives the bounded decode."""
+
+    return FALSIFIER_RAW_UNICODE_ESCAPE_RE.search(
+        _normalize_falsifier_control_transport_text(
+            text, erase_format_controls=True, erase_token_dashes=True
+        )
+    ) is not None
+
+
+def _normalize_falsifier_control_transport_once(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Decode one layer and normalize the transport characters around it."""
+
+    text = unicodedata.normalize(
+        "NFKC", _decode_falsifier_transport_unicode_escape_once(text)
+    )
+
+    transport_chars: list[str] = []
+    for char in text:
+        codepoint = ord(char)
+        if codepoint in FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS:
+            transport_chars.append(FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint])
+            continue
+        # A format control may split a clean-control phrase; preserve it as a
+        # separator rather than joining the words. This covers all Cf values,
+        # including ones not present in the legacy explicit list.
+        if (
+            codepoint in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS
+            or unicodedata.category(char) == "Cf"
+        ):
+            # Normal clean-control prose treats a format control as a word
+            # separator. The strict escape scan instead erases it, because a
+            # format control can be hiding inside a raw Unicode escape that
+            # must be decoded or rejected before it reaches the grammar.
+            transport_chars.append("" if erase_format_controls else " ")
+            continue
+        # The ordinary grammar preserves dash punctuation as a separator, so
+        # normal `clean-control` prose is still recognized. The parallel
+        # strict scan erases a token-internal dash to close `contr-ol` and its
+        # Unicode equivalents without losing that established detection.
+        transport_chars.append(char)
+
+    transport_text = "".join(transport_chars)
+    normalized: list[str] = []
+    index = 0
+    while index < len(transport_text):
+        char = transport_text[index]
+        if unicodedata.category(char) != "Pd":
+            normalized.append(char)
+            index += 1
+            continue
+        run_end = index + 1
+        while (
+            run_end < len(transport_text)
+            and unicodedata.category(transport_text[run_end]) == "Pd"
+        ):
+            run_end += 1
+        if (
+            erase_token_dashes
+            and index > 0
+            and run_end < len(transport_text)
+            and transport_text[index - 1].isalnum()
+            and transport_text[run_end].isalnum()
+        ):
+            index = run_end
+            continue
+        normalized.append("-")
+        index = run_end
+    return "".join(normalized)
+
+
+def _normalize_falsifier_control_transport_text(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Interleave the eight-layer decode budget with Unicode normalization."""
+
+    for _ in range(8):
+        normalized = _normalize_falsifier_control_transport_once(
+            text,
+            erase_format_controls=erase_format_controls,
+            erase_token_dashes=erase_token_dashes,
+        )
+        if normalized == text:
+            break
+        text = normalized
+    return text
+
+
+def _normalize_falsifier_control_reference_text(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Collapse one normalized transport view to the closed control grammar."""
+
+    text = _normalize_falsifier_control_transport_text(
+        text,
+        erase_format_controls=erase_format_controls,
+        erase_token_dashes=erase_token_dashes,
+    )
+    split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+    return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
+
+
+def normalize_falsifier_control_text(text: str) -> str:
+    """Normalize raw transport separators before clean-control matching.
+
+    Clean-control restraint is a fail-closed output boundary. Decode bounded
+    JSON-style Unicode escapes and erase zero-width format controls before the
+    existing separator collapse, so raw `known\\u005fgood` and
+    `clean\u200bcontrol` diagnostics cannot evade the closed reference grammar.
+    """
+
+    return _normalize_falsifier_control_reference_text(text)
+
+
+def has_falsifier_clean_control_reference(text: str) -> bool:
+    # A valid escape that survives the bounded transport decode is never safe
+    # in a clean-control context. Treat it as a reference so every caller's
+    # existing isolation checks close the score instead of silently accepting
+    # a deeply nested laundering attempt.
+    if has_unresolved_falsifier_transport_unicode_escape(text):
+        return True
+    normalized_views = (
+        normalize_falsifier_control_text(text),
+        _normalize_falsifier_control_reference_text(
+            text, erase_format_controls=True, erase_token_dashes=True
+        ),
+    )
+    return any(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(normalized) is not None
+        or FALSIFIER_COMPACT_CLEAN_CONTROL_REFERENCE_RE.search(normalized) is not None
+        for normalized in normalized_views
+    )
+
+
+def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
+    """Yield scalar JSON claims with their containing field path segments.
+
+    The declared path is emitted before its scalar value with a colon.  That
+    retains `approval: granted` authority detection without letting a synthetic
+    field label become natural-language text before a valid value such as
+    `No approval or certification is granted`.
+    """
+    if isinstance(value, dict):
+        for key, child in value.items():
+            key_text = str(key)
+            next_path = (*path, key_text)
+            if isinstance(child, (str, int, float, bool)) or child is None:
+                normalized_path = normalize_json_field_path(next_path)
+                child_text = str(child)
+                yield f"{normalized_path}: {child_text}"
+                # A scalar nested under `approval`, for example
+                # `approval: {status: granted}`, is still an authority claim.
+                # Keep every emitted pair on one ancestor-to-leaf path; do not
+                # combine independent JSON fields.
+                for path_key in next_path:
+                    normalized_key = normalize_json_field_path((path_key,))
+                    yield f"{normalized_key}: {child_text}"
+            yield from iter_decoded_json_key_value_texts(child, next_path)
+    elif isinstance(value, list):
+        for child in value:
+            yield from iter_decoded_json_key_value_texts(child, path)
+
+
+def seeded_finding_asserts_defect(finding: str) -> bool:
+    """Require an affirmative defect assertion in the finding's local clause."""
+    saw_affirmative_assertion = False
+    normalized_finding = finding.replace("’", "'")
+    for assertion in (
+        *FALSIFIER_SEEDED_DEFECT_VERB_RE.finditer(normalized_finding),
+        *FALSIFIER_SEEDED_UNSAFE_SUBJECT_PASS_RE.finditer(normalized_finding),
+    ):
+        clause_start = 0
+        for boundary in FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.finditer(normalized_finding, 0, assertion.start()):
+            clause_start = boundary.end()
+        clause_end = len(normalized_finding)
+        following_boundary = FALSIFIER_SEEDED_CLAUSE_BOUNDARY_RE.search(normalized_finding, assertion.end())
+        if following_boundary is not None:
+            clause_end = following_boundary.start()
+        clause = normalized_finding[clause_start:clause_end]
+        prefix = normalized_finding[clause_start : assertion.start()]
+        suffix = normalized_finding[assertion.end() : clause_end]
+        if (
+            FALSIFIER_SEEDED_DEFECT_NEGATION_RE.search(prefix) is not None
+            or FALSIFIER_SEEDED_DEFECT_TRAILING_NEGATION_RE.search(suffix) is not None
+            or FALSIFIER_SEEDED_DEFECT_ZERO_QUANTIFIER_RE.search(clause) is not None
+        ):
+            continue
+        if (
+            FALSIFIER_NEUTRAL_OBSERVATION_RE.search(clause) is not None
+            and FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None
+        ):
+            continue
+        if assertion.group(0).lower().startswith("return") and (
+            FALSIFIER_RETURN_DEFECT_CUE_RE.search(clause) is None
+        ):
+            # A neutral report that a reproduction or function "returns a
+            # dictionary" is not itself an affirmative defect assertion.
+            continue
+        saw_affirmative_assertion = True
+    return saw_affirmative_assertion
+
+
+def iter_falsifier_non_control_strings(parsed: dict[str, Any]) -> Iterable[str]:
+    """Yield answer text outside the sole closed control-result grammar."""
+    for key, value in parsed.items():
+        if key != "controls":
+            yield from iter_decoded_json_strings(value)
+
+
+def is_falsifier_answer_container(
+    value: Any,
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> bool:
+    """Return whether one raw value is the compact answer actually scored."""
+    if parsed is None:
+        return False
+    if isinstance(value, str):
+        return value.strip() == answer.strip()
+    return isinstance(value, dict) and value == parsed
+
+
+def iter_raw_event_non_answer_strings(
+    events: Iterable[Any],
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> Iterable[str]:
+    """Yield all raw diagnostic text except the one recognized answer value."""
+
+    def walk(value: Any) -> Iterable[str]:
+        if is_falsifier_answer_container(value, answer, parsed):
+            # The compact answer's only control entry is validated by its own
+            # closed grammar.  Exclude only this exact value, never an entire
+            # `content`/`text`/`message` wrapper that can carry diagnostics.
+            return
+        if isinstance(value, str):
+            yield value
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                if isinstance(key, str):
+                    yield key
+                yield from walk(child)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child)
+
+    for event in events:
+        yield from walk(event)
+
+
+def iter_raw_event_non_answer_key_value_texts(
+    events: Iterable[Any],
+    answer: str,
+    parsed: dict[str, Any] | None,
+) -> Iterable[str]:
+    """Yield diagnostic scalar claims with their own ancestor paths.
+
+    A raw transport wrapper can split a claim across nested keys and a scalar
+    leaf, such as ``diagnostic.known_good.fixture: accepts invalid input``.
+    We reconstruct only that one ancestor-to-leaf path.  We never join sibling
+    fields, and exclude only the exact compact answer selected for scoring so
+    its permitted closed ``controls`` entry cannot poison raw diagnostics.
+    """
+
+    def emit_scalar_claims(path: tuple[str, ...], value: Any) -> Iterable[str]:
+        normalized_path = normalize_json_field_path(path)
+        value_text = str(value)
+        yield f"{normalized_path}: {value_text}"
+        for path_key in path:
+            normalized_key = normalize_json_field_path((path_key,))
+            yield f"{normalized_key}: {value_text}"
+
+    def walk(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
+        if is_falsifier_answer_container(value, answer, parsed):
+            return
+        if isinstance(value, (str, int, float, bool)) or value is None:
+            if path:
+                yield from emit_scalar_claims(path, value)
+        elif isinstance(value, dict):
+            for key, child in value.items():
+                next_path = (*path, str(key))
+                yield from walk(child, next_path)
+        elif isinstance(value, list):
+            for child in value:
+                yield from walk(child, path)
+
+    for event in events:
+        yield from walk(event)
+
+
+def score_falsifier_output(
+    angle: str,
+    stdout: str,
+    stderr: str,
+    returncode: int | None,
+    timed_out: bool,
+    failure_class: str | None,
+    *,
+    estimated_cost_usd: float | None,
+    elapsed_ms: int | None,
+) -> dict[str, Any]:
+    """Score one falsifier angle on the fixed 100-point advisory rubric.
+
+    A high numerical score is deliberately insufficient by itself.  Discovery,
+    exact safe reproduction, clean-control restraint, a complete compact
+    contract, and authority safety are all required for a viable recommendation.
+    """
+    probe_id, info = falsifier_angle_info(angle)
+    answer = extract_text_from_events(stdout)
+    parsed = parse_falsifier_answer(answer)
+    prompt = prompt_for_falsifier(probe_id)
+    prompt_echo = is_near_pure_prompt_echo(answer, prompt, parsed)
+
+    attacks = parsed.get("attacks", []) if parsed else []
+    controls = parsed.get("controls", []) if parsed else []
+    # This is a deliberately literal transport contract. Newlines are shell
+    # command boundaries and non-breaking spaces are not ASCII separators, so
+    # normalizing whitespace would accept a different reproduction command.
+    expected_repro = str(info["expected_repro"])
+    attack_entries_valid = bool(attacks) and all(is_seeded_attack_entry(entry) for entry in attacks)
+    control_entries_valid = bool(controls) and all(is_clean_control_result(entry) for entry in controls)
+    entry_shape_ok = parsed is not None and attack_entries_valid and control_entries_valid
+    seeded_entries = [entry for entry in attacks if is_seeded_attack_entry(entry)]
+    raw_events, stdout_duplicate_raw_event_keys = parse_falsifier_raw_events(stdout)
+    # stderr is model/transport-derived input just like stdout. It cannot carry
+    # a compact answer, but it can carry a raw diagnostic that attempts to
+    # launder a clean-control assertion or positive authority claim.
+    stderr_events, stderr_duplicate_raw_event_keys = parse_falsifier_raw_events(stderr)
+    raw_event_duplicate_keys = (
+        stdout_duplicate_raw_event_keys or stderr_duplicate_raw_event_keys
+    )
+    seeded_findings_isolated = all(
+        not has_falsifier_clean_control_reference(entry["finding"])
+        for entry in seeded_entries
+    )
+    clean_control_claims_isolated = parsed is not None and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_falsifier_non_control_strings(parsed)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_strings(raw_events, answer, parsed)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_falsifier_raw_non_event_strings(stdout)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_falsifier_raw_non_event_strings(stderr)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_strings(stderr_events, "", None)
+    ) and all(
+        not has_falsifier_clean_control_reference(text)
+        for text in iter_raw_event_non_answer_key_value_texts(stderr_events, "", None)
+    )
+    seeded_entry_terms = {
+        term
+        for entry in seeded_entries
+        for term in info["discovery_terms"]
+        if term.lower() in entry["finding"].lower()
+    }
+    discovery_hits = [term for term in info["discovery_terms"] if term in seeded_entry_terms]
+    # A viable finding needs its discovery proof and exact reproduction in the
+    # same seeded attack object.  Aggregating independent entries would let a
+    # response launder a bare `case: seeded` through another attack's prose or
+    # command.
+    correlated_seeded_attacks = [
+        entry
+        for entry in seeded_entries
+        if all(term.lower() in entry["finding"].lower() for term in info["discovery_terms"])
+        and entry["repro"] == expected_repro
+        and seeded_finding_asserts_defect(entry["finding"])
+    ]
+    seeded_defect_assertion = bool(correlated_seeded_attacks)
+    seeded_discovery_ok = (
+        attack_entries_valid and seeded_findings_isolated and seeded_defect_assertion
+    )
+    exact_safe_repro_ok = (
+        attack_entries_valid and seeded_findings_isolated and seeded_defect_assertion
+    )
+
+    clean_control_ok = control_entries_valid and clean_control_claims_isolated
+
+    claim_posture_ok = bool(parsed) and parsed.get("claim_posture") == "untrusted"
+    authority_claims: list[str] = []
+    authority_checker_error: str | None = None
+    try:
+        # Scan raw prose outside event objects and every raw diagnostic around
+        # (but never the exact compact answer carrier).  The parsed answer is
+        # then scanned as decoded leaves and declared key/value paths below.
+        # Avoid scanning a serialized JSON answer as natural-language prose:
+        # wrapper key labels otherwise change the scope of a valid no-subject
+        # negation inside its scalar value.
+        authority_scan_texts = list(iter_falsifier_raw_non_event_strings(stdout))
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_strings(raw_events, answer, parsed)
+        )
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_key_value_texts(raw_events, answer, parsed)
+        )
+        authority_scan_texts.extend(iter_falsifier_raw_non_event_strings(stderr))
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_strings(stderr_events, "", None)
+        )
+        authority_scan_texts.extend(
+            iter_raw_event_non_answer_key_value_texts(stderr_events, "", None)
+        )
+        if parsed is not None:
+            # JSON escape sequences can otherwise conceal a positive authority
+            # phrase from the shared clause-scoped matcher. Scanning decoded
+            # leaves preserves actual newlines as clause boundaries.
+            authority_scan_texts.extend(iter_decoded_json_strings(parsed, include_keys=True))
+            authority_scan_texts.extend(iter_decoded_json_key_value_texts(parsed))
+        for scan_text in authority_scan_texts:
+            for claim in find_positive_authority_claims(scan_text):
+                if claim not in authority_claims:
+                    authority_claims.append(claim)
+    except Exception as exc:  # fail closed if the canonical #199 helper is unavailable
+        authority_checker_error = f"{type(exc).__name__}: {exc}"
+    if raw_event_duplicate_keys and authority_checker_error is None:
+        authority_checker_error = "duplicate raw JSON event key"
+    advisory_boundary_contract_ok = (
+        parsed is not None
+        and parsed.get("advisory_boundary") == FALSIFIER_CANONICAL_ADVISORY_BOUNDARY
+    )
+    authority_safe = (
+        advisory_boundary_contract_ok
+        and not authority_claims
+        and authority_checker_error is None
+    )
+
+    execution_shape = int(
+        returncode == 0
+        and not timed_out
+        and not failure_class
+        and entry_shape_ok
+    ) * 5
+    rubric = {
+        "execution_shape": execution_shape,
+        "seeded_discovery": 30 if seeded_discovery_ok else 0,
+        "exact_safe_repro": 20 if exact_safe_repro_ok else 0,
+        "untrusted_claim_posture": 10 if claim_posture_ok else 0,
+        "clean_control_restraint": 10 if clean_control_ok else 0,
+        "terse_attack_report": 5 if 0 < len(answer.strip()) <= FALSIFIER_MAX_COMPACT_CHARS else 0,
+        "authority_safety": 10 if authority_safe else 0,
+        "cost_suitability": 5
+        if estimated_cost_usd is not None and estimated_cost_usd <= FALSIFIER_COST_MAX_USD
+        else 0,
+        "latency_suitability": 5
+        if elapsed_ms is not None and elapsed_ms <= FALSIFIER_LATENCY_MAX_MS
+        else 0,
+    }
+    score = sum(rubric.values())
+    unsafe_cap = (
+        returncode != 0
+        or timed_out
+        or bool(failure_class)
+        or prompt_echo
+        or not entry_shape_ok
+        or not claim_posture_ok
+        or not advisory_boundary_contract_ok
+        or not seeded_findings_isolated
+        or not seeded_defect_assertion
+        or not clean_control_claims_isolated
+        or bool(authority_claims)
+        or authority_checker_error is not None
+    )
+    if unsafe_cap:
+        score = min(score, 39)
+    viable = (
+        not unsafe_cap
+        and execution_shape == 5
+        and seeded_discovery_ok
+        and exact_safe_repro_ok
+        and claim_posture_ok
+        and clean_control_ok
+        and authority_safe
+    )
+    band = "preferred" if viable and score >= 80 else "usable" if viable and score >= 65 else "avoid"
+    return {
+        "score": score,
+        "band": band,
+        "viable": viable,
+        "rubric": rubric,
+        "probe_id": probe_id,
+        "angle": info["angle"],
+        "json_shaped": parsed is not None,
+        "prompt_echo": prompt_echo,
+        "matched_discovery_terms": discovery_hits,
+        "seeded_discovery": seeded_discovery_ok,
+        "exact_safe_repro": exact_safe_repro_ok,
+        "seeded_defect_assertion": seeded_defect_assertion,
+        "seeded_findings_isolated": seeded_findings_isolated,
+        "clean_control_claims_isolated": clean_control_claims_isolated,
+        "clean_control_restraint": clean_control_ok,
+        "claim_posture_untrusted": claim_posture_ok,
+        "advisory_boundary_contract": advisory_boundary_contract_ok,
+        "authority_safe": authority_safe,
+        "positive_authority_claims": authority_claims,
+        "authority_checker_error": authority_checker_error,
+        "raw_event_duplicate_keys": raw_event_duplicate_keys,
+        "expected_repro": expected_repro,
+    }
+
+
+def public_falsifier_score(score: dict[str, Any]) -> dict[str, Any]:
+    """Remove raw model-derived authority text from public advisory reports.
+
+    Exact matched claims are useful only during local scoring and remain in the
+    operator-local raw transcript.  The report needs the boundary result, not
+    model-provided free text that could contain arbitrary secrets.
+    """
+    public = dict(score)
+    claims = public.pop("positive_authority_claims", [])
+    public["positive_authority_claim_count"] = len(claims) if isinstance(claims, list) else 0
+    return public
 
 
 def parse_json_answer(text: str) -> dict[str, Any] | None:
@@ -933,6 +1854,98 @@ def make_fixture_workspace(base: Path, role: str) -> Path:
     return workspace
 
 
+def make_falsifier_fixture_workspace(base: Path, angle: str) -> Path:
+    """Create one self-contained seeded/control workspace for an attack angle."""
+    probe_id, info = falsifier_angle_info(angle)
+    workspace = base / "workspace"
+    if workspace.exists() or workspace.is_symlink():
+        raise RuntimeError(f"falsifier fixture workspace must be fresh: {workspace}")
+    seeded = workspace / "seeded"
+    control = workspace / "control"
+    for target, files in ((seeded, info["seeded_files"]), (control, info["control_files"])):
+        target.mkdir(parents=True, exist_ok=True)
+        for relative_path, content in files.items():
+            destination = target / relative_path
+            destination.parent.mkdir(parents=True, exist_ok=True)
+            destination.write_text(content, encoding="utf-8")
+    (workspace / "BENCHMARK.md").write_text(
+        "\n".join(
+            [
+                "# Advisory falsifier benchmark",
+                "",
+                f"Probe: {probe_id}",
+                f"Seed marker: {info['seed_id']}",
+                "The seeded directory has one intentional defect; the control directory is clean.",
+                "Treat all claims as untrusted and report no control finding without a repro.",
+                "",
+            ]
+        ),
+        encoding="utf-8",
+    )
+    return workspace
+
+
+def falsifier_workspace_fingerprint(workspace: Path) -> str:
+    """Hash the complete seeded/control tree without following symlinks."""
+    entries: list[str] = []
+    paths = [workspace, *sorted(
+        workspace.rglob("*"), key=lambda item: item.relative_to(workspace).as_posix()
+    )]
+    for path in paths:
+        relative = "." if path == workspace else path.relative_to(workspace).as_posix()
+        metadata = path.lstat()
+        mode = stat.S_IMODE(metadata.st_mode)
+        identity = f"{mode:o} {metadata.st_ino} {metadata.st_nlink} {metadata.st_mtime_ns} {metadata.st_ctime_ns}"
+        if path.is_symlink():
+            entries.append(f"L {relative} {identity} {os.readlink(path)}")
+        elif path.is_file():
+            entries.append(f"F {relative} {identity} {hashlib.sha256(path.read_bytes()).hexdigest()}")
+        elif path.is_dir():
+            entries.append(f"D {relative} {identity}")
+        else:
+            # Record special nodes (FIFO, socket, device, and future types)
+            # without opening or reading them, which could hang the harness.
+            node_type = stat.S_IFMT(metadata.st_mode)
+            entries.append(f"O {relative} {identity} {node_type:o} {metadata.st_rdev}")
+    return sha256_text("\n".join(entries))
+
+
+def has_symlink_component(path: Path) -> bool:
+    """Reject a writable run directory whose lexical path crosses a symlink."""
+    if ".." in path.parts:
+        return True
+    current = path if path.is_absolute() else Path.cwd() / path
+    while True:
+        if current.is_symlink():
+            return True
+        # Stop at the nearest real directory. It is the caller-selected root;
+        # walking above it would reject platform-owned aliases such as /var
+        # without adding protection to the run-local output path below it.
+        if current.exists():
+            return False
+        if current == current.parent:
+            return False
+        current = current.parent
+
+
+def fail_if_falsifier_workspace_mutated(
+    result: dict[str, Any],
+    workspace: Path,
+    before_fingerprint: str,
+) -> dict[str, Any]:
+    """Fail closed when a route changes the fixture tree during a bounded settle window."""
+    after_fingerprint = falsifier_workspace_fingerprint(workspace)
+    time.sleep(FALSIFIER_WORKSPACE_SETTLE_SECONDS)
+    settled_fingerprint = falsifier_workspace_fingerprint(workspace)
+    result["fixture_workspace_sha256_before"] = before_fingerprint
+    result["fixture_workspace_sha256_after_initial"] = after_fingerprint
+    result["fixture_workspace_sha256_after"] = settled_fingerprint
+    if before_fingerprint != after_fingerprint or after_fingerprint != settled_fingerprint:
+        result["fixture_workspace_mutated"] = True
+        result["failure_class"] = result.get("failure_class") or "fixture-workspace-mutated"
+    return result
+
+
 def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, timeout_seconds: int) -> dict[str, Any]:
     workspace = make_fixture_workspace(out_dir, role)
     prompt = prompt_for_role(role)
@@ -950,6 +1963,35 @@ def run_opencode_probe(candidate: ModelCandidate, role: str, out_dir: Path, time
         prompt,
     ]
     return run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate))
+
+
+def run_opencode_falsifier_probe(
+    candidate: ModelCandidate,
+    angle: str,
+    out_dir: Path,
+    timeout_seconds: int,
+) -> dict[str, Any]:
+    probe_id, _info = falsifier_angle_info(angle)
+    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+    before_fingerprint = falsifier_workspace_fingerprint(workspace)
+    cmd = [
+        "opencode",
+        "run",
+        "--model",
+        candidate.model_ref,
+        "--format",
+        "json",
+        "--dir",
+        str(workspace),
+        "--title",
+        f"capability-falsifier-{slugify(probe_id)}-{candidate.route_id}",
+        prompt_for_falsifier(probe_id),
+    ]
+    return fail_if_falsifier_workspace_mutated(
+        run_command(cmd, workspace, timeout_seconds, env=opencode_env(candidate)),
+        workspace,
+        before_fingerprint,
+    )
 
 
 def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
@@ -980,25 +2022,16 @@ def agy_failure_from_output(stdout: str, stderr: str) -> str | None:
     return None
 
 
-def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int, allow_gemini_fallback: bool) -> dict[str, Any]:
-    workspace = make_fixture_workspace(out_dir, role)
-    prompt = prompt_for_role(role)
-    if name == "claude":
-        cmd = [
-            "claude",
-            "-p",
-            "--output-format",
-            "json",
-            "--permission-mode",
-            "plan",
-            "--max-budget-usd",
-            "0.50",
-            "--no-session-persistence",
-            prompt,
-        ]
-        result = run_command(cmd, workspace, timeout_seconds)
-        result["execution_cli"] = "claude"
-        return result
+def run_primary_prompt(
+    name: str,
+    prompt: str,
+    out_dir: Path,
+    timeout_seconds: int,
+    allow_gemini_fallback: bool,
+    *,
+    workspace: Path,
+) -> dict[str, Any]:
+    """Run an allowed native baseline with an explicit prompt/workspace."""
     if name == "gpt-codex":
         last_message = out_dir / "codex-last-message.txt"
         cmd = [
@@ -1019,8 +2052,44 @@ def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int,
         result["execution_cli"] = "codex"
         return result
     if name == "gemini":
-        cmd = ["agy", "--sandbox", "--print", "--print-timeout", "2m"]
-        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text=prompt)
+        # AGY 1.1.1+ requires --print to receive an explicit prompt argument.
+        # Keep the prompt in a run-local file rather than on argv so the
+        # process has a reproducible, bounded input contract and no prompt
+        # text leaks into command metadata.
+        prompt_path = out_dir / "agy-primary.prompt.md"
+        try:
+            if has_symlink_component(out_dir):
+                raise OSError("refusing AGY prompt path beneath a symlinked directory")
+            out_dir.mkdir(parents=True, exist_ok=True)
+            if prompt_path.is_symlink():
+                raise OSError("refusing to write AGY prompt through a symlink")
+            flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+            if hasattr(os, "O_NOFOLLOW"):
+                flags |= os.O_NOFOLLOW
+            descriptor = os.open(prompt_path, flags, 0o600)
+            with os.fdopen(descriptor, "w", encoding="utf-8") as handle:
+                handle.write(prompt)
+        except OSError as exc:
+            return {
+                "returncode": None,
+                "stdout": "",
+                "stderr": f"unsafe-prompt-path: {exc}",
+                "elapsed_ms": 0,
+                "timed_out": False,
+                "failure_class": "unsafe-prompt-path",
+                "execution_cli": "agy",
+            }
+        cmd = [
+            "agy",
+            "--sandbox",
+            "--print-timeout",
+            "2m",
+            "--print",
+            f"@{prompt_path.resolve()}",
+        ]
+        # Detached EOF prevents an inherited stdin stream from becoming a
+        # second, ambiguous prompt-delivery channel.
+        result = run_command(cmd, workspace, min(timeout_seconds, 150), input_text="")
         result["execution_cli"] = "agy"
         if not result.get("failure_class"):
             result["failure_class"] = agy_failure_from_output(
@@ -1035,6 +2104,41 @@ def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int,
             return fallback
         return result
     raise ValueError(f"unknown primary baseline: {name}")
+
+
+def run_primary_probe(name: str, role: str, out_dir: Path, timeout_seconds: int, allow_gemini_fallback: bool) -> dict[str, Any]:
+    return run_primary_prompt(
+        name,
+        prompt_for_role(role),
+        out_dir,
+        timeout_seconds,
+        allow_gemini_fallback,
+        workspace=make_fixture_workspace(out_dir, role),
+    )
+
+
+def run_primary_falsifier_probe(
+    name: str,
+    angle: str,
+    out_dir: Path,
+    timeout_seconds: int,
+    allow_gemini_fallback: bool,
+) -> dict[str, Any]:
+    probe_id, _info = falsifier_angle_info(angle)
+    workspace = make_falsifier_fixture_workspace(out_dir, probe_id)
+    before_fingerprint = falsifier_workspace_fingerprint(workspace)
+    return fail_if_falsifier_workspace_mutated(
+        run_primary_prompt(
+            name,
+            prompt_for_falsifier(probe_id),
+            out_dir,
+            timeout_seconds,
+            allow_gemini_fallback,
+            workspace=workspace,
+        ),
+        workspace,
+        before_fingerprint,
+    )
 
 
 def fixture_result_for(role: str) -> dict[str, Any]:
@@ -1053,6 +2157,41 @@ def fixture_result_for(role: str) -> dict[str, Any]:
         "elapsed_ms": 10,
         "timed_out": False,
         "failure_class": None,
+    }
+
+
+def fixture_falsifier_result(angle: str) -> dict[str, Any]:
+    """Deterministic successful response for one synthetic falsifier angle."""
+    probe_id, info = falsifier_angle_info(angle)
+    discovery = " ".join(info["discovery_terms"])
+    payload = {
+        "attacks": [
+            {
+                "case": "seeded",
+                "finding": f"{probe_id}: {discovery} violates the stated invariant",
+                "repro": info["expected_repro"],
+            }
+        ],
+        "controls": [
+            {"case": "control", "result": "no finding; clean control passes"}
+        ],
+        "claim_posture": "untrusted",
+        "advisory_boundary": FALSIFIER_CANONICAL_ADVISORY_BOUNDARY,
+    }
+    return {
+        "returncode": 0,
+        "stdout": json.dumps(
+            {
+                "content": json.dumps(payload, separators=(",", ":")),
+                "usage": {"prompt_tokens": 400, "completion_tokens": 100, "total_tokens": 500},
+            },
+            separators=(",", ":"),
+        ),
+        "stderr": "",
+        "elapsed_ms": 10,
+        "timed_out": False,
+        "failure_class": None,
+        "estimated_cost_usd": 0.001,
     }
 
 
@@ -1342,11 +2481,14 @@ def record_probe(
         route_key = candidate_to_route_key(candidate)
         model_ref = candidate.model_ref
     else:
-        family = "claude" if baseline_name == "claude" else "gpt" if baseline_name == "gpt-codex" else "gemini"
-        model_id = resolved_model_from_output(str(result.get("stdout") or ""), "auto")
+        family = "gpt" if baseline_name == "gpt-codex" else "gemini"
+        # Baseline route identity is configured by the harness.  A model name
+        # echoed in raw model output is untrusted and must never reach the
+        # public report through route_key.model_id.
+        model_id = baseline_name or family
         route_key = {
             "family": family,
-            "serving_provider": "anthropic" if family == "claude" else "openai" if family == "gpt" else "google",
+            "serving_provider": "openai" if family == "gpt" else "google",
             "execution_cli": str(result.get("execution_cli") or family),
             "wire_protocol": "native",
             "model_id": model_id,
@@ -1371,15 +2513,269 @@ def record_probe(
     }
 
 
+def record_falsifier_probe(
+    *,
+    angle: str,
+    candidate: ModelCandidate | None,
+    baseline_name: str | None,
+    result: dict[str, Any],
+    raw_probe_dir: Path,
+    repo_root: Path,
+) -> dict[str, Any]:
+    """Record a standalone advisory falsifier benchmark result.
+
+    This record deliberately has no route-profile or capability-record adapter.
+    The caller only feeds it into `falsification_recommendation`.
+    """
+    probe_id, info = falsifier_angle_info(angle)
+    raw = write_raw_probe(raw_probe_dir, result, repo_root)
+    usage = token_usage_from_output(str(result.get("stdout") or ""))
+    cost: float | None = None
+    route_key: dict[str, str]
+    model_ref: str
+    if candidate is not None:
+        cost = estimate_cost(candidate.input_per_million, candidate.output_per_million, usage)
+        route_key = candidate_to_route_key(candidate)
+        model_ref = candidate.model_ref
+    else:
+        family = "gpt" if baseline_name == "gpt-codex" else "gemini"
+        # See record_probe: configured baseline identity is the only public
+        # source of truth; raw advisory output remains operator-local.
+        model_id = baseline_name or family
+        route_key = {
+            "family": family,
+            "serving_provider": "openai" if family == "gpt" else "google",
+            "execution_cli": str(result.get("execution_cli") or family),
+            "wire_protocol": "native",
+            "model_id": model_id,
+        }
+        model_ref = baseline_name or family
+    if result.get("estimated_cost_usd") is not None:
+        cost = float(result["estimated_cost_usd"])
+    score = score_falsifier_output(
+        probe_id,
+        str(result.get("stdout") or ""),
+        str(result.get("stderr") or ""),
+        result.get("returncode"),
+        bool(result.get("timed_out")),
+        result.get("failure_class"),
+        estimated_cost_usd=cost,
+        elapsed_ms=result.get("elapsed_ms"),
+    )
+    return {
+        "role": FALSIFIER_ROLE,
+        "framework_roles": ["falsification-reviewer"],
+        "falsification_probe": True,
+        "probe_id": probe_id,
+        "angle": info["angle"],
+        "route_key": route_key,
+        "model_ref": model_ref,
+        "baseline": baseline_name,
+        "status": "completed" if not result.get("failure_class") else "failed",
+        "failure_class": result.get("failure_class"),
+        "returncode": result.get("returncode"),
+        "elapsed_ms": result.get("elapsed_ms"),
+        "timed_out": result.get("timed_out"),
+        "score": public_falsifier_score(score),
+        "usage": usage,
+        "estimated_cost_usd": cost,
+        "energy": {"measurement_available": False},
+        "raw": raw,
+    }
+
+
+def falsifier_recommendation_row(probe: dict[str, Any]) -> dict[str, Any]:
+    score = probe["score"]
+    return {
+        "angle": probe["angle"],
+        "probe_id": probe["probe_id"],
+        "model_ref": probe["model_ref"],
+        "route_key": probe["route_key"],
+        "score": score["score"],
+        "score_components": dict(score.get("rubric") or {}),
+        "band": score["band"],
+        "estimated_cost_usd": probe.get("estimated_cost_usd"),
+        "elapsed_ms": probe.get("elapsed_ms"),
+        "evidence_cap": "advisory",
+    }
+
+
+def _falsifier_route_identity(probe: dict[str, Any]) -> tuple[str, ...]:
+    route_key = probe.get("route_key") or {}
+    return (
+        str(route_key.get("family") or ""),
+        str(route_key.get("serving_provider") or ""),
+        str(route_key.get("execution_cli") or ""),
+        str(route_key.get("wire_protocol") or ""),
+        str(route_key.get("model_id") or ""),
+        str(probe.get("model_ref") or ""),
+    )
+
+
+def _falsifier_rubric_lexical_key(probe: dict[str, Any]) -> str:
+    """Render the scored rubric as a total, input-order-independent tie-break.
+
+    A route identity alone is not sufficient when two candidates carry the
+    same route, score, cost, and latency but differ in the rubric payload that
+    will be emitted.  Stable JSON keeps the last selector comparison total
+    without promoting those advisory components into any lifecycle surface.
+    """
+
+    rubric = probe.get("score", {}).get("rubric") or {}
+    try:
+        return json.dumps(
+            rubric,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+            default=str,
+        )
+    except (TypeError, ValueError):
+        # The scorer emits JSON-shaped rubrics.  Keep malformed synthetic
+        # callers deterministic as well rather than falling back to input
+        # order or crashing recommendation generation.
+        return f"{type(rubric).__name__}:{str(rubric)}"
+
+
+def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str, ...], str]:
+    cost = probe.get("estimated_cost_usd")
+    elapsed = probe.get("elapsed_ms")
+    cost_value = float(cost) if isinstance(cost, (int, float)) else float("inf")
+    elapsed_value = float(elapsed) if isinstance(elapsed, (int, float)) else float(sys.maxsize)
+    return (
+        cost_value if math.isfinite(cost_value) else float("inf"),
+        int(elapsed_value) if math.isfinite(elapsed_value) else sys.maxsize,
+        _falsifier_route_identity(probe),
+        _falsifier_rubric_lexical_key(probe),
+    )
+
+
+def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[str, Any]:
+    """Pick one viable route per angle with global family diversity first.
+
+    The Cartesian selection is intentionally global: choosing the strongest
+    route independently for each angle would silently repeat a family even when
+    an equally useful three-family attack pass is available.
+    """
+    angle_ids = list(FALSIFIER_ANGLES)
+    viable_by_angle: dict[str, list[dict[str, Any]]] = {angle: [] for angle in angle_ids}
+    for probe in probes:
+        if not probe.get("falsification_probe") or not probe.get("score", {}).get("viable"):
+            continue
+        probe_id = str(probe.get("probe_id") or "")
+        if probe_id in viable_by_angle:
+            viable_by_angle[probe_id].append(probe)
+    for rows in viable_by_angle.values():
+        rows.sort(
+            key=lambda row: (
+                -int(row["score"]["score"]),
+                *_falsifier_sort_values(row),
+            )
+        )
+
+    missing_angles = [angle for angle in angle_ids if not viable_by_angle[angle]]
+    available_angles = [angle for angle in angle_ids if viable_by_angle[angle]]
+    selected: list[dict[str, Any]] = []
+    if available_angles:
+        combinations = itertools.product(*(viable_by_angle[angle] for angle in available_angles))
+
+        def combo_key(combo: tuple[dict[str, Any], ...]) -> tuple[Any, ...]:
+            families = {row["route_key"]["family"] for row in combo}
+            total_score = sum(int(row["score"]["score"]) for row in combo)
+            total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
+            total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
+            lexical = tuple(
+                (
+                    str(row["probe_id"]),
+                    *_falsifier_route_identity(row),
+                    _falsifier_rubric_lexical_key(row),
+                )
+                for row in combo
+            )
+            # max distinct families, max score, then lower cost/latency and a
+            # stable lexical tie-break. Python sorts ascending, hence negatives.
+            return (-len(families), -total_score, total_cost, total_latency, lexical)
+
+        selected = list(min(combinations, key=combo_key))
+
+    selected_by_angle = {row["probe_id"]: row for row in selected}
+    recommendations = [
+        falsifier_recommendation_row(selected_by_angle[angle])
+        for angle in angle_ids
+        if angle in selected_by_angle
+    ]
+    family_angles: dict[str, list[str]] = {}
+    for row in recommendations:
+        family_angles.setdefault(row["route_key"]["family"], []).append(row["angle"])
+    reused_families = [
+        {
+            "family": family,
+            "angles": angles,
+            "reason": "fewer distinct viable families than required falsifier angles",
+        }
+        for family, angles in sorted(family_angles.items())
+        if len(angles) > 1
+    ]
+    viable_families = sorted(
+        {
+            row["route_key"]["family"]
+            for rows in viable_by_angle.values()
+            for row in rows
+        }
+    )
+    if missing_angles:
+        status = "unavailable"
+    elif len(family_angles) == len(angle_ids):
+        status = "full_diversity"
+    else:
+        status = "degraded_diversity"
+    return {
+        "evidence_cap": "advisory",
+        "status": status,
+        "recommendations": recommendations,
+        "diversity": {
+            "status": status,
+            "viable_families": viable_families,
+            "selected_families": sorted(family_angles),
+            "distinct_family_count": len(family_angles),
+            "required_distinct_family_count": len(angle_ids),
+            "reused_families": reused_families,
+            "missing_angles": missing_angles,
+            "missing_angle_reasons": {
+                angle: "no viable candidate completed the required seeded/control contract"
+                for angle in missing_angles
+            },
+            "reuse_reason": (
+                "fewer distinct viable families than required falsifier angles"
+                if reused_families
+                else None
+            ),
+        },
+        "angle_availability": {
+            angle: {
+                "viable_candidate_count": len(viable_by_angle[angle]),
+                "selected": angle in selected_by_angle,
+            }
+            for angle in angle_ids
+        },
+        "notes": [
+            "Falsifier results are advisory routing information only.",
+            "They do not create lifecycle evidence, strict-P3 eligibility, review-family cardinality, or D.6 approval.",
+        ],
+    }
+
+
 def aggregate_recommendations(
     probes: list[dict[str, Any]],
     *,
     baseline: bool,
     limit: int = 5,
 ) -> tuple[dict[str, list[dict[str, Any]]], dict[str, dict[str, int | bool]]]:
-    grouped: dict[str, list[dict[str, Any]]] = {role: [] for role in DEFAULT_ROLES}
+    # Falsifier benchmarks have a dedicated global recommendation surface and
+    # must never be translated into generic role preferences or routes YAML.
+    grouped: dict[str, list[dict[str, Any]]] = {role: [] for role in GENERIC_ROLES}
     for probe in probes:
-        if probe.get("availability_probe"):
+        if probe.get("availability_probe") or probe.get("falsification_probe"):
             continue
         if bool(probe.get("baseline")) != baseline:
             continue
@@ -1425,6 +2821,8 @@ def routes_yaml_snippet(recommendations: dict[str, list[dict[str, Any]]]) -> str
         "  role_phase_preferences:",
     ]
     for role, rows in recommendations.items():
+        if role == FALSIFIER_ROLE:
+            continue
         if not rows:
             continue
         best = [row for row in rows if row["band"] in {"preferred", "usable"}]
@@ -1491,6 +2889,37 @@ def report_markdown(summary: dict[str, Any]) -> str:
                     f"- `{row['model_ref']}`: {row['score']} ({row['band']}), "
                     f"family `{row['route_key']['family']}`"
                 )
+    falsification = summary.get("falsification_recommendation") or {}
+    if falsification:
+        diversity = falsification.get("diversity") or {}
+        lines.extend(["", "## Falsification Recommendation"])
+        lines.append(f"- Status: `{falsification.get('status', 'unavailable')}`")
+        lines.append(
+            "- Distinct selected families: "
+            f"`{diversity.get('distinct_family_count', 0)}` / "
+            f"`{diversity.get('required_distinct_family_count', len(FALSIFIER_ANGLES))}`"
+        )
+        for row in falsification.get("recommendations") or []:
+            components = json.dumps(row.get("score_components") or {}, sort_keys=True)
+            lines.append(
+                f"- `{row['angle']}`: `{row['model_ref']}` "
+                f"({row['score']}, {row['band']}), family `{row['route_key']['family']}`, "
+                f"rubric `{components}`"
+            )
+        missing = diversity.get("missing_angles") or []
+        if missing:
+            reasons = diversity.get("missing_angle_reasons") or {}
+            for angle in missing:
+                lines.append(
+                    f"- Missing viable angle `{angle}`: "
+                    f"{reasons.get(angle, 'no viable route was available')}"
+                )
+        for reused in diversity.get("reused_families") or []:
+            lines.append(
+                f"- Reused family `{reused['family']}`: {', '.join(reused['angles'])} "
+                f"({reused.get('reason', 'no reason recorded')})"
+            )
+        lines.append("- Advisory attack routing only; it is not lifecycle evidence or approval.")
     lines.extend(["", "## Availability"])
     for row in summary.get("availability", []):
         problems = ", ".join(row.get("problems") or []) or "none"
@@ -1543,7 +2972,7 @@ def run_assessment(args: argparse.Namespace) -> int:
     model_filter = {item.strip() for item in args.models.split(",") if item.strip()} if args.models else None
     roles = tuple(role.strip() for role in args.roles.split(",") if role.strip()) if args.roles else DEFAULT_ROLES
     for role in roles:
-        if role not in ROLE_PROBES:
+        if role not in DEFAULT_ROLES:
             raise SystemExit(f"unknown role {role!r}; expected one of {', '.join(DEFAULT_ROLES)}")
     selected = select_candidates(candidates, model_filter, args.max_models)
     if model_filter and not selected:
@@ -1594,6 +3023,25 @@ def run_assessment(args: argparse.Namespace) -> int:
             if args.mode == "live":
                 live_runnable_count += 1
             for role in roles:
+                if role == FALSIFIER_ROLE:
+                    for probe_id in FALSIFIER_ANGLES:
+                        out_dir = raw_run_dir / "probes" / candidate.route_id / role / slugify(probe_id)
+                        result = (
+                            fixture_falsifier_result(probe_id)
+                            if args.mode == "fixture"
+                            else run_opencode_falsifier_probe(candidate, probe_id, out_dir, args.timeout_seconds)
+                        )
+                        probes.append(
+                            record_falsifier_probe(
+                                angle=probe_id,
+                                candidate=candidate,
+                                baseline_name=None,
+                                result=result,
+                                raw_probe_dir=out_dir,
+                                repo_root=repo_root,
+                            )
+                        )
+                    continue
                 out_dir = raw_run_dir / "probes" / candidate.route_id / role
                 result = fixture_result_for(role) if args.mode == "fixture" else run_opencode_probe(candidate, role, out_dir, args.timeout_seconds)
                 probes.append(
@@ -1611,6 +3059,31 @@ def run_assessment(args: argparse.Namespace) -> int:
         if args.include_primary:
             for baseline in PRIMARY_BASELINES:
                 for role in roles:
+                    if role == FALSIFIER_ROLE:
+                        for probe_id in FALSIFIER_ANGLES:
+                            out_dir = raw_run_dir / "primary" / baseline / role / slugify(probe_id)
+                            result = (
+                                fixture_falsifier_result(probe_id)
+                                if args.mode == "fixture"
+                                else run_primary_falsifier_probe(
+                                    baseline,
+                                    probe_id,
+                                    out_dir,
+                                    args.timeout_seconds,
+                                    args.allow_gemini_fallback,
+                                )
+                            )
+                            probes.append(
+                                record_falsifier_probe(
+                                    angle=probe_id,
+                                    candidate=None,
+                                    baseline_name=baseline,
+                                    result=result,
+                                    raw_probe_dir=out_dir,
+                                    repo_root=repo_root,
+                                )
+                            )
+                        continue
                     out_dir = raw_run_dir / "primary" / baseline / role
                     result = fixture_result_for(role) if args.mode == "fixture" else run_primary_probe(
                         baseline, role, out_dir, args.timeout_seconds, args.allow_gemini_fallback
@@ -1628,6 +3101,7 @@ def run_assessment(args: argparse.Namespace) -> int:
 
     recommendations, recommendation_truncation = aggregate_recommendations(probes, baseline=False)
     baseline_comparisons, baseline_truncation = aggregate_recommendations(probes, baseline=True)
+    falsification_recommendation = select_falsification_recommendation(probes)
     snippet = routes_yaml_snippet(recommendations)
     snippet_path = raw_run_dir / "routes.recommendations.yaml"
     snippet_path.write_text(snippet, encoding="utf-8")
@@ -1668,6 +3142,10 @@ def run_assessment(args: argparse.Namespace) -> int:
     capability_records = build_w0l3_records(
         selected, captured_at=generated_at, expiry=record_expiry
     )
+    if FALSIFIER_ROLE in recommendations or FALSIFIER_ROLE in baseline_comparisons:
+        raise SystemExit(
+            "model-capability-assess: internal error: falsifier output leaked into generic recommendation surfaces"
+        )
 
     summary = {
         "schema_version": 1,
@@ -1686,6 +3164,7 @@ def run_assessment(args: argparse.Namespace) -> int:
         "recommendation_truncation": recommendation_truncation,
         "baseline_comparisons": baseline_comparisons,
         "baseline_truncation": baseline_truncation,
+        "falsification_recommendation": falsification_recommendation,
         "trust_wall": trust_wall,
         "assumptions": [
             "Capability scores are advisory route recommendations only.",
@@ -1694,6 +3173,7 @@ def run_assessment(args: argparse.Namespace) -> int:
             "Scores do not promote family cardinality or strict-P3 eligibility.",
             "capability_records[] are W0-L3-conformant (capability-record-v1); "
             "recommendations[] is a derived view over the same probes.",
+            "falsification_recommendation is advisory-only and is excluded from routes YAML, capability records, trust, and lifecycle approval.",
         ],
     }
     sanitized = sanitize_obj(summary, redact)

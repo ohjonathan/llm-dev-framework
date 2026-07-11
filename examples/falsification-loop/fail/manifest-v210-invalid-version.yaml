@@ -1,0 +1,7 @@
+manifest_version: "invalid-version"
+id: falsification-loop-invalid-version
+slug: falsification-loop-invalid-version
+summary: "Negative fixture proving a malformed manifest version cannot bypass the post-board falsification loop."
+
+# Deliberately omit advisory_falsification. Before strict version validation,
+# the standalone gate treated this as a legacy optional manifest and passed.

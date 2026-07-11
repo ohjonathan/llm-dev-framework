@@ -1,0 +1,27 @@
+I'll start by exploring the repository structure to understand the codebase and locate the relevant artifacts.
+Let me look at more scripts and find the authority corpus/fixture scripts.
+Now let me read the key artifacts. Starting with the spec, B.1 and D.2 reviewer artifacts.
+Now let me read the B.1 and D.2 reviewer artifacts in parallel.
+Now let me read the spec and the existing sibling `.review.md` files to understand the verdict shape convention.
+Let me read the D.4 fix summary, the D.5 verifier dispatch materials, and the existing D.5 verifier artifacts for shape reference.
+Now let me read the D.5 GLM dispatch intent/result and the verifier scripts to understand the expected checks.
+Let me read the GLM D.5 verifier prompt and run the three deterministic checks in parallel.
+The fixture passes. Now let me run the other two verification scripts and read the GLM D.5 verifier prompt.
+The authority corpus verifier passes. Now let me run the capability trust-wall verifier.
+All three deterministic checks pass. Let me verify the source closure state — confirm the implementation files haven't changed after `649e9f11` and that the current D.2 artifacts are the fixed-roster ones referenced in D.3 r16.
+The implementation files are unchanged after `649e9f11`; commits after only touch review evidence. Let me verify the key implementation claims in the assessor source — probe angles, rubric/caps, clean-control grammar, selection, and the authority wall. Let me use parallel reads.
+Let me verify the probe angle definitions, rubric weights, unsafe cap, and the selection logic.
+Let me look at the scoring rubric weights, unsafe cap, and viability gates.
+The rubric sums to 100 (5+30+20+10+10+5+10+5+5), unsafe cap floors at 39, and viability requires the full conjunction. Let me verify the diversity-first selection and the authority wall.
+Let me find the global diversity-first selection function for the falsifier advisory selector.
+The selection confirms diversity-first ordering. Now let me verify the advisory data wall — falsifier exclusion from generic recommendations, routes YAML, capability records, trust tiers.
+Let me read the wall/capability-record emission section to confirm the falsifier exclusion.
+Let me verify the routes snippet exclusion and trust wall that hardcodes strict-P3 ineligibility.
+The wall is comprehensively confirmed. Let me verify the three D.2 dispatch results match the D.3 r16 claims (GPT r16, Gemini r9, GLM r7 all valid Approve).
+Let me read the three issue-201 D.2 dispatch result files directly to confirm their status.
+The D.2 dispatch results confirm: GLM r7 is `status: completed`, `evidence_trust_tier: attested-third-party`, route attestation `status: passed`, promoted via the sibling `.review.md`. Let me confirm the GLM D.5 sibling doesn't already exist and check the D.2 sibling-promotion pattern.
+All evidence verified. The sibling doesn't exist yet, and the D.2 sibling-promotion pattern is confirmed identical-to-canonical. I have confirmed: three probe angles, 100-point rubric + unsafe cap 39 + viability conjunction, closed clean-control grammar, deterministic diversity-first selection, the complete authority wall (capability records built from selected candidates not probes, raise on trust-tier leak, strict-P3 ineligibility), implementation unchanged after `649e9f11`, and the three deterministic checks passing.
+
+Let me write the verdict artifact.
+Let me verify the artifact structure and that the first non-blank line under Verdict is exactly "Approve".
+Created review-board/issue-201-falsifier-capability-D.5-glm-verifier.review.md

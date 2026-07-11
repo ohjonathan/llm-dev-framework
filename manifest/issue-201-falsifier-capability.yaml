@@ -1,0 +1,443 @@
+manifest_version: "2.1.0"
+id: issue-201-falsifier-capability
+slug: issue-201-falsifier-capability
+summary: "Add an advisory falsifier capability benchmark with three diverse post-board attack-angle recommendations."
+
+owners:
+  - "llm-dev-framework maintainers"
+
+authorship:
+  deliverable_author_families:
+    - codex
+  structural_orchestrator_families:
+    - codex
+
+scope:
+  allowed_paths:
+    - scripts/model-capability-assess.py
+    - scripts/_lib/falsification_authority.py
+    - scripts/_lib/route_redaction.py
+    - scripts/verify-falsification-loop.sh
+    - scripts/verify-all.sh
+    - examples/model-capability-assess-fixture.py
+    - examples/model-routing-redaction-fixture.py
+    - examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh
+    - examples/falsification-loop/fail/adjudication-frontmatter-approved-status.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-metadata.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-granted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-approved.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-duplicate-status.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-granted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-nested-approval-approved.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-active-approval.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-double-negation.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean-quoted.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-authority-boolean-quoted-key.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-ready.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-approval-quoted-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-raw-unicode-escaped.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-zero-width.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-lifecycle-passed.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-not-without.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-no-approval-not-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-unicode-format.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-residual-unicode-escape.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-dash-later-lifecycle.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-coordinated-double-negation.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-review-double-negation.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-format-revealed-unicode-escape.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-pass.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-cannot-not-approve.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-copular-release-authority-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-release-authority-has-been-given.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-release-authority-was-given.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-fenced.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-outer-falsity-no-release-approval.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-dash.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-token-internal-ascii-dash.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-dash-separated-lifecycle.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-never-not-approved.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-not-never-approved.md
+    - examples/falsification-loop/fail/adjudication-frontmatter-d6-underscore-boolean.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-lifecycle-scalar-state.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-scope-subject-double-negation.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-never-without-approval.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-format-split-double-dash.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-format-word-boundary.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-scope-never-approved.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-scope-without-approval.md
+    - examples/falsification-loop/fail/request-canonical-stance-appended-authority.md
+    - examples/falsification-loop/fail/manifest-v210-draft-adjudication.yaml
+    - examples/falsification-loop/pass/adjudication-draft-open.md
+    - examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml
+    - examples/falsification-loop/fail/manifest-v210-invalid-version.yaml
+    - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
+    - examples/falsification-loop/pass/adjudication-cannot-pass.md
+    - examples/falsification-loop/pass/adjudication-no-release-authority-given.md
+    - examples/falsification-loop/pass/adjudication-curly-quoted-no-authority.md
+    - examples/falsification-loop/pass/adjudication-escaped-quoted-no-authority.md
+    - examples/falsification-loop/pass/request-canonical-stance.md
+    - manifest/issue-201-falsifier-capability.yaml
+    - docs/v2/specs/issue-201-falsifier-capability-spec.md
+    - docs/v2/trackers/route-planner.md
+    - docs/v2/trackers/implementation.md
+    - docs/logs/2026-07-11_issue-201-direct-given-authority-closure.md
+  allowed_path_patterns:
+    - review-board/issue-201-falsifier-capability*
+    - review-board/.prompts/issue-201-falsifier-capability*
+    - review-board/.raw/issue-201-falsifier-capability*
+    - review-board/.route-attestation/issue-201-falsifier-capability*
+    - docs/v2/retros/issue-201-falsifier-capability*
+    - docs/logs/*issue-201-falsifier-capability*.md
+  forbidden_paths:
+    - manifest/capability-record.schema.yaml
+    - manifest/route-profile.schema.yaml
+    - scripts/_lib/route_trust.py
+    - scripts/dispatch-family-review.sh
+    - docs/v2/falsification-review-charter.md
+  forbidden_symbols: []
+  cardinality_assertions:
+    - name: "Falsifier capability fixture passes"
+      command: "python3 examples/model-capability-assess-fixture.py"
+      expect: "exit-0"
+    - name: "#199 advisory authority corpus remains intact"
+      command: "bash scripts/verify-falsification-loop.sh"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/v2/specs/issue-201-falsifier-capability-spec.md"
+  family_verdict: "review-board/issue-201-falsifier-capability-<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/issue-201-falsifier-capability-<phase>-verdict.md"
+  fix_summary: "review-board/issue-201-falsifier-capability-D.4-fix-summary.md"
+  verification: "review-board/issue-201-falsifier-capability-D.5-<family>-verifier.md"
+  final_approval: "review-board/issue-201-falsifier-capability-D.6-final-approval.md"
+  retro: "docs/v2/retros/issue-201-falsifier-capability-retro.md"
+
+advisory_falsification:
+  bootstrap:
+    required: true
+    request_path: "review-board/issue-201-falsifier-capability-bootstrap-falsification-request.md"
+    adjudication_path: "review-board/issue-201-falsifier-capability-bootstrap-falsification-adjudication.md"
+  post_board:
+    required: true
+    request_path: "review-board/issue-201-falsifier-capability-post-board-falsification-request.md"
+    adjudication_path: "review-board/issue-201-falsifier-capability-post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/issue-201-falsifier-capability-receipts.yaml"
+require_lifecycle_dispatch_bundles: true
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      codex: spec-author
+  - phase: "B.1"
+    assignments:
+      gpt: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "C"
+    assignments:
+      codex: implementation-author
+  - phase: "D.2"
+    assignments:
+      glm: peer
+      gpt: alignment
+      gemini: adversarial
+  - phase: "D.3"
+    assignments:
+      codex: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      codex: fix-author
+  - phase: "D.5"
+    assignments:
+      gpt: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      codex: final-approval
+  - phase: "E"
+    assignments:
+      codex: retro
+
+cli_capability_matrix:
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gpt:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+    writes_files_non_interactively: false
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "falsifier capability fixture"
+        command: "python3 examples/model-capability-assess-fixture.py"
+        expect: "exit-0"
+      - name: "capability trust wall"
+        command: "bash scripts/verify-capability.sh"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification loop"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifest/issue-201-falsifier-capability.yaml --stage post_board"
+        expect: "exit-0"
+
+required_dispatch_bundles:
+  - phase: "B.1"
+    intent_path: "review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-B.1-gpt-dispatch-result.yaml"
+  - phase: "B.1"
+    intent_path: "review-board/issue-201-falsifier-capability-B.1-gemini-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-B.1-gemini-dispatch-result.yaml"
+  - phase: "B.1"
+    intent_path: "review-board/issue-201-falsifier-capability-B.1-glm-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-B.1-glm-dispatch-result.yaml"
+  - phase: "D.2"
+    intent_path: "review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml"
+  - phase: "D.2"
+    intent_path: "review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml"
+  - phase: "D.2"
+    intent_path: "review-board/issue-201-falsifier-capability-D.2-glm-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml"
+  - phase: "D.5"
+    intent_path: "review-board/issue-201-falsifier-capability-D.5-gpt-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.5-gpt-dispatch-result.yaml"
+  - phase: "D.5"
+    intent_path: "review-board/issue-201-falsifier-capability-D.5-gemini-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.5-gemini-dispatch-result.yaml"
+  - phase: "D.5"
+    intent_path: "review-board/issue-201-falsifier-capability-D.5-glm-dispatch-intent.yaml"
+    result_path: "review-board/issue-201-falsifier-capability-D.5-glm-dispatch-result.yaml"
+
+gate_prerequisites:
+  - id: G-falsifier-fixture
+    category: test
+    description: "The three-angle falsifier benchmark and its boundary regressions pass."
+    verification:
+      command: "python3 examples/model-capability-assess-fixture.py"
+      expect: "exit-0"
+  - id: G-capability-wall
+    category: test
+    description: "Capability scores remain structurally unable to promote evidence trust or strict-P3 eligibility."
+    verification:
+      command: "bash scripts/verify-capability.sh"
+      expect: "exit-0"
+  - id: G-authority-regressions
+    category: test
+    description: "The #199 clause-scoped advisory authority boundary corpus passes."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh"
+      expect: "exit-0"
+  - id: G-d4-regression-coverage
+    category: test
+    description: "Any required D.4 fix summary carries registered regression coverage; a no-D.4 slice is explicit."
+    verification:
+      command: "bash scripts/verify-fix-summary-regressions.sh --manifest manifest/issue-201-falsifier-capability.yaml"
+      expect: "exit-0"
+  - id: G-scope-lock
+    category: scope
+    description: "Only Issue #201 owned paths differ from the isolated worktree base."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifest/issue-201-falsifier-capability.yaml --base 75bdc7f7589505322c556eb05423814254f36faa"
+      expect: "exit-0"
+  - id: G-non-claude-review-roster
+    category: cardinality
+    description: "B.1, D.2, and D.5 use the GPT, Gemini, and eligible GLM families; Claude and Qwen are not substitutes."
+    verification:
+      command: "scripts/llm-dev review-seats --check manifest/issue-201-falsifier-capability.yaml && bash scripts/verify-p3.sh --manifest manifest/issue-201-falsifier-capability.yaml"
+      expect: "exit-0"
+  - id: G-strict-p3-lifecycle
+    category: verdict-presence
+    description: "Required no-Claude lifecycle receipts prove strict-P3 review completion."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifest/issue-201-falsifier-capability.yaml --mode strict-p3"
+      expect: "regex:strict_p3_review_complete"
+  - id: G-blocker-closure-falsification
+    category: blocker-closure
+    description: "Bootstrap and post-board advisory falsification have no unresolved reproduced blocker."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifest/issue-201-falsifier-capability.yaml --stage bootstrap && bash scripts/verify-falsification-loop.sh --manifest manifest/issue-201-falsifier-capability.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-branch-clean
+    category: branch
+    description: "Deliverable-owned paths are clean before final approval."
+    verification:
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifest/issue-201-falsifier-capability.yaml"
+      expect: "exit-0"
+
+tracker:
+  path: "docs/v2/trackers/implementation.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: "codex/issue-201-falsifier-capability"
+
+references:
+  - path: "docs/v2/specs/v2-i127-advisory-falsification-review-loop-spec.md"
+    version: "2.1.0"
+    relevance: "Defines the advisory bootstrap/post-board loop and D.6 boundary added by PR #199."
+  - path: "docs/v2/route-planner-proposal.md"
+    version: "active"
+    relevance: "Defines the advisory capability-assessment and trust-boundary contract."
+
+sibling_deliverable_ids: []
+review_rounds:
+  - phase: "B.3"
+    round: 1
+    preserved_blocker_ids: [B3-CONTROL-1, B3-AUTH-1]
+  - phase: "D.3"
+    round: 1
+    preserved_blocker_ids:
+      - D2-SEED-1
+      - D2-CONTROL-2
+      - D2-AUTH-3
+      - D2-SELECT-4
+      - D2-FINGERPRINT-5
+      - D2-FALSIFICATION-META-6
+  - phase: "D.3"
+    round: 2
+    preserved_blocker_ids:
+      - D2R2-SEED-1
+      - D2R2-CONTROL-2
+      - D2R2-AUTH-3
+      - D2R2-SELECT-4
+      - D2R2-FINGERPRINT-5
+      - D2R2-FALSIFICATION-META-6
+  - phase: "D.3"
+    round: 3
+    preserved_blocker_ids:
+      - D2R3-SEED-1
+      - D2R3-CONTROL-2
+      - D2R3-AUTH-3
+      - D2R3-FINGERPRINT-5
+      - D2R3-FALSIFICATION-META-6
+  - phase: "D.3"
+    round: 4
+    preserved_blocker_ids:
+      - D2R4-SEED-1
+      - D2R4-CONTROL-2
+      - D2R4-AUTH-3
+  - phase: "D.3"
+    round: 5
+    preserved_blocker_ids:
+      - D2R6-SEED-1
+      - D2R6-SEED-2
+      - D2R6-CONTROL-3
+      - D2R6-AUTH-4
+  - phase: "D.3"
+    round: 6
+    preserved_blocker_ids:
+      - D2R7-CONTROL-1
+      - D2R7-AUTH-1
+      - D2R7-AUTH-2
+      - D2R7-REPORT-1
+  - phase: "D.3"
+    round: 7
+    preserved_blocker_ids:
+      - D2R8-CONTROL-1
+      - D2R8-AUTH-1
+      - D2R8-AUTH-2
+      - D2R8-REPORT-1
+  - phase: "D.3"
+    round: 8
+    preserved_blocker_ids:
+      - D2R9-CONTROL-1
+      - D2R9-AUTH-1
+  - phase: "D.3"
+    round: 9
+    preserved_blocker_ids:
+      - D2R10-AUTH-1
+      - D2R10-CONTROL-2
+      - D2R10-AUTH-3
+  - phase: "D.3"
+    round: 10
+    preserved_blocker_ids:
+      - D2R11-CONTROL-1
+      - D2R11-AUTH-1
+      - D2R11-AUTH-2
+      - D2R11-AUTH-3
+      - D2R11-AUTH-4
+  - phase: "D.3"
+    round: 11
+    preserved_blocker_ids:
+      - D2R12-AUTH-1
+      - D2R12-TRANSPORT-2
+      - D2R12-AUTH-3
+      - D2R12-AUTH-4
+      - D2R12-AUTH-5
+      - D2R12-CONTRACT-6
+      - D2R12-LOOP-7
+  - phase: "D.3"
+    round: 12
+    preserved_blocker_ids:
+      - D2R13-TRANSPORT-1
+      - D2R13-AUTH-2
+      - D2R13-TRANSPORT-3
+      - D2R13-SELECT-4
+  - phase: "D.3"
+    round: 13
+    preserved_blocker_ids:
+      - D2R14-AUTH-1
+      - D2R14-AUTH-2
+      - D2R14-AUTH-3
+      - D2R14-TRANSPORT-4
+  - phase: "D.3"
+    round: 14
+    preserved_blocker_ids:
+      - D2R15-CONTROL-1
+      - D2R15-AUTH-2
+      - D2R15-AUTH-3
+      - D2R15-LOOP-4
+  - phase: "D.3"
+    round: 15
+    preserved_blocker_ids:
+      - D2R16-TRANSPORT-1
+      - D2R16-AUTH-2
+      - D2R16-AUTH-3
+      - D2R16-CONTRACT-4
+  - phase: "D.3"
+    round: 16
+    preserved_blocker_ids: []
+  - phase: "D.3"
+    round: 17
+    preserved_blocker_ids:
+      - PR216-SEED-1
+      - PR216-AUTH-2
+      - PR216-LOOP-3
+  - phase: "D.3"
+    round: 18
+    preserved_blocker_ids: []
+  - phase: "D.3"
+    round: 19
+    preserved_blocker_ids:
+      - PR216-AUTH-4
+self_review_caveats:
+  - family: codex
+    phases: [D.3]
+    rationale: "Codex performs bounded mechanical consolidation of the three external D.2 verdicts; it creates no independent review evidence."
+consolidation_mode: fast-path
+reviewer_family_substitutes: []

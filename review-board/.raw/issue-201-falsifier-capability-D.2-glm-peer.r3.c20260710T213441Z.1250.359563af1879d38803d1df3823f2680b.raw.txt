@@ -1,0 +1,21 @@
+I'll start by exploring the repository structure to locate the relevant files for Issue #201.
+Let me find the key Issue #201 files across the repository.
+Let me read the key Issue #201 files - the spec, the existing peer review, and the existing review sibling file.
+Now let me find the assessor, the shared authority matcher, and the falsification loop scripts.
+Now let me read the core implementation files. Let me start with the shared authority matcher and the assessor's relevant sections.
+Let me read the assessor's key sections - the clean control reference RE, authority scan, and route_key model_id guard.
+Let me read the selection function, the authority scan in score_falsifier_output, and the promotion guards.
+Let me continue reading the score function and the fingerprint/promotion guard sections.
+Let me read the fingerprint functions, the promotion guards, and the #199 corpus/falsification loop.
+Let me find the receipt-lineage high-entropy exemption and the verify-falsification-loop.sh.
+Now let me read the verify-falsification-loop.sh, the falsification corpus, and the fixture's new D2R9 tests.
+Let me read the falsification corpus and the new D2R9 fixture tests for slash/backslash and quoted truth states.
+Let me find the `control flow` safe test and the quoted truth-state D2R9-AUTH-1 fixture tests.
+Let me read the unquoted metadata authority tests and the pass corpus for the quoted value-initial boundary.
+Let me verify the D.2 dispatch intent/result and the manifest to confirm this is a real direct-run.
+I've now thoroughly read all the key files. Let me verify a couple more remaining prior-forms before writing, then read the #199 corpus.
+I now have a thorough understanding of all the code. Let me update my todos and write the review artifact.
+Now I'll write the complete verdict-shaped review artifact.
+Let me verify the written file is correct and check for any forbidden content.
+The file is verified correct — proper frontmatter, sections, and Verdict begins with "Approve". No URLs, hashes, capture IDs, or generated artifact filenames in the body. Let me mark the todo complete.
+Created review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md

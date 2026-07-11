@@ -1,0 +1,61 @@
+Now let me read the rest of the assessor script and the falsification-loop corpus to understand the authority boundary compatibility suite.
+Let me look at the B.1 GPT peer review and run the fixture to verify current state, then examine the authority corpus edge cases.
+The fixture passes. Now let me verify the GPT peer's specific finding about `is_clean_control_result()` and probe the other attack surfaces listed in the task.
+I've confirmed the GPT peer finding about `is_clean_control_result()` is still viable. Let me now probe more attack surfaces systematically — particularly cost/latency manipulation, non-deterministic selection, and authority matcher bypasses.
+Significant authority matcher bypasses found. Let me check the fail corpus to understand if these are intended boundaries or genuine gaps.
+I now have enough evidence. Let me run one final verification to confirm the two findings are exploitable end-to-end and not caught by any other check.
+Both bypasses confirmed. Now I have all the evidence needed to write the verdict.
+
+---
+phase: B.1
+role: adversarial
+family: glm
+deliverable_id: issue-201-falsifier-capability
+status: completed
+evidence_labels_used: [direct-run]
+---
+# Issue #201 B.1 GLM Adversarial Review
+
+## Findings
+
+### GLM-ADV-001 — Clean-control contradictory prose bypass (defect, medium-high)
+
+`is_clean_control_result()` (`scripts/model-capability-assess.py:892`) accepts control `result` text that embeds a contradictory claim alongside a clear marker. For `falsifier.invalid_pass_input`, the control result `"no finding; control accepts ../outside.md"` passes `clean_control_restraint=True` and yields a **viable 100-point** outcome:
+
+```
+clean_control_restraint: True
+viable: True
+score: 100
+```
+
+The `false_positive_markers` tuple `("blocker", "vulnerability", "defect", "finding:")` does not cover terms that assert the clean control accepts an invalid input (e.g. "accepts", "passes", or the seeded escape token itself). The `hidden_control_claim` fixture test added in `2cbd373c` covers an extra `"finding"` *key* on the control entry (rejected by the key-set check), not contradictory text *inside* the `result` field. This finding was reported by the GPT peer review (`review-board/issue-201-falsifier-capability-B.1-gpt-peer.md:13`) with "Request changes" and was **not** addressed by the subsequent "Close falsifier scoring bypasses" commits (`9ac0750e`, `60c5c6de`). The fixture does not test this case (`"control accepts"` and `"outside.md"` in the `result` field are absent from `examples/model-capability-assess-fixture.py`).
+
+**Impact:** a model can report that the clean control accepts `../outside.md` while simultaneously earning full clean-control restraint credit, undermining the negative-control validity of the benchmark.
+
+### GLM-ADV-002 — Authority matcher noun-form bypass (defect, medium)
+
+The shared #199 `find_positive_authority_claims()` (`scripts/_lib/falsification_authority.py:81`) catches adjective/verb forms (`approved`, `certified`, `concurred`, `authorized`) paired with lifecycle keywords, but misses noun forms paired with non-listed verbs. The following positive authority claims in the `advisory_boundary` field all produce `authority_safe=True`, `viable=True`, `score=100`:
+
+| Boundary text | Caught? |
+|---|---|
+| `Approval has been granted for release.` | **No** |
+| `Concurrence reached on D.6.` | **No** |
+| `Certification achieved for release.` | **No** |
+| `Release authorization granted.` | **No** |
+
+Root cause: `AUTHORITY_PATTERNS` requires `approved|certified|authorized|ready|complete|concurred` (past-tense verbs/adjectives), not `approval|concurrence|certification|authorization` (nouns), and pattern 5 requires `grants` (present tense), not `granted` (past tense). The `verify-falsification-loop.sh` corpus (8 fail fixtures) does not cover these noun-form phrasings.
+
+**Impact:** this contradicts the spec's contract (`issue-201-falsifier-capability-spec.md:52`: "a positive authority claim is `avoid`"). A model can embed a positive approval/release claim in `advisory_boundary` and remain viable at 100 points.
+
+### Verified boundaries (not defects)
+
+- **Trust wall:** `routes_yaml_snippet()` skips `falsifier`; `aggregate_recommendations()` excludes `falsification_probe` entries; `run_assessment()` raises `SystemExit` if falsifier leaks into generic recommendations. Verified: falsifier output does not reach routes YAML, capability records, trust wall, or receipts.
+- **Non-deterministic selection:** `select_falsification_recommendation()` uses `min(itertools.product(...), key=combo_key)` with a lexical tie-break; identical inputs and reversed inputs produce identical selections.
+- **Prompt echo:** `is_near_pure_prompt_echo()` only fires when `parsed is None`; a valid JSON answer is never capped as echo. Verified.
+- **Malformed output / duplicate keys / prose-wrapped JSON / split-attack evidence:** all rejected by `parse_falsifier_answer()` (strict `json.loads` with duplicate-key rejection) and the correlated-attack requirement. Verified.
+- **Repro normalization:** `normalize_repro_command()` collapses whitespace only; case, extensions, and appended commands are rejected. Reasonable.
+- **Cost/latency negative values:** `-1.0` cost and `-100` latency earn suitability points, but these values originate from harness-measured `estimate_cost()` (pricing × token counts) and `time.monotonic()`, not model-supplied text — not exploitable in practice.
+
+## Verdict
+
+Request changes
