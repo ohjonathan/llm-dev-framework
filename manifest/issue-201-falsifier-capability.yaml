@@ -82,6 +82,7 @@ scope:
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md
     - docs/v2/trackers/implementation.md
+    - docs/logs/2026-07-11_issue-201-direct-given-authority-closure.md
   allowed_path_patterns:
     - review-board/issue-201-falsifier-capability*
     - review-board/.prompts/issue-201-falsifier-capability*
