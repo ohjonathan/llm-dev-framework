@@ -1267,3 +1267,36 @@ receipts:
     reason: serialized external strict-P3 sibling dispatches against the same reviewed
       tree
     timestamp: '2026-07-11T13:12:12Z'
+- run_id: issue-201-falsifier-capability-D.5-gemini-verifier.r1.c20260711T131544Z.30407.2bdf7000717f8e01a4dd5ce74269e52e-verifier
+  dispatch_id: issue-201-falsifier-capability-D.5-gemini-verifier
+  capture_id: issue-201-falsifier-capability-D.5-gemini-verifier.r1.c20260711T131544Z.30407.2bdf7000717f8e01a4dd5ce74269e52e
+  deliverable_id: issue-201-falsifier-capability
+  phase: D.5
+  round: 1
+  role: verifier
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: a35bf69b7319fb408effe21a18006cc6b9847e539997be26f4ec5b57ed34afb1
+  input_artifact_sha256: a35bf69b7319fb408effe21a18006cc6b9847e539997be26f4ec5b57ed34afb1
+  output_artifact_path: review-board/issue-201-falsifier-capability-D.5-gemini-verifier.md
+  output_artifact_sha256: 4d40b48742db7344ebf143e8cb313ce8b897acadc509409310d2b6af2f8f10db
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-D.5-gemini-verifier.r1.c20260711T131544Z.30407.2bdf7000717f8e01a4dd5ce74269e52e.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.5-gemini-verifier.r1.c20260711T131544Z.30407.2bdf7000717f8e01a4dd5ce74269e52e.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-11T13:15:45Z'
+  ended_at: '2026-07-11T13:16:48Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-D.5-gemini-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-D.5-gemini-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  artifact_source: raw_stdout
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T13:15:44Z'
