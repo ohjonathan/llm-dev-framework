@@ -2,7 +2,7 @@
 id: issue-201-falsifier-capability-D.3-verdict
 deliverable_id: issue-201-falsifier-capability
 phase: D.3
-round: r13
+round: r14
 role: meta-consolidator
 family: codex
 families_consulted: [gpt, glm, gemini]
@@ -14,47 +14,69 @@ dispatch_failures_consulted:
   - review-board/issue-201-falsifier-capability-D.2-gpt-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
   - review-board/issue-201-falsifier-capability-D.2-glm-dispatch-result.yaml
-preserved_blocker_ids: [D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4, D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4]
+preserved_blocker_ids: [D2R13-TRANSPORT-1, D2R13-AUTH-2, D2R13-TRANSPORT-3, D2R13-SELECT-4, D2R14-AUTH-1, D2R14-AUTH-2, D2R14-AUTH-3, D2R14-TRANSPORT-4, D2R15-CONTROL-1, D2R15-AUTH-2, D2R15-AUTH-3, D2R15-LOOP-4]
 evidence_labels_used: [direct-run]
 consolidation_mode: meta-consolidator
 status: halted
 ---
 
-# Canonical Verdict — issue-201-falsifier-capability / D.3 round 13
+# Canonical Verdict — issue-201-falsifier-capability / D.3 round 14
 
-## Current round 13 context
+## Current round 14 context
 
-- **Phase:** D.3 (Code Consolidation), round 13
+- **Phase:** D.3 (Code Consolidation), round 14
 - **Date:** 2026-07-11
-- **Implementation under review:** the Issue #212-rebased tree with the four
-  r13 source fixes and the four independently reproduced Gemini r7 raw
-  diagnostics source-closed in `4486360f`.
+- **Implementation under review:** the Issue #212-rebased tree with the r8
+  Request-changes findings source-closed in `bcf7cdf0`.
 - **User-facing:** false
 - **Overall Status:** Needs fixes; strict-P3 progression remains halted.
-- **Current strict-P3 family count:** 0. The #212 rebase and `4486360f` source
+- **Current strict-P3 family count:** 0. The #212 rebase and `bcf7cdf0` source
   closure invalidate all prior D.2 seats for counting; no source patch or raw
   diagnostic is approval evidence.
 
 ## Current halt reason
 
-Gemini D.2 r7 exercised the merged #212 transcript-final recovery and reached
-one terminal response, but that response was not F35-shaped and attempted to
-overwrite the historical output artifact. The tracked artifact was restored;
-r7's raw response/result/prompt are preserved as failed transport evidence and
-are not a verdict, receipt, or strict-P3 seat. Its four specific claims were
-independently reproduced by deterministic local checks and source-closed in
-`4486360f`. That source closure, the prior GPT r13 Request changes result, GPT
-r14 quota failure, and GLM r6 approval are all historical on the current tree.
-No family, substitute route, source patch, malformed response, or reviewer
-result is counted toward strict-P3 or lifecycle approval.
+Gemini D.2 r8 produced a valid F35-shaped Request-changes artifact. Its four
+findings were independently reproduced and source-closed in `bcf7cdf0`:
+format/dash clean-control laundering, format-hidden prose-word boundaries,
+alternate scope-subject double negatives, and draft adjudication final-gate
+semantics. The r8 review is now historical because its source tree changed.
+Prior GPT and GLM results are also historical. No family, substitute route,
+source patch, malformed response, or reviewer result is counted toward
+strict-P3 or lifecycle approval.
 
 ## Current family verdict table
 
 | Family | Role | Latest outcome | Current-tree counted evidence |
 |---|---|---|---|
-| gpt | Alignment | r14 usage-limit failure before artifact; r13 Request changes remains the latest substantive verdict | none — stale after #212/`4486360f` |
-| glm | Peer | r6 Approve with verifier-clean attested receipt on the pre-rebase closure tree | none — stale after #212/`4486360f` |
-| gemini | Adversarial | r7 terminal recovery succeeded but response failed F35 and wrote an invalid artifact | none — failed, uncounted |
+| gpt | Alignment | r14 usage-limit failure before artifact; r13 Request changes remains the latest substantive verdict | none — stale after `bcf7cdf0` |
+| glm | Peer | r6 Approve with verifier-clean attested receipt on the pre-rebase closure tree | none — stale after `bcf7cdf0` |
+| gemini | Adversarial | r8 F35-valid Request changes, all four findings source-closed | none — stale after `bcf7cdf0` |
+
+## Preserved round 14 source closures
+
+### D2R15-CONTROL-1 — Format/dash clean-control laundering
+
+`known-go<Cf>-od-fixture` could bypass both the separator and strict compact
+control views.
+
+### D2R15-AUTH-2 — Format controls could hide prose word boundaries
+
+`release<Cf>is<Cf>approved` joined into an unmatchable token instead of being
+checked as a hidden authority-word boundary.
+
+### D2R15-AUTH-3 — Alternate scope-subject double negatives were safe
+
+`No release is never approved` and `No release is without approval` assert
+authority and must not take the ordinary local-negation path.
+
+### D2R15-LOOP-4 — Draft adjudication semantics were inconsistent
+
+Standalone draft adjudications need to carry open work, while a required
+manifest/D.6 adjudication must be closed and resolved.
+
+All four are source-closed by `bcf7cdf0` with deterministic fixture and corpus
+coverage. This remains local source evidence, not external approval.
 
 ## Preserved round 13 source closures
 
@@ -112,7 +134,7 @@ reversed. The final selection key must canonically include the rubric payload.
 ## Required actions for author
 
 1. Obtain fresh GPT, Gemini, and GLM D.2 evidence on the verified
-   `4486360f` tree. The fixed roster is mandatory; no prior receipt carries
+   `bcf7cdf0` tree. The fixed roster is mandatory; no prior receipt carries
    forward.
 2. Gemini must stream a fresh F35-shaped terminal response through the #212
    sidecar contract. Do not substitute another family or count a malformed
@@ -121,8 +143,7 @@ reversed. The final selection key must canonically include the rubric payload.
 ## Verdict
 
 Request changes — source closure is complete, but lifecycle remains halted
-pending a valid Gemini artifact and fresh fixed-roster D.2 reviews on
-`4486360f`.
+pending fresh fixed-roster D.2 reviews on `bcf7cdf0`.
 
 ## Prior round 11 source-closure history (preserved)
 

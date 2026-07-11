@@ -360,6 +360,9 @@ receipts:
     reason: serialized external strict-P3 sibling dispatches against the same reviewed
       tree
     timestamp: '2026-07-10T16:24:20Z'
+  superseded_by_run_id: issue-201-falsifier-capability-D.2-gemini-adversarial.r8.c20260711T033519Z.1044.cbe20240c94331e49831e2706a9821f6-adversarial
+  superseded_at: '2026-07-11T03:37:37Z'
+  supersession_reason: redispatch round 8
 - run_id: issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070-peer
   dispatch_id: issue-201-falsifier-capability-D.2-glm-peer
   capture_id: issue-201-falsifier-capability-D.2-glm-peer.r2.c20260710T170506Z.29736.dde52e75b9ac0ecbcb6da949bd6fd070
@@ -1005,3 +1008,39 @@ receipts:
   supersedes_run_ids:
   - issue-201-falsifier-capability-D.2-glm-peer.r5.c20260711T004842Z.39018.1af8cae23774dd8cc6ce70555125ac1a-peer
   supersession_reason: redispatch round 6
+- run_id: issue-201-falsifier-capability-D.2-gemini-adversarial.r8.c20260711T033519Z.1044.cbe20240c94331e49831e2706a9821f6-adversarial
+  dispatch_id: issue-201-falsifier-capability-D.2-gemini-adversarial
+  capture_id: issue-201-falsifier-capability-D.2-gemini-adversarial.r8.c20260711T033519Z.1044.cbe20240c94331e49831e2706a9821f6
+  deliverable_id: issue-201-falsifier-capability
+  phase: D.2
+  round: 8
+  role: adversarial
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: 940420dee995131cec64e124d817c057fc0c69db29ecd6f8d54b2de97b9f00fd
+  input_artifact_sha256: 940420dee995131cec64e124d817c057fc0c69db29ecd6f8d54b2de97b9f00fd
+  output_artifact_path: review-board/issue-201-falsifier-capability-D.2-gemini-adversarial.md
+  output_artifact_sha256: 5a28d1180ab8d01cab390c730666157caded0d2df94d09a08c99ceab056dd9a0
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r8.c20260711T033519Z.1044.cbe20240c94331e49831e2706a9821f6.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.2-gemini-adversarial.r8.c20260711T033519Z.1044.cbe20240c94331e49831e2706a9821f6.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-11T03:35:20Z'
+  ended_at: '2026-07-11T03:37:37Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-D.2-gemini-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  artifact_source: raw_stdout
+  sequential_dispatch_caveat:
+    reason: serialized external strict-P3 sibling dispatches against the same reviewed
+      tree
+    timestamp: '2026-07-11T03:35:18Z'
+  supersedes_run_ids:
+  - issue-201-falsifier-capability-D.2-gemini-adversarial.r1.c20260710T162421Z.78699.41c88a1d741ecdffbb97203a06aad777-adversarial
+  supersession_reason: redispatch round 8

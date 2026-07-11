@@ -30,12 +30,15 @@ to, or claim to have written the wrapper-owned artifact
 The wrapper owns that historical review artifact and will capture stdout itself.
 
 This is the fresh D.2 review after the Issue #212 AGY transcript-final
-transport repair, the Issue #201 D2R13 source closure, and the D2R14 authority
-closure in `4486360f`. Historical Gemini captures are transport-invalid and
+transport repair, the Issue #201 D2R13/D2R14 source closures, and the D2R15
+closure in `bcf7cdf0`. Historical Gemini captures are transport-invalid or
+stale and
 are not evidence for this run. Attack these exact boundaries: raw/nested
 Unicode escape and zero-width laundering of clean-control or authority claims;
 direct lifecycle scalar authority; affirmative double negation; format-split
-dash runs; and preservation of the #199 local no-authority forms. Inspect the
+dash runs; hidden prose word boundaries; clean-control compact laundering; and
+draft-versus-final adjudication semantics. Preserve the #199 local
+no-authority forms. Inspect the
 three probes, compact JSON contract, exact repro and seed/control isolation,
 rubric caps, deterministic selection, and the advisory data wall. Read the
 Issue #201 spec, assessor, shared authority matcher, deterministic fixture, and

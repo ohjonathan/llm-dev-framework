@@ -167,14 +167,21 @@ false authority states remain non-authoritative. Before prose scanning, the
 shared matcher interleaves bounded transport decoding with Unicode
 normalization and removes zero-width/format controls, so raw-escaped,
 format-split, and zero-width-split authority words cannot evade a positive
-claim. Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
+claim. It scans both joined-token and hidden-word-boundary interpretations, so
+`release<Cf>is<Cf>approved` is not lost when format controls join the words.
+Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
 outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
 passed` remains a local negation. The narrow affirmative double-negation forms
 `not without approval`, `never without approval`, and `No release is not
-approved` are unsafe without
+approved`, `No release is never approved`, and `No release is without approval`
+are unsafe without
 weakening the #199-safe `No approval or certification is granted` or inner
 no-authority forms such as `No release is approved`. The probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
+
+Standalone advisory adjudications may be `draft` while their finding rows are
+open and accountable. A required manifest adjudication, including D.6, must be
+closed and resolved; a draft can never satisfy that final gate.
 
 All Unicode format controls are normalized before authority/control scanning.
 Token-internal dash punctuation runs are erased as obfuscation after format
