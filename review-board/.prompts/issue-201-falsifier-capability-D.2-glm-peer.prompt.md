@@ -1,6 +1,6 @@
 You are the GLM peer code reviewer for Issue #201, an advisory-only falsifier
-capability benchmark authored by Codex. This is D.2 round 6 after source
-closure `c4e52920` for the GPT round-13 findings.
+capability benchmark authored by Codex. This is D.2 round 7 after source
+closure `bcf7cdf0` for the completed Gemini r8 findings.
 
 Write the complete verdict-shaped Markdown document to exactly
 `review-board/issue-201-falsifier-capability-D.2-glm-peer.review.md` relative
@@ -17,11 +17,12 @@ directly.
 Use file reads only; do not run shell commands. Read the Issue #201 spec,
 assessor, shared authority matcher, deterministic fixture, and falsification
 corpus. Review the current boundary changes: interleaved eight-round Unicode
-escape decode/format normalization; format-revealed raw escapes; strict
-clean-control transport scanning; token-internal ASCII and nonbreaking dashes;
-whitespace-dash lifecycle boundaries; affirmative `cannot not` and the safe
-direct/quoted scoped-negation forms; and canonical rubric-map selector ties.
-Verify the #199 scoped local-negation behavior, literal compact contract, and
+escape decode/format normalization; joined and hidden-word-boundary format
+controls; strict compact clean-control transport scanning; token-internal ASCII
+and nonbreaking dashes; whitespace-dash lifecycle boundaries; affirmative
+`cannot not`, `never`, and `without` forms and their safe local denials; draft
+versus final adjudication gates; and canonical rubric-map selector ties. Verify
+the #199 scoped local-negation behavior, literal compact contract, and
 malformed-loop-manifest gates remain intact. Also check the three probes,
 rubric/caps, deterministic diversity selection, and the advisory data wall.
 
