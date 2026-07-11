@@ -1300,3 +1300,76 @@ receipts:
     reason: serialized external strict-P3 sibling dispatches against the same reviewed
       tree
     timestamp: '2026-07-11T13:15:44Z'
+- run_id: issue-201-falsifier-capability-D.5-glm-verifier.r2.c20260711T132305Z.99888.fe987cae9734bc670f066cff81c2445d-verifier
+  dispatch_id: issue-201-falsifier-capability-D.5-glm-verifier
+  capture_id: issue-201-falsifier-capability-D.5-glm-verifier.r2.c20260711T132305Z.99888.fe987cae9734bc670f066cff81c2445d
+  deliverable_id: issue-201-falsifier-capability
+  phase: D.5
+  round: 2
+  role: verifier
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 15-verifier
+  template_version: 1.0.0
+  prompt_sha256: e1ffcc343ec4eb054028175a535b74b1e079f928b2babbbdbb4ce1249091328c
+  input_artifact_sha256: e1ffcc343ec4eb054028175a535b74b1e079f928b2babbbdbb4ce1249091328c
+  output_artifact_path: review-board/issue-201-falsifier-capability-D.5-glm-verifier.md
+  output_artifact_sha256: b9f31410d6593d89df4cdd22214ed6dd8ee168ea56267ac34eabb0af1da55dca
+  transcript_or_log_path: review-board/.raw/issue-201-falsifier-capability-D.5-glm-verifier.r2.c20260711T132305Z.99888.fe987cae9734bc670f066cff81c2445d.raw.txt
+  stderr_path: review-board/.raw/issue-201-falsifier-capability-D.5-glm-verifier.r2.c20260711T132305Z.99888.fe987cae9734bc670f066cff81c2445d.stderr.redacted.txt
+  stderr_sha256: 84a71b7b9f8ffccedfd366695405b04ee53ce07e24b8a93b98d17798ab301d3d
+  started_at: '2026-07-11T13:23:06Z'
+  ended_at: '2026-07-11T13:28:23Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/issue-201-falsifier-capability-D.5-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/issue-201-falsifier-capability-D.5-glm-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  artifact_source: opencode_written_file_promoted
+  recovery_caveat: opencode_written_file_promoted
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:b9f31410d6593d89df4cdd22214ed6dd8ee168ea56267ac34eabb0af1da55dca
+      artifact_source: opencode_written_file_promoted
+      captured_at: '2026-07-11T13:28:23Z'
+      evidence_artifact_path: review-board/.route-attestation/issue-201-falsifier-capability-D.5-glm-verifier.r2.c20260711T132305Z.99888.fe987cae9734bc670f066cff81c2445d.live-probe.yaml
+      evidence_artifact_sha256: sha256:35daeeff7bf834e6b5708de59cefa4b37f7252e7c2d08eba1d085e634b5efe76
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:e1ffcc343ec4eb054028175a535b74b1e079f928b2babbbdbb4ce1249091328c
+      schema_version: 1
+      status: passed
+  sequential_dispatch_caveat:
+    reason: single approved correction for the wrapper-owned GLM D5 sibling artifact
+    timestamp: '2026-07-11T13:23:05Z'

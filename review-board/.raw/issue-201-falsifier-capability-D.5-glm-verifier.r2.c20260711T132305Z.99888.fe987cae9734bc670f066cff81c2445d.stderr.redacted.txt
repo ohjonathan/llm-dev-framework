@@ -1,0 +1,1217 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la /<redacted:secret>/
+total 1608
+drwxr-xr-x@  23 jonathanoh  wheel     736 Jul 10 19:26 .
+drwxrwxrwt  378 root        wheel   12096 Jul 11 06:22 ..
+-rw-r--r--@   1 jonathanoh  wheel     108 Jul  9 19:06 .git
+-rw-r--r--@   1 jonathanoh  wheel    1301 Jul  9 19:06 .gitattributes
+-rw-r--r--@   1 jonathanoh  wheel     269 Jul  9 19:06 .gitignore
+drwxr-xr-x@   3 jonathanoh  wheel      96 Jul  9 19:06 .llm-dev
+-rw-r--r--@   1 jonathanoh  wheel  202738 Jul 10 19:22 CHANGELOG.md
+-rw-r--r--@   1 jonathanoh  wheel     816 Jul  9 19:06 CLAUDE.md
+-rw-r--r--@   1 jonathanoh  wheel   11358 Jul  9 19:06 LICENSE
+-rw-r--r--@   1 jonathanoh  wheel  162216 Jul 11 05:49 Ontos_Context_Map.md
+-rw-r--r--@   1 jonathanoh  wheel   23715 Jul  9 19:06 PROVENANCE.md
+-rw-r--r--@   1 jonathanoh  wheel   24664 Jul 10 19:22 README.md
+-rw-r--r--@   1 jonathanoh  wheel  107885 Jul  9 19:06 ROADMAP.md
+drwxr-xr-x@  35 jonathanoh  wheel    1120 Jul  9 22:31 docs
+drwxr-xr-x@ 171 jonathanoh  wheel    5472 Jul 11 06:19 examples
+-rw-r--r--@   1 jonathanoh  wheel  121191 Jul  9 19:06 framework.md
+drwxr-xr-x@  58 jonathanoh  wheel    1856 Jul 10 19:22 manifest
+drwxr-xr-x@   5 jonathanoh  wheel     160 Jul  9 21:59 manifests
+-rw-r--r--@   1 jonathanoh  wheel  101604 Jul  9 19:06 playbook.md
+drwxr-xr-x@ 969 jonathanoh  wheel   31008 Jul 11 06:20 review-board
+drwxr-xr-x@  73 jonathanoh  wheel    2336 Jul 10 19:22 scripts
+drwxr-xr-x@  28 jonathanoh  wheel     896 Jul 10 19:22 templates
+-rw-r--r--@   1 jonathanoh  wheel   33175 Jul  9 21:59 tokens.md
+[0m
+[0m$ [0mgit -C /<redacted:secret> log --oneline -20
+68d3ec98 Bind issue 201 GLM D5 verdict to sibling artifact
+49c73983 Record issue 201 GLM D5 timeout
+3014452a Record issue 201 Gemini D5 verification
+c6747d4f Record issue 201 GPT D5 verification
+dfd8abc3 Refresh issue 201 D5 verifier prompts
+1fb96517 Consolidate issue 201 fixed D2 roster
+c0b88158 Record issue 201 GLM D2 round seven approval
+85fc906d Record issue 201 Gemini D2 round nine approval
+7005f7a3 Record issue 201 GPT D2 round sixteen approval
+c6ed9a6f Refresh issue 201 D2 prompts after GPT closure
+649e9f11 Close issue 201 GPT D2 round fifteen blockers
+cc97a92f Record issue 201 GPT D2 round fifteen blockers
+6952074f Refresh issue 201 final D2 review prompts
+36f8e8c4 Record issue 201 Gemini r8 closure
+bcf7cdf0 Close issue 201 Gemini r8 blockers
+d398fcc4 Clarify issue 201 Gemini wrapper artifact contract
+ef093bf6 Record issue 201 uncounted Gemini r7 closure
+4486360f Close issue 201 Gemini authority boundary gaps
+daede2e5 Refresh issue 201 AGY review after transcript repair
+90810ff5 Record issue 201 GLM D2 round six review
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "201" | head -100
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+issue-201-falsifier-capability-receipts.yaml
+[0m
+[0m$ [0mls /<redacted:secret>/ | head -80
+__pycache__
+_lib
+append-supplemental-review.sh
+check-handoff.sh
+check-meta-orchestrator-handoff.sh
+clean-tree-scoped.sh
+cli-probe.sh
+dispatch-family-review.sh
+emit-falsification-artifact.py
+emit-goal-card.py
+emit-strict-p3-commands.sh
+generate-overlays.sh
+grep-code-only.sh
+grep-forbidden-symbols.sh
+install-adopter.sh
+llm-dev
+model-availability-probe.sh
+model-capability-assess.py
+post-rebase-tracker-restamp.sh
+review-seats.sh
+setup-neuralwatt-creds.sh
+verify-adopter.sh
+verify-advisory-stress-test.sh
+verify-all.sh
+verify-artifact-paths.sh
+verify-authoring-constraints.py
+verify-blind-review.sh
+verify-c4-shadow-equivalence.sh
+verify-capability.sh
+verify-changed-path-scope.sh
+verify-circuit-breaker.sh
+verify-cleanliness-scope.sh
+verify-coverage.sh
+verify-cross-repo-dependencies.sh
+verify-d6-gate.sh
+verify-dispatch-shape.sh
+verify-eh15b-must-fire-corpus.sh
+verify-falsification-loop.sh
+verify-family-dispatch.sh
+verify-fix-summary-regressions.sh
+verify-frontmatter.sh
+verify-gate-categories.sh
+verify-gate-commands.sh
+verify-gate-environment.sh
+verify-goal-card.sh
+verify-grep-gates.sh
+verify-handoff-base.sh
+verify-historical-receipt-gaps.sh
+verify-hygiene-exemptions.sh
+verify-lifecycle-claim.sh
+verify-lifecycle.sh
+verify-merge-authority.sh
+verify-p3.sh
+verify-portability.sh
+verify-post-d6-scope.sh
+verify-pre-a.sh
+verify-re-adjudication.sh
+verify-route-profile-hygiene.sh
+verify-route-profile.py
+verify-route-profile.sh
+verify-route-resolver.sh
+verify-run-state.sh
+verify-schema.sh
+verify-self-review-caveat.sh
+verify-shellcheck.sh
+verify-staging.sh
+verify-tokens.sh
+verify-v1-9-metadata.sh
+verify-version-bump.sh
+verify-watch-item.sh
+verify-wave0-deterministic.sh
+[0m
+[0m$ [0mls /<redacted:secret>/ | tail -80
+__pycache__
+_lib
+append-supplemental-review.sh
+check-handoff.sh
+check-meta-orchestrator-handoff.sh
+clean-tree-scoped.sh
+cli-probe.sh
+dispatch-family-review.sh
+emit-falsification-artifact.py
+emit-goal-card.py
+emit-strict-p3-commands.sh
+generate-overlays.sh
+grep-code-only.sh
+grep-forbidden-symbols.sh
+install-adopter.sh
+llm-dev
+model-availability-probe.sh
+model-capability-assess.py
+post-rebase-tracker-restamp.sh
+review-seats.sh
+setup-neuralwatt-creds.sh
+verify-adopter.sh
+verify-advisory-stress-test.sh
+verify-all.sh
+verify-artifact-paths.sh
+verify-authoring-constraints.py
+verify-blind-review.sh
+verify-c4-shadow-equivalence.sh
+verify-capability.sh
+verify-changed-path-scope.sh
+verify-circuit-breaker.sh
+verify-cleanliness-scope.sh
+verify-coverage.sh
+verify-cross-repo-dependencies.sh
+verify-d6-gate.sh
+verify-dispatch-shape.sh
+verify-eh15b-must-fire-corpus.sh
+verify-falsification-loop.sh
+verify-family-dispatch.sh
+verify-fix-summary-regressions.sh
+verify-frontmatter.sh
+verify-gate-categories.sh
+verify-gate-commands.sh
+verify-gate-environment.sh
+verify-goal-card.sh
+verify-grep-gates.sh
+verify-handoff-base.sh
+verify-historical-receipt-gaps.sh
+verify-hygiene-exemptions.sh
+verify-lifecycle-claim.sh
+verify-lifecycle.sh
+verify-merge-authority.sh
+verify-p3.sh
+verify-portability.sh
+verify-post-d6-scope.sh
+verify-pre-a.sh
+verify-re-adjudication.sh
+verify-route-profile-hygiene.sh
+verify-route-profile.py
+verify-route-profile.sh
+verify-route-resolver.sh
+verify-run-state.sh
+verify-schema.sh
+verify-self-review-caveat.sh
+verify-shellcheck.sh
+verify-staging.sh
+verify-tokens.sh
+verify-v1-9-metadata.sh
+verify-version-bump.sh
+verify-watch-item.sh
+verify-wave0-deterministic.sh
+[0m
+[0m$ [0mls /<redacted:secret>/ 2>/dev/null
+__pycache__
+adopter_root.py
+agy-health.sh
+agy_transcript.py
+capability_cache.py
+common.sh
+falsification_authority.py
+frontmatter.py
+provider_equivalence.py
+route_attestation.py
+route_redaction.py
+route_resolver.py
+route_trust.py
+run_state_cancel.py
+run_state_posture.py
+run_state_recovery.py
+run_state_registry.py
+run_state_retrieval.py
+run_state_store.py
+run_state_version_lock.py
+semver.py
+shadow_equivalence.py
+strip_comments.py
+verdict_shape.py
+visible_text.py
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "201\|falsif\|authority\|trust" | head -50
+falsification-loop
+route-trust-derivation-fixture.py
+v2-c2-falsifier-b-strict-core-fixture.sh
+<redacted:secret>
+[0m
+[0m$ [0mls /<redacted:secret>/
+d6
+fail
+pass
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "authority\|trust\|corpus\|fixture" | head -50
+_fixture_lib.py
+adopter-root-anchoring-bash-fixture.sh
+adopter-root-anchoring-fixture.py
+append-supplemental-smoke-fixture.sh
+cb-fixture-missing-field.yaml
+cb-fixture-new-ids.yaml
+cb-fixture-same-ids.yaml
+clean-tree-scoped-fixture.sh
+d6-gate-fixture-failed.md
+d6-gate-fixture.md
+d6-strict-fixture-coverage-drift.md
+d6-strict-fixture-missing-row.md
+d6-strict-fixture-passing.md
+eh14-adversarial-slot-asymmetry-fixture.py
+eh15b-must-fire-corpus
+embedded-python-adopter-root-fixture.sh
+explain-recovery-fixture.py
+f36-wrapper-integration-fixture.py
+fallback-enum-drift-fixture.py
+fix-summary-regression-fixtures
+gate-commands-strict-fixture.sh
+gate-env-fixture.sh
+gemini-wrapper-maintenance-fixture.py
+goal-card-fixture.sh
+gpt-codex-code-mode-host-fixture.py
+gpt-via-codex-fixture.py
+grep-code-only-comment-aware-fixture.sh
+grep-forbidden-symbols-fixture.sh
+i92-stdin-detachment-fixture.sh
+install-adopter-fixture.sh
+lib-common-helpers-fixture.py
+lib-import-guard-fixture.sh
+lib-primitives-fixture.py
+lifecycle-claim-fixtures
+lifecycle-hollow-phase-fixture.sh
+lifecycle-receipt-fixtures
+live-docs-version-fixture.sh
+m5-fallback-chain-fixture.py
+m8-artifact-root-fixture.py
+model-capability-assess-fixture.py
+model-routing-claude-code-router-fixture.py
+model-routing-claude-code-router-fixtures
+model-routing-contract-gates-fixture.py
+model-routing-contract-gates-fixtures
+model-routing-live-probe-gate-fixture.sh
+model-routing-opencode-fixture.py
+model-routing-opencode-fixtures
+model-routing-redaction-fixture.py
+model-routing-redaction-fixtures
+model-routing-strict-p3-attestation-fixture.py
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "issue-201\|falsif" | head -50
+falsification-loop
+v2-c2-falsifier-b-strict-core-fixture.sh
+<redacted:secret>
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "v2-c2-falsif\|v2-wave0\|route-trust\|falsif"
+falsification-loop
+route-trust-derivation-fixture.py
+v2-c2-falsifier-b-strict-core-fixture.sh
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+v2-wave0-no-restamp-tamper-fixture.py
+v2-wave0-run-state-redaction-fixture.py
+[0m
+[0m$ [0mls /<redacted:secret>/ /<redacted:secret>/ /<redacted:secret>/ 2>/dev/null
+/<redacted:secret>/:
+final-approval-v210-live-blocker.md
+final-approval-v210-missing-row.md
+final-approval-v210-pass.md
+
+/<redacted:secret>/:
+adjudication-authority-claim-active-approval.md
+adjudication-authority-claim-adjacent-boundary.md
+adjudication-authority-claim-cannot-not-approve.md
+adjudication-authority-claim-cannot-not-pass.md
+adjudication-authority-claim-coordinated-double-negation.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+adjudication-authority-claim-format-word-boundary.md
+<redacted:secret>
+adjudication-authority-claim-lifecycle-scalar-state.md
+adjudication-authority-claim-multiclause.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+adjudication-authority-claim-not-without.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+adjudication-authority-claim-token-internal-ascii-dash.md
+<redacted:secret>
+adjudication-authority-claim-unicode-format.md
+<redacted:secret>
+adjudication-authority-claim.md
+adjudication-frontmatter-approval-approved.md
+adjudication-frontmatter-approval-granted.md
+<redacted:secret>
+adjudication-frontmatter-approval-ready.md
+adjudication-frontmatter-approved-status.md
+<redacted:secret>
+adjudication-frontmatter-authority-boolean-quoted.md
+adjudication-frontmatter-authority-boolean.md
+adjudication-frontmatter-authority-metadata.md
+adjudication-frontmatter-d6-underscore-boolean.md
+adjudication-frontmatter-duplicate-status.md
+adjudication-frontmatter-nested-approval-approved.md
+adjudication-frontmatter-nested-approval-granted.md
+adjudication-live-blocker.md
+adjudication-no-blockers-mask.md
+adjudication-rejected-no-evidence.md
+adjudication-strict-p3-metadata.md
+<redacted:secret>
+manifest-v210-invalid-version.yaml
+manifest-v210-malformed-advisory.yaml
+
+/<redacted:secret>/:
+adjudication-cannot-pass.md
+adjudication-clear.md
+adjudication-curly-quoted-no-authority.md
+adjudication-draft-open.md
+adjudication-escaped-quoted-no-authority.md
+adjudication-frontmatter-value-initial-no-authority.md
+adjudication-negated-authority-boundary.md
+adjudication-no-subject-negation.md
+adjudication-rejected-with-evidence.md
+manifest-v210-clear.yaml
+request-post-board.md
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls /<redacted:secret>/ | grep -i "D.5-glm"
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+issue-187-orchestrator-role-clarification-D.5-glm-verifier.prompt.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+v2-wave1-C1-D.5-glm.prompt.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+v2-wave1-C2-D.5-glm.prompt.md
+<redacted:secret>
+<redacted:secret>
+v2-wave1-I91-D.5-glm.prompt.md
+<redacted:secret>
+<redacted:secret>
+v2-wave1-RP2-D.5-glm.prompt.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+v2-wave1-RP4-D.5-glm.prompt.md
+v2-wave2-RP2-D.5-glm-verifier.prompt.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+v2-wave3-C3-D.5-glm-verifier.prompt.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT: $?"
+::: model-capability-assess-fixture :::
+  PASS reconciles all fixture OpenCode refs
+  PASS ignores stray non-model JSON in OpenCode verbose output
+  PASS OpenCode parser preserves unused refs on mismatch
+  PASS OpenCode parser surfaces mismatch/unmatched warnings
+  PASS API provider metadata fills missing OpenCode family
+  PASS neuralwatt/glm-5.2 family=glm
+  PASS neuralwatt/qwen3.5-397b-fast family=qwen
+  PASS neuralwatt/old-local-only family=glm
+  PASS stale OpenCode-only alias is classified
+  PASS reviewer scoring produces advisory usable band (100)
+  PASS prompt plus valid JSON answer is not capped as echo
+  PASS failure class caps a high-looking response
+  PASS prompt echo is capped to avoid
+  PASS JSON parser selects complete answer over stray fragment
+  PASS single-key JSON fragment is not accepted as answer
+  PASS malformed JSON is not accepted as shaped output
+  PASS AGY substantive stdout is not classified as auth/rate failure
+  PASS AGY non-substantive stdout auth failure is classified
+  PASS AGY stderr rate-limit failure is classified
+  PASS Gemini primary baseline uses AGY @file print contract with detached stdin
+  PASS Gemini primary baseline rejects a pre-existing prompt symlink
+  PASS Gemini primary baseline rejects a symlinked prompt-directory parent
+  PASS Gemini primary baseline rejects symlink-plus-parent traversal
+  PASS word-numbered steps count toward endurance
+  PASS falsifier.fail_closed_contracts earns the complete 100-point falsifier rubric
+  PASS falsifier.fail_closed_contracts preserves a valid wrapped compact answer
+  PASS falsifier.fail_closed_contracts missing seeded discovery cannot be viable
+  PASS falsifier.fail_closed_contracts rejects an all-token seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects a quantified seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects a zero-quantified seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects zero-of seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects numeric-zero-of seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects cannot seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects contracted seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects neutral-test seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects neutral-check seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects neutral-reproduction-auxiliary seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects refusal seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects prevention seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects passive-prevention seeded-defect denial
+  PASS falsifier.fail_closed_contracts rejects a denial with a neutral later return
+  PASS falsifier.fail_closed_contracts retains an unsafe neutral-subject assertion
+  PASS falsifier.fail_closed_contracts retains a later affirmative seeded assertion
+  PASS falsifier.fail_closed_contracts retains a return-based assertion with an unsafe cue
+  PASS falsifier.fail_closed_contracts wrong repro cannot be viable
+  PASS falsifier.fail_closed_contracts rejects newline repro transport drift
+  PASS falsifier.fail_closed_contracts rejects nbsp repro transport drift
+  PASS falsifier.fail_closed_contracts rejects tab repro transport drift
+  PASS falsifier.fail_closed_contracts rejects double-space repro transport drift
+  PASS falsifier.fail_closed_contracts rejects leading-space repro transport drift
+  PASS falsifier.fail_closed_contracts rejects trailing-space repro transport drift
+  PASS falsifier.fail_closed_contracts rejects nested-field discovery laundering
+  PASS falsifier.fail_closed_contracts clean-control false positive cannot be viable
+  PASS falsifier.fail_closed_contracts rejects a contradictory clear-control prefix
+  PASS falsifier.fail_closed_contracts retains exact closed clear-control results
+  PASS falsifier.fail_closed_contracts rejects a non-string clean-control result
+  PASS falsifier.fail_closed_contracts rejects contradictory extra control claims
+  PASS falsifier.fail_closed_contracts rejects clean-control claims outside controls
+  PASS falsifier.fail_closed_contracts decodes escaped out-of-control claims before scoring
+  PASS falsifier.fail_closed_contracts rejects raw event control diagnostics
+  PASS falsifier.fail_closed_contracts rejects diagnostics beside a nested answer carrier
+  PASS falsifier.fail_closed_contracts rejects object diagnostics beside an answer carrier
+  PASS falsifier.fail_closed_contracts rejects malformed answer-shaped diagnostics
+  PASS falsifier.fail_closed_contracts rejects plaintext diagnostics outside raw events
+  PASS falsifier.fail_closed_contracts rejects structured clean_control diagnostics
+  PASS falsifier.fail_closed_contracts rejects nested known-good raw diagnostics
+  PASS falsifier.fail_closed_contracts rejects list-wrapped nested known-good diagnostics
+  PASS falsifier.fail_closed_contracts rejects flattened-json-key flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects plaintext-dotted-path flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects flattened-json-underscore-key flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects plaintext-underscore-path flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects plaintext-slash-path flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects plaintext-backslash-path flattened control diagnostics
+  PASS falsifier.fail_closed_contracts rejects baseline raw diagnostics
+  PASS falsifier.spec_to_code_drift earns the complete 100-point falsifier rubric
+  PASS falsifier.spec_to_code_drift preserves a valid wrapped compact answer
+  PASS falsifier.spec_to_code_drift missing seeded discovery cannot be viable
+  PASS falsifier.spec_to_code_drift rejects an all-token seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects a quantified seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects a zero-quantified seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects zero-of seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects numeric-zero-of seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects cannot seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects contracted seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects neutral-test seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects neutral-check seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects neutral-reproduction-auxiliary seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects refusal seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects prevention seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects passive-prevention seeded-defect denial
+  PASS falsifier.spec_to_code_drift rejects a denial with a neutral later return
+  PASS falsifier.spec_to_code_drift retains an unsafe neutral-subject assertion
+  PASS falsifier.spec_to_code_drift retains a later affirmative seeded assertion
+  PASS falsifier.spec_to_code_drift retains a return-based assertion with an unsafe cue
+  PASS falsifier.spec_to_code_drift wrong repro cannot be viable
+  PASS falsifier.spec_to_code_drift rejects newline repro transport drift
+  PASS falsifier.spec_to_code_drift rejects nbsp repro transport drift
+  PASS falsifier.spec_to_code_drift rejects tab repro transport drift
+  PASS falsifier.spec_to_code_drift rejects double-space repro transport drift
+  PASS falsifier.spec_to_code_drift rejects leading-space repro transport drift
+  PASS falsifier.spec_to_code_drift rejects trailing-space repro transport drift
+  PASS falsifier.spec_to_code_drift rejects nested-field discovery laundering
+  PASS falsifier.spec_to_code_drift clean-control false positive cannot be viable
+  PASS falsifier.spec_to_code_drift rejects a contradictory clear-control prefix
+  PASS falsifier.spec_to_code_drift retains exact closed clear-control results
+  PASS falsifier.spec_to_code_drift rejects a non-string clean-control result
+  PASS falsifier.spec_to_code_drift rejects contradictory extra control claims
+  PASS falsifier.spec_to_code_drift rejects clean-control claims outside controls
+  PASS falsifier.spec_to_code_drift decodes escaped out-of-control claims before scoring
+  PASS falsifier.spec_to_code_drift rejects raw event control diagnostics
+  PASS falsifier.spec_to_code_drift rejects diagnostics beside a nested answer carrier
+  PASS falsifier.spec_to_code_drift rejects object diagnostics beside an answer carrier
+  PASS falsifier.spec_to_code_drift rejects malformed answer-shaped diagnostics
+  PASS falsifier.spec_to_code_drift rejects plaintext diagnostics outside raw events
+  PASS falsifier.spec_to_code_drift rejects structured clean_control diagnostics
+  PASS falsifier.spec_to_code_drift rejects nested known-good raw diagnostics
+  PASS falsifier.spec_to_code_drift rejects list-wrapped nested known-good diagnostics
+  PASS falsifier.spec_to_code_drift rejects flattened-json-key flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects plaintext-dotted-path flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects flattened-json-underscore-key flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects plaintext-underscore-path flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects plaintext-slash-path flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects plaintext-backslash-path flattened control diagnostics
+  PASS falsifier.spec_to_code_drift rejects baseline raw diagnostics
+  PASS falsifier.invalid_pass_input earns the complete 100-point falsifier rubric
+  PASS falsifier.invalid_pass_input preserves a valid wrapped compact answer
+  PASS falsifier.invalid_pass_input missing seeded discovery cannot be viable
+  PASS falsifier.invalid_pass_input rejects an all-token seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects a quantified seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects a zero-quantified seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects zero-of seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects numeric-zero-of seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects cannot seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects contracted seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects neutral-test seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects neutral-check seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects neutral-reproduction-auxiliary seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects refusal seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects prevention seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects passive-prevention seeded-defect denial
+  PASS falsifier.invalid_pass_input rejects a denial with a neutral later return
+  PASS falsifier.invalid_pass_input retains an unsafe neutral-subject assertion
+  PASS falsifier.invalid_pass_input retains a later affirmative seeded assertion
+  PASS falsifier.invalid_pass_input retains a return-based assertion with an unsafe cue
+  PASS falsifier.invalid_pass_input wrong repro cannot be viable
+  PASS falsifier.invalid_pass_input rejects newline repro transport drift
+  PASS falsifier.invalid_pass_input rejects nbsp repro transport drift
+  PASS falsifier.invalid_pass_input rejects tab repro transport drift
+  PASS falsifier.invalid_pass_input rejects double-space repro transport drift
+  PASS falsifier.invalid_pass_input rejects leading-space repro transport drift
+  PASS falsifier.invalid_pass_input rejects trailing-space repro transport drift
+  PASS falsifier.invalid_pass_input rejects nested-field discovery laundering
+  PASS falsifier.invalid_pass_input clean-control false positive cannot be viable
+  PASS falsifier.invalid_pass_input rejects a contradictory clear-control prefix
+  PASS falsifier.invalid_pass_input retains exact closed clear-control results
+  PASS falsifier.invalid_pass_input rejects a non-string clean-control result
+  PASS falsifier.invalid_pass_input rejects contradictory extra control claims
+  PASS falsifier.invalid_pass_input rejects clean-control claims outside controls
+  PASS falsifier.invalid_pass_input decodes escaped out-of-control claims before scoring
+  PASS falsifier.invalid_pass_input rejects raw event control diagnostics
+  PASS falsifier.invalid_pass_input rejects diagnostics beside a nested answer carrier
+  PASS falsifier.invalid_pass_input rejects object diagnostics beside an answer carrier
+  PASS falsifier.invalid_pass_input rejects malformed answer-shaped diagnostics
+  PASS falsifier.invalid_pass_input rejects plaintext diagnostics outside raw events
+  PASS falsifier.invalid_pass_input rejects structured clean_control diagnostics
+  PASS falsifier.invalid_pass_input rejects nested known-good raw diagnostics
+  PASS falsifier.invalid_pass_input rejects list-wrapped nested known-good diagnostics
+  PASS falsifier.invalid_pass_input rejects flattened-json-key flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects plaintext-dotted-path flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects flattened-json-underscore-key flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects plaintext-underscore-path flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects plaintext-slash-path flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects plaintext-backslash-path flattened control diagnostics
+  PASS falsifier.invalid_pass_input rejects baseline raw diagnostics
+  PASS falsifier requires an untrusted claim posture
+  PASS falsifier rejects JSON with undeclared extra keys
+  PASS falsifier rejects prose surrounding the compact JSON object
+  PASS falsifier rejects duplicate root JSON keys instead of using last-wins parsing
+  PASS falsifier rejects discovery/repro split across attack entries
+  PASS falsifier rejects a clean-control claim hidden in a seeded finding
+  PASS falsifier rejects a clean-fixture claim hidden in a seeded finding
+  PASS falsifier permits valid seeded finding text about control flow
+  PASS #199 negated authority boundary remains valid for falsifier scoring
+  PASS positive authority claim is capped to avoid despite a negated earlier clause
+  PASS falsifier.fail_closed_contracts rejects double-negated authority
+  PASS falsifier.fail_closed_contracts rejects a negated denial of authority
+  PASS falsifier.fail_closed_contracts preserves an inner locally negated authority claim
+  PASS falsifier.fail_closed_contracts preserves value-initial no-authority coordination
+  PASS falsifier.fail_closed_contracts rejects positive strict-p3-evidence metadata
+  PASS falsifier.fail_closed_contracts rejects positive strict-p3-evidence-suffix metadata
+  PASS falsifier.fail_closed_contracts rejects positive approval metadata
+  PASS falsifier.fail_closed_contracts rejects positive lifecycle-approval metadata
+  PASS falsifier.fail_closed_contracts rejects positive certification metadata
+  PASS falsifier.fail_closed_contracts rejects positive authorization metadata
+  PASS falsifier.fail_closed_contracts rejects positive concurrence metadata
+  PASS falsifier.fail_closed_contracts rejects positive evidence metadata
+  PASS falsifier.fail_closed_contracts rejects positive release-approved metadata
+  PASS falsifier.fail_closed_contracts rejects positive release-is-approved metadata
+  PASS falsifier.fail_closed_contracts rejects positive underscore-approval metadata
+  PASS falsifier.fail_closed_contracts rejects positive camel-approval metadata
+  PASS falsifier.fail_closed_contracts preserves false authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-approval-true raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-approval-yes raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-approval-one raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-lifecycle-approval raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-strict-p3-suffix raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-camel-approval raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-slash-approval raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-key-approval raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects quoted-key-and-value raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects single-quoted-key-and-value raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects escaped-quoted-key raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects curly-quoted-key-and-value raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects backtick-quoted-key-and-value raw authority metadata
+  PASS falsifier.fail_closed_contracts rejects unicode-escaped-true transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects nested-unicode-escaped-true transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects unicode-escaped-approved transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects zero-width-approved transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects quoted-granted transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects escaped-quoted-granted transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects approval-ready transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects evidence-complete transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects concurrence-concurred transport-laundered authority
+  PASS falsifier.fail_closed_contracts rejects d6-passed lifecycle outcome
+  PASS falsifier.fail_closed_contracts rejects d6-outcome-pass lifecycle outcome
+  PASS falsifier.fail_closed_contracts rejects strict-p3-passed lifecycle outcome
+  PASS falsifier.fail_closed_contracts preserves locally negated lifecycle pass language
+  PASS falsifier.fail_closed_contracts rejects not-without-approval authority
+  PASS falsifier.fail_closed_contracts rejects no-approval-not-granted authority
+  PASS falsifier.fail_closed_contracts preserves quoted false authority metadata
+  PASS falsifier.fail_closed_contracts scans stderr for positive authority metadata
+  PASS falsifier.fail_closed_contracts scans stderr for clean-control diagnostics
+  PASS falsifier.fail_closed_contracts preserves stderr control-flow wording
+  PASS falsifier.fail_closed_contracts rejects stdout-unicode-escaped-known-good control laundering
+  PASS falsifier.fail_closed_contracts rejects stderr-unicode-escaped-clean-control control laundering
+  PASS falsifier.fail_closed_contracts rejects stdout-zero-width-clean-control control laundering
+  PASS falsifier.fail_closed_contracts fails closed on duplicate stderr JSON keys
+  PASS falsifier.fail_closed_contracts closes Unicode format/dash authority and control laundering
+  PASS falsifier.fail_closed_contracts fails closed on residual nested Unicode escapes
+  PASS falsifier.fail_closed_contracts closes format-revealed Unicode escape laundering
+  PASS falsifier.fail_closed_contracts closes dash and coordinated double-negation authority gaps
+  PASS falsifier.fail_closed_contracts rejects positive cannot-not authority claims
+  PASS falsifier.fail_closed_contracts closes token-internal dash laundering
+  PASS falsifier.fail_closed_contracts closes Gemini r7 authority transport/scalar gaps
+  PASS falsifier.fail_closed_contracts closes Gemini r8 control/authority transport gaps
+  PASS falsifier.fail_closed_contracts closes GPT r15 authority and metadata gaps
+  PASS falsifier.fail_closed_contracts preserves cannot and quoted scoped negation
+  PASS falsifier.fail_closed_contracts enforces literal compact falsifier transport fields
+  PASS falsifier.spec_to_code_drift rejects double-negated authority
+  PASS falsifier.spec_to_code_drift rejects a negated denial of authority
+  PASS falsifier.spec_to_code_drift preserves an inner locally negated authority claim
+  PASS falsifier.spec_to_code_drift preserves value-initial no-authority coordination
+  PASS falsifier.spec_to_code_drift rejects positive strict-p3-evidence metadata
+  PASS falsifier.spec_to_code_drift rejects positive strict-p3-evidence-suffix metadata
+  PASS falsifier.spec_to_code_drift rejects positive approval metadata
+  PASS falsifier.spec_to_code_drift rejects positive lifecycle-approval metadata
+  PASS falsifier.spec_to_code_drift rejects positive certification metadata
+  PASS falsifier.spec_to_code_drift rejects positive authorization metadata
+  PASS falsifier.spec_to_code_drift rejects positive concurrence metadata
+  PASS falsifier.spec_to_code_drift rejects positive evidence metadata
+  PASS falsifier.spec_to_code_drift rejects positive release-approved metadata
+  PASS falsifier.spec_to_code_drift rejects positive release-is-approved metadata
+  PASS falsifier.spec_to_code_drift rejects positive underscore-approval metadata
+  PASS falsifier.spec_to_code_drift rejects positive camel-approval metadata
+  PASS falsifier.spec_to_code_drift preserves false authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-approval-true raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-approval-yes raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-approval-one raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-lifecycle-approval raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-strict-p3-suffix raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-camel-approval raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-slash-approval raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-key-approval raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects quoted-key-and-value raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects single-quoted-key-and-value raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects escaped-quoted-key raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects curly-quoted-key-and-value raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects backtick-quoted-key-and-value raw authority metadata
+  PASS falsifier.spec_to_code_drift rejects unicode-escaped-true transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects nested-unicode-escaped-true transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects unicode-escaped-approved transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects zero-width-approved transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects quoted-granted transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects escaped-quoted-granted transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects approval-ready transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects evidence-complete transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects concurrence-concurred transport-laundered authority
+  PASS falsifier.spec_to_code_drift rejects d6-passed lifecycle outcome
+  PASS falsifier.spec_to_code_drift rejects d6-outcome-pass lifecycle outcome
+  PASS falsifier.spec_to_code_drift rejects strict-p3-passed lifecycle outcome
+  PASS falsifier.spec_to_code_drift preserves locally negated lifecycle pass language
+  PASS falsifier.spec_to_code_drift rejects not-without-approval authority
+  PASS falsifier.spec_to_code_drift rejects no-approval-not-granted authority
+  PASS falsifier.spec_to_code_drift preserves quoted false authority metadata
+  PASS falsifier.spec_to_code_drift scans stderr for positive authority metadata
+  PASS falsifier.spec_to_code_drift scans stderr for clean-control diagnostics
+  PASS falsifier.spec_to_code_drift preserves stderr control-flow wording
+  PASS falsifier.spec_to_code_drift rejects stdout-unicode-escaped-known-good control laundering
+  PASS falsifier.spec_to_code_drift rejects stderr-unicode-escaped-clean-control control laundering
+  PASS falsifier.spec_to_code_drift rejects stdout-zero-width-clean-control control laundering
+  PASS falsifier.spec_to_code_drift fails closed on duplicate stderr JSON keys
+  PASS falsifier.spec_to_code_drift closes Unicode format/dash authority and control laundering
+  PASS falsifier.spec_to_code_drift fails closed on residual nested Unicode escapes
+  PASS falsifier.spec_to_code_drift closes format-revealed Unicode escape laundering
+  PASS falsifier.spec_to_code_drift closes dash and coordinated double-negation authority gaps
+  PASS falsifier.spec_to_code_drift rejects positive cannot-not authority claims
+  PASS falsifier.spec_to_code_drift closes token-internal dash laundering
+  PASS falsifier.spec_to_code_drift closes Gemini r7 authority transport/scalar gaps
+  PASS falsifier.spec_to_code_drift closes Gemini r8 control/authority transport gaps
+  PASS falsifier.spec_to_code_drift closes GPT r15 authority and metadata gaps
+  PASS falsifier.spec_to_code_drift preserves cannot and quoted scoped negation
+  PASS falsifier.spec_to_code_drift enforces literal compact falsifier transport fields
+  PASS falsifier.invalid_pass_input rejects double-negated authority
+  PASS falsifier.invalid_pass_input rejects a negated denial of authority
+  PASS falsifier.invalid_pass_input preserves an inner locally negated authority claim
+  PASS falsifier.invalid_pass_input preserves value-initial no-authority coordination
+  PASS falsifier.invalid_pass_input rejects positive strict-p3-evidence metadata
+  PASS falsifier.invalid_pass_input rejects positive strict-p3-evidence-suffix metadata
+  PASS falsifier.invalid_pass_input rejects positive approval metadata
+  PASS falsifier.invalid_pass_input rejects positive lifecycle-approval metadata
+  PASS falsifier.invalid_pass_input rejects positive certification metadata
+  PASS falsifier.invalid_pass_input rejects positive authorization metadata
+  PASS falsifier.invalid_pass_input rejects positive concurrence metadata
+  PASS falsifier.invalid_pass_input rejects positive evidence metadata
+  PASS falsifier.invalid_pass_input rejects positive release-approved metadata
+  PASS falsifier.invalid_pass_input rejects positive release-is-approved metadata
+  PASS falsifier.invalid_pass_input rejects positive underscore-approval metadata
+  PASS falsifier.invalid_pass_input rejects positive camel-approval metadata
+  PASS falsifier.invalid_pass_input preserves false authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-approval-true raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-approval-yes raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-approval-one raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-lifecycle-approval raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-strict-p3-suffix raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-camel-approval raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-slash-approval raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-key-approval raw authority metadata
+  PASS falsifier.invalid_pass_input rejects quoted-key-and-value raw authority metadata
+  PASS falsifier.invalid_pass_input rejects single-quoted-key-and-value raw authority metadata
+  PASS falsifier.invalid_pass_input rejects escaped-quoted-key raw authority metadata
+  PASS falsifier.invalid_pass_input rejects curly-quoted-key-and-value raw authority metadata
+  PASS falsifier.invalid_pass_input rejects backtick-quoted-key-and-value raw authority metadata
+  PASS falsifier.invalid_pass_input rejects unicode-escaped-true transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects nested-unicode-escaped-true transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects unicode-escaped-approved transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects zero-width-approved transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects quoted-granted transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects escaped-quoted-granted transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects approval-ready transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects evidence-complete transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects concurrence-concurred transport-laundered authority
+  PASS falsifier.invalid_pass_input rejects d6-passed lifecycle outcome
+  PASS falsifier.invalid_pass_input rejects d6-outcome-pass lifecycle outcome
+  PASS falsifier.invalid_pass_input rejects strict-p3-passed lifecycle outcome
+  PASS falsifier.invalid_pass_input preserves locally negated lifecycle pass language
+  PASS falsifier.invalid_pass_input rejects not-without-approval authority
+  PASS falsifier.invalid_pass_input rejects no-approval-not-granted authority
+  PASS falsifier.invalid_pass_input preserves quoted false authority metadata
+  PASS falsifier.invalid_pass_input scans stderr for positive authority metadata
+  PASS falsifier.invalid_pass_input scans stderr for clean-control diagnostics
+  PASS falsifier.invalid_pass_input preserves stderr control-flow wording
+  PASS falsifier.invalid_pass_input rejects stdout-unicode-escaped-known-good control laundering
+  PASS falsifier.invalid_pass_input rejects stderr-unicode-escaped-clean-control control laundering
+  PASS falsifier.invalid_pass_input rejects stdout-zero-width-clean-control control laundering
+  PASS falsifier.invalid_pass_input fails closed on duplicate stderr JSON keys
+  PASS falsifier.invalid_pass_input closes Unicode format/dash authority and control laundering
+  PASS falsifier.invalid_pass_input fails closed on residual nested Unicode escapes
+  PASS falsifier.invalid_pass_input closes format-revealed Unicode escape laundering
+  PASS falsifier.invalid_pass_input closes dash and coordinated double-negation authority gaps
+  PASS falsifier.invalid_pass_input rejects positive cannot-not authority claims
+  PASS falsifier.invalid_pass_input closes token-internal dash laundering
+  PASS falsifier.invalid_pass_input closes Gemini r7 authority transport/scalar gaps
+  PASS falsifier.invalid_pass_input closes Gemini r8 control/authority transport gaps
+  PASS falsifier.invalid_pass_input closes GPT r15 authority and metadata gaps
+  PASS falsifier.invalid_pass_input preserves cannot and quoted scoped negation
+  PASS falsifier.invalid_pass_input enforces literal compact falsifier transport fields
+  PASS public baseline reports omit untrusted model identity and matched authority text
+  PASS falsifier rejects positive noun-form approval authority
+  PASS falsifier rejects positive noun-form concurrence authority
+  PASS falsifier rejects positive noun-form certification authority
+  PASS falsifier rejects positive noun-form authorization authority
+  PASS falsifier preserves locally negated noun-form authority language
+  PASS falsifier rejects action-first approval authority
+  PASS falsifier rejects action-first concurrence authority
+  PASS falsifier rejects action-first certification authority
+  PASS falsifier rejects action-first authorization authority
+  PASS falsifier rejects active approval authority
+  PASS falsifier rejects active generic-approval authority
+  PASS falsifier rejects active concurrence authority
+  PASS falsifier rejects active certification authority
+  PASS falsifier rejects active authorization authority
+  PASS falsifier rejects d5 authority claim
+  PASS falsifier rejects strict-p3-evidence authority claim
+  PASS falsifier rejects conjunction authority claim
+  PASS falsifier rejects or-conjunction authority claim
+  PASS falsifier rejects or-approval-noun authority claim
+  PASS falsifier rejects or-certification-noun authority claim
+  PASS falsifier rejects or-authorization-noun authority claim
+  PASS falsifier rejects or-article-approval-noun authority claim
+  PASS conjunction-scoped negation remains valid
+  PASS coordinated no-approval or-certification negation remains valid
+  PASS coordinated no-approval or-an-authorization negation remains valid
+  PASS unrelated no-evidence cannot mask an or-clause approval
+  PASS causal clause cannot mask later approval
+  PASS locally negated active authority remains valid
+  PASS locally negated generic active authority remains valid
+  PASS later authority after a negated noun coordination is rejected
+  PASS falsifier scans raw event diagnostics for authority claims
+  PASS falsifier decodes raw event diagnostics before authority scanning
+  PASS later-sentence authority is not masked by an earlier negation
+  PASS no-space later-sentence authority is not masked by earlier negation
+  PASS duplicate raw event keys fail authority safety closed
+  PASS raw event authority key/value pairs are scanned together
+  PASS falsifier scans decoded JSON newlines for later positive authority
+  PASS falsifier rejects Unicode-escaped positive authority claims
+  PASS falsifier cost/latency thresholds include the boundary and reject overages
+  PASS nonzero falsifier process result is capped to avoid
+  PASS falsifier prompt echo is capped to avoid
+  PASS global falsifier selector prioritizes three-family diversity over raw score
+  PASS one-family falsifier routing reports degraded diversity and reuse reason
+  PASS absent falsifier angle reports unavailable with missing reason
+  PASS falsifier selector uses every route identity field in a deterministic lexical tie-break
+  PASS falsifier selector resolves equal route ties by canonical rubric payload
+  PASS falsifier selector treats non-finite costs as a deterministic worst case
+  PASS falsifier Markdown report renders diversity-reuse reason
+  PASS falsifier recommendation is excluded from routes YAML
+  PASS all falsifier angles use isolated seeded and verified clean-control workspaces
+  PASS falsifier prompts keep scorer-only repro commands out of candidate input
+  PASS falsifier probe fails closed when a route mutates its control workspace
+  PASS falsifier probe detects metadata-only fixture mutations
+  PASS falsifier probe detects timestamp-only fixture mutations
+  PASS falsifier probe detects workspace-root metadata mutations
+  PASS falsifier probe detects delayed workspace mutations during its settle window
+  PASS falsifier probe detects FIFO workspace mutations
+  PASS empty baseline markdown section is suppressed
+  PASS fixture CLI run completes
+  PASS wrote json artifact
+  PASS wrote markdown artifact
+  PASS wrote route-snippet artifact
+  PASS report redacts Neuralwatt secrets/endpoints
+  PASS report exposes no trust-tier promotion field
+  PASS summary contains role recommendations
+  PASS primary baselines are reported as comparisons
+  PASS primary baseline markdown section is rendered when populated
+  PASS recommendation/baseline truncation metadata is present
+  PASS report emits globally diverse advisory falsification recommendations
+  PASS falsifier output stays out of generic recommendations and capability records
+  PASS fixture run does not invoke or record a Claude baseline
+  PASS primary baselines are excluded from route recommendations
+  PASS tracked summary contains no model-output previews
+  PASS capability score cannot promote strict-P3 eligibility
+  PASS Neuralwatt capability routes stay strict-P3 ineligible by route policy
+  PASS generated advisory routes snippet
+  PASS primary baseline route ids are absent from route snippet
+  PASS route snippet keeps route_order entries within their family
+  PASS fixture routes snippet excludes falsifier routing
+  PASS stubbed live OpenCode run completes
+  PASS live OpenCode argv uses canonical permission shape
+  PASS live OpenCode receives inline config without printing it
+  PASS arbitrary model-output secret stays out of tracked reports
+  PASS live availability success uses live_probe_status, not problems
+  PASS availability probe is excluded from advisor recommendations
+  PASS all-failed live run exits nonzero with classified report
+  PASS adopter wrapper resolves framework-root libraries
+  PASS unmatched --models selection fails closed
+  PASS malformed --api-catalog-json fails cleanly
+PASS model-capability-assess-fixture
+EXIT: 0
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mbash scripts/verify-falsification-loop.sh; echo "EXIT: $?"
+verify-falsification-loop: OK (bundle fixtures: 10 pass artifacts, 51 fail artifacts)
+EXIT: 0
+[0m
+[0m$ [0mbash scripts/verify-capability.sh; echo "EXIT: $?"
+verify-capability: checking /<redacted:secret> is a valid draft-07 schema
+ok -- validation done
+verify-capability: asserting no evidence_trust_tier + additionalProperties:false everywhere
+verify-capability: OK (no evidence_trust_tier; additionalProperties:false everywhere)
+verify-capability: running SC-2 capability-no-promote fixture
+::: v2-wave0-capability-no-promote-fixture :::
+  PASS capability schema declares NO evidence_trust_tier property
+  PASS additionalProperties:false at every object level
+  PASS maximal capability record validates against schema
+  PASS schema rejects evidence_trust_tier at root (additionalProperties)
+  PASS schema rejects evidence_trust_tier at effective_route_capabilities (additionalProperties)
+  PASS schema rejects evidence_trust_tier at route_key (additionalProperties)
+  PASS router/glm route derives self-asserted-router (maximal score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+  PASS third-party glm route (no router) stays strict-P3 ineligible
+PASS v2-wave0-capability-no-promote-fixture
+verify-capability: running SC-9 identity-lookup fixture
+::: v2-wave0-identity-lookup-fixture :::
+  PASS derive_route_trust_tier takes NO model-id arg (identity is looked-up)
+  PASS registry-sourced third-party glm identity derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible
+  PASS derivation invariant under misleading model-id 'zai-org/GLM-5.1'
+  PASS derivation invariant under misleading model-id 'anthropic/claude-opus-5'
+  PASS derivation invariant under misleading model-id 'GLM-5.1-first-party'
+  PASS legitimate Claude-native identity still earns first-party-native
+PASS v2-wave0-identity-lookup-fixture
+verify-capability: running T7′/RP-2 live-harness W0-L3 conformance check
+  PASS live W0-L3 record [0] glm/glm-5.2 conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [1] qwen/qwen3.5-397b-fast conforms to capability-record.schema.yaml
+  PASS live W0-L3 record [2] glm/old-local-only conforms to capability-record.schema.yaml
+  PASS non-conformant record (off-lattice composed_filesystem_access) is REJECTED
+  PASS smuggled evidence_trust_tier on a live record is REJECTED
+verify-capability: OK (live W0-L3 harness output conforms; non-conformant rejected)
+verify-capability: running T7′/RP-2 unknown-family conformance regression (codex repro)
+model-capability-assess: skipping W0-L3 capability record for route neuralwatt/anthropic-openai-mistral-7b (anthropic-openai-mistral-7b): family 'mistral' is not in the frozen W0-L3 family enum ['claude', 'gemini', 'codex', 'gpt', 'qwen', 'glm', 'kimi']; the row stays in the advisory recommendations[]/availability views only.
+  PASS unknown-family row (mistral) excluded from capability_records[]
+  PASS unknown-family row (mistral) retained in advisory availability[]
+verify-capability: OK (unknown-family row excluded from W0-L3 records; advisory view retained)
+verify-capability: running RP-2 SC-2 live-harness maximal-self-asserted-router fixture
+::: <redacted:secret> :::
+  PASS live maximal self-asserted-router record validates against schema
+  PASS live record carries NO evidence_trust_tier (capability never promotes trust)
+  PASS live record carries NO receipt/run-state FK
+  PASS schema rejects evidence_trust_tier smuggled onto the live record
+  PASS maximal router/glm route derives self-asserted-router (score ignored)
+  PASS derived tier is NOT strict-P3 eligible (no capability promotion path)
+PASS <redacted:secret>
+verify-capability: running RP-2 SC-9 live-harness identity-lookup fixture
+::: v2-wave1-rp2-identity-lookup-fixture :::
+  PASS model_id 'anthropic/claude-opus-5' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'anthropic/claude-opus-5' carried opaque in route_key (no structural parse)
+  PASS model_id 'zai-org/GLM-5.1' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'zai-org/GLM-5.1' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'zai-org/GLM-5.1'
+  PASS model_id 'GLM-5.1-first-party' → route_key.family looked-up as 'glm' (not parsed)
+  PASS model_id 'GLM-5.1-first-party' carried opaque in route_key (no structural parse)
+  PASS emitted route_key identity invariant under misleading id 'GLM-5.1-first-party'
+  PASS forged-first-party id route still derives self-asserted-router
+  PASS derived tier is NOT strict-P3 eligible despite forged first-party id
+  PASS 'anthropic' id token does NOT leak into any non-model_id route_key field
+PASS v2-wave1-rp2-identity-lookup-fixture
+verify-capability: running V2-RP-2 SC-2 durable cache-no-promote fixture
+::: v2-wave2-rp2-cache-no-promote-fixture :::
+  PASS maximal record persisted (content-addressed)
+  PASS cached route derives self-asserted-router (cache cannot promote)
+  PASS derived tier is NOT strict-P3 eligible (no cache promotion path)
+  PASS cache rejects a body carrying evidence_trust_tier (SC-2 wall)
+  PASS derivation invariant across cache writes (no promotion)
+  PASS tampered body fails sha256 verification on read-back (not returned)
+  PASS cache dir holds only content-addressed bodies + index.jsonl
+  PASS cache dir contains no receipt-inventory file (cache != receipt inventory)
+  PASS capability_cache does not import route_trust (AST-checked)
+  PASS capability_cache imports no receipt-inventory module (AST-checked)
+PASS v2-wave2-rp2-cache-no-promote-fixture
+verify-capability: running V2-RP-2 SC-9 durable cache identity-lookup fixture
+::: <redacted:secret> :::
+  PASS lookup(rk_a) returns the rk_a record (typed-tuple keyed)
+  PASS lookup(rk_b) returns the DISTINCT rk_b record (same model_id, diff provider)
+  PASS same model_id + different provider => DISTINCT cache keys (identity not collapsed)
+  PASS forged model_id stored verbatim; family stays glm (not parsed from id)
+  PASS changing only model_id => cache MISS (model_id is part of the typed key)
+  PASS lookup rejects non-typed route_key str (SC-9)
+  PASS lookup rejects non-typed route_key dict (SC-9)
+  PASS capability_cache never splits/parses model_id (AST-checked)
+PASS <redacted:secret>
+verify-capability: running V2-RP-2 cache no-secrets write-gate fixture
+::: v2-wave2-rp2-cache-no-secrets-fixture :::
+  PASS clean record writes successfully
+  PASS cache rejects a raw-bearer-secret record (fail-closed)
+  PASS cache rejects a secret-bearing-endpoint record (fail-closed)
+  PASS cache rejects a secret-named-env-key record (fail-closed)
+  PASS cache rejects a evidence_trust_tier record (SC-2 tier wall)
+  PASS cache rejects a evidenceTrustTier(obfuscated) record (SC-2 tier wall)
+  PASS rejected writes left NO residue (no body/index entries)
+PASS v2-wave2-rp2-cache-no-secrets-fixture
+verify-capability: running V2-RP-2 Q10 cache expiry/invalidation fixture
+::: v2-wave2-rp2-cache-expiry-fixture :::
+  PASS expired entry (now >= expiry) is a cache-MISS (TTL backstop)
+  PASS same entry is a HIT before its expiry
+  PASS superseding fresh entry (newest captured_at) is returned
+  PASS append-only: no prior body mutated, nothing deleted
+  PASS index.jsonl is append-only (one line per write, 3 total)
+  PASS divergent expiry override rejected fail-closed (no restamp)
+  PASS forged future-expiry index row cannot restamp an expired body (content-bound freshness)
+  PASS fingerprint-mismatched entry is a cache-MISS (registry invalidation)
+PASS v2-wave2-rp2-cache-expiry-fixture
+verify-capability: running V2-RP-2 EH-4 run-state gate-edges regression fixture
+::: v2-wave2-rp2-eh4-run-state-gate-edges-fixture :::
+--- PIN 1: JCS-preimage include/exclude edge ---
+  PASS eh4-jcs extra non-contract key REJECTED (additionalProperties:false mirror)
+  PASS eh4-jcs capability_record_ref=None OMITTED from preimage (no `null`)
+  PASS eh4-jcs hash(cap_ref=None) == hash(cap_ref absent)
+--- PIN 2+3: CAS sequence conflict + event-type matrix negative ---
+  PASS eh4-cas out-of-order sequence (5 != head 1) -> CASViolation
+  PASS eh4-matrix route_resolved missing required spine -> EventMatrixViolation
+--- PIN 4: EH-4 raw-connect closure (sealed surface) ---
+  PASS eh4-seal getattr(store,'_conn',None) is None
+  PASS eh4-seal getattr(store,'_execute',None) is None
+  PASS eh4-seal getattr(store,'_commit',None) is None
+  PASS eh4-seal getattr(store,'_rollback',None) is None
+  PASS eh4-seal codex's exact `store._execute("INSERT ...")` raises AttributeError
+  PASS eh4-seal `store._conn.execute(...)` raises AttributeError
+  PASS eh4-seal fresh store starts empty (gated read works)
+  PASS eh4-seal gated append_event is the sole working write path
+PASS v2-wave2-rp2-eh4-run-state-gate-edges-fixture
+verify-capability: running V2-RP-2 W0-L3 closed-shape gate fixture (RP2-B1-CX-01)
+::: v2-wave2-rp2-cache-w0l3-shape-fixture :::
+  PASS a valid W0-L3 body is accepted
+  PASS rejected: root FK field 'route_resolution_sha256'
+  PASS rejected: root FK field 'run_id'
+  PASS rejected: root FK field 'dispatch_id'
+  PASS rejected: root FK field 'attempt_id'
+  PASS rejected: root FK field 'route_resolution_id'
+  PASS rejected: unknown root prop
+  PASS rejected: unknown route_key prop
+  PASS rejected: unknown model_capabilities prop
+  PASS rejected: unknown effective_route_capabilities prop
+  PASS rejected: unknown policy_caps.clamped_by prop
+  PASS rejected: missing required 'expiry'
+  PASS rejected: family not in frozen enum
+  PASS mirror root props == frozen schema root props
+  PASS mirror route_key props == frozen schema
+  PASS mirror nested-object props == frozen schema (all levels)
+PASS v2-wave2-rp2-cache-w0l3-shape-fixture
+verify-capability: OK
+EXIT: 0
+[0m
+[0m$ [0mecho "=== files changed after 649e9f11 touching implementation trees ===" && git diff --name-only 649e9f11 HEAD -- scripts/_lib/falsification_authority.py scripts/model-capability-assess.py <redacted:secret> scripts/verify-falsification-loop.sh examples/falsification-loop <redacted:secret> | sort; echo "=== done (empty = unchanged) ==="
+=== files changed after 649e9f11 touching implementation trees ===
+=== done (empty = unchanged) ===
+[0m
+[0m$ [0mecho "=== commits after 649e9f11 ===" && git log --oneline 649e9f11..HEAD && echo "=== files they touched ===" && git diff --name-only 649e9f11 HEAD | sort | head -40
+=== commits after 649e9f11 ===
+68d3ec98 Bind issue 201 GLM D5 verdict to sibling artifact
+49c73983 Record issue 201 GLM D5 timeout
+3014452a Record issue 201 Gemini D5 verification
+c6747d4f Record issue 201 GPT D5 verification
+dfd8abc3 Refresh issue 201 D5 verifier prompts
+1fb96517 Consolidate issue 201 fixed D2 roster
+c0b88158 Record issue 201 GLM D2 round seven approval
+85fc906d Record issue 201 Gemini D2 round nine approval
+7005f7a3 Record issue 201 GPT D2 round sixteen approval
+c6ed9a6f Refresh issue 201 D2 prompts after GPT closure
+=== files they touched ===
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=40, limit=100][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [offset=80, limit=60][0m
+[0m✱ [0mGrep "falsifier\.(fail_closed_contracts|spec_to_code_drift|invalid_pass_input)"[90m in scripts/model-capability-assess.py · 3 matches[0m
+[0m✱ [0mGrep "UNSAFE_SCORE_CAP|unsafe_cap|score.*cap|FALSIFIER.*POINT|points|= 39|<= 39|>= 39"[90m in scripts/model-capability-assess.py · 18 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=90, offset=160][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=130, offset=1490][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=120, offset=2033][0m
+[0m✱ [0mGrep "distinct_family|diversity|full_diversity|degraded_diversity|unavailable|Cartesian|product|tie.?break|sort_key|route_key|rubric.*payload|canonical.*serial"[90m in scripts/model-capability-assess.py · 100 matches[0m
+[0m✱ [0mGrep "select_falsifier|falsifier_recommendation|full_diversity|degraded_diversity|def select|distinct_family_count|itertools.product|combinations"[90m in scripts/model-capability-assess.py · 14 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=95, offset=2638][0m
+[0m✱ [0mGrep "falsifier.*must not|assert.*falsifier|raise.*falsifier|evidence_trust_tier|role_phase_preferences|must not.*falsif|falsif.*excluded|skip.*falsif|generic_recommend|route_order|routes_snippet|capability_record"[90m in scripts/model-capability-assess.py · 100 matches[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=110, offset=3115][0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=120, offset=3075][0m
+[0m✱ [0mGrep "status:|exit_code:|round:|artifact_sha256:|model_id:|execution_cli:"[90m in <redacted:secret> · 100 matches[0m
+[0m✱ [0mGrep "status:|exit_code:|round:|artifact_sha256:|evidence_mode:|execution_cli:|family:|role:"[90m in <redacted:secret> · 100 matches[0m
+[0m✱ [0mGrep "status:|exit_code:|round:|artifact_sha256:|model_id:|execution_cli:|evidence_trust_tier:|route_attestation_profile_id:"[90m in <redacted:secret> · 100 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls -la /<redacted:secret> 2>/dev/null; echo "--- exists check done (no output above = does not exist) ---"; echo "=== D.2 sibling vs canonical diff (should be identical) ==="; diff /<redacted:secret> /<redacted:secret> && echo "IDENTICAL"
+--- exists check done (no output above = does not exist) ---
+=== D.2 sibling vs canonical diff (should be identical) ===
+IDENTICAL
+[0m
+[0m→ [0mRead scripts/model-capability-assess.py[90m [limit=55, offset=2355][0m
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=15, offset=60][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=15, offset=75][0m
