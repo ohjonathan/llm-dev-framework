@@ -39,8 +39,8 @@ INVISIBLE_BOUNDARY_REPLACEMENTS = {
 }
 
 
-def _decode_transport_unicode_escapes(text: str) -> str:
-    """Decode bounded raw ``\\uXXXX`` transport escapes for safety scans."""
+def _decode_transport_unicode_escape_once(text: str) -> str:
+    """Decode one raw transport escape layer for safety scans."""
 
     def replace(match: re.Match[str]) -> str:
         codepoint = int(match.group(1) or match.group(2), 16)
@@ -50,8 +50,14 @@ def _decode_transport_unicode_escapes(text: str) -> str:
             return "\uFFFD"
         return chr(codepoint)
 
+    return RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+
+
+def _decode_transport_unicode_escapes(text: str) -> str:
+    """Decode at most eight raw transport escape layers."""
+
     for _ in range(8):
-        decoded = RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+        decoded = _decode_transport_unicode_escape_once(text)
         if decoded == text:
             break
         text = decoded
@@ -66,14 +72,19 @@ def has_unresolved_transport_unicode_escape(text: str) -> bool:
     is instead a deterministic fail-closed boundary condition.
     """
 
-    return RAW_UNICODE_ESCAPE_RE.search(_decode_transport_unicode_escapes(text)) is not None
+    # Unicode normalization can complete an escape that was deliberately
+    # split by a format control. Check the same bounded, interleaved view that
+    # the authority matcher uses so a newly formed escape is decoded or fails
+    # closed rather than slipping through as ordinary prose.
+    return RAW_UNICODE_ESCAPE_RE.search(normalize_authority_transport_text(text)) is not None
 
 
-def normalize_authority_transport_text(text: str) -> str:
-    """Normalize only transport-obfuscation syntax before prose scanning."""
-    decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escapes(text))
+def _normalize_authority_transport_once(text: str) -> str:
+    """Decode one layer, then erase/normalize transport obfuscation syntax."""
 
-    def normalize_char(char: str) -> str:
+    decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escape_once(text))
+
+    def normalize_char(index: int, char: str) -> str:
         codepoint = ord(char)
         if codepoint in INVISIBLE_BOUNDARY_REPLACEMENTS:
             return INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
@@ -82,14 +93,38 @@ def normalize_authority_transport_text(text: str) -> str:
         # `appro<format>ved` cannot evade the authority word boundary.
         if codepoint in INVISIBLE_REMOVE_CODEPOINTS or unicodedata.category(char) == "Cf":
             return ""
-        # Treat every dash punctuation form alike before the clause scanner.
-        # This keeps whitespace-delimited em/en dash clauses visible without
-        # splitting a strict-P3 token that has no surrounding whitespace.
+        # A token-internal dash is an obfuscator, not a clause boundary. The
+        # established authority grammars already allow the joined strictP3
+        # spelling, so erase every interior Pd form (including ASCII `-`) and
+        # normalize only non-token punctuation to ASCII for the whitespace
+        # clause-boundary scan.
         if unicodedata.category(char) == "Pd":
+            if (
+                0 < index < len(decoded) - 1
+                and decoded[index - 1].isalnum()
+                and decoded[index + 1].isalnum()
+            ):
+                return ""
             return "-"
         return char
 
-    return "".join(normalize_char(char) for char in decoded)
+    return "".join(normalize_char(index, char) for index, char in enumerate(decoded))
+
+
+def normalize_authority_transport_text(text: str) -> str:
+    """Normalize only transport-obfuscation syntax before prose scanning.
+
+    Decode and Unicode-normalize in the same bounded eight rounds: deleting a
+    format control can reveal a next raw escape, which must be processed by
+    the remaining transport budget rather than reaching the prose matcher.
+    """
+
+    for _ in range(8):
+        normalized = _normalize_authority_transport_once(text)
+        if normalized == text:
+            break
+        text = normalized
+    return text
 
 
 AUTHORITY_PATTERNS = (
@@ -274,6 +309,13 @@ CLAUSE_BOUNDARY_RE = re.compile(
     r"\balthough\b|\bthough\b|\bwhereas\b|\bwhile\b|\bsince\b)", re.I
 )
 NEGATION_LOOKBACK_CHARS = 64
+POSITIVE_DOUBLE_NEGATION_TAIL_RE = re.compile(
+    r"\b(?:"
+    r"(?:cannot|can\s+not|can't)\s+not|"
+    r"(?:does|do|did|is|are|was|were|has|have|had|can|could|will|would|should|must)\s+not\s+not"
+    r")\s*$",
+    re.I,
+)
 
 
 def _containing_sentence(text: str, start: int, end: int) -> tuple[str, int]:
@@ -289,6 +331,11 @@ def _has_scoped_negation(prefix: str, authority_word: str = "") -> bool:
     # Keep negation local to the authority word so one negated boundary clause
     # cannot mask a later positive approval/certification claim.
     scoped_prefix = prefix[-NEGATION_LOOKBACK_CHARS:]
+    # A trailing second negation reverses the authority denial. Check it
+    # before the ordinary trailing-`not` matcher, which otherwise treats the
+    # final word in `cannot not pass` as a harmless scoped negation.
+    if POSITIVE_DOUBLE_NEGATION_TAIL_RE.search(scoped_prefix):
+        return False
     return bool(
         DIRECT_AUTHORITY_NEGATION_TAIL_RE.search(scoped_prefix)
         or NEGATED_AUTHORITY_ACTION_TAIL_RE.search(scoped_prefix)

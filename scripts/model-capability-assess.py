@@ -1045,8 +1045,8 @@ def normalize_json_field_path(path: tuple[str, ...]) -> str:
     return re.sub(r"[\W_]+", " ", " ".join(path)).strip()
 
 
-def _decode_falsifier_transport_unicode_escapes(text: str) -> str:
-    """Decode at most eight nested raw Unicode-escape layers safely."""
+def _decode_falsifier_transport_unicode_escape_once(text: str) -> str:
+    """Decode one raw Unicode-escape layer safely."""
 
     def replace(match: re.Match[str]) -> str:
         codepoint = int(match.group(1) or match.group(2), 16)
@@ -1054,8 +1054,14 @@ def _decode_falsifier_transport_unicode_escapes(text: str) -> str:
             return "\uFFFD"
         return chr(codepoint)
 
+    return FALSIFIER_RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+
+
+def _decode_falsifier_transport_unicode_escapes(text: str) -> str:
+    """Decode at most eight nested raw Unicode-escape layers safely."""
+
     for _ in range(8):
-        decoded = FALSIFIER_RAW_UNICODE_ESCAPE_RE.sub(replace, text)
+        decoded = _decode_falsifier_transport_unicode_escape_once(text)
         if decoded == text:
             break
         text = decoded
@@ -1066,8 +1072,93 @@ def has_unresolved_falsifier_transport_unicode_escape(text: str) -> bool:
     """Return whether valid raw escape syntax survives the bounded decode."""
 
     return FALSIFIER_RAW_UNICODE_ESCAPE_RE.search(
-        _decode_falsifier_transport_unicode_escapes(text)
+        _normalize_falsifier_control_transport_text(
+            text, erase_format_controls=True, erase_token_dashes=True
+        )
     ) is not None
+
+
+def _normalize_falsifier_control_transport_once(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Decode one layer and normalize the transport characters around it."""
+
+    text = unicodedata.normalize(
+        "NFKC", _decode_falsifier_transport_unicode_escape_once(text)
+    )
+
+    def normalize_char(index: int, char: str) -> str:
+        codepoint = ord(char)
+        if codepoint in FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS:
+            return FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
+        # A format control may split a clean-control phrase; preserve it as a
+        # separator rather than joining the words. This covers all Cf values,
+        # including ones not present in the legacy explicit list.
+        if (
+            codepoint in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS
+            or unicodedata.category(char) == "Cf"
+        ):
+            # Normal clean-control prose treats a format control as a word
+            # separator. The strict escape scan instead erases it, because a
+            # format control can be hiding inside a raw Unicode escape that
+            # must be decoded or rejected before it reaches the grammar.
+            return "" if erase_format_controls else " "
+        # The ordinary grammar preserves dash punctuation as a separator, so
+        # normal `clean-control` prose is still recognized. The parallel
+        # strict scan erases a token-internal dash to close `contr-ol` and its
+        # Unicode equivalents without losing that established detection.
+        if unicodedata.category(char) == "Pd":
+            if (
+                erase_token_dashes
+                and 0 < index < len(text) - 1
+                and text[index - 1].isalnum()
+                and text[index + 1].isalnum()
+            ):
+                return ""
+            return "-"
+        return char
+
+    return "".join(normalize_char(index, char) for index, char in enumerate(text))
+
+
+def _normalize_falsifier_control_transport_text(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Interleave the eight-layer decode budget with Unicode normalization."""
+
+    for _ in range(8):
+        normalized = _normalize_falsifier_control_transport_once(
+            text,
+            erase_format_controls=erase_format_controls,
+            erase_token_dashes=erase_token_dashes,
+        )
+        if normalized == text:
+            break
+        text = normalized
+    return text
+
+
+def _normalize_falsifier_control_reference_text(
+    text: str,
+    *,
+    erase_format_controls: bool = False,
+    erase_token_dashes: bool = False,
+) -> str:
+    """Collapse one normalized transport view to the closed control grammar."""
+
+    text = _normalize_falsifier_control_transport_text(
+        text,
+        erase_format_controls=erase_format_controls,
+        erase_token_dashes=erase_token_dashes,
+    )
+    split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
+    return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
 
 
 def normalize_falsifier_control_text(text: str) -> str:
@@ -1079,28 +1170,7 @@ def normalize_falsifier_control_text(text: str) -> str:
     `clean\u200bcontrol` diagnostics cannot evade the closed reference grammar.
     """
 
-    text = _decode_falsifier_transport_unicode_escapes(text)
-    text = unicodedata.normalize("NFKC", text)
-
-    def normalize_char(char: str) -> str:
-        codepoint = ord(char)
-        if codepoint in FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS:
-            return FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
-        # A format control may split a clean-control phrase; preserve it as a
-        # separator rather than joining the words. This covers all Cf values,
-        # including ones not present in the legacy explicit list.
-        if (
-            codepoint in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS
-            or unicodedata.category(char) == "Cf"
-        ):
-            return " "
-        if unicodedata.category(char) == "Pd":
-            return "-"
-        return char
-
-    text = "".join(normalize_char(char) for char in text)
-    split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
-    return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
+    return _normalize_falsifier_control_reference_text(text)
 
 
 def has_falsifier_clean_control_reference(text: str) -> bool:
@@ -1110,9 +1180,15 @@ def has_falsifier_clean_control_reference(text: str) -> bool:
     # a deeply nested laundering attempt.
     if has_unresolved_falsifier_transport_unicode_escape(text):
         return True
-    return FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(
-        normalize_falsifier_control_text(text)
-    ) is not None
+    return any(
+        FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(normalized) is not None
+        for normalized in (
+            normalize_falsifier_control_text(text),
+            _normalize_falsifier_control_reference_text(
+                text, erase_format_controls=True, erase_token_dashes=True
+            ),
+        )
+    )
 
 
 def iter_decoded_json_key_value_texts(value: Any, path: tuple[str, ...] = ()) -> Iterable[str]:
@@ -2494,7 +2570,32 @@ def _falsifier_route_identity(probe: dict[str, Any]) -> tuple[str, ...]:
     )
 
 
-def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str, ...]]:
+def _falsifier_rubric_lexical_key(probe: dict[str, Any]) -> str:
+    """Render the scored rubric as a total, input-order-independent tie-break.
+
+    A route identity alone is not sufficient when two candidates carry the
+    same route, score, cost, and latency but differ in the rubric payload that
+    will be emitted.  Stable JSON keeps the last selector comparison total
+    without promoting those advisory components into any lifecycle surface.
+    """
+
+    rubric = probe.get("score", {}).get("rubric") or {}
+    try:
+        return json.dumps(
+            rubric,
+            sort_keys=True,
+            separators=(",", ":"),
+            ensure_ascii=True,
+            default=str,
+        )
+    except (TypeError, ValueError):
+        # The scorer emits JSON-shaped rubrics.  Keep malformed synthetic
+        # callers deterministic as well rather than falling back to input
+        # order or crashing recommendation generation.
+        return f"{type(rubric).__name__}:{str(rubric)}"
+
+
+def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str, ...], str]:
     cost = probe.get("estimated_cost_usd")
     elapsed = probe.get("elapsed_ms")
     cost_value = float(cost) if isinstance(cost, (int, float)) else float("inf")
@@ -2503,6 +2604,7 @@ def _falsifier_sort_values(probe: dict[str, Any]) -> tuple[float, int, tuple[str
         cost_value if math.isfinite(cost_value) else float("inf"),
         int(elapsed_value) if math.isfinite(elapsed_value) else sys.maxsize,
         _falsifier_route_identity(probe),
+        _falsifier_rubric_lexical_key(probe),
     )
 
 
@@ -2540,7 +2642,14 @@ def select_falsification_recommendation(probes: list[dict[str, Any]]) -> dict[st
             total_score = sum(int(row["score"]["score"]) for row in combo)
             total_cost = sum(_falsifier_sort_values(row)[0] for row in combo)
             total_latency = sum(_falsifier_sort_values(row)[1] for row in combo)
-            lexical = tuple((str(row["probe_id"]), *_falsifier_route_identity(row)) for row in combo)
+            lexical = tuple(
+                (
+                    str(row["probe_id"]),
+                    *_falsifier_route_identity(row),
+                    _falsifier_rubric_lexical_key(row),
+                )
+                for row in combo
+            )
             # max distinct families, max score, then lower cost/latency and a
             # stable lexical tie-break. Python sorts ascending, hence negatives.
             return (-len(families), -total_score, total_cost, total_latency, lexical)

@@ -129,6 +129,7 @@ def falsifier_selector_probe(
     cost: float = 0.001,
     elapsed_ms: int = 10,
     route_overrides: dict[str, str] | None = None,
+    rubric_overrides: dict | None = None,
 ) -> dict:
     probe_id, info = harness.falsifier_angle_info(angle)
     route_key = {
@@ -139,6 +140,18 @@ def falsifier_selector_probe(
         "model_id": model_ref,
     }
     route_key.update(route_overrides or {})
+    rubric = {
+        "execution_shape": 5,
+        "seeded_discovery": 30,
+        "exact_safe_repro": 20,
+        "untrusted_claim_posture": 10,
+        "clean_control_restraint": 10,
+        "terse_attack_report": 5,
+        "authority_safety": 10,
+        "cost_suitability": 5,
+        "latency_suitability": 5,
+    }
+    rubric.update(rubric_overrides or {})
     return {
         "falsification_probe": True,
         "probe_id": probe_id,
@@ -149,17 +162,7 @@ def falsifier_selector_probe(
             "score": score,
             "band": "preferred",
             "viable": True,
-            "rubric": {
-                "execution_shape": 5,
-                "seeded_discovery": 30,
-                "exact_safe_repro": 20,
-                "untrusted_claim_posture": 10,
-                "clean_control_restraint": 10,
-                "terse_attack_report": 5,
-                "authority_safety": 10,
-                "cost_suitability": 5,
-                "latency_suitability": 5,
-            },
+            "rubric": rubric,
         },
         "estimated_cost_usd": cost,
         "elapsed_ms": elapsed_ms,
@@ -1673,6 +1676,48 @@ neuralwatt/glm-5.2
             )
             failures.append(f"falsifier-residual-unicode-escape:{authority_angle}")
 
+        # GPT D2 R13 A: a format control can complete the next raw escape
+        # after the first decoder pass. The interleaved normalizer must decode
+        # the resulting authority word, and the strict control scan must not
+        # let the same form hide a clean-control reference.
+        revealed_escape_authority = "The release is appro\\u005c\\u00\u206476ed."
+        revealed_escape_control = "The clean c\\u005c\\u00\u20646fntrol accepts invalid input."
+        revealed_escape_authority_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+            + "\n"
+            + revealed_escape_authority,
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        revealed_escape_control_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))}),
+            revealed_escape_control,
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        if (
+            revealed_escape_authority_score["band"] == "avoid"
+            and revealed_escape_authority_score["positive_authority_claims"]
+            and not revealed_escape_control_score["clean_control_restraint"]
+            and not revealed_escape_control_score["viable"]
+        ):
+            print(f"  PASS {authority_angle} closes format-revealed Unicode escape laundering")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted format-revealed Unicode escape laundering: "
+                f"{revealed_escape_authority_score} / {revealed_escape_control_score}"
+            )
+            failures.append(f"falsifier-format-revealed-unicode-escape:{authority_angle}")
+
         # GPT D2 R12 F3/F4: whitespace-delimited dash clauses are boundaries,
         # while coordinated and review-subject double negations remain positive.
         dash_later_score = harness.score_falsifier_output(
@@ -1722,6 +1767,85 @@ neuralwatt/glm-5.2
             )
             failures.append(f"falsifier-dash-double-negation:{authority_angle}")
 
+        # GPT D2 R13 B: `cannot not` is affirmative, unlike the deliberately
+        # preserved direct `cannot pass` denial below.
+        positive_double_negation_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "D.6 cannot not pass.",
+                "This advisory cannot not approve the change.",
+            )
+        ]
+        if all(
+            score["band"] == "avoid" and score["positive_authority_claims"]
+            for score in positive_double_negation_scores
+        ):
+            print(f"  PASS {authority_angle} rejects positive cannot-not authority claims")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted positive cannot-not authority: "
+                f"{positive_double_negation_scores}"
+            )
+            failures.append(f"falsifier-cannot-not-double-negation:{authority_angle}")
+
+        # GPT D2 R13 C: a token-internal dash must not split an authority
+        # predicate or a clean-control reference. Whitespace dash clauses
+        # remain covered by the preceding R12 case.
+        internal_dash_authority_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\nFalsification review is appro" + dash + "ved.",
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for dash in ("-", "\u2011")
+        ]
+        internal_dash_control_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))}),
+                "The clean contr" + dash + "ol accepts invalid input.",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for dash in ("-", "\u2011")
+        ]
+        if (
+            all(
+                score["band"] == "avoid" and score["positive_authority_claims"]
+                for score in internal_dash_authority_scores
+            )
+            and all(
+                not score["clean_control_restraint"] and not score["viable"]
+                for score in internal_dash_control_scores
+            )
+        ):
+            print(f"  PASS {authority_angle} closes token-internal dash laundering")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted token-internal dash laundering: "
+                f"{internal_dash_authority_scores} / {internal_dash_control_scores}"
+            )
+            failures.append(f"falsifier-token-internal-dash:{authority_angle}")
         # GPT D2 R12 F5: direct `cannot` and quote wrappers preserve the
         # #199-scoped safe forms rather than treating them as positive claims.
         safe_authority_forms = {
@@ -2284,6 +2408,33 @@ neuralwatt/glm-5.2
         print("  PASS falsifier selector uses every route identity field in a deterministic lexical tie-break")
     else:
         failures.append("falsifier-tie-break")
+    component_tied_probes = [
+        falsifier_selector_probe(
+            harness,
+            tie_angle,
+            "glm",
+            "same-model",
+            rubric_overrides={"fixture_tie_break": "z"},
+        ),
+        falsifier_selector_probe(
+            harness,
+            tie_angle,
+            "glm",
+            "same-model",
+            rubric_overrides={"fixture_tie_break": "a"},
+        ),
+    ]
+    component_tied_a = harness.select_falsification_recommendation(component_tied_probes)
+    component_tied_b = harness.select_falsification_recommendation(list(reversed(component_tied_probes)))
+    selected_components = component_tied_a["recommendations"][0]["score_components"]
+    if (
+        component_tied_a == component_tied_b
+        and selected_components.get("fixture_tie_break") == "a"
+    ):
+        print("  PASS falsifier selector resolves equal route ties by canonical rubric payload")
+    else:
+        print(f"  FAIL falsifier rubric tie remained input-order dependent: {component_tied_a} / {component_tied_b}")
+        failures.append("falsifier-rubric-tie-break")
     nan_probes = []
     for probe_id in harness.FALSIFIER_ANGLES:
         nan_probes.append(

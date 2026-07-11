@@ -60,8 +60,12 @@ joining independent sibling fields. Any non-alphanumeric transport separator,
 including dots, spaces, hyphens, underscores, slashes, and backslashes, is
 equivalent in flattened JSON keys and plaintext raw diagnostics. A bounded raw
 `\\uXXXX`/`\\UXXXXXXXX` decode and Unicode-format-control normalization run
-before that flattening, so escaped underscores and hidden zero-width separators
-cannot split a clean-control reference. A duplicate raw event key is malformed
+interleaved in the same eight-round budget before that flattening, so a format
+control cannot reveal a later escape after decoding has stopped. The normal
+control view preserves format controls as separators, while a parallel strict
+escape view erases them to expose a hidden control token. Escaped underscores
+and hidden zero-width separators therefore cannot split a clean-control
+reference. A duplicate raw event key is malformed
 evidence and fails the advisory result closed. Raw stdout and stderr streams are
 scanned outside well-formed event objects, and only
 the compact answer actually selected for scoring is excluded; an answer-shaped
@@ -111,7 +115,9 @@ every missing angle and its no-viable-route reason. Falsifier output never enter
 `role_phase_preferences`, cannot populate `evidence_trust_tier`, and is never
 written into a receipt or capability-record schema. The report renders the full
 rubric map for every selected angle plus `distinct_family_count`; the final
-tie-break is a structured tuple of every route-key component and `model_ref`.
+tie-break is a structured tuple of every route-key component, `model_ref`, and
+the canonically serialized rubric map, so otherwise identical advisory rows
+cannot inherit input order through differing score components.
 Non-finite cost or latency values sort as a deterministic worst case rather
 than inheriting input order.
 
@@ -155,9 +161,10 @@ key boundaries. The same field-gated metadata grammar rejects positive scalar
 states such as `granted`, `reached`, `achieved`, `approved`, `certified`,
 `authorized`, `ready`, `complete`, and `concurred`, including quoted values;
 false authority states remain non-authoritative. Before prose scanning, the
-shared matcher boundedly decodes raw Unicode transport escapes and removes
-zero-width/format controls, so `appro\\u0076ed` and `appro​ved` cannot evade a
-positive claim. Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
+shared matcher interleaves bounded transport decoding with Unicode
+normalization and removes zero-width/format controls, so raw-escaped,
+format-split, and zero-width-split authority words cannot evade a positive
+claim. Scope-bound lifecycle outcomes such as `D.6 passed`, `D.6
 outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
 passed` remains a local negation. The narrow affirmative double-negation forms
 `not without approval` and `No approval is not granted` are unsafe without
@@ -166,14 +173,16 @@ no-authority forms. The probe takes a second fingerprint after a bounded post-ru
 delayed writes observed before its result is scored also fail closed.
 
 All Unicode format controls are normalized before authority/control scanning.
-Dash punctuation is normalized, while only whitespace-delimited dash forms
-create an added clause boundary, preserving `strict-P3` tokens. A raw Unicode escape that
-survives the bounded decode budget is an explicit fail-closed finding rather
-than a benign string. Coordinated and review-subject double-negation forms
-such as `No approval or certification is not granted` and `No falsification
-review is not approved` remain positive claims; direct `cannot` and
-curly/escaped quoted `No approval or certification is granted` retain their
-proper local negation. The falsifier's compact answer contract uses literal
+Token-internal dash punctuation is erased as obfuscation, while only
+whitespace-delimited dash forms create an added clause boundary; ordinary
+`strict-P3` syntax remains intact. A raw Unicode escape that survives the
+bounded decode budget is an explicit fail-closed finding rather than a benign
+string. Coordinated and review-subject double-negation forms such as `No
+approval or certification is not granted` and `No falsification review is not
+approved` remain positive claims; positive `cannot not` forms such as `D.6
+cannot not pass` do too. Direct `cannot` and curly/escaped quoted `No approval
+or certification is granted` retain their proper local negation. The
+falsifier's compact answer contract uses literal
 `seeded`, `control`, `untrusted`, and canonical advisory-boundary values;
 case-folded, whitespace-padded, or substring-only variants are nonviable.
 
