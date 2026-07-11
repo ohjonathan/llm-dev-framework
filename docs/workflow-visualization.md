@@ -4,7 +4,7 @@ type: reference
 status: active
 scope: framework
 created: 2026-05-04
-updated: 2026-06-19
+updated: 2026-07-10
 concepts:
   - workflow-visualization
   - phase-state-machine
@@ -14,6 +14,10 @@ concepts:
   - antigravity-cli
   - provider-limited-fallback
   - blind-review-isolation
+  - state-layer
+  - route-resolution-fsm
+  - shadow-equivalence
+  - goal-cards
 depends_on:
   - framework.md
   - playbook.md
@@ -29,7 +33,7 @@ canonical_sources:
 
 > **Source documents:** [`framework.md`](../framework.md), [`playbook.md`](../playbook.md), [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md), plus [`templates/00-orchestrator-runbook.md`](../templates/00-orchestrator-runbook.md) and [`manifest/example-manifest.yaml`](../manifest/example-manifest.yaml).
 
-> **Version context.** Current as of **v1.14.0 — "Model Routing, OpenCode & Route Profiles"** (released 2026-06-22). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
+> **Version context.** Current as of **v2.0.2** (released 2026-07-10; v2.0.1 released 2026-07-09; v2.0.0 "State layer, route planner & FSM-readiness" released 2026-07-06). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
 
 ---
 
@@ -332,6 +336,64 @@ flowchart TD
 
 ---
 
+## v2 State Layer (v2.0.0+)
+
+v2 adds a **durable state layer beneath v1's evidence layer** — *"v2 names the
+state; v1 already proved the evidence."* Lifecycle state (where a run is, what
+tree a board covered, which framework version a slice is pinned to, which
+route/connector resolved a dispatch) becomes explicit, durable, and queryable
+instead of reconstructed each run. **None of it is receipt evidence**: route,
+run-state, capability, and goal-card metadata never promote trust tier, family
+cardinality, or strict-P3 eligibility — receipts and the D.6 gate remain the
+sole certification surface, and artifact **reconstruction stays
+scheduling-authoritative** over any state projection.
+
+```mermaid
+flowchart TB
+    subgraph EVIDENCE["v1 evidence layer (unchanged, certifying)"]
+        RCPT["Hash-bound receipts + review-board/ artifacts"]
+        D6["D.6 final-approval gate (strict-P3)"]
+    end
+
+    subgraph STATE["v2 state layer (durable, queryable, NEVER evidence)"]
+        C1["C1 run-state store<br/>SQLite (STRICT), scripts/_lib/run_state_store.py<br/>CAS writes · immutability triggers g1–g3 ·<br/>two-ledger wall (no evidence keys in state blobs)"]
+        C3["C3 route-resolution FSM<br/>deterministic resolver + dispatch-attempt machine ·<br/>execution-risk wall · derived-trust certifying halt ·<br/>certifying-fallback predicate · one-directional<br/>resolver→route_resolutions"]
+        C4["C4 shadow equivalence (SC-4)<br/>read-only shadow_projection(run_id) ==<br/>artifact reconstruction · VSM transition table (S4)"]
+        CAP["Capability cache<br/>.llm-dev/capability-cache/ (content-addressed,<br/>append-only, read-time invalidation) · advisory only"]
+        GC["Goal cards<br/>scripts/llm-dev goal-card + boundary verifier ·<br/>.llm-dev/goal-cards/ (operator-local)"]
+    end
+
+    C1 --> C3 --> C4
+    RCPT --> D6
+    C4 -. "read-only projection<br/>(reconstruction stays authoritative)" .-> RCPT
+    CAP -. advisory .-> C3
+```
+
+- **C1 — run-state spine** (Wave 1, PR #118): SQLite STRICT store with
+  compare-and-swap writes, runtime immutability triggers, and the two-ledger
+  wall — no run-state JSON blob may carry evidence keys.
+- **C3 — route-resolution FSM + recovery** (Wave 3, PR #160/#161): a
+  deterministic route resolver and a dispatch-attempt state machine as three
+  separate mechanisms (recursive execution-risk wall; derived-trust certifying
+  halt; certifying-fallback approval predicate), plus prior-round artifact
+  rebinding, an in-flight dispatch registry, the repo-root
+  `.framework-version` lock, and a recovery classifier/posture.
+- **C4 — shadow equivalence capstone** (Wave 4, PR #168): proves the emitter's
+  read-only `shadow_projection(run_id)` equals an artifact reconstruction over
+  a fixture corpus (frozen S5 protocol; S4 VSM transition table). Per the Q6
+  ruling, **llm-dev owns the canonical VSM definition**; any external FSM
+  engine consumes it, and strict-P3 gate evaluation stays in llm-dev.
+- **Operator surfaces** (v2.0.0 release batch + v2.0.x patches): `llm-dev goal-card`
+  (V2-I96) with a structural boundary verifier;
+  `llm-dev record-fallback-receipt` (v2.0.1, #190) generating the fail-closed
+  `provider_limited_fallback` receipt; review-harness hardening (EH-14
+  adversarial-slot asymmetry, EH-15-A/B regression-coverage and must-fire
+  corpora); and the advisory falsification review loop (V2-I127, released in
+  v2.0.2 — advisory-only; for `manifest_version >= 2.1.0` strict-P3 D.6
+  requires a resolved post-board falsification adjudication).
+
+---
+
 ## Branch & Worktree Architecture
 
 Branch naming is **token-driven** (`<BRANCH_CONVENTION>` off `<DEFAULT_BRANCH>`, per the orchestrator runbook) — there are no per-reviewer git branches. Review lenses run in parallel **worktrees**; reviewers emit verdict *artifacts*, not branches.
@@ -347,7 +409,7 @@ gitGraph
     commit id: "D.4: fixes"
     commit id: "D.6: final-approval gate"
     checkout main
-    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v1.14.0"
+    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v2.0.2"
 ```
 
 ```mermaid
@@ -457,4 +519,4 @@ flowchart LR
 
 ## Summary
 
-The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across model families — first-party **Claude, Codex, Gemini, GPT** plus non-first-party **GLM/Qwen** routes (v1.14.0) — of which **≥3 distinct non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** since v1.10.0, and v1.14.0 adds the **OpenCode** substrate with a named GLM attestation route; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. Current as of **v1.14.0**.
+The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across model families — first-party **Claude, Codex, Gemini, GPT** plus non-first-party **GLM/Qwen** routes (v1.14.0) — of which **≥3 distinct non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** since v1.10.0, and v1.14.0 adds the **OpenCode** substrate with a named GLM attestation route; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. v2.0.0 adds the **durable state layer** (C1 run-state spine → C3 route-resolution FSM → C4 shadow equivalence) beneath the evidence layer — explicit, queryable lifecycle state that never becomes receipt evidence. Current as of **v2.0.2**.
