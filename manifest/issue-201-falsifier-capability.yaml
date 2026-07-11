@@ -41,7 +41,17 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-lifecycle-passed.md
     - examples/falsification-loop/fail/adjudication-authority-claim-not-without.md
     - examples/falsification-loop/fail/adjudication-authority-claim-no-approval-not-granted.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-unicode-format.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-residual-unicode-escape.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-dash-later-lifecycle.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-coordinated-double-negation.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-review-double-negation.md
+    - examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml
+    - examples/falsification-loop/fail/manifest-v210-invalid-version.yaml
     - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md
+    - examples/falsification-loop/pass/adjudication-cannot-pass.md
+    - examples/falsification-loop/pass/adjudication-curly-quoted-no-authority.md
+    - examples/falsification-loop/pass/adjudication-escaped-quoted-no-authority.md
     - manifest/issue-201-falsifier-capability.yaml
     - docs/v2/specs/issue-201-falsifier-capability-spec.md
     - docs/v2/trackers/route-planner.md

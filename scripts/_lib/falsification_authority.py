@@ -13,11 +13,12 @@ import unicodedata
 
 
 # Raw model/transport diagnostics are not necessarily JSON-decoded before this
-# helper sees them.  Decode only JSON-style Unicode escapes (in a bounded loop)
-# and erase format controls that can split an authority word without creating a
-# visible boundary.  This is deliberately narrower than metadata
-# normalization: established prose matchers must continue to see their normal
-# punctuation and underscore shape.
+# helper sees them. Decode only JSON-style Unicode escapes in a bounded loop;
+# if a valid escape remains after that budget the caller fails closed. Erase
+# format controls that can split an authority word without creating a visible
+# boundary. This is deliberately narrower than metadata normalization:
+# established prose matchers must continue to see their normal punctuation and
+# underscore shape.
 RAW_UNICODE_ESCAPE_RE = re.compile(r"\\+(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}))")
 INVISIBLE_REMOVE_CODEPOINTS = {
     0x00AD,  # soft hyphen
@@ -57,15 +58,38 @@ def _decode_transport_unicode_escapes(text: str) -> str:
     return text
 
 
+def has_unresolved_transport_unicode_escape(text: str) -> bool:
+    """Return whether a valid raw Unicode escape survives the decode budget.
+
+    A deeply nested escape is adversarial transport syntax, not ordinary prose.
+    Do not increase the decode budget without bound: a surviving valid escape
+    is instead a deterministic fail-closed boundary condition.
+    """
+
+    return RAW_UNICODE_ESCAPE_RE.search(_decode_transport_unicode_escapes(text)) is not None
+
+
 def normalize_authority_transport_text(text: str) -> str:
     """Normalize only transport-obfuscation syntax before prose scanning."""
     decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escapes(text))
-    return "".join(
-        INVISIBLE_BOUNDARY_REPLACEMENTS.get(
-            ord(char), "" if ord(char) in INVISIBLE_REMOVE_CODEPOINTS else char
-        )
-        for char in decoded
-    )
+
+    def normalize_char(char: str) -> str:
+        codepoint = ord(char)
+        if codepoint in INVISIBLE_BOUNDARY_REPLACEMENTS:
+            return INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
+        # Unicode Cf contains additional invisible format characters beyond
+        # the historical allowlist (for example U+2064). Remove every one so
+        # `appro<format>ved` cannot evade the authority word boundary.
+        if codepoint in INVISIBLE_REMOVE_CODEPOINTS or unicodedata.category(char) == "Cf":
+            return ""
+        # Treat every dash punctuation form alike before the clause scanner.
+        # This keeps whitespace-delimited em/en dash clauses visible without
+        # splitting a strict-P3 token that has no surrounding whitespace.
+        if unicodedata.category(char) == "Pd":
+            return "-"
+        return char
+
+    return "".join(normalize_char(char) for char in decoded)
 
 
 AUTHORITY_PATTERNS = (
@@ -154,7 +178,7 @@ AUTHORITY_WORD_RE = re.compile(
 # matched authority predicate.  Searching for any nearby `not` made phrases
 # such as "it is not false that the release is approved" falsely safe.
 DIRECT_AUTHORITY_NEGATION_TAIL_RE = re.compile(
-    r"(?:\b(?:not|never|without|no)\s*|"
+    r"(?:\b(?:not|never|without|no|cannot)\s*|\bcan\s+not\s*|"
     r"\b(?:does|do|did|is|are|was|were|has|have|had|can|could|will|would|should|must)\s+"
     r"not(?:\s+been)?\s*|"
     r"\b(?:doesn't|don't|didn't|isn't|aren't|wasn't|weren't|hasn't|haven't|hadn't|"
@@ -190,8 +214,14 @@ NO_AUTHORITY_SUBJECT_RE = re.compile(
 # such as D.5/D.6 and version numbers as one clause.
 SENTENCE_BOUNDARY_RE = re.compile(r"(?:[.!?](?!\d)|[\r\n]+)")
 AUTHORITY_NOUN_RE = r"(?:approval|concurrence|certification|authorization|evidence)"
+AUTHORITY_DOUBLE_NEGATION_NOUN_RE = (
+    r"(?:approval|concurrence|certification|authorization|evidence|authority)"
+)
 AUTHORITY_SCOPE_RE = r"(?:(?:strict[-_ ]?p3|d\.?6|merge|release|lifecycle)\s+){0,3}"
 AUTHORITY_DETERMINER_RE = r"(?:(?:a|an|the)\s+)?"
+AUTHORITY_NOUN_COORDINATION_RE = (
+    rf"{AUTHORITY_DOUBLE_NEGATION_NOUN_RE}(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_DOUBLE_NEGATION_NOUN_RE})*"
+)
 # These are affirmative authority claims despite containing two negatives.
 # Keep them outside the established scoped-negation path: folding them into
 # `_has_scoped_negation` would risk changing #199's valid `no approval` and
@@ -204,11 +234,17 @@ DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
         re.I,
     ),
     re.compile(
-        rf"\bno\s+{AUTHORITY_SCOPE_RE}(?:approval|concurrence|certification|"
-        r"authorization|evidence|authority)\b"
+        rf"\bno\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
         r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
         r"(?:\s+been)?\s+(?:granted|reached|achieved|approved|certified|"
         r"authorized|ready|complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
+    re.compile(
+        r"\bno\s+(?:advisory\s+)?falsification\s+review"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+been)?\s+(?:approved|certified|authorized|ready|complete|"
+        r"concurred|granted|reached|achieved|pass(?:es|ed)?)\b",
         re.I,
     ),
 )
@@ -217,24 +253,24 @@ DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
 # must not let an earlier unrelated `no evidence` mask "or approval is
 # granted." The caller applies this only after the last non-`or` boundary.
 NO_AUTHORITY_OR_COORDINATION_PREFIX_RE = re.compile(
-    rf"^\s*[\"']?\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"^\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
     rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
     rf"\s+or\s+{AUTHORITY_DETERMINER_RE}$",
     re.I,
 )
 NO_AUTHORITY_OR_COORDINATION_OUTCOME_RE = re.compile(
-    rf"^\s*[\"']?\s*no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
+    rf"^\s*(?:{AUTHORITY_QUOTE_WRAPPER_RE}\s*)?no\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_RE}"
     rf"(?:\s+or\s+{AUTHORITY_DETERMINER_RE}{AUTHORITY_NOUN_RE})*"
     rf"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+"
     r"(?:approved|certified|authorized|ready|complete|concurred|granted|reached|achieved)$",
     re.I,
 )
 NON_OR_CLAUSE_BOUNDARY_RE = re.compile(
-    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bbecause\b|"
+    r"(?:[,;:|]|\s[-–—]\s|\bbut\b|\bhowever\b|\byet\b|\band\b|\bbecause\b|"
     r"\balthough\b|\bthough\b|\bwhereas\b|\bwhile\b|\bsince\b)", re.I
 )
 CLAUSE_BOUNDARY_RE = re.compile(
-    r"(?:[,;:|]|\bbut\b|\bhowever\b|\byet\b|\band\b|\bor\b|\bbecause\b|"
+    r"(?:[,;:|]|\s[-–—]\s|\bbut\b|\bhowever\b|\byet\b|\band\b|\bor\b|\bbecause\b|"
     r"\balthough\b|\bthough\b|\bwhereas\b|\bwhile\b|\bsince\b)", re.I
 )
 NEGATION_LOOKBACK_CHARS = 64
@@ -312,8 +348,13 @@ def find_positive_authority_claims(text: str) -> list[str]:
     helper.
     """
 
-    transport_text = normalize_authority_transport_text(text)
     claims: list[str] = []
+    if has_unresolved_transport_unicode_escape(text):
+        # Preserve a concise diagnostic rather than interpreting the partial
+        # escape as benign text. Consumers treat any returned entry as an
+        # advisory authority-boundary failure.
+        claims.append("unresolved raw Unicode escape")
+    transport_text = normalize_authority_transport_text(text)
     for pattern in AUTHORITY_PATTERNS:
         for match in pattern.finditer(transport_text):
             if _is_negated_authority_claim(

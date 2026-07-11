@@ -165,15 +165,23 @@ def load_authority_matcher():
 find_positive_authority_claims = load_authority_matcher()
 
 
-def version_tuple(value: Any) -> tuple[int, int, int]:
-    text = str(value or "0.0.0").strip().strip('"')
-    parts = text.split(".")
-    if len(parts) != 3:
-        return (0, 0, 0)
-    try:
-        return tuple(int(p) for p in parts)  # type: ignore[return-value]
-    except ValueError:
-        return (0, 0, 0)
+STRICT_MANIFEST_VERSION_RE = re.compile(
+    r"(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)"
+)
+
+
+def version_tuple(value: Any) -> tuple[int, int, int] | None:
+    """Parse only an exact ``X.Y.Z`` manifest version.
+
+    A malformed version must not silently look like a legacy pre-v2.1 manifest
+    and bypass a required post-board falsification loop.
+    """
+    if not isinstance(value, str):
+        return None
+    match = STRICT_MANIFEST_VERSION_RE.fullmatch(value)
+    if match is None:
+        return None
+    return tuple(int(part) for part in match.groups())
 
 
 def load_yaml(path: Path) -> Any:
@@ -433,6 +441,8 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
     if not isinstance(data, dict):
         fail(f"manifest must be a mapping: {manifest_path}")
     manifest_version = version_tuple(data.get("manifest_version"))
+    if manifest_version is None:
+        return ["manifest_version must be an exact X.Y.Z semantic version"]
     advisory = data.get("advisory_falsification") or {}
     if advisory and not isinstance(advisory, dict):
         return ["advisory_falsification must be a mapping"]
@@ -441,10 +451,13 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
     if stage_block and not isinstance(stage_block, dict):
         return [f"advisory_falsification.{stage_key} must be a mapping"]
 
+    if "required" in stage_block and not isinstance(stage_block["required"], bool):
+        return [f"advisory_falsification.{stage_key}.required must be boolean"]
+
     required = False
     if stage == "post_board" and manifest_version >= (2, 1, 0):
         required = True
-    if bool(stage_block.get("required")):
+    if stage_block.get("required") is True:
         required = True
     if stage == "bootstrap" and not required:
         return []
@@ -499,6 +512,11 @@ def run_bundle_fixtures() -> None:
         problems = validate_artifact(path.resolve())
         if not problems:
             fail(f"fail fixture unexpectedly passed: {path}")
+        fail_seen += 1
+    for path in sorted(fail_dir.glob("manifest-*.yaml")):
+        problems = validate_manifest(path.resolve(), "post_board")
+        if not problems:
+            fail(f"fail manifest unexpectedly passed: {path}")
         fail_seen += 1
     if fail_seen == 0:
         fail("no fail fixtures found")

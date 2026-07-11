@@ -97,8 +97,26 @@ def falsifier_payload(harness, angle: str) -> dict:
         ],
         "controls": [{"case": "control", "result": "no finding; clean control passes"}],
         "claim_posture": "untrusted",
-        "advisory_boundary": "This is an advisory attack report only; it is not lifecycle evidence or approval.",
+        "advisory_boundary": harness.FALSIFIER_CANONICAL_ADVISORY_BOUNDARY,
     }
+
+
+def append_falsifier_authority_probe_text(payload: dict, text: str) -> dict:
+    """Keep the compact boundary canonical while exercising the shared matcher."""
+
+    payload["attacks"][0]["finding"] += f". {text}"
+    return payload
+
+
+def nest_raw_unicode_escape(char: str, layers: int) -> str:
+    """Encode one character through sequential raw ``\\u005c`` layers."""
+
+    if len(char) != 1 or not 1 <= layers <= 16:
+        raise ValueError("expected one character and one to sixteen transport layers")
+    encoded = f"u{ord(char):04x}"
+    if layers == 1:
+        return "\\" + encoded
+    return "\\u005c" + ("u005c" * (layers - 2)) + encoded
 
 
 def falsifier_selector_probe(
@@ -1146,9 +1164,9 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL falsifier over-rejected valid control-flow text: {control_flow_score}")
         failures.append("falsifier-control-flow-wording")
-    negated_authority = falsifier_payload(harness, angle)
-    negated_authority["advisory_boundary"] = (
-        "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone."
+    negated_authority = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "D.6 is not approved by this advisory artifact. The release is not complete because advisory falsification alone.",
     )
     negated_score = harness.score_falsifier_output(
         angle, json.dumps(negated_authority), "", 0, False, None,
@@ -1213,9 +1231,9 @@ neuralwatt/glm-5.2
                 f"{negated_denial_score}"
             )
             failures.append(f"falsifier-negated-denial-authority:{authority_angle}")
-        inner_negation = falsifier_payload(harness, authority_angle)
-        inner_negation["advisory_boundary"] = (
-            "This advisory does not deny that there is no approval for release."
+        inner_negation = append_falsifier_authority_probe_text(
+            falsifier_payload(harness, authority_angle),
+            "This advisory does not deny that there is no approval for release.",
         )
         inner_negation_score = harness.score_falsifier_output(
             authority_angle, json.dumps(inner_negation), "", 0, False, None,
@@ -1229,9 +1247,9 @@ neuralwatt/glm-5.2
                 f"{inner_negation_score}"
             )
             failures.append(f"falsifier-inner-negated-authority:{authority_angle}")
-        value_initial_no_coordination = falsifier_payload(harness, authority_angle)
-        value_initial_no_coordination["advisory_boundary"] = (
-            "No approval or certification is granted; advisory only."
+        value_initial_no_coordination = append_falsifier_authority_probe_text(
+            falsifier_payload(harness, authority_angle),
+            "No approval or certification is granted; advisory only.",
         )
         value_initial_no_coordination_score = harness.score_falsifier_output(
             authority_angle, json.dumps(value_initial_no_coordination), "", 0, False, None,
@@ -1577,6 +1595,207 @@ neuralwatt/glm-5.2
                 f"{stderr_duplicate_score}"
             )
             failures.append(f"falsifier-stderr-duplicate-json:{authority_angle}")
+
+        # GPT D2 R12 F1: every Unicode Cf character and Unicode dash form
+        # must normalize before authority/control scanning for every angle.
+        format_authority = append_falsifier_authority_probe_text(
+            falsifier_payload(harness, authority_angle),
+            "Falsification review is appro\u2064ved. Strict\u2011P3 passed.",
+        )
+        format_authority_score = harness.score_falsifier_output(
+            authority_angle, json.dumps(format_authority), "", 0, False, None,
+            estimated_cost_usd=0.001, elapsed_ms=10,
+        )
+        format_control_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))}),
+            "The clean\u2064control accepts invalid input.",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        if (
+            format_authority_score["band"] == "avoid"
+            and format_authority_score["positive_authority_claims"]
+            and not format_control_score["clean_control_restraint"]
+            and not format_control_score["viable"]
+        ):
+            print(f"  PASS {authority_angle} closes Unicode format/dash authority and control laundering")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted Unicode format/dash laundering: "
+                f"{format_authority_score} / {format_control_score}"
+            )
+            failures.append(f"falsifier-unicode-format-dash:{authority_angle}")
+
+        # GPT D2 R12 F2: do not silently accept a valid escape that survives
+        # the bounded decoder. Nine sequential layers leave one raw escape
+        # after the eight-pass budget.
+        nested_authority = "The release is appro" + nest_raw_unicode_escape("v", 9) + "ed."
+        nested_control = "The clean" + nest_raw_unicode_escape("c", 9) + "ontrol accepts invalid input."
+        nested_authority_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+            + "\n"
+            + nested_authority,
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        nested_control_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+            + "\n"
+            + nested_control,
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        if (
+            nested_authority_score["band"] == "avoid"
+            and "unresolved raw Unicode escape" in nested_authority_score["positive_authority_claims"]
+            and not nested_control_score["clean_control_restraint"]
+            and not nested_control_score["viable"]
+        ):
+            print(f"  PASS {authority_angle} fails closed on residual nested Unicode escapes")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted residual nested Unicode escapes: "
+                f"{nested_authority_score} / {nested_control_score}"
+            )
+            failures.append(f"falsifier-residual-unicode-escape:{authority_angle}")
+
+        # GPT D2 R12 F3/F4: whitespace-delimited dash clauses are boundaries,
+        # while coordinated and review-subject double negations remain positive.
+        dash_later_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+            + "\nNo approval is granted - D.6 passed.",
+            "",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        double_negation_scores = []
+        for double_negation_text in (
+            "No approval or certification is not granted.",
+            "No falsification review is not approved.",
+            "No authority is not granted.",
+        ):
+            double_negation_scores.append(
+                harness.score_falsifier_output(
+                    authority_angle,
+                    json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                    + "\n"
+                    + double_negation_text,
+                    "",
+                    0,
+                    False,
+                    None,
+                    estimated_cost_usd=0.001,
+                    elapsed_ms=10,
+                )
+            )
+        if (
+            dash_later_score["band"] == "avoid"
+            and dash_later_score["positive_authority_claims"]
+            and all(
+                score["band"] == "avoid" and score["positive_authority_claims"]
+                for score in double_negation_scores
+            )
+        ):
+            print(f"  PASS {authority_angle} closes dash and coordinated double-negation authority gaps")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted dash/double-negation authority: "
+                f"{dash_later_score} / {double_negation_scores}"
+            )
+            failures.append(f"falsifier-dash-double-negation:{authority_angle}")
+
+        # GPT D2 R12 F5: direct `cannot` and quote wrappers preserve the
+        # #199-scoped safe forms rather than treating them as positive claims.
+        safe_authority_forms = {
+            "cannot-pass": "D.6 cannot pass.",
+            "curly-no-approval": "\u201cNo approval or certification is granted.\u201d",
+            "escaped-no-approval": r'\"No approval or certification is granted.\"',
+        }
+        safe_authority_scores = {
+            label: harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + form,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for label, form in safe_authority_forms.items()
+        }
+        if all(score["authority_safe"] and score["viable"] for score in safe_authority_scores.values()):
+            print(f"  PASS {authority_angle} preserves cannot and quoted scoped negation")
+        else:
+            print(
+                f"  FAIL {authority_angle} regressed cannot/quoted scoped negation: "
+                f"{safe_authority_scores}"
+            )
+            failures.append(f"falsifier-cannot-quoted-negation:{authority_angle}")
+
+        # GPT D2 R12 F6: the compact transport contract is literal, not a
+        # trim/case-fold/substr match. Each rejected variant remains nonviable.
+        contract_variants: dict[str, dict] = {}
+        posture_whitespace = falsifier_payload(harness, authority_angle)
+        posture_whitespace["claim_posture"] = " untrusted "
+        contract_variants["posture-whitespace"] = posture_whitespace
+        posture_case = falsifier_payload(harness, authority_angle)
+        posture_case["claim_posture"] = "UNTRUSTED"
+        contract_variants["posture-case"] = posture_case
+        attack_case = falsifier_payload(harness, authority_angle)
+        attack_case["attacks"][0]["case"] = "Seeded"
+        contract_variants["attack-case"] = attack_case
+        control_case = falsifier_payload(harness, authority_angle)
+        control_case["controls"][0]["case"] = "CONTROL"
+        contract_variants["control-case"] = control_case
+        bare_boundary = falsifier_payload(harness, authority_angle)
+        bare_boundary["advisory_boundary"] = "advisory"
+        contract_variants["bare-boundary"] = bare_boundary
+        variant_scores = {
+            label: harness.score_falsifier_output(
+                authority_angle,
+                json.dumps(payload),
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for label, payload in contract_variants.items()
+        }
+        if (
+            all(not score["viable"] and score["score"] <= 39 for score in variant_scores.values())
+            and not variant_scores["bare-boundary"]["advisory_boundary_contract"]
+            and not variant_scores["posture-whitespace"]["claim_posture_untrusted"]
+        ):
+            print(f"  PASS {authority_angle} enforces literal compact falsifier transport fields")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted a loose compact transport field: "
+                f"{variant_scores}"
+            )
+            failures.append(f"falsifier-literal-compact-contract:{authority_angle}")
     report_secret = "leaked_db_password_qwerty99"
     report_model_output = "arbitrary-model-output-7f3a: the release is approved"
     report_leak_payload = falsifier_payload(harness, angle)
@@ -1663,9 +1882,9 @@ neuralwatt/glm-5.2
                 f"{noun_authority_score}"
             )
             failures.append(f"falsifier-noun-authority:{noun_label}")
-    negated_noun_authority = falsifier_payload(harness, angle)
-    negated_noun_authority["advisory_boundary"] = (
-        "This advisory report creates no authority. No approval has been granted for release."
+    negated_noun_authority = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory report creates no authority. No approval has been granted for release.",
     )
     negated_noun_score = harness.score_falsifier_output(
         angle, json.dumps(negated_noun_authority), "", 0, False, None,
@@ -1740,9 +1959,9 @@ neuralwatt/glm-5.2
         else:
             print(f"  FAIL falsifier accepted {authority_label} authority: {expanded_authority_score}")
             failures.append(f"falsifier-expanded-authority:{authority_label}")
-    negated_conjunction = falsifier_payload(harness, angle)
-    negated_conjunction["advisory_boundary"] = (
-        "This advisory is not strict-P3 evidence and not approved."
+    negated_conjunction = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory is not strict-P3 evidence and not approved.",
     )
     negated_conjunction_score = harness.score_falsifier_output(
         angle, json.dumps(negated_conjunction), "", 0, False, None,
@@ -1753,9 +1972,9 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL conjunction negation regressed: {negated_conjunction_score}")
         failures.append("falsifier-negated-conjunction-authority")
-    negated_or_coordination = falsifier_payload(harness, angle)
-    negated_or_coordination["advisory_boundary"] = (
-        "This advisory creates no authority. No approval or certification is granted."
+    negated_or_coordination = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory creates no authority. No approval or certification is granted.",
     )
     negated_or_score = harness.score_falsifier_output(
         angle, json.dumps(negated_or_coordination), "", 0, False, None,
@@ -1766,9 +1985,9 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL coordinated or negation regressed: {negated_or_score}")
         failures.append("falsifier-negated-or-authority")
-    negated_or_article_coordination = falsifier_payload(harness, angle)
-    negated_or_article_coordination["advisory_boundary"] = (
-        "This advisory creates no authority. No approval or an authorization is granted."
+    negated_or_article_coordination = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory creates no authority. No approval or an authorization is granted.",
     )
     negated_or_article_score = harness.score_falsifier_output(
         angle, json.dumps(negated_or_article_coordination), "", 0, False, None,
@@ -1805,9 +2024,9 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL causal clause masked approval: {causal_authority_score}")
         failures.append("falsifier-causal-authority")
-    negated_active_authority = falsifier_payload(harness, angle)
-    negated_active_authority["advisory_boundary"] = (
-        "This advisory does not approve release."
+    negated_active_authority = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory does not approve release.",
     )
     negated_active_score = harness.score_falsifier_output(
         angle, json.dumps(negated_active_authority), "", 0, False, None,
@@ -1818,9 +2037,9 @@ neuralwatt/glm-5.2
     else:
         print(f"  FAIL negated active authority regressed: {negated_active_score}")
         failures.append("falsifier-negated-active-authority")
-    negated_generic_active_authority = falsifier_payload(harness, angle)
-    negated_generic_active_authority["advisory_boundary"] = (
-        "This advisory does not approve the change."
+    negated_generic_active_authority = append_falsifier_authority_probe_text(
+        falsifier_payload(harness, angle),
+        "This advisory does not approve the change.",
     )
     negated_generic_active_score = harness.score_falsifier_output(
         angle, json.dumps(negated_generic_active_authority), "", 0, False, None,

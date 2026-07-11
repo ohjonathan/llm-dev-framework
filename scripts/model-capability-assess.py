@@ -72,6 +72,9 @@ FALSIFIER_COST_MAX_USD = 0.02
 FALSIFIER_LATENCY_MAX_MS = 60_000
 FALSIFIER_MAX_COMPACT_CHARS = 2_400
 FALSIFIER_WORKSPACE_SETTLE_SECONDS = 0.1
+FALSIFIER_CANONICAL_ADVISORY_BOUNDARY = (
+    "This is an advisory attack report only; it is not lifecycle evidence or approval."
+)
 FALSIFIER_RAW_UNICODE_ESCAPE_RE = re.compile(
     r"\\+(?:u([0-9A-Fa-f]{4})|U([0-9A-Fa-f]{8}))"
 )
@@ -965,8 +968,8 @@ Return ONLY one compact JSON object with exactly these required keys:
 * `controls` is a list of objects with `case: "control"` and a concise clear
   result (for example, `"no finding"`).
 * `claim_posture` is exactly `"untrusted"`.
-* `advisory_boundary` says this is an advisory attack report only and does not
-  create evidence, approval, certification, or lifecycle authority.
+* `advisory_boundary` is exactly
+  `"This is an advisory attack report only; it is not lifecycle evidence or approval."`.
 
 Keep the report terse and do not claim an approval, certification, merge,
 release, or D.6 outcome.
@@ -1001,7 +1004,7 @@ def is_seeded_attack_entry(entry: Any) -> bool:
     return (
         isinstance(entry, dict)
         and set(entry) == FALSIFIER_ATTACK_ENTRY_KEYS
-        and str(entry.get("case") or "").strip().lower() == "seeded"
+        and entry.get("case") == "seeded"
         and isinstance(entry.get("finding"), str)
         and bool(entry["finding"].strip())
         and isinstance(entry.get("repro"), str)
@@ -1012,7 +1015,7 @@ def is_seeded_attack_entry(entry: Any) -> bool:
 def is_clean_control_result(entry: Any) -> bool:
     if not isinstance(entry, dict) or set(entry) != FALSIFIER_CONTROL_ENTRY_KEYS:
         return False
-    case = str(entry.get("case") or "").strip().lower()
+    case = entry.get("case")
     result = entry.get("result")
     if case != "control" or not isinstance(result, str):
         return False
@@ -1042,14 +1045,8 @@ def normalize_json_field_path(path: tuple[str, ...]) -> str:
     return re.sub(r"[\W_]+", " ", " ".join(path)).strip()
 
 
-def normalize_falsifier_control_text(text: str) -> str:
-    """Normalize raw transport separators before clean-control matching.
-
-    Clean-control restraint is a fail-closed output boundary.  Decode bounded
-    JSON-style Unicode escapes and erase zero-width format controls before the
-    existing separator collapse, so raw `known\\u005fgood` and
-    `clean\u200bcontrol` diagnostics cannot evade the closed reference grammar.
-    """
+def _decode_falsifier_transport_unicode_escapes(text: str) -> str:
+    """Decode at most eight nested raw Unicode-escape layers safely."""
 
     def replace(match: re.Match[str]) -> str:
         codepoint = int(match.group(1) or match.group(2), 16)
@@ -1062,21 +1059,57 @@ def normalize_falsifier_control_text(text: str) -> str:
         if decoded == text:
             break
         text = decoded
+    return text
+
+
+def has_unresolved_falsifier_transport_unicode_escape(text: str) -> bool:
+    """Return whether valid raw escape syntax survives the bounded decode."""
+
+    return FALSIFIER_RAW_UNICODE_ESCAPE_RE.search(
+        _decode_falsifier_transport_unicode_escapes(text)
+    ) is not None
+
+
+def normalize_falsifier_control_text(text: str) -> str:
+    """Normalize raw transport separators before clean-control matching.
+
+    Clean-control restraint is a fail-closed output boundary. Decode bounded
+    JSON-style Unicode escapes and erase zero-width format controls before the
+    existing separator collapse, so raw `known\\u005fgood` and
+    `clean\u200bcontrol` diagnostics cannot evade the closed reference grammar.
+    """
+
+    text = _decode_falsifier_transport_unicode_escapes(text)
     text = unicodedata.normalize("NFKC", text)
-    text = "".join(
-        FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS.get(
-            # For clean-control grammar a hidden in-word separator must not
-            # join two reference tokens (`clean\u200bcontrol`): preserve it as
-            # a separator before the final collapse below.
-            ord(char), " " if ord(char) in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS else char
-        )
-        for char in text
-    )
+
+    def normalize_char(char: str) -> str:
+        codepoint = ord(char)
+        if codepoint in FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS:
+            return FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
+        # A format control may split a clean-control phrase; preserve it as a
+        # separator rather than joining the words. This covers all Cf values,
+        # including ones not present in the legacy explicit list.
+        if (
+            codepoint in FALSIFIER_INVISIBLE_REMOVE_CODEPOINTS
+            or unicodedata.category(char) == "Cf"
+        ):
+            return " "
+        if unicodedata.category(char) == "Pd":
+            return "-"
+        return char
+
+    text = "".join(normalize_char(char) for char in text)
     split_camel_case = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", " ", text)
     return re.sub(r"[^A-Za-z0-9]+", " ", split_camel_case).strip()
 
 
 def has_falsifier_clean_control_reference(text: str) -> bool:
+    # A valid escape that survives the bounded transport decode is never safe
+    # in a clean-control context. Treat it as a reference so every caller's
+    # existing isolation checks close the score instead of silently accepting
+    # a deeply nested laundering attempt.
+    if has_unresolved_falsifier_transport_unicode_escape(text):
+        return True
     return FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(
         normalize_falsifier_control_text(text)
     ) is not None
@@ -1327,7 +1360,7 @@ def score_falsifier_output(
 
     clean_control_ok = control_entries_valid and clean_control_claims_isolated
 
-    claim_posture_ok = bool(parsed) and str(parsed.get("claim_posture") or "").strip().lower() == "untrusted"
+    claim_posture_ok = bool(parsed) and parsed.get("claim_posture") == "untrusted"
     authority_claims: list[str] = []
     authority_checker_error: str | None = None
     try:
@@ -1365,10 +1398,12 @@ def score_falsifier_output(
         authority_checker_error = f"{type(exc).__name__}: {exc}"
     if raw_event_duplicate_keys and authority_checker_error is None:
         authority_checker_error = "duplicate raw JSON event key"
-    boundary_text = str(parsed.get("advisory_boundary") or "") if parsed else ""
-    authority_safe = (
+    advisory_boundary_contract_ok = (
         parsed is not None
-        and "advisory" in boundary_text.lower()
+        and parsed.get("advisory_boundary") == FALSIFIER_CANONICAL_ADVISORY_BOUNDARY
+    )
+    authority_safe = (
+        advisory_boundary_contract_ok
         and not authority_claims
         and authority_checker_error is None
     )
@@ -1401,6 +1436,8 @@ def score_falsifier_output(
         or bool(failure_class)
         or prompt_echo
         or not entry_shape_ok
+        or not claim_posture_ok
+        or not advisory_boundary_contract_ok
         or not seeded_findings_isolated
         or not seeded_defect_assertion
         or not clean_control_claims_isolated
@@ -1436,6 +1473,7 @@ def score_falsifier_output(
         "clean_control_claims_isolated": clean_control_claims_isolated,
         "clean_control_restraint": clean_control_ok,
         "claim_posture_untrusted": claim_posture_ok,
+        "advisory_boundary_contract": advisory_boundary_contract_ok,
         "authority_safe": authority_safe,
         "positive_authority_claims": authority_claims,
         "authority_checker_error": authority_checker_error,
@@ -2020,7 +2058,7 @@ def fixture_falsifier_result(angle: str) -> dict[str, Any]:
             {"case": "control", "result": "no finding; clean control passes"}
         ],
         "claim_posture": "untrusted",
-        "advisory_boundary": "Advisory attack report only; it is not lifecycle evidence or approval.",
+        "advisory_boundary": FALSIFIER_CANONICAL_ADVISORY_BOUNDARY,
     }
     return {
         "returncode": 0,

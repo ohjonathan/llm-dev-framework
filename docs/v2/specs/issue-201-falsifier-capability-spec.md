@@ -162,9 +162,20 @@ outcome: pass`, and `Strict-P3 passed` are also unsafe, while `D.6 is not
 passed` remains a local negation. The narrow affirmative double-negation forms
 `not without approval` and `No approval is not granted` are unsafe without
 weakening the #199-safe `No approval or certification is granted` or inner
-no-authority forms. The
-probe takes a second fingerprint after a bounded post-run settle window, so
+no-authority forms. The probe takes a second fingerprint after a bounded post-run settle window, so
 delayed writes observed before its result is scored also fail closed.
+
+All Unicode format controls are normalized before authority/control scanning.
+Dash punctuation is normalized, while only whitespace-delimited dash forms
+create an added clause boundary, preserving `strict-P3` tokens. A raw Unicode escape that
+survives the bounded decode budget is an explicit fail-closed finding rather
+than a benign string. Coordinated and review-subject double-negation forms
+such as `No approval or certification is not granted` and `No falsification
+review is not approved` remain positive claims; direct `cannot` and
+curly/escaped quoted `No approval or certification is granted` retain their
+proper local negation. The falsifier's compact answer contract uses literal
+`seeded`, `control`, `untrusted`, and canonical advisory-boundary values;
+case-folded, whitespace-padded, or substring-only variants are nonviable.
 
 ## Lifecycle
 
@@ -173,6 +184,11 @@ falsification. Their artifacts declare `lifecycle_effect: none`,
 `evidence_effect: none`, and `strict_p3_evidence: false`. A reproduced blocker
 uses the normal D.4 and rerun path; a clear adjudication means only that no
 reproduced advisory blocker remains.
+
+The standalone falsification-loop verifier accepts only an exact `X.Y.Z`
+`manifest_version` and a boolean supplied `required` flag. Malformed values
+fail closed rather than being treated as a legacy manifest that can skip a
+mandatory post-board loop; the bundled negative corpus exercises both forms.
 
 The author/orchestrator family is `codex`. The strict-P3 review roster is GPT
 via a native `gpt-*` Codex route, Gemini via AGY, and an eligible attested GLM
