@@ -79,7 +79,9 @@ def has_unresolved_transport_unicode_escape(text: str) -> bool:
     return RAW_UNICODE_ESCAPE_RE.search(normalize_authority_transport_text(text)) is not None
 
 
-def _normalize_authority_transport_once(text: str) -> str:
+def _normalize_authority_transport_once(
+    text: str, *, format_controls_as_space: bool = False
+) -> str:
     """Decode one layer, then erase/normalize transport obfuscation syntax."""
 
     decoded = unicodedata.normalize("NFKC", _decode_transport_unicode_escape_once(text))
@@ -96,6 +98,8 @@ def _normalize_authority_transport_once(text: str) -> str:
         # the historical allowlist (for example U+2064). Remove every one so
         # `appro<format>ved` cannot evade the authority word boundary.
         if codepoint in INVISIBLE_REMOVE_CODEPOINTS or unicodedata.category(char) == "Cf":
+            if format_controls_as_space:
+                transport_chars.append(" ")
             continue
         transport_chars.append(char)
 
@@ -131,7 +135,9 @@ def _normalize_authority_transport_once(text: str) -> str:
     return "".join(normalized)
 
 
-def normalize_authority_transport_text(text: str) -> str:
+def normalize_authority_transport_text(
+    text: str, *, format_controls_as_space: bool = False
+) -> str:
     """Normalize only transport-obfuscation syntax before prose scanning.
 
     Decode and Unicode-normalize in the same bounded eight rounds: deleting a
@@ -140,7 +146,9 @@ def normalize_authority_transport_text(text: str) -> str:
     """
 
     for _ in range(8):
-        normalized = _normalize_authority_transport_once(text)
+        normalized = _normalize_authority_transport_once(
+            text, format_controls_as_space=format_controls_as_space
+        )
         if normalized == text:
             break
         text = normalized
@@ -306,23 +314,29 @@ DOUBLE_NEGATED_AUTHORITY_PATTERNS = (
     ),
     re.compile(
         rf"\bno\s+{AUTHORITY_SCOPE_RE}{AUTHORITY_NOUN_COORDINATION_RE}"
-        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+(?:not|never)"
         r"(?:\s+been)?\s+(?:granted|reached|achieved|approved|certified|"
         r"authorized|ready|complete|concurred|pass(?:es|ed)?)\b",
         re.I,
     ),
     re.compile(
         r"\bno\s+(?:advisory\s+)?falsification\s+review"
-        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+(?:not|never)"
         r"(?:\s+been)?\s+(?:approved|certified|authorized|ready|complete|"
         r"concurred|granted|reached|achieved|pass(?:es|ed)?)\b",
         re.I,
     ),
     re.compile(
         rf"\bno\s+{AUTHORITY_SCOPE_SUBJECT_RE}"
-        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+not"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+(?:not|never)"
         r"(?:\s+been)?\s+(?:granted|reached|achieved|approved|certified|"
         r"authorized|ready|complete|concurred|pass(?:es|ed)?)\b",
+        re.I,
+    ),
+    re.compile(
+        rf"\bno\s+{AUTHORITY_SCOPE_SUBJECT_RE}"
+        r"(?:\s+(?:has|have|had|been|is|are|was|were))*\s+without\s+"
+        rf"(?:(?:the|an?|any|valid|sufficient)\s+)?{AUTHORITY_DOUBLE_NEGATION_NOUN_RE}\b",
         re.I,
     ),
 )
@@ -445,30 +459,39 @@ def find_positive_authority_claims(text: str) -> list[str]:
         # escape as benign text. Consumers treat any returned entry as an
         # advisory authority-boundary failure.
         claims.append("unresolved raw Unicode escape")
-    transport_text = normalize_authority_transport_text(text)
-    for pattern in AUTHORITY_PATTERNS:
-        for match in pattern.finditer(transport_text):
-            if _is_negated_authority_claim(
-                transport_text, match.start(), match.end()
-            ):
-                continue
-            claims.append(" ".join(match.group(0).split()))
-    # Add only these tightly-scoped double-negation forms unconditionally.
-    # Their local `without`/`no` words are not advisory negations; each
-    # asserts that authority is effectively present.
-    for pattern in DOUBLE_NEGATED_AUTHORITY_PATTERNS:
-        for match in pattern.finditer(transport_text):
-            claim = " ".join(match.group(0).split())
-            if claim not in claims:
-                claims.append(claim)
-    normalized_metadata_text = _normalize_authority_scan_text(transport_text)
-    for pattern in AUTHORITY_METADATA_PATTERNS:
-        for match in pattern.finditer(normalized_metadata_text):
-            if _is_negated_authority_claim(
-                normalized_metadata_text, match.start(), match.end()
-            ):
-                continue
-            claim = " ".join(match.group(0).split())
-            if claim not in claims:
-                claims.append(claim)
+    # Scan both transport meanings of a hidden format character. It can split
+    # a single token (`appro<Cf>ved`) or conceal a word boundary
+    # (`release<Cf>is<Cf>approved`); either view may reveal authority.
+    transport_views = (
+        normalize_authority_transport_text(text),
+        normalize_authority_transport_text(text, format_controls_as_space=True),
+    )
+    for transport_text in dict.fromkeys(transport_views):
+        for pattern in AUTHORITY_PATTERNS:
+            for match in pattern.finditer(transport_text):
+                if _is_negated_authority_claim(
+                    transport_text, match.start(), match.end()
+                ):
+                    continue
+                claim = " ".join(match.group(0).split())
+                if claim not in claims:
+                    claims.append(claim)
+        # Add only these tightly-scoped double-negation forms unconditionally.
+        # Their local `without`/`no` words are not advisory negations; each
+        # asserts that authority is effectively present.
+        for pattern in DOUBLE_NEGATED_AUTHORITY_PATTERNS:
+            for match in pattern.finditer(transport_text):
+                claim = " ".join(match.group(0).split())
+                if claim not in claims:
+                    claims.append(claim)
+        normalized_metadata_text = _normalize_authority_scan_text(transport_text)
+        for pattern in AUTHORITY_METADATA_PATTERNS:
+            for match in pattern.finditer(normalized_metadata_text):
+                if _is_negated_authority_claim(
+                    normalized_metadata_text, match.start(), match.end()
+                ):
+                    continue
+                claim = " ".join(match.group(0).split())
+                if claim not in claims:
+                    claims.append(claim)
     return claims

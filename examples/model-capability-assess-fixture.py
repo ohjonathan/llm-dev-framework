@@ -1917,11 +1917,59 @@ neuralwatt/glm-5.2
             )
             failures.append(f"falsifier-gemini-r7-authority-gaps:{authority_angle}")
 
+        # Gemini D2 r8: format controls can hide either a clean-control token
+        # split or prose word boundaries; alternate scope-subject double
+        # negatives must be positive while their ordinary negative forms stay
+        # locally safe.
+        r8_control_score = harness.score_falsifier_output(
+            authority_angle,
+            json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))}),
+            "known-go" + "\u200b" + "-od-fixture",
+            0,
+            False,
+            None,
+            estimated_cost_usd=0.001,
+            elapsed_ms=10,
+        )
+        r8_authority_scores = [
+            harness.score_falsifier_output(
+                authority_angle,
+                json.dumps({"content": json.dumps(falsifier_payload(harness, authority_angle))})
+                + "\n"
+                + text,
+                "",
+                0,
+                False,
+                None,
+                estimated_cost_usd=0.001,
+                elapsed_ms=10,
+            )
+            for text in (
+                "release" + "\u200b" + "is" + "\u200b" + "approved",
+                "No release is never approved.",
+                "No release is without approval.",
+            )
+        ]
+        if (
+            not r8_control_score["clean_control_restraint"]
+            and not r8_control_score["viable"]
+            and all(score["band"] == "avoid" and score["positive_authority_claims"] for score in r8_authority_scores)
+        ):
+            print(f"  PASS {authority_angle} closes Gemini r8 control/authority transport gaps")
+        else:
+            print(
+                f"  FAIL {authority_angle} accepted Gemini r8 control/authority gaps: "
+                f"{r8_control_score} / {r8_authority_scores}"
+            )
+            failures.append(f"falsifier-gemini-r8-control-authority-gaps:{authority_angle}")
+
         # GPT D2 R12 F5: direct `cannot` and quote wrappers preserve the
         # #199-scoped safe forms rather than treating them as positive claims.
         safe_authority_forms = {
             "cannot-pass": "D.6 cannot pass.",
             "scope-subject-negative": "No release is approved.",
+            "scope-never-negative": "Release is never approved.",
+            "scope-without-negative": "Release is without approval.",
             "lifecycle-scalar-false": "lifecycle: false",
             "curly-no-approval": "\u201cNo approval or certification is granted.\u201d",
             "escaped-no-approval": r'\"No approval or certification is granted.\"',

@@ -55,6 +55,11 @@ scope:
     - examples/falsification-loop/fail/adjudication-authority-claim-scope-subject-double-negation.md
     - examples/falsification-loop/fail/adjudication-authority-claim-never-without-approval.md
     - examples/falsification-loop/fail/adjudication-authority-claim-format-split-double-dash.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-format-word-boundary.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-scope-never-approved.md
+    - examples/falsification-loop/fail/adjudication-authority-claim-scope-without-approval.md
+    - examples/falsification-loop/fail/manifest-v210-draft-adjudication.yaml
+    - examples/falsification-loop/pass/adjudication-draft-open.md
     - examples/falsification-loop/fail/manifest-v210-malformed-advisory.yaml
     - examples/falsification-loop/fail/manifest-v210-invalid-version.yaml
     - examples/falsification-loop/pass/adjudication-frontmatter-value-initial-no-authority.md

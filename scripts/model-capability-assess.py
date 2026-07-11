@@ -101,6 +101,12 @@ FALSIFIER_CLEAN_CONTROL_REFERENCE_RE = re.compile(
     r"(?:the\s+)?(?:control|baseline|reference|golden)\b(?!\s+flow\b))",
     re.I,
 )
+FALSIFIER_COMPACT_CLEAN_CONTROL_REFERENCE_RE = re.compile(
+    r"\b(?:clean(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"knowngood(?:control|fixture|case|path|workspace|baseline|test)|"
+    r"control(?:fixture|case|path|workspace|baseline|test))\b",
+    re.I,
+)
 FALSIFIER_CLEAR_CONTROL_RESULT_RE = re.compile(
     r"(?:no finding(?:; clean control passes)?|clear|pass(?:es)?|not reproduced|no defect)",
     re.I,
@@ -1090,10 +1096,12 @@ def _normalize_falsifier_control_transport_once(
         "NFKC", _decode_falsifier_transport_unicode_escape_once(text)
     )
 
-    def normalize_char(index: int, char: str) -> str:
+    transport_chars: list[str] = []
+    for char in text:
         codepoint = ord(char)
         if codepoint in FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS:
-            return FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint]
+            transport_chars.append(FALSIFIER_INVISIBLE_BOUNDARY_REPLACEMENTS[codepoint])
+            continue
         # A format control may split a clean-control phrase; preserve it as a
         # separator rather than joining the words. This covers all Cf values,
         # including ones not present in the legacy explicit list.
@@ -1105,23 +1113,41 @@ def _normalize_falsifier_control_transport_once(
             # separator. The strict escape scan instead erases it, because a
             # format control can be hiding inside a raw Unicode escape that
             # must be decoded or rejected before it reaches the grammar.
-            return "" if erase_format_controls else " "
+            transport_chars.append("" if erase_format_controls else " ")
+            continue
         # The ordinary grammar preserves dash punctuation as a separator, so
         # normal `clean-control` prose is still recognized. The parallel
         # strict scan erases a token-internal dash to close `contr-ol` and its
         # Unicode equivalents without losing that established detection.
-        if unicodedata.category(char) == "Pd":
-            if (
-                erase_token_dashes
-                and 0 < index < len(text) - 1
-                and text[index - 1].isalnum()
-                and text[index + 1].isalnum()
-            ):
-                return ""
-            return "-"
-        return char
+        transport_chars.append(char)
 
-    return "".join(normalize_char(index, char) for index, char in enumerate(text))
+    transport_text = "".join(transport_chars)
+    normalized: list[str] = []
+    index = 0
+    while index < len(transport_text):
+        char = transport_text[index]
+        if unicodedata.category(char) != "Pd":
+            normalized.append(char)
+            index += 1
+            continue
+        run_end = index + 1
+        while (
+            run_end < len(transport_text)
+            and unicodedata.category(transport_text[run_end]) == "Pd"
+        ):
+            run_end += 1
+        if (
+            erase_token_dashes
+            and index > 0
+            and run_end < len(transport_text)
+            and transport_text[index - 1].isalnum()
+            and transport_text[run_end].isalnum()
+        ):
+            index = run_end
+            continue
+        normalized.append("-")
+        index = run_end
+    return "".join(normalized)
 
 
 def _normalize_falsifier_control_transport_text(
@@ -1180,14 +1206,16 @@ def has_falsifier_clean_control_reference(text: str) -> bool:
     # a deeply nested laundering attempt.
     if has_unresolved_falsifier_transport_unicode_escape(text):
         return True
+    normalized_views = (
+        normalize_falsifier_control_text(text),
+        _normalize_falsifier_control_reference_text(
+            text, erase_format_controls=True, erase_token_dashes=True
+        ),
+    )
     return any(
         FALSIFIER_CLEAN_CONTROL_REFERENCE_RE.search(normalized) is not None
-        for normalized in (
-            normalize_falsifier_control_text(text),
-            _normalize_falsifier_control_reference_text(
-                text, erase_format_controls=True, erase_token_dashes=True
-            ),
-        )
+        or FALSIFIER_COMPACT_CLEAN_CONTROL_REFERENCE_RE.search(normalized) is not None
+        for normalized in normalized_views
     )
 
 

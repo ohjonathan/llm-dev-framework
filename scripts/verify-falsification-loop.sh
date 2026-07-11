@@ -325,7 +325,7 @@ def validate_artifact(path: Path, expected_stage: str | None = None, expected_ki
         )
     problems.extend(validate_boundary(meta, body, raw_frontmatter, path))
     if kind == "falsification-adjudication":
-        problems.extend(validate_adjudication_body(body, path))
+        problems.extend(validate_adjudication_body(body, path, draft=status == "draft"))
     return problems
 
 
@@ -368,7 +368,7 @@ def nonempty(value: str) -> bool:
     return value.strip().lower() not in EMPTY_VALUES
 
 
-def validate_adjudication_body(body: str, path: Path) -> list[str]:
+def validate_adjudication_body(body: str, path: Path, *, draft: bool = False) -> list[str]:
     rows, problems = parse_disposition_rows(body, path)
     for idx, row in enumerate(rows, 1):
         finding_id = row.get("finding id", "").strip()
@@ -383,12 +383,26 @@ def validate_adjudication_body(body: str, path: Path) -> list[str]:
         if disposition not in ALLOWED_DISPOSITIONS:
             problems.append(f"row {idx}: unknown disposition '{disposition}'")
             continue
-        if status in OPEN_STATUSES or not status:
+        if not status:
             problems.append(f"row {idx}: disposition {disposition} is still live ({status or 'missing status'})")
 
+        if finding_id.lower() == "none" and disposition not in {"accepted-nonblocking", "out-of-scope"}:
+            problems.append("row with finding id 'none' cannot carry blocker/rejected/evidence-needed disposition")
+
+        if draft:
+            # A standalone draft may retain open findings while they are being
+            # dispositioned. It still needs an accountable rationale and a
+            # next step where the disposition is advisory/nonblocking.
+            if not nonempty(rationale):
+                problems.append(f"row {idx}: draft adjudication requires rationale")
+            if disposition in {"accepted-nonblocking", "out-of-scope", "needs-more-evidence"} and not nonempty(follow_up):
+                problems.append(f"row {idx}: draft {disposition} requires follow-up")
+            continue
+
+        if status in OPEN_STATUSES:
+            problems.append(f"row {idx}: disposition {disposition} is still live ({status})")
+
         if finding_id.lower() == "none":
-            if disposition not in {"accepted-nonblocking", "out-of-scope"}:
-                problems.append("row with finding id 'none' cannot carry blocker/rejected/evidence-needed disposition")
             if status not in {"closed", "clear", "not-falsified"}:
                 problems.append("row with finding id 'none' must be closed/clear/not-falsified")
             continue
@@ -486,6 +500,12 @@ def validate_manifest(manifest_path: Path, stage: str) -> list[str]:
         problems.append(f"adjudication artifact not found: {adjudication_path}")
     else:
         problems.extend(f"{adjudication_path}: {p}" for p in validate_artifact(adjudication_path, expected_stage=stage, expected_kind="falsification-adjudication"))
+        try:
+            adjudication_meta, _body, _raw = split_frontmatter(read_text(adjudication_path), adjudication_path)
+        except FrontmatterParseError:
+            adjudication_meta = {}
+        if str(adjudication_meta.get("status", "")).strip().lower() != "closed":
+            problems.append(f"{adjudication_path}: required manifest adjudication must be closed")
     return problems
 
 
