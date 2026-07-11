@@ -33,7 +33,7 @@ canonical_sources:
 
 > **Source documents:** [`framework.md`](../framework.md), [`playbook.md`](../playbook.md), [`README.md`](../README.md), [`CHANGELOG.md`](../CHANGELOG.md), plus [`templates/00-orchestrator-runbook.md`](../templates/00-orchestrator-runbook.md) and [`manifest/example-manifest.yaml`](../manifest/example-manifest.yaml).
 
-> **Version context.** Current as of **v2.0.1** (released 2026-07-09; v2.0.0 "State layer, route planner & FSM-readiness" released 2026-07-06). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
+> **Version context.** Current as of **v2.0.2** (released 2026-07-10; v2.0.1 released 2026-07-09; v2.0.0 "State layer, route planner & FSM-readiness" released 2026-07-06). The workflow *structure* is stable across releases; capabilities newer than a given release are labelled with the version that introduced them. Adopters pin a specific tag via `.llm-dev/config.yaml`; this doc tracks the canonical latest.
 
 ---
 
@@ -383,13 +383,14 @@ flowchart TB
   a fixture corpus (frozen S5 protocol; S4 VSM transition table). Per the Q6
   ruling, **llm-dev owns the canonical VSM definition**; any external FSM
   engine consumes it, and strict-P3 gate evaluation stays in llm-dev.
-- **Operator surfaces** (v2.0.0 release batch + v2.0.1): `llm-dev goal-card`
+- **Operator surfaces** (v2.0.0 release batch + v2.0.x patches): `llm-dev goal-card`
   (V2-I96) with a structural boundary verifier;
   `llm-dev record-fallback-receipt` (v2.0.1, #190) generating the fail-closed
   `provider_limited_fallback` receipt; review-harness hardening (EH-14
   adversarial-slot asymmetry, EH-15-A/B regression-coverage and must-fire
-  corpora); and the advisory falsification review loop (V2-I127, post-v2.0.1,
-  unreleased).
+  corpora); and the advisory falsification review loop (V2-I127, released in
+  v2.0.2 — advisory-only; for `manifest_version >= 2.1.0` strict-P3 D.6
+  requires a resolved post-board falsification adjudication).
 
 ---
 
@@ -408,7 +409,7 @@ gitGraph
     commit id: "D.4: fixes"
     commit id: "D.6: final-approval gate"
     checkout main
-    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v2.0.1"
+    merge feat/deliverable-slug id: "Merge --no-ff" tag: "v2.0.2"
 ```
 
 ```mermaid
@@ -518,4 +519,4 @@ flowchart LR
 
 ## Summary
 
-The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across model families — first-party **Claude, Codex, Gemini, GPT** plus non-first-party **GLM/Qwen** routes (v1.14.0) — of which **≥3 distinct non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** since v1.10.0, and v1.14.0 adds the **OpenCode** substrate with a named GLM attestation route; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. v2.0.0 adds the **durable state layer** (C1 run-state spine → C3 route-resolution FSM → C4 shadow equivalence) beneath the evidence layer — explicit, queryable lifecycle state that never becomes receipt evidence. Current as of **v2.0.1**.
+The llm-dev framework orchestrates a **4-phase lifecycle** (Spec → Spec Review → Implement → Code Review) with two hard gates, enforced by a dedicated orchestrator that dispatches headless workers across model families — first-party **Claude, Codex, Gemini, GPT** plus non-first-party **GLM/Qwen** routes (v1.14.0) — of which **≥3 distinct non-author families** staff every review board. The core value proposition: **model diversity + role differentiation + evidence discipline + hash-bound execution receipts** catch issues a single-model workflow would miss. The Gemini family dispatches through **Antigravity (`agy`)** since v1.10.0, and v1.14.0 adds the **OpenCode** substrate with a named GLM attestation route; framework slices ship under honest **provider-limited fallback** rather than claiming strict-P3 certification they can't reach single-session. v2.0.0 adds the **durable state layer** (C1 run-state spine → C3 route-resolution FSM → C4 shadow equivalence) beneath the evidence layer — explicit, queryable lifecycle state that never becomes receipt evidence. Current as of **v2.0.2**.
