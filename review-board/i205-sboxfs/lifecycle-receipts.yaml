@@ -179,7 +179,9 @@ receipts:
   dispatch_batch_id: auto-i205-sboxfs-B.1-round-2
   supersedes_run_ids:
   - i205-sboxfs-b1-gemini-align.r1.c20260711T231433Z.81652.3bb119b4729c428dd6400e6c361bf7c6-alignment
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: i205-sboxfs-b1-gemini-align.r3.c20260712T022020Z.31713.4fc01271f2cef135b5290bf357d0eb79-alignment
+  superseded_at: '2026-07-12T02:20:34Z'
 - run_id: i205-sboxfs-b1-glm-adv.r2.c20260711T235352Z.57888.db00955d2d3d2cdb33345a9fef13c0df-adversarial
   dispatch_id: i205-sboxfs-b1-glm-adv
   capture_id: i205-sboxfs-b1-glm-adv.r2.c20260711T235352Z.57888.db00955d2d3d2cdb33345a9fef13c0df
@@ -256,7 +258,9 @@ receipts:
   dispatch_batch_id: auto-i205-sboxfs-B.1-round-2
   supersedes_run_ids:
   - i205-sboxfs-b1-glm-adv.r1.c20260711T231447Z.82707.f3394b762dea31623f62f7ac6c99e6ce-adversarial
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f-adversarial
+  superseded_at: '2026-07-12T02:22:59Z'
 - run_id: i205-sboxfs-b1-codex-peer.r2.c20260711T235337Z.56693.ecf0a4e99d9d93c64cec8ac043f21135-peer
   dispatch_id: i205-sboxfs-b1-codex-peer
   capture_id: i205-sboxfs-b1-codex-peer.r2.c20260711T235337Z.56693.ecf0a4e99d9d93c64cec8ac043f21135
@@ -292,4 +296,152 @@ receipts:
   dispatch_batch_id: auto-i205-sboxfs-B.1-round-2
   supersedes_run_ids:
   - i205-sboxfs-b1-codex-peer.r1.c20260711T231424Z.81080.27f123dc75a16ebf68e1c3c549b60143-peer
-  supersession_reason: redispatch round 2
+  supersession_reason: redispatch round 3
+  superseded_by_run_id: i205-sboxfs-b1-codex-peer.r3.c20260712T022011Z.31067.c0d2cf2feaf3d2787af7b82d0d3107b5-peer
+  superseded_at: '2026-07-12T02:33:25Z'
+- run_id: i205-sboxfs-b1-gemini-align.r3.c20260712T022020Z.31713.4fc01271f2cef135b5290bf357d0eb79-alignment
+  dispatch_id: i205-sboxfs-b1-gemini-align
+  capture_id: i205-sboxfs-b1-gemini-align.r3.c20260712T022020Z.31713.4fc01271f2cef135b5290bf357d0eb79
+  deliverable_id: i205-sboxfs
+  phase: B.1
+  round: 3
+  role: alignment
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 04-review-board-alignment
+  template_version: 1.0.0
+  prompt_sha256: d093bfab48adaa28dadb5d07ae3ddf5db7e3564d2b5f591fbbd7655f502ffbd6
+  input_artifact_sha256: d093bfab48adaa28dadb5d07ae3ddf5db7e3564d2b5f591fbbd7655f502ffbd6
+  output_artifact_path: review-board/i205-sboxfs/B.1-gemini-alignment.r3.md
+  output_artifact_sha256: 56d36bceefbf0a2b9f780b5bd6d7774c7a7c233bb21547fe5e45370797019aa2
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r3.c20260712T022020Z.31713.4fc01271f2cef135b5290bf357d0eb79.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r3.c20260712T022020Z.31713.4fc01271f2cef135b5290bf357d0eb79.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-12T02:20:21Z'
+  ended_at: '2026-07-12T02:20:34Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_stdout
+  dispatch_batch_id: auto-i205-sboxfs-B.1-round-3
+  supersedes_run_ids:
+  - i205-sboxfs-b1-gemini-align.r2.c20260711T235516Z.60304.0fb332e6737e17babbceb945857ea28d-alignment
+  supersession_reason: redispatch round 3
+- run_id: i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f-adversarial
+  dispatch_id: i205-sboxfs-b1-glm-adv
+  capture_id: i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f
+  deliverable_id: i205-sboxfs
+  phase: B.1
+  round: 3
+  role: adversarial
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: db0b78600f8b2a28cf4fd5170c7421489da28955ff8954c10cf69fb1311a0504
+  input_artifact_sha256: db0b78600f8b2a28cf4fd5170c7421489da28955ff8954c10cf69fb1311a0504
+  output_artifact_path: review-board/i205-sboxfs/B.1-glm-adversarial.r3.md
+  output_artifact_sha256: 034324596eade0b471b28b27abd0386237c77d9294d97a62b220495268c13917
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f.stderr.redacted.txt
+  stderr_sha256: 69701e30dc1de0ee9271ea1246334cd1ac90046a4e570a53bc95efe3bd3a94c7
+  started_at: '2026-07-12T02:20:34Z'
+  ended_at: '2026-07-12T02:22:59Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 034324596eade0b471b28b27abd0386237c77d9294d97a62b220495268c13917
+  promoted_artifact_sha256: 034324596eade0b471b28b27abd0386237c77d9294d97a62b220495268c13917
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:034324596eade0b471b28b27abd0386237c77d9294d97a62b220495268c13917
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-12T02:22:59Z'
+      evidence_artifact_path: review-board/i205-sboxfs/.route-attestation/i205-sboxfs-b1-glm-adv.r3.c20260712T022034Z.32276.09f7917b7c207ccd46096f2e0fe43d1f.live-probe.yaml
+      evidence_artifact_sha256: sha256:6309a3616babead1b62f146aff25890423f313808b8a4837fcd32f8efdb55a15
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:db0b78600f8b2a28cf4fd5170c7421489da28955ff8954c10cf69fb1311a0504
+      schema_version: 1
+      status: passed
+  dispatch_batch_id: auto-i205-sboxfs-B.1-round-3
+  supersedes_run_ids:
+  - i205-sboxfs-b1-glm-adv.r2.c20260711T235352Z.57888.db00955d2d3d2cdb33345a9fef13c0df-adversarial
+  supersession_reason: redispatch round 3
+- run_id: i205-sboxfs-b1-codex-peer.r3.c20260712T022011Z.31067.c0d2cf2feaf3d2787af7b82d0d3107b5-peer
+  dispatch_id: i205-sboxfs-b1-codex-peer
+  capture_id: i205-sboxfs-b1-codex-peer.r3.c20260712T022011Z.31067.c0d2cf2feaf3d2787af7b82d0d3107b5
+  deliverable_id: i205-sboxfs
+  phase: B.1
+  round: 3
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 2cbc2e4146f01e29a7312c16ff64e7bcc5e28327c84f67cf2a673610cb20c210
+  input_artifact_sha256: 2cbc2e4146f01e29a7312c16ff64e7bcc5e28327c84f67cf2a673610cb20c210
+  output_artifact_path: review-board/i205-sboxfs/B.1-codex-peer.r3.md
+  output_artifact_sha256: 9470f4247756179d0f9d5e2e88ec9b86a53bd139f9034fd95353441ea570e50a
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-codex-peer.r3.c20260712T022011Z.31067.c0d2cf2feaf3d2787af7b82d0d3107b5.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-codex-peer.r3.c20260712T022011Z.31067.c0d2cf2feaf3d2787af7b82d0d3107b5.stderr.txt
+  stderr_sha256: 1ce3d9e66a5ba3a1d83908390b3e382780d65e05ed0159ac71ec63c352b73d2a
+  started_at: '2026-07-12T02:20:12Z'
+  ended_at: '2026-07-12T02:33:25Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 9470f4247756179d0f9d5e2e88ec9b86a53bd139f9034fd95353441ea570e50a
+  promoted_artifact_sha256: 9470f4247756179d0f9d5e2e88ec9b86a53bd139f9034fd95353441ea570e50a
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-i205-sboxfs-B.1-round-3
+  supersedes_run_ids:
+  - i205-sboxfs-b1-codex-peer.r2.c20260711T235337Z.56693.ecf0a4e99d9d93c64cec8ac043f21135-peer
+  supersession_reason: redispatch round 3
