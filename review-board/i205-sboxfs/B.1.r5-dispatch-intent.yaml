@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 3d753a5f105551171e1c812d41d8dea3eb95fb77
+review_board_classification:
+  mode: i205_sboxfs_b1_r5_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Issue #205 B.1 round 5 is the strict reroute after round 4 FAILED its gate with only 1 of 3 counted seats landing (codex hit an account usage limit and produced no artifact or receipt; gemini failed F35 because planner narration preceded the frontmatter). Round 4 is preserved failed and non-countable; no provider-limited fallback is claimed or authorized. Round 5 reviews the same frozen target 3d753a5f105551171e1c812d41d8dea3eb95fb77 with the same three counted non-author families and dispatch ids at --round 5. Every dispatch row now carries phase: B.1 so AGY transcript-final recovery has intent-owned phase authority — correcting the round-4 authoring defect."
+dispatches:
+  - dispatch_id: i205-sboxfs-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-codex-peer.r5.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-codex-peer.r5.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-5 peer review of the rev11.3 contract frozen at 3d753a5f: capture-stable/managed-group-drained limits, the pipe-retaining versus pipe-closing escape asymmetry, the same-UID cross-process-FD residual, both spool creation modes with FD_CLOEXEC/non-inheritance and unchanged stdin, temporal persistence and SIGKILL semantics, best-effort cleanup, XDG scope, the marker producer/verifier boundary, sanitizer/hash/route-evidence ordering, the exact count of 17, and scope discipline."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-gemini-alignment.r5.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r5.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-5 alignment review of the rev11.3 contract frozen at 3d753a5f against the Phase 0 charter and issue #205; confirm the honesty of the stated residuals and the absence of scope expansion."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/B.1-glm-adversarial.r5.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r5.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-5 adversarial review of the rev11.3 contract frozen at 3d753a5f; attack the capture-stable proof, the escape asymmetry, the same-UID cross-process-FD residual, both spool creation modes, the temporal SIGKILL semantics, and the exactness of every stated bound."
+    status: pending
