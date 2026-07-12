@@ -52,8 +52,9 @@ files you read.
 - **Round 4 failed its gate.** **Round 5 completed but was not unanimous**: two seats approved and
   the peer seat returned a negative verdict caused purely by a **broken execution host on its own
   machine** — it never reached the frozen tree and **expressly did not assert any defect in the
-  contract**. **No contract defect stands against this contract**, and none is implied. That host
-  fault is now fixed. **Nothing from round 5 counts. Attack the contract fresh and on its merits.**
+  contract**. **No contract defect stands against this contract**, and none is implied. The
+  execution-host precondition is now satisfied for Round 6. **Nothing from round 5 counts. Attack
+  the contract fresh and on its merits.**
 - Two overclaims were **withdrawn**: that quiescence could be "proven", and that the capture spool was
   "inaccessible" to the child. The second is important — **unlinking removes a name, not
   reachability**, and on hosts permitting cross-process descriptor discovery a same-user process may

@@ -15,8 +15,8 @@ You may additionally write `review-board/i205-sboxfs/B.1-codex-peer.r6.md` with 
 ## YOU MUST ACTUALLY RUN THE SHELL — THIS IS THE POINT OF THIS ROUND
 
 **Your round-5 seat could not start a shell**, so no repository command ran, the frozen tree was
-never reached, and you correctly returned a non-approving verdict on **evidence grounds**. **That
-host fault has since been fixed.** Your shell is expected to work now.
+never reached, and you correctly returned a non-approving verdict on **evidence grounds**. **The
+execution-host precondition is now satisfied for Round 6.** Your shell is expected to work now.
 
 Therefore:
 
