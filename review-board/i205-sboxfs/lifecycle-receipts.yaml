@@ -1053,3 +1053,36 @@ receipts:
   supersedes_run_ids:
   - i205-sboxfs-b1-codex-peer.r7.c20260712T055013Z.23308.9dd3d0752d9452459c2a12d54e60eea0-peer
   supersession_reason: redispatch round 8
+- run_id: i205-sboxfs-d2-codex-adv.r1.c20260712T214625Z.51842.b434d287d037f209a5a3cb051d7d5ca8-adversarial
+  dispatch_id: i205-sboxfs-d2-codex-adv
+  capture_id: i205-sboxfs-d2-codex-adv.r1.c20260712T214625Z.51842.b434d287d037f209a5a3cb051d7d5ca8
+  deliverable_id: i205-sboxfs
+  phase: D.2
+  round: 1
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: b5984f1f52d73942da947cc532ca622cb31878987d15b88e1fa57bae2e926bb2
+  input_artifact_sha256: b5984f1f52d73942da947cc532ca622cb31878987d15b88e1fa57bae2e926bb2
+  output_artifact_path: review-board/i205-sboxfs/D.2-codex-adversarial.md
+  output_artifact_sha256: 655baeb62daf86f18585db2f71c41993eb79fa334431c64749a26837e09e341f
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r1.c20260712T214625Z.51842.b434d287d037f209a5a3cb051d7d5ca8.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r1.c20260712T214625Z.51842.b434d287d037f209a5a3cb051d7d5ca8.stderr.txt
+  stderr_sha256: 944d20350bab58243cb94cfd2655fc35c53f63f473d114f624ea68ae259eee59
+  started_at: '2026-07-12T21:46:25Z'
+  ended_at: '2026-07-12T21:47:58Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/D.2-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/D.2-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 655baeb62daf86f18585db2f71c41993eb79fa334431c64749a26837e09e341f
+  promoted_artifact_sha256: 655baeb62daf86f18585db2f71c41993eb79fa334431c64749a26837e09e341f
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-i205-sboxfs-D.2-round-1
