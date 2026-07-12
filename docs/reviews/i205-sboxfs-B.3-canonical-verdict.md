@@ -13,8 +13,10 @@ status: completed
 > `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
 > (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 was the intended final gate: it
 > EXECUTED and FAILED** (only 1 of 3 counted seats landed — see the Round-4 failed-gate section
-> below), so it is preserved **failed and non-countable**. **Round 5 is now the normative final B.1
-> round; its unanimity is the Phase-C gate**, and Phase C remains **LOCKED**. The Rev 11 adjudication of
+> below), so it is preserved **failed and non-countable**. **Round 5 then EXECUTED and completed
+> mechanically (3/3 seats, require-complete exit 0) but was NOT UNANIMOUS — 2 Approve / 1 Reject —
+> and is therefore NON-CERTIFYING.** **Round 6 is now the next normative strict gate**, and Phase C
+> remains **LOCKED**. The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document.
 
@@ -363,3 +365,36 @@ transcript-final recovery. R5 adds `phase: B.1` to **every** dispatch row.
 
 **Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable. Round 3
 remains historical. Phase C remains LOCKED. Round 5 is the strict reroute and the gate.**
+
+---
+
+## Round 5 — COMPLETE but NON-UNANIMOUS (preserved, non-certifying)
+
+**Round 5 completed mechanically and is NOT unanimous.** Full detail:
+`docs/reviews/i205-sboxfs-B.1-r5-gate-adjudication.md` (immutable).
+
+| Seat | Exit | Verdict | Evidence |
+|---|---|---|---|
+| codex peer | 0 | **Reject** | static-inspection — **shell could not start** |
+| gemini alignment | 0 | Approve | static-inspection |
+| glm adversarial | 0 | Approve | direct-run, attested (valid S6a sidecar) |
+
+`require-complete` on the R5 pair **exits 0** (3 completed, 0 pending). All three artifacts are
+**F35-valid**. Receipt schema passes (`check-jsonschema` exit 0). Protected pre-dispatch hashes
+remain exact; no locks remain; no fallback or substitution occurred.
+
+**The Codex Reject is an EVIDENCE failure, not a contract-defect finding.** Its stderr records
+`failed to spawn code-mode host … codex-code-mode-host: No such file or directory`, so **no
+repository command ran**. It states explicitly that the frozen tree at `3d753a5f` was not reached
+and the exact 17-item enumeration was not supplied, and that *"this is an evidence failure, not an
+assertion that the unseen contract contains a defect."* It requires a functioning execution host
+before its seat can count. **No contract defect is adjudicated.** Its verdict is nonetheless a
+valid artifact, preserved byte-identically and copied to `docs/reviews/` like any other — **a
+negative verdict is still lifecycle evidence.**
+
+**Receipt supersession:** all three seats appended R5 receipts. Codex and Gemini advance **R3 → R5**
+(R4 appended no receipts for them); GLM advances **R4 → R5**. All wrapper-owned.
+
+**Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED. A fresh
+strict Round 6 is required** — and must not be dispatched until the Codex execution host is
+functional. **No provider-limited fallback.** Round 6 is **not** prepared by this commit.
