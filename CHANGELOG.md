@@ -11,9 +11,18 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   to that capture's `--version` probe and its existing primary/fallback
   attempts, so OpenCode can no longer die opening its own `opencode.log`. Adds
   the closed-enum member `sandbox-filesystem-denied`, claimed only by a
-  whole-line stderr open-denial naming that capture's exact generated log path;
-  it ranks after the strong Bun/SQLite `local-cli-error` class and before every
-  HTTP/timeout/output class, and either local class suppresses wrapper fallback.
+  whole-line stderr open-denial naming that capture's exact generated log path.
+  The line grammar is fixed and portable: an optional colon-delimited
+  `unknown`/`error`/`fatal`/POSIX-errno label, `FileSystem.open`, the
+  parenthesized literal, and at most one of five fixed trailing errno phrases
+  (`permission denied`, `operation not permitted`, `read-only file system`,
+  `access denied`, `no such file or directory`) — never a host-derived
+  errno/strerror table, arbitrary prose, a bare errno name, or a same-line
+  HTTP/JSON upstream envelope, all of which keep their existing class. It ranks
+  after the strong Bun/SQLite `local-cli-error` class and before every
+  HTTP/timeout/output class, and either local class suppresses wrapper fallback
+  **per attempt**: a class bound on a fallback attempt can never be accepted as
+  success and stops every later fallback.
   Adds `scripts/_lib/opencode_capture.py`, the narrow process supervisor: each
   invocation runs in a fresh process group/session, capture spool descriptors
   are unlinked before spawn (`0600`, `FD_CLOEXEC`, non-inheritable, no pathname
@@ -24,7 +33,9 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   every capture-derived hash is computed over the sanitized bytes, and results
   and receipts carry the exact `XDG_DATA_HOME: "<redacted>"` /
   `XDG_STATE_HOME: "<redacted>"` markers, which the verifier enforces
-  both-or-neither (rows with neither remain historical-compatible). F36 now
+  both-or-neither on result rows AND on appended receipt rows — read from the
+  manifest-declared `lifecycle_receipt_inventory_path` when `--manifest` is
+  supplied — while rows with neither key remain historical-compatible. F36 now
   consumes the sanitized stdout snapshot: its algorithms are unchanged, but for
   root-bearing captures its persisted bytes and hashes intentionally differ.
   Model-written `worker_file`/F38 bytes stay outside the capture sanitizer and

@@ -3571,6 +3571,21 @@ if [[ "$should_try_fallback" == true ]]; then
       fallback_stdout_substantive=false
     fi
     append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive" "$fallback_detected_429" "$fallback_stdout"
+    # i205 R3 — EITHER local class suppresses wrapper fallback, PER ATTEMPT.
+    # This runs BEFORE the acceptance test below: a fallback attempt whose raw
+    # capture bound a local class (local-cli-error or sandbox-filesystem-denied)
+    # is a LOCAL substrate fault, so it can never be accepted as a success — not
+    # even when it exited 0 with verdict-shaped stdout — and no later fallback
+    # attempt may run. The chain stops here with the bound class; the frozen
+    # fallback-reason enum gains no new code (the tail below records the
+    # attempts actually made).
+    if [[ "$opencode_route" == "1" && -n "$opencode_local_failure_class" ]]; then
+      echo "dispatch-family-review: fallback attempt $attempt_n bound local failure class '$opencode_local_failure_class'; suppressing the remaining fallback chain" >&2
+      # Record the fallback attempts actually made, so the tail's
+      # 429_exhausted_after_<n>_fallbacks reason matches the recorded attempts.
+      num_fallbacks=$((attempt_n - 1))
+      break
+    fi
     fallback_recovered_internal_retry=false
     if [[ "$family" == "gemini" && $attempt_exit -eq 0 && "$fallback_detected_429" == true && "$fallback_stdout_substantive" == true ]]; then
       fallback_recovered_internal_retry=true

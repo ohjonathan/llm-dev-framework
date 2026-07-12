@@ -77,6 +77,25 @@ STRONG_LOCAL_MARKERS = re.compile(r"(bun:sqlite|databasemigrations|localmigratio
 _ERRNO_NAMES = sorted({name for name in errno.errorcode.values()}, key=len, reverse=True)
 _LABEL_WORDS = ["unknown", "error", "fatal"] + [name.lower() for name in _ERRNO_NAMES]
 
+
+# R2 — the FIXED, PORTABLE trailing errno-phrase vocabulary. These five phrases
+# are the whole trailer grammar: nothing else may follow the closing paren.
+#
+# The vocabulary is frozen here rather than derived from the host's
+# errno.errorcode / os.strerror, so the classifier is NOT OS-dependent and can
+# never admit a network/provider errno phrase (e.g. "connection refused"),
+# arbitrary prose, a bare errno NAME after the paren, a valid phrase followed by
+# extra words, or a same-line HTTP/JSON upstream envelope such as
+# "HTTP 503 service unavailable" — all of which keep their existing generic
+# class.
+_TRAILER_PHRASES = (
+    "permission denied",
+    "operation not permitted",
+    "read-only file system",
+    "access denied",
+    "no such file or directory",
+)
+
 _NONCE_DOMAIN = "opencode-capture-v1:"
 
 DEFAULT_CAPTURE_TIMEOUT = float(os.environ.get("LLM_DEV_OPENCODE_CAPTURE_TIMEOUT", "3600"))
@@ -276,13 +295,37 @@ def _normalize_line_stream(text: str) -> list[str]:
 
 
 def sandbox_signature_patterns(root: RuntimeRoot) -> list[re.Pattern[str]]:
-    """Whole-line patterns built from re.escape() of THIS capture's two literals."""
+    """Whole-line patterns built from re.escape() of THIS capture's two literals.
+
+    The grammar is STRUCTURALLY LOCAL, PORTABLE, and admits nothing else on the
+    line:
+
+        [ label ":" ] "FileSystem.open" "(" <this capture's literal> ")"
+                      [ (ws | ":") errno-phrase ] EOL
+
+    The optional label is ``unknown``/``error``/``fatal`` or a POSIX errno name
+    and MUST be COLON-DELIMITED — a label concatenated directly to
+    ``FileSystem.open`` is not accepted. The optional trailer is exactly one of
+    the five fixed phrases in ``_TRAILER_PHRASES``, case-insensitively. A bare
+    errno name after the closing paren, a valid phrase followed by extra words,
+    arbitrary prose, a network/provider phrase, and a same-line HTTP/JSON
+    upstream envelope — before or after the paren — do NOT match and keep their
+    existing generic class.
+    """
     literals = [
         f"{root.data_home}/opencode/log/opencode.log",
         f"{root.data_home_realpath}/opencode/log/opencode.log",
     ]
-    label = r"(?:(?i:" + "|".join(re.escape(w) for w in _LABEL_WORDS) + r")\s*[:\-]?\s*)?"
-    trailer = r"(?:\s*[:,\-]?\s*(?i:[a-z][a-z0-9 _.'\-]{0,80}))?"
+    label = (
+        r"(?:(?i:"
+        + "|".join(re.escape(w) for w in _LABEL_WORDS)
+        + r")[ \t]*:[ \t]*)?"
+    )
+    trailer = (
+        r"(?:[ \t]*:?[ \t]*(?i:"
+        + "|".join(re.escape(p) for p in _TRAILER_PHRASES)
+        + r"))?"
+    )
     patterns = []
     seen = set()
     for literal in literals:

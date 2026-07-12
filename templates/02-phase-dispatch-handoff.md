@@ -1368,10 +1368,27 @@ is claimed **only** by a whole-line open-denial signature on the child's
 **stderr** whose path is **exactly this capture's generated**
 `XDG_DATA_HOME/opencode/log/opencode.log` spelling (lexical or resolved,
 compared exactly — case-insensitivity applies only to the diagnostic words).
-A bare `FileSystem.open`, another file, an adjacent directory name, a `.bak`
-suffix, cross-line tokens, stdout prose, an HTTP/JSON envelope on the same
-line, plain stderr prose, and a **foreign root** all keep their existing
-class. Precedence, per attempt and before the 429/capacity retry decision:
+The line grammar is structurally local, portable, and fixed:
+
+```
+[ label ":" ] FileSystem.open ( <this capture's exact literal> ) [ (ws|":") errno-phrase ]
+```
+
+The optional label is `unknown`, `error`, `fatal`, or a POSIX errno name, and
+must be **colon-delimited** (a label concatenated to `FileSystem.open` is not
+accepted). The optional trailing errno phrase is exactly one of five fixed,
+case-insensitive phrases — `permission denied`, `operation not permitted`,
+`read-only file system`, `access denied`, `no such file or directory` — and
+nothing else. The vocabulary is **not** derived from the host's errno/strerror
+table, so the classifier is not OS-dependent and never admits a
+network/provider phrase such as `connection refused`. A bare `FileSystem.open`,
+another file, an adjacent directory name, a `.bak` suffix, cross-line tokens,
+stdout prose, an HTTP/JSON envelope on the same line (before **or after** the
+closing paren), a bare errno name after the paren, a valid phrase followed by
+extra words, arbitrary trailing prose, plain stderr prose, and a **foreign
+root** all keep their existing class — an
+`… (…/opencode.log) HTTP 503 service unavailable` line stays `server-5xx`.
+Precedence, per attempt and before the 429/capacity retry decision:
 strong Bun/SQLite markers (`local-cli-error`) first, then this signature,
 then the unchanged generic classes:
 
@@ -1385,8 +1402,12 @@ then the unchanged generic classes:
 8. `missing-auth`
 9. `malformed-output`
 
-**Either** local class suppresses wrapper fallback; otherwise the existing
-fallback behavior is unchanged.
+**Either** local class suppresses wrapper fallback, **per attempt**: a bound
+class on the primary opens no chain, and a class bound on a fallback attempt can
+never be accepted as success — not even when that attempt exits 0 with
+verdict-shaped stdout — and stops every later fallback attempt. Otherwise the
+existing fallback behavior, and the existing `fallback_reason` codes, are
+unchanged.
 
 ### OpenCode capture runtime root (issue #205)
 
@@ -1434,11 +1455,15 @@ differ**.
 The producer emits both exact redacted markers —
 `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"` — in
 `command_env_redacted` on every newly produced OpenCode result and appended
-receipt. The verifier enforces pair atomicity and exact values whenever either
-key is present; rows carrying neither key remain historical-compatible (no age
-discriminator exists and none is added). The generated path is never persisted
-in YAML, raw captures, stderr tails, receipts, route-attestation evidence, or
-logs.
+receipt. `scripts/verify-family-dispatch.sh` enforces pair atomicity and exact
+values whenever either key is present, on **result rows and on appended receipt
+rows alike**: receipt rows are read from the manifest-declared
+`lifecycle_receipt_inventory_path` when `--manifest` is supplied (the strict
+lifecycle call path always supplies it) and are scoped to the dispatch ids of the
+bundle under verification. Rows carrying neither key remain
+historical-compatible (no age discriminator exists and none is added). The
+generated path is never persisted in YAML, raw captures, stderr tails, receipts,
+route-attestation evidence, or logs.
 
 `scripts/verify-family-dispatch.sh` widens the executable allowlist
 to include `opencode` only for the named

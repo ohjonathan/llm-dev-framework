@@ -400,6 +400,35 @@ OPENCODE_FAILURE_CLASSES = frozenset({
 # never persisted.
 OPENCODE_XDG_MARKER_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
 OPENCODE_XDG_MARKER_VALUE = "<redacted>"
+
+
+def opencode_xdg_marker_problems(command_env_redacted, where):
+    """Pair-atomicity + exact-value check for the two redacted XDG markers.
+
+    Enforced only when a key is PRESENT: a row carrying NEITHER key stays
+    historical-compatible, because no age discriminator exists and none is
+    added. Shared by the result-row and receipt-row checks so both surfaces are
+    validated by the same rule.
+    """
+    if not isinstance(command_env_redacted, dict):
+        return []
+    problems = []
+    present = [k for k in OPENCODE_XDG_MARKER_KEYS if k in command_env_redacted]
+    if not present:
+        return []
+    if len(present) != len(OPENCODE_XDG_MARKER_KEYS):
+        missing = [k for k in OPENCODE_XDG_MARKER_KEYS if k not in command_env_redacted]
+        problems.append(
+            f"{where} command_env_redacted presents {present!r} without {missing!r}: "
+            "the XDG redacted markers are both-or-neither"
+        )
+    for key in present:
+        if command_env_redacted.get(key) != OPENCODE_XDG_MARKER_VALUE:
+            problems.append(
+                f"{where} command_env_redacted.{key} must be exactly "
+                f"{OPENCODE_XDG_MARKER_VALUE!r}, got {command_env_redacted.get(key)!r}"
+            )
+    return problems
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -3415,24 +3444,12 @@ for d in dispatches:
         # "<redacted>". Pair atomicity and exact values are enforced only when
         # a key is present; a historical row carrying NEITHER key stays
         # compatible, because no age discriminator exists and none is added.
-        # The generated runtime root must never appear here.
-        command_env_redacted = res.get("command_env_redacted")
-        if isinstance(command_env_redacted, dict):
-            present = [k for k in OPENCODE_XDG_MARKER_KEYS if k in command_env_redacted]
-            if present and len(present) != len(OPENCODE_XDG_MARKER_KEYS):
-                missing = [k for k in OPENCODE_XDG_MARKER_KEYS if k not in command_env_redacted]
-                add_problem(
-                    "OpenCode result command_env_redacted presents "
-                    f"{present!r} without {missing!r}: the XDG redacted markers are "
-                    "both-or-neither"
-                )
-            for key in present:
-                if command_env_redacted.get(key) != OPENCODE_XDG_MARKER_VALUE:
-                    add_problem(
-                        f"OpenCode result command_env_redacted.{key} must be exactly "
-                        f"{OPENCODE_XDG_MARKER_VALUE!r}, got "
-                        f"{command_env_redacted.get(key)!r}"
-                    )
+        # The generated runtime root must never appear here. The SAME rule is
+        # applied to appended OpenCode RECEIPT rows after this loop.
+        for _p in opencode_xdg_marker_problems(
+            res.get("command_env_redacted"), "OpenCode result"
+        ):
+            add_problem(_p)
         failure_class = res.get("opencode_dispatch_failure_class")
         if res_status == "failed":
             if failure_class not in OPENCODE_FAILURE_CLASSES:
@@ -3684,6 +3701,15 @@ for d in dispatches:
         primary_attempts = []
         successful_fallbacks = []
         fallback_attempt_count = 0
+        # i205 R3: a FAILED OpenCode-route result whose bound failure class is a
+        # LOCAL substrate class records a suppressed fallback chain — see the
+        # per-attempt rule below.
+        opencode_local_class_suppressed_fallback = (
+            (result_is_opencode_advisory_route or result_is_opencode_attested_route)
+            and res_status == "failed"
+            and str(res.get("opencode_dispatch_failure_class") or "")
+            in {"local-cli-error", "sandbox-filesystem-denied"}
+        )
         for attempt in attempts:
             if not isinstance(attempt, dict):
                 add_problem(f"fallback_attempts entry must be a mapping, got {type(attempt).__name__}")
@@ -3737,6 +3763,19 @@ for d in dispatches:
                             f"successful fallback attempt model_requested={requested!r} "
                             "requires stdout_substantive=true"
                         )
+                    elif opencode_local_class_suppressed_fallback:
+                        # i205 R3 — EITHER local class suppresses wrapper fallback
+                        # PER ATTEMPT. The producer refuses to accept a fallback
+                        # attempt whose raw capture bound a LOCAL substrate class
+                        # (local-cli-error / sandbox-filesystem-denied), even when
+                        # that attempt exited 0 with verdict-shaped stdout, and it
+                        # runs no later fallback. Inferring "successful fallback"
+                        # from the exit code alone would contradict the producer
+                        # and make the suppressed dispatch unverifiable
+                        # (split-brain). Scoped to FAILED OpenCode-route results
+                        # carrying a bound local class; every other family, route,
+                        # and historical row keeps the existing inference.
+                        pass
                     else:
                         successful_fallbacks.append(attempt)
             elif mode_value:
@@ -4852,6 +4891,74 @@ for d in dispatches:
             print(f"PASS advisory {did}: {fam}/{role} — superseded by {superseded_by} ({note})")
     else:
         print(f"PASS {did}: {fam}/{role} — artifact {os.path.basename(exp_artifact)}")
+
+# i205 R4.4 — receipt-row coverage for the both-or-neither XDG redacted-marker
+# validation. The contract requires the verifier to enforce pair atomicity and
+# exact values on every NEW result OR APPENDED RECEIPT that presents either key;
+# result rows are checked in the loop above, and the appended receipts of THIS
+# bundle are checked here.
+#
+# The inventory is read from the manifest-declared lifecycle_receipt_inventory_path
+# when --manifest is supplied (the same path verify-lifecycle already binds), so
+# the existing strict call path reaches these checks. Without --manifest, or
+# without that field, nothing changes.
+#
+# Scope: only receipt rows belonging to THIS intent's dispatch ids, and only
+# rows that are OpenCode receipts (execution_cli: opencode / an OpenCode route
+# field) or that present an XDG key at all. NO age discriminator is added: a row
+# carrying NEITHER key stays valid, and no schema field is introduced.
+receipt_inventory_rel = ""
+if isinstance(manifest_doc, dict):
+    receipt_inventory_rel = str(manifest_doc.get("lifecycle_receipt_inventory_path") or "").strip()
+if receipt_inventory_rel:
+    _inv_candidates = []
+    _inv_path = Path(receipt_inventory_rel).expanduser()
+    if _inv_path.is_absolute():
+        _inv_candidates.append(_inv_path)
+    else:
+        _inv_candidates.append(Path(repo_root) / _inv_path)
+        _inv_candidates.append(Path(manifest_path).resolve().parent / _inv_path)
+        _inv_candidates.append(Path.cwd() / _inv_path)
+    _inventory_file = next((p for p in _inv_candidates if p.is_file()), None)
+    if _inventory_file is not None:
+        try:
+            with open(_inventory_file) as _rf:
+                _inventory_doc = yaml.safe_load(_rf) or {}
+        except (OSError, yaml.YAMLError) as _exc:
+            print(
+                f"verify-family-dispatch: SKIP receipt XDG-marker check — cannot read "
+                f"{_inventory_file}: {_exc}",
+                file=sys.stderr,
+            )
+            _inventory_doc = {}
+        _bundle_dispatch_ids = {
+            str(d.get("dispatch_id") or "") for d in dispatches if isinstance(d, dict)
+        }
+        _receipt_problems = []
+        for _receipt in (_inventory_doc.get("receipts") or []):
+            if not isinstance(_receipt, dict):
+                continue
+            if str(_receipt.get("dispatch_id") or "") not in _bundle_dispatch_ids:
+                continue
+            _env = _receipt.get("command_env_redacted")
+            if not isinstance(_env, dict):
+                continue
+            _is_opencode_receipt = (
+                str(_receipt.get("execution_cli") or "").strip().lower() == "opencode"
+                or bool(str(_receipt.get("opencode_model_ref") or "").strip())
+            )
+            _presents_key = any(k in _env for k in OPENCODE_XDG_MARKER_KEYS)
+            if not (_is_opencode_receipt or _presents_key):
+                continue
+            _run_id = str(_receipt.get("run_id") or _receipt.get("dispatch_id") or "<receipt>")
+            _receipt_problems.extend(
+                opencode_xdg_marker_problems(_env, f"OpenCode receipt {_run_id}")
+            )
+        if _receipt_problems:
+            print(f"FAIL receipts ({_inventory_file.name}):")
+            for _p in _receipt_problems:
+                print(f"    ↳ {_p}")
+            fail_count += len(_receipt_problems)
 
 # Tail.
 print("---")

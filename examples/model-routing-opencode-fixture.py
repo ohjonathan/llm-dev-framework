@@ -602,6 +602,62 @@ VERDICT
         echo "Unknown: FileSystem.open (${sbox_foreign_log})" >&2
         exit 1
         ;;
+      sandbox-fs-prose-trailer)
+        # R2 admits ONLY an optional trailing errno phrase. Arbitrary prose after
+        # the closing paren is not a structurally local diagnostic.
+        echo "Unknown: FileSystem.open (${sbox_log}) but the model finished writing the review" >&2
+        exit 1
+        ;;
+      sandbox-fs-envelope-suffix)
+        # A same-line UPSTREAM envelope after the closing paren must keep its
+        # upstream class (server-5xx), never the local sandbox class.
+        echo "Unknown: FileSystem.open (${sbox_log}) HTTP 503 service unavailable" >&2
+        exit 1
+        ;;
+      sandbox-fs-fallback-chain)
+        # Attempt 1 (primary): a genuine provider-capacity failure that opens the
+        # fallback chain. Attempt 2 (fallback): exits 0 with verdict-shaped stdout
+        # AND a capture-bound local denial on stderr — it must NOT be accepted,
+        # and attempt 3 must never run.
+        chain_n=1
+        if [[ -n "${OPENCODE_FIXTURE_COUNTER:-}" ]]; then
+          printf 'run\n' >> "$OPENCODE_FIXTURE_COUNTER"
+          chain_n="$(grep -c . "$OPENCODE_FIXTURE_COUNTER" | tr -d ' ')"
+        fi
+        case "$chain_n" in
+          1)
+            echo "HTTP 429 rate limit exceeded" >&2
+            exit 1
+            ;;
+          2)
+            echo "Unknown: FileSystem.open (${sbox_log})" >&2
+            cat <<VERDICT
+---
+phase: B.1
+role: peer
+family: ${fixture_family}
+deliverable_id: i205-fallback-chain
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode fallback verdict
+
+## Verdict
+
+Approve
+
+A fallback attempt that binds a local class must never be accepted as success.
+VERDICT
+            exit 0
+            ;;
+          *)
+            echo "FIXTURE-VIOLATION: fallback attempt ${chain_n} ran after a bound local class" >&2
+            exit 1
+            ;;
+        esac
+        ;;
       sandbox-fs-429-suppressed)
         # A capacity signal AND a bound local class: the local class suppresses
         # the wrapper fallback chain even though fallback_models are declared.
@@ -1654,6 +1710,89 @@ def rel_or_abs(path: Path) -> str:
         return str(path)
 
 
+def run_i205_signature_grammar_checks(failures) -> None:
+    """R2 line grammar — focused, UNCOUNTED helper coverage.
+
+    These assertions do not touch the pinned ledgers (`PASS wrapper …`,
+    `PASS xdg-isolation:`, `PASS supervisor:`, `PASS local-class:`,
+    `PASS historical-compat:`); they pin the whole-line grammar directly against
+    the helper so the trailer vocabulary cannot drift back to an OS-dependent or
+    prose-admitting form.
+    """
+    sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+    import opencode_capture as oc
+
+    root = oc.create_runtime_root()
+    log = f"{root.data_home}/opencode/log/opencode.log"
+    resolved = f"{root.data_home_realpath}/opencode/log/opencode.log"
+
+    # The trailer vocabulary is a FIXED, PORTABLE five-phrase set — never the
+    # host's errno.errorcode / os.strerror table.
+    accepted = {
+        "no label and no trailer": f"FileSystem.open ({log})",
+        "unknown label": f"Unknown: FileSystem.open ({log})",
+        "errno label": f"EACCES: FileSystem.open ({resolved})",
+        "trailer permission denied": f"Error: FileSystem.open ({log}) permission denied",
+        "trailer operation not permitted": f"Error: FileSystem.open ({log}) operation not permitted",
+        "trailer read-only file system (case-insensitive)": f"Fatal: FileSystem.open ({log}) Read-Only File System",
+        "trailer access denied (colon-separated)": f"Error: FileSystem.open ({log}): Access Denied",
+        "trailer no such file or directory": f"EPERM: FileSystem.open ({log}) no such file or directory",
+        "JSON-escaped path": "Error: FileSystem.open (" + resolved.replace("/", "\\/") + ")",
+    }
+    rejected = {
+        "network/provider errno phrase (connection refused)": f"Unknown: FileSystem.open ({log}) connection refused",
+        "bare errno NAME after the closing paren": f"Error: FileSystem.open ({log}) EACCES",
+        "a valid phrase followed by extra words": f"Error: FileSystem.open ({log}) permission denied by the upstream provider",
+        "arbitrary trailing prose": f"Unknown: FileSystem.open ({log}) but the model finished the review",
+        "same-line HTTP 503 upstream suffix": f"Unknown: FileSystem.open ({log}) HTTP 503 service unavailable",
+        "label not colon-delimited": f"Unknown FileSystem.open ({log})",
+        "label concatenated to FileSystem.open": f"ErrorFileSystem.open ({log})",
+        "same-line JSON upstream envelope": '{"error":{"message":"Unknown: FileSystem.open (%s)"}}' % log,
+    }
+
+    for label, line in accepted.items():
+        check(
+            failures,
+            "r2-grammar",
+            f"accepted — {label}",
+            oc.matches_sandbox_signature(line, root)
+            and oc.local_failure_class("", line, root) == "sandbox-filesystem-denied",
+        )
+    for label, line in rejected.items():
+        check(
+            failures,
+            "r2-grammar",
+            f"rejected, generic classification retained — {label}",
+            not oc.matches_sandbox_signature(line, root)
+            and oc.local_failure_class("", line, root) == "",
+        )
+    check(
+        failures,
+        "r2-grammar",
+        "the trailer vocabulary is the fixed portable five-phrase set, not the host errno/strerror table",
+        oc._TRAILER_PHRASES
+        == (
+            "permission denied",
+            "operation not permitted",
+            "read-only file system",
+            "access denied",
+            "no such file or directory",
+        ),
+    )
+    check(
+        failures,
+        "r2-grammar",
+        "strong Bun/SQLite markers still outrank a grammatically perfect denial",
+        oc.local_failure_class(
+            "at prepare (bun:sqlite:345:37)",
+            f"Unknown: FileSystem.open ({log})",
+            root,
+        )
+        == "local-cli-error",
+    )
+    oc.cleanup_runtime_root(root.root, root.dev, root.ino)
+
+
 def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
     """The issue #205 contract, exercised against the real helper and wrapper."""
     sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
@@ -1873,6 +2012,43 @@ def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
     wrong_fails = verify_marker_variant("wrong-value", wrong_value, 1)
     both_passes = verify_marker_variant("both", lambda row: None, 0)
     neither_passes = verify_marker_variant("historical-neither", drop_both, 0)
+
+    # The SAME rule must reach the APPENDED RECEIPT. The verifier reads the
+    # manifest-declared lifecycle_receipt_inventory_path, so the existing strict
+    # call path (which always passes --manifest) covers receipt rows too.
+    def verify_receipt_variant(label: str, mutate, expect_rc: int) -> bool:
+        variant = tmp_root / "receipt-variants" / label
+        variant.mkdir(parents=True, exist_ok=True)
+        inventory = variant / "lifecycle-receipts.yaml"
+        doc = yaml.safe_load(receipt.read_text(encoding="utf-8")) or {}
+        mutate((doc.get("receipts") or [{}])[-1])
+        write_yaml(inventory, doc)
+        manifest = variant / "manifest.yaml"
+        write_yaml(manifest, {"lifecycle_receipt_inventory_path": rel(inventory)})
+        proc = subprocess.run(
+            [
+                "bash",
+                str(VERIFY),
+                "--allow-pending",
+                "--intent",
+                str(intent_d),
+                "--result",
+                str(result_d),
+                "--adopter-root",
+                str(ROOT),
+                "--manifest",
+                str(manifest),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == expect_rc
+
+    receipt_partial_fails = verify_receipt_variant("partial", drop_state, 1)
+    receipt_wrong_fails = verify_receipt_variant("wrong-value", wrong_value, 1)
+    receipt_both_passes = verify_receipt_variant("both", lambda row: None, 0)
+    receipt_neither_passes = verify_receipt_variant("historical-neither", drop_both, 0)
 
     # --- G. cleanup: identity-checked, fd-rooted, no-follow, best-effort ----
     clean_root = oc.create_runtime_root()
@@ -2099,9 +2275,18 @@ def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
     check(
         failures,
         "xdg-isolation",
-        "the verifier enforces pair atomicity and exact values when either key is present, while a historical row with neither key stays compatible and no discriminator is added",
-        partial_fails and wrong_fails and both_passes and neither_passes,
-        f"partial={partial_fails} wrong={wrong_fails} both={both_passes} neither={neither_passes}",
+        "the verifier enforces pair atomicity and exact values on RESULT rows AND on APPENDED RECEIPT rows when either key is present, while a historical row with neither key stays compatible and no discriminator is added",
+        partial_fails
+        and wrong_fails
+        and both_passes
+        and neither_passes
+        and receipt_partial_fails
+        and receipt_wrong_fails
+        and receipt_both_passes
+        and receipt_neither_passes,
+        f"result(partial={partial_fails} wrong={wrong_fails} both={both_passes} neither={neither_passes}) "
+        f"receipt(partial={receipt_partial_fails} wrong={receipt_wrong_fails} "
+        f"both={receipt_both_passes} neither={receipt_neither_passes})",
     )
     check(
         failures,
@@ -2310,6 +2495,37 @@ def run_i205_local_class_checks(failures, tmp_root: Path, stub: Path) -> None:
     )
     oc.cleanup_runtime_root(root.root, root.dev, root.ino)
 
+    # PER-ATTEMPT suppression: the primary opens the fallback chain on a genuine
+    # 429; fallback attempt 1 binds a local class while exiting 0 with
+    # verdict-shaped stdout. It must NOT be accepted as success, and fallback
+    # attempt 2 must never run.
+    counter = tmp_root / "i205" / "fallback-chain.count"
+    counter.parent.mkdir(parents=True, exist_ok=True)
+    chain_proc, chain_row, chain_intent, chain_result, chain_artifact = _i205_dispatch(
+        tmp_root,
+        stub,
+        "local-class-fallback-chain",
+        "sandbox-fs-fallback-chain",
+        fallback_models=["glm-4.7", "glm-4.6"],
+        extra_env={"OPENCODE_FIXTURE_COUNTER": str(counter)},
+    )
+    chain_attempts = (chain_row or {}).get("fallback_attempts") or []
+    chain_invocations = len(
+        [line for line in counter.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ) if counter.exists() else 0
+    fallback_attempt_suppressed = (
+        chain_proc.returncode == 1
+        and chain_invocations == 2  # primary + ONE fallback; attempt 3 never ran
+        and len(chain_attempts) == 2
+        and chain_attempts[1].get("mode") == "fallback"
+        and (chain_row or {}).get("status") == "failed"
+        and not chain_artifact.exists()
+        and (chain_row or {}).get("opencode_dispatch_failure_class")
+        == "sandbox-filesystem-denied"
+        and (chain_row or {}).get("fallback_reason") == "429_exhausted_after_1_fallbacks"
+        and (chain_row or {}).get("wrapper_429_classification") == "failed-fallback-exhausted"
+    )
+
     check(
         failures,
         "local-class",
@@ -2343,11 +2559,15 @@ def run_i205_local_class_checks(failures, tmp_root: Path, stub: Path) -> None:
     check(
         failures,
         "local-class",
-        "either local class suppresses wrapper fallback; otherwise existing fallback behavior is unchanged",
-        suppressed,
-        f"attempts={len(attempts)} reason={(row or {}).get('fallback_reason')!r}",
+        "either local class suppresses wrapper fallback PER ATTEMPT — a bound class on the primary opens no chain, and a class bound on a fallback attempt can never be accepted as success and stops every later fallback; otherwise existing fallback behavior is unchanged",
+        suppressed and fallback_attempt_suppressed,
+        f"primary(attempts={len(attempts)} reason={(row or {}).get('fallback_reason')!r}) "
+        f"chain(invocations={chain_invocations} attempts={len(chain_attempts)} "
+        f"class={(chain_row or {}).get('opencode_dispatch_failure_class')!r} "
+        f"status={(chain_row or {}).get('status')!r})",
     )
     run_verified(failures, "i205-local-class-suppression-verify", 0, intent, result)
+    run_verified(failures, "i205-local-class-fallback-chain-verify", 0, chain_intent, chain_result)
 
 
 def run_i205_historical_compat_checks(failures, tmp_root: Path, stub: Path) -> None:
@@ -3581,6 +3801,28 @@ def main() -> int:
                 1,
                 "malformed-output",
             )
+        # Direct negative coverage for the R2 trailer grammar: only an errno
+        # phrase may follow the closing paren. Arbitrary prose keeps
+        # malformed-output, and a same-line UPSTREAM envelope after the paren
+        # keeps its upstream class. These names sit outside the pinned
+        # near-miss/positive alternations, so the counted ledgers are unchanged.
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-fs-prose-trailer",
+            1,
+            "malformed-output",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-fs-envelope-suffix",
+            1,
+            "server-5xx",
+        )
+        run_i205_signature_grammar_checks(failures)
         run_i205_capture_checks(failures, tmp_root, stub)
         run_i205_local_class_checks(failures, tmp_root, stub)
         run_i205_historical_compat_checks(failures, tmp_root, stub)
