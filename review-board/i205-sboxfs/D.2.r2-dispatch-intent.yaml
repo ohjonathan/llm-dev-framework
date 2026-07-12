@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 2d7442b572525dc001542482ef4d0658b5480a2e
+review_board_classification:
+  mode: i205_sboxfs_d2_r2_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Fresh concurrent D.2 Round 2 implementation board against the unchanged frozen Phase C target 2d7442b572525dc001542482ef4d0658b5480a2e. Round 1 failed require-complete with zero countable seats: Codex returned an infrastructure-only Reject after its Homebrew binary could not start the missing adjacent code-mode host; Gemini timed out; GLM returned narration-prefixed bytes but no wrapper-valid artifact. Round 1 is immutable and non-countable. Round 2 reroutes all three seats fresh, never stitches across rounds, and corrects only route mechanics and prompt scope: a process-local PATH selects the signed ChatGPT.app Codex binary and adjacent helper while CODEX_CODE_MODE_HOST_PATH remains unset, with pre/post hashes and strict signatures pinning both executables; Gemini is static packet-only and command-free; GLM has a bounded read-only command set and may not mutate or clean the repository. The Claude implementation author is excluded from every counted seat. Codex adversarial and attested GLM alignment are direct-run; Gemini-through-AGY peer is static-inspection. No prior finding or approval is carried forward, no same-wave retry is allowed, fallback_models is empty for every row, and no provider-limited fallback is authorized. Overall strict-P3 and final certification remain pending D.2/D.3, D.5, post-board falsification, and D.6."
+dispatches:
+  - dispatch_id: i205-sboxfs-d2-codex-adv
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-codex-adversarial.r2.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-codex-adversarial.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh Round-2 adversarial implementation review of the exact Phase C target through a process-local PATH selecting the signed Codex app binary and its adjacent execution helper, with CODEX_CODE_MODE_HOST_PATH unset and both executable hashes/signatures pinned before and after the wave. Re-derive failure surfaces from the frozen diff and governing contract; attack classifier binding and precedence, wrapper-owned runtime isolation, capture stability and cleanup, sanitization and F36 input, result/receipt marker enforcement, per-attempt fallback suppression, verifier reachability, fixture non-vacuity, and compatibility. Round-1 evidence is excluded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-gemini-peer.r2.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-gemini-peer.r2.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Fresh Round-2 static peer review of the supplied exact-target implementation packet. Use no repository tools or commands. Assess completeness, maintainability, responsibility boundaries, producer/verifier symmetry, focused fixture quality, compatibility, operator-facing semantics, and documentation accuracy without claiming repository execution. Round-1 evidence is excluded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/D.2-glm-alignment.r2.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-glm-alignment.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Fresh Round-2 direct alignment review of the exact Phase C target against the i205 charter, rev11.5.1 contract, manifest anchors, backward-compatibility promises, declared residual risks, exact seven-path scope, and strict-P3 authorship separation. Use only the bounded read-only command set; never mutate or clean repository state. Round-1 evidence is excluded."
+    status: pending
