@@ -112,6 +112,15 @@ Implement only this behavior:
   `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. Never
   persist the generated path in YAML, raw captures, stderr tails, receipts,
   route-attestation evidence, or logs.
+- **Intentional compatibility hardening (accepted, not incidental).** Two
+  existing behaviors deliberately narrow, because neither can be made race-safe
+  as written: (a) **F38 candidate discovery** narrows from *arbitrary announced
+  write-message paths* to a **closed, pre-reserved bounded set** (the existing
+  deterministic fallback names) — an arbitrarily announced path cannot be owned
+  before the child names it, so it now **fails closed**, the same posture already
+  taken for an outside-root write; and (b) a **new per-artifact lease lock** is
+  introduced, reusing the wrapper's existing stale-owner semantics and registered
+  with the single cleanup owner. Both are in scope for this slice.
 - Preserve the #211 offset-500 classifier, all existing failure precedence,
   advisory/attested distinctions, the S6a same-capture binding, caller
   environment, historical receipt bytes, and existing receipt/schema versions.
@@ -191,13 +200,22 @@ Phase B.1:
 - `review-board/i205-sboxfs/B.1-codex-peer.md`
 - `review-board/i205-sboxfs/B.1-gemini-alignment.md`
 - `review-board/i205-sboxfs/B.1-glm-adversarial.md`
-- Final round-2 evidence uses `B.1.r2-dispatch-intent.yaml`,
-  `B.1.r2-dispatch-result.yaml`, `.r2` prompt/verdict paths, the same three
-  dispatch IDs, and wrapper-owned `--round 2` supersession links. Seed the r2
-  result from the byte-identical r1 result snapshot; only the r2 copy may gain
-  result-row backlinks.
-- Byte-identical normative copies of the final r2 verdicts under
-  `docs/reviews/i205-sboxfs-B.1-*.r2.md`.
+- Rounds 1 and 2 are **superseded history**, not final. Round 2 returned
+  2 approve / 1 request-changes (codex peer), so it is **not** the Phase-C gate.
+  Its evidence is preserved immutably: `B.1.r1-*`/`B.1.r2-*` intent and result
+  pairs, `.r1`/`.r2` prompt and verdict paths, and byte-identical normative
+  copies of both rounds' verdicts under `docs/reviews/i205-sboxfs-B.1-*.r1.md`
+  and `docs/reviews/i205-sboxfs-B.1-*.r2.md`.
+- **Round 3 is the normative, final B.1 round, and its unanimity is the Phase-C
+  gate.** Phase C does not open until all three counted seats approve at r3 and
+  the r3 bundle verifier exits 0. Final evidence uses
+  `B.1.r3-dispatch-intent.yaml`, `B.1.r3-dispatch-result.yaml`, `.r3`
+  prompt/verdict paths, the same three dispatch IDs, and wrapper-owned
+  `--round 3` supersession links. Seed each round's result from the previous
+  round's byte-identical snapshot; only the newer copy may gain result-row
+  backlinks.
+- Byte-identical normative copies of the **final r3** verdicts under
+  `docs/reviews/i205-sboxfs-B.1-*.r3.md`.
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:
@@ -429,7 +447,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r2-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board
