@@ -133,7 +133,11 @@ Implement only this behavior:
   evidence, or logs.
 - **Preserve unchanged**, and do NOT add: the existing OpenCode argv, config discovery, prompt,
   and model fallback; `worker_file`, F36, and F38 promotion semantics; artifact/result/receipt
-  locks; schemas; route attestation; and verifier behavior. In particular this slice adds **no**
+  locks; schemas; and route attestation. **Preserve all unrelated and historical verifier
+  behavior unchanged, EXCEPT for the two declared additions: acceptance of the new
+  `sandbox-filesystem-denied` enum member, and the both-or-neither XDG redacted-marker
+  validation** (a new result/receipt presenting either XDG key must present both, exactly
+  `<redacted>`; rows with neither are untouched). In particular this slice adds **no**
   `--pure`, `--agent`, config/agent preflights, permission policies,
   `OPENCODE_DISABLE_PROJECT_CONFIG`, tool/MCP/skill checks, read-only or stdout-only claims,
   cutover artifact-source rules, or F38 key rejection. Official OpenCode v1.17.18 source
