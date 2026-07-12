@@ -117,142 +117,135 @@ Implement only this behavior:
   `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. Never
   persist the generated path in YAML, raw captures, stderr tails, receipts,
   route-attestation evidence, or logs.
-- **Agent-pinned OpenCode boundary (the controlling design).** OpenCode 1.17.18
-  **silently falls back** when `--agent` names a missing agent or a subagent, so the
-  agent is pinned *and attested*. Inline config sets `default_agent: llm-dev-review`
-  AND defines `llm-dev-review` as `mode: primary` with the exact selected
-  provider/model and the duplicated restrictive policy. Invocation passes `--pure`
-  and `--agent llm-dev-review`, omits `--auto`, sets
-  `OPENCODE_DISABLE_PROJECT_CONFIG=1`, and keeps `--dir` at the adopter root.
-  Preflight BOTH `opencode debug config --pure` and
-  `opencode debug agent llm-dev-review --pure`; any missing/fallback diagnostic,
-  wrong mode/model, extra enabled tool, wrong rule order, or mismatch is fail-closed
-  **before model launch and before artifact mutation**.
-- **Attest the effective agent, not raw config.** OpenCode appends a generated
-  `external_directory` allow for its XDG tool-output path; permit **only** that
-  wrapper-owned ephemeral runtime path. The claim is narrowed to: *the only
-  adopter-tree write permission is the exact expected artifact.* Internal writes
-  under the wrapper-owned XDG data/state are allowed and destroyed. Also attest the
-  non-permission write controls — inline `plugin: []`, `formatter: false`,
-  `lsp: false`, `snapshot: false`, `share: disabled`, `autoupdate: false`, and
-  `enabled_providers` limited to the selected provider — subject to local capability
-  validation. Pin the **global model** as well as the agent model. Attest **effective
-  baseline+global+agent last-match semantics**, not a minimal permission array; the
-  only active generated external allow is the lexical
-  `XDG_DATA_HOME/opencode/tool-output/*`. `--pure` remains required. If the exact resolved posture cannot be
-  proven, refuse before mutation and launch.
-- **Never materialize provider secrets during preflight.** `debug config` expands
-  `{env:API_KEY}` to the REAL secret on stdout. Run both preflights in the adopter
-  repo cwd, with the same private XDG root and config shape but **safe placeholder**
-  API-key/endpoint env values; pipe raw stdout/stderr only through bounded process
-  memory into a parser emitting constant pass/fail diagnostics; never write, tee,
-  shell-trace, echo, or include payload text in an error; destroy buffers
-  immediately. Preflight must attest the same cwd/worktree and selected model/policy
-  shape as the real run. XDG scope covers the version probe, **both preflights**,
-  and all primary/fallback attempts.
-- **Path semantics.** OpenCode `edit` patterns are relative to `instance.worktree`,
-  not blindly `--dir`: require `git -C <adopter> rev-parse --show-toplevel` and
-  realpath equality with the adopter root. Normalize the expected path to POSIX
-  repo-relative and reject empty, absolute, `.`/`..` components, control characters,
-  and the wildcard metacharacters `*` and `?`; other characters are literal.
-- **Removals.** There is **no** adopter-root sentinel scan, sweep, or in-place
-  rewrite — unauthorized, and it can corrupt unrelated files. **F38 production is
-  disabled** for constrained rows.
-- **Mechanical R30-B discriminator — no receipt-schema change.** A constrained row
-  is defined entirely from already-valid result fields: `command_env_redacted`
-  carries `XDG_DATA_HOME == "<redacted>"` AND `XDG_STATE_HOME == "<redacted>"`, and
-  `command_argv_redacted` records `--pure` plus `--agent llm-dev-review` and omits
-  `--auto`. `command_argv_redacted` must be a `list[str]` beginning exactly
-  `["opencode","run"]` with `count("--pure")==1`, `count("--agent")==1`, the
-  immediately following token exactly `llm-dev-review`, and no `--auto`; duplicates and
-  the `--agent=<value>` joined form fail. A row presenting **any** marker component —
-  either XDG key, `--pure`, the **literal `--agent` flag**, or the `llm-dev-review`
-  token — is treated as attempting constrained semantics and must satisfy the
-  **complete exact tuple**; partial markers fail. Under active R30-B the constrained
-  `artifact_source` must be **explicitly present**. `opencode_promoted_artifact_*` is
-  rejected by **key presence/prefix**, even when null/empty; existing truthiness
-  behavior is preserved only for unmarked history. An explicit manifest
-  `writes_files_non_interactively: false` still forbids a constrained `worker_file`.
-  Marker validity and prefix rejection run **even without `--manifest`**; only the
-  R30-B capability exception is manifest-aware. Complete marker emission is a **wrapper
-  trust assumption** — total marker removal is indistinguishable from history. All
-  **124** current OpenCode result rows carry zero marker components and are therefore
-  mechanically historical; no claim is made about historical F38 *receipt schema*
-  validity, only that verifier behavior for unmarked rows is unchanged. For that tuple only, R30-B allows `artifact_source` of `worker_file`
-  or `raw_transcript_promoted`; a constrained row claiming
-  `opencode_written_file_promoted` or any `opencode_promoted_artifact_*` field
-  fails. Unmarked historical rows retain current R30-B/F38 behavior byte-for-byte.
-- **Transaction root OUTSIDE the worktree (proven blocker).** A real OpenCode 1.17.18
-  probe showed that with `read`+`glob`+`grep`/`list` allowed, a **broad glob/grep
-  returns an in-tree quarantined file's path and content even when path-specific
-  `read`/`list` denies exist** — breaking blind review and letting failed-primary bytes
-  seed a fallback. The lease, journal, quarantined predecessor, and failed-attempt
-  leaves therefore live **outside the real adopter root**, in a deterministic
-  identity-checked mode-0700 transaction root under a wrapper-validated
-  **same-filesystem sibling control root beneath `adopter_root.parent`**, keyed by
-  `sha256(real adopter root + NUL + normalized expected path)`, created with **`mkdir`
-  (its `EEXIST` failure IS the exclusivity primitive — there is no `mkdir` `O_EXCL`)**.
-  Validate every component no-follow, `owner == euid`, mode 0700, regular directory, and
-  `fstat(txn_root).st_dev == fstat(expected_parent).st_dev` **before any mutation**. An
-  unsupported directory `fsync` or an `EXDEV` rename **fails pre-mutation**; there is
-  **no copy fallback**. Transaction teardown is an **identity-checked CLOSED SET** of
-  `unlink`/`rmdir` calls — **never recursive**. If
-  no outside-adopter same-device location can be created, **fail closed — never fall
-  back in-tree.** The attested final `external_directory` **deny must cover the
-  transaction root**; only the reservation and the eventual published expected artifact
-  are ever in-tree. Journal+`fsync` the transaction root and parent before the first
-  rename and `fsync` affected dirs after every rename.
-- **Foreign identity at the expected leaf.** If the leaf becomes a symlink/dir/special
-  entry, or an inode whose identity is unrecognized/foreign, **do not mutate or restore
-  over it**: preserve the predecessor and the transaction for manual recovery. Only an
-  absent leaf or authorized regular capture output (the pinned reservation inode)
-  permits normal rollback/commit. Probed: OpenCode 1.17.18 **preserves the precreated
-  reservation inode** on write. Symlink (incl. dangling),
-  directory, and special entries refuse pre-launch untouched (F19 preserved). The
-  original regular predecessor is renamed once capture-wide; each attempt takes a
-  fresh `O_EXCL`/no-follow 0600 reservation with dev/inode pinned; a retry removes
-  only that attempt's leaf. Rollback restores the **original inode** preserving
-  bytes, mode, owner, ACL/xattrs, and mtime — ctime and parent-directory timestamps
-  are explicitly excluded.
-- **Supervisor and quiescence.** `Popen` under a blocked mask is invalid (the child
-  inherits it): spawn via feature-gated
-  `os.posix_spawn(setsid=True, setsigmask=(), setsigdef=HUP/INT/TERM)`, failing
-  before mutation if the capability is absent. The **supervisor itself** blocks
-  HUP/INT/TERM across `posix_spawn` → persist PID/PGID + journal + `fsync` → unblock,
-  while the child resets to an empty mask and default dispositions. On spawn/journal
-  failure the returned PID's group is **boundedly drained** before rollback. The
-  supervisor **never enters a blocking reap** when the leader misses its deadline. Poll `waitid(WNOHANG|WNOWAIT)`; never
-  block on `waitid` before `TERM`ing a live child. Keep the leader **unreaped** while
-  every destructive group signal is issued; reap only afterwards; then use signal-0
-  probes only and never signal that PGID again. `ESRCH` permits artifact consumption;
-  any non-`ESRCH` at deadline is a conservative failure — consume, hash, attest, and
-  restore **nothing**, leaving the transaction intact. `ESRCH` proves only that the
-  **original process group** is gone: a descendant that **detaches into a new session**
-  is an explicit residual. Catchable `HUP`/`INT`/`TERM`
-  roll back **only after proven quiescence** and preserve 129/130/143. `SIGKILL` to
-  wrapper or supervisor is outside automatic rollback: the fsynced lease/journal is
-  preserved for manual recovery, the next invocation refuses, and no stale journalled
-  PGID is ever signalled. The one shell trap coordinates cancellation and waits and
-  **never mutates transaction state inside a trap**.
-- **worker_file / F36 branches and the commit boundary.** After quiescence:
-  `worker_file` stages from the fstat-pinned reservation; otherwise, if sanitized
-  stdout yields a valid verdict, the attempt reservation/output is discarded and
-  sanitized normalized stdout is staged, recorded honestly as
-  `raw_transcript_promoted`. Both publish staged sanitized bytes atomically; F38 has
-  no constrained branch. `RESULT_COMMITTED` is the linearization point: prepare+fsync
-  the result temp under the result lock, publish+fsync the artifact, atomically
-  rename+fsync the completed result, then journal+fsync `RESULT_COMMITTED`. Before
-  it, catchable cleanup may roll back after quiescence; after a durable completed
-  result binds capture_id+artifact hash+source, the artifact is **never** rolled
-  back. The lease is held through the receipt append; a receipt failure leaves the
-  honest artifact and completed result with no receipt (verification fails) and must
-  not restore the predecessor. Ambiguous journal/result state fails closed for manual
-  recovery.
-- **The narrowed provable claim.** No unsanitized runtime-root bytes enter any
-  wrapper-controlled artifact or evidence surface; an out-of-policy write fails and
-  is reported **without being mutated**. Explicit residuals: hostile replacement
-  binary or permission-engine bypass, unmanaged same-UID writers, and writes outside
-  the adopter root.
+- **Sealed committed-source projection (the controlling design; supersedes pre-launch
+  adopter-tree reservation/quarantine).** Freeze
+  `projection_source_commit = git rev-parse HEAD` once at capture/bundle start; require
+  the board target surfaces committed and HEAD unchanged through the capture. Build each
+  attempt projection from that commit's **Git blobs**, never from dirty worktree bytes.
+  Dirty prior verdict/result/evidence files are **intentionally excluded**, preserving
+  blind sequential review. If required target content is dirty/uncommitted, **fail
+  pre-launch — never silently snapshot it.**
+- **Projection construction.** One private synthetic Git root **per attempt** under the
+  mode-0700 runtime root. NUL-safe enumerate the frozen tree; accept only 100644/100755
+  regular blobs; reject 120000 symlinks, 160000 gitlinks/submodules, specials, control or
+  `..` paths, normalization/case collisions, symlinked components, and any unsupported
+  mode. Copy blob bytes through no-follow `dirfd` traversal into independent inodes; omit
+  `.git` and the exact expected artifact path. Initialize a local synthetic `.git` with
+  templates/system/global config disabled, solely to establish the projection worktree.
+  Revalidate source commit/tree and the projection manifest. **Each attempt gets a fresh
+  projection; no primary output enters any retry projection.**
+- **Run only in the projection.** `opencode run --pure --agent llm-dev-review --model
+  <exact-primary-ref> --dir <projection-root> <prompt>`; `--auto` absent (joined
+  `--auto=*` also rejected); `OPENCODE_DISABLE_PROJECT_CONFIG=1`.
+  `command_argv_redacted` must **truthfully** carry the fixed token `<review-projection>`
+  in the `--dir` position — **never the runtime path** — and both `--dir` and that exact
+  marker are part of the constrained predicate. Prompt inspection instructions must be
+  **repo-relative**; absolute adopter paths are unavailable.
+- **Permission boundary, attested inside the projection.** Inline config sets
+  `default_agent: llm-dev-review` AND defines it `mode: primary` with the exact
+  provider/model and the duplicated policy (1.17.18 silently falls back on a
+  missing/subagent `--agent`). Pin the **global** model too. Preflight BOTH
+  `debug config --pure` and `debug agent llm-dev-review --pure` **inside the projection**;
+  any missing/fallback diagnostic, wrong mode/model, extra tool, or wrong rule order fails
+  closed **before launch and before mutation**. Attest **effective baseline+global+agent
+  last-match** semantics, not a minimal permission array. Also attest `plugin: []`,
+  `formatter:false`, `lsp:false`, `snapshot:false`, `share:disabled`, `autoupdate:false`,
+  and `enabled_providers` limited to the selected provider. The only active generated
+  external allow is the lexical `XDG_DATA_HOME/opencode/tool-output/*`.
+- **Preflight secrecy, stated narrowly.** `debug config` expands `{env:API_KEY}` to a real
+  secret. The contract does **not** claim arbitrary user-provider secrets never enter
+  memory. It claims: raw debug output may transiently contain secrets in **bounded parser
+  memory** but is **never written, echoed, teed, or logged**; selected-provider env values
+  are replaced with safe placeholders where required; diagnostics are constant; and
+  **parser/process exit discards the buffers**. **No cryptographic zeroization is
+  claimed.** Real `HOME`/`XDG_CONFIG_HOME` behavior is preserved. XDG scope covers the
+  version probe, **both policy preflights**, and every attempt.
+- **The real predecessor.** Inspect it **separately**; identity-pin parent and leaf; reject
+  symlink/directory/special and `st_nlink != 1`. **Do not mutate or quarantine it while the
+  model process exists.** Revalidate frozen HEAD and predecessor/parent identity **before
+  real mutation**. A foreign/unrecognized leaf identity is neither mutated nor restored
+  over.
+- **Accept and stage.** After proven process-group quiescence, accept **only the expected
+  projection leaf** via no-follow/`fstat`: regular, stable identity, `st_nlink == 1`.
+  Sanitize/validate/hash it and stage **outside** the adopter tree. F36 stdout stays
+  available; constrained F38 stays absent. `artifact_source: worker_file` means a
+  worker-created **expected-relative file in the isolated projection**, sanitized and
+  published byte-for-byte.
+- **Real transaction.** Same-device, outside the adopter tree; **no model-visible
+  transaction bytes exist while the covered process group is alive.** Lease keys use the
+  pinned expected-parent `(st_dev, st_ino)` plus a conservative
+  `unicodedata.normalize(...).casefold()` leaf identity — **not** solely a lexical real
+  path; false serialization is acceptable. Pin and journal **both** the predecessor and the
+  **staged candidate** identities (the staged inode is a **second authorized identity**;
+  rev6's reservation-inode-only rule is obsolete). **`EXDEV` on the first real rename,
+  before the source has moved, fails without mutation; no copy fallback.** **`st_dev` alone
+  is not claimed to prove rename compatibility.** Teardown is an identity-checked **closed
+  set** of `unlink`/`rmdir`, never recursive.
+- **Publication ordering (explicit).** artifact lease → result lock → prepare result →
+  validate candidate/predecessor → quarantine predecessor → publish staged candidate →
+  artifact-dir `fsync` → result replace → **result-dir `fsync` (THE LINEARIZATION POINT —
+  not `RESULT_COMMITTED`)** → journal committed → release result lock → receipt lock/append,
+  holding the artifact lease through the receipt outcome. **Receipt failure never rolls back
+  a committed result.** **Artifact replace success + artifact-dir `fsync` failure is
+  ambiguous:** preserve txn/runtime, **no rollback**, manual disposition. The **absence of
+  `RESULT_COMMITTED` never authorizes a rollback.**
+- **Terminal states.** Preflight failure before model/artifact mutation may emit a
+  constant/sanitized failed result with **no artifact hash**. After an ordinary failed
+  attempt with proven quiescence, the real predecessor remains **byte/inode-identical**, and
+  the failed result is emitted durably under the result lock with sanitized captures/class,
+  the lease held through the receipt attempt. If quiescence, runtime identity, or
+  transaction identity is **unproved**, emit **no result derived from moving captures**,
+  preserve runtime/txn, and return a fail-closed/manual status.
+- **Supervisor.** A **background** Python supervisor plus an interruptible Bash wait; a
+  **foreground Python child is forbidden** because Bash defers traps. Spawn via
+  `posix_spawn(setsid=True, setsigmask=(), setsigdef=HUP/INT/TERM)` (child gets an empty
+  mask and default dispositions); the supervisor blocks HUP/INT/TERM across the spawn →
+  persists PID/PGID + journal + `fsync` → unblocks; on spawn/journal failure the returned
+  PID's group is boundedly drained. The Bash trap forwards the **first** catchable signal
+  over an authenticated control channel or identity-pinned PID/PGID and waits for a
+  **bounded quiescence acknowledgement**; it never mutates transaction state. Poll
+  `waitid(WNOHANG|WNOWAIT)`; keep the leader **unreaped** through every destructive group
+  signal; reap only afterwards; then **signal-0 probes only**. **`ESRCH` permits
+  consumption** and proves only the **original** group is gone; **non-`ESRCH` at deadline is
+  a conservative failure** that consumes/hashes/attests/restores **nothing**. Never enter a
+  blocking reap when the leader misses its deadline. Catchable HUP/INT/TERM return
+  129/130/143, deferring to commit state.
+- **Fallback and classification.** For this constrained route, `fallback_models` must be
+  **empty**; a non-empty list **fails pre-launch**. The wrapper currently ignores
+  `model_to_use` and the attested strict GLM route uses no model fallback, so **a fallback
+  that was not run must never be recorded.** Bounded same-model transport retries each use a
+  **fresh projection** and the **exact pinned model**. For **every attempt**, run **raw**
+  SQLite/Bun preclassification, then **raw** sandbox-filesystem preclassification, **before
+  any HTTP/429/capacity retry decision and before sanitization**. **Either local class is
+  terminal and suppresses retry.** Generic retry logic runs only when neither matches. The
+  durable failed result uses the **terminal attempt's** classification; earlier attempt
+  metadata stays sanitized/redacted.
+- **Constrained-row predicate (R30-B), no receipt-schema change.** Attempt detection fires on
+  any of: either XDG key, `--pure`, the literal `--agent` flag, the `llm-dev-review` token,
+  `--dir`, or the `<review-projection>` marker. The complete tuple requires
+  `command_argv_redacted` be a `list[str]` beginning exactly `["opencode","run"]`, with one
+  `--pure`, one `--agent` followed by exactly `llm-dev-review`, `--model` with the exact
+  pinned ref, `--dir` with the fixed `<review-projection>` token, no `--auto`, and both XDG
+  keys `<redacted>`. **Partial markers fail.** `artifact_source` must be explicitly present
+  and exactly `worker_file` or `raw_transcript_promoted`; `opencode_promoted_artifact_*` is
+  rejected by **key presence/prefix** even when null/empty. A manifest
+  `writes_files_non_interactively: false` still forbids a constrained `worker_file`. Marker
+  validity and prefix rejection run **even without `--manifest`**; only the capability
+  exception is manifest-aware. Complete marker emission is a stated **wrapper trust
+  assumption**. **124** unmarked historical rows were **measured at `eaf4be7a`/cutover** —
+  a measurement, not an invariant, since future board rows change it.
+- **Implementation/test seam (declared, not implemented in Phase A).**
+  `scripts/_lib/opencode_capture.py` is an allowed future implementation path and the
+  required coordinator/test seam for the projection builder, supervisor, syscall adapters,
+  and **fault injection**. Its compile/smoke expectation (`python3 -m py_compile`) is in the
+  manifest. Fixtures must cover: pre-PGID signal, absent `waitid`, foreign inode,
+  artifact/result replace + `fsync` ambiguity, commit-time signal, source HEAD/predecessor
+  change, projection exclusions and distinct inodes, retry isolation, exact-write and
+  sibling denial, and `kill(wrapper_pid)`.
+- **Explicit residuals.** This is **not an OS sandbox**: hostile same-UID processes,
+  detached/new-session descendants, direct runtime compromise, and `SIGKILL`-stranded
+  mode-0700 state (runtime root and transaction) remain, requiring manual cleanup.
+- **Removed.** There is **no** adopter-root sentinel scan, sweep, or in-place rewrite.
 - Preserve the #211 offset-500 classifier, all existing failure precedence,
   advisory/attested distinctions, the S6a same-capture binding, caller
   environment, historical receipt bytes, and existing receipt/schema versions.
@@ -284,41 +277,18 @@ Ontos log. Do not change `route_attestation.py`, route-attestation profiles,
 receipt schemas, `strict_p3_core`, AGY health code, historical evidence, or
 `scripts/verify-all.sh`.
 
-The deterministic fixture must prove (exact per-prefix counts are pinned in the
-manifest and are mechanically checked against the spec's enumeration):
+The deterministic fixture must prove (exact per-prefix counts are pinned in the manifest
+and mechanically validated against the spec's enumeration):
 
-- the classifier: the observed capture-bound signature and three further positives
-  resolve to `sandbox-filesystem-denied`; a strong Bun/SQLite collision remains
-  `local-cli-error`; and all nine near misses — another file, bare
-  `FileSystem.open`, an adjacent directory name, a `.bak` suffix, cross-line tokens,
-  stdout prose, a stderr upstream envelope, plain stderr prose, and a **foreign
-  root** — do not resolve to the new class;
-- `PASS policy:` (17) — agent pinned and attested via both preflights; fallback /
-  wrong mode / wrong model / extra tool / wrong rule order fails closed before launch
-  and mutation; effective-agent attestation; only the generated wrapper-owned XDG
-  `external_directory` exception; non-permission controls attested; exact expected
-  write succeeds while sibling, dynamic, multi-file-patch, external, bash, task,
-  custom, and MCP writes are denied; path semantics and metacharacter rejection;
-  preflights never materialize provider secrets;
-- `PASS xdg-isolation:` (10) — per-capture roots spanning the probe, both preflights,
-  and every attempt; caller env preserved; sanitization and sentinel scan; resolved
-  config never persisted;
-- `PASS supervisor:` (17) — `posix_spawn(setsid, setsigmask=(), setsigdef)`; capability
-  absence fails before mutation; `waitid(WNOHANG|WNOWAIT)` ordering; leader kept
-  unreaped through every destructive signal; signal-0 probes only after reap; `ESRCH`
-  gates consumption; non-`ESRCH` is conservative failure; catchable 129/130/143 after
-  proven quiescence; `SIGKILL` leaves fail-closed state;
-- `PASS artifact-txn:` (23) — identity-checked transaction directory, component-wise
-  no-follow traversal, never auto-reclaimed, journal/fsync ordering, refusals,
-  once-capture-wide predecessor rename, original-inode rollback, fresh per-attempt
-  reservations, and no fallback contamination;
-- `PASS commit:` (12) — worker_file/F36 branches, atomic publication, `RESULT_COMMITTED`
-  ordering, no rollback after commit, and the receipt-under-lease rule;
-- `PASS r30b:` (11) — partial-marker failures, marked `worker_file` pass, marked F36
-  pass, marked F38/provenance fail, unmarked historical F38 pass;
-- `PASS no-sweep:` (4) — behavioral: constrained sibling/dynamic writes are denied and
-  absent, an unrelated pre-existing sentinel-bearing sibling is byte-unchanged, and no
-  adopter-root scan or mutation occurs;
+- the classifier: 1 observed capture-bound positive, 3 further positives, 1 Bun/SQLite
+  collision remaining `local-cli-error`, and 9 near misses (including a foreign root);
+- `PASS policy:` (18), `PASS projection:` (15), `PASS xdg-isolation:` (10),
+  `PASS supervisor:` (16), `PASS artifact-txn:` (15), `PASS commit:` (13),
+  `PASS retry:` (10), `PASS r30b:` (14), and `PASS no-sweep:` (4);
+- fault injection through the `scripts/_lib/opencode_capture.py` seam: pre-PGID signal,
+  absent `waitid`, foreign inode, artifact/result replace + `fsync` ambiguity, commit-time
+  signal, source HEAD/predecessor change, projection exclusions and distinct inodes, retry
+  isolation, exact write / sibling denial, and `kill(wrapper_pid)`;
 - existing classification fixtures remain unchanged and green.
 
 ## 3. Exact artifact list through Phase E

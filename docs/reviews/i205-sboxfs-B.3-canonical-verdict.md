@@ -174,72 +174,46 @@ fallback, and all three seats must approve before Phase C opens.
 
 Request changes
 
-## Current revision disposition (rev 6; appended — past reviews are NOT rewritten)
+## Current revision disposition (rev 7; appended — past reviews are NOT rewritten)
 
 The canonical disposition above remains **Request changes** from the round-2 board,
-preserved verbatim; the r1 and r2 consolidations are retained as `.r1`/`.r2` copies.
+preserved verbatim; the r1/r2 consolidations are retained as `.r1`/`.r2` copies.
 
-Rev 6 corrects a **proven confidentiality blocker** in rev 5 and tightens four
-contracts:
+Rev 7 replaces the pre-launch adopter-tree reservation/quarantine with a **sealed
+committed-source projection**. The model no longer runs against the adopter worktree at
+all:
 
-- **The transaction root moves OUTSIDE the worktree.** A real OpenCode 1.17.18 probe
-  showed that with `read`+`glob`+`grep`/`list` allowed, a **broad glob/grep returns an
-  in-tree quarantined file's path and content even when path-specific `read`/`list`
-  denies exist**. Rev 5 put the lease, journal, quarantined predecessor, and failed
-  attempt leaves *adjacent to the expected artifact* — i.e. in-tree — which would have
-  **broken blind review and let failed-primary bytes seed a fallback**. They now live in
-  a deterministic identity-checked mode-0700 transaction root under a wrapper-validated
-  **same-filesystem sibling control root beneath `adopter_root.parent`**, keyed by
-  `sha256(real adopter root + NUL + normalized expected path)`, with `st_dev` equality
-  validated before any mutation. If no outside-adopter same-device location can be
-  created, the wrapper **fails closed and never falls back in-tree**. Only the
-  reservation and the published artifact are ever in-tree, and the attested
-  `external_directory` **deny covers the transaction root**.
-- **The result linearization point is corrected.** It is the **durable completed-result
-  atomic rename + result-dir `fsync`**, not the later journal write. Rev 5's "before
-  `RESULT_COMMITTED` may roll back" wording dangerously included the
-  result-committed-but-journal-not-yet-written window. Cleanup is now blocked/deferred
-  across that critical section, and after the durable rename the artifact is **never**
-  rolled back.
-- **Foreign identity at the expected leaf is untouchable.** A symlink/dir/special entry
-  or an unrecognized inode is neither mutated nor restored over; the predecessor and
-  transaction are preserved for manual recovery. Probed: OpenCode 1.17.18 **preserves the
-  precreated reservation inode** on write.
-- **The marker predicate is exact and honest.** Attempt detection includes the literal
-  `--agent` flag; `command_argv_redacted` must be a `list[str]` beginning
-  `["opencode","run"]` with exactly one `--pure` and one `--agent` followed by
-  `llm-dev-review`, and no `--auto`. `opencode_promoted_artifact_*` is rejected by **key
-  presence**, even null/empty. Marker validity runs **without `--manifest`**; only the
-  capability exception is manifest-aware; a manifest
-  `writes_files_non_interactively: false` still forbids constrained `worker_file`.
-  Complete marker emission is a stated **wrapper trust assumption** — total marker
-  removal is indistinguishable from history. All **124** current OpenCode rows carry zero
-  marker components and are mechanically historical. No claim is made about historical F38
-  *receipt schema* validity (a pre-existing schema/verifier inconsistency is out of i205
-  scope).
-- **Config attestation** pins the **global** model as well as the agent model and attests
-  **effective baseline+global+agent last-match semantics**, not a minimal permission array.
-  The only active generated external allow is the lexical
-  `XDG_DATA_HOME/opencode/tool-output/*`.
-- **The `fsync`-failure window.** If the result `os.replace` succeeds but the
-  result-parent `fsync` fails, the visible result may already bind the artifact. That
-  state is **ambiguous**: preserve the transaction, **no rollback**, manual recovery.
-  Cancellation is checked immediately before the critical section, and an in-memory
-  `committed` flag is set after a successful `fsync` before any further fallible
-  operation. **The absence of `RESULT_COMMITTED` never authorizes a rollback.** A
-  catchable signal before commit may roll back after quiescence; one during or after
-  linearization completes the commit and returns the signal status **without rollback**.
-- **`mkdir`'s `EEXIST` is the exclusivity primitive** (there is no `mkdir` `O_EXCL`).
-  Transaction teardown is an identity-checked **closed set** of `unlink`/`rmdir` calls,
-  never recursive. An unsupported `fsync` or an `EXDEV` rename **fails pre-mutation**;
-  there is **no copy fallback**.
-- **`ESRCH` proves only the original process group is gone**; a descendant that detaches
-  into a new session is an explicit residual.
-- **Honest cleanup wording:** the preflight raw config never touches disk (bounded process
-  memory; buffers discarded by parser/process exit — **no cryptographic zeroization** is
-  claimed), and **`SIGKILL` can strand** the private runtime root and transaction root,
-  which then need manual cleanup.
+- **Frozen source.** `projection_source_commit` is frozen at capture start; each attempt is
+  built from **that commit's Git blobs**, never dirty worktree bytes. Dirty required target
+  content **fails pre-launch** — it is never silently snapshotted. Dirty prior
+  verdict/result/evidence files are **intentionally excluded**, which is what preserves
+  **blind sequential review**.
+- **Private synthetic Git root per attempt** under the mode-0700 runtime root, with strict
+  mode/type acceptance (only 100644/100755 blobs), rejection of symlinks, gitlinks,
+  specials, control/`..` paths, normalization-case collisions, and symlinked components;
+  independent inodes via no-follow `dirfd` copies; `.git` and the expected artifact omitted.
+  **Fresh per attempt, so no primary output can seed a retry.**
+- **The real predecessor is never mutated or quarantined while the model process exists**, and
+  is byte- and inode-identical after an ordinary failed attempt.
+- **No fallback.** `fallback_models` must be empty; the wrapper ignores `model_to_use` and the
+  attested GLM route uses none, so recording an unrun fallback is forbidden.
+- **Local classes are terminal.** Raw SQLite/Bun then raw sandbox preclassification run before
+  any retry decision and before sanitization, and either suppresses retry.
+- **Supervisor** is a **background** Python process with an interruptible Bash wait — a
+  foreground child is forbidden because Bash defers traps. The trap forwards the first signal
+  over an authenticated channel and awaits a bounded quiescence acknowledgement.
+- **Publication** ordering is explicit, with the **result-dir `fsync` as the linearization
+  point**; an artifact-dir `fsync` failure after a successful replace is **ambiguous** —
+  preserve, no rollback, manual disposition.
+- **Honest limits:** `st_dev` alone does **not** prove rename compatibility (the first rename
+  is the proof); the 124 unmarked historical rows are a **measurement at `eaf4be7a`/cutover**,
+  not an invariant; and this is **not an OS sandbox** — hostile same-UID processes,
+  detached/new-session descendants, direct runtime compromise, and `SIGKILL`-stranded state
+  remain explicit residuals.
+- **`scripts/_lib/opencode_capture.py`** is **declared** as the coordinator/test seam for
+  projection, supervisor, syscall adapters, and fault injection — **not implemented** in
+  Phase A.
 
-**Phase C remains locked.** The gate is unanimity of B.1 **round 3**, dispatched against
-the frozen contract commit once the maintainer audits and freezes it. No round-3 prompts,
-intent, or result exist.
+**Phase C remains locked.** Rev 7 is **not authorization to route**. The gate is unanimity of
+B.1 **round 3**, dispatched against a frozen contract commit once the maintainer audits and
+freezes it. No round-3 prompts, intent, or result exist.
