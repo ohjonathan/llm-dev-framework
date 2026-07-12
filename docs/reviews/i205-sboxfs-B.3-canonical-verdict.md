@@ -235,3 +235,49 @@ transaction, result, receipt, or lock coordinator — declared and **not impleme
 
 **Phase C remains locked** pending a fresh **unanimous B.1 round 3**. Rev 8 is **not**
 authorization to build prompts or route.
+
+### Rev 9 — bounded correction of rev 8 (current)
+
+The reduced rev-8 architecture is **accepted in principle**; rev 9 is a **bounded
+correction**. **No projection and no artifact transaction is reintroduced.**
+
+- **Exact, mechanically attestable invocation.** argv is pinned to
+  `opencode run --pure --agent llm-dev-review --model <exact opencode_model_ref> --dir <repo-root> <prompt>`,
+  with `--pure` exactly once, `--agent`/`--model`/`--dir` exactly once each, and no `--auto`
+  or `--auto=*`. `OPENCODE_DISABLE_PROJECT_CONFIG=1`. Permission maps are **ordered** (`"*"`
+  deny first, then only read/grep/glob/list allow) and **duplicated** at top level and agent.
+- **Threat model bounded to a trusted operator-owned global config**, since
+  HOME/XDG_CONFIG_HOME must stay real. Ambiguity still fails closed: `--pure` mandatory,
+  `plugin: []`, MCP empty, no project config, no active custom tools/skills, and the effective
+  enabled-tool **inventory and origins must be the four built-ins only** — refusing a
+  recognized custom-tool/skill root or any resolved tool/MCP entry, **including a name
+  collision with read/grep/glob/list**. The spec no longer claims `--pure` alone disables all
+  custom tools.
+- **Cleanup corrected.** XDG state is nested, so "closed set, never recursive" was impossible
+  and is withdrawn. After proven quiescence only: identity- and boundary-checked, **fd-rooted,
+  no-follow postorder recursive** deletion (`O_DIRECTORY|O_NOFOLLOW`, symlinks unlinked never
+  followed), aborting and preserving on ambiguity. Private residue is **permitted** on
+  `SIGKILL` or unproved quiescence, and the "no stranded raw bytes" claim is deleted.
+- **Preflight output is exceptional**: `debug config` may expand secrets, so its stdout **and**
+  stderr go only to a bounded in-memory parser with an explicit **byte ceiling** — overflow
+  kills/drains the child and fails closed. Never written to captures, logs, diagnostics,
+  result, or receipt. Only model-run streams use runtime temp captures.
+- **Forward-only cutover predicate** over fields this slice already introduces (no schema
+  field): partial tuples fail; a full-tuple completed row requires `raw_transcript_promoted`;
+  a full-tuple failed row requires **`worker_file`**. *This corrects the audit's stated
+  preference for `raw_stdout`:* `raw_stdout` is set only in the Gemini branch
+  (`dispatch-family-review.sh:3587`) and is restricted to Gemini by
+  `verify-family-dispatch.sh:4000`, so it is **not verifier-valid for OpenCode**; all **41**
+  failed OpenCode corpus rows carry `worker_file`. `opencode_written_file_promoted` and every
+  `opencode_promoted_artifact_*` key are rejected **by key presence**, including null/empty.
+  Historical rows with zero cutover components are untouched.
+- **Supervisor strengthened without expanding scope**: a status code alone is **not**
+  quiescence proof — a nonce/pipe-bound acknowledgement **plus** direct-child reap **plus**
+  original-PGID `ESRCH` are required, covering signal-before-PGID-publication, normal-exit
+  descendants, and supervisor death. No proof ⇒ preserve runtime, persist nothing
+  capture-derived.
+- **No wrapper fallback or retry**: `fallback_models: []` exactly, non-empty rejected
+  pre-launch, exactly one model attempt per capture.
+
+**Phase C remains locked** pending a fresh unanimous B.1 round 3. Rev 9 is **not**
+authorization to route.
