@@ -141,13 +141,15 @@ No row, result, or receipt is edited to reconcile the two views.
 
 The Codex R4 failed row carries an internally inconsistent field:
 
-- `raw_output_sha256` is **absent** and raw stdout is **0 bytes**;
+- raw stdout is **0 bytes**, and **`raw_output_hash`** records the **SHA-256 of the empty stream**
+  (there is **no** field named `raw_output_sha256`);
 - `artifact_sha256` is **`sha256:missing`** and `status` is **`failed`**;
-- yet **`fallback_attempts[0].stdout_substantive` is `true`**.
+- yet **`fallback_attempts[0].stdout_substantive` is `true`** — this is the oddity.
 
 That `true` comes from the wrapper's **default for non-Gemini / non-OpenCode families**, which does
-not compute substantiveness from the captured stream. **The raw hash, the artifact state, and the
-status are authoritative**; the `stdout_substantive` flag is not. **The row is preserved unedited.**
+not compute substantiveness from the captured stream. **The `raw_output_hash` (empty-stream), the
+artifact state, and the status are authoritative**; the `stdout_substantive` flag is not. **The row
+is preserved unedited.**
 
 This is logged as **non-gating wrapper metadata debt, outside this slice** — it did not affect the
 gate outcome (the seat failed on exit 1 with no artifact regardless), and correcting the wrapper

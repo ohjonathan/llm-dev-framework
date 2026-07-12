@@ -146,10 +146,10 @@ Request changes
 
 The round-3 canonical body above is preserved verbatim and snapshotted byte-identically at
 `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
-(2 Approve / 1 Request changes). **Round 4 is now the normative final B.1 round**; its unanimity
-was, at the time of this revision, the intended Phase-C gate. **Round 4 subsequently ROUTED and
-FAILED its gate** (1 of 3 counted seats); Phase C remains **LOCKED**, and **Round 5** is the strict
-reroute and the current gate.
+(2 Approve / 1 Request changes). **At the time of this revision, Round 4 was the intended normative
+final B.1 round; its unanimity was the intended Phase-C gate.** **Round 4 subsequently ROUTED and
+FAILED its gate** (1 of 3 counted seats); Phase C remains **LOCKED**, and **Round 5** is now the
+normative final round, the strict reroute, and the current gate.
 
 Rev 11 applies the independent adjudication of the three round-3 codex blockers **within the exact
 Move-1 scope** — no cgroups or process-tree enumeration, no projections/transactions/read-only
@@ -298,8 +298,9 @@ the completed r3 rows; the Phase C row is locked on **r4** unanimity; and the B.
 **superseded**, naming the immutable `.r3` snapshot for its frozen disposition and distinguishing
 this living unsuffixed document.
 
-Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). **Round 4
-is not routed.** Phase C remains locked.
+Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). *(At the
+time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**;
+**Round 5** is the strict reroute and the current Phase-C gate.)* Phase C remains locked.
 
 ### Rev 11.3 — precision corrections (current active contract)
 
@@ -322,8 +323,10 @@ Bounded precision fixes only; **no semantic addition**.
 - **Rev 11.2 is superseded by rev 11.3** as the living status; the active-contract label reads
   **rev11.3**.
 
-The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4 is
-not routed.** Phase C remains locked.
+The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4
+subsequently ROUTED and FAILED its gate** (1 of 3 counted seats — see the next section); it is
+preserved **failed and non-countable**. **Phase C remains LOCKED**, and **Round 5 is the strict
+reroute and the current Phase-C gate.**
 
 ---
 

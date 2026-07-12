@@ -11,7 +11,11 @@ I will now view the file provided by the user to understand the goal and scope o
 
 A valid Approve document followed — and it was **discarded**, because those two lines came first.
 Shape validation reads the **first bytes**. Any narration, plan, or "I will …" line invalidates the
-dispatch. There is no recovery and no second parse. **Do not repeat this.**
+dispatch.
+
+**There is no raw-stdout preamble stripping and no normalization.** The wrapper may use only the
+narrow, independently **phase-bound transcript-final recovery** path — and **you must not rely on
+it**. **Frontmatter-first remains your output obligation.** **Do not repeat this.**
 
 - Emit **no** preamble, plan, narration, "I will …" line, commentary, or code fence.
 - You have **no tools** and need none. Do **not** read files, list directories, run commands, or
