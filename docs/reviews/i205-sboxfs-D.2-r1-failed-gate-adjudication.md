@@ -79,12 +79,12 @@ demonstrated defect in commit `2d7442b`."*
 `direct-run` label itself.
 
 **The result row overstates it, and this is a recorded, unrepaired divergence.** The wrapper's
-result-row label scanner set `evidence_labels_used: [direct-run]` and `evidence_cap_violations: 0`
-because the **bare token `direct-run` appears in the artifact's prose** — in the sentence saying the
-label *was removed*, and in the sentence saying the seat *cannot contribute direct-run approval
-evidence*. The scanner reads visible prose tokens, not frontmatter intent, so a downgrade written in
-words became an upgrade recorded in metadata. **The frontmatter is authoritative; the row's
-`direct-run` label is a scanner overstatement and is NOT evidence of a direct run.**
+result-row label scanner set `evidence_labels_used: [direct-run]` and `evidence_cap_violations: 0`.
+The scanner unions frontmatter labels with unfenced, non-inline-code body tokens: it correctly
+ignored the first backticked mention, but the later bare phrase "direct-run approval evidence"
+added the label. The row is therefore scanner-consistent but semantically overstated. The artifact's
+frontmatter and explicit evidence-failure account establish that no repository execution occurred,
+so the row's label is NOT evidence of a direct run and the seat is non-countable.
 
 **No adjudication of contract defects arises from this seat**: it found none, assessed none, and
 claims none. It is preserved as a **failed-evidence, non-countable** seat.
@@ -186,10 +186,12 @@ It is not a defect and must not be "reconciled".
   fresh; nothing is stitched from Round 1.
 - **Round-2 preconditions, each traceable to a Round-1 failure:**
   1. **Codex (adversarial).** The Round-1 seat died because its `code-mode-host` executable was
-     missing. Round 2 must route Codex through the **signed
-     `/Applications/ChatGPT.app/Contents/Resources/codex`**, whose matching code-mode host is
-     **adjacent** to that executable, so repository commands reach the shell and the frozen target can
-     actually be bound.
+     missing. Round 2 must route Codex through a **process-local `PATH`** selecting the signed
+     `/Applications/ChatGPT.app/Contents/Resources/codex`, whose matching code-mode host is
+     **adjacent** to that executable, while `CODEX_CODE_MODE_HOST_PATH` remains unset. Hash and strict
+     signature checks must pin both the CLI and adjacent host immediately before and after the wave;
+     any change aborts the round. This lets repository commands reach the shell without weakening the
+     kickoff's self-update defense.
   2. **Gemini (peer).** The Round-1 seat exhausted the 10-minute AGY boundary. The Round-2 prompt
      must **reduce the command count and scope** enough for the seat to finish **within the existing
      CLI boundary** — the fix is prompt scope, not a longer timeout and not a substitute CLI.
