@@ -174,57 +174,72 @@ fallback, and all three seats must approve before Phase C opens.
 
 Request changes
 
-## Current revision disposition (rev 5; appended — past reviews are NOT rewritten)
+## Current revision disposition (rev 6; appended — past reviews are NOT rewritten)
 
 The canonical disposition above remains **Request changes** from the round-2 board,
 preserved verbatim; the r1 and r2 consolidations are retained as `.r1`/`.r2` copies.
 
-The Phase-A contract has since been pivoted and then corrected again. The current
-contract (rev 5) is the **agent-pinned OpenCode expected-path-only boundary**:
+Rev 6 corrects a **proven confidentiality blocker** in rev 5 and tightens four
+contracts:
 
-- **The agent is pinned fail-closed.** OpenCode 1.17.18 *silently falls back* when
-  `--agent` names a missing agent or a subagent, so naming it is not enough: inline
-  config sets `default_agent: llm-dev-review` **and** defines it `mode: primary` with
-  the exact provider/model and the duplicated policy. **Both** `debug config --pure`
-  and `debug agent llm-dev-review --pure` are preflighted, and any fallback / wrong
-  mode / wrong model / extra tool / wrong rule order refuses **before launch and
-  before mutation**. The **effective agent** is attested, not raw config.
-- **Preflight must never materialize provider secrets.** `debug config` expands
-  `{env:API_KEY}` to the real secret on stdout. Preflights therefore run with **safe
-  placeholder** credentials, through bounded process memory into a parser emitting
-  constant diagnostics — never written, teed, shell-traced, echoed, or embedded in an
-  error.
-- **Path semantics.** `edit` patterns bind to `instance.worktree`, so git-toplevel
-  realpath equality with the adopter root is required; `*` and `?` and `.`/`..` and
-  control characters are rejected.
-- **R30-B discriminator is an exact predicate over existing result fields — no
-  receipt-schema change**: both XDG keys `<redacted>` **and** `command_argv_redacted`
-  recording `--pure` and `--agent llm-dev-review` while omitting `--auto`. Any partial
-  marker **fails**. For that tuple only, `worker_file` or `raw_transcript_promoted`
-  are allowed; `opencode_written_file_promoted` or any `opencode_promoted_artifact_*`
-  field **fails**. Unmarked historical rows keep current behavior byte-for-byte.
-- **`flock` is withdrawn** (its long-lived owner was never named and cross-process FD
-  ownership was ambiguous) in favor of one **identity-checked transaction directory**
-  adjacent to the expected artifact, never auto-reclaimed, with journal/`fsync`
-  ordering, component-wise no-follow traversal, and **original-inode** rollback
-  preserving bytes/mode/owner/ACL/xattrs/mtime — ctime and parent-dir timestamps
-  explicitly excluded. Every "metadata-identically" claim is deleted.
-- **Supervisor:** `Popen` under a blocked mask is invalid, so the child is spawned via
-  `posix_spawn(setsid=True, setsigmask=(), setsigdef=…)` (verified locally). The leader
-  is kept **unreaped** while every destructive group signal is issued; only signal-0
-  probes follow the reap; **`ESRCH` gates artifact consumption**, and any non-`ESRCH`
-  at deadline is a conservative failure that consumes, hashes, attests, and restores
-  **nothing**.
-- **Restoration is qualified**: catchable signals only, and only after **proven
-  quiescence**. `SIGKILL` to wrapper or supervisor is outside automatic rollback — the
-  fsynced transaction is preserved for manual recovery and the next invocation
-  refuses.
-- **`RESULT_COMMITTED`** is the linearization point; after a durable completed result
-  binds capture_id + artifact hash + source, the artifact is **never** rolled back, and
-  a receipt failure must not restore the predecessor and falsify that result.
-- **Removed in full:** the adopter-root sentinel sweep and every adopter-root scan or
-  rewrite.
+- **The transaction root moves OUTSIDE the worktree.** A real OpenCode 1.17.18 probe
+  showed that with `read`+`glob`+`grep`/`list` allowed, a **broad glob/grep returns an
+  in-tree quarantined file's path and content even when path-specific `read`/`list`
+  denies exist**. Rev 5 put the lease, journal, quarantined predecessor, and failed
+  attempt leaves *adjacent to the expected artifact* — i.e. in-tree — which would have
+  **broken blind review and let failed-primary bytes seed a fallback**. They now live in
+  a deterministic identity-checked mode-0700 transaction root under a wrapper-validated
+  **same-filesystem sibling control root beneath `adopter_root.parent`**, keyed by
+  `sha256(real adopter root + NUL + normalized expected path)`, with `st_dev` equality
+  validated before any mutation. If no outside-adopter same-device location can be
+  created, the wrapper **fails closed and never falls back in-tree**. Only the
+  reservation and the published artifact are ever in-tree, and the attested
+  `external_directory` **deny covers the transaction root**.
+- **The result linearization point is corrected.** It is the **durable completed-result
+  atomic rename + result-dir `fsync`**, not the later journal write. Rev 5's "before
+  `RESULT_COMMITTED` may roll back" wording dangerously included the
+  result-committed-but-journal-not-yet-written window. Cleanup is now blocked/deferred
+  across that critical section, and after the durable rename the artifact is **never**
+  rolled back.
+- **Foreign identity at the expected leaf is untouchable.** A symlink/dir/special entry
+  or an unrecognized inode is neither mutated nor restored over; the predecessor and
+  transaction are preserved for manual recovery. Probed: OpenCode 1.17.18 **preserves the
+  precreated reservation inode** on write.
+- **The marker predicate is exact and honest.** Attempt detection includes the literal
+  `--agent` flag; `command_argv_redacted` must be a `list[str]` beginning
+  `["opencode","run"]` with exactly one `--pure` and one `--agent` followed by
+  `llm-dev-review`, and no `--auto`. `opencode_promoted_artifact_*` is rejected by **key
+  presence**, even null/empty. Marker validity runs **without `--manifest`**; only the
+  capability exception is manifest-aware; a manifest
+  `writes_files_non_interactively: false` still forbids constrained `worker_file`.
+  Complete marker emission is a stated **wrapper trust assumption** — total marker
+  removal is indistinguishable from history. All **124** current OpenCode rows carry zero
+  marker components and are mechanically historical. No claim is made about historical F38
+  *receipt schema* validity (a pre-existing schema/verifier inconsistency is out of i205
+  scope).
+- **Config attestation** pins the **global** model as well as the agent model and attests
+  **effective baseline+global+agent last-match semantics**, not a minimal permission array.
+  The only active generated external allow is the lexical
+  `XDG_DATA_HOME/opencode/tool-output/*`.
+- **The `fsync`-failure window.** If the result `os.replace` succeeds but the
+  result-parent `fsync` fails, the visible result may already bind the artifact. That
+  state is **ambiguous**: preserve the transaction, **no rollback**, manual recovery.
+  Cancellation is checked immediately before the critical section, and an in-memory
+  `committed` flag is set after a successful `fsync` before any further fallible
+  operation. **The absence of `RESULT_COMMITTED` never authorizes a rollback.** A
+  catchable signal before commit may roll back after quiescence; one during or after
+  linearization completes the commit and returns the signal status **without rollback**.
+- **`mkdir`'s `EEXIST` is the exclusivity primitive** (there is no `mkdir` `O_EXCL`).
+  Transaction teardown is an identity-checked **closed set** of `unlink`/`rmdir` calls,
+  never recursive. An unsupported `fsync` or an `EXDEV` rename **fails pre-mutation**;
+  there is **no copy fallback**.
+- **`ESRCH` proves only the original process group is gone**; a descendant that detaches
+  into a new session is an explicit residual.
+- **Honest cleanup wording:** the preflight raw config never touches disk (bounded process
+  memory; buffers discarded by parser/process exit — **no cryptographic zeroization** is
+  claimed), and **`SIGKILL` can strand** the private runtime root and transaction root,
+  which then need manual cleanup.
 
-**Phase C remains locked.** The gate is unanimity of B.1 **round 3**, which will be
-dispatched against the frozen contract commit once the maintainer audits and freezes
-it. No round-3 prompts, intent, or result exist.
+**Phase C remains locked.** The gate is unanimity of B.1 **round 3**, dispatched against
+the frozen contract commit once the maintainer audits and freezes it. No round-3 prompts,
+intent, or result exist.
