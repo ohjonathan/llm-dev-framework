@@ -4903,6 +4903,12 @@ for d in dispatches:
 # the existing strict call path reaches these checks. Without --manifest, or
 # without that field, nothing changes.
 #
+# FAIL CLOSED: once the manifest DECLARES the inventory, this check may not be
+# skipped. Failing to resolve the declared path to an existing file, to open or
+# parse it, to obtain a mapping root, or to obtain a receipts list is a
+# VIOLATION, not a silent SKIP — otherwise a deleted, unreadable, or malformed
+# inventory would silently retire the receipt-marker enforcement.
+#
 # Scope: only receipt rows belonging to THIS intent's dispatch ids, and only
 # rows that are OpenCode receipts (execution_cli: opencode / an OpenCode route
 # field) or that present an XDG key at all. NO age discriminator is added: a row
@@ -4911,32 +4917,60 @@ receipt_inventory_rel = ""
 if isinstance(manifest_doc, dict):
     receipt_inventory_rel = str(manifest_doc.get("lifecycle_receipt_inventory_path") or "").strip()
 if receipt_inventory_rel:
+    _receipt_problems = []
     _inv_candidates = []
     _inv_path = Path(receipt_inventory_rel).expanduser()
     if _inv_path.is_absolute():
         _inv_candidates.append(_inv_path)
     else:
         _inv_candidates.append(Path(repo_root) / _inv_path)
-        _inv_candidates.append(Path(manifest_path).resolve().parent / _inv_path)
+        if manifest_path:
+            _inv_candidates.append(Path(manifest_path).resolve().parent / _inv_path)
         _inv_candidates.append(Path.cwd() / _inv_path)
     _inventory_file = next((p for p in _inv_candidates if p.is_file()), None)
-    if _inventory_file is not None:
+    _inventory_doc = None
+    _inventory_label = os.path.basename(receipt_inventory_rel) or receipt_inventory_rel
+    if _inventory_file is None:
+        _receipt_problems.append(
+            f"manifest declares lifecycle_receipt_inventory_path={receipt_inventory_rel!r} "
+            "but it does not resolve to an existing file "
+            f"(searched: {[str(p) for p in _inv_candidates]!r})"
+        )
+    else:
+        _inventory_label = _inventory_file.name
         try:
             with open(_inventory_file) as _rf:
-                _inventory_doc = yaml.safe_load(_rf) or {}
+                _inventory_doc = yaml.safe_load(_rf)
         except (OSError, yaml.YAMLError) as _exc:
-            print(
-                f"verify-family-dispatch: SKIP receipt XDG-marker check — cannot read "
-                f"{_inventory_file}: {_exc}",
-                file=sys.stderr,
+            _receipt_problems.append(
+                f"declared lifecycle receipt inventory {_inventory_file} cannot be "
+                f"read or parsed: {_exc}"
             )
-            _inventory_doc = {}
+            _inventory_doc = None
+        else:
+            if not isinstance(_inventory_doc, dict):
+                _receipt_problems.append(
+                    f"declared lifecycle receipt inventory {_inventory_file} does not "
+                    f"parse to a mapping (got {type(_inventory_doc).__name__})"
+                )
+                _inventory_doc = None
+    if isinstance(_inventory_doc, dict):
+        _receipts = _inventory_doc.get("receipts")
+        if not isinstance(_receipts, list):
+            _receipt_problems.append(
+                f"declared lifecycle receipt inventory {_inventory_file} does not declare "
+                f"a receipts list (got {type(_receipts).__name__})"
+            )
+            _receipts = []
         _bundle_dispatch_ids = {
             str(d.get("dispatch_id") or "") for d in dispatches if isinstance(d, dict)
         }
-        _receipt_problems = []
-        for _receipt in (_inventory_doc.get("receipts") or []):
+        for _index, _receipt in enumerate(_receipts):
             if not isinstance(_receipt, dict):
+                _receipt_problems.append(
+                    f"declared lifecycle receipt inventory {_inventory_file} receipts[{_index}] "
+                    f"is not a mapping (got {type(_receipt).__name__})"
+                )
                 continue
             if str(_receipt.get("dispatch_id") or "") not in _bundle_dispatch_ids:
                 continue
@@ -4954,11 +4988,11 @@ if receipt_inventory_rel:
             _receipt_problems.extend(
                 opencode_xdg_marker_problems(_env, f"OpenCode receipt {_run_id}")
             )
-        if _receipt_problems:
-            print(f"FAIL receipts ({_inventory_file.name}):")
-            for _p in _receipt_problems:
-                print(f"    ↳ {_p}")
-            fail_count += len(_receipt_problems)
+    if _receipt_problems:
+        print(f"FAIL receipts ({_inventory_label}):")
+        for _p in _receipt_problems:
+            print(f"    ↳ {_p}")
+        fail_count += len(_receipt_problems)
 
 # Tail.
 print("---")

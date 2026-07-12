@@ -1379,7 +1379,9 @@ must be **colon-delimited** (a label concatenated to `FileSystem.open` is not
 accepted). The optional trailing errno phrase is exactly one of five fixed,
 case-insensitive phrases — `permission denied`, `operation not permitted`,
 `read-only file system`, `access denied`, `no such file or directory` — and
-nothing else. The vocabulary is **not** derived from the host's errno/strerror
+nothing else, separated from the closing paren by **at least one horizontal
+whitespace character or an optionally-spaced colon** (a phrase concatenated
+directly to the paren does not match). The vocabulary is **not** derived from the host's errno/strerror
 table, so the classifier is not OS-dependent and never admits a
 network/provider phrase such as `connection refused`. A bare `FileSystem.open`,
 another file, an adjacent directory name, a `.bak` suffix, cross-line tokens,
@@ -1460,7 +1462,11 @@ values whenever either key is present, on **result rows and on appended receipt
 rows alike**: receipt rows are read from the manifest-declared
 `lifecycle_receipt_inventory_path` when `--manifest` is supplied (the strict
 lifecycle call path always supplies it) and are scoped to the dispatch ids of the
-bundle under verification. Rows carrying neither key remain
+bundle under verification. Once the manifest **declares** that path the check
+**fails closed** — an inventory that does not resolve to an existing file, that
+cannot be read or parsed, whose root is not a mapping, or that carries no
+`receipts` list is a violation, never a skip. Without `--manifest`, or without
+the field, behavior is unchanged. Rows carrying neither key remain
 historical-compatible (no age discriminator exists and none is added). The
 generated path is never persisted in YAML, raw captures, stderr tails, receipts,
 route-attestation evidence, or logs.

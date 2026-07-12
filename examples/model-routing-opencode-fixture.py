@@ -1729,6 +1729,7 @@ def run_i205_signature_grammar_checks(failures) -> None:
     # The trailer vocabulary is a FIXED, PORTABLE five-phrase set — never the
     # host's errno.errorcode / os.strerror table.
     accepted = {
+        "colon-separated trailer with no space": f"Error: FileSystem.open ({log}):read-only file system",
         "no label and no trailer": f"FileSystem.open ({log})",
         "unknown label": f"Unknown: FileSystem.open ({log})",
         "errno label": f"EACCES: FileSystem.open ({resolved})",
@@ -1740,6 +1741,7 @@ def run_i205_signature_grammar_checks(failures) -> None:
         "JSON-escaped path": "Error: FileSystem.open (" + resolved.replace("/", "\\/") + ")",
     }
     rejected = {
+        "a phrase concatenated to the closing paren (no separator)": f"Error: FileSystem.open ({log})permission denied",
         "network/provider errno phrase (connection refused)": f"Unknown: FileSystem.open ({log}) connection refused",
         "bare errno NAME after the closing paren": f"Error: FileSystem.open ({log}) EACCES",
         "a valid phrase followed by extra words": f"Error: FileSystem.open ({log}) permission denied by the upstream provider",
@@ -2050,6 +2052,54 @@ def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
     receipt_both_passes = verify_receipt_variant("both", lambda row: None, 0)
     receipt_neither_passes = verify_receipt_variant("historical-neither", drop_both, 0)
 
+    # FAIL CLOSED: once a manifest DECLARES lifecycle_receipt_inventory_path, an
+    # unresolvable, unreadable, malformed-root, or malformed-receipts inventory
+    # must be a VIOLATION — never a silent skip that retires the enforcement.
+    def verify_inventory_defect(label: str, write_inventory) -> bool:
+        variant = tmp_root / "receipt-inventory-defects" / label
+        variant.mkdir(parents=True, exist_ok=True)
+        inventory = variant / "lifecycle-receipts.yaml"
+        write_inventory(inventory)
+        manifest = variant / "manifest.yaml"
+        write_yaml(manifest, {"lifecycle_receipt_inventory_path": rel(inventory)})
+        proc = subprocess.run(
+            [
+                "bash",
+                str(VERIFY),
+                "--allow-pending",
+                "--intent",
+                str(intent_d),
+                "--result",
+                str(result_d),
+                "--adopter-root",
+                str(ROOT),
+                "--manifest",
+                str(manifest),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == 1 and "FAIL receipts" in proc.stdout
+
+    def _no_file(path: Path) -> None:
+        if path.exists():
+            path.unlink()
+
+    def _invalid_yaml(path: Path) -> None:
+        write_text(path, "receipts: [\n  - run_id: broken\n:::not yaml:::\n")
+
+    def _malformed_root(path: Path) -> None:
+        write_text(path, "- just\n- a\n- list\n")
+
+    def _malformed_receipts(path: Path) -> None:
+        write_yaml(path, {"schema_version": 1, "receipts": "not-a-list"})
+
+    inventory_missing_fails = verify_inventory_defect("missing", _no_file)
+    inventory_unreadable_fails = verify_inventory_defect("invalid-yaml", _invalid_yaml)
+    inventory_bad_root_fails = verify_inventory_defect("malformed-root", _malformed_root)
+    inventory_bad_receipts_fails = verify_inventory_defect("malformed-receipts", _malformed_receipts)
+
     # --- G. cleanup: identity-checked, fd-rooted, no-follow, best-effort ----
     clean_root = oc.create_runtime_root()
     os.makedirs(os.path.join(clean_root.data_home, "opencode", "log"), exist_ok=True)
@@ -2101,6 +2151,20 @@ def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
         oc.cleanup_runtime_root(leftover.root, leftover.dev, leftover.ino)
 
     temp_parent = os.path.dirname(root_a.root)
+
+    # ---- UNCOUNTED: declared-inventory fail-closed coverage ---------------
+    for defect_label, defect_ok in (
+        ("a declared inventory path that resolves to no existing file", inventory_missing_fails),
+        ("a declared inventory that cannot be read or parsed as YAML", inventory_unreadable_fails),
+        ("a declared inventory whose root is not a mapping", inventory_bad_root_fails),
+        ("a declared inventory without a receipts list", inventory_bad_receipts_fails),
+    ):
+        check(
+            failures,
+            "receipt-inventory",
+            f"the verifier FAILS CLOSED on {defect_label}",
+            defect_ok,
+        )
 
     # ================= PASS xdg-isolation: 17 ==============================
     check(

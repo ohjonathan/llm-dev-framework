@@ -35,7 +35,9 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   `XDG_STATE_HOME: "<redacted>"` markers, which the verifier enforces
   both-or-neither on result rows AND on appended receipt rows — read from the
   manifest-declared `lifecycle_receipt_inventory_path` when `--manifest` is
-  supplied — while rows with neither key remain historical-compatible. F36 now
+  supplied, and failing closed once that path is declared (an unresolvable,
+  unreadable, malformed-root, or receipts-less inventory is a violation, not a
+  skip) — while rows with neither key remain historical-compatible. F36 now
   consumes the sanitized stdout snapshot: its algorithms are unchanged, but for
   root-bearing captures its persisted bytes and hashes intentionally differ.
   Model-written `worker_file`/F38 bytes stay outside the capture sanitizer and

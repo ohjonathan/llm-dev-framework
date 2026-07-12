@@ -321,8 +321,15 @@ def sandbox_signature_patterns(root: RuntimeRoot) -> list[re.Pattern[str]]:
         + "|".join(re.escape(w) for w in _LABEL_WORDS)
         + r")[ \t]*:[ \t]*)?"
     )
+    # The separator is EXACT: either at least one horizontal whitespace
+    # character, or an optionally-spaced colon. A phrase concatenated directly
+    # to the closing paren — "(…/opencode.log)permission denied" — is NOT a
+    # local diagnostic and does not match.
+    trailer_sep = r"(?:[ \t]+|[ \t]*:[ \t]*)"
     trailer = (
-        r"(?:[ \t]*:?[ \t]*(?i:"
+        r"(?:"
+        + trailer_sep
+        + r"(?i:"
         + "|".join(re.escape(p) for p in _TRAILER_PHRASES)
         + r"))?"
     )
