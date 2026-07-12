@@ -567,13 +567,32 @@ snapshot-only derivation — **only the closed-enum value persists, never a raw 
 product behavior changes" promise is **withdrawn**). See
 `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md`.
 
-**Round 8 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
-remains **LOCKED**. Round 8 is a **full fresh concurrent three-seat board** against the
-**rev11.5.1 CORRECTED control commit** (captured dynamically by Step 0 — **not** the pre-correction
-rev11.5 commit), pinned by the intent field **`review_target_commit`**
-(**there is no `review_target_sha` field**), with **no cross-round stitching**, **no same-round retry
-of ANY seat** (§ 5 override), **no R7 approval carrying over**, `fallback_models: []`, and **no
-provider-limited fallback**. **Round 8 is NOT prepared or dispatched here.**
+**Round 8 EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent. B.1 CERTIFIES. PHASE C IS OPEN.**
+
+All three counted seats landed in ONE concurrent wave (started **18:54:52Z**, batch
+`auto-i205-sboxfs-B.1-round-8`); `require-complete` exits **0** (3 completed / 0 pending); all three
+artifacts are **F35-valid** and **secret-scan clean**; **24 result rows (3 R8)** and **21 receipts
+(3 R8)**, all `strict_p3_candidate: true`, with **no sequential caveat, no fallback, and no
+result-row batch field**. Post-wave host pins re-verified **exact**; the **XDG runtime root was
+removed** and the **GLM lock is absent**. Codex reviewed the frozen target
+`c94e883731fd3683374d0952618c118da037825d` (rev11.5.1) — **not** packet HEAD or the current worktree
+— with commit-scoped commands; GLM passed **S6a** binding. GLM's two wording observations are
+**NON-BLOCKING**: **R4.8 explicitly qualifies them**, and **no contract change is required**. See
+`docs/reviews/i205-sboxfs-B.1-r8-gate-adjudication.md`.
+
+**The NORMATIVE verdict copies are the three `.r8` ones** under
+`docs/reviews/i205-sboxfs-B.1-*.r8.md`. Rounds 1–7 and their procedure remain **historical** and are
+preserved unchanged.
+
+**PHASE C IS OPEN**, authorized to a **FRESH Claude implementation-author session**. **Phase C scope
+is UNCHANGED and EXACT** — implement the **rev11.5.1** contract, **including the mandatory R4.8
+work: F36 MUST be fed the sanitized post-capture stdout snapshot** (the frozen code feeds it **raw**
+stdout), preserving F36's algorithms, with **root-bearing bytes, hashes, and gate outcomes
+INTENTIONALLY differing**.
+
+**OVERALL STRICT-P3 AND FINAL CERTIFICATION REMAIN PENDING D.2, D.5, the post-board falsification
+adjudication, and D.6.** **B.1 certifying is not the deliverable certifying.** The immutable R8
+intent's `strict_p3_certified: false` is **unchanged**.
 
 **§ 3b below is the SINGLE EXECUTABLE AUTHORITY for the R8 wave** — Step 0, the five-file packet,
 the dispatch commands, the GLM lock, and the Codex provenance binding. Do not follow any summary in

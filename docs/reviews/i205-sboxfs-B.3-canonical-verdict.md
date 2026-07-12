@@ -24,10 +24,11 @@ status: completed
 > (3/3 seats, `require-complete` exit 0 — but **2 Approve (gemini, attested GLM) / 1 Request changes
 > (codex, direct-run)**). **Mechanical completeness is NOT unanimity and NOT certification.** **Both
 > codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 is now the next
-> normative strict gate**, and Phase C remains
-> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision correction of rev11.5, which
-> superseded rev11.4). **The CURRENT next gate is a full fresh ROUND 8.** **rev11.4 and rev11.5 are
-> SUPERSEDED.** The Rev 11 adjudication of
+> normative strict gate. **Round 8 then EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent.**
+> **B.1 CERTIFIES and Phase C is OPEN.** The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision
+> correction of rev11.5, which superseded rev11.4). **rev11.4 and rev11.5 are SUPERSEDED.** **The
+> NORMATIVE verdict copies are the three `.r8` ones.** **Overall strict-P3 and FINAL certification
+> remain PENDING D.2, D.5, the post-board falsification adjudication, and D.6.** The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document, followed by the **Round-6** and **rev11.4** sections.
 
@@ -650,3 +651,49 @@ historical-compat **2** are **reworded only**; **no fixture added**.
 
 **Phase C remains LOCKED. The next gate is a full fresh Round 8 against the rev11.5.1 control
 commit. No R7 approval carries over.**
+
+
+---
+
+## Round 8 — UNANIMOUS (B.1 CERTIFIES; Phase C OPEN)
+
+**Round 8 landed all three counted seats, every mechanical check passed, and the board was
+UNANIMOUS.** Full record: `docs/reviews/i205-sboxfs-B.1-r8-gate-adjudication.md`.
+
+| Seat | Exit | Evidence | Verdict |
+|---|---|---|---|
+| codex peer | 0 | **direct-run (genuine, commit-scoped)** | **Approve** |
+| gemini alignment | 0 | static-inspection (valid) | **Approve** |
+| glm adversarial | 0 | direct-run, attested, S6a bound | **Approve** |
+
+**3 Approve / 0 dissent → UNANIMOUS → the gate OPENS.**
+
+Target `c94e883731fd3683374d0952618c118da037825d` (rev11.5.1); packet
+`319039b10212fae0052f025316c14477bf0a6994`; evidence
+`8de470484b2f60b06c5ca5c4d798309f2a2458fb`. Wave launched concurrently at **18:54:52Z**, batch
+`auto-i205-sboxfs-B.1-round-8`. `require-complete` exits **0** (3 completed / 0 pending); all three
+artifacts are **F35-valid** and **secret-scan clean**; **24 result rows (3 R8)** and **21 receipts
+(3 R8)**, all `strict_p3_candidate: true`, **no sequential caveat, no fallback, no result-row batch
+field**. Post-wave host pins re-verified **exact**; the **XDG root was removed** and the **GLM lock
+is absent**.
+
+**Codex** reviewed the frozen target — not packet HEAD or the current worktree — confirming via
+`git rev-parse` that the tree hashes differ, then running commit-scoped commands. **GLM** performed
+exactly its two allowed reads and **passed S6a binding**.
+
+**GLM's two wording observations are NON-BLOCKING** — it found **no blocking defect** and said both
+corrections **hold under fresh attack**. The observations concern readers who might skip the
+F36-qualifying clause; **R4.8 explicitly qualifies both**, and GLM confirms they are reconciled by
+the F36 bound and the Acceptance Criteria. **No contract change is required.**
+
+**The three `.r8` copies in `docs/reviews/` are the NORMATIVE verdict set.**
+
+## Disposition
+
+**B.1 CERTIFIES. Phase C is OPEN**, authorized to a **FRESH Claude implementation-author session**.
+Phase C scope is **unchanged and exact** — the rev11.5.1 contract, **including the mandatory R4.8
+work: F36 must be fed the sanitized post-capture stdout snapshot**, algorithms preserved, with
+root-bearing bytes/hashes/gate outcomes intentionally differing.
+
+**Overall strict-P3 and FINAL certification remain PENDING D.2, D.5, the post-board falsification
+adjudication, and D.6.** The immutable R8 intent's `strict_p3_certified: false` is **unchanged**.
