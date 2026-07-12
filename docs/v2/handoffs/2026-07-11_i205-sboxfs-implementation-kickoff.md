@@ -133,9 +133,12 @@ Implement only this behavior:
   **`capture-stable` does not attest spool integrity against them**. No cgroups, prctl/ptrace
   policy, process-tree enumeration, privilege separation, sandboxing, or platform-specific
   containment is added. **Classify, sanitize, and persist only after `capture-stable`**; after it,
-  processing uses **one wrapper-owned post-capture snapshot**, all persisted bytes/hashes/
-  diagnostics/route evidence derive **only from the sanitized snapshot**, and **the spool is not
-  reread for persistence**.
+  processing uses **one wrapper-owned post-capture snapshot**, every **capture-derived** persisted
+  surface — and every hash, metadata field, and diagnostic derived from it — derives **only from the
+  sanitized snapshot**, and **the spool is not reread for persistence**. **rev11.4:
+  model-written artifact bytes are OUTSIDE the capture sanitizer boundary** and are never scrubbed;
+  their **exact integrity bindings** (`artifact_sha256`, F38 promoted hash, receipt output-artifact
+  hash, `live_probe` artifact hash) continue to bind the **final on-disk artifact bytes**.
 - **Cleanup is identity-checked, fd-rooted, no-follow, BEST-EFFORT** — not "safe". **Abort cleanup
   and leave residue** on ambiguity, **repopulation**, or a **non-empty directory**. Add **no**
   projection, transaction, or rollback subsystem.
@@ -152,8 +155,10 @@ Implement only this behavior:
   been replaced by a fixed marker. **Scrub, before persistence, exactly these surfaces:** the
   wrapper-owned stdout/stderr captures, **the OpenCode `--version` probe output**, **the supervisor
   diagnostics**, raw sidecars, stderr tails, result/receipt metadata, wrapper logs, and
-  **route-attestation evidence — sanitized *before* persistence**. **All hashes are derived from
-  sanitized bytes.** **Best-effort residue may remain**; there is **no absolute "no stranded
+  **route-attestation evidence — sanitized *before* persistence**. **Every hash of a surface in this
+  boundary is derived from sanitized bytes**; **model-written artifact bytes are NOT in this boundary**
+  and are neither sanitized nor rejected (rev11.4). The serialized result, receipt, and
+  route-attestation documents **are themselves sanitized surfaces**. **Best-effort residue may remain**; there is **no absolute "no stranded
   output" guarantee**, and **no claim** that arbitrary adopter files written by the external CLI
   are cleaned or scrubbed.
 - **Environment (exact statement):** *The only child-environment rebinding is `XDG_DATA_HOME` and
@@ -254,9 +259,12 @@ mechanically validated against the spec's enumeration):
   fds are
   **closed promptly after final read**; behavior is **not gated on `/proc` denial**; the contract **does not claim same-UID FD
   isolation** and **records the cross-process-FD residual**; persisted surfaces and hashes derive
-  from the **sanitized post-capture snapshot** and **the spool is not reread**; the sanitizer
+  from the **sanitized post-capture snapshot** (capture-derived surfaces only — **model-written
+  artifact bytes are outside the boundary**, rev11.4) and **the spool is not reread**; the sanitizer
   boundary includes the **`--version` probe output** and the **supervisor diagnostics**, with
-  **route evidence sanitized before persistence** and **all hashes derived from sanitized bytes**;
+  **route evidence sanitized before persistence** and **every capture-derived hash derived from
+  sanitized bytes**, while the **exact artifact integrity bindings still bind the final model-written
+  artifact bytes**;
   the producer emits **both exact markers on a newly produced result AND receipt** (the fixture
   generates both), the verifier enforces **pair atomicity/exact values when either key is
   present**, and a **historical-neither** row stays compatible with **no discriminator added**; and
@@ -306,19 +314,32 @@ Phase B.1:
   `B.1.r5-dispatch-intent.yaml`, `B.1.r5-dispatch-result.yaml`, `.r5` prompts and captures, and
   **all three** `.r5` artifacts/receipts — including the codex Reject, whose copies under
   `docs/reviews/i205-sboxfs-B.1-*.r5.md` are **retained**.
-- **Round 6 is the next normative strict gate and its unanimity is the Phase-C gate.** Exact
-  paths (see § 3b):
-  - `review-board/i205-sboxfs/B.1.r6-dispatch-intent.yaml`
-  - `review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml`
-  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r6.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r6.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r6.prompt.md`
-  - `review-board/i205-sboxfs/B.1-codex-peer.r6.md`
-  - `review-board/i205-sboxfs/B.1-gemini-alignment.r6.md`
-  - `review-board/i205-sboxfs/B.1-glm-adversarial.r6.md`
-  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r6.md`
-  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r6.md`
-  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r6.md`
+- Round 6 **EXECUTED and FAILED / did not complete its gate.** The **codex** peer seat completed
+  with **genuine direct-run** evidence and returned **Request changes** on one **real contract
+  defect** (accepted; fixed by **rev11.4**). The **gemini** alignment seat completed a valid static
+  review and returned **Approve**. The **GLM adversarial seat was NEVER DISPATCHED** — the launch
+  command wrongly supplied `--orchestrator-family claude` with the cross-family literal
+  `--model glm-5.2` and the wrapper refused it at its **P14** guard with **rc 64**, before any
+  provider call, capture, artifact, result row, receipt, or S6a attestation. **Round 6 was NEVER
+  two approvals and NEVER a completed three-seat board.** `require-complete` exits **1**. Preserved
+  failed/incomplete: `B.1.r6-dispatch-intent.yaml`, `B.1.r6-dispatch-result.yaml`, the `.r6` prompts
+  and captures, and the **two** `.r6` artifacts/receipts (codex, gemini). **No GLM `.r6` artifact,
+  receipt, or review copy exists, and none may be created.** See
+  `docs/reviews/i205-sboxfs-B.1-r6-failed-gate-adjudication.md`.
+- **Round 7 is the next normative strict gate and its unanimity is the Phase-C gate.** It is a
+  **full fresh concurrent three-seat board** against the **rev11.4 control commit**, with **no
+  cross-round stitching** and **no same-round GLM retry**. Exact paths (see § 3b):
+  - `review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml`
+  - `review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml`
+  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r7.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r7.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r7.prompt.md`
+  - `review-board/i205-sboxfs/B.1-codex-peer.r7.md`
+  - `review-board/i205-sboxfs/B.1-gemini-alignment.r7.md`
+  - `review-board/i205-sboxfs/B.1-glm-adversarial.r7.md`
+  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r7.md`
+  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r7.md`
+  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r7.md`
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -457,73 +478,111 @@ codex Reject is an **evidence failure, not a contract-defect finding**: its shel
 reached. **No contract defect is adjudicated.** Round 5 is preserved **complete but non-unanimous
 and non-certifying**; see `docs/reviews/i205-sboxfs-B.1-r5-gate-adjudication.md`.
 
-**Round 6 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
-remains **LOCKED**. Round 6 required a functioning Codex execution host, or that seat would fail for
-evidence again. **That precondition is now SATISFIED** — see
-`docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable Homebrew 0.144.0 defect
-**remains** (no install, upgrade, symlink, or host injection occurred); recovery is a **per-process
-`PATH` prepend applied ONLY to the Codex wrapper command**, selecting the signed
-`0.144.0-alpha.4` app CLI whose code-mode host sits adjacent to it. This is **same-family executable
-distribution selection — NOT provider or model substitution, and NOT fallback**. `expected_model`
-stays **`auto`** (no literal model). Both binary hashes must be **rechecked immediately before and
-after the R6 wave, aborting on change**, and `CODEX_CODE_MODE_HOST_PATH` is **never** set. **Round 6
-may now be prepared; it is not prepared here.** **No provider-limited fallback.** It targets the same frozen commit `3d753a5f`, uses the same three counted seats and
-dispatch IDs at `--round 6`, `fallback_models: []`, and — correcting the R4 authoring defect —
-**adds `phase: B.1` inside EVERY dispatch row** so AGY transcript-final recovery has intent-owned
-phase authority.
+**Round 6 EXECUTED and FAILED / did not complete its gate.** The codex seat ran with **genuine
+direct-run** evidence (the host precondition held) and returned **Request changes** on one **real
+contract defect**, which is **ACCEPTED** and corrected by **rev11.4** (**R4.6** — the
+sanitized-snapshot/hash guarantees are scoped to **capture-derived** surfaces; **model-written
+artifact bytes lie outside the capture sanitizer boundary** while their **exact integrity bindings**
+still bind the final on-disk artifact bytes). The gemini seat returned **Approve** on a valid static
+review. The **GLM seat was NEVER DISPATCHED** (P14 refusal, **rc 64**, orchestrator authoring defect
+in the launch command — **not** a provider, host, or contract failure). **Round 6 was never two
+approvals and never a completed three-seat board.** See
+`docs/reviews/i205-sboxfs-B.1-r6-failed-gate-adjudication.md`.
 
-**Preserve byte-identically** every r1–**r5** intent, result, prompt, capture, and verdict —
-including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, and the **R5 codex
-Reject**. Never overwrite, rename, repurpose, or repair them for round 6.
+**Round 7 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
+remains **LOCKED**. Round 7 is a **full fresh concurrent three-seat board** against the **rev11.4
+control commit** (the R7 intent's `review_target_sha` pins that commit), with **no cross-round
+stitching**, **no same-round GLM retry**, `fallback_models: []`, and **no provider-limited
+fallback**. **Round 7 is NOT prepared or dispatched here.**
+
+Binding rules already fixed for the R7 wave:
+
+- **Receipt/result supersession:** codex **R6 → R7**, gemini **R6 → R7**, and glm **R5 → R7**
+  (skipping the **nonexistent** R6 GLM entirely).
+- **GLM** omits `--orchestrator-family` **entirely** — it is the named **attested-literal
+  exception**, dispatched with `--family glm --expected-cli opencode --model glm-5.2 --round 7`.
+  Its concurrency lock is the exact **atomic `mkdir` lock** `/tmp/llm-dev-glm-dispatch.lock` with a
+  **holder file and trap cleanup** — **no** `flock` regular file, **no** `.d` alternate, **no**
+  `--batch-id`, **no** `--allow-sequential`, **no** fallback.
+- **Codex** continues to use the coherent **per-process ChatGPT app CLI / adjacent-host pair via
+  `PATH`**, **never** setting `CODEX_CODE_MODE_HOST_PATH`, with the **pair pins and signatures
+  rechecked immediately before AND after the wave, aborting on change**. The durable Homebrew
+  0.144.0 defect **remains routed around, not repaired** — see
+  `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`.
+- The R7 **seed result** is the **byte-identical committed post-R6 result**, sha256
+  `372a8afaa6d09464758064636970b0ce092a1c68e99e3835f865ac536f8fd7fd`; **wrapper-owned R7 output adds
+  the backlinks**.
+
+**Preserve byte-identically** every r1–**r6** intent, result, prompt, capture, receipt, sidecar, and
+verdict — including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, the **R5 codex
+Reject**, and the **R6 codex Request-changes** and **R6 gemini Approve**. **No R6 GLM artifact,
+receipt, or review copy exists, and none may be created.** Never overwrite, rename, repurpose, or
+repair any of them for round 7.
 
 Execute in this order:
 
-1. **Create** `review-board/i205-sboxfs/B.1.r6-dispatch-intent.yaml` with:
+1. **Create** `review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml` with:
    - the **same three dispatch IDs** (`i205-sboxfs-b1-codex-peer`,
      `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
    - **`phase: B.1` inside EVERY dispatch row** (the R4 omission denied AGY transcript-final
      recovery);
-   - `.r6` prompt paths (`prompts/B.1-<seat>.r6.prompt.md`) and `.r6` expected-artifact paths
-     (`B.1-<seat>.r6.md`);
+   - `.r7` prompt paths (`prompts/B.1-<seat>.r7.prompt.md`) and `.r7` expected-artifact paths
+     (`B.1-<seat>.r7.md`);
    - `status: pending` on every row;
    - `fallback_models` per the existing strict board contract (`[]` for every i205 row).
 
-2. **Seed** `review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml` from a **byte-identical copy**
-   of the **committed post-R5** `B.1.r5-dispatch-result.yaml` — including every prior row — before
-   the first r6 dispatch:
+2. **Seed** `review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml` from a **byte-identical copy**
+   of the **committed post-R6** `B.1.r6-dispatch-result.yaml` — including every prior row — before
+   the first r7 dispatch. Its initial sha256 MUST equal
+   `372a8afaa6d09464758064636970b0ce092a1c68e99e3835f865ac536f8fd7fd`:
 
    ```bash
-   cp review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml \
-      review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml
-   cmp review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml \
-       review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml   # must be byte-identical
+   cp review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml \
+      review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml
+   cmp review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml \
+       review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml   # must be byte-identical
    ```
 
-   **Only the r6 copy may gain wrapper-owned r6 supersession backlinks.** The r5 result stays
-   immutable.
+   **Only the r7 copy may gain wrapper-owned r7 supersession backlinks.** The r6 result stays
+   immutable. Supersession will be **codex R6 → R7**, **gemini R6 → R7**, and **glm R5 → R7**
+   (skipping the **nonexistent** R6 GLM).
 
-3. **Dispatch every row with `--round 6`**, against the `.r6` intent/result pair, letting the
+3. **Dispatch every row with `--round 7`**, against the `.r7` intent/result pair, letting the
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit,
-   normalize, or repair any row, artifact, or receipt. **Do not dispatch until the Codex execution
-   host is functional.**
+   normalize, or repair any row, artifact, or receipt. Launch **all three seats concurrently as one
+   fresh wave**; there is **no same-round retry** and **no cross-round stitching**.
 
-4. **Commit the r6 evidence promptly** once the round lands, before any further mutation. All
-   r1–r5 evidence remains unchanged, including the failed R4 rows, the F35-invalid R4 Gemini bytes,
-   and the R5 codex Reject.
+   **GLM (the named attested-literal exception):** omit `--orchestrator-family` **ENTIRELY** — the
+   R6 GLM leg was never dispatched precisely because it was supplied together with the cross-family
+   literal model, and the wrapper's **P14** guard refused it (**rc 64**). Dispatch with
+   `--family glm --expected-cli opencode --model glm-5.2 --round 7`. Serialize on the exact **atomic
+   `mkdir` lock** `/tmp/llm-dev-glm-dispatch.lock` with a **holder file and trap cleanup** — **no**
+   `flock` regular file, **no** `.d` alternate, **no** `--batch-id`, **no** `--allow-sequential`,
+   **no** fallback.
 
-5. **Verify** the r6 pair:
+   **Codex:** use the coherent **per-process ChatGPT app CLI / adjacent-host pair via `PATH`** on
+   that wrapper process only, with `--model auto` (**no literal model**). **Never** set
+   `CODEX_CODE_MODE_HOST_PATH`. **Recheck the pair pins and strict signatures immediately BEFORE and
+   immediately AFTER the wave, and abort on any change.**
+
+4. **Commit the r7 evidence promptly** once the round lands, before any further mutation — whether
+   it passes or fails. All r1–**r6** evidence remains unchanged, including the failed R4 rows, the
+   F35-invalid R4 Gemini bytes, the R5 codex Reject, and the R6 codex Request-changes.
+
+5. **Verify** the r7 pair:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
      --manifest manifests/i205-sboxfs.yaml \
-     --intent review-board/i205-sboxfs/B.1.r6-dispatch-intent.yaml \
-     --result review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml \
+     --intent review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml \
+     --result review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml \
      --adopter-root "$PWD"
    ```
 
-**Phase C opens only when all three counted r6 seats approve and the r6 bundle verifier exits 0.**
-R5 exited 0 mechanically but was 2 Approve / 1 Reject — mechanical completeness is necessary, not
-sufficient.
+**Phase C opens only when all three counted r7 seats approve and the r7 bundle verifier exits 0.**
+R5 exited 0 mechanically but was 2 Approve / 1 Reject; R6 never even reached three seats
+(`require-complete` exit 1) — mechanical completeness is necessary, not sufficient, and an
+**incomplete board can never certify**.
 
 ## 4. Strict-provider path
 
@@ -665,7 +724,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r6-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r6-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board

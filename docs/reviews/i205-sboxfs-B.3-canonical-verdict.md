@@ -15,10 +15,15 @@ status: completed
 > EXECUTED and FAILED** (only 1 of 3 counted seats landed — see the Round-4 failed-gate section
 > below), so it is preserved **failed and non-countable**. **Round 5 then EXECUTED and completed
 > mechanically (3/3 seats, require-complete exit 0) but was NOT UNANIMOUS — 2 Approve / 1 Reject —
-> and is therefore NON-CERTIFYING.** **Round 6 is now the next normative strict gate**, and Phase C
-> remains **LOCKED**. The Rev 11 adjudication of
+> and is therefore NON-CERTIFYING.** **Round 6 then EXECUTED and FAILED / did not complete its gate**
+> (`require-complete` exit 1): the codex seat completed with **genuine direct-run** evidence and
+> returned **Request changes** on one **real contract defect** (**accepted**, and corrected by
+> **rev11.4**); the gemini seat completed a valid static review and returned **Approve**; and the
+> **GLM seat was NEVER DISPATCHED**. **Round 6 was never two approvals and never a completed
+> three-seat board.** **Round 7 is now the next normative strict gate**, and Phase C remains
+> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.4**. The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
-> appended at the end of this document.
+> appended at the end of this document, followed by the **Round-6** and **rev11.4** sections.
 
 **Round 3** reviewed the rev10.2 contract at frozen control HEAD `3bc14fc5`. Rounds 1 and 2 are
 superseded audit evidence, preserved byte-identically; the pre-r3 living disposition (which records
@@ -425,3 +430,75 @@ adjacent. A canonical read-only smoke exited **0** and proved a real shell comma
 `expected_model` remains **`auto`**. Both binary hashes are **rechecked before and after the R6
 wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. **Round 6 may now be
 prepared. Phase C stays LOCKED until R6 unanimity.**
+
+---
+
+## Round 6 — FAILED / INCOMPLETE GATE (preserved, non-certifying)
+
+**Round 6 did NOT reach a countable three-seat board.** `require-complete` exits **1**. Full record:
+`docs/reviews/i205-sboxfs-B.1-r6-failed-gate-adjudication.md`.
+
+| Seat | Wrapper exit | Status | Evidence | Verdict |
+|---|---|---|---|---|
+| codex peer | 0 | completed | **direct-run (genuine)** | **Request changes** |
+| gemini alignment | 0 | completed | static-inspection | **Approve** |
+| glm adversarial | **64** | **never dispatched** | **none** | **none** |
+
+**Round 6 was NEVER two approvals and NEVER a completed three-seat board.** No cross-round
+stitching. No same-round GLM retry.
+
+**The Codex seat really ran the shell this time.** It read the frozen tree at `3d753a5f` via
+`git show` and commit-scoped `git grep` (declining to use later lifecycle edits), ran `verify-schema`
+and `verify-changed-path-scope` (both 0), `bash -n` on both frozen scripts, **counted the 17
+`PASS xdg-isolation:` items itself** (17 stated / 17 numbered / 17 distinct; kickoff 17; manifest
+`eq:17`), and built a synthetic probe against the route-redaction scanner. Its `direct-run` label is
+earned.
+
+**Its single blocker is a REAL contract defect and is ACCEPTED.** Rev11.3 promised **absolutely**
+that all persisted bytes and **all** hashes derive **only** from the sanitized post-capture
+snapshot, while the **same** contract preserved **exact-byte** model-written artifact semantics
+(`worker_file`, F36, F38). The frozen implementation hashes the **exact validated model artifact
+bytes**, and `artifact_sha256`, the F38 promoted hash, the receipt output-artifact hash, and the
+`live_probe` artifact hash all bind those **final on-disk model-written bytes**, which the verifier
+**rehashes**. A generated-runtime-root string can legally appear in a model verdict, pass the
+generic secret scanner, and **change the artifact SHA if sanitized**. **Both promises could not be
+true at once.** No other blocker was reported.
+
+**The GLM seat was NEVER DISPATCHED.** The launch command wrongly supplied
+`--orchestrator-family claude` with the cross-family literal `--model glm-5.2`; the wrapper refused
+it at its **P14** guard with **rc 64**, **before** any provider call, capture, artifact, result row,
+receipt, or S6a attestation. **This is an orchestrator authoring defect in the launch command — not
+a provider, host, or contract failure, and not a GLM verdict.** It is recorded, not repaired. **No
+GLM R6 artifact, receipt, or review copy exists, and none may be created.** The R6 GLM result row
+therefore remains the R5-seeded row, so `require-complete` **correctly fails closed**.
+
+The Codex host pair pins and strict signatures were rechecked **before and after** the wave: both
+**unchanged** (team `2DC432GLL2`). No abort condition.
+
+**Supersession for Round 7:** codex **R6 → R7**, gemini **R6 → R7**, glm **R5 → R7** (skipping the
+**nonexistent** R6).
+
+## Rev 11.4 — the accepted correction (CURRENT ACTIVE CONTRACT)
+
+Rev11.4 applies **exactly** the minimal correction the Codex blocker requires, and **nothing more**
+(spec **R4.6**):
+
+- the **sanitized-snapshot and hash guarantees are SCOPED** to the **enumerated wrapper-owned /
+  capture-derived surfaces**, and to the hashes, metadata, and diagnostics derived from them —
+  they are **no longer stated absolutely**;
+- **model-written artifact bytes are OUTSIDE the capture sanitizer boundary** and are never scrubbed;
+- the **exact artifact integrity bindings** — `artifact_sha256`, the **F38 promoted hash**, the
+  **receipt output-artifact hash**, and the **`live_probe` artifact hash** — **continue to bind the
+  final model-written artifact bytes**;
+- the **serialized result, receipt, and route-attestation documents remain sanitized surfaces**;
+- **no artifact sanitization and no artifact rejection is added**;
+- **no schema, verifier, F36/F38, route-attestation, or product behavior changes**;
+- **this is NOT a broad exception** — **capture-derived and F36 inputs must still be sanitized
+  before any downstream use**.
+
+Cardinalities are **unchanged**: `xdg-isolation` **17**, `supervisor` **10**, `local-class` **6**,
+`historical-compat` **4**. XDG items **13** and **15** are **reworded only**; **no fixture is
+added**. No scope was broadened.
+
+**Phase C remains LOCKED. The next gate is a full fresh Round 7 of all three seats against the
+rev11.4 control commit.**

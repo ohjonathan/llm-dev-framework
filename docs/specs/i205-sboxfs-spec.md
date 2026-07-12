@@ -10,6 +10,18 @@ status: completed
 
 # Issue 205 OpenCode Sandbox-Filesystem Hardening Spec
 
+> **ACTIVE REVISION: rev11.4** (supersedes rev11.3). B.1 **Round 6** was a **failed / incomplete
+> gate**: the Codex peer seat completed with **genuine direct-run evidence** and returned **Request
+> changes** on one real contract defect; the Gemini/AGY alignment seat completed a valid static
+> review and returned **Approve**; and the **GLM adversarial seat was never dispatched**. **Round 6
+> was never a completed three-seat board and never two approvals.** Rev11.4 applies the **single
+> narrow correction** the Codex blocker requires — scoping the sanitized-snapshot and hash
+> guarantees to **capture-derived** surfaces, and stating that **model-written artifact bytes lie
+> outside the capture sanitizer boundary while their exact integrity bindings still bind the final
+> on-disk artifact bytes** (**R4.6**). **No schema, verifier, F36/F38, route-attestation, or product
+> behavior changes.** Phase C remains **LOCKED**; the next gate is a **full fresh Round 7** of all
+> three seats.
+
 > **Rev 10 — return to Move-1 scope.** Revisions 3–7 expanded this slice far beyond the
 > Phase 0 charter (projections, artifact leases/quarantines/transactions, an R30-B
 > discriminator, a linearization refactor). Rev 9 then added an **unauthorized read-only
@@ -166,10 +178,16 @@ restricts `/proc/<pid>/fd`. An **optional** Linux probe **may report** host poli
   residual.
 
 **Post-capture processing.** After `capture-stable`, classification and sanitization operate on
-**one wrapper-owned post-capture snapshot**. **All persisted bytes, hashes, diagnostics, and route
-evidence derive only from the sanitized snapshot, and the spool is not reread for persistence.**
-This is **ordinary deterministic processing** for reproducibility — it is **not** described as, and
-does **not** provide, integrity against a hostile same-UID actor.
+**one wrapper-owned post-capture snapshot**. **Every capture-derived persisted surface — and every
+hash, metadata field, and diagnostic derived from those surfaces — derives only from the sanitized
+snapshot, and the spool is not reread for persistence.** This is **ordinary deterministic
+processing** for reproducibility — it is **not** described as, and does **not** provide, integrity
+against a hostile same-UID actor.
+
+**Scope of that guarantee (rev11.4).** It governs the **enumerated wrapper-owned / capture-derived
+surfaces of R4.3**. It does **not** govern **model-written artifact bytes**: the verdict artifact
+produced by the external CLI is **outside the capture sanitizer boundary**, exactly as `worker_file`
+/ F36 / F38 semantics have always been preserved (R6, R7). See **R4.6**.
 
 #### R4.3 Sanitizer boundary
 
@@ -187,8 +205,9 @@ The boundary covers **all** of:
 - result/receipt metadata and wrapper logs;
 - **route-attestation evidence — sanitized *before* persistence**.
 
-**All hashes are derived from sanitized bytes.** No hash is computed over pre-sanitization
-bytes.
+**Every hash derived from a surface in this boundary is computed over sanitized bytes.** No
+**capture-derived** hash is computed over pre-sanitization bytes. **Model-written artifact bytes are
+NOT in this boundary** and are **not** sanitized — their integrity bindings are stated in **R4.6**.
 
 #### R4.4 Producer / verifier markers (exact statement)
 
@@ -208,6 +227,40 @@ withdrawn. It runs only after `capture-stable` (R5).
 **Abort cleanup and leave residue** on: identity or boundary ambiguity, **repopulation**, or a
 **non-empty directory** at removal time. No projection, transaction, or rollback subsystem is
 added.
+
+#### R4.6 Model-written artifact bytes vs capture-derived surfaces (rev11.4)
+
+Rev11.3 stated the sanitized-snapshot and hash guarantees **absolutely** ("all persisted bytes",
+"all hashes"), while the **same** contract preserved **exact-byte** model-written artifact
+semantics (`worker_file`, F36, F38 — R6, R7). The frozen implementation copies and hashes the
+**exact validated model artifact bytes**, and the final artifact hash, the F38 promoted hash, the
+receipt output-artifact hash, and the `live_probe` artifact hash all **bind those final on-disk
+model-written bytes**, which the verifier **rehashes**. A generated-runtime-root string can legally
+occur inside a model verdict, pass the generic secret scanner, and **change the artifact SHA if
+sanitized**. **The two promises could not both be true as written.** This section resolves it, and
+resolves **only** it.
+
+1. **The sanitized-snapshot guarantee is scoped**, not absolute. It applies to the **enumerated
+   wrapper-owned / capture-derived surfaces** of R4.3, and to the **hashes, metadata, and
+   diagnostics derived from those surfaces**.
+2. **Model-written artifact bytes are OUTSIDE the capture sanitizer boundary.** The wrapper does
+   **not** scrub them.
+3. **Exact artifact integrity bindings continue to bind the FINAL model-written artifact bytes**,
+   byte-for-byte and unchanged: **`artifact_sha256`**, the **F38 promoted hash**, the **receipt
+   output-artifact hash**, and the **`live_probe` artifact hash**. Sanitizing the artifact would
+   **break** these bindings and the exact-byte promotion R7 preserves; therefore it is **not done**.
+4. **The serialized result, receipt, and route-attestation documents are themselves sanitized
+   surfaces.** A generated root must never appear in **their** own bytes. An artifact **hash** may
+   be recorded in them; the artifact's **content** is not inlined into them.
+5. **No artifact sanitization and no artifact rejection is added.** A verdict is **not** failed for
+   containing a generated-root-shaped string.
+6. **This is NOT a broad exception.** **Capture-derived and F36 inputs must still be sanitized
+   before any downstream use.** The carve-out is exactly the model-written artifact byte-stream and
+   nothing else.
+
+**No schema, verifier, F36/F38, route-attestation, or product behavior changes.** This is a
+**wording correction to an over-broad contract claim** — the frozen implementation already behaves
+this way.
 
 ### R5 — Two precisely defined states (replacing "proven quiescence")
 
@@ -284,12 +337,24 @@ unchanged and out of this slice.**
 **The spec does NOT claim that arbitrary adopter files written by the external CLI are
 cleaned or scrubbed.** They are not.
 
+**Rev11.4 consistency note.** This exclusion is exactly why the R4.2/R4.3 sanitized-snapshot and
+hash guarantees are **scoped to capture-derived surfaces** and do **not** reach **model-written
+artifact bytes** (**R4.6**). Reading those guarantees as absolute contradicted this section and the
+exact-byte bindings R7 preserves.
+
 ### R7 — Preserved, unchanged, and explicitly NOT added
 
 **Preserved unchanged:** the existing OpenCode **argv**, **config discovery**, **prompt**,
 and **model fallback**; **`worker_file`**, **F36**, and **F38** promotion semantics;
 **artifact/result/receipt locks**; **schemas**; **route attestation**; and **verifier
 behavior**.
+
+**Exact-byte artifact integrity bindings are preserved (rev11.4).** **`artifact_sha256`**, the
+**F38 promoted hash**, the **receipt output-artifact hash**, and the **`live_probe` artifact hash**
+continue to bind the **final on-disk model-written artifact bytes**, and the verifier continues to
+**rehash** them. The wrapper does **not** sanitize, alter, or reject the artifact — doing so would
+change its SHA and break exactly these bindings. **No artifact sanitization or rejection is added**
+(**R4.6**).
 
 **Qualification.** "Verifier behavior unchanged" means **unrelated and historical** verifier
 behavior. This slice does make exactly **two** declared verifier additions: (a) the new
@@ -395,16 +460,19 @@ stderr upstream envelope, plain stderr prose, foreign root).
     `capture-stable` does **not** attest spool integrity against them
 12. behavior is **not gated on `/proc` denial**: an optional Linux probe may report host policy, and
     **either outcome is acceptable**
-13. after `capture-stable`, all persisted surfaces, hashes, diagnostics, and route evidence derive
-    from the **sanitized post-capture snapshot**, and **the spool is not reread for persistence**
-    (deterministic reproducibility, **not** hostile-same-UID integrity)
+13. after `capture-stable`, every **capture-derived** persisted surface — and every hash, metadata
+    field, and diagnostic derived from it — derives from the **sanitized post-capture snapshot**, and
+    **the spool is not reread for persistence** (deterministic reproducibility, **not**
+    hostile-same-UID integrity); **model-written artifact bytes are outside this boundary** (R4.6)
 14. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
     diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
     **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel
     assertion
-15. **all hashes are derived from sanitized bytes**; **the producer emits BOTH exact redacted markers
-    on a newly produced result AND on the appended receipt** (the fixture generates both and asserts
-    both)
+15. **every hash of a capture-derived surface is computed over sanitized bytes**, while the **exact
+    artifact integrity bindings** (`artifact_sha256`, F38 promoted hash, receipt output-artifact
+    hash, `live_probe` artifact hash) still bind the **final model-written artifact bytes** (R4.6);
+    **the producer emits BOTH exact redacted markers on a newly produced result AND on the appended
+    receipt** (the fixture generates both and asserts both)
 16. the verifier enforces **pair atomicity and exact values when either key is present**
     (partial-marker and wrong-value rows fail), while a **historical row with neither key remains
     compatible** — **no age discriminator exists and none is added**
