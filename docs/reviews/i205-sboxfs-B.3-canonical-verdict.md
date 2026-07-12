@@ -174,46 +174,64 @@ fallback, and all three seats must approve before Phase C opens.
 
 Request changes
 
-## Current revision disposition (rev 7; appended — past reviews are NOT rewritten)
+## Revision history of the Phase-A contract (appended; past reviews are NOT rewritten)
 
-The canonical disposition above remains **Request changes** from the round-2 board,
-preserved verbatim; the r1/r2 consolidations are retained as `.r1`/`.r2` copies.
+The normative body above — the **round-2 board's `Request changes`** — stands verbatim.
+The r1 and r2 consolidations are preserved byte-identically as
+`docs/reviews/i205-sboxfs-B.3-canonical-verdict.r1.md` and `.r2.md`, and all
+`review-board/i205-sboxfs/` r1/r2 evidence is unchanged.
 
-Rev 7 replaces the pre-launch adopter-tree reservation/quarantine with a **sealed
-committed-source projection**. The model no longer runs against the adopter worktree at
-all:
+### Rev 7 (`11e189a3`) — REJECTED / NO-ROUTE
 
-- **Frozen source.** `projection_source_commit` is frozen at capture start; each attempt is
-  built from **that commit's Git blobs**, never dirty worktree bytes. Dirty required target
-  content **fails pre-launch** — it is never silently snapshotted. Dirty prior
-  verdict/result/evidence files are **intentionally excluded**, which is what preserves
-  **blind sequential review**.
-- **Private synthetic Git root per attempt** under the mode-0700 runtime root, with strict
-  mode/type acceptance (only 100644/100755 blobs), rejection of symlinks, gitlinks,
-  specials, control/`..` paths, normalization-case collisions, and symlinked components;
-  independent inodes via no-follow `dirfd` copies; `.git` and the expected artifact omitted.
-  **Fresh per attempt, so no primary output can seed a retry.**
-- **The real predecessor is never mutated or quarantined while the model process exists**, and
-  is byte- and inode-identical after an ordinary failed attempt.
-- **No fallback.** `fallback_models` must be empty; the wrapper ignores `model_to_use` and the
-  attested GLM route uses none, so recording an unrun fallback is forbidden.
-- **Local classes are terminal.** Raw SQLite/Bun then raw sandbox preclassification run before
-  any retry decision and before sanitization, and either suppresses retry.
-- **Supervisor** is a **background** Python process with an interruptible Bash wait — a
-  foreground child is forbidden because Bash defers traps. The trap forwards the first signal
-  over an authenticated channel and awaits a bounded quiescence acknowledgement.
-- **Publication** ordering is explicit, with the **result-dir `fsync` as the linearization
-  point**; an artifact-dir `fsync` failure after a successful replace is **ambiguous** —
-  preserve, no rollback, manual disposition.
-- **Honest limits:** `st_dev` alone does **not** prove rename compatibility (the first rename
-  is the proof); the 124 unmarked historical rows are a **measurement at `eaf4be7a`/cutover**,
-  not an invariant; and this is **not an OS sandbox** — hostile same-UID processes,
-  detached/new-session descendants, direct runtime compromise, and `SIGKILL`-stranded state
-  remain explicit residuals.
-- **`scripts/_lib/opencode_capture.py`** is **declared** as the coordinator/test seam for
-  projection, supervisor, syscall adapters, and fault injection — **not implemented** in
-  Phase A.
+Two independent audits rejected rev 7 on two grounds:
 
-**Phase C remains locked.** Rev 7 is **not authorization to route**. The gate is unanimity of
-B.1 **round 3**, dispatched against a frozen contract commit once the maintainer audits and
-freezes it. No round-3 prompts, intent, or result exist.
+1. **Unresolved state machines** — projection identity, Git-template handling,
+   publication no-clobber, locking, signal ordering, and durability were not closed.
+2. **Scope expansion, which is the more serious finding.** Revisions **3 through 7**
+   grew this slice far beyond the Phase 0 charter: synthetic committed-source
+   projections, adopter artifact leases/quarantines/reservations, a worker-file
+   transaction, an R30-B receipt discriminator, a result/receipt linearization refactor,
+   a new publication/recovery state machine, and new result fields. Issue #205 asked for
+   a failure class and a writable log directory.
+
+Rev 7 is **not** patched forward. It is **reset**.
+
+### Rev 8 — scope reset (current)
+
+Rev 8 is bounded by `origin/main`'s Phase 0 charter and issue #205:
+add `sandbox-filesystem-denied`; classify the **capture-bound** log-open signature after
+strong Bun/SQLite and before the generic classes; create **wrapper-owned per-capture XDG
+data/state**; sanitize the generated-root spellings before persistence; add the two
+redacted env markers; fixtures; live probe; Template 02; CHANGELOG.
+
+Everything from revs 3–7 listed above is **deleted**. Result/receipt **locks**, **F38
+historical semantics**, **schemas**, `route_attestation.py`, `strict_p3_core`,
+`verify-all.sh`, and **existing result fields** are untouched.
+
+The two preserved round-2 codex blockers are closed **narrowly**:
+
+- **CX-1** is closed by **removing the file-write channel**, not by transacting around
+  it. Every new OpenCode capture runs a pinned `llm-dev-review` primary agent under a
+  duplicated top-level+agent **read-only** policy (default deny; allow only
+  read/grep/glob/list; deny edit/write-equivalent, bash/shell, task, custom/MCP, and
+  external_directory), with global and agent model pinned, `plugin` emptied, and
+  formatter/LSP/snapshot/share/autoupdate disabled — attested by fail-closed preflights
+  before model launch. The model runs in the **normal adopter worktree**, returns
+  **stdout only**, and prompts stay **byte-identical** while explicitly saying *do not
+  write files*. A claimed or written-file recovery path is a **failure, never an F38
+  promotion**; unmarked historical F38 rows and verifier behavior are preserved, and **no
+  R30-B discriminator is invented**.
+- **CX-2** is closed by a **small supervisor contract**: each probe, preflight, and model
+  run is a supervised child in a fresh process group/session; the Bash-visible supervisor
+  is backgrounded with an interruptible wait; the first HUP/INT/TERM is latched and
+  forwarded; TERM then bounded KILL; **proven quiescence is required before reading or
+  sanitizing captures and before deleting the runtime root**; on unproved quiescence no
+  capture-derived result is persisted and the mode-0700 runtime is preserved. **Artifact,
+  result, and receipt transaction semantics are not modified.**
+
+`scripts/_lib/opencode_capture.py` remains only a **narrow helper/test seam** for
+runtime-root ownership and portable process-group supervision — not a projection,
+transaction, result, receipt, or lock coordinator — declared and **not implemented**.
+
+**Phase C remains locked** pending a fresh **unanimous B.1 round 3**. Rev 8 is **not**
+authorization to build prompts or route.
