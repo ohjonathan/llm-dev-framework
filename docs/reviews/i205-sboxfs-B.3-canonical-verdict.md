@@ -173,3 +173,46 @@ fallback, and all three seats must approve before Phase C opens.
 ## Verdict
 
 Request changes
+
+## Current revision disposition (added; past reviews are NOT rewritten)
+
+The canonical disposition above remains **Request changes**, as returned by the
+round-2 board. It is preserved verbatim, and the round-1 and round-2 consolidations
+are retained at `…-B.3-canonical-verdict.r1.md` and `…-B.3-canonical-verdict.r2.md`.
+
+Since round 2, the Phase-A contract has been **pivoted** by meta adjudication, and
+the designs the round-2 board and the two subsequent drafts discussed are
+**superseded**. The current contract is the **OpenCode expected-path-only
+permission boundary** (verified against OpenCode 1.17.18):
+
+- `opencode run --pure --agent <dedicated wrapper agent>`, `--auto` omitted,
+  `OPENCODE_DISABLE_PROJECT_CONFIG=1`; permission policy set at **both** the top
+  level and the dedicated agent so an agent override cannot broaden it; `edit`
+  ordered `"*"` deny then the exact expected artifact allow; `external_directory`
+  and all shell/bash/task/custom/MCP tools denied; attested pre-launch with
+  `opencode debug config --pure`, requiring `plugin: []`, failing closed on
+  mismatch or unsupported version. The resolved config is a **secret** — never
+  logged, committed, or persisted, and destroyed with the private runtime root.
+- **Removed:** the adopter-root sentinel sweep, in full. Scanning and rewriting
+  files the wrapper does not own was unauthorized and could corrupt unrelated work.
+- **Disabled:** F38 production under the constrained policy. Constrained rows carry
+  only `worker_file` or F36 `raw_transcript_promoted`, and are identified
+  mechanically by this slice's XDG isolation / policy attestation marker.
+  Historical F38 verification is unchanged; no durable-F38-source machinery is
+  added.
+- **Single expected-path transaction:** one persistent `fcntl.flock` lock (never
+  unlinked) keyed by real adopter root + normalized expected path; dirfd-relative
+  no-follow traversal; symlink/dangling/directory/special refused pre-launch
+  untouched; journalled + `fsync`ed predecessor mapping in signal-masked critical
+  sections; fresh per-attempt `O_EXCL|O_NOFOLLOW` mode-0600 reservation with the
+  original predecessor preserved capture-wide; **no automatic `SIGKILL` recovery** —
+  a stale `.inflight` fails closed for manual recovery and a journalled stale PGID
+  is never signalled.
+- **Narrowed claim:** no unsanitized runtime-root bytes enter any wrapper-controlled
+  artifact or evidence surface; an out-of-policy write fails and is reported without
+  being mutated. Residuals: hostile replacement binary / permission-engine bypass,
+  unmanaged same-UID writers, and writes outside the adopter root.
+
+**Phase C remains locked.** The gate is unanimity of the B.1 **round 3** board,
+which will be dispatched against the frozen contract commit once the maintainer
+audits and freezes it. No round-3 prompts, intent, or result exist yet.

@@ -86,12 +86,17 @@ Implement only this behavior:
 - Extend the closed `opencode_dispatch_failure_class` enum with
   `sandbox-filesystem-denied` in the producer, verifier, deterministic fixture,
   live-probe consumer, Template 02 documentation, and CHANGELOG.
-- Classify a strong same-line `FileSystem.open .../opencode/log/opencode.log`
-  stderr signature after the existing strong Bun/SQLite migration class and
-  before HTTP, auth, timeout, and generic output failures. Require slash
-  boundaries plus an `opencode.log` word boundary; bare `FileSystem.open`, an
-  adjacent-name path such as `notopencode`, a `.bak` suffix, another file, or
-  stdout/upstream prose mentioning `opencode.log` must not match.
+- Classify a whole-line local open-denial stderr signature whose path is **exactly
+  this capture's own wrapper-owned log path** — built from `re.escape()` of the
+  lexical and realpath forms of `<XDG_DATA_HOME>/opencode/log/opencode.log`, with
+  the captured path never lowercased and compared exactly, and `re.IGNORECASE`
+  applied only to diagnostic words. It ranks after the strong Bun/SQLite migration
+  class and before HTTP, auth, timeout, and generic output failures. Bare
+  `FileSystem.open`, an adjacent-name path such as `notopencode`, a `.bak` suffix,
+  another file, cross-line tokens, stdout/upstream prose, plain stderr prose, and a
+  **foreign root** must not match. Classify SQLite/Bun over raw stdout+stderr
+  first, then the capture-bound signature over raw stderr only, then sanitize, then
+  run the unchanged generic classes on the sanitized streams.
 - Give every OpenCode capture one private writable runtime root with distinct
   `XDG_DATA_HOME` and `XDG_STATE_HOME` children. Scope them only to the
   OpenCode version probe and every primary/fallback attempt for that capture;
@@ -112,15 +117,45 @@ Implement only this behavior:
   `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. Never
   persist the generated path in YAML, raw captures, stderr tails, receipts,
   route-attestation evidence, or logs.
-- **Intentional compatibility hardening (accepted, not incidental).** Two
-  existing behaviors deliberately narrow, because neither can be made race-safe
-  as written: (a) **F38 candidate discovery** narrows from *arbitrary announced
-  write-message paths* to a **closed, pre-reserved bounded set** (the existing
-  deterministic fallback names) — an arbitrarily announced path cannot be owned
-  before the child names it, so it now **fails closed**, the same posture already
-  taken for an outside-root write; and (b) a **new per-artifact lease lock** is
-  introduced, reusing the wrapper's existing stale-owner semantics and registered
-  with the single cleanup owner. Both are in scope for this slice.
+- **Expected-path-only OpenCode permission boundary (the controlling design).**
+  Invoke `opencode run --pure --agent <dedicated wrapper agent>`, omit `--auto`,
+  and set `OPENCODE_DISABLE_PROJECT_CONFIG=1`. Configure the permission policy at
+  BOTH the top level and the dedicated agent so an agent override cannot broaden
+  it: `"*"` deny; `read`/`grep`/`glob`/`list` allow; `edit` ordered `"*"` deny then
+  the exact normalized repo-relative expected artifact allow; `external_directory`
+  deny; all shell/bash/task/custom/MCP tools denied. Reject expected paths bearing
+  permission-pattern metacharacters absent a proven literal-escaping mechanism.
+  Attest the effective permission/plugin subset with `opencode debug config --pure`
+  inside the private runtime root before launch, requiring `plugin: []` and the
+  exact rule order/shape, failing closed on mismatch or unsupported version. The
+  resolved config may contain provider secrets: never log, commit, or persist it;
+  destroy it with the private runtime root.
+- **Consequent removals.** There is **no** adopter-root sentinel scan, sweep, or
+  in-place rewrite — that is unauthorized and can corrupt unrelated files.
+  **F38 production is disabled** whenever the expected-only policy is active; a
+  constrained row may present only `worker_file` or the existing F36
+  `raw_transcript_promoted`, and is identified mechanically by this slice's XDG
+  isolation / policy attestation marker so it cannot opt into historical F38
+  semantics. Historical F38 result/receipt verification remains valid and
+  unchanged, and no durable-F38-source verifier machinery is added for this slice.
+- **The narrowed provable claim.** No unsanitized runtime-root bytes enter any
+  wrapper-controlled artifact or evidence surface; an unexpected out-of-policy
+  write fails and is reported **without being mutated**. Explicit residuals: a
+  hostile replacement binary or permission-engine bypass, unmanaged same-UID
+  writers, and writes outside the adopter root.
+- **Single expected-path transaction.** One stable `fcntl.flock` lock keyed by the
+  real adopter root plus the normalized expected artifact, on a persistent regular
+  lock file under a mode-0700 wrapper-owned temp lock directory that is **never
+  unlinked**. Dirfd-relative, no-follow traversal. Absent predecessor = none; a
+  regular predecessor is quarantined once per capture transaction on the same
+  filesystem; a symlink (including dangling), directory, or special entry refuses
+  pre-launch untouched (F19 preserved). Journal and `fsync` the predecessor mapping
+  before or atomically with mutation, inside signal-masked critical sections. Each
+  attempt takes a fresh `O_CREAT|O_EXCL|O_NOFOLLOW` mode-0600 reservation with a
+  pinned dev/inode while the ORIGINAL predecessor is preserved capture-wide, so a
+  failed primary cannot seed a fallback. **No automatic SIGKILL recovery:** a stale
+  `.inflight` fails closed for manual recovery, and a journalled stale PGID is
+  never signalled.
 - Preserve the #211 offset-500 classifier, all existing failure precedence,
   advisory/attested distinctions, the S6a same-capture binding, caller
   environment, historical receipt bytes, and existing receipt/schema versions.
