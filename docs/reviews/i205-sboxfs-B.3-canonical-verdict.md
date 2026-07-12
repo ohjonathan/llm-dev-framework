@@ -20,8 +20,12 @@ status: completed
 > returned **Request changes** on one **real contract defect** (**accepted**, and corrected by
 > **rev11.4**); the gemini seat completed a valid static review and returned **Approve**; and the
 > **GLM seat was NEVER DISPATCHED**. **Round 6 was never two approvals and never a completed
-> three-seat board.** **Round 7 is now the next normative strict gate**, and Phase C remains
-> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.4**. The Rev 11 adjudication of
+> three-seat board.** **Round 7 then EXECUTED and was MECHANICALLY VALID but NON-CERTIFYING**
+> (3/3 seats, `require-complete` exit 0 — but **2 Approve (gemini, attested GLM) / 1 Request changes
+> (codex, direct-run)**). **Mechanical completeness is NOT unanimity and NOT certification.** **Both
+> codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 is now the next
+> normative strict gate**, and Phase C remains
+> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.5**; **rev11.4 is SUPERSEDED**. The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document, followed by the **Round-6** and **rev11.4** sections.
 
@@ -492,7 +496,7 @@ The Codex host pair pins and strict signatures were rechecked **before and after
 **Supersession for Round 7:** codex **R6 → R7**, gemini **R6 → R7**, glm **R5 → R7** (skipping the
 **nonexistent** R6).
 
-## Rev 11.4 — the accepted correction (CURRENT ACTIVE CONTRACT)
+## Rev 11.4 — the accepted R6 correction (SUPERSEDED by rev11.5 — NOT the current contract)
 
 Rev11.4 applies **exactly** the minimal correction the Codex blocker requires, and **nothing more**
 (spec **R4.6**):
@@ -514,7 +518,10 @@ Rev11.4 applies **exactly** the minimal correction the Codex blocker requires, a
   **existing gates may independently reject an artifact**, and nothing here promises otherwise;
 - **F36 is CAPTURE-DERIVED, not part of the carve-out** — frozen F36 promotes **raw stdout**, so its
   input stays **INSIDE** the sanitizer boundary and is **sanitized before downstream use**. **F36
-  mechanics are unchanged and no F36 product behavior changes**;
+  mechanics are unchanged and no F36 product behavior changes**; *(**the "no F36 product behavior
+  changes" half of this rev11.4 clause is WITHDRAWN by rev11.5 R4.8** — F36's mechanics are
+  unchanged, but for **root-bearing** captures its persisted bytes and hashes **intentionally
+  differ**. This appendix is HISTORICAL.)*
 - **no schema, verifier, F36/F38, route-attestation, or product behavior changes**;
 - **this is NOT a broad exception** — **capture-derived and F36 inputs must still be sanitized
   before any downstream use**.
@@ -525,3 +532,76 @@ added**. No scope was broadened.
 
 **Phase C remains LOCKED. The next gate is a full fresh Round 7 of all three seats against the
 rev11.4 control commit.**
+
+
+---
+
+## Round 7 — MECHANICALLY VALID but NON-CERTIFYING (preserved)
+
+**Round 7 landed all three counted seats and every mechanical check passed** — and it **still does
+not certify**. Full record: `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md`.
+
+| Seat | Exit | Evidence | Verdict |
+|---|---|---|---|
+| codex peer | 0 | **direct-run (genuine)** | **Request changes** |
+| gemini alignment | 0 | static-inspection | **Approve** |
+| glm adversarial | 0 | direct-run, attested | **Approve** |
+
+`verify-family-dispatch --require-complete` exits **0** (3 completed / 0 pending); all three
+artifacts are **F35-valid**; **18 receipts** total with **three R7** receipts carrying the auto batch
+`auto-i205-sboxfs-B.1-round-7`, **no sequential caveat**, **no fallback**, and all
+`strict_p3_candidate: true`; the **GLM S6a sidecar binds the same artifact**. The Codex post-wave
+binary pins re-verified unchanged, and **no lock or XDG residue** remained.
+
+**Verdict split: 2 Approve / 1 Request changes → NOT unanimous → the gate does not open.**
+**MECHANICAL COMPLETENESS IS NOT UNANIMITY AND NOT CERTIFICATION.**
+
+The Codex seat genuinely reviewed the frozen target (`git show`/commit-scoped `git grep`, `bash -n`
+over both frozen blobs), explicitly **not** the later packet/evidence HEAD. **Both of its findings
+are ACCEPTED as real** (two independent audits concur):
+
+**Finding 1 — the bounded raw local-class DECISION contradicts snapshot-only derivation.** R2/R3
+require the two raw local passes to bind the class **before** sanitization, while R4.2/R4.6 said
+**every** capture-derived **metadata field** derives **only** from the sanitized snapshot. The
+persisted `opencode_dispatch_failure_class` is metadata **whose VALUE necessarily depends on the raw
+pre-sanitization decision**. Both could not be true.
+
+**Finding 2 — "no F36 product behavior changes" is too broad.** rev11.4 made F36 capture-derived and
+required sanitized input, then promised no F36 behavior change. Frozen F36 hashes stdout, writes
+accepted raw/normalized bytes, and hashes the promoted artifact — so sanitizing a **root-bearing**
+capture **necessarily changes** the promoted bytes and hashes. Both could not be true.
+
+Codex found the **four named integrity bindings sound** and **no other blocker**.
+
+## Rev 11.5 — the two accepted corrections (CURRENT ACTIVE CONTRACT)
+
+**R4.7 — bounded raw local-class DECISION provenance.** The R3 local-class binding is the **SOLE**
+i205-authorized **decision-provenance** exception to snapshot-only derivation. After
+`capture-stable`, the two raw local passes may inspect the **unsanitized single snapshot ONLY long
+enough to choose a member of the CLOSED `opencode_dispatch_failure_class` enum**. **ONLY that fixed
+enum value may persist.** **This is NOT a third byte-surface carve-out** — **no raw capture byte,
+generated-root spelling, path, excerpt, diagnostic, or pre-sanitization hash may persist.** After
+binding, the one snapshot is sanitized and **every downstream CONTENT use consumes only the sanitized
+snapshot**. Serialized result/receipt/attestation documents remain sanitized surfaces. Existing
+raw-local precedence, retry/fallback suppression, and closed-enum behavior are unchanged. **This is a
+wording reconciliation only — the product already decides before the sanitizer runs.**
+
+**R4.8 — F36 compatibility bound.** In Phase C, **F36 MUST consume the sanitized post-capture stdout
+snapshot** (or an equivalent single-snapshot upstream replacement). **PRESERVED unchanged:** F36
+eligibility, precedence, F35 shape checks, fence/preamble normalization, the promotion algorithm,
+artifact-source semantics, schemas, and verifier algorithms. **For root-bearing captures the
+persisted raw-output bytes/hash, `raw_transcript_sha256`, promoted bytes/hash, final
+`artifact_sha256`, receipt output hash, S6a `live_probe` artifact and sidecar hashes, and possibly
+otherwise-unchanged gate outcomes INTENTIONALLY MAY CHANGE**, because the gates now inspect
+**sanitized** bytes. **This is authorized, not a regression.** The exact integrity bindings bind the
+**final accepted SANITIZED F36 artifact bytes**; model-written `worker_file`/F38 bytes remain
+**outside** the capture sanitizer (R4.6). **The "no F36 product behavior changes" promise is
+WITHDRAWN.** No schema, verifier, F38, or route-attestation **algorithm** redesign, and no unrelated
+product behavior change.
+
+Cardinalities are **unchanged**: `xdg-isolation` **17**, `supervisor` **10**, `local-class` **6**,
+`historical-compat` **4**. XDG items **13**/**15**, local-class items **3**/**4**, and
+historical-compat item **2** are **reworded only**; **no fixture is added**.
+
+**Phase C remains LOCKED. The next gate is a full fresh Round 8 of all three seats against the
+rev11.5 control commit. No R7 approval carries over.**
