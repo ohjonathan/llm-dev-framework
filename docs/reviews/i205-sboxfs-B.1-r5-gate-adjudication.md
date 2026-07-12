@@ -78,6 +78,29 @@ toward unanimity. Its verdict is nonetheless a **legitimate, valid, countable-sh
 preserved byte-identically, and **is copied into `docs/reviews/` like any other valid verdict — a
 negative verdict is still lifecycle evidence.**
 
+### Metadata nuance — the result-side `direct-run` label is a FALSE POSITIVE
+
+The two evidence-label surfaces for this seat **disagree**, and the artifact is the authoritative one.
+
+- The **artifact frontmatter** declares **only** `static-inspection` — which is **correct**, and
+  matches what the seat actually did.
+- The **wrapper result row** records `['direct-run', 'static-inspection']`.
+
+The spurious `direct-run` arises because the wrapper's label scanner matched the phrase
+**inside a negation**: the artifact body states that the review *"claims **no direct-run results**."*
+The scanner saw the token, not the negation.
+
+**This result-side `direct-run` label is a false positive and MUST NOT be cited as repository-level
+evidence.** No repository command ran in Round 5. Where the two surfaces conflict, the **artifact
+frontmatter governs**, and the seat's evidence is **static-inspection**.
+
+**The wrapper evidence is NOT edited.** The row is preserved byte-identically, exactly as produced.
+This is recorded as **non-gating wrapper metadata debt, outside this slice** — it did not affect the
+gate outcome (the seat's Reject is non-certifying regardless of how its labels are spelled), and
+changing the scanner is product work i205 is not authorized to perform.
+
+### Failure mode — no streak asserted
+
 At **Round 5** the codex seat **failed repository inspection because its code-mode execution host
 was missing**. No cross-round streak is asserted: the round-4 codex seat failed for a **different**
 reason (a **usage limit**, producing **no artifact at all**), so these are **not** the same failure
@@ -99,8 +122,14 @@ difference is exactly what the R4 failure implies:
 | glm / adversarial | **R4** | R4 **did** append a GLM receipt (the only R4 seat that landed) |
 
 So Codex and Gemini advance **R3 → R5**, skipping R4 entirely, while GLM advances **R4 → R5**. All
-supersession fields are **wrapper-owned**; no row was hand-edited. The R4 result/receipt divergence
-recorded in the R4 adjudication is now closed by R5 appending receipts for all three seats.
+supersession fields are **wrapper-owned**; no row was hand-edited.
+
+**On the R4 divergence — convergence, NOT closure.** Because R5 appended receipts for all three
+seats, the **latest result pointer and the latest receipt pointer now converge at R5** for every
+dispatch ID. That is a statement about the **current** pointers only. The **R4 divergence itself is
+neither closed nor repaired**: the R4 rows are **preserved exactly**, the failed R4 Codex and Gemini
+seats still have **no receipts**, and that gap **remains historical and intentional** — it is the
+fail-closed record of a failed round, and nothing may reconcile it away.
 
 ## Preservation
 

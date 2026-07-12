@@ -397,8 +397,19 @@ before its seat can count. **No contract defect is adjudicated.** Its verdict is
 valid artifact, preserved byte-identically and copied to `docs/reviews/` like any other — **a
 negative verdict is still lifecycle evidence.**
 
+**Codex evidence-label nuance — result-side `direct-run` is a FALSE POSITIVE.** The artifact
+frontmatter declares **only** `static-inspection` (correct). The wrapper **result row** records
+`['direct-run', 'static-inspection']` because the label scanner matched the phrase **inside a
+negation** — the body says the review *"claims **no direct-run results**."* **That result-side
+`direct-run` label must NOT be cited as repository-level evidence**; no repository command ran. The
+**artifact frontmatter governs**. The **wrapper evidence is not edited** — it is preserved exactly
+and logged as non-gating wrapper metadata debt, outside this slice.
+
 **Receipt supersession:** all three seats appended R5 receipts. Codex and Gemini advance **R3 → R5**
-(R4 appended no receipts for them); GLM advances **R4 → R5**. All wrapper-owned.
+(R4 appended no receipts for them); GLM advances **R4 → R5**. All wrapper-owned. The **latest result
+and receipt pointers now converge at R5**, but the **R4 divergence is not closed or repaired** — the
+failed R4 Codex and Gemini seats still hold no receipts, and that gap **remains historical and
+intentional**.
 
 **Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED. A fresh
 strict Round 6 is required** — and must not be dispatched until the Codex execution host is
