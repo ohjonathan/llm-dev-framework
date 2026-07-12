@@ -7,12 +7,17 @@ family: claude
 status: completed
 ---
 
-# B.3 Canonical Verdict — i205-sboxfs (Round 3, normative)
+# B.3 Canonical Verdict — i205-sboxfs (living; Round 3 body + Rev 11 adjudication)
 
-**Round 3 is the normative final B.1 round.** It reviewed the rev10.2 contract at frozen
-control HEAD `3bc14fc5`. Rounds 1 and 2 are superseded audit evidence, preserved
-byte-identically; the pre-r3 living disposition (which records the rev3–7 scope expansion and
-the rev9 rejection) is retained at
+> **Status.** The Round-3 body below is preserved **verbatim** and snapshotted byte-identically at
+> `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
+> (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 is the normative final B.1
+> round**; its unanimity is the Phase-C gate. Round 4 is **not routed**. The Rev 11 adjudication of
+> the Round-3 blockers is appended at the end of this document.
+
+**Round 3** reviewed the rev10.2 contract at frozen control HEAD `3bc14fc5`. Rounds 1 and 2 are
+superseded audit evidence, preserved byte-identically; the pre-r3 living disposition (which records
+the rev3–7 scope expansion and the rev9 rejection) is retained at
 `docs/reviews/i205-sboxfs-B.3-canonical-verdict.pre-r3.md`, and the r1/r2 consolidations at
 `…-B.3-canonical-verdict.r1.md` / `.r2.md`.
 
@@ -131,3 +136,80 @@ Submitted for **Meta adjudication**. No Phase C work is performed.
 ## Verdict
 
 Request changes
+
+---
+
+## Rev 11 adjudication (control-plane; appended after the round-3 snapshot)
+
+The round-3 canonical body above is preserved verbatim and snapshotted byte-identically at
+`docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
+(2 Approve / 1 Request changes). **Round 4 is now the normative final B.1 round**; its unanimity
+is the Phase-C gate. Round 4 is **not routed** by this revision.
+
+Rev 11 applies the independent adjudication of the three round-3 codex blockers **within the exact
+Move-1 scope** — no cgroups or process-tree enumeration, no projections/transactions/read-only
+policy, and no change to existing argv, configuration-discovery inputs, fallback, F36/F38, locks,
+or schemas beyond what the charter already authorizes.
+
+### CX3-1 — ACCEPTED. "Proven quiescence" is withdrawn.
+
+The phrase over-claimed and is **removed everywhere**. Two states replace it, and **neither proves
+tree-wide descendant termination**:
+
+- **`managed-group-drained`** — the original process group returns `ESRCH`.
+- **`capture-stable`** — pipe **EOF** + **direct-child reap** + **matched nonce acknowledgement** +
+  original-PGID **`ESRCH`**.
+
+The mechanism that makes this load-bearing rather than cosmetic: **capture storage is inaccessible
+to the child**. The child gets **only the stdout/stderr pipe write ends** and **no path to any
+capture file**; the supervisor drains the pipes into **immediately-unlinked** temporary file
+descriptors, so the capture has **no name** an escaped same-UID descendant could reopen after EOF.
+Consequently an **escaped descendant retaining a capture pipe prevents EOF**, `capture-stable` is
+never reached, and the wrapper **fails closed**. A **detached descendant that closes the pipes but
+retains an XDG path** is recorded as an **explicit residual risk — not a solved condition**.
+
+### CX3-2 — ACCEPTED. Interruption and residue claims are bounded in time and property.
+
+- A caught signal, or a failure to reach `capture-stable`, **before the first persistence write**
+  ⇒ **no capture-derived persistence**.
+- **`SIGKILL` to the wrapper is uncatchable**; if it arrives **after persistence begins**, **no
+  rollback is promised** and a **sanitized prefix may remain**.
+- A **supervisor-issued `SIGKILL` to the child process group** is a **distinct** event; processing
+  **may continue** after `capture-stable`.
+- The root is created `0700`, but residue is **left as-is** and may later be **renamed or
+  chmodded**. The contract now says **"best-effort residue may remain"** and **never** "private
+  mode-0700 residue preserved". Cleanup is **best-effort**, not "safe": it **aborts and leaves
+  residue** on ambiguity, **repopulation**, or a **non-empty directory**.
+
+A compact temporal/failure table is added to the spec, and the fixture assertions match it.
+
+### CX3-3 — SPLIT: one half is a **misread**; the other half is ACCEPTED.
+
+**The `XDG_CONFIG_HOME` half is rejected as a misread of the contract, and this adjudication is
+recorded explicitly.** Rev 10.2 rebinds **only** `XDG_DATA_HOME` and `XDG_STATE_HOME`
+(`docs/specs/i205-sboxfs-spec.md`, R4 environment bullet); `HOME`, `XDG_CONFIG_HOME`, and
+`XDG_CACHE_HOME` **remain real and are never set, cleared, or rebound**. Configuration discovery is
+therefore genuinely unchanged. The contract now carries the exact statement:
+
+> The only child-environment rebinding is `XDG_DATA_HOME` and `XDG_STATE_HOME`, as chartered. The
+> wrapper does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`; existing
+> argv and configuration-discovery inputs remain unchanged.
+
+**The marker half is ACCEPTED.** Verifier-side *presence* is not enforceable without a
+discriminator, and none is added. The contract now carries the exact statement:
+
+> Producer MUST emit both exact redacted markers on every newly produced OpenCode result and
+> appended receipt. Verifier enforces only pair atomicity/exact values when either key is present;
+> rows with neither remain historical-compatible because no age discriminator. No discriminator
+> added.
+
+The fixture plan **generates a new result and receipt and asserts both exact markers**, while
+retaining the partial-marker, wrong-value, and historical-neither cases.
+
+### Also accepted
+
+The sanitizer boundary now explicitly includes the **OpenCode `--version` probe output** and the
+**supervisor diagnostics**; **all hashes are derived from sanitized bytes**; and **route evidence is
+sanitized before persistence**.
+
+**Phase C remains locked** pending a unanimous **Round 4**. Rev 11 is **not** route authorization.

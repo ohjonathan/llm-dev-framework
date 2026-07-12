@@ -103,34 +103,56 @@ Implement only this behavior:
   and every EXISTING primary/fallback attempt for that capture**; one capture owns one root,
   reused across its existing bounded attempts, never across captures.
 - **Supervise** the version probe and each existing attempt in a fresh process group/session,
-  with the Bash-visible supervisor **backgrounded and an interruptible wait** (a foreground
-  child makes Bash defer its traps). On a catchable signal, latch and forward the first
-  `HUP`/`INT`/`TERM` and terminate/drain the **active group**. **A status code alone is not
-  quiescence proof**: require a nonce/pipe-bound acknowledgement, direct-child reap, and
-  original-PGID `ESRCH`. **Clean only after proven quiescence** — do not read, sanitize, or
-  delete the temp captures before it — using an identity- and boundary-checked, **fd-rooted,
-  no-follow recursive** deletion. On **unproved quiescence or `SIGKILL`**, persist nothing
-  capture-derived and **preserve the private mode-0700 residue for manual cleanup**. Do **not**
-  break the wrapper's existing result/receipt lock cleanup, and make **no result/artifact
-  transaction changes**.
+  with the Bash-visible supervisor **backgrounded and an interruptible wait** (a foreground child
+  makes Bash defer its traps). On a catchable signal, latch and forward the first
+  `HUP`/`INT`/`TERM`; send `TERM`, then a bounded `KILL`, to the child process group.
+- **"Proven quiescence" is withdrawn.** Two states are defined, and **neither proves tree-wide
+  descendant termination**:
+  - **`managed-group-drained`** — the original process group returns `ESRCH`.
+  - **`capture-stable`** — all four of: the supervisor's stdout/stderr pipes have reached **EOF**;
+    the **direct child has been reaped**; the **nonce acknowledgement matched**; and the original
+    process group returns **`ESRCH`**.
+  An **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is never
+  reached and the wrapper **fails closed**. A **detached descendant that closes the capture pipes
+  but retains an XDG path** is an **explicit residual risk, not a solved condition**.
+- **Capture storage is inaccessible to the child.** The child receives **only the stdout/stderr
+  pipe write ends** and **no path to any capture file**. The supervisor drains those pipes into
+  **immediately-unlinked** temporary file descriptors, so an escaped same-UID descendant cannot
+  reopen or modify the capture after EOF. **Classify, sanitize, and persist only after
+  `capture-stable`.**
+- **Cleanup is identity-checked, fd-rooted, no-follow, BEST-EFFORT** — not "safe". **Abort cleanup
+  and leave residue** on ambiguity, **repopulation**, or a **non-empty directory**. Add **no**
+  projection, transaction, or rollback subsystem.
+- **Temporal/failure semantics (exact):** a caught signal, or a failure to reach `capture-stable`,
+  **before the first persistence write** ⇒ **no capture-derived persistence**. **`SIGKILL` to the
+  wrapper is uncatchable**; if it arrives **after persistence begins**, **no rollback is promised**
+  and a **sanitized prefix may remain**. A **supervisor-issued `SIGKILL` to the child process
+  group** is distinct, and processing **may continue** after `capture-stable`. The wrapper-created
+  root **starts at mode 0700**, but residue is **left as-is** and may subsequently be **renamed or
+  chmodded**: say **"best-effort residue may remain"**, never "private mode-0700 residue
+  preserved". **No result/artifact transaction semantics change.**
 - Keep attempt stdout/stderr ephemeral until the local classifier has run and every spelling of
   the generated root (lexical, realpath, JSON-escaped, `file://`, and the bare sentinel) has
-  been replaced by a fixed marker. **Scrub, before persistence, exactly these wrapper-owned and
-  wrapper-derived surfaces:** the wrapper-owned stdout/stderr captures, raw sidecars, stderr
-  tails, hashes, result/receipt metadata, wrapper logs, and route-attestation evidence derived
-  from those captures. **Private mode-0700 residue is permitted on `SIGKILL` or unproved
-  quiescence** — there is **no absolute "no stranded output" guarantee**, and **no claim** that
-  arbitrary adopter files written by the external CLI are cleaned or scrubbed.
-- Do not override `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`. **The wrapper never
-  deletes, relocates, or directly writes the real HOME/config/cache.** Make **no claim** that
-  the externally configured OpenCode process never touches its own config tree — it may perform
-  its ordinary config-loader behavior, and this slice does not constrain that.
-- Extend the existing `command_env_redacted` object with only
-  `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. **If either XDG key is
-  present in a new result/receipt, both exact markers are required**; historical rows with
-  neither remain unchanged. **No `artifact_source` predicate and no F38 key rejection.** Never
-  persist the generated path in YAML, raw captures, stderr tails, receipts, route-attestation
-  evidence, or logs.
+  been replaced by a fixed marker. **Scrub, before persistence, exactly these surfaces:** the
+  wrapper-owned stdout/stderr captures, **the OpenCode `--version` probe output**, **the supervisor
+  diagnostics**, raw sidecars, stderr tails, result/receipt metadata, wrapper logs, and
+  **route-attestation evidence — sanitized *before* persistence**. **All hashes are derived from
+  sanitized bytes.** **Best-effort residue may remain**; there is **no absolute "no stranded
+  output" guarantee**, and **no claim** that arbitrary adopter files written by the external CLI
+  are cleaned or scrubbed.
+- **Environment (exact statement):** *The only child-environment rebinding is `XDG_DATA_HOME` and
+  `XDG_STATE_HOME`, as chartered. The wrapper does not set, clear, or rebind `HOME`,
+  `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`; existing argv and configuration-discovery inputs remain
+  unchanged.* The wrapper never deletes, relocates, or directly writes the real HOME/config/cache,
+  and makes **no claim** that the externally configured OpenCode process never touches its own
+  config tree.
+- **Producer/verifier (exact statement):** *Producer MUST emit both exact redacted markers on
+  every newly produced OpenCode result and appended receipt. Verifier enforces only pair
+  atomicity/exact values when either key is present; rows with neither remain
+  historical-compatible because no age discriminator. No discriminator added.* The markers are
+  `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. **No `artifact_source`
+  predicate and no F38 key rejection.** Never persist the generated path in YAML, raw captures,
+  stderr tails, receipts, route-attestation evidence, or logs.
 - **Preserve unchanged**, and do NOT add: the existing OpenCode argv, config discovery, prompt,
   and model fallback; `worker_file`, F36, and F38 promotion semantics; artifact/result/receipt
   locks; schemas; and route attestation. **Preserve all unrelated and historical verifier
@@ -192,21 +214,29 @@ mechanically validated against the spec's enumeration):
   raw capture-bound stderr signature, bind the local class, sanitize, then the unchanged generic
   classes; **either local class suppresses wrapper fallback**, and otherwise existing fallback
   behavior is unchanged.
-- **`PASS supervisor:` (8)** — a fresh process group/session per version probe and per existing
+- **`PASS supervisor:` (10)** — a fresh process group/session per version probe and per existing
   primary/fallback attempt; backgrounded supervisor with an interruptible wait; first catchable
-  signal latched/forwarded and the **active group** terminated and drained; **a status code alone
-  is not quiescence proof** (nonce/pipe-bound acknowledgement + direct-child reap + original-PGID
-  `ESRCH`); **signal before PGID publication**; **normal-exit descendants** and **supervisor
-  death**; captures neither read, sanitized, nor deleted before proven quiescence, with nothing
-  capture-derived persisted on unproved quiescence; and **no result/artifact transaction
+  signal latched/forwarded, then `TERM` and a bounded `KILL` to the child group;
+  **`managed-group-drained`** = original PGID `ESRCH`; **`capture-stable`** = pipe EOF +
+  direct-child reap + matched nonce acknowledgement + original-PGID `ESRCH`; **neither state
+  proves tree-wide descendant termination**; an **escaped descendant retaining a capture pipe
+  prevents EOF** so the wrapper **fails closed**; a **detached descendant that closes the pipes but
+  retains an XDG path is an explicit residual risk**; the temporal semantics (no capture-derived
+  persistence before the first write; **no rollback promised** and a **sanitized prefix may
+  remain** after a wrapper `SIGKILL` during persistence; a supervisor `SIGKILL` to the child group
+  is distinct); and **best-effort residue may remain** — with **no result/artifact transaction
   changes**.
-- **`PASS xdg-isolation:` (8)** — per-capture runtime root reused across the version probe and
-  the capture's existing bounded attempts; caller XDG preserved; real HOME/config/cache untouched
-  by the wrapper; the five generated-root spellings scrubbed from the wrapper-owned and
-  wrapper-derived surfaces before persistence with a fail-closed sentinel assertion;
-  **both-or-neither** `<redacted>` env markers; and **nested, no-follow, fd-rooted** cleanup after
-  proven quiescence, with **private mode-0700 residue preserved** on `SIGKILL` or unproved
-  quiescence.
+- **`PASS xdg-isolation:` (10)** — per-capture runtime root reused across the version probe and
+  the capture's existing bounded attempts; the **only** child-environment rebinding is
+  `XDG_DATA_HOME`/`XDG_STATE_HOME`; the child receives **only the stdout/stderr pipe write ends and
+  no capture path**, with the supervisor draining into **immediately-unlinked** fds; the sanitizer
+  boundary includes the **`--version` probe output** and the **supervisor diagnostics**, with
+  **route evidence sanitized before persistence** and **all hashes derived from sanitized bytes**;
+  the producer emits **both exact markers on a newly produced result AND receipt** (the fixture
+  generates both), the verifier enforces **pair atomicity/exact values when either key is
+  present**, and a **historical-neither** row stays compatible with **no discriminator added**; and
+  cleanup is **best-effort**, aborting and leaving residue on ambiguity, **repopulation**, or a
+  **non-empty directory**.
 - **`PASS historical-compat:` (4)** — the existing argv, config discovery, prompt, and model
   fallback are unchanged; `worker_file`/F36/F38 promotion semantics are unchanged with **no
   `artifact_source` predicate and no F38 key rejection**; locks, schemas, and route attestation
@@ -240,19 +270,22 @@ Phase B.1:
   failure.
 - Rounds 1 and 2 are **superseded history**, preserved byte-identically. Round 2 returned
   2 approve / 1 request-changes and is **not** the gate.
-- **Round 3 is the normative final B.1 round and its unanimity is the Phase-C gate.** Exact
+- Round 3 is **superseded history** (2 Approve / 1 Request changes), preserved unchanged:
+  `B.1.r3-dispatch-intent.yaml`, `B.1.r3-dispatch-result.yaml`, `.r3` prompts/verdicts, and
+  `docs/reviews/i205-sboxfs-B.1-*.r3.md`.
+- **Round 4 is the normative final B.1 round and its unanimity is the Phase-C gate.** Exact
   paths (see § 3b):
-  - `review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml`
-  - `review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml`
-  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r3.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r3.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r3.prompt.md`
-  - `review-board/i205-sboxfs/B.1-codex-peer.r3.md`
-  - `review-board/i205-sboxfs/B.1-gemini-alignment.r3.md`
-  - `review-board/i205-sboxfs/B.1-glm-adversarial.r3.md`
-  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r3.md`
-  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r3.md`
-  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r3.md`
+  - `review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml`
+  - `review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml`
+  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r4.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r4.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r4.prompt.md`
+  - `review-board/i205-sboxfs/B.1-codex-peer.r4.md`
+  - `review-board/i205-sboxfs/B.1-gemini-alignment.r4.md`
+  - `review-board/i205-sboxfs/B.1-glm-adversarial.r4.md`
+  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r4.md`
+  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r4.md`
+  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md`
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -325,7 +358,7 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; the wrapper may add **r2 and r3** backlinks to prior rows,
+  append/supersession index; the wrapper may add **r2, r3, and r4** backlinks to prior rows,
   but operators must not edit those rows manually.
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
@@ -365,54 +398,56 @@ Phase E:
 The Meta Orchestrator, not this slice, reconciles the shared disposition
 register, v2 implementation tracker, and ROADMAP after the PR returns.
 
-## 3b. B.1 round-3 supersession procedure (executable)
+## 3b. B.1 round-4 supersession procedure (executable)
 
-Rounds 1 and 2 are **superseded history**. **Round 3 is the normative final B.1 round, and its
-unanimity is the Phase-C gate.**
+Rounds 1, 2, and **3** are **superseded history**. Round 3 returned **2 Approve / 1 Request
+changes** and is **not** the gate; its artifacts are preserved unchanged. **Round 4 is the
+normative final B.1 round, and its unanimity is the Phase-C gate.**
 
-**Preserve byte-identically** every r1/r2 intent, result, prompt, and verdict. Never overwrite,
-rename, or repurpose an unsuffixed or `.r1`/`.r2` path for round 3.
+**Preserve byte-identically** every r1/r2/**r3** intent, result, prompt, and verdict. Never
+overwrite, rename, or repurpose an unsuffixed or `.r1`/`.r2`/`.r3` path for round 4.
 
 Execute in this order:
 
-1. **Create** `review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml` with:
-   - the **same three dispatch IDs** as r1/r2 (`i205-sboxfs-b1-codex-peer`,
+1. **Create** `review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml` with:
+   - the **same three dispatch IDs** as r1/r2/r3 (`i205-sboxfs-b1-codex-peer`,
      `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
-   - `.r3` prompt paths (`prompts/B.1-<seat>.r3.prompt.md`) and `.r3` expected-artifact paths
-     (`B.1-<seat>.r3.md`);
+   - `.r4` prompt paths (`prompts/B.1-<seat>.r4.prompt.md`) and `.r4` expected-artifact paths
+     (`B.1-<seat>.r4.md`);
    - `status: pending` on every row;
    - `fallback_models` per the existing strict board contract (`[]` for every i205 row).
 
-2. **Seed** `review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml` from a **byte-identical copy**
-   of `B.1.r2-dispatch-result.yaml`, **before the first r3 dispatch**:
+2. **Seed** `review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml` from a **byte-identical copy**
+   of `B.1.r3-dispatch-result.yaml`, **only when routing is later authorized, and before the first
+   r4 dispatch**:
 
    ```bash
-   cp review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml \
-      review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml
-   cmp review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml \
-       review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml   # must be byte-identical
+   cp review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
+      review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml
+   cmp review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
+       review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml   # must be byte-identical
    ```
 
-   **Only the r3 copy may gain wrapper-owned r3 supersession backlinks.** The r2 result stays
-   immutable.
+   **Only the r4 copy may gain wrapper-owned r4 supersession backlinks.** The r3 result stays
+   immutable. **Do not seed or route now.**
 
-3. **Dispatch every row with `--round 3`**, against the `.r3` intent/result pair, letting the
+3. **Dispatch every row with `--round 4`**, against the `.r4` intent/result pair, letting the
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit any
    row or receipt.
 
 4. **Commit the r3 evidence promptly** once the round lands, before any further mutation.
 
-5. **Verify** the r3 pair:
+5. **Verify** the r4 pair:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
      --manifest manifests/i205-sboxfs.yaml \
-     --intent review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml \
-     --result review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
+     --intent review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml \
+     --result review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml \
      --adopter-root "$PWD"
    ```
 
-**Phase C opens only when all three counted r3 seats approve and the r3 bundle verifier exits 0.**
+**Phase C opens only when all three counted r4 seats approve and the r4 bundle verifier exits 0.**
 
 ## 4. Strict-provider path
 
@@ -554,7 +589,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board

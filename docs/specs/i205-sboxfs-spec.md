@@ -86,9 +86,9 @@ literal is observationally indistinguishable — the wrapper has no provenance c
 **diagnostic label on an already-failed dispatch**; nothing is promoted, attested, or
 authorized. The spec does not claim the raw capture disambiguates it.
 
-### R3 — Local precedence, per quiescent attempt, BEFORE M5
+### R3 — Local precedence, per capture-stable attempt, BEFORE M5
 
-For each attempt, **after proven quiescence** (R5), in this order:
+For each attempt, **after `capture-stable`** (R5), in this order:
 
 1. **raw** Bun/SQLite markers (`bun:sqlite`, `databasemigrations`, `localmigrations`)
    over raw stdout+stderr ⇒ `local-cli-error`;
@@ -113,78 +113,123 @@ The #211 offset-500 behavior is unchanged.
 
 ### R4 — Wrapper-owned per-capture XDG runtime root
 
-Created with Python `tempfile.mkdtemp` under a **validated absolute temp parent**, mode
-`0700`, identity recorded. It holds **XDG data/state and the ephemeral wrapper-owned
-stdout/stderr captures — nothing else.**
+Created with Python `tempfile.mkdtemp` under a **validated absolute temp parent**, mode `0700`
+at creation, identity recorded. It holds **XDG data/state** for the capture.
 
-- `XDG_DATA_HOME` = `<root>/data`, `XDG_STATE_HOME` = `<root>/state`, passed as a
-  command-prefix assignment **to the child only**; the caller's environment is never
-  mutated.
-- **`HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME` remain real.** The **wrapper** never
-  deletes, relocates, or directly writes them. The spec makes **no claim** about OpenCode's
-  ordinary config-loader behavior.
-- **Scope:** the OpenCode `--version` probe and **every existing primary/fallback model
-  attempt** of that capture. **One capture owns one runtime root, reused across its existing
-  bounded attempts**, and never shared across captures.
+#### R4.1 Environment (exact statement)
 
-#### R4.1 Sanitization scope — precise
+> The only child-environment rebinding is `XDG_DATA_HOME` and `XDG_STATE_HOME`, as chartered.
+> The wrapper does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`;
+> existing argv and configuration-discovery inputs remain unchanged.
 
-**Before persistence**, the wrapper scrubs every spelling of the generated root — lexical,
-realpath, JSON-escaped, `file://`, and finally the bare **sentinel** (the root basename) as
-a fail-closed backstop — replacing them with `<redacted:runtime-root>`, longest-first, then
-**asserting the sentinel is absent** and failing closed if it is not.
+**Scope:** the OpenCode `--version` probe and every **existing** primary/fallback model attempt
+of that capture. One capture owns one runtime root, reused across its existing bounded attempts,
+never shared across captures.
 
-The scrub covers exactly these **wrapper-owned** surfaces:
+#### R4.2 Capture storage is inaccessible to the child
+
+The child receives **only the write ends of the stdout/stderr pipes**. It is given **no path to
+any capture file**.
+
+The **supervisor drains those pipes into immediately-unlinked temporary file descriptors** —
+the capture has **no name in any namespace** the child (or an escaped same-UID descendant) could
+reopen. Classification, sanitization, and persistence happen **only after `capture-stable`**
+(R5). An escaped descendant therefore **cannot reopen or modify the capture after EOF**.
+
+#### R4.3 Sanitizer boundary
+
+Before persistence, every spelling of the generated root — lexical, realpath, JSON-escaped,
+`file://`, and finally the bare **sentinel** (the root basename) as a fail-closed backstop — is
+replaced with `<redacted:runtime-root>`, longest-first; the wrapper then **asserts the sentinel
+is absent** and fails closed if it is not.
+
+The boundary covers **all** of:
 
 - the wrapper-owned stdout/stderr captures;
-- raw sidecars;
-- stderr tails;
-- hashes;
-- result/receipt metadata;
-- wrapper logs;
-- route-attestation evidence **derived from those captures**.
+- the **OpenCode `--version` probe output**;
+- the **supervisor diagnostics**;
+- raw sidecars and stderr tails;
+- result/receipt metadata and wrapper logs;
+- **route-attestation evidence — sanitized *before* persistence**.
 
-`command_env_redacted` gains **both** XDG keys, exactly `<redacted>`. **If either XDG key is
-present in a new result/receipt, both exact markers are required.** Historical rows with
-**neither** key are **unchanged**. **There is no `artifact_source` predicate.**
+**All hashes are derived from sanitized bytes.** No hash is computed over pre-sanitization
+bytes.
 
-#### R4.2 Cleanup
+#### R4.4 Producer / verifier markers (exact statement)
 
-**After proven quiescence only** (R5), the wrapper performs an identity- and
-boundary-checked, **fd-rooted, no-follow recursive** deletion of the exact private mode-`0700`
-runtime root: open directories `O_DIRECTORY|O_NOFOLLOW`; unlink non-directories and symlinks
-**without following**; `rmdir` children, then the root; **abort and preserve** on any
-identity/boundary ambiguity.
+> Producer MUST emit both exact redacted markers on every newly produced OpenCode result and
+> appended receipt. Verifier enforces only pair atomicity/exact values when either key is
+> present; rows with neither remain historical-compatible because no age discriminator. No
+> discriminator added.
 
-On **unproved quiescence or `SIGKILL`**, the mode-`0700` runtime root is **preserved** for
-manual cleanup. **Private residue there is permitted.** The spec makes **no absolute
-"no stranded output" claim**.
+`command_env_redacted` carries `XDG_DATA_HOME: "<redacted>"` and
+`XDG_STATE_HOME: "<redacted>"`. **No `artifact_source` predicate. No discriminator is invented.**
 
-### R5 — Supervisor and quiescence (CX-2, narrowly scoped)
+#### R4.5 Cleanup is BEST-EFFORT, not "safe"
 
-Scoped **only** to wrapper-owned temp captures and runtime-root cleanup.
+Runtime cleanup is **identity-checked, fd-rooted, no-follow, best-effort** — the word "safe" is
+withdrawn. It runs only after `capture-stable` (R5).
 
-- Each OpenCode `--version` probe **and each existing primary/fallback model attempt** is
-  supervised in a **fresh process group / session**.
-- The Bash-visible supervisor is **backgrounded with an interruptible wait** — a foreground
-  child would make Bash **defer its traps** until the child exited.
-- On a catchable signal, the **first** `HUP`/`INT`/`TERM` is **latched and forwarded**; the
-  wrapper **terminates and drains the active group** (`TERM`, then a bounded `KILL`).
-- **A status code alone is NOT quiescence proof.** Proof requires a **nonce/pipe-bound
-  acknowledgement**, **direct-child reap**, and **`ESRCH` on the original PGID**, with the
-  leader kept unreaped while destructive group signals are issued, where supported. The
-  windows covered are a **signal before PGID publication**, **descendants surviving a normal
-  exit**, and **supervisor death**.
-- The wrapper **cleans only after proven quiescence**, and does not read, sanitize, or delete
-  the temp captures before it.
-- On **unproved quiescence or `SIGKILL`**: persist **nothing capture-derived**, and preserve
-  the **private mode-0700 residue** for manual cleanup.
+**Abort cleanup and leave residue** on: identity or boundary ambiguity, **repopulation**, or a
+**non-empty directory** at removal time. No projection, transaction, or rollback subsystem is
+added.
 
-**No result/artifact transaction changes.** Artifact, result, and receipt **locks and
-semantics are untouched**.
+### R5 — Two precisely defined states (replacing "proven quiescence")
 
-**Detached / new-session descendants remain an explicit residual** — `ESRCH` on the original
-PGID proves only that that group is gone.
+The phrase **"proven quiescence" is withdrawn everywhere**. It over-claimed. Two states are
+defined instead, and **neither proves tree-wide descendant termination**.
+
+**`managed-group-drained`** — the **original process group** returns `ESRCH`.
+
+**`capture-stable`** — all four hold:
+
+1. the supervisor's **stdout/stderr pipes have reached EOF**;
+2. the **direct child has been reaped**;
+3. the **nonce acknowledgement matched**;
+4. the **original process group returns `ESRCH`** (i.e. `managed-group-drained`).
+
+**What these do and do not prove.**
+
+- An **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is never
+  reached and the wrapper **fails closed**. This is the mechanism that makes the pipe-EOF
+  condition load-bearing rather than cosmetic.
+- A **detached descendant that closes the capture pipes but retains an XDG path** is an
+  **explicit residual risk**, **not a solved condition**. The spec says so plainly.
+
+**Supervisor shape.** Each OpenCode `--version` probe and each existing primary/fallback attempt
+is supervised in a **fresh process group / session**. The Bash-visible supervisor is
+**backgrounded with an interruptible wait** — a foreground child would make Bash **defer its
+traps**. The first catchable `HUP`/`INT`/`TERM` is **latched and forwarded**; the supervisor
+sends `TERM`, then a bounded `KILL`, to the **child process group**.
+
+**Artifact / result / receipt transaction semantics are NOT modified**; the existing locks are
+untouched.
+
+### R5.1 — Temporal and failure semantics
+
+Interruption claims are bounded **in time**, not asserted absolutely.
+
+- A **caught signal**, or **failure to reach `capture-stable`**, **before the first persistence
+  write** ⇒ **no capture-derived persistence**.
+- **`SIGKILL` to the wrapper is uncatchable.** If it arrives **after persistence begins**, **no
+  rollback is promised** and a **sanitized prefix may remain**.
+- A **supervisor-issued `SIGKILL` to the child process group** is a **distinct** event:
+  processing **may continue** after `capture-stable`.
+- The wrapper-created root **starts at mode `0700`**, but **residue is left as-is** and **may
+  subsequently be renamed or chmodded** by an unconstrained same-UID process. The spec says
+  **"best-effort residue may remain"** — **never** "private mode-0700 residue preserved".
+
+| Event | Timing | Capture-derived persistence | Runtime root |
+|---|---|---|---|
+| Caught `HUP`/`INT`/`TERM` | before first persistence write | **none** | best-effort cleanup; residue may remain |
+| `capture-stable` not reached (e.g. pipe EOF blocked by an escaped descendant) | any | **none** — fail closed | **no cleanup**; residue may remain |
+| `SIGKILL` to the **wrapper** | before persistence begins | none | residue may remain |
+| `SIGKILL` to the **wrapper** | after persistence begins | **no rollback promised; a sanitized prefix may remain** | residue may remain |
+| Supervisor `SIGKILL` to the **child group** | any | processing **may continue** after `capture-stable` | normal path |
+| Cleanup ambiguity / repopulation / non-empty dir | at removal | unaffected | **abort; residue left as-is** |
+
+"Residue may remain" means **best-effort residue**: created `0700`, but its mode and name are
+**not guaranteed** afterwards.
 
 ### R6 — Round-2 CX-1, re-adjudicated
 
@@ -256,9 +301,22 @@ receipt, no failure class, and a valid S6a sidecar.
 ## Residuals (explicit)
 
 This is **not an OS sandbox** and makes **no read-only guarantee**. The external CLI retains
-whatever filesystem access its own configuration grants it. Hostile same-UID processes,
-detached/new-session descendants, direct runtime compromise, and `SIGKILL`-stranded mode-0700
-runtime residue all remain, requiring manual cleanup.
+whatever filesystem access its own configuration grants it.
+
+Explicit residual risks — **stated, not solved**:
+
+- **A detached descendant that closes the capture pipes but retains an XDG path.** `capture-stable`
+  and `managed-group-drained` do **not** prove tree-wide descendant termination. (An escaped
+  descendant that *retains a capture pipe* is different: it blocks EOF, so the wrapper fails
+  closed.)
+- Hostile **same-UID** processes; direct **runtime compromise**.
+- **Best-effort residue may remain** after a wrapper `SIGKILL`, a failure to reach
+  `capture-stable`, or an aborted cleanup. The root is created `0700`, but its **mode and name are
+  not guaranteed** afterwards — an unconstrained same-UID process may rename or `chmod` it.
+- After a wrapper `SIGKILL` **during persistence**, **no rollback is promised** and a **sanitized
+  prefix may remain**.
+
+None of these is claimed to be covered.
 
 ## Fixture output contract — enumerated; these ARE the manifest counts
 
@@ -267,41 +325,56 @@ further positives, **1** `bun:sqlite` collision remaining `local-cli-error`, and
 misses (other file, bare open, adjacent directory name, `.bak`, cross-line, stdout prose,
 stderr upstream envelope, plain stderr prose, foreign root).
 
-`PASS xdg-isolation:` — **8**
+`PASS xdg-isolation:` — **10**
 1. the runtime root is created via `tempfile.mkdtemp` under a validated absolute temp parent,
-   mode `0700`, with its identity recorded
-2. it holds XDG data/state and the ephemeral wrapper-owned stdout/stderr captures only
-3. two captures receive distinct roots, and **one capture owns one root reused across its
-   `--version` probe and every existing primary/fallback attempt**
-4. the caller's `XDG_DATA_HOME`/`XDG_STATE_HOME` are preserved outside the child
-5. `HOME`/`XDG_CONFIG_HOME`/`XDG_CACHE_HOME` remain real, and the wrapper never deletes,
-   relocates, or directly writes them
-6. all five spellings of the generated root are scrubbed before persistence from the
-   wrapper-owned captures, raw sidecars, stderr tails, hashes, result/receipt metadata, logs,
-   and route-attestation evidence derived from those captures, with a fail-closed sentinel
+   mode `0700` at creation, with its identity recorded
+2. **the only child-environment rebinding is `XDG_DATA_HOME` and `XDG_STATE_HOME`**; the wrapper
+   does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and existing
+   argv and configuration-discovery inputs are unchanged
+3. two captures receive distinct roots, and one capture owns one root reused across its
+   `--version` probe and every existing primary/fallback attempt
+4. **the child receives only the stdout/stderr pipe write ends and no path to any capture file**;
+   the supervisor drains the pipes into **immediately-unlinked** temporary file descriptors, so
+   the capture has no name an escaped same-UID descendant could reopen after EOF
+5. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
+   diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
+   **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel
    assertion
-7. `command_env_redacted` carries **both** XDG keys exactly `<redacted>`; a new result/receipt
-   with **either** key present requires **both**; historical rows with **neither** are
-   unchanged
-8. cleanup is fd-rooted, no-follow, recursive, after proven quiescence, aborting on ambiguity —
-   and on unproved quiescence or `SIGKILL` the mode-0700 residue is **preserved**
+6. **all hashes are derived from sanitized bytes**
+7. **the producer emits BOTH exact redacted markers on a newly produced result AND on the
+   appended receipt** (the fixture generates both and asserts both)
+8. the verifier enforces **pair atomicity and exact values when either key is present**:
+   partial-marker and wrong-value rows fail
+9. a historical row with **neither** key remains compatible — **no age discriminator exists and
+   none is added**
+10. cleanup is identity-checked, fd-rooted, no-follow, and **best-effort**: it aborts and leaves
+    residue on ambiguity, **repopulation**, or a **non-empty directory**, and adds no projection,
+    transaction, or rollback subsystem
 
-`PASS supervisor:` — **8**
-1. each `--version` probe and each existing primary/fallback model attempt is supervised in a
-   fresh process group/session
+`PASS supervisor:` — **10**
+1. each `--version` probe and each existing primary/fallback attempt is supervised in a fresh
+   process group/session
 2. the Bash-visible supervisor is backgrounded with an interruptible wait (a foreground child
    would defer Bash traps)
-3. the first catchable `HUP`/`INT`/`TERM` is latched and forwarded, and the **active group** is
-   terminated and drained (`TERM`, then bounded `KILL`)
-4. **a status code alone is not quiescence proof**: a nonce/pipe-bound acknowledgement **and**
-   direct-child reap **and** original-PGID `ESRCH` are required
-5. a **signal before PGID publication** is covered
-6. **descendants surviving a normal exit** and **supervisor death** are covered
-7. captures are not read, sanitized, or deleted before proven quiescence; on unproved
-   quiescence or `SIGKILL`, nothing capture-derived is persisted and the private residue is
-   preserved
-8. **no result/artifact transaction changes**: artifact, result, and receipt locks and
-   semantics are untouched
+3. the first catchable `HUP`/`INT`/`TERM` is latched and forwarded; `TERM`, then a bounded
+   `KILL`, is sent to the child process group
+4. **`managed-group-drained`** is defined as the original process group returning `ESRCH`
+5. **`capture-stable`** requires **all four**: pipe EOF, direct-child reap, matched nonce
+   acknowledgement, and `ESRCH` on the original process group
+6. **neither state proves tree-wide descendant termination** — the fixture asserts the spec says
+   so rather than claiming otherwise
+7. **an escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is never
+   reached and the wrapper **fails closed** (no classification, no sanitization, no persistence,
+   no cleanup)
+8. **a detached descendant that closes the capture pipes but retains an XDG path is an explicit
+   residual risk**, recorded as such and **not** treated as solved
+9. temporal semantics hold: a caught signal or a failure to reach `capture-stable` **before the
+   first persistence write** ⇒ **no capture-derived persistence**; a wrapper `SIGKILL` **after
+   persistence begins** ⇒ **no rollback promised and a sanitized prefix may remain**; a
+   supervisor-issued `SIGKILL` to the **child group** is distinct and processing may continue
+   after `capture-stable`
+10. residue is described as **best-effort residue may remain** — created `0700`, but its mode and
+    name are **not guaranteed** afterwards; **no result/artifact transaction semantics change**
 
 `PASS local-class:` — **6**
 1. per attempt, **before M5**, the raw Bun/SQLite pass runs first
@@ -327,8 +400,14 @@ stderr upstream envelope, plain stderr prose, foreign root).
 ## Acceptance Criteria
 
 - `python3 examples/model-routing-opencode-fixture.py` exits 0, emitting exactly
-  8 `PASS xdg-isolation:`, 8 `PASS supervisor:`, 6 `PASS local-class:`, and
+  10 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
+- No claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue preserved"
+  appears in the active rev11 contract; `capture-stable` and `managed-group-drained` are the only
+  defined states, and neither is claimed to prove tree-wide descendant termination.
+- The fixture **generates a new result and a new appended receipt** and asserts **both exact
+  redacted markers** on each, while retaining partial-marker, wrong-value, and
+  historical-neither cases. **No discriminator is added.**
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
 - No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active

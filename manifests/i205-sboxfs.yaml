@@ -22,6 +22,9 @@ scope:
     - docs/reviews/i205-sboxfs-B.1-codex-peer.r3.md
     - docs/reviews/i205-sboxfs-B.1-gemini-alignment.r3.md
     - docs/reviews/i205-sboxfs-B.1-glm-adversarial.r3.md
+    - docs/reviews/i205-sboxfs-B.1-codex-peer.r4.md
+    - docs/reviews/i205-sboxfs-B.1-gemini-alignment.r4.md
+    - docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md
     - docs/reviews/i205-sboxfs-B.3-canonical-verdict.md
     - docs/reviews/i205-sboxfs-D.2-codex-adversarial.md
     - docs/reviews/i205-sboxfs-D.2-gemini-peer.md
@@ -63,10 +66,10 @@ scope:
       expect: "eq:9"
     - name: "wrapper-owned XDG runtime root: isolation, precise sanitization scope, redacted env markers, and fd-rooted no-follow cleanup after quiescence"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation:'"
-      expect: "eq:8"
+      expect: "eq:10"
     - name: "supervisor/quiescence for the version probe and existing primary/fallback attempts; no result or artifact transaction changes"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS supervisor:'"
-      expect: "eq:8"
+      expect: "eq:10"
     - name: "local failure precedence per attempt before M5; either local class suppresses wrapper fallback"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS local-class:'"
       expect: "eq:6"
@@ -239,9 +242,9 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-cardinality-1
     category: cardinality
-    description: "B.1 round 3 is the FINAL normative round (rounds 1-2 are superseded history; round 2 returned request-changes and is not the gate). B.1 r3/D.2/D.5 carry three counted non-author families: codex, gemini through AGY, and attested GLM. Claude is absent from every counted seat."
+    description: "B.1 ROUND 4 is the FINAL normative round. Rounds 1-3 are superseded history; round 3 returned 2 approve / 1 request-changes and is not the gate. B.1 r4/D.2/D.5 carry three counted non-author families: codex, gemini through AGY, and attested GLM. Claude is absent from every counted seat."
     verification:
-      command: "test -f docs/reviews/i205-sboxfs-B.1-codex-peer.r3.md && test -f docs/reviews/i205-sboxfs-B.1-gemini-alignment.r3.md && test -f docs/reviews/i205-sboxfs-B.1-glm-adversarial.r3.md && test -f docs/reviews/i205-sboxfs-D.2-codex-adversarial.md && test -f docs/reviews/i205-sboxfs-D.2-gemini-peer.md && test -f docs/reviews/i205-sboxfs-D.2-glm-alignment.md && test -f docs/reviews/i205-sboxfs-D.5-codex-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-gemini-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-glm-verifier.md"
+      command: "test -f docs/reviews/i205-sboxfs-B.1-codex-peer.r4.md && test -f docs/reviews/i205-sboxfs-B.1-gemini-alignment.r4.md && test -f docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md && test -f docs/reviews/i205-sboxfs-D.2-codex-adversarial.md && test -f docs/reviews/i205-sboxfs-D.2-gemini-peer.md && test -f docs/reviews/i205-sboxfs-D.2-glm-alignment.md && test -f docs/reviews/i205-sboxfs-D.5-codex-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-gemini-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-glm-verifier.md"
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence
