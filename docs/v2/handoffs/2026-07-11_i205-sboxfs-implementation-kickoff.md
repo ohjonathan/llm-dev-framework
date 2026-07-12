@@ -135,10 +135,15 @@ Implement only this behavior:
   containment is added. **Classify, sanitize, and persist only after `capture-stable`**; after it,
   processing uses **one wrapper-owned post-capture snapshot**, every **capture-derived** persisted
   surface — and every hash, metadata field, and diagnostic derived from it — derives **only from the
-  sanitized snapshot**, and **the spool is not reread for persistence**. **rev11.4:
-  model-written artifact bytes are OUTSIDE the capture sanitizer boundary** and are never scrubbed;
-  their **exact integrity bindings** (`artifact_sha256`, F38 promoted hash, receipt output-artifact
-  hash, `live_probe` artifact hash) continue to bind the **final on-disk artifact bytes**.
+  sanitized snapshot**, and **the spool is not reread for persistence**. **rev11.4 (R4.6):**
+  **ONLY model-written `worker_file` / F38 bytes are not run through the capture-runtime-root
+  sanitizer.** **ALL EXISTING artifact acceptance/rejection gates REMAIN UNCHANGED and still apply**
+  (F35/frontmatter, schema/shape/family/role, existing secret scans, F36/F38 rules, verifier
+  re-scan) — i205 adds **no new** generated-root-specific sanitizer or rejection predicate. The exact
+  integrity bindings (`artifact_sha256`, F38 promoted hash, receipt output-artifact hash,
+  `live_probe` artifact hash) bind the **FINAL ACCEPTED on-disk artifact bytes**. **F36 is
+  CAPTURE-DERIVED** (it promotes raw stdout): it stays **INSIDE** the sanitizer boundary and is
+  **sanitized before downstream use**.
 - **Cleanup is identity-checked, fd-rooted, no-follow, BEST-EFFORT** — not "safe". **Abort cleanup
   and leave residue** on ambiguity, **repopulation**, or a **non-empty directory**. Add **no**
   projection, transaction, or rollback subsystem.
@@ -156,8 +161,14 @@ Implement only this behavior:
   wrapper-owned stdout/stderr captures, **the OpenCode `--version` probe output**, **the supervisor
   diagnostics**, raw sidecars, stderr tails, result/receipt metadata, wrapper logs, and
   **route-attestation evidence — sanitized *before* persistence**. **Every hash of a surface in this
-  boundary is derived from sanitized bytes**; **model-written artifact bytes are NOT in this boundary**
-  and are neither sanitized nor rejected (rev11.4). The serialized result, receipt, and
+  boundary is derived from sanitized bytes**; **rev11.4 (R4.6):** **ONLY model-written `worker_file` / F38 bytes are not run through the capture-runtime-root
+  sanitizer.** **ALL EXISTING artifact acceptance/rejection gates REMAIN UNCHANGED and still apply**
+  (F35/frontmatter, schema/shape/family/role, existing secret scans, F36/F38 rules, verifier
+  re-scan) — i205 adds **no new** generated-root-specific sanitizer or rejection predicate. The exact
+  integrity bindings (`artifact_sha256`, F38 promoted hash, receipt output-artifact hash,
+  `live_probe` artifact hash) bind the **FINAL ACCEPTED on-disk artifact bytes**. **F36 is
+  CAPTURE-DERIVED** (it promotes raw stdout): it stays **INSIDE** the sanitizer boundary and is
+  **sanitized before downstream use**. The serialized result, receipt, and
   route-attestation documents **are themselves sanitized surfaces**. **Best-effort residue may remain**; there is **no absolute "no stranded
   output" guarantee**, and **no claim** that arbitrary adopter files written by the external CLI
   are cleaned or scrubbed.
@@ -259,12 +270,14 @@ mechanically validated against the spec's enumeration):
   fds are
   **closed promptly after final read**; behavior is **not gated on `/proc` denial**; the contract **does not claim same-UID FD
   isolation** and **records the cross-process-FD residual**; persisted surfaces and hashes derive
-  from the **sanitized post-capture snapshot** (capture-derived surfaces only — **model-written
-  artifact bytes are outside the boundary**, rev11.4) and **the spool is not reread**; the sanitizer
+  from the **sanitized post-capture snapshot** (capture-derived surfaces only — **ONLY model-written
+  `worker_file`/F38 bytes are outside the boundary**, and **F36 is capture-derived and stays INSIDE
+  it**, rev11.4 R4.6) and **the spool is not reread**; the sanitizer
   boundary includes the **`--version` probe output** and the **supervisor diagnostics**, with
   **route evidence sanitized before persistence** and **every capture-derived hash derived from
-  sanitized bytes**, while the **exact artifact integrity bindings still bind the final model-written
-  artifact bytes**;
+  sanitized bytes**, while the **exact artifact integrity bindings still bind the FINAL ACCEPTED
+  on-disk artifact bytes** and **ALL EXISTING artifact acceptance/rejection gates remain unchanged
+  and still apply**;
   the producer emits **both exact markers on a newly produced result AND receipt** (the fixture
   generates both), the verifier enforces **pair atomicity/exact values when either key is
   present**, and a **historical-neither** row stays compatible with **no discriminator added**; and
@@ -484,9 +497,11 @@ and non-certifying**; see `docs/reviews/i205-sboxfs-B.1-r5-gate-adjudication.md`
 **Round 6 EXECUTED and FAILED / did not complete its gate.** The codex seat ran with **genuine
 direct-run** evidence (the host precondition held) and returned **Request changes** on one **real
 contract defect**, which is **ACCEPTED** and corrected by **rev11.4** (**R4.6** — the
-sanitized-snapshot/hash guarantees are scoped to **capture-derived** surfaces; **model-written
-artifact bytes lie outside the capture sanitizer boundary** while their **exact integrity bindings**
-still bind the final on-disk artifact bytes). The gemini seat returned **Approve** on a valid static
+sanitized-snapshot/hash guarantees are scoped to **capture-derived** surfaces; **ONLY model-written
+`worker_file`/F38 bytes are not run through the capture-runtime-root sanitizer**, **ALL EXISTING
+artifact acceptance/rejection gates remain unchanged and still apply**, the exact integrity bindings
+bind the **FINAL ACCEPTED on-disk artifact bytes**, and **F36 is capture-derived and stays INSIDE
+the sanitizer boundary**). The gemini seat returned **Approve** on a valid static
 review. The **GLM seat was NEVER DISPATCHED** (P14 refusal, **rc 64**, orchestrator authoring defect
 in the launch command — **not** a provider, host, or contract failure). **Round 6 was never two
 approvals and never a completed three-seat board.** See
@@ -494,27 +509,15 @@ approvals and never a completed three-seat board.** See
 
 **Round 7 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
 remains **LOCKED**. Round 7 is a **full fresh concurrent three-seat board** against the **rev11.4
-control commit** (the R7 intent's `review_target_sha` pins that commit), with **no cross-round
-stitching**, **no same-round GLM retry**, `fallback_models: []`, and **no provider-limited
-fallback**. **Round 7 is NOT prepared or dispatched here.**
+control commit**, pinned by the intent field **`review_target_commit`**
+(**there is no `review_target_sha` field**), with **no cross-round stitching**, **no same-round retry of ANY seat**
+(§ 5 override), `fallback_models: []`, and **no provider-limited fallback**. **Round 7 is NOT
+prepared or dispatched here.**
 
-Binding rules already fixed for the R7 wave:
-
-- **Receipt/result supersession:** codex **R6 → R7**, gemini **R6 → R7**, and glm **R5 → R7**
-  (skipping the **nonexistent** R6 GLM entirely).
-- **GLM** omits `--orchestrator-family` **entirely** — it is the named **attested-literal
-  exception**, dispatched with `--family glm --expected-cli opencode --model glm-5.2 --round 7`.
-  Its concurrency lock is the exact **atomic `mkdir` lock** `/tmp/llm-dev-glm-dispatch.lock` with a
-  **holder file and trap cleanup** — **no** `flock` regular file, **no** `.d` alternate, **no**
-  `--batch-id`, **no** `--allow-sequential`, **no** fallback.
-- **Codex** continues to use the coherent **per-process ChatGPT app CLI / adjacent-host pair via
-  `PATH`**, **never** setting `CODEX_CODE_MODE_HOST_PATH`, with the **pair pins and signatures
-  rechecked immediately before AND after the wave, aborting on change**. The durable Homebrew
-  0.144.0 defect **remains routed around, not repaired** — see
-  `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`.
-- The R7 **seed result** is the **byte-identical committed post-R6 result**, sha256
-  `372a8afaa6d09464758064636970b0ce092a1c68e99e3835f865ac536f8fd7fd`; **wrapper-owned R7 output adds
-  the backlinks**.
+**§ 3b below is the SINGLE EXECUTABLE AUTHORITY for the R7 wave** — Step 0, the five-file packet,
+the dispatch commands, the GLM lock, and the Codex provenance binding. Do not follow any summary in
+preference to it. (Its supersession is codex **R6 → R7**, gemini **R6 → R7**, glm **R5 → R7**,
+skipping the **nonexistent** R6 GLM.)
 
 **Preserve byte-identically** every r1–**r6** intent, result, prompt, capture, receipt, sidecar, and
 verdict — including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, the **R5 codex
@@ -530,7 +533,7 @@ The reviewers must target the **corrected control commit**, *not* the packet or 
 on a **clean tree**, **before** authoring any R7 file:
 
 ```bash
-review_target="$(git rev-parse HEAD)"   # full 40-char corrected-control-commit SHA
+review_target_commit="$(git rev-parse HEAD)"   # full 40-char corrected-control-commit SHA
 ```
 
 Write that **full 40-character** value into the intent field **`review_target_commit`** (this is the
@@ -539,7 +542,7 @@ that exact full SHA** and require review of **that commit**. The **packet commit
 child of `review_target_commit`**.
 
 1. **Create** `review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml` with:
-   - `review_target_commit: <the full 40-char SHA captured in Step 0>`;
+   - `review_target_commit: <the exact full 40-char $review_target_commit from Step 0>`;
    - the **same three dispatch IDs** (`i205-sboxfs-b1-codex-peer`,
      `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
    - **`phase: B.1` inside EVERY dispatch row**;
@@ -573,8 +576,10 @@ The packet is exactly **five files** — the intent, the seeded result, and the 
 ```bash
 git status --short          # the diff must contain EXACTLY those five files, nothing else
 git commit ...              # commit the five-file packet
-git rev-parse HEAD^         # MUST equal $review_target_commit (packet is its direct child)
-git status --short          # MUST be clean
+
+# FAIL-CLOSED gates — these must ENFORCE, not merely print:
+test -z "$(git status --short)"                                   # tree MUST be clean
+test "$(git rev-parse HEAD^)" = "$review_target_commit"           # packet MUST be its direct child
 ```
 
 **An independent packet audit must return DISPATCH before any provider is called.** No provider call
@@ -586,11 +591,17 @@ may precede that verdict.
    fresh wave**. **There is NO same-round retry of ANY seat** (see the B.1 Round 7 override in § 5)
    and **no cross-round stitching**.
 
-   **Batch rules — ALL THREE seats.** Pass **no `--dispatch-batch-id`** (the real flag is
-   `--dispatch-batch-id`; **there is no `--batch-id`**) and **no `--allow-sequential`**. The wrapper
-   must **auto-record exactly `auto-i205-sboxfs-B.1-round-7`** on all three completed result rows and
-   receipts, **with no sequential caveat**. `fallback_models` is `[]` on every row and **no fallback
-   invocation may occur**.
+   **Batch rules — ALL THREE seats.** Pass **no explicit `--dispatch-batch-id`** (that is the real
+   flag; **there is no `--batch-id`**) and **no `--allow-sequential`**. `fallback_models` is `[]` on
+   every row and **no fallback invocation may occur**.
+
+   **Acceptance must match ACTUAL wrapper behavior.** The wrapper auto-fills `dispatch_batch_id`
+   **only while appending receipts**; it writes the **result rows first**, and **R6 proves the result
+   rows carry no batch field at all**. Therefore require exactly:
+
+   - all three **successful R7 RECEIPTS** contain **`auto-i205-sboxfs-B.1-round-7`**;
+   - **no receipt** carries a **sequential caveat**;
+   - **DO NOT require — and NEVER hand-add — `dispatch_batch_id` on result rows.**
 
    **Codex — bind provenance to that wrapper process only:**
 
@@ -629,25 +640,33 @@ may precede that verdict.
 
    ```bash
    (
-     until mkdir /tmp/llm-dev-glm-dispatch.lock 2>/dev/null; do sleep 2; done
-     trap '
-       rm -f /tmp/llm-dev-glm-dispatch.lock/holder
-       rmdir /tmp/llm-dev-glm-dispatch.lock
-     ' EXIT
-     echo "$$" > /tmp/llm-dev-glm-dispatch.lock/holder
+     set -euo pipefail                       # a failed mktemp/chmod/mkdir MUST NOT continue
 
+     lock=/tmp/llm-dev-glm-dispatch.lock     # exact atomic mkdir lock
+     until mkdir "$lock" 2>/dev/null; do sleep 2; done
+     trap '
+       rm -f "$lock/holder"
+       rmdir "$lock"
+     ' EXIT                                  # always runs; NON-RECURSIVE; never rm -rf the lock
+     echo "i205-sboxfs:b1-glm-adv:r7 $$" > "$lock/holder"
+
+     # Private GLM-only outer XDG root — bound to THIS pre-Phase-C wrapper process only.
      XR="$(mktemp -d)"; chmod 700 "$XR"; mkdir -p "$XR/data" "$XR/state"
      XDG_DATA_HOME="$XR/data" XDG_STATE_HOME="$XR/state" \
        bash scripts/dispatch-family-review.sh \
          --family glm --expected-cli opencode --model glm-5.2 --round 7 ...
+
+     # Best-effort cleanup of the private root, with the SAME discipline used after R6:
+     # remove it ONLY when identity/ownership is unambiguous and NO live process owns it;
+     # otherwise PRESERVE and REPORT the residue. Never recursively delete the lock.
    )
    ```
 
-4. **Commit the r7 evidence promptly** once the round lands, before any further mutation — whether
+5. **Commit the r7 evidence promptly** once the round lands, before any further mutation — whether
    it passes or fails. All r1–**r6** evidence remains unchanged, including the failed R4 rows, the
    F35-invalid R4 Gemini bytes, the R5 codex Reject, and the R6 codex Request-changes.
 
-5. **Verify** the r7 pair:
+6. **Verify** the r7 pair:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
@@ -702,13 +721,23 @@ Before Phase C, wrap the B.1 GLM dispatch in a fresh outer writable
 supply XDG paths: the implementation must prove wrapper ownership. Serialize
 every GLM/OpenCode seat with the atomic mkdir mutex:
 
+**For B.1 Round 7, § 3b is the CONTROLLING block** — use it, not this one. Every other GLM/OpenCode
+seat must use an equally **trap-safe scoped** block; a plain acquire/run/remove sequence leaks the
+lock on any error or signal and is **not acceptable**:
+
 ```bash
-lock=/tmp/llm-dev-glm-dispatch.lock
-until mkdir "$lock" 2>/dev/null; do sleep 30; done
-echo "i205-sboxfs:$dispatch_id $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock/holder"
-# Run exactly one OpenCode dispatch here.
-rm -f "$lock/holder"
-rmdir "$lock"
+(
+  set -euo pipefail
+  lock=/tmp/llm-dev-glm-dispatch.lock
+  until mkdir "$lock" 2>/dev/null; do sleep 30; done
+  trap '
+    rm -f "$lock/holder"
+    rmdir "$lock"
+  ' EXIT                                   # always runs; NON-RECURSIVE; never rm -rf the lock
+  echo "i205-sboxfs:$dispatch_id $(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$lock/holder"
+
+  # Run exactly one OpenCode dispatch here.
+)
 ```
 
 Release the mutex immediately after the one wrapper invocation. If held for

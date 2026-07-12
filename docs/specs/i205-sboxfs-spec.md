@@ -248,8 +248,9 @@ promises could not both be true as written.** This section resolves it, and reso
 1. **The sanitized-snapshot guarantee is scoped**, not absolute. It applies to the **enumerated
    wrapper-owned / capture-derived surfaces** of R4.3, and to the **hashes, metadata, and
    diagnostics derived from those surfaces**.
-2. **Model-written artifact bytes are OUTSIDE the capture sanitizer boundary.** They are **not run
-   through the capture-runtime-root sanitizer**.
+2. **ONLY model-written `worker_file` / F38 artifact bytes are OUTSIDE the capture sanitizer
+   boundary.** They are **not run through the capture-runtime-root sanitizer**. (**F36 is
+   capture-derived and stays INSIDE** — see item 6.)
 3. **Exact artifact integrity bindings bind the FINAL ACCEPTED on-disk artifact bytes**,
    byte-for-byte and unchanged: **`artifact_sha256`**, the **F38 promoted hash**, the **receipt
    output-artifact hash**, and the **`live_probe` artifact hash**. Running the capture sanitizer
@@ -488,7 +489,9 @@ stderr upstream envelope, plain stderr prose, foreign root).
 13. after `capture-stable`, every **capture-derived** persisted surface — and every hash, metadata
     field, and diagnostic derived from it — derives from the **sanitized post-capture snapshot**, and
     **the spool is not reread for persistence** (deterministic reproducibility, **not**
-    hostile-same-UID integrity); **model-written artifact bytes are outside this boundary** (R4.6)
+    hostile-same-UID integrity); **ONLY model-written `worker_file`/F38 bytes are outside this
+    boundary, while F36 stays inside it and all existing artifact acceptance/rejection gates remain
+    unchanged** (R4.6)
 14. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
     diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
     **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel

@@ -378,8 +378,11 @@ transcript-final recovery. R5 adds `phase: B.1` to **every** dispatch row.
 **Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable. Round 3
 remains historical. Phase C remains LOCKED.** Round 5 was the strict reroute named here at the time
 of this Round-4 adjudication; it has **since executed and completed NON-UNANIMOUSLY** (2 Approve /
-1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. **Round 6 is now the
-gate.** See the Round-5 section immediately below.
+1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. *(Historical, as of
+that adjudication: Round 6 was then named the gate. Round 6 has **since executed and FAILED / not
+completed** its gate. **The CURRENT next gate is ROUND 7** — the top status block and the rev11.4
+appendix are authoritative. This is a time-relative historical statement, NOT a current
+instruction.)* See the Round-5 section immediately below.
 
 ---
 
@@ -421,9 +424,10 @@ and receipt pointers now converge at R5**, but the **R4 divergence is not closed
 failed R4 Codex and Gemini seats still hold no receipts, and that gap **remains historical and
 intentional**.
 
-**Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED. A fresh
-strict Round 6 is required.** **No provider-limited fallback.** Round 6 is **not** prepared by this
-commit.
+**Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED.** **No
+provider-limited fallback.** *(Historical, as of the Round-5 adjudication: a fresh strict Round 6 was
+then required and was not yet prepared. Round 6 has **since executed and FAILED / not completed** its
+gate; **the CURRENT next gate is ROUND 7**.)*
 
 **Codex host precondition — SATISFIED (pre-R6).** The R5 blocker (missing code-mode host) is
 resolved for R6 purposes; see `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable
@@ -433,8 +437,10 @@ the signed (`2DC432GLL2`, strict verify passed) `0.144.0-alpha.4` app CLI whose 
 adjacent. A canonical read-only smoke exited **0** and proved a real shell command ran. This is
 **same-family executable distribution selection — NOT provider/model substitution, NOT fallback**;
 `expected_model` remains **`auto`**. Both binary hashes are **rechecked before and after the R6
-wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. **Round 6 may now be
-prepared. Phase C stays LOCKED until R6 unanimity.**
+wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. *(Historical, as of the
+pre-R6 preflight: Round 6 could then be prepared. Round 6 has **since executed and FAILED / not
+completed** its gate; **the CURRENT next gate is ROUND 7**, and Phase C stays **LOCKED until R7
+unanimity**.)*
 
 ---
 
