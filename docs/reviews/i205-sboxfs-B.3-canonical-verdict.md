@@ -23,8 +23,8 @@ status: completed
 > three-seat board.** **Round 7 then EXECUTED and was MECHANICALLY VALID but NON-CERTIFYING**
 > (3/3 seats, `require-complete` exit 0 — but **2 Approve (gemini, attested GLM) / 1 Request changes
 > (codex, direct-run)**). **Mechanical completeness is NOT unanimity and NOT certification.** **Both
-> codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 then EXECUTED. **Round 8 then EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent.**
-> **B.1 CERTIFIES and Phase C is OPEN.** The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision
+> codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 then EXECUTED and
+> was UNANIMOUS — 3 Approve / 0 dissent.** **B.1 CERTIFIES and Phase C is OPEN.** The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision
 > correction of rev11.5, which superseded rev11.4). **rev11.4 and rev11.5 are SUPERSEDED.** **The
 > NORMATIVE verdict copies are the three `.r8` ones.** **Overall strict-P3 and FINAL certification
 > remain PENDING D.2, D.5, the post-board falsification adjudication, and D.6.** The Rev 11 adjudication of
@@ -319,9 +319,9 @@ has since routed and **FAILED its gate**. Round 5 then routed as the strict rero
 NON-UNANIMOUSLY** — 2 Approve, 1 Reject — so it is **non-certifying**. Round 6 was then named the
 gate, and it has since executed and **FAILED / not completed** its gate. At that revision **Round 7**
 was named as the next gate. Round 7 has since executed and was **mechanically valid but
-NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
-ROUND 8.** The sentences above are time-relative historical statements, not current instructions.
-**Phase C was LOCKED at that revision; it is now OPEN.**
+NON-CERTIFYING**. At that revision the next gate was then named **ROUND 8**. The sentences above are
+time-relative historical statements, not current instructions. **The CURRENT authority is
+rev11.5.1.** **Round 8 has since executed and was UNANIMOUS — 3 Approve / 0 dissent. B.1 CERTIFIES and PHASE C IS OPEN.** Final certification remains **pending D.2, D.5, the post-board falsification adjudication, and D.6.**
 
 ### Rev 11.3 — precision corrections (SUPERSEDED by rev11.4 — NOT the current contract)
 
@@ -530,10 +530,10 @@ Cardinalities are **unchanged**: `xdg-isolation` **17**, `supervisor` **10**, `l
 `historical-compat` **4**. XDG items **13** and **15** are **reworded only**; **no fixture is
 added**. No scope was broadened.
 
-**Phase C remains LOCKED.** *(Historical, as of the rev11.4 appendix: the next gate was then a full
-fresh Round 7 against the rev11.4 control commit. Round 7 has since executed and was mechanically
-valid but NON-CERTIFYING. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full
-fresh ROUND 8 against the rev11.5.1 CORRECTED control commit.**)*
+*(Historical, as of the rev11.4 appendix: Phase C then remained LOCKED, and the next gate was then a
+full fresh Round 7 against the rev11.4 control commit. Round 7 has since executed and was
+mechanically valid but NON-CERTIFYING; Round 8 was then named the next gate against the rev11.5.1
+corrected control commit.)* **The CURRENT authority is rev11.5.1.** **Round 8 has since executed and was UNANIMOUS — 3 Approve / 0 dissent. B.1 CERTIFIES and PHASE C IS OPEN.** Final certification remains **pending D.2, D.5, the post-board falsification adjudication, and D.6.**
 
 
 ---

@@ -608,10 +608,12 @@ INTENTIONALLY differing**.
 adjudication, and D.6.** **B.1 certifying is not the deliverable certifying.** The immutable R8
 intent's `strict_p3_certified: false` is **unchanged**.
 
-**§ 3b below is the SINGLE EXECUTABLE AUTHORITY for the R8 wave** — Step 0, the five-file packet,
-the dispatch commands, the GLM lock, and the Codex provenance binding. Do not follow any summary in
-preference to it. (Its supersession is codex **R7 → R8**, gemini **R7 → R8**, glm **R7 → R8** — all
-three advance together.)
+**§ 3b below is EXECUTED / HISTORICAL / NON-ACTIONABLE — DO NOT RERUN.** It is retained **solely as
+provenance** of the R8 wave that already ran: Step 0, the five-file packet, the dispatch commands,
+the GLM lock, and the Codex provenance binding. **It authorizes NO command, NO provider call, and NO
+file creation.** **Round 8 already executed and was UNANIMOUS; B.1 CERTIFIES and PHASE C IS OPEN.**
+(For the record, its supersession was codex **R7 → R8**, gemini **R7 → R8**, glm **R7 → R8** — all
+three advanced together.)
 
 **Preserve byte-identically** every r1–**r7** **intent, result, prompt, capture, artifact, and
 sidecar** — including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, the **R5 codex
@@ -835,7 +837,7 @@ may precede that verdict.
 
 **Phase C opened when all three counted r8 seats approved and the r8 bundle verifier exited 0 — and
 that CONDITION IS NOW SATISFIED. PHASE C IS OPEN.** This sentence is **consumed history**, not a
-pending condition.**
+pending condition.
 R5 exited 0 mechanically but was 2 Approve / 1 Reject; R6 never even reached three seats
 (`require-complete` exit 1) — mechanical completeness is necessary, not sufficient, and an
 **incomplete board can never certify**.
@@ -882,9 +884,10 @@ which remains **Phase-C product work**. After Phase C, do not externally
 supply XDG paths: the implementation must prove wrapper ownership. Serialize
 every GLM/OpenCode seat with the atomic mkdir mutex:
 
-**For B.1 Round 8, § 3b is the CONTROLLING block** — use it, not this one. Every other GLM/OpenCode
-seat must use an equally **trap-safe scoped** block; a plain acquire/run/remove sequence leaks the
-lock on any error or signal and is **not acceptable**:
+**(HISTORICAL / CONSUMED.)** For B.1 Round 8, § 3b was the controlling block — **but the B.1 board
+is COMPLETE, so DO NOT USE IT AND DO NOT RERUN IT.** It authorizes no dispatch. Every **other**
+GLM/OpenCode seat (for example at D.2 or D.5) must use an equally **trap-safe scoped** block; a plain
+acquire/run/remove sequence leaks the lock on any error or signal and is **not acceptable**:
 
 ```bash
 (
