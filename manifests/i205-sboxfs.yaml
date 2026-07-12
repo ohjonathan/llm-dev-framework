@@ -66,7 +66,7 @@ scope:
       expect: "eq:9"
     - name: "wrapper-owned XDG runtime root: isolation, precise sanitization scope, redacted env markers, and fd-rooted no-follow best-effort cleanup after capture-stable"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation:'"
-      expect: "eq:10"
+      expect: "eq:17"
     - name: "supervisor/capture-stability for the version probe and existing primary/fallback attempts; no result or artifact transaction changes"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS supervisor:'"
       expect: "eq:10"
@@ -190,7 +190,7 @@ regression_guards:
   - name: "Do not widen the sandbox class beyond this capture's own generated log path."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(foreign-root|plain-prose|bare-open|notopencode|log-bak|cross-line|stdout-prose|upstream-envelope) failure class malformed-output'"
     owns_deliverable_id: i205-sboxfs
-  - name: "Do not persist unsanitized generated-root bytes on any wrapper-owned or wrapper-derived surface, and do not follow symlinks when removing the runtime root."
+  - name: "Do not persist unsanitized generated-root bytes, do not reread the spool for persistence, do not supply a capture pathname to the child, and do not claim same-UID FD isolation."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation:'"
     owns_deliverable_id: i205-sboxfs
   - name: "Do not read, sanitize, or delete wrapper-owned captures before capture-stable; a status code alone is not proof, and neither capture-stable nor managed-group-drained proves tree-wide descendant termination."

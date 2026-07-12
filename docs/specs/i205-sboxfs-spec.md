@@ -126,15 +126,51 @@ at creation, identity recorded. It holds **XDG data/state** for the capture.
 of that capture. One capture owns one runtime root, reused across its existing bounded attempts,
 never shared across captures.
 
-#### R4.2 Capture storage is inaccessible to the child
+#### R4.2 Capture spool handling — defense in depth, NOT a same-UID boundary
 
-The child receives **only the write ends of the stdout/stderr pipes**. It is given **no path to
-any capture file**.
+**The child is given no capture pathname.** The supervisor's spool descriptors are **either never
+linked, or unlinked before the child is spawned** (`st_nlink == 0` at spawn time) — the spec does
+**not** assert that a pathname always first existed. They are **mode `0600`**, carry **`FD_CLOEXEC`**,
+and are **non-inheritable** (`os.get_inheritable(fd) is False`). Only the **stdout/stderr pipe write
+ends** are **deliberately inherited** into the child. **No spool pathname enters argv or the
+environment.**
 
-The **supervisor drains those pipes into immediately-unlinked temporary file descriptors** —
-the capture has **no name in any namespace** the child (or an escaped same-UID descendant) could
-reopen. Classification, sanitization, and persistence happen **only after `capture-stable`**
-(R5). An escaped descendant therefore **cannot reopen or modify the capture after EOF**.
+**Spool descriptors are closed promptly after their final processing read.** This is hygiene; it is
+**not** claimed to defeat `ptrace` or a **prior hostile duplicate** already obtained.
+
+**This removes ordinary pathname-based reopen and accidental descriptor inheritance. It is defense
+in depth, NOT a same-UID security boundary.**
+
+**Overclaim withdrawn.** An earlier revision asserted the capture was "inaccessible to the child"
+and that an escaped same-UID descendant "cannot reopen or modify the capture after EOF". That is
+**false and is withdrawn**: immediate unlinking is **not a portable same-UID isolation
+mechanism**. On hosts that permit cross-process descriptor discovery or duplication — on Linux,
+subject to ptrace/LSM policy, via mechanisms such as `/proc/<pid>/fd`, `pidfd`, or `ptrace` — a
+**hostile same-UID escaped descendant may still reach an open spool descriptor**. No portable
+in-scope mechanism can make a categorical same-UID isolation claim, and this slice adds **no**
+cgroups, `prctl`/ptrace policy, process-tree enumeration, privilege separation, sandboxing, or
+platform-specific containment.
+
+**Explicit residual risks, outside Move-1:** cross-process-FD access, and hostile same-UID
+tampering with supervisor memory or process state. **`capture-stable` does not attest spool
+integrity against them.**
+
+**No gating on `/proc` denial.** The wrapper does **not** condition behavior on whether a host
+restricts `/proc/<pid>/fd`. An **optional** Linux probe **may report** host policy for diagnostics;
+**either outcome is portable and acceptable**, and neither changes the contract.
+
+**What still holds (unchanged and valid):**
+
+- an **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is **not
+  reached** and the wrapper **fails closed**;
+- a **detached descendant that closes the pipes but retains an XDG path** remains an explicit
+  residual.
+
+**Post-capture processing.** After `capture-stable`, classification and sanitization operate on
+**one wrapper-owned post-capture snapshot**. **All persisted bytes, hashes, diagnostics, and route
+evidence derive only from the sanitized snapshot, and the spool is not reread for persistence.**
+This is **ordinary deterministic processing** for reproducibility — it is **not** described as, and
+does **not** provide, integrity against a hostile same-UID actor.
 
 #### R4.3 Sanitizer boundary
 
@@ -310,6 +346,13 @@ Explicit residual risks — **stated, not solved**:
   and `managed-group-drained` do **not** prove tree-wide descendant termination. (An escaped
   descendant that *retains a capture pipe* is different: it blocks EOF, so the wrapper fails
   closed.)
+- **Cross-process descriptor access.** On hosts permitting cross-process FD discovery or
+  duplication (`/proc/<pid>/fd`, `pidfd`, `ptrace` — subject to host ptrace/LSM policy), a hostile
+  same-UID escaped descendant **may still reach an open spool descriptor**. Immediate unlinking is
+  **not** a portable same-UID isolation mechanism; the spool measures are **defense in depth, not a
+  security boundary**.
+- **Hostile same-UID tampering with supervisor memory or process state.** `capture-stable` does
+  **not** attest spool integrity against this.
 - Hostile **same-UID** processes; direct **runtime compromise**.
 - **Best-effort residue may remain** after a wrapper `SIGKILL`, a failure to reach
   `capture-stable`, or an aborted cleanup. The root is created `0700`, but its **mode and name are
@@ -326,29 +369,45 @@ further positives, **1** `bun:sqlite` collision remaining `local-cli-error`, and
 misses (other file, bare open, adjacent directory name, `.bak`, cross-line, stdout prose,
 stderr upstream envelope, plain stderr prose, foreign root).
 
-`PASS xdg-isolation:` — **10**
-1. the runtime root is created via `tempfile.mkdtemp` under a validated absolute temp parent,
-   mode `0700` at creation, with its identity recorded
+`PASS xdg-isolation:` — **17**
+1. the runtime root is created via `tempfile.mkdtemp` under a validated absolute temp parent, mode
+   `0700` at creation, with its identity recorded
 2. **the only child-environment rebinding is `XDG_DATA_HOME` and `XDG_STATE_HOME`**; the wrapper
-   does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and existing
-   argv and configuration-discovery inputs are unchanged
-3. two captures receive distinct roots, and one capture owns one root reused across its
-   `--version` probe and every existing primary/fallback attempt
-4. **the child receives only the stdout/stderr pipe write ends and no path to any capture file**;
-   the supervisor drains the pipes into **immediately-unlinked** temporary file descriptors, so
-   the capture has no name an escaped same-UID descendant could reopen after EOF
-5. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
-   diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
-   **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel
-   assertion
-6. **all hashes are derived from sanitized bytes**
-7. **the producer emits BOTH exact redacted markers on a newly produced result AND on the
-   appended receipt** (the fixture generates both and asserts both)
-8. the verifier enforces **pair atomicity and exact values when either key is present**:
-   partial-marker and wrong-value rows fail
-9. a historical row with **neither** key remains compatible — **no age discriminator exists and
-   none is added**
-10. cleanup is identity-checked, fd-rooted, no-follow, and **best-effort**: it aborts and leaves
+   does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and existing argv
+   and configuration-discovery inputs are unchanged
+3. two captures receive distinct roots, and one capture owns one root reused across its `--version`
+   probe and every existing primary/fallback attempt
+4. **no capture pathname is supplied to the child**, and **no spool pathname appears in argv or the
+   environment**
+5. spool descriptors are **either never linked or unlinked before child spawn**: the fixture asserts
+   **`st_nlink == 0` before spawn**
+6. spool fds are **mode `0600`**, carry **`FD_CLOEXEC`**, and are **non-inheritable**
+   (`os.get_inheritable(fd) is False`)
+7. **only the stdout/stderr pipe write ends are deliberately inherited**
+8. an **exec'd child scans its descriptors** and **no fd matches the spool** by `(st_dev, st_ino)`
+9. an **ordinary pathname reopen fails** after the unlink
+10. spool fds are **closed promptly after their final processing read** — hygiene only, **not**
+    claimed to defeat `ptrace` or a **prior hostile duplicate**
+11. the contract **does not claim same-UID FD isolation**; **cross-process-FD access**
+    (`/proc/<pid>/fd`, `pidfd`, `ptrace`, subject to host policy) and **hostile same-UID
+    supervisor-memory/process tampering** are recorded as **explicit residuals**, and
+    `capture-stable` does **not** attest spool integrity against them
+12. behavior is **not gated on `/proc` denial**: an optional Linux probe may report host policy, and
+    **either outcome is acceptable**
+13. after `capture-stable`, all persisted surfaces, hashes, diagnostics, and route evidence derive
+    from the **sanitized post-capture snapshot**, and **the spool is not reread for persistence**
+    (deterministic reproducibility, **not** hostile-same-UID integrity)
+14. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
+    diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
+    **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel
+    assertion
+15. **all hashes are derived from sanitized bytes**; **the producer emits BOTH exact redacted markers
+    on a newly produced result AND on the appended receipt** (the fixture generates both and asserts
+    both)
+16. the verifier enforces **pair atomicity and exact values when either key is present**
+    (partial-marker and wrong-value rows fail), while a **historical row with neither key remains
+    compatible** — **no age discriminator exists and none is added**
+17. cleanup is identity-checked, fd-rooted, no-follow, and **best-effort**: it aborts and leaves
     residue on ambiguity, **repopulation**, or a **non-empty directory**, and adds no projection,
     transaction, or rollback subsystem
 
@@ -404,7 +463,7 @@ stderr upstream envelope, plain stderr prose, foreign root).
   10 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
 - No affirmative claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue
-  preserved" appears in the **active rev11.1 contract** (spec, kickoff, manifest);
+  preserved" appears in the **active rev11.2 contract** (spec, kickoff, manifest);
   `capture-stable` and `managed-group-drained` are the only defined states, and neither is claimed
   to prove tree-wide descendant termination. **Historical snapshots, the verbatim Round-3 B.3
   body, and prior tracker rows intentionally retain those terms as evidence** — they are not
@@ -412,10 +471,14 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - The fixture **generates a new result and a new appended receipt** and asserts **both exact
   redacted markers** on each, while retaining partial-marker, wrong-value, and
   historical-neither cases. **No discriminator is added.**
+- **No active claim of same-UID FD isolation exists.** The contract asserts only that no capture
+  pathname is supplied, that spool fds are `0600`/non-inheritable, that only the pipe write ends
+  are deliberately inherited, and that ordinary pathname reopen fails after unlink — **defense in
+  depth, not a boundary** — and it records the cross-process-FD residual explicitly.
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
 - No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active
-  rev10 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
+  rev11.2 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
   as audit evidence; that history is not active contract.)
 - `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exits 0.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`

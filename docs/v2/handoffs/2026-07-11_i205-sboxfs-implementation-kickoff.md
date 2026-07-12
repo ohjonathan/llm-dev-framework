@@ -115,11 +115,26 @@ Implement only this behavior:
   An **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is never
   reached and the wrapper **fails closed**. A **detached descendant that closes the capture pipes
   but retains an XDG path** is an **explicit residual risk, not a solved condition**.
-- **Capture storage is inaccessible to the child.** The child receives **only the stdout/stderr
-  pipe write ends** and **no path to any capture file**. The supervisor drains those pipes into
-  **immediately-unlinked** temporary file descriptors, so an escaped same-UID descendant cannot
-  reopen or modify the capture after EOF. **Classify, sanitize, and persist only after
-  `capture-stable`.**
+- **Capture spool handling — defense in depth, NOT a same-UID boundary.** The child is given **no
+  capture pathname**. The supervisor creates **mode-0600, non-inheritable** temporary spool
+  descriptors that are **either never linked or unlinked before child spawn** (`st_nlink == 0` at
+  spawn), carry **`FD_CLOEXEC`**, and are **non-inheritable**; it **deliberately inherits only the
+  stdout/stderr pipe write ends** into the child, and **no spool pathname enters argv or the
+  environment**. Spool fds are **closed promptly after their final processing read** (hygiene only —
+  **not** claimed to defeat `ptrace` or a prior hostile duplicate). Behavior is **not gated on
+  `/proc` denial**: an optional Linux probe may report host policy and **either outcome is
+  acceptable**. This removes ordinary pathname-based reopen
+  and accidental descriptor inheritance — **it is defense in depth, NOT a same-UID security
+  boundary**. On hosts permitting cross-process descriptor discovery/duplication (`/proc/<pid>/fd`,
+  `pidfd`, `ptrace`, subject to host policy), **a hostile same-UID escaped descendant may still
+  reach an open spool descriptor**. Cross-process-FD access and hostile same-UID
+  supervisor-memory/process tampering are **explicit residual risks outside Move-1**, and
+  **`capture-stable` does not attest spool integrity against them**. No cgroups, prctl/ptrace
+  policy, process-tree enumeration, privilege separation, sandboxing, or platform-specific
+  containment is added. **Classify, sanitize, and persist only after `capture-stable`**; after it,
+  processing uses **one wrapper-owned post-capture snapshot**, all persisted bytes/hashes/
+  diagnostics/route evidence derive **only from the sanitized snapshot**, and **the spool is not
+  reread for persistence**.
 - **Cleanup is identity-checked, fd-rooted, no-follow, BEST-EFFORT** — not "safe". **Abort cleanup
   and leave residue** on ambiguity, **repopulation**, or a **non-empty directory**. Add **no**
   projection, transaction, or rollback subsystem.
@@ -227,10 +242,15 @@ mechanically validated against the spec's enumeration):
   remain** after a wrapper `SIGKILL` during persistence; a supervisor `SIGKILL` to the child group
   is distinct); and **best-effort residue may remain** — with **no result/artifact transaction
   changes**.
-- **`PASS xdg-isolation:` (10)** — per-capture runtime root reused across the version probe and
+- **`PASS xdg-isolation:` (17)** — per-capture runtime root reused across the version probe and
   the capture's existing bounded attempts; the **only** child-environment rebinding is
-  `XDG_DATA_HOME`/`XDG_STATE_HOME`; the child receives **only the stdout/stderr pipe write ends and
-  no capture path**, with the supervisor draining into **immediately-unlinked** fds; the sanitizer
+  `XDG_DATA_HOME`/`XDG_STATE_HOME`; **no capture pathname is supplied to the child**; spool fds are
+  **0600, `FD_CLOEXEC`, non-inheritable, and `st_nlink == 0` before spawn**, with **only the pipe
+  write ends deliberately inherited** and **no spool pathname in argv/env**; an **exec'd child finds
+  no fd matching the spool** by `(st_dev, st_ino)`; **ordinary pathname reopen fails**; spool fds are
+  **closed promptly after final read**; behavior is **not gated on `/proc` denial**; the contract **does not claim same-UID FD
+  isolation** and **records the cross-process-FD residual**; persisted surfaces and hashes derive
+  from the **sanitized post-capture snapshot** and **the spool is not reread**; the sanitizer
   boundary includes the **`--version` probe output** and the **supervisor diagnostics**, with
   **route evidence sanitized before persistence** and **all hashes derived from sanitized bytes**;
   the producer emits **both exact markers on a newly produced result AND receipt** (the fixture
@@ -301,9 +321,9 @@ Phase B.1:
   dispatch IDs, and wrapper-owned `--round 2` supersession links. Seed the r2
   result from the byte-identical r1 result snapshot; only the r2 copy may gain
   result-row backlinks.
-- Byte-identical copies of the **superseded** r2 verdicts under
-  `docs/reviews/i205-sboxfs-B.1-*.r2.md`. The **normative final** verdict copies are the
-  `.r3` ones (§ 3b).
+- Byte-identical copies of the **superseded** r2 and **r3** verdicts under
+  `docs/reviews/i205-sboxfs-B.1-*.r2.md` and `docs/reviews/i205-sboxfs-B.1-*.r3.md`. The
+  **normative final** verdict copies are the **`.r4`** ones (§ 3b).
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:

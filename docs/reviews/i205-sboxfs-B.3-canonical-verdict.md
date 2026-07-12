@@ -160,13 +160,18 @@ tree-wide descendant termination**:
 - **`capture-stable`** — pipe **EOF** + **direct-child reap** + **matched nonce acknowledgement** +
   original-PGID **`ESRCH`**.
 
-The mechanism that makes this load-bearing rather than cosmetic: **capture storage is inaccessible
-to the child**. The child gets **only the stdout/stderr pipe write ends** and **no path to any
-capture file**; the supervisor drains the pipes into **immediately-unlinked** temporary file
-descriptors, so the capture has **no name** an escaped same-UID descendant could reopen after EOF.
-Consequently an **escaped descendant retaining a capture pipe prevents EOF**, `capture-stable` is
-never reached, and the wrapper **fails closed**. A **detached descendant that closes the pipes but
-retains an XDG path** is recorded as an **explicit residual risk — not a solved condition**.
+The child is given **no capture pathname**. The supervisor creates **mode-0600, non-inheritable**
+temporary spool descriptors, **immediately unlinks their ordinary pathname**, and **deliberately
+inherits only the stdout/stderr pipe write ends**. This removes ordinary pathname-based reopen and
+accidental descriptor inheritance — **defense in depth, NOT a same-UID security boundary**.
+*(See the Rev 11.2 correction below: the original rev-11 wording claimed the capture was
+"inaccessible to the child" and that an escaped same-UID descendant could not reopen it. That was
+an overclaim and is withdrawn.)*
+
+The rule that **does** hold: an **escaped descendant retaining a capture pipe prevents EOF**,
+`capture-stable` is never reached, and the wrapper **fails closed**. A **detached descendant that
+closes the pipes but retains an XDG path** remains an **explicit residual risk — not a solved
+condition**.
 
 ### CX3-2 — ACCEPTED. Interruption and residue claims are bounded in time and property.
 
@@ -236,3 +241,51 @@ this document, and prior tracker rows. History is preserved, not falsified.
 
 Counts unchanged (`xdg-isolation` 10, `supervisor` 10). No other contract change. **Round 4 is not
 routed.** Phase C remains locked.
+
+### Rev 11.2 — anonymous-spool overclaim withdrawn
+
+Rev 11 asserted that capture storage is **"inaccessible to the child"** and that immediate
+unlinking prevents an escaped same-UID descendant from reopening or modifying the spool. **That is
+false and is withdrawn from every active surface.**
+
+Immediate unlinking is **not a portable same-UID isolation mechanism**. On hosts permitting
+cross-process descriptor discovery or duplication — on Linux, subject to ptrace/LSM policy, via
+`/proc/<pid>/fd`, `pidfd`, or `ptrace` — a **hostile same-UID escaped descendant may still reach an
+open spool descriptor**. No portable in-scope mechanism can make a categorical same-UID isolation
+claim, and this slice adds **no** cgroups, prctl/ptrace policy, process-tree enumeration, privilege
+separation, sandboxing, or platform-specific containment.
+
+**The precise bound now in force:**
+
+- the child is given **no capture pathname**, and **no spool pathname enters argv or the
+  environment**; the supervisor's spool descriptors are **either never linked or unlinked before
+  child spawn** (`st_nlink == 0` at spawn — the spec does **not** assert a pathname always first
+  existed), are **mode 0600**, carry **`FD_CLOEXEC`**, and are **non-inheritable**; **only the
+  stdout/stderr pipe write ends are deliberately inherited**; spool fds are **closed promptly after
+  their final processing read** (hygiene only — **not** claimed to defeat `ptrace` or a **prior
+  hostile duplicate**);
+- behavior is **not gated on `/proc` denial**: an optional Linux probe may **report** host policy,
+  and **either outcome is portable and acceptable**;
+- this removes **ordinary pathname-based reopen** and **accidental descriptor inheritance** — it is
+  **defense in depth, NOT a same-UID security boundary**;
+- **cross-process-FD access** and **hostile same-UID supervisor-memory/process tampering** are
+  **explicit residual risks outside Move-1**; **`capture-stable` does not attest spool integrity
+  against them**;
+- the valid rule is preserved: an **escaped descendant retaining a capture pipe prevents EOF**, so
+  `capture-stable` is not reached and the wrapper **fails closed**;
+- the other residual is preserved: a **detached descendant that closes the pipes but retains an XDG
+  path**;
+- after `capture-stable`, classification and sanitization operate on **one wrapper-owned
+  post-capture snapshot**; all persisted bytes, hashes, diagnostics, and route evidence derive
+  **only from the sanitized snapshot**, and **the spool is not reread for persistence** — ordinary
+  deterministic processing for **reproducibility**, explicitly **not** described as, and not
+  providing, **integrity against a hostile same-UID actor**.
+
+Lifecycle contradictions are also reconciled: the kickoff's normative final verdict copies are the
+**`.r4`** ones; the tracker's early B.1 r3 placeholder rows are marked as placeholders superseded by
+the completed r3 rows; the Phase C row is locked on **r4** unanimity; and the B.3 r3 row is labeled
+**superseded**, naming the immutable `.r3` snapshot for its frozen disposition and distinguishing
+this living unsuffixed document.
+
+Counts rebalanced and mechanically consistent (`xdg-isolation` **14**, `supervisor` 10). **Round 4
+is not routed.** Phase C remains locked.
