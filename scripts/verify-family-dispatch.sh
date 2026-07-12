@@ -384,9 +384,22 @@ OPENCODE_FAILURE_CLASSES = frozenset({
     # failing migrations at startup). Distinguished from server-5xx so a
     # local fault is never misattributed to the upstream provider.
     "local-cli-error",
+    # sandbox-filesystem-denied (i205 R1): OpenCode was denied opening its OWN
+    # log file inside this capture's wrapper-owned XDG_DATA_HOME and died
+    # before any upstream request existed. It ranks after the strong Bun/SQLite
+    # migration class and before every HTTP/timeout/output class, so a local
+    # sandbox-filesystem fault is never misreported as an upstream HTTP failure
+    # or as malformed-output. The enum stays CLOSED: an unknown class still
+    # fails the verifier closed.
+    "sandbox-filesystem-denied",
     "timeout",
     "malformed-output",
 })
+# i205 R4.4 — the two exact redacted XDG markers a producer emits on every newly
+# produced OpenCode result and appended receipt. The generated runtime root is
+# never persisted.
+OPENCODE_XDG_MARKER_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
+OPENCODE_XDG_MARKER_VALUE = "<redacted>"
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
@@ -3396,6 +3409,30 @@ for d in dispatches:
                             f"OpenCode advisory result model_candidate_list[{idx}]={candidate!r} "
                             f"is not in {str(fam).upper()} lineage"
                         )
+        # i205 R4.4 / R7 — one of the two DECLARED verifier additions in this
+        # slice: the both-or-neither XDG redacted-marker validation. A result
+        # presenting EITHER XDG key must present BOTH, each exactly
+        # "<redacted>". Pair atomicity and exact values are enforced only when
+        # a key is present; a historical row carrying NEITHER key stays
+        # compatible, because no age discriminator exists and none is added.
+        # The generated runtime root must never appear here.
+        command_env_redacted = res.get("command_env_redacted")
+        if isinstance(command_env_redacted, dict):
+            present = [k for k in OPENCODE_XDG_MARKER_KEYS if k in command_env_redacted]
+            if present and len(present) != len(OPENCODE_XDG_MARKER_KEYS):
+                missing = [k for k in OPENCODE_XDG_MARKER_KEYS if k not in command_env_redacted]
+                add_problem(
+                    "OpenCode result command_env_redacted presents "
+                    f"{present!r} without {missing!r}: the XDG redacted markers are "
+                    "both-or-neither"
+                )
+            for key in present:
+                if command_env_redacted.get(key) != OPENCODE_XDG_MARKER_VALUE:
+                    add_problem(
+                        f"OpenCode result command_env_redacted.{key} must be exactly "
+                        f"{OPENCODE_XDG_MARKER_VALUE!r}, got "
+                        f"{command_env_redacted.get(key)!r}"
+                    )
         failure_class = res.get("opencode_dispatch_failure_class")
         if res_status == "failed":
             if failure_class not in OPENCODE_FAILURE_CLASSES:

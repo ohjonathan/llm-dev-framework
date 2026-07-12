@@ -2440,10 +2440,194 @@ case "$primary_model_policy_check" in
     ;;
 esac
 
+# ---- i205: wrapper-owned per-capture XDG runtime root ---------------
+#
+# Every OpenCode capture gets ONE private, wrapper-owned, writable runtime root
+# (Python tempfile.mkdtemp under a validated absolute temp parent, mode 0700,
+# identity recorded) holding distinct XDG_DATA_HOME / XDG_STATE_HOME children.
+# It is scoped to the OpenCode `--version` probe and every EXISTING
+# primary/fallback attempt of this capture: one capture owns one root, reused
+# across its existing bounded attempts, never shared across captures.
+#
+# R4.1 (exact): the ONLY child-environment rebinding is XDG_DATA_HOME and
+# XDG_STATE_HOME. The wrapper does not set, clear, or rebind HOME,
+# XDG_CONFIG_HOME, or XDG_CACHE_HOME; existing argv and configuration-discovery
+# inputs remain unchanged.
+opencode_capture_helper="$bundle/scripts/_lib/opencode_capture.py"
+opencode_runtime_root=""
+opencode_runtime_root_dev=""
+opencode_runtime_root_ino=""
+opencode_runtime_sentinel=""
+opencode_capture_stable=0
+opencode_capture_failed=0
+opencode_capture_child_exit=0
+opencode_attempt_local_class=""
+opencode_local_failure_class=""
+opencode_runtime_cleaned=0
+opencode_signal_latched=""
+opencode_supervisor_pid=""
+
+# Cleanup is identity-checked, fd-rooted, no-follow, and BEST-EFFORT — not
+# "safe". It runs ONLY after `capture-stable`; when the capture never reached
+# that state the wrapper fails closed and best-effort residue may remain. It
+# aborts and leaves residue on ambiguity, repopulation, or a non-empty
+# directory. No projection, transaction, or rollback subsystem is added, and no
+# result/artifact transaction semantics change.
+opencode_runtime_cleanup() {
+  [[ "$opencode_route" == "1" ]] || return 0
+  [[ -n "$opencode_runtime_root" ]] || return 0
+  [[ "$opencode_runtime_cleaned" == "1" ]] && return 0
+  [[ "$opencode_capture_stable" == "1" ]] || return 0
+  opencode_runtime_cleaned=1
+  python3 "$opencode_capture_helper" cleanup-root \
+    --root "$opencode_runtime_root" \
+    --dev "$opencode_runtime_root_dev" \
+    --ino "$opencode_runtime_root_ino" >/dev/null 2>&1 || true
+}
+
+# The first catchable HUP/INT/TERM is latched and forwarded to the supervisor,
+# which sends TERM and then a bounded KILL to the CHILD PROCESS GROUP. The
+# supervisor is backgrounded and waited on interruptibly below — a foreground
+# child would make Bash defer these traps.
+opencode_forward_signal() {
+  local sig="$1"
+  if [[ -z "$opencode_signal_latched" ]]; then
+    opencode_signal_latched="$sig"
+    if [[ -n "$opencode_supervisor_pid" ]]; then
+      kill -TERM "$opencode_supervisor_pid" 2>/dev/null || true
+    fi
+  fi
+}
+
+# Supervise one OpenCode invocation (the --version probe, or one existing
+# primary/fallback attempt) in a fresh process group/session. Classification,
+# sanitization, and persistence happen ONLY after `capture-stable`, from ONE
+# wrapper-owned post-capture snapshot; the spool is never reread for
+# persistence, and the child is given no capture pathname.
+#
+# Sets: opencode_capture_failed, opencode_capture_stable,
+#       opencode_capture_child_exit, opencode_attempt_local_class.
+# Returns the CHILD's exit code (0 when the capture failed closed; the caller
+# checks opencode_capture_failed).
+opencode_supervised_capture() {
+  local stdout_dest="$1" stderr_dest="$2"
+  shift 2
+  local nonce status_file expected_ack actual_ack stable persisted rc
+  # Preserve the caller's errexit state exactly: invoke_cli_attempt calls this
+  # with `set +e` and re-enables errexit itself after reading $?.
+  local errexit_was_set=0
+  [[ $- == *e* ]] && errexit_was_set=1
+
+  opencode_capture_failed=0
+  opencode_capture_stable=0
+  opencode_attempt_local_class=""
+  opencode_capture_child_exit=0
+
+  nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+  status_file="$(mktemp -t opencode-capture-status)"
+
+  # Existing configuration discovery is unchanged: the inline
+  # OPENCODE_CONFIG_CONTENT is passed exactly as before for the model attempts,
+  # and (as before) is absent from the --version probe.
+  local -a supervisor_args=(
+    "$opencode_capture_helper" run
+    --root "$opencode_runtime_root"
+    --sentinel "$opencode_runtime_sentinel"
+    --nonce "$nonce"
+    --cwd "$repo_root"
+    --stdout-dest "$stdout_dest"
+    --stderr-dest "$stderr_dest"
+  )
+  if [[ -n "${opencode_config_content:-}" ]]; then
+    supervisor_args+=(--env "OPENCODE_CONFIG_CONTENT=$opencode_config_content")
+  fi
+
+  set +e
+  python3 "${supervisor_args[@]}" -- "$@" >"$status_file" &
+  opencode_supervisor_pid=$!
+  wait "$opencode_supervisor_pid"
+  rc=$?
+  [[ "$errexit_was_set" == "1" ]] && set -e
+  opencode_supervisor_pid=""
+
+  expected_ack="$(python3 - "$bundle" "$nonce" <<'PY'
+import sys
+from pathlib import Path
+bundle, nonce = sys.argv[1:3]
+sys.path.insert(0, str(Path(bundle) / "scripts" / "_lib"))
+from opencode_capture import nonce_ack
+print(nonce_ack(nonce))
+PY
+)"
+  actual_ack="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("nonce_ack",""))' "$status_file" 2>/dev/null || true)"
+  stable="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("capture_stable") else "0")' "$status_file" 2>/dev/null || printf '0')"
+  persisted="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("persisted") else "0")' "$status_file" 2>/dev/null || printf '0')"
+  opencode_capture_child_exit="$(python3 -c 'import json,sys; print(int((json.load(open(sys.argv[1])) or {}).get("exit_code", -1)))' "$status_file" 2>/dev/null || printf -- '-1')"
+  opencode_attempt_local_class="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("local_failure_class",""))' "$status_file" 2>/dev/null || true)"
+  rm -f "$status_file"
+
+  if [[ -n "$opencode_signal_latched" \
+     || "$rc" -ne 0 \
+     || "$stable" != "1" \
+     || "$persisted" != "1" \
+     || -z "$actual_ack" \
+     || "$actual_ack" != "$expected_ack" ]]; then
+    opencode_capture_failed=1
+    opencode_capture_stable=0
+    return 0
+  fi
+  opencode_capture_stable=1
+  return "$opencode_capture_child_exit"
+}
+
+# Fail closed on a capture that never reached `capture-stable` (for example an
+# escaped descendant retaining a capture pipe prevents EOF) or on a caught
+# signal: no classification, no sanitization, no capture-derived persistence,
+# and no cleanup. Best-effort residue may remain.
+opencode_fail_closed_if_unstable() {
+  [[ "$opencode_capture_failed" == "1" ]] || return 0
+  echo "dispatch-family-review: refusing — the OpenCode capture did not reach capture-stable${opencode_signal_latched:+ (latched signal: $opencode_signal_latched)}." >&2
+  echo "    No classification, sanitization, or capture-derived persistence occurred. Best-effort residue may remain." >&2
+  exit 1
+}
+
+if [[ "$opencode_route" == "1" ]]; then
+  if [[ ! -f "$opencode_capture_helper" ]]; then
+    echo "dispatch-family-review: refusing — missing capture supervisor helper: $opencode_capture_helper" >&2
+    exit 1
+  fi
+  opencode_runtime_json="$(python3 "$opencode_capture_helper" create-root)" || {
+    echo "dispatch-family-review: refusing — could not create the wrapper-owned OpenCode runtime root" >&2
+    exit 1
+  }
+  opencode_runtime_root="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root"])')"
+  opencode_runtime_sentinel="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sentinel"])')"
+  opencode_runtime_root_dev="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["dev"])')"
+  opencode_runtime_root_ino="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["ino"])')"
+  opencode_runtime_json=""
+  trap 'opencode_runtime_cleanup' EXIT
+  trap 'opencode_forward_signal HUP' HUP
+  trap 'opencode_forward_signal INT' INT
+  trap 'opencode_forward_signal TERM' TERM
+fi
+
 # ---- provider probe -------------------------------------------------
 
 # INVARIANT (#92): detach stdin (`</dev/null`) on the --version probe.
-probe_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
+if [[ "$opencode_route" == "1" ]]; then
+  # The version probe is supervised inside this capture's runtime root, and its
+  # output is a SANITIZED surface: cli_version and provider_probe_hash derive
+  # only from the sanitized post-capture snapshot.
+  opencode_probe_stdout="$(mktemp -t opencode-version-out)"
+  opencode_probe_stderr="$(mktemp -t opencode-version-err)"
+  opencode_supervised_capture "$opencode_probe_stdout" "$opencode_probe_stderr" \
+    "$resolved_realpath" --version || true
+  opencode_fail_closed_if_unstable
+  probe_out="$(cat "$opencode_probe_stdout" "$opencode_probe_stderr" 2>/dev/null || true)"
+  rm -f "$opencode_probe_stdout" "$opencode_probe_stderr"
+else
+  probe_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
+fi
 cli_version="$(printf '%s' "$probe_out" | head -n1)"
 provider_probe_hash="sha256:$(printf '%s' "$probe_out" | shasum -a 256 | awk '{print $1}')"
 
@@ -2660,8 +2844,14 @@ import json
 import sys
 
 base_url_env, api_key_env = sys.argv[1:3]
+# i205 R4.4 exact statement: the producer MUST emit BOTH exact redacted markers
+# on every newly produced OpenCode result and appended receipt. The generated
+# runtime root is NEVER persisted; only these fixed markers record that the
+# wrapper rebound the XDG data/state homes of the child.
 print(json.dumps({
     "OPENCODE_CONFIG_CONTENT": "<redacted>",
+    "XDG_DATA_HOME": "<redacted>",
+    "XDG_STATE_HOME": "<redacted>",
     base_url_env: "<redacted:env>",
     api_key_env: "<redacted:env>",
 }, sort_keys=True))
@@ -3153,14 +3343,19 @@ invoke_cli_attempt() {
         # arg (not on stdin), so detach stdin (`</dev/null`) to avoid
         # inheriting/blocking on the runner's stdin under a backgrounded/CI
         # launch. Receipt fields are unchanged (stdin_path="").
+        #
+        # i205: the argv, the inline config, the prompt, and the working
+        # directory are UNCHANGED. Only the capture changed: the attempt runs
+        # under the wrapper-owned runtime root, supervised in a fresh process
+        # group/session, and its streams are spooled through non-inheritable,
+        # unlinked descriptors the child is never given a pathname for.
         local prompt_body
         prompt_body="$(cat "$canonical_prompt_abs")"
-        (cd "$repo_root" && \
-          OPENCODE_CONFIG_CONTENT="$opencode_config_content" \
+        opencode_supervised_capture "$stdout_path" "$stderr_path" \
           "$resolved_realpath" run \
             --model "$opencode_model_ref" \
             --dir "$repo_root" \
-            "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null)
+            "$prompt_body"
       fi
       ;;
   esac
@@ -3247,6 +3442,19 @@ attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
 invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
 attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
 
+# i205 R3 — per attempt, AFTER `capture-stable` and BEFORE M5: the two RAW
+# local passes already ran inside the supervisor (strong Bun/SQLite markers
+# first, then this capture's exact capture-bound stderr signature). Only the
+# CLOSED-enum value crosses back; the snapshot was sanitized before any
+# downstream CONTENT use, and no raw byte, generated-root spelling, path,
+# excerpt, diagnostic, or pre-sanitization hash is persisted (R4.7).
+if [[ "$opencode_route" == "1" ]]; then
+  opencode_fail_closed_if_unstable
+  if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+    opencode_local_failure_class="$opencode_attempt_local_class"
+  fi
+fi
+
 primary_detected_429=false
 primary_stdout_substantive=true
 if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
@@ -3309,9 +3517,19 @@ should_try_fallback=false
 # same effective configuration. F10:79 names this as a non-goal. Under
 # refusal the wrapper fails closed at the primary attempt; the receipt
 # records fallback_reason=429_no_fallback_for_agy_substrate below.
+#
+# i205 R3: EITHER local class (local-cli-error or sandbox-filesystem-denied)
+# suppresses wrapper fallback — a local substrate fault is not a provider
+# capacity failure, and re-invoking the same broken substrate would only
+# reproduce it. Otherwise the existing fallback behavior is unchanged: no
+# fallback attempt runs, and the recorded fallback_reason stays inside the
+# frozen closed set the verifier already accepts for a detected 429 with no
+# recorded attempts (this slice adds no fallback-reason code; the honest
+# substrate signal is the bound failure class plus wrapper_429_classification).
 if [[ "$primary_detected_429" == true \
       && "$fallback_models_json" != "[]" \
-      && "$gemini_via_agy_substrate" != "1" ]]; then
+      && "$gemini_via_agy_substrate" != "1" \
+      && -z "$opencode_local_failure_class" ]]; then
   if [[ $exit_code -ne 0 || "$primary_stdout_substantive" == false ]]; then
     should_try_fallback=true
   fi
@@ -3336,6 +3554,14 @@ if [[ "$should_try_fallback" == true ]]; then
     attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
     invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
     attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    # i205 R3: the same per-attempt raw local passes run for every EXISTING
+    # fallback attempt of this capture, before M5 evaluates the attempt.
+    if [[ "$opencode_route" == "1" ]]; then
+      opencode_fail_closed_if_unstable
+      if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+        opencode_local_failure_class="$opencode_attempt_local_class"
+      fi
+    fi
     fallback_detected_429=false
     if attempt_detects_capacity_429 "$fallback_stderr" "$attempt_exit"; then
       fallback_detected_429=true
@@ -4597,7 +4823,18 @@ if [[ "$gemini_via_agy_substrate" == "1" \
 fi
 
 opencode_dispatch_failure_class=""
-if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
+if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" && -n "$opencode_local_failure_class" ]]; then
+  # i205 R3 — the local classes were bound per attempt, BEFORE M5, from the RAW
+  # snapshot inside the supervisor:
+  #   1. strong Bun/SQLite migration markers -> local-cli-error
+  #   2. this capture's exact capture-bound stderr open-denial signature
+  #      -> sandbox-filesystem-denied
+  # They outrank every generic class, so a local substrate fault is never
+  # misattributed to the upstream provider (server-5xx/auth/404/timeout) or
+  # collapsed into malformed-output. The generic classes below run ONLY when no
+  # local class matched, and then only over the SANITIZED snapshot.
+  opencode_dispatch_failure_class="$opencode_local_failure_class"
+elif [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
   opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
 import re
 import sys
@@ -4653,8 +4890,14 @@ else:
     print("malformed-output")
 PY
 )"
+fi
+
+# The enum stays CLOSED: an unrecognized value collapses to malformed-output,
+# exactly as before. `sandbox-filesystem-denied` (i205 R1) is the one new
+# member; every existing member is preserved.
+if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
   case "$opencode_dispatch_failure_class" in
-    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|timeout|malformed-output) ;;
+    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|sandbox-filesystem-denied|timeout|malformed-output) ;;
     *) opencode_dispatch_failure_class="malformed-output" ;;
   esac
 fi
@@ -4694,7 +4937,9 @@ if ! acquire_lock; then
   echo "dispatch-family-review: could not acquire lock on $lock_file" >&2
   exit 1
 fi
-trap 'rm -f "$lock_file"' EXIT
+# The existing result-file lock is unchanged; the trap additionally runs the
+# best-effort runtime-root cleanup (idempotent, and inert before capture-stable).
+trap 'rm -f "$lock_file"; opencode_runtime_cleanup' EXIT
 
 # Build result entry + atomic write via python.
 mkdir -p "$(dirname "$result_file")"
@@ -5316,7 +5561,7 @@ PY
     echo "dispatch-family-review: could not acquire receipt-inventory lock on $inventory_lock" >&2
     exit 1
   fi
-  trap 'rm -f "$inventory_lock"' EXIT
+  trap 'rm -f "$inventory_lock"; opencode_runtime_cleanup' EXIT
 
   python3 - \
     "$append_receipt" \
@@ -5615,10 +5860,14 @@ print(f"dispatch-family-review: appended receipt for ({phase}, {role}, {family})
 PY
 
   rm -f "$inventory_lock"
-  trap - EXIT
+  trap 'opencode_runtime_cleanup' EXIT
 fi
 
 # ---- summary --------------------------------------------------------
+
+# Best-effort runtime-root cleanup, after capture-stable and after every
+# capture-derived persistence write. Residue may remain.
+opencode_runtime_cleanup
 
 short_hash="${artifact_sha256#sha256:}"
 short_hash="${short_hash:0:12}"

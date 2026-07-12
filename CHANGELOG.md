@@ -5,6 +5,34 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+- **OpenCode sandbox-filesystem hardening (#205).** Every OpenCode capture now
+  gets one private, wrapper-owned, writable XDG runtime root
+  (`XDG_DATA_HOME` + `XDG_STATE_HOME`, mode `0700`, identity recorded), scoped
+  to that capture's `--version` probe and its existing primary/fallback
+  attempts, so OpenCode can no longer die opening its own `opencode.log`. Adds
+  the closed-enum member `sandbox-filesystem-denied`, claimed only by a
+  whole-line stderr open-denial naming that capture's exact generated log path;
+  it ranks after the strong Bun/SQLite `local-cli-error` class and before every
+  HTTP/timeout/output class, and either local class suppresses wrapper fallback.
+  Adds `scripts/_lib/opencode_capture.py`, the narrow process supervisor: each
+  invocation runs in a fresh process group/session, capture spool descriptors
+  are unlinked before spawn (`0600`, `FD_CLOEXEC`, non-inheritable, no pathname
+  in argv or the environment), and classification, sanitization, and persistence
+  happen only after `capture-stable` (pipe EOF + direct-child reap + matched
+  nonce acknowledgement + original-process-group `ESRCH`). Every spelling of the
+  generated root is replaced with `<redacted:runtime-root>` before persistence,
+  every capture-derived hash is computed over the sanitized bytes, and results
+  and receipts carry the exact `XDG_DATA_HOME: "<redacted>"` /
+  `XDG_STATE_HOME: "<redacted>"` markers, which the verifier enforces
+  both-or-neither (rows with neither remain historical-compatible). F36 now
+  consumes the sanitized stdout snapshot: its algorithms are unchanged, but for
+  root-bearing captures its persisted bytes and hashes intentionally differ.
+  Model-written `worker_file`/F38 bytes stay outside the capture sanitizer and
+  keep their exact-byte integrity bindings. Spool handling is defense in depth,
+  not a same-UID boundary; cross-process descriptor access, a detached
+  descendant retaining an XDG path, and best-effort cleanup residue are explicit
+  residual risks. Neither `capture-stable` nor `managed-group-drained` proves
+  tree-wide descendant termination.
 - **OpenCode server-error classification (#210 / PR #211).** OpenCode dispatch
   offset-500 "Unexpected server error" responses are classified precisely
   instead of collapsing into a generic failure class.

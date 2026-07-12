@@ -1351,11 +1351,94 @@ OpenCode stdout is captured and promoted through the existing
 verdict-shape gate. Non-verdict stdout fails closed even if the
 process exits 0. Failed S3/S4a/S4 dispatches must classify into one of:
 `missing-auth`, `auth-401-403`, `not-found-404`, `rate-limit-429`,
-`server-5xx`, `local-cli-error`, `timeout`, or `malformed-output`.
+`server-5xx`, `local-cli-error`, `sandbox-filesystem-denied`,
+`timeout`, or `malformed-output`. The enum is CLOSED: an unknown class
+fails the verifier closed, and the producer collapses an unrecognized
+value to `malformed-output`.
+
 `local-cli-error` marks a LOCAL OpenCode CLI/runtime fault (for
 example a corrupt local opencode data dir failing sqlite migrations at
 startup) and takes precedence over the HTTP-status classes, so a local
 fault is never misattributed to the upstream provider as `server-5xx`.
+
+`sandbox-filesystem-denied` (issue #205) marks the other LOCAL substrate
+fault: OpenCode was denied opening **its own** `opencode.log` inside this
+capture's `XDG_DATA_HOME` and died before any upstream request existed. It
+is claimed **only** by a whole-line open-denial signature on the child's
+**stderr** whose path is **exactly this capture's generated**
+`XDG_DATA_HOME/opencode/log/opencode.log` spelling (lexical or resolved,
+compared exactly — case-insensitivity applies only to the diagnostic words).
+A bare `FileSystem.open`, another file, an adjacent directory name, a `.bak`
+suffix, cross-line tokens, stdout prose, an HTTP/JSON envelope on the same
+line, plain stderr prose, and a **foreign root** all keep their existing
+class. Precedence, per attempt and before the 429/capacity retry decision:
+strong Bun/SQLite markers (`local-cli-error`) first, then this signature,
+then the unchanged generic classes:
+
+1. `local-cli-error`
+2. `sandbox-filesystem-denied`
+3. `rate-limit-429`
+4. `auth-401-403`
+5. `not-found-404`
+6. `server-5xx`
+7. `timeout`
+8. `missing-auth`
+9. `malformed-output`
+
+**Either** local class suppresses wrapper fallback; otherwise the existing
+fallback behavior is unchanged.
+
+### OpenCode capture runtime root (issue #205)
+
+Every OpenCode capture gets ONE private, wrapper-owned, writable runtime root
+(`tempfile.mkdtemp` under a validated absolute temp parent, mode `0700`,
+identity recorded) holding distinct `XDG_DATA_HOME` and `XDG_STATE_HOME`
+children. It is scoped to the OpenCode `--version` probe and every existing
+primary/fallback attempt of that capture, reused across them, and never shared
+across captures. The **only** child-environment rebinding is `XDG_DATA_HOME`
+and `XDG_STATE_HOME`: the wrapper does not set, clear, or rebind `HOME`,
+`XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and the existing argv, inline config,
+prompt, and model fallback are unchanged.
+
+Each invocation is supervised in a fresh process group/session by
+`scripts/_lib/opencode_capture.py`. Two states are defined, and **neither
+proves tree-wide descendant termination**: `managed-group-drained` (the
+original process group returns `ESRCH`) and `capture-stable` (pipe EOF +
+direct-child reap + matched nonce acknowledgement + `ESRCH`). Classification,
+sanitization, and persistence happen **only after** `capture-stable`, from one
+wrapper-owned post-capture snapshot; an escaped descendant retaining a capture
+pipe prevents EOF, so the wrapper **fails closed** with no capture-derived
+persistence. A detached descendant that closes the pipes but retains an XDG
+path is an explicit residual risk. Spool handling (unlinked before spawn, mode
+`0600`, `FD_CLOEXEC`, non-inheritable, no pathname in argv or the environment)
+is **defense in depth, not a same-UID boundary**: on hosts permitting
+cross-process descriptor access a hostile same-UID escaped descendant may still
+reach an open spool descriptor. Runtime cleanup is identity-checked, fd-rooted,
+no-follow, and **best-effort** — it aborts and leaves residue on ambiguity,
+repopulation, or a non-empty directory, and best-effort residue may remain.
+
+Before persistence, every spelling of the generated root (lexical, realpath,
+JSON-escaped, `file://`, and the bare sentinel) is replaced with
+`<redacted:runtime-root>` across the captures, the `--version` probe output,
+the supervisor diagnostics, raw sidecars, stderr tails, result/receipt
+metadata, wrapper logs, and route-attestation evidence; every capture-derived
+hash is computed over the sanitized bytes. The raw snapshot is read **only** to
+choose the closed-enum failure class, and **only that enum value** persists —
+never a raw byte, root spelling, path, excerpt, diagnostic, or
+pre-sanitization hash. Model-written `worker_file`/F38 artifact bytes stay
+OUTSIDE the capture sanitizer and keep their exact-byte integrity bindings;
+F36 is capture-derived, so it consumes the **sanitized** stdout snapshot and
+for root-bearing captures its persisted bytes and hashes **intentionally
+differ**.
+
+The producer emits both exact redacted markers —
+`XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"` — in
+`command_env_redacted` on every newly produced OpenCode result and appended
+receipt. The verifier enforces pair atomicity and exact values whenever either
+key is present; rows carrying neither key remain historical-compatible (no age
+discriminator exists and none is added). The generated path is never persisted
+in YAML, raw captures, stderr tails, receipts, route-attestation evidence, or
+logs.
 
 `scripts/verify-family-dispatch.sh` widens the executable allowlist
 to include `opencode` only for the named
