@@ -1297,6 +1297,9 @@ results:
   agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
   supersedes_capture_ids:
   - i205-sboxfs-b1-gemini-align.r4.c20260712T033040Z.31968.c295961f884aadc88bb8ac273e97ad0c
+  superseded_by_capture_id: i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a
+  superseded_at: '2026-07-12T04:38:44Z'
+  supersession_reason: redispatch round 6
 - dispatch_id: i205-sboxfs-b1-glm-adv
   capture_id: i205-sboxfs-b1-glm-adv.r5.c20260712T035923Z.63407.992c84e1761f5d066f9a581c0b08d1b8
   round: 5
@@ -1502,3 +1505,165 @@ results:
     active: false
   supersedes_capture_ids:
   - i205-sboxfs-b1-codex-peer.r4.c20260712T033040Z.31967.47e2be9595083b86cf659e1fab345a2f
+  superseded_by_capture_id: i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2
+  superseded_at: '2026-07-12T04:48:18Z'
+  supersession_reason: redispatch round 6
+- dispatch_id: i205-sboxfs-b1-gemini-align
+  capture_id: i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a
+  round: 6
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/i205-sboxfs/.prompts/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.md'
+  prompt_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.md
+  prompt_sha256: sha256:ee79facf294aa59be7fbedd6ae51dfb68006e773c11dc9b34b8fd9f42e6b3b65
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-12T04:38:31Z'
+  ended_at: '2026-07-12T04:38:44Z'
+  raw_output_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.raw.txt
+  raw_output_hash: sha256:66ab60c56b5d2402bcf61d87b6a337133bb95cb0b290af8daf3ddbc02c795397
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i205-sboxfs/B.1-gemini-alignment.r6.md
+  artifact_sha256: sha256:66ab60c56b5d2402bcf61d87b6a337133bb95cb0b290af8daf3ddbc02c795397
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-12T04:38:31Z'
+    ended_at: '2026-07-12T04:38:44Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-gemini-align.r6.c20260712T043830Z.66649.d44418e6bcffca9149c1452897bd8c7a.agy.log
+  agy_log_hash: sha256:279be51048fa2b8ff35462c8b1d495e6b9fa9a384e5a0d5dd8cdf6c7ad4418a7
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  supersedes_capture_ids:
+  - i205-sboxfs-b1-gemini-align.r5.c20260712T035923Z.63361.100045f4c9a43e30e065c7f3f3f7fe31
+- dispatch_id: i205-sboxfs-b1-codex-peer
+  capture_id: i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2
+  round: 6
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /Applications/ChatGPT.app/Contents/Resources/codex
+  resolved_executable_realpath: /Applications/ChatGPT.app/Contents/Resources/codex
+  cli_version: codex-cli 0.144.0-alpha.4
+  provider_probe_hash: sha256:2e0abe1139a4b5a1720c4d6d9f9c0ab881ce17951eafd4911e4b77291dec6f3c
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2.md
+  prompt_sha256: sha256:7b1f57294291974ea72090101fe00f17b55aafadd4d297065952a54d2bdacc5f
+  stdin_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2.md
+  stdin_sha256: sha256:7b1f57294291974ea72090101fe00f17b55aafadd4d297065952a54d2bdacc5f
+  exit_code: 0
+  started_at: '2026-07-12T04:38:31Z'
+  ended_at: '2026-07-12T04:48:18Z'
+  raw_output_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2.raw.txt
+  raw_output_hash: sha256:c75ec9b3b7140572a90f532fb7374e2d18bcf875638fc7aa1bccc61ceda7bf19
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-b1-codex-peer.r6.c20260712T043830Z.66647.edb819f5a1146d4c4af2f181b1fc97f2.stderr.txt
+  stderr_hash: sha256:9efa439a13ed51bad0b5a28db1a23fce08efbfdf694f3afa86da59dbb09c1c3c
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/i205-sboxfs/B.1-codex-peer.r6.md
+  artifact_sha256: sha256:c75ec9b3b7140572a90f532fb7374e2d18bcf875638fc7aa1bccc61ceda7bf19
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-12T04:38:31Z'
+    ended_at: '2026-07-12T04:48:18Z'
+    detected_429: false
+    stderr_tail_200: "scope list.\n\n## Verdict\n\nRequest changes\n\nThe sanitizer/hash\
+      \ claim must be reconciled with preserved model-written artifact and F38 hashing\
+      \ semantics before Phase C opens.\n\e[2mtokens used\e[0m\n172,649"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:c75ec9b3b7140572a90f532fb7374e2d18bcf875638fc7aa1bccc61ceda7bf19
+  promoted_artifact_sha256: sha256:c75ec9b3b7140572a90f532fb7374e2d18bcf875638fc7aa1bccc61ceda7bf19
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - i205-sboxfs-b1-codex-peer.r5.c20260712T035923Z.63363.061641d0a16f01b49e224e739e1e5776
