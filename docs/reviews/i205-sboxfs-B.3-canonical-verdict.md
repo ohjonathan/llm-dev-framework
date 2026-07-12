@@ -7,13 +7,14 @@ family: claude
 status: completed
 ---
 
-# B.3 Canonical Verdict — i205-sboxfs (living; Round 3 body + Rev 11 adjudication)
+# B.3 Canonical Verdict — i205-sboxfs (living; Round 3 body + Rev 11-series adjudication)
 
 > **Status.** The Round-3 body below is preserved **verbatim** and snapshotted byte-identically at
 > `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
 > (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 is the normative final B.1
 > round**; its unanimity is the Phase-C gate. Round 4 is **not routed**. The Rev 11 adjudication of
-> the Round-3 blockers is appended at the end of this document.
+> the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
+> appended at the end of this document.
 
 **Round 3** reviewed the rev10.2 contract at frozen control HEAD `3bc14fc5`. Rounds 1 and 2 are
 superseded audit evidence, preserved byte-identically; the pre-r3 living disposition (which records
@@ -139,7 +140,7 @@ Request changes
 
 ---
 
-## Rev 11 adjudication (control-plane; appended after the round-3 snapshot)
+## Rev 11-series adjudication (control-plane; appended after the round-3 snapshot)
 
 The round-3 canonical body above is preserved verbatim and snapshotted byte-identically at
 `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
@@ -160,10 +161,13 @@ tree-wide descendant termination**:
 - **`capture-stable`** — pipe **EOF** + **direct-child reap** + **matched nonce acknowledgement** +
   original-PGID **`ESRCH`**.
 
-The child is given **no capture pathname**. The supervisor creates **mode-0600, non-inheritable**
-temporary spool descriptors, **immediately unlinks their ordinary pathname**, and **deliberately
-inherits only the stdout/stderr pipe write ends**. This removes ordinary pathname-based reopen and
-accidental descriptor inheritance — **defense in depth, NOT a same-UID security boundary**.
+The child is given **no capture pathname**. The supervisor's temporary spool descriptors are
+**either never linked, or unlinked before the child is spawned** (`st_nlink == 0` at spawn) — the
+contract does **not** imply a creation pathname always existed. They are **mode 0600**, carry
+**`FD_CLOEXEC`**, and are **non-inheritable**. **No spool descriptor is inherited.** Among
+capture-storage descriptors, only the **stdout/stderr pipe write ends** are passed; **existing stdin
+handling remains unchanged**. This removes ordinary pathname-based reopen and accidental descriptor
+inheritance — **defense in depth, NOT a same-UID security boundary**.
 *(See the Rev 11.2 correction below: the original rev-11 wording claimed the capture was
 "inaccessible to the child" and that an escaped same-UID descendant could not reopen it. That was
 an overclaim and is withdrawn.)*
@@ -250,7 +254,7 @@ false and is withdrawn from every active surface.**
 
 Immediate unlinking is **not a portable same-UID isolation mechanism**. On hosts permitting
 cross-process descriptor discovery or duplication — on Linux, subject to ptrace/LSM policy, via
-`/proc/<pid>/fd`, `pidfd`, or `ptrace` — a **hostile same-UID escaped descendant may still reach an
+`/proc/<pid>/fd`, `pidfd_getfd`, or `ptrace` — a **hostile same-UID escaped descendant may still reach an
 open spool descriptor**. No portable in-scope mechanism can make a categorical same-UID isolation
 claim, and this slice adds **no** cgroups, prctl/ptrace policy, process-tree enumeration, privilege
 separation, sandboxing, or platform-specific containment.
@@ -260,8 +264,11 @@ separation, sandboxing, or platform-specific containment.
 - the child is given **no capture pathname**, and **no spool pathname enters argv or the
   environment**; the supervisor's spool descriptors are **either never linked or unlinked before
   child spawn** (`st_nlink == 0` at spawn — the spec does **not** assert a pathname always first
-  existed), are **mode 0600**, carry **`FD_CLOEXEC`**, and are **non-inheritable**; **only the
-  stdout/stderr pipe write ends are deliberately inherited**; spool fds are **closed promptly after
+  existed; where a creation pathname existed it is absent before spawn and reopening it fails, and a
+  never-linked spool has no creation pathname), are **mode 0600**, carry **`FD_CLOEXEC`**, and are
+  **non-inheritable**; **no spool descriptor is inherited** — among capture-storage descriptors only
+  the **stdout/stderr pipe write ends** are passed, and **existing stdin handling remains
+  unchanged**; spool fds are **closed promptly after
   their final processing read** (hygiene only — **not** claimed to defeat `ptrace` or a **prior
   hostile duplicate**);
 - behavior is **not gated on `/proc` denial**: an optional Linux probe may **report** host policy,
@@ -287,5 +294,29 @@ the completed r3 rows; the Phase C row is locked on **r4** unanimity; and the B.
 **superseded**, naming the immutable `.r3` snapshot for its frozen disposition and distinguishing
 this living unsuffixed document.
 
-Counts rebalanced and mechanically consistent (`xdg-isolation` **14**, `supervisor` 10). **Round 4
+Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). **Round 4
 is not routed.** Phase C remains locked.
+
+### Rev 11.3 — precision corrections (current active contract)
+
+Bounded precision fixes only; **no semantic addition**.
+
+- **Fixture cardinality is 17.** The spec Acceptance Criteria said 10 and this document's Rev-11.2
+  note said 14; both now read **17**, matching the spec enumeration, kickoff, manifest (`eq:17`), and
+  tracker. Historical Rev-11.1 counts of 10 remain as historical record.
+- **Spool creation modes.** Spool descriptors are **either never linked, or unlinked before child
+  spawn** (`st_nlink == 0` at spawn). The contract no longer implies a creation pathname always
+  existed. **Where a creation pathname existed, it is absent before spawn and reopening it fails; a
+  never-linked spool has no creation pathname.** Mode `0600`, `FD_CLOEXEC`, and non-inheritability
+  remain normative.
+- **Inheritance wording qualified.** Existing stdin handling deliberately supplies `/dev/null`, so
+  "only the pipe write ends are inherited" was too absolute. The active wording is now: **No spool
+  descriptor is inherited. Among capture-storage descriptors, only the stdout/stderr pipe write ends
+  are passed; existing stdin handling remains unchanged.** **Stdin behavior is not changed.**
+- **`pidfd` → `pidfd_getfd`** on every active surface — the imprecise facility name is replaced with
+  the actual descriptor-duplication syscall. Historical rejected rows are unchanged.
+- **Rev 11.2 is superseded by rev 11.3** as the living status; the active-contract label reads
+  **rev11.3**.
+
+The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4 is
+not routed.** Phase C remains locked.

@@ -118,15 +118,16 @@ Implement only this behavior:
 - **Capture spool handling — defense in depth, NOT a same-UID boundary.** The child is given **no
   capture pathname**. The supervisor creates **mode-0600, non-inheritable** temporary spool
   descriptors that are **either never linked or unlinked before child spawn** (`st_nlink == 0` at
-  spawn), carry **`FD_CLOEXEC`**, and are **non-inheritable**; it **deliberately inherits only the
-  stdout/stderr pipe write ends** into the child, and **no spool pathname enters argv or the
-  environment**. Spool fds are **closed promptly after their final processing read** (hygiene only —
+  spawn), carry **`FD_CLOEXEC`**, and are **non-inheritable**. **No spool descriptor is inherited.**
+  Among capture-storage descriptors, only the **stdout/stderr pipe write ends** are passed;
+  **existing stdin handling remains unchanged**. **No spool pathname enters argv or the
+  environment.** Spool fds are **closed promptly after their final processing read** (hygiene only —
   **not** claimed to defeat `ptrace` or a prior hostile duplicate). Behavior is **not gated on
   `/proc` denial**: an optional Linux probe may report host policy and **either outcome is
   acceptable**. This removes ordinary pathname-based reopen
   and accidental descriptor inheritance — **it is defense in depth, NOT a same-UID security
   boundary**. On hosts permitting cross-process descriptor discovery/duplication (`/proc/<pid>/fd`,
-  `pidfd`, `ptrace`, subject to host policy), **a hostile same-UID escaped descendant may still
+  `pidfd_getfd`, `ptrace`, subject to host policy), **a hostile same-UID escaped descendant may still
   reach an open spool descriptor**. Cross-process-FD access and hostile same-UID
   supervisor-memory/process tampering are **explicit residual risks outside Move-1**, and
   **`capture-stable` does not attest spool integrity against them**. No cgroups, prctl/ptrace
@@ -245,9 +246,12 @@ mechanically validated against the spec's enumeration):
 - **`PASS xdg-isolation:` (17)** — per-capture runtime root reused across the version probe and
   the capture's existing bounded attempts; the **only** child-environment rebinding is
   `XDG_DATA_HOME`/`XDG_STATE_HOME`; **no capture pathname is supplied to the child**; spool fds are
-  **0600, `FD_CLOEXEC`, non-inheritable, and `st_nlink == 0` before spawn**, with **only the pipe
-  write ends deliberately inherited** and **no spool pathname in argv/env**; an **exec'd child finds
-  no fd matching the spool** by `(st_dev, st_ino)`; **ordinary pathname reopen fails**; spool fds are
+  **0600, `FD_CLOEXEC`, non-inheritable, and `st_nlink == 0` before spawn**; **no spool descriptor is
+  inherited** — among capture-storage descriptors only the **pipe write ends** are passed and
+  **existing stdin handling is unchanged** — with **no spool pathname in argv/env**; an **exec'd child
+  finds no fd matching the spool** by `(st_dev, st_ino)`; **where a creation pathname existed it is
+  absent before spawn and reopening fails, and a never-linked spool has no creation pathname**; spool
+  fds are
   **closed promptly after final read**; behavior is **not gated on `/proc` denial**; the contract **does not claim same-UID FD
   isolation** and **records the cross-process-FD residual**; persisted surfaces and hashes derive
   from the **sanitized post-capture snapshot** and **the spool is not reread**; the sanitizer

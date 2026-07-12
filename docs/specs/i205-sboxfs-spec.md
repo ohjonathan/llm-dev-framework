@@ -131,9 +131,8 @@ never shared across captures.
 **The child is given no capture pathname.** The supervisor's spool descriptors are **either never
 linked, or unlinked before the child is spawned** (`st_nlink == 0` at spawn time) — the spec does
 **not** assert that a pathname always first existed. They are **mode `0600`**, carry **`FD_CLOEXEC`**,
-and are **non-inheritable** (`os.get_inheritable(fd) is False`). Only the **stdout/stderr pipe write
-ends** are **deliberately inherited** into the child. **No spool pathname enters argv or the
-environment.**
+and are **non-inheritable** (`os.get_inheritable(fd) is False`). **No spool descriptor is inherited.** Among capture-storage descriptors, only the **stdout/stderr pipe write ends** are passed; **existing stdin handling remains unchanged**. **No spool
+pathname enters argv or the environment.**
 
 **Spool descriptors are closed promptly after their final processing read.** This is hygiene; it is
 **not** claimed to defeat `ptrace` or a **prior hostile duplicate** already obtained.
@@ -145,7 +144,7 @@ in depth, NOT a same-UID security boundary.**
 and that an escaped same-UID descendant "cannot reopen or modify the capture after EOF". That is
 **false and is withdrawn**: immediate unlinking is **not a portable same-UID isolation
 mechanism**. On hosts that permit cross-process descriptor discovery or duplication — on Linux,
-subject to ptrace/LSM policy, via mechanisms such as `/proc/<pid>/fd`, `pidfd`, or `ptrace` — a
+subject to ptrace/LSM policy, via mechanisms such as `/proc/<pid>/fd`, `pidfd_getfd`, or `ptrace` — a
 **hostile same-UID escaped descendant may still reach an open spool descriptor**. No portable
 in-scope mechanism can make a categorical same-UID isolation claim, and this slice adds **no**
 cgroups, `prctl`/ptrace policy, process-tree enumeration, privilege separation, sandboxing, or
@@ -347,7 +346,7 @@ Explicit residual risks — **stated, not solved**:
   descendant that *retains a capture pipe* is different: it blocks EOF, so the wrapper fails
   closed.)
 - **Cross-process descriptor access.** On hosts permitting cross-process FD discovery or
-  duplication (`/proc/<pid>/fd`, `pidfd`, `ptrace` — subject to host ptrace/LSM policy), a hostile
+  duplication (`/proc/<pid>/fd`, `pidfd_getfd`, `ptrace` — subject to host ptrace/LSM policy), a hostile
   same-UID escaped descendant **may still reach an open spool descriptor**. Immediate unlinking is
   **not** a portable same-UID isolation mechanism; the spool measures are **defense in depth, not a
   security boundary**.
@@ -383,13 +382,15 @@ stderr upstream envelope, plain stderr prose, foreign root).
    **`st_nlink == 0` before spawn**
 6. spool fds are **mode `0600`**, carry **`FD_CLOEXEC`**, and are **non-inheritable**
    (`os.get_inheritable(fd) is False`)
-7. **only the stdout/stderr pipe write ends are deliberately inherited**
+7. **no spool descriptor is inherited**; among capture-storage descriptors, only the
+   **stdout/stderr pipe write ends** are passed, and **existing stdin handling is unchanged**
 8. an **exec'd child scans its descriptors** and **no fd matches the spool** by `(st_dev, st_ino)`
-9. an **ordinary pathname reopen fails** after the unlink
+9. **where a creation pathname existed, it is absent before spawn and reopening it fails**; a
+   **never-linked spool has no creation pathname**
 10. spool fds are **closed promptly after their final processing read** — hygiene only, **not**
     claimed to defeat `ptrace` or a **prior hostile duplicate**
 11. the contract **does not claim same-UID FD isolation**; **cross-process-FD access**
-    (`/proc/<pid>/fd`, `pidfd`, `ptrace`, subject to host policy) and **hostile same-UID
+    (`/proc/<pid>/fd`, `pidfd_getfd`, `ptrace`, subject to host policy) and **hostile same-UID
     supervisor-memory/process tampering** are recorded as **explicit residuals**, and
     `capture-stable` does **not** attest spool integrity against them
 12. behavior is **not gated on `/proc` denial**: an optional Linux probe may report host policy, and
@@ -460,10 +461,10 @@ stderr upstream envelope, plain stderr prose, foreign root).
 ## Acceptance Criteria
 
 - `python3 examples/model-routing-opencode-fixture.py` exits 0, emitting exactly
-  10 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
+  17 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
 - No affirmative claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue
-  preserved" appears in the **active rev11.2 contract** (spec, kickoff, manifest);
+  preserved" appears in the **active rev11.3 contract** (spec, kickoff, manifest);
   `capture-stable` and `managed-group-drained` are the only defined states, and neither is claimed
   to prove tree-wide descendant termination. **Historical snapshots, the verbatim Round-3 B.3
   body, and prior tracker rows intentionally retain those terms as evidence** — they are not
@@ -471,14 +472,18 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - The fixture **generates a new result and a new appended receipt** and asserts **both exact
   redacted markers** on each, while retaining partial-marker, wrong-value, and
   historical-neither cases. **No discriminator is added.**
-- **No active claim of same-UID FD isolation exists.** The contract asserts only that no capture
-  pathname is supplied, that spool fds are `0600`/non-inheritable, that only the pipe write ends
-  are deliberately inherited, and that ordinary pathname reopen fails after unlink — **defense in
-  depth, not a boundary** — and it records the cross-process-FD residual explicitly.
+- **No active claim of same-UID FD isolation exists.** The contract asserts only that: no capture
+  pathname is supplied and none enters argv or the environment; spool fds are `0600`, carry
+  `FD_CLOEXEC`, and are non-inheritable, with `st_nlink == 0` before spawn; **no spool descriptor is
+  inherited** — among capture-storage descriptors only the **stdout/stderr pipe write ends** are
+  passed, and **existing stdin handling remains unchanged**; and **where a creation pathname existed,
+  it is absent before spawn and reopening it fails, while a never-linked spool has no creation
+  pathname**. This is **defense in depth, not a boundary**, and the cross-process-FD residual
+  (`/proc/<pid>/fd`, `pidfd_getfd`, `ptrace`) is recorded explicitly.
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
 - No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active
-  rev11.2 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
+  rev11.3 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
   as audit evidence; that history is not active contract.)
 - `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exits 0.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`
