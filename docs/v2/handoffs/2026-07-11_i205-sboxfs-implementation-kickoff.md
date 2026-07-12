@@ -198,8 +198,13 @@ Implement only this behavior:
   predicate and no F38 key rejection.** Never persist the generated path in YAML, raw captures,
   stderr tails, receipts, route-attestation evidence, or logs.
 - **Preserve unchanged**, and do NOT add: the existing OpenCode argv, config discovery, prompt,
-  and model fallback; `worker_file`, F36, and F38 promotion semantics; artifact/result/receipt
-  locks; schemas; and route attestation. **Preserve all unrelated and historical verifier
+  and model fallback; **`worker_file` and F38 promotion semantics**; **F36's ALGORITHMS**
+  (eligibility, precedence, F35 shape checks, fence/preamble normalization, the promotion algorithm,
+  artifact-source semantics, schemas, verifier algorithms); artifact/result/receipt
+  locks; schemas; and route attestation. **BUT rev11.5.1 R4.8 REQUIRES Phase-C work: F36 MUST be fed
+  the SANITIZED stdout snapshot** (the frozen code feeds it **raw** stdout), so for **root-bearing**
+  captures the persisted **outputs, hashes, and even otherwise-unchanged gate outcomes MAY
+  INTENTIONALLY DIFFER**. **This is authorized, not a regression.** **Preserve all unrelated and historical verifier
   behavior unchanged, EXCEPT for the two declared additions: acceptance of the new
   `sandbox-filesystem-denied` enum member, and the both-or-neither XDG redacted-marker
   validation** (a new result/receipt presenting either XDG key must present both, exactly
@@ -256,7 +261,10 @@ mechanically validated against the spec's enumeration):
   stderr upstream envelope, plain stderr prose, and a **foreign root** — do not resolve to the
   new class.
 - **`PASS local-class:` (6)** — per attempt and **before M5**: raw Bun/SQLite first, then the
-  raw capture-bound stderr signature, bind the local class, sanitize, then the unchanged generic
+  raw capture-bound stderr signature, **bind the CLOSED-enum value — and ONLY that fixed enum value
+  may persist (no raw capture byte, generated-root spelling, path, excerpt, diagnostic, or
+  pre-sanitization hash, R4.7)** — then **sanitize before generic classification and before every
+  downstream CONTENT use**, then the unchanged generic
   classes; **either local class suppresses wrapper fallback**, and otherwise existing fallback
   behavior is unchanged.
 - **`PASS supervisor:` (10)** — a fresh process group/session per version probe and per existing
@@ -299,7 +307,12 @@ mechanically validated against the spec's enumeration):
   cleanup is **best-effort**, aborting and leaving residue on ambiguity, **repopulation**, or a
   **non-empty directory**.
 - **`PASS historical-compat:` (4)** — the existing argv, config discovery, prompt, and model
-  fallback are unchanged; `worker_file`/F36/F38 promotion semantics are unchanged with **no
+  fallback are unchanged; **`worker_file`/F38 promotion semantics are unchanged**, and **F36's
+  ALGORITHMS are unchanged** (eligibility, precedence, F35, fence/preamble normalization, promotion,
+  artifact-source semantics, schemas, verifier algorithms) — **but Phase C MUST feed F36 the
+  SANITIZED stdout snapshot, so for root-bearing captures its outputs/hashes and otherwise-unchanged
+  gate outcomes MAY INTENTIONALLY DIFFER (R4.8)**, and the fixture asserts that difference rather
+  than byte-equality; there is **no
   `artifact_source` predicate and no F38 key rejection**; locks, schemas, and route attestation
   are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior (the
   only declared additions being the new enum member and the both-or-neither XDG marker
@@ -461,8 +474,10 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; the wrapper may add **r2-r7** backlinks to prior rows,
-  but operators must not edit those rows manually.
+  append/supersession index; **the wrapper — and ONLY the wrapper — may add r2-**r8** backlinks
+  (through the active R8 round) to prior rows**, meaning the wrapper-owned supersession fields
+  `superseded_by_run_id`, `superseded_at`, and `supersession_reason`. **Operators must never edit any
+  receipt row manually.**
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
 - attestation sidecars under `review-board/i205-sboxfs/.route-attestation/`
@@ -561,12 +576,27 @@ the dispatch commands, the GLM lock, and the Codex provenance binding. Do not fo
 preference to it. (Its supersession is codex **R7 → R8**, gemini **R7 → R8**, glm **R7 → R8** — all
 three advance together.)
 
-**Preserve byte-identically** every r1–**r7** intent, result, prompt, capture, receipt, sidecar, and
-verdict — including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, the **R5 codex
+**Preserve byte-identically** every r1–**r7** **intent, result, prompt, capture, artifact, and
+sidecar** — including the two **failed** R4 rows, the F35-invalid R4 Gemini artifact, the **R5 codex
 Reject**, the **R6 codex Request-changes** and **R6 gemini Approve**, and **all three R7 artifacts
 (codex Request changes, gemini Approve, attested GLM Approve) with the R7 S6a sidecar**. **No R6 GLM
-artifact, receipt, or review copy exists, and none may be created.** Never overwrite, rename, repurpose, or
-repair any of them for round 8.
+artifact, receipt, or review copy exists, and none may be created.** Never overwrite, rename,
+repurpose, or repair any of them for round 8.
+
+**The SHARED LIVE receipt inventory is the ONE exception, and demanding byte-identity of it is
+IMPOSSIBLE.** `lifecycle-receipts.yaml` is a **single shared append/supersession index**: the wrapper
+**must** mutate the **R7 receipt rows** to supersede them **before** it appends the R8 rows. The rule
+is therefore:
+
+- **The committed historical BYTES are immutable Git evidence.** The inventory as committed at
+  `dd7bbed9` (and every earlier evidence commit) is preserved **in history** and must never be
+  rewritten there.
+- **NO MANUAL EDIT of any receipt row is permitted — ever.**
+- **ONLY the wrapper may mutate the live shared inventory, and ONLY to add R7 receipt-row
+  supersession fields** — `superseded_by_run_id`, `superseded_at`, and `supersession_reason` — before
+  **appending** the R8 rows. **No other field, and no other row, may change.**
+- **The RESULT rule is unchanged and stricter:** only the **R8 copy** is mutated; **the R7 result
+  stays byte-immutable.**
 
 Execute in this order:
 
@@ -584,15 +614,57 @@ established field name — **there is no `review_target_sha`**). **All three fre
 that exact full SHA** and require review of **that commit**. The **packet commit must be the direct
 child of `review_target_commit`**.
 
-1. **Create** `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml` with:
-   - `review_target_commit: <the exact full 40-char $review_target_commit from Step 0>`;
-   - the **same three dispatch IDs** (`i205-sboxfs-b1-codex-peer`,
-     `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
-   - **`phase: B.1` inside EVERY dispatch row**;
-   - `.r8` prompt paths (`prompts/B.1-<seat>.r8.prompt.md`) and `.r8` expected-artifact paths
-     (`B.1-<seat>.r8.md`);
-   - `status: pending` on **every** row;
-   - **`fallback_models: []` on every row.**
+1. **Create** `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml`. **§ 3b is the SINGLE
+   EXECUTABLE AUTHORITY, so the FULL intent contract is frozen here — not merely the paths.**
+
+   **Top level (exact):**
+
+   ```yaml
+   manifest_version: "2.1.0"
+   authoring_session_family: claude
+   meta_orchestrator_family: codex
+   deliverable_author_family: claude
+   deliverable_author_families: [claude]
+   artifact_root: review-board/i205-sboxfs
+   deliverable_id: i205-sboxfs
+   strict_p3_claim: true
+   review_target_commit: <the exact full 40-char $review_target_commit from Step 0>
+   review_board_classification:
+     mode: i205_sboxfs_b1_r8_strict_p3
+     strict_p3_capable_evidence: true
+     strict_p3_certified: false
+     merge_authority: recommendation_only
+     rationale: <consistent with rev11.5.1; records the R7 non-certifying outcome; states that NO
+                 R7 approval carries over, no cross-round stitching, and no same-round retry>
+   ```
+
+   **The three rows (exact).** Same dispatch IDs, and **every** row carries `phase: B.1`,
+   `review_mode: spec-review`, `dispatch_method: external-cli`, `status: pending`,
+   `fallback_models: []`, and `.r8` prompt/expected-artifact paths
+   (`prompts/B.1-<seat>.r8.prompt.md`, `B.1-<seat>.r8.md`):
+
+   | dispatch_id | family / role | expected_provider / expected_cli / expected_model | evidence_cap | template |
+   |---|---|---|---|---|
+   | `i205-sboxfs-b1-codex-peer` | codex / peer | codex / codex / `auto` | `direct-run` | `03-review-board-peer` @ `1.0.0` |
+   | `i205-sboxfs-b1-gemini-align` | gemini / alignment | gemini / agy / `auto` | `static-inspection` | `04-review-board-alignment` @ `1.0.0` |
+   | `i205-sboxfs-b1-glm-adv` | glm / adversarial | glm / opencode / `glm-5.2` | `direct-run` | `05-review-board-adversarial` @ `1.1.0` |
+
+   **The GLM row additionally carries all ten route fields, exactly:**
+
+   ```yaml
+   serving_provider: neuralwatt
+   wire_protocol: openai-compatible
+   opencode_provider_id: neuralwatt
+   opencode_model_ref: neuralwatt/glm-5.2
+   opencode_base_url_env: NEURALWATT_BASE_URL
+   opencode_api_key_env: NEURALWATT_API_KEY
+   endpoint_origin_label: neuralwatt
+   evidence_trust_tier: attested-third-party
+   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+   advisory_only: false
+   ```
+
+   **No `dispatch_batch_id` field. No sequential or fallback authorization.**
 
 2. **Seed** `review-board/i205-sboxfs/B.1.r8-dispatch-result.yaml` as a **byte-identical copy** of
    the **committed post-R7** result. Its initial sha256 **MUST** equal
@@ -631,7 +703,7 @@ may precede that verdict.
 4. **Dispatch every row with `--round 8`**, against the `.r8` intent/result pair, letting the
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit,
    normalize, or repair any row, artifact, or receipt. Launch **all three seats concurrently as one
-   fresh wave**. **There is NO same-round retry of ANY seat** (see the B.1 Round 7 override in § 5)
+   fresh wave**. **There is NO same-round retry of ANY seat** (see the **B.1 Round 8 override** in § 5)
    and **no cross-round stitching**.
 
    **Batch rules — ALL THREE seats.** Pass **no explicit `--dispatch-batch-id`** (that is the real
@@ -706,8 +778,13 @@ may precede that verdict.
    ```
 
 5. **Commit the r8 evidence promptly** once the round lands, before any further mutation — whether
-   it passes or fails. All r1–**r7** evidence remains unchanged, including the failed R4 rows, the
-   F35-invalid R4 Gemini bytes, the R5 codex Reject, and the R6 codex Request-changes.
+   it passes or fails. **All r1–r7 evidence remains unchanged**, including the failed R4 rows, the
+   F35-invalid R4 Gemini bytes, the R5 codex Reject, the R6 codex Request-changes, **and ALL THREE R7
+   artifacts (codex Request changes, gemini Approve, attested GLM Approve), the R7 result, the R7
+   receipts, and the R7 S6a attestation sidecar**. **The ONLY authorized mutation of the live shared
+   receipt inventory is the WRAPPER-OWNED supersession of the R7 receipt rows**
+   (`superseded_by_run_id`, `superseded_at`, `supersession_reason`) **before the R8 rows are
+   appended.** **No manual edit of any row, artifact, result, or receipt is permitted.**
 
 6. **Verify** the r8 pair:
 

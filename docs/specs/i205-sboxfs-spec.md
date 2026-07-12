@@ -10,7 +10,11 @@ status: completed
 
 # Issue 205 OpenCode Sandbox-Filesystem Hardening Spec
 
-> **ACTIVE REVISION: rev11.5** (supersedes rev11.4). B.1 **Round 7** was **mechanically valid but
+> **ACTIVE REVISION: rev11.5.1** (supersedes rev11.5, which superseded rev11.4). **rev11.5.1 is a
+> precision correction**: it scopes the sanitizer promise to **downstream CONTENT use** (the R4.7
+> local-class DECISION is the sole bounded exception), and — critically — it states plainly that
+> **R4.8 is NOT wording-only: it REQUIRES Phase-C product implementation**, because the frozen code
+> feeds F36 **raw** stdout and must be changed to feed it the **sanitized** snapshot. B.1 **Round 7** was **mechanically valid but
 > NON-CERTIFYING** — all three seats landed and `require-complete` exited 0, but the board was **2
 > Approve (Gemini, attested GLM) / 1 Request changes (Codex, direct-run)**. **Both Codex findings are
 > ACCEPTED as real** and are corrected here: **R4.7** carves the **bounded raw local-class DECISION
@@ -303,13 +307,22 @@ promises could not both be true as written.** This section resolves it, and reso
    bound is R4.8** — rev11.4's claim of "no F36 product behavior changes" was **too broad and is
    withdrawn**.
 7. **This is NOT a broad exception.** **Capture-derived and F36 inputs must still be sanitized
-   before any downstream use.**
+   before downstream CONTENT use — with the SOLE bounded exception of the R4.7 local-class DECISION**
+   (which reads raw bytes only to choose a closed-enum member and persists **only** that value).
 
 **No schema, verifier, F38, or route-attestation ALGORITHM redesign, and no unrelated product
-behavior change.** **F36's observable bytes and hashes for root-bearing captures INTENTIONALLY
-CHANGE — see R4.8.** This is a
-**wording correction to an over-broad contract claim** — the frozen implementation already behaves
-this way.
+behavior change.**
+
+**What is wording-only, and what is NOT.** **R4.6 and R4.7 are wording reconciliations** — the
+frozen implementation already behaves that way (it already leaves model-written bytes unsanitized,
+already keeps every existing artifact gate, and already makes the local-class decision before the
+sanitizer runs).
+
+**R4.8 is NOT wording-only. It REQUIRES Phase-C product implementation:** **F36 must be fed the
+sanitized stdout snapshot** (or an equivalent single-snapshot upstream replacement). The frozen
+implementation does **not** do this today — it feeds F36 the **raw** stdout. Consequently **F36's
+observable bytes and hashes for root-bearing captures INTENTIONALLY CHANGE (R4.8)**, and Phase C
+**must build that change**.
 
 #### R4.7 Bounded raw local-class DECISION provenance (rev11.5, finding 1)
 
@@ -576,14 +589,23 @@ stderr upstream envelope, plain stderr prose, foreign root).
     **the spool is not reread for persistence** (deterministic reproducibility, **not**
     hostile-same-UID integrity); **ONLY model-written `worker_file`/F38 bytes are outside this
     boundary, while F36 stays inside it and all existing artifact acceptance/rejection gates remain
-    unchanged** (R4.6)
+    unchanged** (R4.6); and the **SOLE bounded exception is the R4.7 local-class DECISION** — the raw
+    snapshot may be read **only** to choose a member of the **CLOSED** enum, **only that enum value
+    persists**, and the fixture asserts **no raw capture byte, generated-root spelling, path,
+    excerpt, diagnostic, or pre-sanitization hash is ever persisted**
 14. the sanitizer boundary covers the captures, **the `--version` probe output**, **the supervisor
     diagnostics**, raw sidecars, stderr tails, result/receipt metadata, logs, and
     **route-attestation evidence sanitized before persistence**, with a fail-closed sentinel
     assertion
-15. **every hash of a capture-derived surface is computed over sanitized bytes**, while the **exact
+15. **every hash of a capture-derived surface is computed over sanitized bytes**, and the **exact
     artifact integrity bindings** (`artifact_sha256`, F38 promoted hash, receipt output-artifact
-    hash, `live_probe` artifact hash) still bind the **final model-written artifact bytes** (R4.6);
+    hash, `live_probe` artifact hash) bind the **FINAL ACCEPTED on-disk bytes** — which are the
+    **final model-written `worker_file`/F38 EXACT bytes** (outside the capture sanitizer, R4.6)
+    **and, distinctly, the final accepted SANITIZED F36 bytes** (F36 consumes the sanitized snapshot,
+    so for a **root-bearing** capture its persisted raw-output bytes/hash, `raw_transcript_sha256`,
+    promoted bytes/hash, and the resulting `artifact_sha256` / receipt output hash / S6a
+    `live_probe` hashes **INTENTIONALLY DIFFER** from the unsanitized values — **R4.8**, which
+    **Phase C must implement**);
     **the producer emits BOTH exact redacted markers on a newly produced result AND on the appended
     receipt** (the fixture generates both and asserts both)
 16. the verifier enforces **pair atomicity and exact values when either key is present**
@@ -622,8 +644,11 @@ stderr upstream envelope, plain stderr prose, foreign root).
 1. per attempt, **before M5**, the raw Bun/SQLite pass runs first
 2. then the raw capture-bound signature matching this capture's exact generated
    `XDG_DATA_HOME/opencode/log/opencode.log` spelling, on stderr
-3. the local class is bound
-4. the streams are sanitized
+3. the **CLOSED-enum value** is bound — and **ONLY that fixed enum value may persist**: the fixture
+   asserts that **no raw capture byte, generated-root spelling, path, excerpt, diagnostic, or
+   pre-sanitization hash** reaches any persisted surface (R4.7)
+4. the streams are **then sanitized**, before generic classification and before **every downstream
+   CONTENT use**
 5. the **unchanged** generic classes run only afterwards, only if no local class matched
 6. **either local class suppresses wrapper fallback**; otherwise existing fallback behavior is
    **unchanged**
@@ -649,7 +674,7 @@ stderr upstream envelope, plain stderr prose, foreign root).
   17 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
 - No affirmative claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue
-  preserved" appears in the **active rev11.5 contract** (spec, kickoff, manifest);
+  preserved" appears in the **active rev11.5.1 contract** (spec, kickoff, manifest);
   `capture-stable` and `managed-group-drained` are the only defined states, and neither is claimed
   to prove tree-wide descendant termination. **Historical snapshots, the verbatim Round-3 B.3
   body, and prior tracker rows intentionally retain those terms as evidence** — they are not
@@ -657,13 +682,15 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - The fixture **generates a new result and a new appended receipt** and asserts **both exact
   redacted markers** on each, while retaining partial-marker, wrong-value, and
   historical-neither cases. **No discriminator is added.**
-- **(rev11.5, R4.7)** No **absolute** snapshot-only claim over persisted **metadata** remains on any
+- **(rev11.5.1, R4.7)** No **absolute** snapshot-only claim over persisted **metadata** remains on any
   active surface. The **bounded R3 local-class DECISION provenance** is the **SOLE** authorized
   exception, and the fixture asserts that **only the closed-enum value persists** — **no raw capture
   byte, generated-root spelling, path, excerpt, diagnostic, or pre-sanitization hash** reaches any
   persisted surface.
-- **(rev11.5, R4.8)** No active surface claims **"no F36 product behavior changes"** or an
-  unqualified **"F36 semantics unchanged"**. F36's **mechanics** are unchanged while it consumes the
+- **(rev11.5.1, R4.8)** No active surface claims **"no F36 product behavior changes"**, an
+  unqualified **"F36 semantics unchanged"**, or an unqualified **"worker_file/F36/F38 unchanged"**.
+  **R4.8 REQUIRES Phase-C product implementation** — the frozen code feeds F36 **raw** stdout and
+  Phase C **must** feed it the **sanitized** snapshot. F36's **mechanics** are unchanged while it consumes the
   **sanitized** snapshot; for **root-bearing** captures its persisted **bytes and hashes
   INTENTIONALLY differ**, and the fixture asserts that difference rather than byte-equality.
 - **No active claim of same-UID FD isolation exists.** The contract asserts only that: no capture
@@ -677,7 +704,7 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
 - No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active
-  rev11.5 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
+  rev11.5.1 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
   as audit evidence; that history is not active contract.)
 - `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exits 0.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`

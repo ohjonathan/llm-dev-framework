@@ -25,7 +25,9 @@ status: completed
 > (codex, direct-run)**). **Mechanical completeness is NOT unanimity and NOT certification.** **Both
 > codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 is now the next
 > normative strict gate**, and Phase C remains
-> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.5**; **rev11.4 is SUPERSEDED**. The Rev 11 adjudication of
+> **LOCKED**. The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision correction of rev11.5, which
+> superseded rev11.4). **The CURRENT next gate is a full fresh ROUND 8.** **rev11.4 and rev11.5 are
+> SUPERSEDED.** The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document, followed by the **Round-6** and **rev11.4** sections.
 
@@ -313,7 +315,10 @@ Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervis
 time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**.
 **Round 5** then routed as the strict reroute and **completed NON-UNANIMOUSLY** (2 Approve / 1
 Reject), so it is **non-certifying**. **Round 6** was then named the gate; it has since **executed
-and FAILED / not completed** its gate. **As of the current revision the gate is ROUND 7** — see the
+and FAILED / not completed** its gate. **At that revision the gate was named ROUND 7.** *(Historical, as of that revision. Round 7 has SINCE executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8** — see the top status block and the rev11.5/rev11.5.1 appendix. This is a time-relative
+historical statement, NOT a current instruction.)* — see the
 top status block and the rev11.4 appendix, which are authoritative.)* Phase C remains
 locked.
 
@@ -343,7 +348,10 @@ subsequently ROUTED and FAILED its gate** (1 of 3 counted seats — see the next
 preserved **failed and non-countable**. **Phase C remains LOCKED.** *(Historical, as of that
 revision: Round 5 was then the strict reroute and the gate. Round 5 has since completed
 NON-UNANIMOUSLY and Round 6 has since FAILED / not completed its gate. **As of the current
-revision the gate is ROUND 7** — the top status block and the rev11.4 appendix are authoritative.
+revision the gate was named ROUND 7.** *(Historical, as of that revision. Round 7 has SINCE executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8** — see the top status block and the rev11.5/rev11.5.1 appendix. This is a time-relative
+historical statement, NOT a current instruction.)* The top status block and the rev11.5.1 appendix are authoritative.
 This sentence is a time-relative historical statement, NOT a current instruction.)*
 
 ---
@@ -384,7 +392,10 @@ remains historical. Phase C remains LOCKED.** Round 5 was the strict reroute nam
 of this Round-4 adjudication; it has **since executed and completed NON-UNANIMOUSLY** (2 Approve /
 1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. *(Historical, as of
 that adjudication: Round 6 was then named the gate. Round 6 has **since executed and FAILED / not
-completed** its gate. **The CURRENT next gate is ROUND 7** — the top status block and the rev11.4
+completed** its gate. **At that adjudication the next gate was named ROUND 7.** *(Historical, as of that revision. Round 7 has SINCE executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8** — see the top status block and the rev11.5/rev11.5.1 appendix. This is a time-relative
+historical statement, NOT a current instruction.)* The top status block and the rev11.5.1
 appendix are authoritative. This is a time-relative historical statement, NOT a current
 instruction.)* See the Round-5 section immediately below.
 
@@ -431,7 +442,10 @@ intentional**.
 **Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED.** **No
 provider-limited fallback.** *(Historical, as of the Round-5 adjudication: a fresh strict Round 6 was
 then required and was not yet prepared. Round 6 has **since executed and FAILED / not completed** its
-gate; **the CURRENT next gate is ROUND 7**.)*
+gate; **at that revision the next gate was named ROUND 7**. *(Historical, as of that revision. Round 7 has SINCE executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8** — see the top status block and the rev11.5/rev11.5.1 appendix. This is a time-relative
+historical statement, NOT a current instruction.)*)*
 
 **Codex host precondition — SATISFIED (pre-R6).** The R5 blocker (missing code-mode host) is
 resolved for R6 purposes; see `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable
@@ -443,7 +457,10 @@ adjacent. A canonical read-only smoke exited **0** and proved a real shell comma
 `expected_model` remains **`auto`**. Both binary hashes are **rechecked before and after the R6
 wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. *(Historical, as of the
 pre-R6 preflight: Round 6 could then be prepared. Round 6 has **since executed and FAILED / not
-completed** its gate; **the CURRENT next gate is ROUND 7**, and Phase C stays **LOCKED until R7
+completed** its gate; **at that preflight the next gate was named ROUND 7**. *(Historical, as of that revision. Round 7 has SINCE executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8** — see the top status block and the rev11.5/rev11.5.1 appendix. This is a time-relative
+historical statement, NOT a current instruction.)* Phase C stays **LOCKED until R8
 unanimity**.)*
 
 ---
@@ -522,9 +539,16 @@ Rev11.4 applies **exactly** the minimal correction the Codex blocker requires, a
   changes" half of this rev11.4 clause is WITHDRAWN by rev11.5 R4.8** — F36's mechanics are
   unchanged, but for **root-bearing** captures its persisted bytes and hashes **intentionally
   differ**. This appendix is HISTORICAL.)*
-- **no schema, verifier, F36/F38, route-attestation, or product behavior changes**;
-- **this is NOT a broad exception** — **capture-derived and F36 inputs must still be sanitized
-  before any downstream use**.
+- ~~no schema, verifier, F36/F38, route-attestation, or product behavior changes~~ — **WITHDRAWN /
+  HISTORICAL.** **This bare, broad claim is FALSE and is superseded by rev11.5.1 R4.8**: F36's
+  ALGORITHMS are unchanged, but **Phase C MUST feed F36 the SANITIZED stdout snapshot**, so for
+  **root-bearing** captures its persisted bytes, hashes, and even otherwise-unchanged gate outcomes
+  **INTENTIONALLY DIFFER**. **R4.8 REQUIRES Phase-C product implementation.**
+- ~~this is NOT a broad exception — capture-derived and F36 inputs must still be sanitized before
+  **any** downstream use~~ — **SUPERSEDED by rev11.5.1**: the correct scope is **before downstream
+  CONTENT use**, with the **SOLE bounded R4.7 local-class DECISION exception** (which reads raw
+  bytes only to choose a closed-enum member and persists **only** that value). **This appendix is
+  HISTORICAL.**
 
 Cardinalities are **unchanged**: `xdg-isolation` **17**, `supervisor` **10**, `local-class` **6**,
 `historical-compat` **4**. XDG items **13** and **15** are **reworded only**; **no fixture is
@@ -573,7 +597,7 @@ capture **necessarily changes** the promoted bytes and hashes. Both could not be
 
 Codex found the **four named integrity bindings sound** and **no other blocker**.
 
-## Rev 11.5 — the two accepted corrections (CURRENT ACTIVE CONTRACT)
+## Rev 11.5 / rev11.5.1 — the two accepted corrections (rev11.5.1 is the CURRENT ACTIVE CONTRACT)
 
 **R4.7 — bounded raw local-class DECISION provenance.** The R3 local-class binding is the **SOLE**
 i205-authorized **decision-provenance** exception to snapshot-only derivation. After
@@ -605,3 +629,46 @@ historical-compat item **2** are **reworded only**; **no fixture is added**.
 
 **Phase C remains LOCKED. The next gate is a full fresh Round 8 of all three seats against the
 rev11.5 control commit. No R7 approval carries over.**
+
+## Rev 11.5.1 — precision correction (CURRENT ACTIVE CONTRACT; supersedes rev11.5)
+
+Independent audits held rev11.5. **rev11.5.1 corrects it, and the load-bearing fix is honesty about
+what R4.8 costs.**
+
+1. **The sanitizer promise is scoped to downstream CONTENT use.** rev11.5 still said capture-derived
+   and F36 inputs must be sanitized "before **any** downstream use" — which the **R4.7 local-class
+   DECISION** necessarily violates, since it reads raw bytes to choose the enum. The rule is now:
+   **sanitized before downstream CONTENT use, with the SOLE bounded exception of the R4.7 DECISION**,
+   which persists **only the closed-enum value and never a raw byte**.
+
+2. **R4.8 is NOT wording-only — it REQUIRES Phase-C product implementation.** rev11.5's closing still
+   implied the frozen implementation "already behaves this way". **It does not.** The frozen code
+   feeds F36 **RAW** stdout; **Phase C MUST change it to feed the SANITIZED stdout snapshot** (or an
+   equivalent single-snapshot upstream replacement). **R4.6 and R4.7 are wording reconciliations.
+   R4.8 is real, new work**, and for **root-bearing** captures the persisted outputs, hashes, and even
+   otherwise-unchanged **gate outcomes INTENTIONALLY DIFFER**. **Authorized, not a regression.**
+
+3. **The `worker_file`/F38 vs F36 distinction is now exact everywhere.** `worker_file`/F38 promotion
+   semantics are **unchanged** and their **exact model-written bytes** stay **outside** the capture
+   sanitizer. **F36's ALGORITHMS** (eligibility, precedence, F35, fence/preamble normalization,
+   promotion, artifact-source semantics, schemas, verifier algorithms) are **unchanged** — while it
+   consumes **sanitized** input. **No unqualified "worker_file/F36/F38 unchanged" claim survives.**
+
+4. **The impossible receipt-preservation rule is fixed.** The kickoff had demanded the **shared live
+   receipt inventory** be preserved **byte-identically** — which **cannot** hold, because the wrapper
+   **must** supersede the R7 receipt rows before appending R8. Committed historical bytes remain
+   **immutable Git evidence**; **no manual edit is ever permitted**; and **only the wrapper** may
+   mutate the live inventory, **only** to add `superseded_by_run_id`, `superseded_at`, and
+   `supersession_reason` to the R7 rows before appending R8. The **result** rule is unchanged and
+   stricter: only the **R8 copy** is mutated and the **R7 result stays byte-immutable**.
+
+5. **§ 3b now freezes the FULL R8 intent contract** — every top-level field, all three rows with
+   provider/CLI/model/evidence-cap/template, and all ten GLM route fields — not merely paths and
+   status. Stale R7-as-current instructions in the living B.3 are rewritten as **time-relative
+   historical** statements.
+
+Cardinalities remain **17 / 10 / 6 / 4** — XDG items **13**/**15**, local-class **3**/**4**, and
+historical-compat **2** are **reworded only**; **no fixture added**.
+
+**Phase C remains LOCKED. The next gate is a full fresh Round 8 against the rev11.5.1 control
+commit. No R7 approval carries over.**
