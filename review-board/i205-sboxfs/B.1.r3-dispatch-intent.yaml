@@ -1,0 +1,74 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_board_classification:
+  mode: i205_sboxfs_b1_r3_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Issue #205 B.1 round 3 is the normative final B.1 round; its unanimity is the Phase-C gate. It reviews the rev10.2 contract at frozen control HEAD 3bc14fc5, after the rev3-7 scope expansion and the rev9 read-only design were rejected and the slice was reset to the Move-1 charter. Round 3 reuses the round-1/round-2 dispatch ids with --round 3 so the wrapper writes supersession backlinks. Three counted non-author families: codex, Gemini-through-AGY, and attested GLM. No provider-limited fallback. Rounds 1 and 2 are retained as superseded audit evidence."
+dispatches:
+  - dispatch_id: i205-sboxfs-b1-codex-peer
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-codex-peer.r3.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-codex-peer.r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-3 peer review of the rev10.2 Move-1 contract: capture-bound classifier, wrapper-owned XDG runtime root, precise sanitization scope, narrow supervisor/quiescence, and historical compatibility."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-gemini-align
+    family: gemini
+    role: alignment
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-gemini-alignment.r3.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r3.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-3 alignment review of the rev10.2 contract against the Phase 0 charter, issue #205, and the closed OpenCode failure-class contract."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-glm-adv
+    family: glm
+    role: adversarial
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/B.1-glm-adversarial.r3.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-3 adversarial review of the rev10.2 contract; attack the capture-bound signature, the local-before-M5 precedence, the quiescence proof, the sanitization scope, and the scope discipline itself."
+    status: pending
