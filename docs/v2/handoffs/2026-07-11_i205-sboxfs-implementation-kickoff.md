@@ -121,8 +121,10 @@ Implement only this behavior:
   from those captures. **Private mode-0700 residue is permitted on `SIGKILL` or unproved
   quiescence** — there is **no absolute "no stranded output" guarantee**, and **no claim** that
   arbitrary adopter files written by the external CLI are cleaned or scrubbed.
-- Do not override `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and never
-  modify or delete the user's OpenCode state.
+- Do not override `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`. **The wrapper never
+  deletes, relocates, or directly writes the real HOME/config/cache.** Make **no claim** that
+  the externally configured OpenCode process never touches its own config tree — it may perform
+  its ordinary config-loader behavior, and this slice does not constrain that.
 - Extend the existing `command_env_redacted` object with only
   `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. **If either XDG key is
   present in a new result/receipt, both exact markers are required**; historical rows with
@@ -173,24 +175,43 @@ Ontos log. Do not change `route_attestation.py`, route-attestation profiles,
 receipt schemas, `strict_p3_core`, AGY health code, historical evidence, or
 `scripts/verify-all.sh`.
 
-The deterministic fixture must prove:
+The deterministic fixture must prove (exact per-prefix counts are pinned in the manifest and
+mechanically validated against the spec's enumeration):
 
-- the observed exact signature and a collision containing HTTP/auth markers
-  resolve to `sandbox-filesystem-denied`, while a collision with a strong
-  Bun/SQLite migration marker remains `local-cli-error`;
-- near misses for another path, an adjacent directory name, a `.bak` suffix,
-  bare `FileSystem.open`, cross-line tokens, and stdout/upstream prose-only
-  `opencode.log` do not resolve to the new class;
-- the verifier accepts the new enum for generic OpenCode, NeuralWatt GLM, and
-  NeuralWatt Qwen failed rows, while unknown classes still fail closed;
-- two captures receive different writable XDG homes, caller XDG variables are
-  preserved outside the child, stub writes succeed, and runtime roots are
-  removed afterward without erasing existing lock cleanup; use a unique
-  sentinel plus lexical and realpath aliases to prove no generated root bytes
-  survive on any persisted surface;
-- result and receipt YAML contain fixed redaction markers and no generated
-  path fragments; and
-- existing classification fixtures remain unchanged and green.
+- **Classifier** (`PASS wrapper …`): the observed capture-bound signature and three further
+  positives resolve to `sandbox-filesystem-denied`; a strong Bun/SQLite collision remains
+  `local-cli-error`; and **nine** near misses — another file, bare `FileSystem.open`, an
+  adjacent directory name (`notopencode`), a `.bak` suffix, cross-line tokens, stdout prose, a
+  stderr upstream envelope, plain stderr prose, and a **foreign root** — do not resolve to the
+  new class.
+- **`PASS local-class:` (6)** — per attempt and **before M5**: raw Bun/SQLite first, then the
+  raw capture-bound stderr signature, bind the local class, sanitize, then the unchanged generic
+  classes; **either local class suppresses wrapper fallback**, and otherwise existing fallback
+  behavior is unchanged.
+- **`PASS supervisor:` (8)** — a fresh process group/session per version probe and per existing
+  primary/fallback attempt; backgrounded supervisor with an interruptible wait; first catchable
+  signal latched/forwarded and the **active group** terminated and drained; **a status code alone
+  is not quiescence proof** (nonce/pipe-bound acknowledgement + direct-child reap + original-PGID
+  `ESRCH`); **signal before PGID publication**; **normal-exit descendants** and **supervisor
+  death**; captures neither read, sanitized, nor deleted before proven quiescence, with nothing
+  capture-derived persisted on unproved quiescence; and **no result/artifact transaction
+  changes**.
+- **`PASS xdg-isolation:` (8)** — per-capture runtime root reused across the version probe and
+  the capture's existing bounded attempts; caller XDG preserved; real HOME/config/cache untouched
+  by the wrapper; the five generated-root spellings scrubbed from the wrapper-owned and
+  wrapper-derived surfaces before persistence with a fail-closed sentinel assertion;
+  **both-or-neither** `<redacted>` env markers; and **nested, no-follow, fd-rooted** cleanup after
+  proven quiescence, with **private mode-0700 residue preserved** on `SIGKILL` or unproved
+  quiescence.
+- **`PASS historical-compat:` (4)** — the existing argv, config discovery, prompt, and model
+  fallback are unchanged; `worker_file`/F36/F38 promotion semantics are unchanged with **no
+  `artifact_source` predicate and no F38 key rejection**; locks, schemas, and route attestation
+  are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior (the
+  only declared additions being the new enum member and the both-or-neither XDG marker
+  validation); and historical rows with **neither** XDG key are byte-for-byte unchanged.
+- The **live GLM probe** completes with a completed receipt, no failure class, and a valid S6a
+  sidecar.
+- Existing classification fixtures remain unchanged and green.
 
 ## 3. Exact artifact list through Phase E
 
@@ -215,9 +236,19 @@ Phase B.1:
   failure.
 - Rounds 1 and 2 are **superseded history**, preserved byte-identically. Round 2 returned
   2 approve / 1 request-changes and is **not** the gate.
-- **Round 3 is the normative final B.1 round and its unanimity is the Phase-C gate**:
-  `B.1.r3-dispatch-intent.yaml`, `B.1.r3-dispatch-result.yaml`, `.r3` prompts and verdicts, and
-  `docs/reviews/i205-sboxfs-B.1-*.r3.md`.
+- **Round 3 is the normative final B.1 round and its unanimity is the Phase-C gate.** Exact
+  paths (see § 3b):
+  - `review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml`
+  - `review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml`
+  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r3.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r3.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r3.prompt.md`
+  - `review-board/i205-sboxfs/B.1-codex-peer.r3.md`
+  - `review-board/i205-sboxfs/B.1-gemini-alignment.r3.md`
+  - `review-board/i205-sboxfs/B.1-glm-adversarial.r3.md`
+  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r3.md`
+  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r3.md`
+  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r3.md`
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -226,13 +257,15 @@ Phase B.1:
 - `review-board/i205-sboxfs/B.1-codex-peer.md`
 - `review-board/i205-sboxfs/B.1-gemini-alignment.md`
 - `review-board/i205-sboxfs/B.1-glm-adversarial.md`
-- Final round-2 evidence uses `B.1.r2-dispatch-intent.yaml`,
+- **Superseded** round-2 evidence (retained byte-identical; NOT the gate) uses
+  `B.1.r2-dispatch-intent.yaml`,
   `B.1.r2-dispatch-result.yaml`, `.r2` prompt/verdict paths, the same three
   dispatch IDs, and wrapper-owned `--round 2` supersession links. Seed the r2
   result from the byte-identical r1 result snapshot; only the r2 copy may gain
   result-row backlinks.
-- Byte-identical normative copies of the final r2 verdicts under
-  `docs/reviews/i205-sboxfs-B.1-*.r2.md`.
+- Byte-identical copies of the **superseded** r2 verdicts under
+  `docs/reviews/i205-sboxfs-B.1-*.r2.md`. The **normative final** verdict copies are the
+  `.r3` ones (§ 3b).
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:
@@ -288,7 +321,7 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; the wrapper may add r2 backlinks to prior rows,
+  append/supersession index; the wrapper may add **r2 and r3** backlinks to prior rows,
   but operators must not edit those rows manually.
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
@@ -327,6 +360,55 @@ Phase E:
 
 The Meta Orchestrator, not this slice, reconciles the shared disposition
 register, v2 implementation tracker, and ROADMAP after the PR returns.
+
+## 3b. B.1 round-3 supersession procedure (executable)
+
+Rounds 1 and 2 are **superseded history**. **Round 3 is the normative final B.1 round, and its
+unanimity is the Phase-C gate.**
+
+**Preserve byte-identically** every r1/r2 intent, result, prompt, and verdict. Never overwrite,
+rename, or repurpose an unsuffixed or `.r1`/`.r2` path for round 3.
+
+Execute in this order:
+
+1. **Create** `review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml` with:
+   - the **same three dispatch IDs** as r1/r2 (`i205-sboxfs-b1-codex-peer`,
+     `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
+   - `.r3` prompt paths (`prompts/B.1-<seat>.r3.prompt.md`) and `.r3` expected-artifact paths
+     (`B.1-<seat>.r3.md`);
+   - `status: pending` on every row;
+   - `fallback_models` per the existing strict board contract (`[]` for every i205 row).
+
+2. **Seed** `review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml` from a **byte-identical copy**
+   of `B.1.r2-dispatch-result.yaml`, **before the first r3 dispatch**:
+
+   ```bash
+   cp review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml \
+      review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml
+   cmp review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml \
+       review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml   # must be byte-identical
+   ```
+
+   **Only the r3 copy may gain wrapper-owned r3 supersession backlinks.** The r2 result stays
+   immutable.
+
+3. **Dispatch every row with `--round 3`**, against the `.r3` intent/result pair, letting the
+   wrapper own every supersession link and receipt backlink. Operators must not hand-edit any
+   row or receipt.
+
+4. **Commit the r3 evidence promptly** once the round lands, before any further mutation.
+
+5. **Verify** the r3 pair:
+
+   ```bash
+   bash scripts/verify-family-dispatch.sh --require-complete \
+     --manifest manifests/i205-sboxfs.yaml \
+     --intent review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml \
+     --result review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
+     --adopter-root "$PWD"
+   ```
+
+**Phase C opens only when all three counted r3 seats approve and the r3 bundle verifier exits 0.**
 
 ## 4. Strict-provider path
 
@@ -462,13 +544,13 @@ Run these exact commands on the final slice tip:
 
 ```bash
 bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh
-python3 -m py_compile examples/model-routing-opencode-fixture.py examples/model-routing-neuralwatt-opencode-live-probe.py
+python3 -m py_compile examples/model-routing-opencode-fixture.py examples/model-routing-neuralwatt-opencode-live-probe.py scripts/_lib/opencode_capture.py
 python3 examples/model-routing-opencode-fixture.py
 bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r2-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r2-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board

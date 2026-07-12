@@ -308,9 +308,12 @@ helper** is kept solely to make runtime-root/capture cleanup safe.
 **Preserved unchanged** (and explicitly not added): the existing OpenCode **argv**, **config
 discovery**, **prompt**, and **model fallback**; **`worker_file`**, **F36**, **F38**;
 **artifact/result/receipt locks**; **schemas**; **route attestation**; and **verifier
-behavior**. No `--pure`, no `--agent`, no preflights, no permission policies, no
-`OPENCODE_DISABLE_PROJECT_CONFIG`, no tool/MCP/skill checks, no read-only or stdout-only claims,
-no cutover artifact-source rules, and no F38 key rejection.
+behavior** — where "verifier behavior unchanged" means all **unrelated and historical** behavior.
+This slice makes exactly **two** declared verifier additions: the new `sandbox-filesystem-denied`
+**enum member**, and the **both-or-neither XDG marker validation**. Nothing else changes, and rows
+with neither XDG key are untouched. No `--pure`, no `--agent`, no preflights, no permission
+policies, no `OPENCODE_DISABLE_PROJECT_CONFIG`, no tool/MCP/skill checks, no read-only or
+stdout-only claims, no cutover artifact-source rules, and no F38 key rejection.
 
 #### Round-2 CX-1 — re-adjudicated
 
@@ -337,3 +340,34 @@ quiescence or `SIGKILL`, private mode-0700 residue is **preserved** for manual c
 
 **Phase C remains locked** pending a fresh unanimous B.1 round 3. Rev 10 is **not** route
 authorization.
+
+### Rev 10.1 — control-defect corrections (current)
+
+Four bounded control fixes; **no product-behavior change**:
+
+1. An **executable B.1 round-3 supersession procedure** is added to the kickoff (§ 3b): preserve
+   r1/r2 byte-identically; create `B.1.r3-dispatch-intent.yaml` with the same three dispatch IDs,
+   `.r3` prompt/expected-artifact paths, `status: pending`, and `fallback_models: []` per the
+   strict board contract; **seed** `B.1.r3-dispatch-result.yaml` from a byte-identical copy of the
+   r2 result **before the first r3 dispatch** (only the r3 copy may gain wrapper-owned r3
+   supersession backlinks); dispatch every row with `--round 3`; commit evidence promptly; then
+   verify the r3 pair with `--require-complete`. The exact r3 prompt/verdict/result paths are in
+   the artifact list, the validation command now targets the **r3** pair, the shared-receipt bullet
+   covers **r2 and r3**, and the helper compile is in the exact validation command.
+2. Spec **R3's quiescence cross-reference corrected from R6 to R5**.
+3. The **top kickoff charter** now qualifies user state exactly as spec R4 does: the wrapper never
+   deletes, relocates, or directly writes the real HOME/config/cache, and **no claim** is made that
+   the externally configured OpenCode process never touches its own config tree.
+4. The kickoff's **deterministic-fixture bullets are reconciled** with the spec and manifest —
+   foreign-root negative; per-attempt raw local-before-M5 and local-class fallback suppression; all
+   eight supervisor/quiescence cases; nested no-follow cleanup and private residue; both-or-neither
+   env markers; and historical compatibility — with the **exact prefix counts aligned** (classifier
+   1+3+1+9; local-class 6; supervisor 8; xdg-isolation 8; historical-compat 4).
+
+Additionally, **"verifier behavior unchanged" is qualified everywhere** as unrelated/historical
+behavior, the two declared additions being the new enum member and the both-or-neither XDG marker
+validation; and the spec's acceptance sentence now reads "**exists in the active rev10 contract**"
+rather than "exists anywhere", because the living B.3 and tracker intentionally **retain rejected
+design history** as audit evidence.
+
+**Phase C remains locked.** Not route authorization.

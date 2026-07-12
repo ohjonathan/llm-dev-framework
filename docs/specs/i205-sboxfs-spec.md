@@ -88,7 +88,7 @@ authorized. The spec does not claim the raw capture disambiguates it.
 
 ### R3 — Local precedence, per quiescent attempt, BEFORE M5
 
-For each attempt, **after proven quiescence** (R6), in this order:
+For each attempt, **after proven quiescence** (R5), in this order:
 
 1. **raw** Bun/SQLite markers (`bun:sqlite`, `databasemigrations`, `localmigrations`)
    over raw stdout+stderr ⇒ `local-cli-error`;
@@ -211,6 +211,13 @@ and **model fallback**; **`worker_file`**, **F36**, and **F38** promotion semant
 **artifact/result/receipt locks**; **schemas**; **route attestation**; and **verifier
 behavior**.
 
+**Qualification.** "Verifier behavior unchanged" means **unrelated and historical** verifier
+behavior. This slice does make exactly **two** declared verifier additions: (a) the new
+`sandbox-filesystem-denied` **enum member**, and (b) the **both-or-neither XDG marker
+validation** (a new result/receipt presenting either XDG key must present both, exactly
+`<redacted>`). Nothing else in the verifier changes, and rows with **neither** XDG key are
+untouched.
+
 **Explicitly NOT added by this slice** (the rev-9 read-only design is removed, not patched):
 
 - `--pure`, `--agent`, or any argv change;
@@ -312,8 +319,9 @@ stderr upstream envelope, plain stderr prose, foreign root).
    `OPENCODE_DISABLE_PROJECT_CONFIG`, no tool/MCP/skill checks
 2. `worker_file`, F36, and F38 promotion semantics are unchanged; there is **no
    `artifact_source` predicate** and **no F38 key rejection**
-3. artifact/result/receipt locks, schemas, route attestation, and verifier behavior are
-   unchanged
+3. artifact/result/receipt locks, schemas, and route attestation are unchanged, and verifier
+   behavior is unchanged for all **unrelated/historical** behavior — the only declared
+   additions are the new enum member and the both-or-neither XDG marker validation
 4. historical rows with **neither** XDG key are byte-for-byte unchanged in verifier behavior
 
 ## Acceptance Criteria
@@ -323,7 +331,9 @@ stderr upstream envelope, plain stderr prose, foreign root).
   4 `PASS historical-compat:` lines, plus the classifier lines above.
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
-- No read-only, stdout-only, cutover, or F38-rejection behavior exists anywhere.
+- No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active
+  rev10 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
+  as audit evidence; that history is not active contract.)
 - `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exits 0.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`
   exits 0.

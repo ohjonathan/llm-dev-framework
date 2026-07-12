@@ -70,7 +70,7 @@ scope:
     - name: "local failure precedence per attempt before M5; either local class suppresses wrapper fallback"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS local-class:'"
       expect: "eq:6"
-    - name: "existing argv, config discovery, prompt, model fallback, worker_file/F36/F38, locks, schemas, route attestation, and verifier behavior are unchanged"
+    - name: "existing argv, config discovery, prompt, model fallback, worker_file/F36/F38, locks, schemas, route attestation are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS historical-compat:'"
       expect: "eq:4"
     - name: "i205 scope gate"
@@ -196,7 +196,7 @@ regression_guards:
   - name: "Do not run generic classification before the raw local passes, and do not fall back past a local class."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS local-class:'"
     owns_deliverable_id: i205-sboxfs
-  - name: "Do not change the existing OpenCode argv, config discovery, prompt, model fallback, worker_file/F36/F38 semantics, locks, schemas, route attestation, or verifier behavior."
+  - name: "Do not change the existing OpenCode argv, config discovery, prompt, model fallback, worker_file/F36/F38 semantics, locks, schemas, route attestation, or any unrelated/historical verifier behavior (the only declared verifier additions are the new enum member and the both-or-neither XDG marker validation)."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS historical-compat:'"
     owns_deliverable_id: i205-sboxfs
   - name: "Do not regress the #211 offset-500 classifier or the existing OpenCode failure precedence."
