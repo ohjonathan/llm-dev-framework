@@ -191,7 +191,8 @@ Primary product allowlist:
 - `templates/02-phase-dispatch-handoff.md`
 - `CHANGELOG.md`
 - `scripts/_lib/opencode_capture.py` — the **narrow process-supervisor helper** that makes
-  runtime-root and capture cleanup safe. Not a projection, transaction, result, receipt, lock,
+  identity-checked, fd-rooted, no-follow, best-effort runtime-root and capture cleanup after
+  `capture-stable`. Not a projection, transaction, result, receipt, lock,
   or policy coordinator. Added to the Phase C allowlist and compile checks (smoke and G-test);
   **not implemented in Phase A**.
 
@@ -314,7 +315,8 @@ Phase C product implementation:
 - `templates/02-phase-dispatch-handoff.md`
 - `CHANGELOG.md`
 - `scripts/_lib/opencode_capture.py` — the **narrow process-supervisor helper** that makes
-  runtime-root and capture cleanup safe. Not a projection, transaction, result, receipt, lock,
+  identity-checked, fd-rooted, no-follow, best-effort runtime-root and capture cleanup after
+  `capture-stable`. Not a projection, transaction, result, receipt, lock,
   or policy coordinator. Added to the Phase C allowlist and compile checks (smoke and G-test);
   **not implemented in Phase A**.
 
@@ -435,7 +437,8 @@ Execute in this order:
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit any
    row or receipt.
 
-4. **Commit the r3 evidence promptly** once the round lands, before any further mutation.
+4. **Commit the r4 evidence promptly** once the round lands, before any further mutation. All
+   r3 evidence remains unchanged.
 
 5. **Verify** the r4 pair:
 

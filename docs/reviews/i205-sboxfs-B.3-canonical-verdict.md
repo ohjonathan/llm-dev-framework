@@ -213,3 +213,26 @@ The sanitizer boundary now explicitly includes the **OpenCode `--version` probe 
 sanitized before persistence**.
 
 **Phase C remains locked** pending a unanimous **Round 4**. Rev 11 is **not** route authorization.
+
+### Rev 11.1 — control-only terminology correction
+
+Rev 11 adopted `capture-stable` / `managed-group-drained` but left four **active** surfaces still
+asserting categorical "safe cleanup", plus three generic/quiescence names in the manifest. Those
+are corrected:
+
+- the spec's rev-note and helper-seam description, and the kickoff's two helper-seam bullets, now
+  read **"enables identity-checked, fd-rooted, no-follow, best-effort capture/runtime cleanup after
+  `capture-stable`"** — the word *safe* is withdrawn;
+- the manifest's cardinality name now says **"best-effort cleanup after capture-stable"**, its
+  supervisor name says **"supervisor/capture-stability"**, and its falsification guard says
+  **"before capture-stable"** rather than "without proven quiescence";
+- kickoff § 3b step 4 now says **"Commit the r4 evidence promptly"** (it incorrectly said r3).
+
+**Scope of the absence claim.** The active rev11.1 contract — spec, kickoff, manifest — contains
+**no affirmative** "safe cleanup", "proven quiescence", or "private mode-0700 residue preserved"
+claim. **Historical surfaces intentionally retain those terms as evidence and are not rewritten:**
+the byte-identical Round-3 snapshot (`…-B.3-canonical-verdict.r3.md`), the verbatim Round-3 body in
+this document, and prior tracker rows. History is preserved, not falsified.
+
+Counts unchanged (`xdg-isolation` 10, `supervisor` 10). No other contract change. **Round 4 is not
+routed.** Phase C remains locked.

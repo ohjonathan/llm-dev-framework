@@ -64,10 +64,10 @@ scope:
     - name: "classifier: nine near-miss negative controls including a foreign root"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(other-file|bare-open|notopencode|log-bak|cross-line|stdout-prose|upstream-envelope|plain-prose|foreign-root) failure class malformed-output'"
       expect: "eq:9"
-    - name: "wrapper-owned XDG runtime root: isolation, precise sanitization scope, redacted env markers, and fd-rooted no-follow cleanup after quiescence"
+    - name: "wrapper-owned XDG runtime root: isolation, precise sanitization scope, redacted env markers, and fd-rooted no-follow best-effort cleanup after capture-stable"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation:'"
       expect: "eq:10"
-    - name: "supervisor/quiescence for the version probe and existing primary/fallback attempts; no result or artifact transaction changes"
+    - name: "supervisor/capture-stability for the version probe and existing primary/fallback attempts; no result or artifact transaction changes"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS supervisor:'"
       expect: "eq:10"
     - name: "local failure precedence per attempt before M5; either local class suppresses wrapper fallback"
@@ -193,7 +193,7 @@ regression_guards:
   - name: "Do not persist unsanitized generated-root bytes on any wrapper-owned or wrapper-derived surface, and do not follow symlinks when removing the runtime root."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS xdg-isolation:'"
     owns_deliverable_id: i205-sboxfs
-  - name: "Do not read, sanitize, or delete wrapper-owned captures without proven quiescence; a status code alone is not proof."
+  - name: "Do not read, sanitize, or delete wrapper-owned captures before capture-stable; a status code alone is not proof, and neither capture-stable nor managed-group-drained proves tree-wide descendant termination."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS supervisor:'"
     owns_deliverable_id: i205-sboxfs
   - name: "Do not run generic classification before the raw local passes, and do not fall back past a local class."

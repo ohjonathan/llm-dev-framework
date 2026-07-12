@@ -19,7 +19,7 @@ status: completed
 > `list` tool. A read-only guarantee is **not enforceable** with a real `XDG_CONFIG_HOME`.
 > **All of that is deleted — not patched.** This spec is bounded by the user's exact Move-1
 > scope: the failure class, a wrapper-owned XDG runtime root, sanitization of the generated
-> root, and a narrow supervisor that makes capture/runtime cleanup safe.
+> root, and a narrow supervisor that enables identity-checked, fd-rooted, no-follow, best-effort capture/runtime cleanup after `capture-stable`.
 
 ## Overview
 
@@ -287,8 +287,9 @@ receipt bytes; F19 containment/symlink refusal; R-13 blind review;
 
 ### R8 — Helper / test seam (declared, NOT implemented in Phase A)
 
-`scripts/_lib/opencode_capture.py` is kept **only** as the narrow process-supervisor helper
-that makes **runtime-root and capture cleanup safe**. It is **not** a projection,
+`scripts/_lib/opencode_capture.py` is kept **only** as the narrow process-supervisor helper that
+**enables identity-checked, fd-rooted, no-follow, best-effort runtime-root and capture cleanup
+after `capture-stable`**. It is **not** a projection,
 transaction, result, receipt, lock, or policy coordinator. It joins the Phase C allowlist and
 the compile checks (smoke **and** G-test), and is **not implemented now**.
 
@@ -402,9 +403,12 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - `python3 examples/model-routing-opencode-fixture.py` exits 0, emitting exactly
   10 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
-- No claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue preserved"
-  appears in the active rev11 contract; `capture-stable` and `managed-group-drained` are the only
-  defined states, and neither is claimed to prove tree-wide descendant termination.
+- No affirmative claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue
+  preserved" appears in the **active rev11.1 contract** (spec, kickoff, manifest);
+  `capture-stable` and `managed-group-drained` are the only defined states, and neither is claimed
+  to prove tree-wide descendant termination. **Historical snapshots, the verbatim Round-3 B.3
+  body, and prior tracker rows intentionally retain those terms as evidence** — they are not
+  active claims and are not rewritten.
 - The fixture **generates a new result and a new appended receipt** and asserts **both exact
   redacted markers** on each, while retaining partial-marker, wrong-value, and
   historical-neither cases. **No discriminator is added.**
