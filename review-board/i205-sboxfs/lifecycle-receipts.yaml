@@ -1086,6 +1086,9 @@ receipts:
   promoted_artifact_sha256: 655baeb62daf86f18585db2f71c41993eb79fa334431c64749a26837e09e341f
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
   dispatch_batch_id: auto-i205-sboxfs-D.2-round-1
+  superseded_by_run_id: i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1-adversarial
+  superseded_at: '2026-07-12T23:01:06Z'
+  supersession_reason: redispatch round 3
 - run_id: i205-sboxfs-d2-glm-align.r2.c20260712T221907Z.28863.205c103fcd94c7a865d014f948da3c3e-alignment
   dispatch_id: i205-sboxfs-d2-glm-align
   capture_id: i205-sboxfs-d2-glm-align.r2.c20260712T221907Z.28863.205c103fcd94c7a865d014f948da3c3e
@@ -1162,3 +1165,69 @@ receipts:
       schema_version: 1
       status: passed
   dispatch_batch_id: auto-i205-sboxfs-D.2-round-2
+- run_id: i205-sboxfs-d2-gemini-peer.r3.c20260712T225037Z.87516.90144187ad161750abac101065b0c5b5-peer
+  dispatch_id: i205-sboxfs-d2-gemini-peer
+  capture_id: i205-sboxfs-d2-gemini-peer.r3.c20260712T225037Z.87516.90144187ad161750abac101065b0c5b5
+  deliverable_id: i205-sboxfs
+  phase: D.2
+  round: 3
+  role: peer
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 6e0aad0f074957da98a2a55c09cc6bb4e1571734cd0800a4453a9a39f91868f8
+  input_artifact_sha256: 6e0aad0f074957da98a2a55c09cc6bb4e1571734cd0800a4453a9a39f91868f8
+  output_artifact_path: review-board/i205-sboxfs/D.2-gemini-peer.r3.md
+  output_artifact_sha256: f2861b789da27cf844bae01ec1c2e673b5945cf7d89d2d33b72632aeec9beb66
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r3.c20260712T225037Z.87516.90144187ad161750abac101065b0c5b5.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r3.c20260712T225037Z.87516.90144187ad161750abac101065b0c5b5.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-12T22:50:38Z'
+  ended_at: '2026-07-12T22:50:52Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/D.2.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/D.2.r3-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_stdout
+  dispatch_batch_id: auto-i205-sboxfs-D.2-round-3
+- run_id: i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1-adversarial
+  dispatch_id: i205-sboxfs-d2-codex-adv
+  capture_id: i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1
+  deliverable_id: i205-sboxfs
+  phase: D.2
+  round: 3
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: 32828cf9858c6c40e4593be0ae3d89fdabade5d342d25cdce4be2fbe7b22f376
+  input_artifact_sha256: 32828cf9858c6c40e4593be0ae3d89fdabade5d342d25cdce4be2fbe7b22f376
+  output_artifact_path: review-board/i205-sboxfs/D.2-codex-adversarial.r3.md
+  output_artifact_sha256: 7d037af2338201e3f53e6bd1ab40ff3e513eb7ae45d91ea5597b10fc8d8cc469
+  transcript_or_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1.raw.txt
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1.stderr.txt
+  stderr_sha256: 774ff5bd55baf912954c4c2a55622bc933c82168784fd0beec592d5e95341f48
+  started_at: '2026-07-12T22:50:38Z'
+  ended_at: '2026-07-12T23:01:06Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i205-sboxfs/D.2.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i205-sboxfs/D.2.r3-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 7d037af2338201e3f53e6bd1ab40ff3e513eb7ae45d91ea5597b10fc8d8cc469
+  promoted_artifact_sha256: 7d037af2338201e3f53e6bd1ab40ff3e513eb7ae45d91ea5597b10fc8d8cc469
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-i205-sboxfs-D.2-round-3
+  supersedes_run_ids:
+  - i205-sboxfs-d2-codex-adv.r1.c20260712T214625Z.51842.b434d287d037f209a5a3cb051d7d5ca8-adversarial
+  supersession_reason: redispatch round 3
