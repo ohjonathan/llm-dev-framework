@@ -80,7 +80,7 @@ scope:
     - name: "local failure precedence per attempt before M5; either local class suppresses wrapper fallback"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS local-class:'"
       expect: "eq:6"
-    - name: "existing argv, config discovery, prompt, model fallback, worker_file/F36/F38, locks, schemas, route attestation are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior"
+    - name: "existing argv, config discovery, prompt, model fallback, locks, schemas, and route attestation are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior; worker_file/F38 promotion semantics are unchanged and F36's ALGORITHMS/MECHANICS are unchanged (eligibility, precedence, F35 shape checks, fence/preamble normalization, promotion algorithm, artifact-source semantics, schemas, verifier algorithms) -- BUT rev11.5.1 R4.8 REQUIRES PHASE-C PRODUCT IMPLEMENTATION: Phase C MUST feed F36 the SANITIZED stdout snapshot (the frozen code feeds it RAW stdout), so for ROOT-BEARING captures the persisted bytes, hashes, and even otherwise-unchanged gate outcomes MAY INTENTIONALLY DIFFER (authorized, not a regression)"
       command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS historical-compat:'"
       expect: "eq:4"
     - name: "i205 scope gate"
@@ -206,7 +206,7 @@ regression_guards:
   - name: "Do not run generic classification before the raw local passes, and do not fall back past a local class."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS local-class:'"
     owns_deliverable_id: i205-sboxfs
-  - name: "Do not change the existing OpenCode argv, config discovery, prompt, model fallback, worker_file/F36/F38 semantics, locks, schemas, route attestation, or any unrelated/historical verifier behavior (the only declared verifier additions are the new enum member and the both-or-neither XDG marker validation)."
+  - name: "Do not change the existing OpenCode argv, config discovery, prompt, model fallback, locks, schemas, route attestation, or any unrelated/historical verifier behavior (the only declared verifier additions are the new enum member and the both-or-neither XDG marker validation). worker_file/F38 promotion semantics are unchanged and F36's ALGORITHMS/MECHANICS are unchanged (eligibility, precedence, F35 shape checks, fence/preamble normalization, promotion algorithm, artifact-source semantics, schemas, verifier algorithms) -- BUT rev11.5.1 R4.8 REQUIRES PHASE-C PRODUCT IMPLEMENTATION: Phase C MUST feed F36 the SANITIZED stdout snapshot (the frozen code feeds it RAW stdout), so for ROOT-BEARING captures the persisted bytes, hashes, and even otherwise-unchanged gate outcomes MAY INTENTIONALLY DIFFER (authorized, not a regression)."
     command: "python3 examples/model-routing-opencode-fixture.py 2>&1 | grep -c 'PASS historical-compat:'"
     owns_deliverable_id: i205-sboxfs
   - name: "Do not regress the #211 offset-500 classifier or the existing OpenCode failure precedence."

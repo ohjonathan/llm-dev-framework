@@ -372,13 +372,15 @@ Phase B.1:
   batch and no sequential caveat, and the GLM S6a sidecar binds the same artifact — but the board was
   **2 Approve (gemini, attested GLM) / 1 Request changes (codex, direct-run)**. **Mechanical
   completeness is NOT unanimity and NOT certification.** **Both codex findings are ACCEPTED as real**
-  and are corrected by **rev11.5** (R4.7 + R4.8). Preserved non-certifying:
+  and are corrected by **rev11.5** (R4.7 + R4.8), **as precision-corrected by the CURRENT
+  rev11.5.1**. Preserved non-certifying:
   `B.1.r7-dispatch-intent.yaml`, `B.1.r7-dispatch-result.yaml`, the `.r7` prompts and captures, and
   **all three** `.r7` artifacts/receipts — including the codex **Request changes**, whose copies under
   `docs/reviews/i205-sboxfs-B.1-*.r7.md` are **retained**. See
   `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md`.
 - **Round 8 is the next normative strict gate and its unanimity is the Phase-C gate.** It is a
-  **full fresh concurrent three-seat board** against the **rev11.5 control commit**, with **no
+  **full fresh concurrent three-seat board** against the **rev11.5.1 CORRECTED control commit**
+  (captured dynamically by Step 0; **not** the pre-correction rev11.5 commit), with **no
   cross-round stitching**, **no same-round retry of ANY seat**, and **no R7 approval carrying over**.
   Exact paths (see § 3b):
   - `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml`
@@ -474,7 +476,7 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; **the wrapper — and ONLY the wrapper — may add r2-**r8** backlinks
+  append/supersession index; **the wrapper — and ONLY the wrapper — may add r2–r8 backlinks
   (through the active R8 round) to prior rows**, meaning the wrapper-owned supersession fields
   `superseded_by_run_id`, `superseded_at`, and `supersession_reason`. **Operators must never edit any
   receipt row manually.**
@@ -556,7 +558,8 @@ approvals and never a completed three-seat board.** See
 R7 receipts carry the auto batch `auto-i205-sboxfs-B.1-round-7` with no sequential caveat and no
 fallback, and the GLM S6a sidecar binds the same artifact — but the board was **2 Approve (gemini,
 attested GLM) / 1 Request changes (codex, direct-run)**. **Mechanical completeness is NOT unanimity
-and NOT certification.** **Both codex findings are ACCEPTED as real** and corrected by **rev11.5**:
+and NOT certification.** **Both codex findings are ACCEPTED as real** and corrected by **rev11.5**
+(**as precision-corrected by the CURRENT rev11.5.1**):
 **R4.7** (the bounded R3 local-class **DECISION** provenance is the **SOLE** exception to
 snapshot-only derivation — **only the closed-enum value persists, never a raw byte**) and **R4.8**
 (F36's **mechanics** are unchanged while consuming the **sanitized** snapshot, but for
@@ -565,8 +568,9 @@ product behavior changes" promise is **withdrawn**). See
 `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md`.
 
 **Round 8 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
-remains **LOCKED**. Round 8 is a **full fresh concurrent three-seat board** against the **rev11.5
-control commit**, pinned by the intent field **`review_target_commit`**
+remains **LOCKED**. Round 8 is a **full fresh concurrent three-seat board** against the
+**rev11.5.1 CORRECTED control commit** (captured dynamically by Step 0 — **not** the pre-correction
+rev11.5 commit), pinned by the intent field **`review_target_commit`**
 (**there is no `review_target_sha` field**), with **no cross-round stitching**, **no same-round retry
 of ANY seat** (§ 5 override), **no R7 approval carrying over**, `fallback_models: []`, and **no
 provider-limited fallback**. **Round 8 is NOT prepared or dispatched here.**
@@ -681,7 +685,7 @@ child of `review_target_commit`**.
    immutable. Supersession will be **codex R7 → R8**, **gemini R7 → R8**, and **glm R7 → R8** — all
    three logical dispatch ids advance **R7 → R8**, and **the wrapper owns every backlink**.
 
-3. **Author the three fresh `.r8` prompts.** Each must name **rev11.5** and repeat the **exact full
+3. **Author the three fresh `.r8` prompts.** Each must name **rev11.5.1** and repeat the **exact full
    40-char `review_target_commit`**. No cross-round stitching.
 
 **Step 3b — COMMIT AND AUDIT THE FIVE-FILE PACKET BEFORE ANY PROVIDER CALL.**
