@@ -21,6 +21,9 @@ only assistant output must be the final verdict artifact. Its first three bytes 
 Emit no preamble, code fence, or trailing commentary. Do not write a repository file; the wrapper
 owns artifact persistence.
 
+The wrapper will persist those exact output bytes at
+`review-board/i205-sboxfs/D.2-glm-alignment.r2.md`.
+
 Required frontmatter—do not add an `id` field:
 
 ---

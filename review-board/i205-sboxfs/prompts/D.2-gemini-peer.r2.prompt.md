@@ -7,6 +7,9 @@ Do not use tools. Do not read files, list directories, run commands, or write a 
 review packet is below. Your first action is to write the verdict artifact from this packet. Finish
 within the existing AGY execution window.
 
+The wrapper will persist the exact stdout artifact at
+`review-board/i205-sboxfs/D.2-gemini-peer.r2.md`.
+
 Required frontmatter:
 
 ---

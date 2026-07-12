@@ -27,6 +27,9 @@ Your entire stdout is the verdict artifact. The first byte must be `-` and the f
 `---`. Emit no preamble, plan, narration, tool chatter, code fence, or trailing commentary. Do not
 write or edit any repository file; the wrapper owns artifact persistence.
 
+The wrapper will persist those exact stdout bytes at
+`review-board/i205-sboxfs/D.2-codex-adversarial.r2.md`.
+
 Required frontmatter:
 
 ---
