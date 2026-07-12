@@ -458,8 +458,16 @@ reached. **No contract defect is adjudicated.** Round 5 is preserved **complete 
 and non-certifying**; see `docs/reviews/i205-sboxfs-B.1-r5-gate-adjudication.md`.
 
 **Round 6 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
-remains **LOCKED**. Round 6 must not be dispatched until the Codex execution host is functional, or
-that seat will fail for evidence again. **No provider-limited fallback.** It targets the same frozen commit `3d753a5f`, uses the same three counted seats and
+remains **LOCKED**. Round 6 required a functioning Codex execution host, or that seat would fail for
+evidence again. **That precondition is now SATISFIED** — see
+`docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable Homebrew 0.144.0 defect
+**remains** (no install, upgrade, symlink, or host injection occurred); recovery is a **per-process
+`PATH` prepend applied ONLY to the Codex wrapper command**, selecting the signed
+`0.144.0-alpha.4` app CLI whose code-mode host sits adjacent to it. This is **same-family executable
+distribution selection — NOT provider or model substitution, and NOT fallback**. `expected_model`
+stays **`auto`** (no literal model). Both binary hashes must be **rechecked immediately before and
+after the R6 wave, aborting on change**, and `CODEX_CODE_MODE_HOST_PATH` is **never** set. **Round 6
+may now be prepared; it is not prepared here.** **No provider-limited fallback.** It targets the same frozen commit `3d753a5f`, uses the same three counted seats and
 dispatch IDs at `--round 6`, `fallback_models: []`, and — correcting the R4 authoring defect —
 **adds `phase: B.1` inside EVERY dispatch row** so AGY transcript-final recovery has intent-owned
 phase authority.

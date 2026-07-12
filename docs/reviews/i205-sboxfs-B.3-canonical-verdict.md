@@ -412,5 +412,16 @@ failed R4 Codex and Gemini seats still hold no receipts, and that gap **remains 
 intentional**.
 
 **Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED. A fresh
-strict Round 6 is required** — and must not be dispatched until the Codex execution host is
-functional. **No provider-limited fallback.** Round 6 is **not** prepared by this commit.
+strict Round 6 is required.** **No provider-limited fallback.** Round 6 is **not** prepared by this
+commit.
+
+**Codex host precondition — SATISFIED (pre-R6).** The R5 blocker (missing code-mode host) is
+resolved for R6 purposes; see `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable
+Homebrew 0.144.0 defect **remains** — nothing was installed, upgraded, symlinked, or injected.
+Recovery is a **per-process `PATH` prepend applied ONLY to the Codex wrapper command**, resolving
+the signed (`2DC432GLL2`, strict verify passed) `0.144.0-alpha.4` app CLI whose code-mode host is
+adjacent. A canonical read-only smoke exited **0** and proved a real shell command ran. This is
+**same-family executable distribution selection — NOT provider/model substitution, NOT fallback**;
+`expected_model` remains **`auto`**. Both binary hashes are **rechecked before and after the R6
+wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. **Round 6 may now be
+prepared. Phase C stays LOCKED until R6 unanimity.**
