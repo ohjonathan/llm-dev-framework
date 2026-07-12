@@ -298,19 +298,22 @@ Phase B.1:
 - Round 3 is **superseded history** (2 Approve / 1 Request changes), preserved unchanged:
   `B.1.r3-dispatch-intent.yaml`, `B.1.r3-dispatch-result.yaml`, `.r3` prompts/verdicts, and
   `docs/reviews/i205-sboxfs-B.1-*.r3.md`.
-- **Round 4 is the normative final B.1 round and its unanimity is the Phase-C gate.** Exact
+- Round 4 **executed and FAILED its gate** (1 of 3 counted seats). Preserved failed/non-countable:
+  `B.1.r4-dispatch-intent.yaml`, `B.1.r4-dispatch-result.yaml`, `.r4` prompts and captures, the
+  GLM `.r4` artifact/sidecar/receipt, and the **F35-invalid Gemini `.r4` artifact bytes**.
+- **Round 5 is the normative final B.1 round and its unanimity is the Phase-C gate.** Exact
   paths (see § 3b):
-  - `review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml`
-  - `review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml`
-  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r4.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r4.prompt.md`
-  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r4.prompt.md`
-  - `review-board/i205-sboxfs/B.1-codex-peer.r4.md`
-  - `review-board/i205-sboxfs/B.1-gemini-alignment.r4.md`
-  - `review-board/i205-sboxfs/B.1-glm-adversarial.r4.md`
-  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r4.md`
-  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r4.md`
-  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md`
+  - `review-board/i205-sboxfs/B.1.r5-dispatch-intent.yaml`
+  - `review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml`
+  - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r5.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r5.prompt.md`
+  - `review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r5.prompt.md`
+  - `review-board/i205-sboxfs/B.1-codex-peer.r5.md`
+  - `review-board/i205-sboxfs/B.1-gemini-alignment.r5.md`
+  - `review-board/i205-sboxfs/B.1-glm-adversarial.r5.md`
+  - `docs/reviews/i205-sboxfs-B.1-codex-peer.r5.md`
+  - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r5.md`
+  - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r5.md`
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -384,7 +387,7 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; the wrapper may add **r2, r3, and r4** backlinks to prior rows,
+  append/supersession index; the wrapper may add **r2-r5** backlinks to prior rows,
   but operators must not edit those rows manually.
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
@@ -424,57 +427,74 @@ Phase E:
 The Meta Orchestrator, not this slice, reconciles the shared disposition
 register, v2 implementation tracker, and ROADMAP after the PR returns.
 
-## 3b. B.1 round-4 supersession procedure (executable)
+## 3b. B.1 round-5 supersession procedure (executable)
 
 Rounds 1, 2, and **3** are **superseded history**. Round 3 returned **2 Approve / 1 Request
-changes** and is **not** the gate; its artifacts are preserved unchanged. **Round 4 is the
-normative final B.1 round, and its unanimity is the Phase-C gate.**
+changes** and is **not** the gate; its artifacts are preserved unchanged.
 
-**Preserve byte-identically** every r1/r2/**r3** intent, result, prompt, and verdict. Never
-overwrite, rename, or repurpose an unsuffixed or `.r1`/`.r2`/`.r3` path for round 4.
+**Round 4 EXECUTED AND FAILED ITS GATE.** Only **1 of 3** counted seats landed (attested GLM).
+Codex hit an account usage limit (exit 1, empty stdout, **no artifact and no receipt** — none
+fabricated). Gemini's CLI exited 0 but the wrapper recorded **failed**: two planner-narration lines
+preceded the frontmatter, so **F35 lint fails** and its bytes are **not countable evidence**
+(preserved unrepaired in `review-board/` only). `require-complete` on the R4 pair **exits 1**.
+**Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable.** See
+`docs/reviews/i205-sboxfs-B.1-r4-failed-gate-adjudication.md`. **No provider-limited fallback is
+claimed or authorized.**
+
+**Round 5 is the strict reroute and the normative final B.1 round; its unanimity is the Phase-C
+gate.** It targets the same frozen commit `3d753a5f`, uses the same three counted seats and
+dispatch IDs at `--round 5`, `fallback_models: []`, and — correcting the R4 authoring defect —
+**adds `phase: B.1` inside EVERY dispatch row** so AGY transcript-final recovery has intent-owned
+phase authority.
+
+**Preserve byte-identically** every r1/r2/r3/**r4** intent, result, prompt, capture, and verdict —
+including the two **failed** R4 rows and the F35-invalid Gemini artifact. Never overwrite, rename,
+repurpose, or repair them for round 5.
 
 Execute in this order:
 
-1. **Create** `review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml` with:
-   - the **same three dispatch IDs** as r1/r2/r3 (`i205-sboxfs-b1-codex-peer`,
+1. **Create** `review-board/i205-sboxfs/B.1.r5-dispatch-intent.yaml` with:
+   - the **same three dispatch IDs** (`i205-sboxfs-b1-codex-peer`,
      `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
-   - `.r4` prompt paths (`prompts/B.1-<seat>.r4.prompt.md`) and `.r4` expected-artifact paths
-     (`B.1-<seat>.r4.md`);
+   - **`phase: B.1` inside EVERY dispatch row** (the R4 omission denied AGY transcript-final
+     recovery);
+   - `.r5` prompt paths (`prompts/B.1-<seat>.r5.prompt.md`) and `.r5` expected-artifact paths
+     (`B.1-<seat>.r5.md`);
    - `status: pending` on every row;
    - `fallback_models` per the existing strict board contract (`[]` for every i205 row).
 
-2. **Seed** `review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml` from a **byte-identical copy**
-   of `B.1.r3-dispatch-result.yaml`, **only when routing is later authorized, and before the first
-   r4 dispatch**:
+2. **Seed** `review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml` from a **byte-identical copy**
+   of the **committed post-R4** `B.1.r4-dispatch-result.yaml` — **including the two failed R4
+   rows** — before the first r5 dispatch:
 
    ```bash
-   cp review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
-      review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml
-   cmp review-board/i205-sboxfs/B.1.r3-dispatch-result.yaml \
-       review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml   # must be byte-identical
+   cp review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml \
+      review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml
+   cmp review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml \
+       review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml   # must be byte-identical
    ```
 
-   **Only the r4 copy may gain wrapper-owned r4 supersession backlinks.** The r3 result stays
-   immutable. **Do not seed or route now.**
+   **Only the r5 copy may gain wrapper-owned r5 supersession backlinks.** The r4 result stays
+   immutable.
 
-3. **Dispatch every row with `--round 4`**, against the `.r4` intent/result pair, letting the
-   wrapper own every supersession link and receipt backlink. Operators must not hand-edit any
-   row or receipt.
+3. **Dispatch every row with `--round 5`**, against the `.r5` intent/result pair, letting the
+   wrapper own every supersession link and receipt backlink. Operators must not hand-edit,
+   normalize, or repair any row, artifact, or receipt.
 
-4. **Commit the r4 evidence promptly** once the round lands, before any further mutation. All
-   r3 evidence remains unchanged.
+4. **Commit the r5 evidence promptly** once the round lands, before any further mutation. All
+   r1-r4 evidence remains unchanged, including the failed R4 rows and the F35-invalid Gemini bytes.
 
-5. **Verify** the r4 pair:
+5. **Verify** the r5 pair:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
      --manifest manifests/i205-sboxfs.yaml \
-     --intent review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml \
-     --result review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml \
+     --intent review-board/i205-sboxfs/B.1.r5-dispatch-intent.yaml \
+     --result review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml \
      --adopter-root "$PWD"
    ```
 
-**Phase C opens only when all three counted r4 seats approve and the r4 bundle verifier exits 0.**
+**Phase C opens only when all three counted r5 seats approve and the r5 bundle verifier exits 0.**
 
 ## 4. Strict-provider path
 
@@ -616,7 +636,7 @@ bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main
 bash scripts/verify-frontmatter.sh
 git diff --check
-bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r4-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r4-dispatch-result.yaml --adopter-root "$PWD"
+bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/B.1.r5-dispatch-intent.yaml --result review-board/i205-sboxfs/B.1.r5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.2-dispatch-intent.yaml --result review-board/i205-sboxfs/D.2-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-family-dispatch.sh --require-complete --manifest manifests/i205-sboxfs.yaml --intent review-board/i205-sboxfs/D.5-dispatch-intent.yaml --result review-board/i205-sboxfs/D.5-dispatch-result.yaml --adopter-root "$PWD"
 bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board

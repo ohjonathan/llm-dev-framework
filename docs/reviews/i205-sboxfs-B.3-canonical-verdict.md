@@ -12,7 +12,8 @@ status: completed
 > **Status.** The Round-3 body below is preserved **verbatim** and snapshotted byte-identically at
 > `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
 > (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 is the normative final B.1
-> round**; its unanimity is the Phase-C gate. Round 4 is **not routed**. The Rev 11 adjudication of
+> round**; its unanimity is the Phase-C gate. **Round 4 executed and FAILED its gate (see below);
+> Round 5 is now the reroute.** The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document.
 
@@ -320,3 +321,30 @@ Bounded precision fixes only; **no semantic addition**.
 
 The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4 is
 not routed.** Phase C remains locked.
+
+---
+
+## Round 4 — FAILED GATE (preserved, non-countable)
+
+**Round 4 did not reach a countable strict-P3 board.** Full detail:
+`docs/reviews/i205-sboxfs-B.1-r4-failed-gate-adjudication.md` (immutable).
+
+| Seat | Exit | Wrapper status | Countable |
+|---|---|---|---|
+| codex peer | 1 (account usage limit; empty stdout, no artifact, no receipt) | failed | **no** |
+| gemini alignment | 0 CLI, but **F35 fails** — two narration lines precede the frontmatter | failed | **no** |
+| glm adversarial | 0 — attested S6a, valid F35, Approve, receipt appended | completed | yes (1 of 3) |
+
+`require-complete` on the R4 pair **exits 1** (two `result-status=failed` violations). Receipt
+schema passes; frozen pre-R4 hashes pass; no locks remain.
+
+**Nothing was repaired.** The Gemini artifact's bytes are preserved exactly and are **not counted**
+— its embedded `Approve` carries no weight, and it is deliberately **not** copied into
+`docs/reviews/`. No Codex artifact or receipt was fabricated. **No provider-limited fallback is
+claimed or authorized.**
+
+**Framework cause I own:** the R4 intent rows **omitted `phase: B.1`**, which is what denied AGY
+transcript-final recovery. R5 adds `phase: B.1` to **every** dispatch row.
+
+**Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable. Round 3
+remains historical. Phase C remains LOCKED. Round 5 is the strict reroute and the gate.**
