@@ -329,8 +329,11 @@ Phase B.1:
   result from the byte-identical r1 result snapshot; only the r2 copy may gain
   result-row backlinks.
 - Byte-identical copies of the **superseded** r2 and **r3** verdicts under
-  `docs/reviews/i205-sboxfs-B.1-*.r2.md` and `docs/reviews/i205-sboxfs-B.1-*.r3.md`. The
-  **normative final** verdict copies are the **`.r4`** ones (§ 3b).
+  `docs/reviews/i205-sboxfs-B.1-*.r2.md` and `docs/reviews/i205-sboxfs-B.1-*.r3.md`. Round 4
+  **routed and failed its gate**; only its **valid GLM** verdict is copied
+  (`docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md`) — the F35-invalid Gemini artifact is **not**
+  copied and Codex produced none. The **normative final** verdict copies are the **`.r5`** ones
+  (§ 3b).
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:

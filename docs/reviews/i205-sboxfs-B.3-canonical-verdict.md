@@ -11,9 +11,10 @@ status: completed
 
 > **Status.** The Round-3 body below is preserved **verbatim** and snapshotted byte-identically at
 > `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
-> (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 is the normative final B.1
-> round**; its unanimity is the Phase-C gate. **Round 4 executed and FAILED its gate (see below);
-> Round 5 is now the reroute.** The Rev 11 adjudication of
+> (2 Approve / 1 Request changes) and is **not** the gate. **Round 4 was the intended final gate: it
+> EXECUTED and FAILED** (only 1 of 3 counted seats landed — see the Round-4 failed-gate section
+> below), so it is preserved **failed and non-countable**. **Round 5 is now the normative final B.1
+> round; its unanimity is the Phase-C gate**, and Phase C remains **LOCKED**. The Rev 11 adjudication of
 > the Round-3 blockers — the **Rev 11-series adjudication** (rev 11, 11.1, 11.2, 11.3) — is
 > appended at the end of this document.
 
@@ -146,7 +147,9 @@ Request changes
 The round-3 canonical body above is preserved verbatim and snapshotted byte-identically at
 `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
 (2 Approve / 1 Request changes). **Round 4 is now the normative final B.1 round**; its unanimity
-is the Phase-C gate. Round 4 is **not routed** by this revision.
+was, at the time of this revision, the intended Phase-C gate. **Round 4 subsequently ROUTED and
+FAILED its gate** (1 of 3 counted seats); Phase C remains **LOCKED**, and **Round 5** is the strict
+reroute and the current gate.
 
 Rev 11 applies the independent adjudication of the three round-3 codex blockers **within the exact
 Move-1 scope** — no cgroups or process-tree enumeration, no projections/transactions/read-only
@@ -337,6 +340,14 @@ not routed.** Phase C remains locked.
 
 `require-complete` on the R4 pair **exits 1** (two `result-status=failed` violations). Receipt
 schema passes; frozen pre-R4 hashes pass; no locks remain.
+
+**Precise preservation statement (corrected).** The standalone **r1–r3 intents, results, prompts,
+and artifacts remain byte-identical**, and all **frozen anchors** verify exactly. The **shared
+lifecycle receipt inventory was legitimately wrapper-mutated** at R4 and is **not** byte-identical:
+the **r3 GLM receipt gained round-4 supersession fields** (`superseded_by_run_id`,
+`superseded_at`, and `supersession_reason: redispatch round 4`), and a **new R4 GLM receipt was
+appended**. The **failed Codex and Gemini seats produced no receipts at all**, so no r3 Codex or
+Gemini receipt was superseded. All of this is **wrapper-owned**; no row was hand-edited.
 
 **Nothing was repaired.** The Gemini artifact's bytes are preserved exactly and are **not counted**
 — its embedded `Approve` carries no weight, and it is deliberately **not** copied into

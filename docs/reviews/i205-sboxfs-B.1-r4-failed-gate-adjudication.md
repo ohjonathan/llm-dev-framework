@@ -81,8 +81,10 @@ Result: (1 completed, 2 pending)
 PASS i205-sboxfs-b1-glm-adv: glm/adversarial — artifact B.1-glm-adversarial.r4.md
 ```
 
-Receipt-inventory schema validation **passes**. Frozen pre-R4 anchor hashes **pass**. **No locks
-remain.**
+Receipt-inventory schema validation **passes** under the real validator —
+`check-jsonschema --schemafile manifest/lifecycle-receipt-inventory.schema.yaml
+review-board/i205-sboxfs/lifecycle-receipts.yaml` → **exit 0** (not a bare YAML parse). Frozen
+pre-R4 anchor hashes **pass**. **No locks remain.**
 
 ## Preservation
 
@@ -96,11 +98,60 @@ Nothing wrapper-created is modified. Preserved byte-for-byte:
   to `docs/reviews/` and is **not** counted.
 
 **No fabrication, substitution, deletion, normalization, manual artifact repair, fallback, or
-same-round rerun has occurred.** Rounds 1–3 remain byte-identical.
+same-round rerun has occurred.**
+
+**Precise preservation statement (corrected).** The standalone **r1–r3 intents, results, prompts,
+and artifacts remain byte-identical**, and all **frozen anchors** verify exactly. The **shared
+lifecycle receipt inventory was legitimately wrapper-mutated** at R4 and is **not** byte-identical:
+the **r3 GLM receipt gained round-4 supersession fields** (`superseded_by_run_id`,
+`superseded_at`, and `supersession_reason: redispatch round 4`), and a **new R4 GLM receipt was
+appended**. The **failed Codex and Gemini seats produced no receipts at all**, so no r3 Codex or
+Gemini receipt was superseded. All of this is **wrapper-owned**; no row was hand-edited.
 
 Only the **legitimately valid** GLM artifact is copied to `docs/reviews/` per lifecycle
 convention. The Codex seat has no artifact to copy. The Gemini artifact is **deliberately not
 copied**, because copying it would present F35-invalid bytes as lifecycle evidence.
+
+## Result / receipt supersession divergence — dispositioned, NOT repaired
+
+The R4 **result** supersession backlinks make the **failed** R4 Codex and Gemini rows the **latest
+attempts** for their dispatch IDs, and the **successful** R4 GLM row the latest GLM attempt:
+
+| Dispatch id | Latest **result** row | Status |
+|---|---|---|
+| `i205-sboxfs-b1-codex-peer` | round 4 | **failed** |
+| `i205-sboxfs-b1-gemini-align` | round 4 | **failed** |
+| `i205-sboxfs-b1-glm-adv` | round 4 | completed |
+
+**Receipt** supersession advances **only GLM**, because **only GLM appended an R4 receipt**:
+
+| Family / role | Latest **receipt** |
+|---|---|
+| codex / peer | round **3** |
+| gemini / alignment | round **3** |
+| glm / adversarial | round **4** |
+
+**This divergence is expected and fail-closed**, and it is **not repaired**. A failed dispatch
+appends no receipt, so the receipt inventory cannot advance for that seat — while the result row
+correctly records the failed latest attempt. The consequence is exactly the one the gate wants:
+**`require-complete` remains exit 1**, and no seat can be counted on stale round-3 receipt evidence.
+No row, result, or receipt is edited to reconcile the two views.
+
+## Codex failed-row metadata oddity — recorded, non-gating, not repaired
+
+The Codex R4 failed row carries an internally inconsistent field:
+
+- `raw_output_sha256` is **absent** and raw stdout is **0 bytes**;
+- `artifact_sha256` is **`sha256:missing`** and `status` is **`failed`**;
+- yet **`fallback_attempts[0].stdout_substantive` is `true`**.
+
+That `true` comes from the wrapper's **default for non-Gemini / non-OpenCode families**, which does
+not compute substantiveness from the captured stream. **The raw hash, the artifact state, and the
+status are authoritative**; the `stdout_substantive` flag is not. **The row is preserved unedited.**
+
+This is logged as **non-gating wrapper metadata debt, outside this slice** — it did not affect the
+gate outcome (the seat failed on exit 1 with no artifact regardless), and correcting the wrapper
+default is product work that i205 is not authorized to perform.
 
 ## Decision
 
