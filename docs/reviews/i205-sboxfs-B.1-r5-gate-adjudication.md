@@ -78,8 +78,11 @@ toward unanimity. Its verdict is nonetheless a **legitimate, valid, countable-sh
 preserved byte-identically, and **is copied into `docs/reviews/` like any other valid verdict — a
 negative verdict is still lifecycle evidence.**
 
-This is the **fourth consecutive round** in which the codex seat could not execute a shell. Local
-Codex-host diagnosis is proceeding separately and is **not** part of this slice.
+At **Round 5** the codex seat **failed repository inspection because its code-mode execution host
+was missing**. No cross-round streak is asserted: the round-4 codex seat failed for a **different**
+reason (a **usage limit**, producing **no artifact at all**), so these are **not** the same failure
+and **not** a consecutive host-failure count. Local Codex-host diagnosis is proceeding separately
+and is **not** part of this slice.
 
 ## Result / receipt supersession — exact
 

@@ -301,8 +301,10 @@ the completed r3 rows; the Phase C row is locked on **r4** unanimity; and the B.
 this living unsuffixed document.
 
 Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). *(At the
-time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**;
-**Round 5** is the strict reroute and the current Phase-C gate.)* Phase C remains locked.
+time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**.
+**Round 5** then routed as the strict reroute and **completed NON-UNANIMOUSLY** (2 Approve / 1
+Reject), so it is **non-certifying**. **Round 6** is now the current Phase-C gate.)* Phase C remains
+locked.
 
 ### Rev 11.3 — precision corrections (current active contract)
 
@@ -364,7 +366,10 @@ claimed or authorized.**
 transcript-final recovery. R5 adds `phase: B.1` to **every** dispatch row.
 
 **Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable. Round 3
-remains historical. Phase C remains LOCKED. Round 5 is the strict reroute and the gate.**
+remains historical. Phase C remains LOCKED.** Round 5 was the strict reroute named here at the time
+of this Round-4 adjudication; it has **since executed and completed NON-UNANIMOUSLY** (2 Approve /
+1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. **Round 6 is now the
+gate.** See the Round-5 section immediately below.
 
 ---
 

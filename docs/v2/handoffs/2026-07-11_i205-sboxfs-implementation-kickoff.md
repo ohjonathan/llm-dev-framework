@@ -460,7 +460,7 @@ and non-certifying**; see `docs/reviews/i205-sboxfs-B.1-r5-gate-adjudication.md`
 **Round 6 is now the next normative strict gate; its unanimity is the Phase-C gate.** Phase C
 remains **LOCKED**. Round 6 must not be dispatched until the Codex execution host is functional, or
 that seat will fail for evidence again. **No provider-limited fallback.** It targets the same frozen commit `3d753a5f`, uses the same three counted seats and
-dispatch IDs at `--round 5`, `fallback_models: []`, and — correcting the R4 authoring defect —
+dispatch IDs at `--round 6`, `fallback_models: []`, and — correcting the R4 authoring defect —
 **adds `phase: B.1` inside EVERY dispatch row** so AGY transcript-final recovery has intent-owned
 phase authority.
 
