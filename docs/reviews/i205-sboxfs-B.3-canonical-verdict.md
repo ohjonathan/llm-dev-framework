@@ -311,11 +311,16 @@ the completed r3 rows; the Phase C row is locked on **r4** unanimity; and the B.
 **superseded**, naming the immutable `.r3` snapshot for its frozen disposition and distinguishing
 this living unsuffixed document.
 
-Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). *(At the
-time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**.
-**Round 5** then routed as the strict reroute and **completed NON-UNANIMOUSLY** (2 Approve / 1
-Reject), so it is **non-certifying**. **Round 6** was then named the gate; it has since **executed
-and FAILED / not completed** its gate. **At that revision the gate was named ROUND 7.** *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh ROUND 8.** This is a time-relative historical statement, not a current instruction.)* Phase C remains locked.
+Counts rebalanced and mechanically consistent: `xdg-isolation` **17**, `supervisor` **10**.
+
+Historical note, in plain sequence. At the time of this revision, Round 4 was not yet routed. Round 4
+has since routed and **FAILED its gate**. Round 5 then routed as the strict reroute and **completed
+NON-UNANIMOUSLY** — 2 Approve, 1 Reject — so it is **non-certifying**. Round 6 was then named the
+gate, and it has since executed and **FAILED / not completed** its gate. At that revision **Round 7**
+was named as the next gate. Round 7 has since executed and was **mechanically valid but
+NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
+ROUND 8.** The sentences above are time-relative historical statements, not current instructions.
+**Phase C remains LOCKED.**
 
 ### Rev 11.3 — precision corrections (SUPERSEDED by rev11.4 — NOT the current contract)
 
