@@ -19,8 +19,8 @@ certify and cannot be consolidated**. **No D.4 arises**, because no seat produce
 contract finding.
 
 **Phase C product code is NOT re-opened.** The frozen target is unchanged. No wrapper-owned file,
-result row, receipt row, artifact, capture, or sidecar was modified, repaired, normalized, relabeled,
-or reinterpreted.
+result row, receipt row, artifact, capture, or sidecar byte was modified, repaired, normalized, or
+relabeled.
 
 ## Provenance
 
@@ -30,6 +30,7 @@ or reinterpreted.
 | Round-2 packet commit | `709416ee` — `D.2.r2-dispatch-intent.yaml`, seeded `D.2.r2-dispatch-result.yaml`, three `.r2` prompts |
 | Pre-provider artifact-path refusal correction | `f688c240` — three refused wrapper prompt snapshots (`…T221737Z`, pids 16864 / 16870 / 16891) preserved, plus the three-line prompt artifact-path fix |
 | Wrapper wave evidence | `f236f4d5` — the `.r2` prompts, captures, AGY log, GLM S6a sidecar, and the two emitted artifacts |
+| Codex host-pin record | `docs/reviews/i205-sboxfs-D.2-r2-codex-host-pins.md` — durable operator attestation for the process-local route and unchanged pre/post pins |
 | Batch (wrapper-owned, auto) | `auto-i205-sboxfs-D.2-round-2` |
 | Concurrent wave start | `2026-07-12T22:19:07Z` |
 
@@ -74,8 +75,9 @@ Round-2 receipt exists, and none may be created.**
 `resolved_executable_realpath`), `cli_version: codex-cli 0.144.0-alpha.4`, with its **adjacent
 code-mode host** and `CODEX_CODE_MODE_HOST_PATH` **unset**. The operator's pre- and post-wave host
 pins — exact CLI and host sha256 hashes, **strict** signatures, team **`2DC432GLL2`** — were verified
-**unchanged across the wave**. **Repository shell execution worked**: this seat could run commands,
-unlike Round 1.
+**unchanged across the wave** and are recorded in the dedicated host-pin record named above. The
+wrapper evidence independently proves the resolved app CLI path/version and that repository shell
+execution worked, unlike Round 1.
 
 **It failed at the provider, not at the host.** After **3m27s** (`22:19:07Z` → `22:22:34Z`) the
 provider emitted, **exactly twice**, the block:
@@ -194,9 +196,10 @@ and must not be "reconciled".
 
 ## Workspace state after the wave
 
-- **Two fixture scratch directories created by the Codex seat** were removed **after** the evidence
-  commit `f236f4d5`, as **non-evidence cleanup**. They were untracked, contained no evidence, and no
-  tracked or wrapper-owned byte was touched. None remain; the working tree is clean.
+- **Two untracked fixture scratch directories present after the concurrent wave** were removed
+  **after** the evidence commit `f236f4d5`, as **non-evidence cleanup**. The creating seat is not
+  proven by committed evidence. They contained no evidence, and no tracked or wrapper-owned byte was
+  touched. None remain; the working tree is clean.
 - The `.pyc` cache mutation from the GLM seat is recorded above. It is **ignored/untracked** and is
   **not** presented as tracked evidence.
 
