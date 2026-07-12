@@ -9,135 +9,167 @@ status: completed
 
 # B.3 Canonical Verdict — i205-sboxfs
 
-## Board cardinality
+Normative round: **B.1 round 2**. Round 1 is retained as superseded audit
+evidence at `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r1.md` and under
+`review-board/i205-sboxfs/*.r1.*`; its consolidation is void because it rejected
+the codex precedence finding as charter-bound, and the maintainer subsequently
+accepted that finding and corrected the canonical contract.
+
+## Round-2 board cardinality
 
 Three counted non-author families, all external, all wrapper-dispatched with
-receipts appended to `review-board/i205-sboxfs/lifecycle-receipts.yaml`:
+`--round 2` on the round-1 dispatch ids, so every supersession link is
+wrapper-owned. Receipts in
+`review-board/i205-sboxfs/lifecycle-receipts.yaml`.
 
 | Family | Role | CLI / model | Result | Verdict |
 |---|---|---|---|---|
-| codex | peer | codex / auto | completed | Request changes |
+| codex | peer | codex / auto | completed | **Request changes** |
 | gemini | alignment | AGY / auto | completed | Approve |
 | glm | adversarial | OpenCode / `glm-5.2`, attested `neuralwatt-opencode-glm-5-2-v1` | completed | Approve |
 
 The Claude author family holds no counted seat.
 
-## Evidence caveat (recorded, non-blocking)
+`verify-family-dispatch --require-complete` on the r2 pair exits 0 (3 completed,
+0 pending). The round-1 GLM route-redaction failure (a secret-bearing
+`Signature:` key label in the artifact body) is fixed; the r2 GLM artifact and
+captures scan clean.
 
-The codex leg declared `evidence_cap: direct-run` but reported that its shell
-could not start (`codex-code-mode-host` missing from its Homebrew Caskroom
-path), so it did not successfully execute the schema, changed-path-scope,
-branch-status, or diff commands. Its review is therefore **static-inspection in
-substance**. The orchestrator re-ran those four commands directly; all pass.
-This does not invalidate the codex findings — they are specification-level and
-were derived from reading the spec and the existing wrapper — but the codex
-verdict must not be cited as direct-run command evidence.
+## Canonical disposition
 
-## Consolidated disposition
+**Request changes.** The board is not unanimous. Phase C is **locked**.
 
-Codex preserved seven findings. Gemini and GLM approved with no defect. The
-codex findings are adjudicated as follows.
+Codex preserved three blockers. Gemini and GLM approved with no substantiated
+defect — but both reviewed a spec that still carried the pathname-ownership and
+signal-handling models codex refuted, and neither surfaced those, so their
+approvals do not overturn the blockers. All three are adjudicated **real and
+accepted**.
 
-### Accepted — spec must change before Phase C
+### CX-1 — pathname freshness is not ownership. ACCEPTED.
 
-**CX-1 — R2 does not name its regex engine.** Accepted. The classifier is the
-inline Python (`re`) block in the wrapper, not `grep -E`; `[^\n]*` is
-well-defined there. The spec must say so explicitly rather than leave the engine
-implied.
+The absence-snapshot model is race-prone and is **withdrawn**, not patched:
 
-**CX-2 — R2 has real false positives beyond the three named near misses.**
-Accepted, and the strongest finding on the board. The pattern as written matches:
+- a third party can create the path after the snapshot, so cleanup would delete a
+  file the wrapper never created;
+- a dangling symlink reads as absent under a follow-through `-e` test;
+- a **pre-existing** expected artifact was deliberately not registered, yet its
+  pathname was still handed to the child, so the child could truncate it and write
+  unsanitized bytes that a signal then stranded — cleanup neither owned nor
+  deleted it. This was the sharpest form of the defect: the design protected the
+  case it owned and left the case it disowned wide open.
+- re-opening an F38 source *by pathname* after the scrub permits a symlink or
+  inode swap between scanning and promotion.
 
-- `.../notopencode/log/opencode.log` — the segment is matched as a substring of
-  a longer directory name;
-- `.../opencode/log/opencode.log.bak` — a different file whose name is a prefix
-  extension;
-- a JSON-escaped `opencode\/log\/opencode.log` evades it entirely (opposite
-  failure mode);
-- an upstream HTTP error body that merely quotes the path is swallowed.
+Replaced by an **exclusive lease + quarantine contract at the UNCHANGED canonical
+paths**: a stable per-artifact lease; a same-filesystem
+`<artifact-root>/.inflight/<capture-id>/`; `renameat` quarantine of any
+pre-existing canonical entry (never opened, followed, or deleted) followed by an
+`O_CREAT|O_EXCL|O_NOFOLLOW` **reservation** of a wrapper-owned inode at the
+prompt-named path; `fstat`-pinned fd-stable bytes for every consumer; atomic
+restore of predecessors on failure/signal; atomic replace with sanitized bytes only
+after validation; and F38 narrowed to a **closed pre-reserved set** with arbitrary
+announced paths failing closed.
 
-R2 gains: a left boundary (`^` or `/`), a right boundary (the match may not be
-followed by a further path/name character), JSON-escape normalization before
-matching, and a per-line upstream-envelope guard (a line that also carries a
-bare 4xx/5xx status token, a `"error"` key, or a `{"` JSON-object opener is
-treated as upstream, not sandbox).
+### CX-2 — the wrapper-only signal fixture proved less than claimed. ACCEPTED.
 
-**CX-4 — R4 needs a composable cleanup contract, not just lifecycle outcomes.**
-Accepted. The wrapper installs `EXIT` traps for the result-file lock and the
-receipt-inventory lock and then clears them with `trap - EXIT`. A naive runtime-
-root trap is either erased by those clears or overwrites the lock cleanup. The
-spec must require a single script-scope cleanup function composed into every
-trap site, idempotent, covering `EXIT`, `INT`, `TERM`, and `HUP`.
+Bash **defers a trapped signal while waiting on a synchronous foreground child**,
+so observing exit `143` proves nothing about prompt trap execution — the status
+would appear even if the wrapper had merely waited for the child to finish. And a
+handler that exits while the child is still alive lets the child recreate an owned
+file *after* the one-shot cleanup.
 
-**CX-5 — R6 needs one authoritative sanitization boundary, and the scrub can
-destroy the signature.** Accepted, including the sharp sub-finding: if the
-runtime root's own path ended in `/opencode`, substituting it would rewrite
-`.../opencode/log/opencode.log` into `<marker>/log/opencode.log`, which no
-longer matches R2. The spec must pin a root template that cannot end in
-`opencode`, and acceptance must classify an actual post-scrub capture rather
-than testing scrub and classification independently.
+The wrapper now tracks the child's **process group**, waits interruptibly, and on
+`HUP`/`INT`/`TERM` performs: TERM the group → bounded grace → KILL if needed →
+reap descendants → clean owned resources → exit `129`/`130`/`143`. The fixture
+keeps the child **blocked**, signals the wrapper, requires termination within a
+**bounded deadline** (the assertion that actually proves promptness, since the
+stub would otherwise block forever), attempts a post-signal write, and proves no
+descendants or files survive.
 
-**CX-6 — literal full-path replacement does not prove non-persistence.**
-Accepted, and materially correct on macOS: `mktemp -d` under `/tmp` yields
-`/tmp/...` while the kernel resolves the same directory as `/private/tmp/...`,
-so a child that prints its resolved path defeats a literal substitution of the
-unresolved one. The wrapper must scrub both the literal root and its resolved
-realpath, longest-first. Proof of non-persistence must be a **sentinel scan**:
-the unique random component of the root name is scanned for across every
-persisted surface, not merely asserted.
+### CX-3 — byte-identical upstream imitation. ACCEPTED as an explicit bound.
 
-**CX-7 — acceptance must assert exact behavior, not merely verifier success.**
-Accepted. The fixture must assert the exact class for each positive, near-miss,
-boundary, escaped-path, upstream-envelope, and mixed-marker capture, and must
-assert that the verifier's `OPENCODE_FAILURE_CLASSES` actually contains the new
-member.
+An upstream multiline payload can place its envelope on one line and reproduce an
+accepted local-diagnostic line byte-for-byte on the next. This is a syntactic rule
+over a single undifferentiated stderr stream; the wrapper has no provenance
+channel, and OpenCode does not tag its own diagnostics.
 
-### Rejected — charter-bound
+Per meta adjudication, the rule is **explicitly bounded rather than
+strengthened**: such a payload **will** classify as `sandbox-filesystem-denied`,
+and the spec states this limit plainly instead of inventing unobservable
+provenance. The requested precedence and the narrow whole-line grammar are
+retained unchanged. The exposure is bounded — the class is a substrate-health
+diagnostic that promotes, attests, and authorizes nothing; the leg has already
+failed. The rule is further bound to **this capture's generated XDG log path**, so
+an upstream imitation must reproduce the random wrapper root it cannot know; only
+an exact reproduction remains, and that is the irreducible, explicitly accepted
+limit.
 
-**CX-3 — reorder `local-cli-error` ahead of `sandbox-filesystem-denied`.**
-Rejected as out of the slice's authority. The Phase 0 implementation charter
-fixes the classifier order with `sandbox-filesystem-denied` at position 1 and
-explicitly requires that "a collision containing local/HTTP/auth markers
-resolve to `sandbox-filesystem-denied`". Reordering would contradict the
-charter this slice was routed to implement.
+## Implementation-feasibility corrections (meta-directed, folded into the spec)
 
-The substance of the concern is nevertheless addressed: codex's own example
-places the SQLite marker and the log-denial marker on **different lines**, and
-R2 is now explicitly line-oriented with a per-line upstream-envelope guard, so
-the new class is claimed only by a line that is itself a local open-denial
-diagnostic. The rationale is that a process denied its own log file failed
-before it could reach a meaningful database state, so the denial is the earlier
-and more actionable fact. The mixed-marker fixture case codex asks for is
-mandatory and is added (`sandbox-fs-collision`).
+Successive independent architecture reviews found two earlier drafts unimplementable.
+Corrections, all applied:
 
-If the maintainer wants the precedence itself revisited, that is a charter
-change and belongs to the Meta Orchestrator, not to this slice.
+1. **Prompt rewriting is FORBIDDEN — the earlier "execution-prompt snapshot" is
+   withdrawn.** R-13 blind review binds `intent.prompt_path` bytes directly to
+   `result.prompt_sha256`, and
+   `docs/logs/2026-06-21_opencode-output-location-contract.md` explicitly **rejected
+   dispatcher-level prompt injection** ("would break blind-review for `prompt_inputs`
+   dispatches"). **The executed prompt bytes remain byte-identical to the canonical
+   prompt.** The child keeps writing to the canonical, prompt-named path; the wrapper
+   makes that safe by owning the *inode behind it* via lease + quarantine +
+   `O_CREAT|O_EXCL|O_NOFOLLOW` reservation. (OpenCode indeed has no `--artifact-path`
+   flag — that is a wrapper argument — which is exactly why the path cannot be
+   redirected and must instead be reserved.)
+2. **The staging area must live inside `--dir`.** Staging under the XDG runtime
+   root in `/tmp` would sit outside the repo OpenCode was pointed at, and OpenCode
+   may refuse model-tool writes there — **recreating the exact filesystem denial
+   this slice removes**. `.inflight/<capture-id>/` is created exclusively on the
+   **same filesystem** as the artifact root (so `renameat` is atomic), and
+   creation/ownership failure **refuses the dispatch**.
+2b. **F38 narrows to a closed, pre-reserved bounded set** (deliberate compatibility
+   hardening). An arbitrarily announced write-message path cannot be owned before the
+   child names it, so it now **fails closed** — the same posture already taken for an
+   outside-root write. A **new per-artifact lease lock** reuses existing stale-owner
+   semantics and is registered with the single cleanup owner.
+2c. **The classifier is bound to THIS capture's generated XDG log path.** The matched
+   path must string-equal the lexical or realpath form of
+   `<this capture's XDG_DATA_HOME>/opencode/log/opencode.log` (data home only — no
+   observed layout justifies the state home). Checkable because classification runs on
+   raw stderr before the scrub. An upstream imitation must now reproduce the random
+   wrapper root; a grammatically perfect denial with a foreign root is a **near
+   miss**.
+3. **F38 "preserved source" cannot live in a directory that gets deleted.** The
+   in-flight source does not survive teardown, and the spec no longer pretends it
+   does. A **sanitized durable copy** is atomically published to
+   `…/.raw/<capture-id>.opencode-written.md`, and the existing
+   `opencode_promoted_artifact_path`/`_sha256` fields and all downstream evidence
+   bind to that copy. No unsanitized private source persists anywhere.
+4. **Directory mode is not identity.** `0700` does not stop a same-user race, so
+   `O_CREAT|O_EXCL`, `O_NOFOLLOW`, `lstat`, and `fstat`-pinned quarantined bytes are
+   retained at every open. Atomic promotion **replaces a destination symlink
+   itself** rather than following it; parent-containment and symlink preflight
+   remain.
+5. **No `setsid(1)` on macOS; honest OS boundary.** Process-group creation uses an
+   inline Python supervisor with `Popen(start_new_session=True)`. The wrapper reaps
+   its **direct child** only — POSIX forbids `wait()` on non-child descendants — and
+   *proves* the ordinary child group is gone via `kill(-pgid, 0)` → `ESRCH`. Named
+   residuals, absent an OS sandbox: an arbitrary hostile same-UID writer, `SIGKILL`
+   to the wrapper, and a descendant that deliberately daemonizes into a new session.
+   Guarantees cover **framework-cooperating concurrency** only. Signals arriving
+   before PGID publication are handled explicitly, and a PGID of `0` is never
+   signalled (it would hit the wrapper's own group).
+6. **CX-3 overclaim removed.** The earlier text said the raw capture disambiguates
+   a byte-identical upstream imitation. It does not — the bytes are identical, so
+   inspection cannot separate them either. The spec now states only the true
+   bounded consequence: the diagnostic **label** on an already-failed dispatch may
+   be wrong; nothing is promoted, attested, or authorized; evidence is preserved.
 
-### Noted — non-blocking
+## Required before Phase C
 
-GLM's grounding note (the spec lists "logs" as a protected surface but describes
-no self-logging vector; the isolation fixture asserts path-absence on result and
-receipt rows specifically) is subsumed by the accepted sentinel-scan
-requirement, which now covers every persisted surface explicitly.
-
-## Required spec changes before Phase C
-
-1. R2: name the Python `re` engine; add left/right path boundaries; normalize
-   JSON escapes; add the per-line upstream-envelope guard; make matching
-   line-oriented.
-2. R3: retain the charter order; state the line-oriented reconciliation.
-3. R4: state the single composed, idempotent, script-scope cleanup contract over
-   `EXIT`/`INT`/`TERM`/`HUP`.
-4. R6: single authoritative scrub boundary before classification; scrub literal
-   root **and** realpath, longest-first; root template guaranteed never to end in
-   `opencode`; sentinel-based non-persistence proof.
-5. Acceptance: add the boundary, escaped-path, upstream-envelope, mixed-marker,
-   post-scrub-classification, retry-reuse, cross-capture-isolation, cleanup, and
-   sentinel-scan cases; assert the verifier enum membership directly.
+The spec, manifest assertions, and tracker are revised to the above. A fresh
+**B.1 round 3** must be dispatched to the same three counted families, with no
+fallback, and all three seats must approve before Phase C opens.
 
 ## Verdict
 
 Request changes
-
-Blocking on the accepted codex findings. The spec is revised to satisfy them,
-then Phase C implements the revised spec.
