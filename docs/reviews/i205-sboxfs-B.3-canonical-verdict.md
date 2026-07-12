@@ -347,8 +347,9 @@ schema passes; frozen pre-R4 hashes pass; no locks remain.
 **Precise preservation statement (corrected).** The standalone **r1–r3 intents, results, prompts,
 and artifacts remain byte-identical**, and all **frozen anchors** verify exactly. The **shared
 lifecycle receipt inventory was legitimately wrapper-mutated** at R4 and is **not** byte-identical:
-the **r3 GLM receipt gained round-4 supersession fields** (`superseded_by_run_id`,
-`superseded_at`, and `supersession_reason: redispatch round 4`), and a **new R4 GLM receipt was
+the r3 GLM receipt underwent an **add / add / overwrite** transition: `superseded_by_run_id` was
+**ADDED**, `superseded_at` was **ADDED**, and the **already-present** `supersession_reason` was
+**OVERWRITTEN** from `redispatch round 3` to `redispatch round 4`. A **new R4 GLM receipt was
 appended**. The **failed Codex and Gemini seats produced no receipts at all**, so no r3 Codex or
 Gemini receipt was superseded. All of this is **wrapper-owned**; no row was hand-edited.
 

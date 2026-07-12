@@ -103,8 +103,9 @@ same-round rerun has occurred.**
 **Precise preservation statement (corrected).** The standalone **r1–r3 intents, results, prompts,
 and artifacts remain byte-identical**, and all **frozen anchors** verify exactly. The **shared
 lifecycle receipt inventory was legitimately wrapper-mutated** at R4 and is **not** byte-identical:
-the **r3 GLM receipt gained round-4 supersession fields** (`superseded_by_run_id`,
-`superseded_at`, and `supersession_reason: redispatch round 4`), and a **new R4 GLM receipt was
+the r3 GLM receipt underwent an **add / add / overwrite** transition: `superseded_by_run_id` was
+**ADDED**, `superseded_at` was **ADDED**, and the **already-present** `supersession_reason` was
+**OVERWRITTEN** from `redispatch round 3` to `redispatch round 4`. A **new R4 GLM receipt was
 appended**. The **failed Codex and Gemini seats produced no receipts at all**, so no r3 Codex or
 Gemini receipt was superseded. All of this is **wrapper-owned**; no row was hand-edited.
 
@@ -159,7 +160,11 @@ default is product work that i205 is not authorized to perform.
 
 - **Round 4 is preserved as FAILED and NON-COUNTABLE.** It is not "pending" and it is not
   "final-success-capable".
-- **Round 3 remains historical** (2 Approve / 1 Request changes), unchanged.
+- **Round 3 remains historical** (2 Approve / 1 Request changes). Its **board outcome** and its
+  **standalone intent, result, prompt, and artifact anchors remain unchanged and byte-identical**.
+  The **shared r3 GLM receipt row** did change, exactly as described above (add
+  `superseded_by_run_id`, add `superseded_at`, overwrite `supersession_reason`
+  `redispatch round 3` → `redispatch round 4`) — a legitimate wrapper mutation, not an edit.
 - **Phase C remains LOCKED.**
 - **A fresh Round 5 strict reroute is required**, against the same frozen target
   `3d753a5f`, with the same three counted seats and dispatch IDs at `--round 5`,
