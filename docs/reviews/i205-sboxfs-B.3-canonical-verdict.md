@@ -23,8 +23,7 @@ status: completed
 > three-seat board.** **Round 7 then EXECUTED and was MECHANICALLY VALID but NON-CERTIFYING**
 > (3/3 seats, `require-complete` exit 0 — but **2 Approve (gemini, attested GLM) / 1 Request changes
 > (codex, direct-run)**). **Mechanical completeness is NOT unanimity and NOT certification.** **Both
-> codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 is now the next
-> normative strict gate. **Round 8 then EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent.**
+> codex R7 findings are ACCEPTED as real** and corrected by **rev11.5**. **Round 8 then EXECUTED. **Round 8 then EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent.**
 > **B.1 CERTIFIES and Phase C is OPEN.** The **CURRENT ACTIVE CONTRACT is rev11.5.1** (a precision
 > correction of rev11.5, which superseded rev11.4). **rev11.4 and rev11.5 are SUPERSEDED.** **The
 > NORMATIVE verdict copies are the three `.r8` ones.** **Overall strict-P3 and FINAL certification
@@ -162,8 +161,9 @@ The round-3 canonical body above is preserved verbatim and snapshotted byte-iden
 `docs/reviews/i205-sboxfs-B.3-canonical-verdict.r3.md`. **Round 3 is preserved and superseded**
 (2 Approve / 1 Request changes). **At the time of this revision, Round 4 was the intended normative
 final B.1 round; its unanimity was the intended Phase-C gate.** **Round 4 subsequently ROUTED and
-FAILED its gate** (1 of 3 counted seats); Phase C remains **LOCKED**, and **Round 5** is now the
-normative final round, the strict reroute, and the current gate.
+FAILED its gate** (1 of 3 counted seats); Phase C **was LOCKED** at that point, and **Round 5** was
+then named the normative final round, the strict reroute, and the gate. *(Historical. **Round 8 has
+since executed and was UNANIMOUS — B.1 CERTIFIES and PHASE C IS OPEN.**)*
 
 Rev 11 applies the independent adjudication of the three round-3 codex blockers **within the exact
 Move-1 scope** — no cgroups or process-tree enumeration, no projections/transactions/read-only
@@ -321,7 +321,7 @@ gate, and it has since executed and **FAILED / not completed** its gate. At that
 was named as the next gate. Round 7 has since executed and was **mechanically valid but
 NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh
 ROUND 8.** The sentences above are time-relative historical statements, not current instructions.
-**Phase C remains LOCKED.**
+**Phase C was LOCKED at that revision; it is now OPEN.**
 
 ### Rev 11.3 — precision corrections (SUPERSEDED by rev11.4 — NOT the current contract)
 
@@ -346,7 +346,7 @@ Bounded precision fixes only; **no semantic addition**.
 
 The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4
 subsequently ROUTED and FAILED its gate** (1 of 3 counted seats — see the next section); it is
-preserved **failed and non-countable**. **Phase C remains LOCKED.** *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh ROUND 8.** This is a time-relative historical statement, not a current instruction.)*
+preserved **failed and non-countable**. **Phase C remains LOCKED.** *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **Round 8 has SINCE executed and was UNANIMOUS: B.1 CERTIFIES and Phase C is OPEN. The CURRENT authority is rev11.5.1.** This is a time-relative historical statement, not a current instruction.)*
 
 ---
 
@@ -384,7 +384,7 @@ transcript-final recovery. R5 adds `phase: B.1` to **every** dispatch row.
 **Round 4 is preserved FAILED and NON-COUNTABLE — not pending, not final-success-capable. Round 3
 remains historical. Phase C remains LOCKED.** Round 5 was the strict reroute named here at the time
 of this Round-4 adjudication; it has **since executed and completed NON-UNANIMOUSLY** (2 Approve /
-1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh ROUND 8.** This is a time-relative historical statement, not a current instruction.)* See the Round-5 section immediately below.
+1 Reject) and is therefore **non-certifying**, so it did **not** open the gate. *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **Round 8 has SINCE executed and was UNANIMOUS: B.1 CERTIFIES and Phase C is OPEN. The CURRENT authority is rev11.5.1.** This is a time-relative historical statement, not a current instruction.)* See the Round-5 section immediately below.
 
 ---
 
@@ -426,8 +426,8 @@ and receipt pointers now converge at R5**, but the **R4 divergence is not closed
 failed R4 Codex and Gemini seats still hold no receipts, and that gap **remains historical and
 intentional**.
 
-**Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING. Phase C remains LOCKED.** **No
-provider-limited fallback.** *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh ROUND 8.** This is a time-relative historical statement, not a current instruction.)*
+**Round 5 is preserved COMPLETE but NON-UNANIMOUS / NON-CERTIFYING.** Phase C **was LOCKED** at
+that adjudication. **No provider-limited fallback.** *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **Round 8 has SINCE executed and was UNANIMOUS: B.1 CERTIFIES and Phase C is OPEN. The CURRENT authority is rev11.5.1.** This is a time-relative historical statement, not a current instruction.)*
 
 **Codex host precondition — SATISFIED (pre-R6).** The R5 blocker (missing code-mode host) is
 resolved for R6 purposes; see `docs/reviews/i205-sboxfs-codex-host-r6-preflight.md`. The durable
@@ -437,7 +437,7 @@ the signed (`2DC432GLL2`, strict verify passed) `0.144.0-alpha.4` app CLI whose 
 adjacent. A canonical read-only smoke exited **0** and proved a real shell command ran. This is
 **same-family executable distribution selection — NOT provider/model substitution, NOT fallback**;
 `expected_model` remains **`auto`**. Both binary hashes are **rechecked before and after the R6
-wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **The CURRENT authority is rev11.5.1 and the CURRENT next gate is a full fresh ROUND 8.** This is a time-relative historical statement, not a current instruction.)* Phase C stays **LOCKED until R8 unanimity**.
+wave, aborting on change**; `CODEX_CODE_MODE_HOST_PATH` is **never** set. *(Historical: at that revision Round 7 was named as the next gate. Round 7 has since executed and was **mechanically valid but NON-CERTIFYING**. **Round 8 has SINCE executed and was UNANIMOUS: B.1 CERTIFIES and Phase C is OPEN. The CURRENT authority is rev11.5.1.** This is a time-relative historical statement, not a current instruction.)* *(Historical: Phase C then stayed LOCKED until R8 unanimity. **R8 has since landed UNANIMOUSLY — Phase C is now OPEN.**)*
 
 ---
 
@@ -605,9 +605,10 @@ Cardinalities are **unchanged**: `xdg-isolation` **17**, `supervisor` **10**, `l
 `historical-compat` **4**. XDG items **13**/**15**, local-class items **3**/**4**, and
 historical-compat item **2** are **reworded only**; **no fixture is added**.
 
-**Phase C remains LOCKED. The next gate is a full fresh Round 8 of all three seats against the
-rev11.5.1 CORRECTED control commit (captured dynamically by Step 0 — not the pre-correction rev11.5
-commit). No R7 approval carries over.**
+*(Historical, as of that revision: Phase C then remained LOCKED and the next gate was a full fresh
+Round 8 of all three seats against the rev11.5.1 corrected control commit, with no R7 approval
+carrying over.)* **Round 8 has SINCE EXECUTED against that commit and was UNANIMOUS — B.1 CERTIFIES
+and PHASE C IS OPEN.** Final certification remains pending D.2/D.5/post-board/D.6.
 
 ## Rev 11.5.1 — precision correction (CURRENT ACTIVE CONTRACT; supersedes rev11.5)
 
@@ -649,8 +650,10 @@ what R4.8 costs.**
 Cardinalities remain **17 / 10 / 6 / 4** — XDG items **13**/**15**, local-class **3**/**4**, and
 historical-compat **2** are **reworded only**; **no fixture added**.
 
-**Phase C remains LOCKED. The next gate is a full fresh Round 8 against the rev11.5.1 control
-commit. No R7 approval carries over.**
+*(Historical, as of that revision: Phase C then remained LOCKED and the next gate was a full fresh
+Round 8 against the rev11.5.1 control commit, with no R7 approval carrying over.)* **Round 8 has
+SINCE EXECUTED and was UNANIMOUS — B.1 CERTIFIES and PHASE C IS OPEN.** Final certification remains
+pending D.2/D.5/post-board/D.6.
 
 
 ---

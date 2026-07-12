@@ -47,8 +47,13 @@ verify-family-dispatch --require-complete (R8 pair) → EXIT 0
   verify-family-dispatch: OK — 3 dispatches verified
 ```
 
-**Post-wave host pins re-verified EXACT and unchanged.** The wrapper-owned **XDG runtime root was
-removed**, and the **GLM concurrency lock is absent** (the trap-safe cleanup ran). No residue.
+**Post-wave host pins re-verified EXACT and unchanged.** The **pre-Phase-C OPERATOR-OWNED OUTER XDG
+workaround root was removed**, and the **GLM concurrency lock is absent** (the trap-safe cleanup
+ran). No residue.
+
+**To be precise:** that root is the **operator-supplied outer workaround** used to launch the
+pre-Phase-C GLM wrapper process. It is **NOT** the **wrapper-owned per-capture XDG runtime root** of
+R4 — **that does not exist yet and remains Phase-C product work.**
 
 ## Evidence hashes (sha256)
 
@@ -108,8 +113,16 @@ contract**.
 
 ## Preservation
 
-Nothing wrapper-created is modified. Preserved byte-for-byte: every R1–R8 intent, result, prompt,
-capture, artifact, receipt, and S6a sidecar.
+**This adjudication commit modifies NO review-board evidence.** `review-board/` is byte-unchanged
+**by this commit**, and every earlier committed byte remains intact in **Git history**.
+
+**Stated precisely, because a blanket byte-identity claim would be FALSE.** During the **R8 wrapper
+wave** the **live shared receipt inventory legitimately changed**: the wrapper added its own
+**R7 receipt-row supersession fields** (`superseded_by_run_id`, `superseded_at`,
+`supersession_reason`) and **appended the three R8 rows**. That is **wrapper-owned mutation,
+authorized by the contract** — **no row was hand-edited**. The **R8 result** likewise gained its
+three wrapper-written rows. Every **intent, prompt, capture, artifact, and S6a sidecar** for R1–R8
+is preserved **byte-for-byte**, and the **R7 result remains byte-immutable**.
 
 **No fabrication, substitution, deletion, normalization, manual artifact repair, fallback, or
 same-round rerun has occurred.** All **three** R8 artifacts are copied byte-identically into

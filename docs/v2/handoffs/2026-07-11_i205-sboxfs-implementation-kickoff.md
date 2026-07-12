@@ -378,11 +378,14 @@ Phase B.1:
   **all three** `.r7` artifacts/receipts — including the codex **Request changes**, whose copies under
   `docs/reviews/i205-sboxfs-B.1-*.r7.md` are **retained**. See
   `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md`.
-- **Round 8 is the next normative strict gate and its unanimity is the Phase-C gate.** It is a
-  **full fresh concurrent three-seat board** against the **rev11.5.1 CORRECTED control commit**
-  (captured dynamically by Step 0; **not** the pre-correction rev11.5 commit), with **no
-  cross-round stitching**, **no same-round retry of ANY seat**, and **no R7 approval carrying over**.
-  Exact paths (see § 3b):
+- **Round 8 EXECUTED and was UNANIMOUS — 3 Approve / 0 dissent. B.1 CERTIFIES. PHASE C IS OPEN.**
+  It was a full fresh concurrent three-seat board against the **rev11.5.1 corrected control commit**
+  `c94e883731fd3683374d0952618c118da037825d`; packet
+  `319039b10212fae0052f025316c14477bf0a6994` (direct child of the target); evidence
+  `8de470484b2f60b06c5ca5c4d798309f2a2458fb` (direct child of the packet). One concurrent wave at
+  **18:54:52Z**, batch `auto-i205-sboxfs-B.1-round-8`; `require-complete` exit **0**.
+  **Round 8 is COMPLETE — do NOT rerun it and do NOT create any new R8 file.** Its paths, now
+  **historical evidence**:
   - `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml`
   - `review-board/i205-sboxfs/B.1.r8-dispatch-result.yaml`
   - `review-board/i205-sboxfs/prompts/B.1-codex-peer.r8.prompt.md`
@@ -395,6 +398,7 @@ Phase B.1:
   - `docs/reviews/i205-sboxfs-B.1-gemini-alignment.r8.md`
   - `docs/reviews/i205-sboxfs-B.1-glm-adversarial.r8.md`
   - `docs/reviews/i205-sboxfs-B.1-r7-gate-adjudication.md` (immutable R7 record)
+  - `docs/reviews/i205-sboxfs-B.1-r8-gate-adjudication.md` (immutable R8 record — **B.1 certifies**)
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
 - `review-board/i205-sboxfs/prompts/B.1-codex-peer.prompt.md`
@@ -418,8 +422,10 @@ Phase B.1:
   **No GLM `.r6` copy exists and none may be created.** All **three `.r7`** copies (codex **Request
   changes**, gemini **Approve**, attested GLM **Approve**) are **retained and HISTORICAL**: Round 7
   was **mechanically valid but NON-CERTIFYING**, so **they are NOT the normative final set either**.
-  The **`.r8`** copies become **normative ONLY IF a full fresh Round 8 lands with all three counted
-  seats unanimous** (§ 3b); until then there is **no normative final verdict set**.
+  **Round 8 landed UNANIMOUSLY (3 Approve / 0 dissent), so the three `.r8` copies under
+  `docs/reviews/i205-sboxfs-B.1-*.r8.md` ARE the NORMATIVE verdict set.** **B.1 CERTIFIES.**
+  (Overall strict-P3 and **final certification remain PENDING D.2, D.5, the post-board falsification
+  adjudication, and D.6**.)
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:
@@ -518,7 +524,15 @@ Phase E:
 The Meta Orchestrator, not this slice, reconciles the shared disposition
 register, v2 implementation tracker, and ROADMAP after the PR returns.
 
-## 3b. B.1 round-8 supersession procedure (executable)
+## 3b. B.1 round-8 supersession procedure — EXECUTED / HISTORICAL / NON-ACTIONABLE
+
+> **DO NOT EXECUTE. DO NOT RERUN. DO NOT CREATE ANY NEW R8 FILE. DO NOT CALL ANY PROVIDER.**
+>
+> **Round 8 has ALREADY EXECUTED and was UNANIMOUS (3 Approve / 0 dissent). B.1 CERTIFIES and PHASE C
+> IS OPEN.** Everything in this section is retained **solely as provenance** — a record of the order
+> that was actually executed. **It confers NO authority to create an R8 packet, dispatch a seat, or
+> re-run any part of the wave.** See `docs/reviews/i205-sboxfs-B.1-r8-gate-adjudication.md`.
+> The live, current instruction is the **Phase C open** section above.
 
 Rounds 1, 2, and **3** are **superseded history**. Round 3 returned **2 Approve / 1 Request
 changes** and is **not** the gate; its artifacts are preserved unchanged.
@@ -621,9 +635,9 @@ is therefore:
 - **The RESULT rule is unchanged and stricter:** only the **R8 copy** is mutated; **the R7 result
   stays byte-immutable.**
 
-Execute in this order:
+**Historical record of the order executed; do not execute.**
 
-**Step 0 — CAPTURE THE REVIEW TARGET BEFORE CREATING ANY R8 FILE.**
+**Step 0 (HISTORICAL — already performed) — capture the review target before creating any R8 file.**
 
 The reviewers must target the **corrected control commit**, *not* the packet or evidence HEAD. So,
 on a **clean tree**, **before** authoring any R8 file:
@@ -637,7 +651,7 @@ established field name — **there is no `review_target_sha`**). **All three fre
 that exact full SHA** and require review of **that commit**. The **packet commit must be the direct
 child of `review_target_commit`**.
 
-1. **Create** `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml`. **§ 3b is the SINGLE
+1. **(HISTORICAL — already done)** Create `review-board/i205-sboxfs/B.1.r8-dispatch-intent.yaml`. **§ 3b was the SINGLE
    EXECUTABLE AUTHORITY, so the FULL intent contract is frozen here — not merely the paths.**
 
    **Top level (exact):**
@@ -689,7 +703,7 @@ child of `review_target_commit`**.
 
    **No `dispatch_batch_id` field. No sequential or fallback authorization.**
 
-2. **Seed** `review-board/i205-sboxfs/B.1.r8-dispatch-result.yaml` as a **byte-identical copy** of
+2. **(HISTORICAL — already done)** Seed `review-board/i205-sboxfs/B.1.r8-dispatch-result.yaml` as a **byte-identical copy** of
    the **committed post-R7** result. Its initial sha256 **MUST** equal
    `7410c66193e55da934170fe154f551f9817cfbc860df34bef589fa3da429cf50`:
 
@@ -704,10 +718,10 @@ child of `review_target_commit`**.
    immutable. Supersession will be **codex R7 → R8**, **gemini R7 → R8**, and **glm R7 → R8** — all
    three logical dispatch ids advance **R7 → R8**, and **the wrapper owns every backlink**.
 
-3. **Author the three fresh `.r8` prompts.** Each must name **rev11.5.1** and repeat the **exact full
+3. **(HISTORICAL — already done)** Author the three fresh `.r8` prompts. Each named **rev11.5.1** and repeated the **exact full
    40-char `review_target_commit`**. No cross-round stitching.
 
-**Step 3b — COMMIT AND AUDIT THE FIVE-FILE PACKET BEFORE ANY PROVIDER CALL.**
+**Step 3b (HISTORICAL — already performed) — commit and audit the five-file packet before any provider call.**
 
 The packet is exactly **five files** — the intent, the seeded result, and the three prompts:
 
@@ -723,7 +737,7 @@ test "$(git rev-parse HEAD^)" = "$review_target_commit"           # packet MUST 
 **An independent packet audit must return DISPATCH before any provider is called.** No provider call
 may precede that verdict.
 
-4. **Dispatch every row with `--round 8`**, against the `.r8` intent/result pair, letting the
+4. **(HISTORICAL — already dispatched; DO NOT RE-DISPATCH)** Dispatch every row with `--round 8`, against the `.r8` intent/result pair, letting the
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit,
    normalize, or repair any row, artifact, or receipt. Launch **all three seats concurrently as one
    fresh wave**. **There is NO same-round retry of ANY seat** (see the **B.1 Round 8 override** in § 5)
@@ -800,7 +814,7 @@ may precede that verdict.
    )
    ```
 
-5. **Commit the r8 evidence promptly** once the round lands, before any further mutation — whether
+5. **(HISTORICAL — already committed at `8de47048`)** Commit the r8 evidence promptly once the round lands, before any further mutation — whether
    it passes or fails. **All r1–r7 evidence remains unchanged**, including the failed R4 rows, the
    F35-invalid R4 Gemini bytes, the R5 codex Reject, the R6 codex Request-changes, **and ALL THREE R7
    artifacts (codex Request changes, gemini Approve, attested GLM Approve), the R7 result, the R7
@@ -809,7 +823,7 @@ may precede that verdict.
    (`superseded_by_run_id`, `superseded_at`, `supersession_reason`) **before the R8 rows are
    appended.** **No manual edit of any row, artifact, result, or receipt is permitted.**
 
-6. **Verify** the r8 pair:
+6. **(HISTORICAL — already verified, exit 0)** Verify the r8 pair:
 
    ```bash
    bash scripts/verify-family-dispatch.sh --require-complete \
@@ -819,7 +833,9 @@ may precede that verdict.
      --adopter-root "$PWD"
    ```
 
-**Phase C opens only when all three counted r8 seats approve and the r8 bundle verifier exits 0.**
+**Phase C opened when all three counted r8 seats approved and the r8 bundle verifier exited 0 — and
+that CONDITION IS NOW SATISFIED. PHASE C IS OPEN.** This sentence is **consumed history**, not a
+pending condition.**
 R5 exited 0 mechanically but was 2 Approve / 1 Reject; R6 never even reached three seats
 (`require-complete` exit 1) — mechanical completeness is necessary, not sufficient, and an
 **incomplete board can never certify**.
@@ -859,8 +875,10 @@ version>`. Do not hand-author results or receipts. Use frontmatter-first output
 for AGY. Pre-scan every GLM prompt/identifier for secrets and constrain GLM
 output to verdict bytes only.
 
-Before Phase C, wrap the B.1 GLM dispatch in a fresh outer writable
-`XDG_DATA_HOME`/`XDG_STATE_HOME` workaround. After Phase C, do not externally
+**(HISTORICAL — the B.1 board is COMPLETE; this instruction is consumed and authorizes no new
+dispatch.)** Before Phase C, the B.1 GLM dispatch was wrapped in a fresh **operator-owned outer**
+writable `XDG_DATA_HOME`/`XDG_STATE_HOME` workaround — **not** the wrapper-owned per-capture root,
+which remains **Phase-C product work**. After Phase C, do not externally
 supply XDG paths: the implementation must prove wrapper ownership. Serialize
 every GLM/OpenCode seat with the atomic mkdir mutex:
 
@@ -907,16 +925,21 @@ strict D.6 must exit 0.
 
 ## 5. Provider-limited fallback path
 
-> ### B.1 ROUND 8 OVERRIDE — NO SAME-ROUND RETRY OF ANY SEAT
+> ### B.1 ROUND 8 OVERRIDE — CONSUMED / HISTORICAL (R8 PASSED; NO RERUN)
 >
-> **This override supersedes the generic "same-family retries first" guidance below for B.1
-> Round 8.** For R8 there is **NO same-round retry of ANY seat** — not codex, not gemini, not GLM —
-> and **no same-family retry, no fallback invocation, and no `fallback_models`** (every row is
+> **NON-ACTIONABLE.** **Round 8 already executed and PASSED unanimously.** This override is
+> **consumed history**. **It authorizes NOTHING**: do **not** create any new R8 file, do **not**
+> dispatch any R8 seat, and do **not** call any provider under it.
+>
+> *(Historical text, as it applied before the wave.)* This override superseded the generic
+> "same-family retries first" guidance below for B.1
+> Round 8. For R8 there was **NO same-round retry of ANY seat** — not codex, not gemini, not GLM —
+> and **no same-family retry, no fallback invocation, and no `fallback_models`** (every row was
 > `[]`).
 >
-> **If any R8 seat fails for any reason, PRESERVE the failed wave exactly as produced** — every
-> byte, including failed rows, invalid artifacts, and external diagnostics — **commit that evidence,
-> and HALT.** Do **not** re-invoke the seat, repair it, normalize it, or substitute for it. The only
+> **Had any R8 seat failed, the failed wave was to be PRESERVED exactly as produced** — every
+> byte, including failed rows, invalid artifacts, and external diagnostics — **committed, and
+> HALTED.** No re-invoke, repair, normalize, or substitute. The only
 > remedy is a **later, full, fresh three-seat round** with new authorization.
 >
 > This is not theoretical: R4 was retried into R5, R5 into R6, and R6's GLM leg was never dispatched

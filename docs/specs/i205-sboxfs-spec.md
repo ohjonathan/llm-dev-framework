@@ -23,8 +23,15 @@ status: completed
 > **R4.8** withdraws the false "no F36 product behavior changes" promise (F36 **mechanics** are
 > unchanged while consuming the **sanitized** snapshot, but for **root-bearing** captures its
 > **observable bytes and hashes INTENTIONALLY change**). **Mechanical completeness is not
-> certification.** Phase C remains **LOCKED**; the next gate is a **full fresh Round 8** of all three
-> seats.
+> certification.**
+>
+> **LIFECYCLE STATUS (contract semantics unchanged).** **B.1 Round 8 EXECUTED and was UNANIMOUS —
+> 3 Approve / 0 dissent.** **B.1 CERTIFIES, and PHASE C IS OPEN**, authorized to a **FRESH Claude
+> implementation-author session**. **No spec requirement changes.** **OVERALL STRICT-P3 AND FINAL
+> CERTIFICATION REMAIN PENDING D.2, D.5, the post-board falsification adjudication, and D.6** — B.1
+> certifying is **not** the deliverable certifying. The immutable R8 intent's
+> `strict_p3_certified: false` is **unchanged**. See
+> `docs/reviews/i205-sboxfs-B.1-r8-gate-adjudication.md`.
 
 > **rev11.4 (SUPERSEDED by rev11.5).** B.1 **Round 6** was a **failed / incomplete
 > gate**: the Codex peer seat completed with **genuine direct-run evidence** and returned **Request
