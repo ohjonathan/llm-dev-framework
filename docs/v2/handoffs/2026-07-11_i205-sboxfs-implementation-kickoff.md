@@ -86,115 +86,58 @@ Implement only this behavior:
 - Extend the closed `opencode_dispatch_failure_class` enum with
   `sandbox-filesystem-denied` in the producer, verifier, deterministic fixture,
   live-probe consumer, Template 02 documentation, and CHANGELOG.
-- Classify a strong same-line `FileSystem.open .../opencode/log/opencode.log`
-  stderr signature after the existing strong Bun/SQLite migration class and
-  before HTTP, auth, timeout, and generic output failures. Require slash
-  boundaries plus an `opencode.log` word boundary; bare `FileSystem.open`, an
-  adjacent-name path such as `notopencode`, a `.bak` suffix, another file, or
-  stdout/upstream prose mentioning `opencode.log` must not match.
-- Give every OpenCode capture one private writable runtime root with distinct
-  `XDG_DATA_HOME` and `XDG_STATE_HOME` children. Scope them only to the
-  OpenCode version probe and every primary/fallback attempt for that capture;
-  reuse them across bounded retries of that capture, never across captures.
-  Clean the root on success, failure, signal, or early exit without breaking
-  the wrapper's existing result/receipt lock cleanup. Use one composable
-  cleanup owner (cleanup stack or capture-scoped subshell); do not install an
-  `EXIT` trap that a later `trap - EXIT` silently erases or that overwrites an
-  existing lock cleanup handler.
-- Keep attempt stdout/stderr ephemeral until the local stderr classifier has
-  run and every lexical/realpath spelling of the generated root has been
-  replaced by a fixed marker. Derive raw captures, hashes, stderr tails,
-  promotion inputs, results, receipts, logs, and attestation evidence only from
-  the sanitized bytes; signals/early exits must not strand unsanitized output.
+- Classify a whole-line local open-denial **stderr** signature whose path is **exactly this
+  capture's generated `XDG_DATA_HOME/opencode/log/opencode.log` spelling** — built from
+  `re.escape()` of its lexical and realpath forms, with the captured path never lowercased and
+  compared exactly, and case-insensitivity applied only to the diagnostic words. It ranks after
+  the existing strong Bun/SQLite migration class and before HTTP, auth, timeout, and generic
+  output failures. Bare `FileSystem.open`, an adjacent-name path such as `notopencode`, a
+  `.bak` suffix, another file, cross-line tokens, stdout/upstream prose, plain stderr prose,
+  and a **foreign root** must not match. **Per attempt, before M5**: raw Bun/SQLite first, then
+  the raw capture-bound stderr signature, bind the local class, sanitize, then the unchanged
+  generic classes. **Either local class suppresses wrapper fallback**; otherwise existing
+  fallback behavior is unchanged.
+- Give every OpenCode capture one private writable runtime root (Python `tempfile.mkdtemp`
+  under a validated absolute temp parent, mode 0700, identity recorded) with distinct
+  `XDG_DATA_HOME` and `XDG_STATE_HOME` children. **Scope them to the OpenCode version probe
+  and every EXISTING primary/fallback attempt for that capture**; one capture owns one root,
+  reused across its existing bounded attempts, never across captures.
+- **Supervise** the version probe and each existing attempt in a fresh process group/session,
+  with the Bash-visible supervisor **backgrounded and an interruptible wait** (a foreground
+  child makes Bash defer its traps). On a catchable signal, latch and forward the first
+  `HUP`/`INT`/`TERM` and terminate/drain the **active group**. **A status code alone is not
+  quiescence proof**: require a nonce/pipe-bound acknowledgement, direct-child reap, and
+  original-PGID `ESRCH`. **Clean only after proven quiescence** — do not read, sanitize, or
+  delete the temp captures before it — using an identity- and boundary-checked, **fd-rooted,
+  no-follow recursive** deletion. On **unproved quiescence or `SIGKILL`**, persist nothing
+  capture-derived and **preserve the private mode-0700 residue for manual cleanup**. Do **not**
+  break the wrapper's existing result/receipt lock cleanup, and make **no result/artifact
+  transaction changes**.
+- Keep attempt stdout/stderr ephemeral until the local classifier has run and every spelling of
+  the generated root (lexical, realpath, JSON-escaped, `file://`, and the bare sentinel) has
+  been replaced by a fixed marker. **Scrub, before persistence, exactly these wrapper-owned and
+  wrapper-derived surfaces:** the wrapper-owned stdout/stderr captures, raw sidecars, stderr
+  tails, hashes, result/receipt metadata, wrapper logs, and route-attestation evidence derived
+  from those captures. **Private mode-0700 residue is permitted on `SIGKILL` or unproved
+  quiescence** — there is **no absolute "no stranded output" guarantee**, and **no claim** that
+  arbitrary adopter files written by the external CLI are cleaned or scrubbed.
 - Do not override `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`, and never
   modify or delete the user's OpenCode state.
 - Extend the existing `command_env_redacted` object with only
-  `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. Never
-  persist the generated path in YAML, raw captures, stderr tails, receipts,
-  route-attestation evidence, or logs.
-- **Close CX-1 by removing the file-write channel, not by transacting around it.** argv is
-  exactly `opencode run --pure --agent llm-dev-review --model <exact opencode_model_ref>
-  --dir <repo-root> <prompt>` — `--pure` exactly once; `--agent`/`--model`/`--dir` exactly
-  once each with the stated following values; **no `--auto` and no `--auto=*`**. Set
-  `OPENCODE_DISABLE_PROJECT_CONFIG=1`. Pin `default_agent: llm-dev-review`, `mode: primary`,
-  and **both global and agent model**, with **ordered, duplicated** permission maps at top
-  level and on the agent: `"*"` **deny first**, then **only** `read`/`grep`/`glob`/`list`
-  allow; every other tool (`edit`/write-equivalent, `bash`/shell, `task`, custom, MCP,
-  `external_directory`) stays denied. **Fail-closed preflights attest the resolved config and
-  the exact primary agent before model launch.** The model runs in the **normal adopter
-  worktree**, can **only return stdout**, and prompts remain **byte-identical** while
-  explicitly saying **do not write files**.
-- **Threat model is bounded to a trusted, operator-owned global config**, because
-  `HOME`/`XDG_CONFIG_HOME` must remain real. Still fail closed on ambiguity: `--pure`
-  mandatory; `plugin: []` and MCP empty; no project config; no active custom tools/skills; and
-  the **exact effective enabled-tool inventory and origins must be the four built-ins only**.
-  **Refuse** a recognized user custom-tool/skill root or any resolved tool/MCP entry —
-  **including a name collision with `read`/`grep`/`glob`/`list`**. **Do not claim `--pure`
-  alone disables all custom tools.** The same-UID / detached-descendant residual stands.
-- **Config/agent preflight output is exceptional.** `debug config` may expand secrets, so its
-  **stdout AND stderr** are consumed **only by a bounded in-memory parser** — never written to
-  runtime capture files, logs, diagnostics, the result, or the receipt. An explicit **byte
-  ceiling** applies; **overflow kills and drains** the supervised child and **fails closed**.
-  Only **constant pass/fail diagnostics** are emitted. Model-run stdout/stderr alone use the
-  runtime temp captures.
-- **Forward-only cutover predicate (no schema field).** A result attempts the new contract when
-  `execution_cli: opencode` **and** either `command_env_redacted` XDG key is present, or any of
-  `--pure`/`--agent`/`llm-dev-review` appears. **Partial tuples fail.** The full tuple requires
-  **both** XDG keys exactly `<redacted>`, the exact argv/config tuple above, and **no
-  written-file keys**. A full-tuple **completed** row requires `artifact_source` exactly
-  `raw_transcript_promoted`; a full-tuple **failed** row requires exactly **`worker_file`**
-  (the producer's existing sanitized-stdout failure value — `raw_stdout` is Gemini-only and is
-  **not** verifier-valid for OpenCode), with no promoted-artifact keys and a class from the
-  closed enum. `opencode_written_file_promoted` and every `opencode_promoted_artifact_*` key
-  are rejected **by KEY PRESENCE**, including `null`/empty. Rows with **zero** cutover
-  components retain existing verifier behavior. This is a **narrow forward-only verifier
-  rule**, not rev7's projection R30-B.
-- **For new OpenCode captures, a claimed or written-file recovery path is a FAILURE,
-  never an F38 promotion.** Accept only the existing **stdout / raw-transcript**
-  promotion path, after quiescence and sanitization. **All unmarked historical F38 rows
-  and existing verifier behavior are preserved**, and **no R30-B receipt discriminator
-  is invented**.
-- **Close CX-2 with a small supervisor contract.** Each OpenCode `--version` probe,
-  config/agent preflight, and model run is a **supervised child in a fresh process
-  group/session**. The Bash-visible supervisor is **backgrounded with an interruptible
-  wait** (a foreground child would defer Bash traps). The **first** `HUP`/`INT`/`TERM`
-  is **latched and forwarded**; then `TERM`, then a **bounded `KILL`**. **A status code alone
-  is NOT quiescence proof:** proof requires a **nonce/pipe-bound acknowledgement**, **direct-child
-  reap**, and **original-PGID `ESRCH`**, with the leader kept unreaped while destructive group
-  signals are issued where supported. Cover **signal before PGID publication**,
-  **normal-exit descendants**, and **supervisor death**. **Reaped / proven quiescence is required
-  before reading or sanitizing the temp captures and before deleting the runtime root**, and
-  **catchable-signal cleanup happens only after proven quiescence** (there is no unconditional
-  signal cleanup). If **proof is unavailable**, persist **no capture-derived result** and
-  **preserve the private mode-0700 runtime**; **private residue there is permitted** on
-  `SIGKILL` or unproved quiescence. **Artifact/result/receipt transaction semantics are NOT
-  modified.** Detached/new-session descendants remain an explicit residual.
-- **Cleanup.** Arbitrary XDG state is **nested**, so a "closed set, never recursive" rule is
-  impossible and is withdrawn. After **proven quiescence only**, perform an identity- and
-  boundary-checked, **fd-rooted, no-follow postorder recursive** deletion of the exact private
-  mode-0700 runtime root: open directories `O_DIRECTORY|O_NOFOLLOW`; unlink
-  non-directories/symlinks **without following**; `rmdir` children then the root; **abort and
-  preserve** on any identity/boundary ambiguity.
-- **XDG scope** = the `--version` probe, the config/agent preflights, and **exactly one model
-  attempt**. There is **no wrapper fallback and no wrapper retry** — no "primary/fallback"
-  attempts and no "bounded retries" — and **no "no stranded raw bytes" claim**.
-- **Local failure precedence is per quiescent attempt and BEFORE M5**: raw Bun/SQLite,
-  then the raw capture-bound sandbox stderr signature, **bind the local class**,
-  sanitize, then the generic 429/auth/HTTP/timeout/output classes. **Either local class
-  is terminal and suppresses retry.** The sandbox match is **structurally local** and
-  must **equal this capture's generated
-  `XDG_DATA_HOME/opencode/log/opencode.log` spelling**; a byte-identical upstream
-  imitation is an **explicit irreducible diagnostic-label bound**.
-- **All i205 board intents use `fallback_models: []` exactly.** For the new read-only
-  OpenCode path, a **non-empty list is rejected before launch**, so the existing
-  `model_to_use` bug cannot create **false fallback metadata**. **One wrapper model
-  attempt per capture**; a redispatch is a **new capture**. Generic non-OpenCode
-  fallback is **not redesigned**.
-- **Persist only sanitized** stdout/stderr and the derived hashes/tails/results/receipts.
-  `command_env_redacted` gains exactly `XDG_DATA_HOME` and `XDG_STATE_HOME` set to
-  `<redacted>`. `command_argv_redacted` may honestly include `--pure` and
-  `--agent llm-dev-review` but **gains no new public contract marker**. **Existing
-  schemas remain unchanged.**
+  `XDG_DATA_HOME: "<redacted>"` and `XDG_STATE_HOME: "<redacted>"`. **If either XDG key is
+  present in a new result/receipt, both exact markers are required**; historical rows with
+  neither remain unchanged. **No `artifact_source` predicate and no F38 key rejection.** Never
+  persist the generated path in YAML, raw captures, stderr tails, receipts, route-attestation
+  evidence, or logs.
+- **Preserve unchanged**, and do NOT add: the existing OpenCode argv, config discovery, prompt,
+  and model fallback; `worker_file`, F36, and F38 promotion semantics; artifact/result/receipt
+  locks; schemas; route attestation; and verifier behavior. In particular this slice adds **no**
+  `--pure`, `--agent`, config/agent preflights, permission policies,
+  `OPENCODE_DISABLE_PROJECT_CONFIG`, tool/MCP/skill checks, read-only or stdout-only claims,
+  cutover artifact-source rules, or F38 key rejection. Official OpenCode v1.17.18 source
+  falsifies a read-only guarantee under a real `XDG_CONFIG_HOME`: custom tool modules execute
+  **before** permission filtering, `debug agent` exposes no origins, `--pure` does not disable
+  tools/MCP/skills/global config, and there is no built-in `list` tool.
 - Preserve the #211 offset-500 classifier, all existing failure precedence,
   advisory/attested distinctions, the S6a same-capture binding, caller
   environment, historical receipt bytes, and existing receipt/schema versions.
@@ -219,10 +162,10 @@ Primary product allowlist:
 - `examples/model-routing-neuralwatt-opencode-live-probe.py`
 - `templates/02-phase-dispatch-handoff.md`
 - `CHANGELOG.md`
-- `scripts/_lib/opencode_capture.py` — a **narrow allowed internal helper / test seam**
-  for **runtime-root ownership and portable process-group supervision only**. It is
-  **not** a projection, transaction, result, receipt, or lock coordinator. It is added to
-  the Phase C allowlist and compile checks and is **not implemented in Phase A**.
+- `scripts/_lib/opencode_capture.py` — the **narrow process-supervisor helper** that makes
+  runtime-root and capture cleanup safe. Not a projection, transaction, result, receipt, lock,
+  or policy coordinator. Added to the Phase C allowlist and compile checks (smoke and G-test);
+  **not implemented in Phase A**.
 
 The Phase 0 manifest may additionally allow only this slice's spec, tracker,
 manifest, handoff reference, review/prompts/captures/receipts, D.6, retro, and
@@ -270,13 +213,10 @@ Phase B.1:
   evidence. Preserve byte-identical `.r1` snapshots; do not repurpose the
   unsuffixed paths after the round-1 Codex blocker and GLM route-redaction
   failure.
-- Rounds 1 and 2 are **superseded history**, preserved byte-identically
-  (`B.1.r1-*`/`B.1.r2-*` pairs, `.r1`/`.r2` prompts and verdicts, and the
-  `docs/reviews/i205-sboxfs-B.1-*.r1.md` / `*.r2.md` copies). Round 2 returned
+- Rounds 1 and 2 are **superseded history**, preserved byte-identically. Round 2 returned
   2 approve / 1 request-changes and is **not** the gate.
-- **Round 3 is the normative final B.1 round, and its unanimity is the Phase-C gate**:
-  `review-board/i205-sboxfs/B.1.r3-dispatch-intent.yaml`,
-  `B.1.r3-dispatch-result.yaml`, `.r3` prompts and verdicts, and
+- **Round 3 is the normative final B.1 round and its unanimity is the Phase-C gate**:
+  `B.1.r3-dispatch-intent.yaml`, `B.1.r3-dispatch-result.yaml`, `.r3` prompts and verdicts, and
   `docs/reviews/i205-sboxfs-B.1-*.r3.md`.
 - `review-board/i205-sboxfs/B.1-dispatch-intent.yaml`
 - `review-board/i205-sboxfs/B.1-dispatch-result.yaml`
@@ -303,10 +243,10 @@ Phase C product implementation:
 - `examples/model-routing-neuralwatt-opencode-live-probe.py`
 - `templates/02-phase-dispatch-handoff.md`
 - `CHANGELOG.md`
-- `scripts/_lib/opencode_capture.py` — a **narrow allowed internal helper / test seam**
-  for **runtime-root ownership and portable process-group supervision only**. It is
-  **not** a projection, transaction, result, receipt, or lock coordinator. It is added to
-  the Phase C allowlist and compile checks and is **not implemented in Phase A**.
+- `scripts/_lib/opencode_capture.py` — the **narrow process-supervisor helper** that makes
+  runtime-root and capture cleanup safe. Not a projection, transaction, result, receipt, lock,
+  or policy coordinator. Added to the Phase C allowlist and compile checks (smoke and G-test);
+  **not implemented in Phase A**.
 
 Phase D.2 and D.3:
 

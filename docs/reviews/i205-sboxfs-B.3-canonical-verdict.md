@@ -281,3 +281,59 @@ correction**. **No projection and no artifact transaction is reintroduced.**
 
 **Phase C remains locked** pending a fresh unanimous B.1 round 3. Rev 9 is **not**
 authorization to route.
+
+### Rev 9 — REJECTED / NO-ROUTE (premise falsified by official source)
+
+Official **OpenCode v1.17.18 source** falsified rev 9's tool-origin / read-only premise:
+
+- **custom tool modules execute BEFORE permission filtering**, so a permission map cannot
+  contain them;
+- **`debug agent` exposes no origins**, so the "tool-origin inventory" attestation rev 9
+  depended on is not obtainable;
+- **`--pure` does not disable tools, MCP, skills, or global config** — it disables external
+  plugins only;
+- **there is no built-in `list` tool**, so the "four built-ins" allowlist was wrong on its face.
+
+A read-only guarantee is therefore **not enforceable** with a real `XDG_CONFIG_HOME`, which
+this route requires. The security predicate is **not patched** — the entire unauthorized
+read-only design is **removed**.
+
+### Rev 10 — return to the user's exact Move-1 scope (current)
+
+Product behavior added by i205 is **only**: the `sandbox-filesystem-denied` enum/classifier;
+wrapper-owned per-capture `XDG_DATA_HOME`/`XDG_STATE_HOME`; generated-root sanitization and the
+redacted env metadata; focused fixtures, live probe, and docs. The narrow **process-supervisor
+helper** is kept solely to make runtime-root/capture cleanup safe.
+
+**Preserved unchanged** (and explicitly not added): the existing OpenCode **argv**, **config
+discovery**, **prompt**, and **model fallback**; **`worker_file`**, **F36**, **F38**;
+**artifact/result/receipt locks**; **schemas**; **route attestation**; and **verifier
+behavior**. No `--pure`, no `--agent`, no preflights, no permission policies, no
+`OPENCODE_DISABLE_PROJECT_CONFIG`, no tool/MCP/skill checks, no read-only or stdout-only claims,
+no cutover artifact-source rules, and no F38 key rejection.
+
+#### Round-2 CX-1 — re-adjudicated
+
+CX-1 attacked a **voluntarily expanded** promise: that the wrapper would sanitize and transact
+around **model-created files** in the adopter tree. **That promise is no longer part of this
+issue.** The attack therefore has no target, and every lease / quarantine / reservation /
+transaction / projection mechanism built to satisfy it is **withdrawn**.
+
+Rev 10 sanitizes and governs **only** wrapper-owned OpenCode **stdout/stderr captures** and
+**wrapper-derived** metadata/evidence. Existing external-CLI **worker-file and F38 side effects
+and promotion semantics are unchanged and out of this slice**. The spec makes **no claim** that
+arbitrary adopter files written by the external CLI are cleaned or scrubbed.
+
+#### Round-2 CX-2 — kept, narrowly
+
+CX-2 survives only as it applies to **wrapper-owned temp captures and runtime cleanup**: the
+version probe and each **existing** primary/fallback attempt is supervised in a fresh process
+group/session; one capture owns one runtime root reused across its existing bounded attempts;
+on a catchable signal the active group is terminated and drained, and cleanup happens **only
+after proven quiescence** (a status code alone is **not** proof — a nonce/pipe-bound
+acknowledgement, direct-child reap, and original-PGID `ESRCH` are required); on unproved
+quiescence or `SIGKILL`, private mode-0700 residue is **preserved** for manual cleanup.
+**No result/artifact transaction changes.**
+
+**Phase C remains locked** pending a fresh unanimous B.1 round 3. Rev 10 is **not** route
+authorization.
