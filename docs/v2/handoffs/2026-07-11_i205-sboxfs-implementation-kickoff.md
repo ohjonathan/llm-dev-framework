@@ -358,8 +358,11 @@ Phase B.1:
   `docs/reviews/i205-sboxfs-B.1-*.r2.md` and `docs/reviews/i205-sboxfs-B.1-*.r3.md`. Round 4
   **routed and failed its gate**; only its **valid GLM** verdict is copied
   (`docs/reviews/i205-sboxfs-B.1-glm-adversarial.r4.md`) — the F35-invalid Gemini artifact is **not**
-  copied and Codex produced none. The **normative final** verdict copies are the **`.r5`** ones
-  (§ 3b).
+  copied and Codex produced none. The **`.r5`** copies and the **two valid `.r6`** copies (codex
+  Request-changes, gemini Approve) are **HISTORICAL** — **none of them is the normative final set**.
+  **No GLM `.r6` copy exists and none may be created.** The **`.r7`** copies become **normative ONLY
+  IF a full fresh Round 7 lands with all three counted seats unanimous** (§ 3b); until then there is
+  **no normative final verdict set**.
 - `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md`
 
 Phase C product implementation:
@@ -416,7 +419,7 @@ Phase D.5:
 Shared dispatch evidence:
 
 - `review-board/i205-sboxfs/lifecycle-receipts.yaml` is the wrapper-owned
-  append/supersession index; the wrapper may add **r2-r6** backlinks to prior rows,
+  append/supersession index; the wrapper may add **r2-r7** backlinks to prior rows,
   but operators must not edit those rows manually.
 - wrapper-owned prompts under `review-board/i205-sboxfs/.prompts/`
 - raw captures under `review-board/i205-sboxfs/.raw/`
@@ -456,7 +459,7 @@ Phase E:
 The Meta Orchestrator, not this slice, reconciles the shared disposition
 register, v2 implementation tracker, and ROADMAP after the PR returns.
 
-## 3b. B.1 round-6 supersession procedure (executable)
+## 3b. B.1 round-7 supersession procedure (executable)
 
 Rounds 1, 2, and **3** are **superseded history**. Round 3 returned **2 Approve / 1 Request
 changes** and is **not** the gate; its artifacts are preserved unchanged.
@@ -521,19 +524,32 @@ repair any of them for round 7.
 
 Execute in this order:
 
+**Step 0 — CAPTURE THE REVIEW TARGET BEFORE CREATING ANY R7 FILE.**
+
+The reviewers must target the **corrected control commit**, *not* the packet or evidence HEAD. So,
+on a **clean tree**, **before** authoring any R7 file:
+
+```bash
+review_target="$(git rev-parse HEAD)"   # full 40-char corrected-control-commit SHA
+```
+
+Write that **full 40-character** value into the intent field **`review_target_commit`** (this is the
+established field name — **there is no `review_target_sha`**). **All three fresh prompts must repeat
+that exact full SHA** and require review of **that commit**. The **packet commit must be the direct
+child of `review_target_commit`**.
+
 1. **Create** `review-board/i205-sboxfs/B.1.r7-dispatch-intent.yaml` with:
+   - `review_target_commit: <the full 40-char SHA captured in Step 0>`;
    - the **same three dispatch IDs** (`i205-sboxfs-b1-codex-peer`,
      `i205-sboxfs-b1-gemini-align`, `i205-sboxfs-b1-glm-adv`);
-   - **`phase: B.1` inside EVERY dispatch row** (the R4 omission denied AGY transcript-final
-     recovery);
+   - **`phase: B.1` inside EVERY dispatch row**;
    - `.r7` prompt paths (`prompts/B.1-<seat>.r7.prompt.md`) and `.r7` expected-artifact paths
      (`B.1-<seat>.r7.md`);
-   - `status: pending` on every row;
-   - `fallback_models` per the existing strict board contract (`[]` for every i205 row).
+   - `status: pending` on **every** row;
+   - **`fallback_models: []` on every row.**
 
-2. **Seed** `review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml` from a **byte-identical copy**
-   of the **committed post-R6** `B.1.r6-dispatch-result.yaml` — including every prior row — before
-   the first r7 dispatch. Its initial sha256 MUST equal
+2. **Seed** `review-board/i205-sboxfs/B.1.r7-dispatch-result.yaml` as a **byte-identical copy** of
+   the **committed post-R6** result. Its initial sha256 **MUST** equal
    `372a8afaa6d09464758064636970b0ce092a1c68e99e3835f865ac536f8fd7fd`:
 
    ```bash
@@ -547,23 +563,85 @@ Execute in this order:
    immutable. Supersession will be **codex R6 → R7**, **gemini R6 → R7**, and **glm R5 → R7**
    (skipping the **nonexistent** R6 GLM).
 
-3. **Dispatch every row with `--round 7`**, against the `.r7` intent/result pair, letting the
+3. **Author the three fresh `.r7` prompts.** Each must name **rev11.4** and repeat the **exact full
+   40-char `review_target_commit`**. No cross-round stitching.
+
+**Step 3b — COMMIT AND AUDIT THE FIVE-FILE PACKET BEFORE ANY PROVIDER CALL.**
+
+The packet is exactly **five files** — the intent, the seeded result, and the three prompts:
+
+```bash
+git status --short          # the diff must contain EXACTLY those five files, nothing else
+git commit ...              # commit the five-file packet
+git rev-parse HEAD^         # MUST equal $review_target_commit (packet is its direct child)
+git status --short          # MUST be clean
+```
+
+**An independent packet audit must return DISPATCH before any provider is called.** No provider call
+may precede that verdict.
+
+4. **Dispatch every row with `--round 7`**, against the `.r7` intent/result pair, letting the
    wrapper own every supersession link and receipt backlink. Operators must not hand-edit,
    normalize, or repair any row, artifact, or receipt. Launch **all three seats concurrently as one
-   fresh wave**; there is **no same-round retry** and **no cross-round stitching**.
+   fresh wave**. **There is NO same-round retry of ANY seat** (see the B.1 Round 7 override in § 5)
+   and **no cross-round stitching**.
 
-   **GLM (the named attested-literal exception):** omit `--orchestrator-family` **ENTIRELY** — the
-   R6 GLM leg was never dispatched precisely because it was supplied together with the cross-family
-   literal model, and the wrapper's **P14** guard refused it (**rc 64**). Dispatch with
-   `--family glm --expected-cli opencode --model glm-5.2 --round 7`. Serialize on the exact **atomic
-   `mkdir` lock** `/tmp/llm-dev-glm-dispatch.lock` with a **holder file and trap cleanup** — **no**
-   `flock` regular file, **no** `.d` alternate, **no** `--batch-id`, **no** `--allow-sequential`,
-   **no** fallback.
+   **Batch rules — ALL THREE seats.** Pass **no `--dispatch-batch-id`** (the real flag is
+   `--dispatch-batch-id`; **there is no `--batch-id`**) and **no `--allow-sequential`**. The wrapper
+   must **auto-record exactly `auto-i205-sboxfs-B.1-round-7`** on all three completed result rows and
+   receipts, **with no sequential caveat**. `fallback_models` is `[]` on every row and **no fallback
+   invocation may occur**.
 
-   **Codex:** use the coherent **per-process ChatGPT app CLI / adjacent-host pair via `PATH`** on
-   that wrapper process only, with `--model auto` (**no literal model**). **Never** set
-   `CODEX_CODE_MODE_HOST_PATH`. **Recheck the pair pins and strict signatures immediately BEFORE and
-   immediately AFTER the wave, and abort on any change.**
+   **Codex — bind provenance to that wrapper process only:**
+
+   ```bash
+   env -u CODEX_CODE_MODE_HOST_PATH \
+     PATH="/opt/homebrew/opt/ripgrep/bin:/Applications/ChatGPT.app/Contents/Resources:$PATH" \
+     bash scripts/dispatch-family-review.sh \
+       --family codex --expected-cli codex --model auto --round 7 ...
+   ```
+
+   **Before AND after the whole wave**, require all of:
+
+   - CLI sha256 `e48ce8a0455b97ba25aa6b373f694ad7788f960c4bfc311f68b6d5bf7121f2f4`
+   - adjacent host sha256 `3b7a1a7b4652d7e3cb905f3c0ffe4604db242dd3dc59d7ea6b65c58140352713`
+   - **strict** signatures, team `2DC432GLL2`
+   - resolved executable `/Applications/ChatGPT.app/Contents/Resources/codex`
+   - version `codex-cli 0.144.0-alpha.4`
+   - `CODEX_CODE_MODE_HOST_PATH` **unset**
+
+   **Abort on any change.** This is **per-process same-family executable distribution selection —
+   NOT fallback**, and not provider or model substitution.
+
+   **GLM — the named attested-literal exception.** **OMIT `--orchestrator-family` ENTIRELY.** Do
+   **not** pass `claude`, do **not** pass `codex`, and do **not** falsely claim `glm`. The R6 GLM leg
+   was never dispatched precisely because `--orchestrator-family claude` was supplied together with
+   the cross-family literal model, and the wrapper's **P14** guard refused it (**rc 64**). Dispatch
+   with exactly:
+
+   ```
+   --family glm --expected-cli opencode --model glm-5.2 --round 7
+   ```
+
+   Serialize on the exact **atomic `mkdir`** lock, in a **scoped subshell whose `EXIT` trap always
+   runs** — **no `flock`, no `.d` alternate, no recursive deletion**. The fresh outer XDG root is
+   bound to **this pre-Phase-C GLM wrapper process only**:
+
+   ```bash
+   (
+     until mkdir /tmp/llm-dev-glm-dispatch.lock 2>/dev/null; do sleep 2; done
+     trap '
+       rm -f /tmp/llm-dev-glm-dispatch.lock/holder
+       rmdir /tmp/llm-dev-glm-dispatch.lock
+     ' EXIT
+     echo "$$" > /tmp/llm-dev-glm-dispatch.lock/holder
+
+     XR="$(mktemp -d)"; chmod 700 "$XR"; mkdir -p "$XR/data" "$XR/state"
+     XDG_DATA_HOME="$XR/data" XDG_STATE_HOME="$XR/state" \
+       bash scripts/dispatch-family-review.sh \
+         --family glm --expected-cli opencode --model glm-5.2 --round 7 ...
+   )
+   ```
 
 4. **Commit the r7 evidence promptly** once the round lands, before any further mutation — whether
    it passes or fails. All r1–**r6** evidence remains unchanged, including the failed R4 rows, the
@@ -656,6 +734,21 @@ The lifecycle verifier must report exactly `strict_p3_review_complete` and
 strict D.6 must exit 0.
 
 ## 5. Provider-limited fallback path
+
+> ### B.1 ROUND 7 OVERRIDE — NO SAME-ROUND RETRY OF ANY SEAT
+>
+> **This override supersedes the generic "same-family retries first" guidance below for B.1
+> Round 7.** For R7 there is **NO same-round retry of ANY seat** — not codex, not gemini, not GLM —
+> and **no same-family retry, no fallback invocation, and no `fallback_models`** (every row is
+> `[]`).
+>
+> **If any R7 seat fails for any reason, PRESERVE the failed wave exactly as produced** — every
+> byte, including failed rows, invalid artifacts, and external diagnostics — **commit that evidence,
+> and HALT.** Do **not** re-invoke the seat, repair it, normalize it, or substitute for it. The only
+> remedy is a **later, full, fresh three-seat round** with new authorization.
+>
+> This is not theoretical: R4 was retried into R5, R5 into R6, and R6's GLM leg was never dispatched
+> at all. **An incomplete board can never certify.**
 
 No provider-limited fallback is pre-authorized. Perform bounded diagnosis and
 same-family retries first. Fewer than three eligible non-author families is

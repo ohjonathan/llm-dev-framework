@@ -16,10 +16,12 @@ status: completed
 > review and returned **Approve**; and the **GLM adversarial seat was never dispatched**. **Round 6
 > was never a completed three-seat board and never two approvals.** Rev11.4 applies the **single
 > narrow correction** the Codex blocker requires — scoping the sanitized-snapshot and hash
-> guarantees to **capture-derived** surfaces, and stating that **model-written artifact bytes lie
-> outside the capture sanitizer boundary while their exact integrity bindings still bind the final
-> on-disk artifact bytes** (**R4.6**). **No schema, verifier, F36/F38, route-attestation, or product
-> behavior changes.** Phase C remains **LOCKED**; the next gate is a **full fresh Round 7** of all
+> guarantees to **capture-derived** surfaces, and stating that **model-written `worker_file` / F38
+> artifact bytes lie outside the capture sanitizer boundary while their exact integrity bindings
+> still bind the final ACCEPTED on-disk artifact bytes** (**R4.6**). **ALL EXISTING artifact
+> acceptance/rejection gates remain unchanged** — i205 adds **no new** generated-root-specific
+> sanitizer or rejection predicate. **F36 is capture-derived and stays INSIDE the sanitizer
+> boundary.** **No schema, verifier, F36/F38, route-attestation, or product behavior changes.** Phase C remains **LOCKED**; the next gate is a **full fresh Round 7** of all
 > three seats.
 
 > **Rev 10 — return to Move-1 scope.** Revisions 3–7 expanded this slice far beyond the
@@ -186,8 +188,10 @@ against a hostile same-UID actor.
 
 **Scope of that guarantee (rev11.4).** It governs the **enumerated wrapper-owned / capture-derived
 surfaces of R4.3**. It does **not** govern **model-written artifact bytes**: the verdict artifact
-produced by the external CLI is **outside the capture sanitizer boundary**, exactly as `worker_file`
-/ F36 / F38 semantics have always been preserved (R6, R7). See **R4.6**.
+produced by the external CLI is **outside the capture sanitizer boundary**, exactly as
+**`worker_file` / F38** exact-byte semantics have always been preserved (R6, R7). **F36 is
+capture-derived — it promotes raw stdout — so F36's input stays INSIDE this boundary.** **All
+existing artifact acceptance/rejection gates still apply.** See **R4.6**.
 
 #### R4.3 Sanitizer boundary
 
@@ -206,8 +210,10 @@ The boundary covers **all** of:
 - **route-attestation evidence — sanitized *before* persistence**.
 
 **Every hash derived from a surface in this boundary is computed over sanitized bytes.** No
-**capture-derived** hash is computed over pre-sanitization bytes. **Model-written artifact bytes are
-NOT in this boundary** and are **not** sanitized — their integrity bindings are stated in **R4.6**.
+**capture-derived** hash is computed over pre-sanitization bytes. **Model-written `worker_file` / F38 artifact bytes are
+NOT in this boundary** and are **not** run through the capture-runtime-root sanitizer — their
+integrity bindings, and the **unchanged existing acceptance/rejection gates**, are stated in
+**R4.6**. **F36 is capture-derived and IS in this boundary.**
 
 #### R4.4 Producer / verifier markers (exact statement)
 
@@ -232,31 +238,44 @@ added.
 
 Rev11.3 stated the sanitized-snapshot and hash guarantees **absolutely** ("all persisted bytes",
 "all hashes"), while the **same** contract preserved **exact-byte** model-written artifact
-semantics (`worker_file`, F36, F38 — R6, R7). The frozen implementation copies and hashes the
+semantics (**`worker_file`** and **F38** — R6, R7). The frozen implementation copies and hashes the
 **exact validated model artifact bytes**, and the final artifact hash, the F38 promoted hash, the
-receipt output-artifact hash, and the `live_probe` artifact hash all **bind those final on-disk
-model-written bytes**, which the verifier **rehashes**. A generated-runtime-root string can legally
-occur inside a model verdict, pass the generic secret scanner, and **change the artifact SHA if
-sanitized**. **The two promises could not both be true as written.** This section resolves it, and
-resolves **only** it.
+receipt output-artifact hash, and the `live_probe` artifact hash all **bind those final accepted
+on-disk model-written bytes**, which the verifier **rehashes**. A generated-runtime-root string can
+legally occur inside a model verdict and **change the artifact SHA if sanitized**. **The two
+promises could not both be true as written.** This section resolves it, and resolves **only** it.
 
 1. **The sanitized-snapshot guarantee is scoped**, not absolute. It applies to the **enumerated
    wrapper-owned / capture-derived surfaces** of R4.3, and to the **hashes, metadata, and
    diagnostics derived from those surfaces**.
-2. **Model-written artifact bytes are OUTSIDE the capture sanitizer boundary.** The wrapper does
-   **not** scrub them.
-3. **Exact artifact integrity bindings continue to bind the FINAL model-written artifact bytes**,
+2. **Model-written artifact bytes are OUTSIDE the capture sanitizer boundary.** They are **not run
+   through the capture-runtime-root sanitizer**.
+3. **Exact artifact integrity bindings bind the FINAL ACCEPTED on-disk artifact bytes**,
    byte-for-byte and unchanged: **`artifact_sha256`**, the **F38 promoted hash**, the **receipt
-   output-artifact hash**, and the **`live_probe` artifact hash**. Sanitizing the artifact would
-   **break** these bindings and the exact-byte promotion R7 preserves; therefore it is **not done**.
+   output-artifact hash**, and the **`live_probe` artifact hash**. Running the capture sanitizer
+   over the artifact would **break** these bindings and the exact-byte promotion R7 preserves;
+   therefore it is **not done**.
 4. **The serialized result, receipt, and route-attestation documents are themselves sanitized
    surfaces.** A generated root must never appear in **their** own bytes. An artifact **hash** may
    be recorded in them; the artifact's **content** is not inlined into them.
-5. **No artifact sanitization and no artifact rejection is added.** A verdict is **not** failed for
-   containing a generated-root-shaped string.
-6. **This is NOT a broad exception.** **Capture-derived and F36 inputs must still be sanitized
-   before any downstream use.** The carve-out is exactly the model-written artifact byte-stream and
-   nothing else.
+5. **ALL EXISTING artifact acceptance and rejection gates REMAIN UNCHANGED and still apply.** This
+   slice **does not disable, weaken, or bypass any of them**. They include, at minimum: **F35 /
+   frontmatter-first shape validation**; **schema / shape / family / role** checks; the **existing
+   secret scans**; the **F36 and F38 rules**; and the **verifier re-scan of committed artifacts**.
+   An F38 candidate still passes every existing gate before promotion.
+
+   **What i205 adds is nothing.** Precisely: **no NEW generated-runtime-root-specific sanitizer and
+   no NEW generated-runtime-root-specific rejection predicate is added by this slice.** A
+   root-shaped literal is **not, by itself, a new i205 rejection predicate** — but **the existing
+   gates may independently reject an artifact for their own reasons**, including a secret scan, and
+   **nothing here promises otherwise**.
+
+6. **F36 is CAPTURE-DERIVED, not part of this carve-out.** Frozen F36 promotes **raw stdout**, which
+   is a **capture** — so **F36's input stays INSIDE the sanitizer boundary and must be sanitized
+   before any downstream use**. **F36 mechanics are unchanged and no F36 product behavior changes.**
+   The carve-out names **only model-written `worker_file` / F38 bytes** and nothing else.
+7. **This is NOT a broad exception.** **Capture-derived and F36 inputs must still be sanitized
+   before any downstream use.**
 
 **No schema, verifier, F36/F38, route-attestation, or product behavior changes.** This is a
 **wording correction to an over-broad contract claim** — the frozen implementation already behaves
@@ -339,8 +358,10 @@ cleaned or scrubbed.** They are not.
 
 **Rev11.4 consistency note.** This exclusion is exactly why the R4.2/R4.3 sanitized-snapshot and
 hash guarantees are **scoped to capture-derived surfaces** and do **not** reach **model-written
-artifact bytes** (**R4.6**). Reading those guarantees as absolute contradicted this section and the
-exact-byte bindings R7 preserves.
+`worker_file` / F38 artifact bytes** (**R4.6**). Reading those guarantees as absolute contradicted
+this section and the exact-byte bindings R7 preserves. **F36 remains capture-derived** (it promotes
+raw stdout) and its input is **sanitized before downstream use**; **all existing artifact
+acceptance/rejection gates remain unchanged**.
 
 ### R7 — Preserved, unchanged, and explicitly NOT added
 
@@ -351,9 +372,13 @@ behavior**.
 
 **Exact-byte artifact integrity bindings are preserved (rev11.4).** **`artifact_sha256`**, the
 **F38 promoted hash**, the **receipt output-artifact hash**, and the **`live_probe` artifact hash**
-continue to bind the **final on-disk model-written artifact bytes**, and the verifier continues to
-**rehash** them. The wrapper does **not** sanitize, alter, or reject the artifact — doing so would
-change its SHA and break exactly these bindings. **No artifact sanitization or rejection is added**
+continue to bind the **final ACCEPTED on-disk model-written artifact bytes**, and the verifier
+continues to **rehash** them. The wrapper does **not run the capture-runtime-root sanitizer over the
+artifact** — doing so would change its SHA and break exactly these bindings. **ALL EXISTING artifact
+acceptance/rejection gates remain unchanged and still apply** (F35/frontmatter, schema/shape/family/
+role, existing secret scans, F36/F38 rules, verifier re-scan); i205 adds **no new**
+generated-root-specific sanitizer or rejection predicate, and a root-shaped literal is **not by
+itself** a new i205 rejection predicate — though **existing gates may independently reject it**
 (**R4.6**).
 
 **Qualification.** "Verifier behavior unchanged" means **unrelated and historical** verifier
@@ -519,7 +544,9 @@ stderr upstream envelope, plain stderr prose, foreign root).
 1. the existing OpenCode argv, config discovery, prompt, and model fallback are unchanged — no
    `--pure`, no `--agent`, no preflights, no permission policy, no
    `OPENCODE_DISABLE_PROJECT_CONFIG`, no tool/MCP/skill checks
-2. `worker_file`, F36, and F38 promotion semantics are unchanged; there is **no
+2. `worker_file`, F36, and F38 promotion semantics are unchanged (F36's **capture-derived** input
+   is still **sanitized before downstream use**; only model-written `worker_file`/F38 bytes are
+   outside the capture sanitizer boundary — R4.6); there is **no
    `artifact_source` predicate** and **no F38 key rejection**
 3. artifact/result/receipt locks, schemas, and route attestation are unchanged, and verifier
    behavior is unchanged for all **unrelated/historical** behavior — the only declared
@@ -532,7 +559,7 @@ stderr upstream envelope, plain stderr prose, foreign root).
   17 `PASS xdg-isolation:`, 10 `PASS supervisor:`, 6 `PASS local-class:`, and
   4 `PASS historical-compat:` lines, plus the classifier lines above.
 - No affirmative claim of "proven quiescence", "safe cleanup", or "private mode-0700 residue
-  preserved" appears in the **active rev11.3 contract** (spec, kickoff, manifest);
+  preserved" appears in the **active rev11.4 contract** (spec, kickoff, manifest);
   `capture-stable` and `managed-group-drained` are the only defined states, and neither is claimed
   to prove tree-wide descendant termination. **Historical snapshots, the verbatim Round-3 B.3
   body, and prior tracker rows intentionally retain those terms as evidence** — they are not
@@ -551,7 +578,7 @@ stderr upstream envelope, plain stderr prose, foreign root).
 - The verifier accepts `sandbox-filesystem-denied` on failed generic-OpenCode,
   NeuralWatt-GLM, and NeuralWatt-Qwen rows, and still fails closed on an unknown class.
 - No read-only, stdout-only, cutover, or F38-rejection behavior exists **in the active
-  rev11.3 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
+  rev11.4 contract**. (The living B.3 and tracker intentionally **retain rejected design history**
   as audit evidence; that history is not active contract.)
 - `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exits 0.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`

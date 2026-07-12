@@ -61,12 +61,22 @@ generated-root-shaped literal inside a model-written verdict. Its `direct-run` l
 **Its single blocker is a genuine contract defect, not an evidence failure, and it is ACCEPTED.**
 Rev11.3 promised **absolutely** that all persisted bytes, all hashes, diagnostics, and route
 evidence derive **only** from the sanitized post-capture snapshot — while the **same** contract
-**preserved exact-byte** model-written artifact semantics (`worker_file`, F36, F38). The frozen
+**preserved exact-byte** model-written artifact semantics (**`worker_file`** and **F38**). The frozen
 implementation copies and hashes the **exact validated model artifact bytes**; the final artifact
 hash, the F38 promoted hash, the receipt output-artifact hash, and the `live_probe` artifact hash
 all bind those **final on-disk model-written bytes**, which the verifier **rehashes**. A valid
 generated-runtime-root string can legally occur in a model verdict, pass the generic secret
 scanner, and **change the artifact SHA if sanitized**. **Both promises could not be true at once.**
+
+**Boundary note (rev11.4, stated by this adjudication).** The Codex artifact's wording groups
+`worker_file` / F36 / F38 together; **its bytes are preserved verbatim**, but the accurate boundary
+is narrower and rev11.4 states it: **F36 is CAPTURE-DERIVED** — frozen F36 promotes **raw stdout** —
+so **F36's input stays INSIDE the sanitizer boundary and is sanitized before downstream use**. The
+carve-out names **only model-written `worker_file` / F38 bytes**. Likewise, rev11.4 adds **no new**
+generated-root-specific sanitizer or rejection predicate, and **ALL EXISTING artifact
+acceptance/rejection gates remain unchanged** (F35/frontmatter, schema/shape/family/role, existing
+secret scans, F36/F38 rules, verifier re-scan); the integrity bindings bind the **final ACCEPTED**
+on-disk artifact bytes.
 
 It reported **no other blocker** across the state definitions, the pipe-retention asymmetry, the
 same-UID residuals, the spool modes and inheritance, `/dev/null` stdin, temporal interruption
@@ -84,9 +94,15 @@ cure the missing third seat.**
 
 ### GLM — NEVER DISPATCHED (orchestrator authoring defect, rc 64)
 
-The GLM leg **produced zero bytes**. The wrapper **refused the invocation** at its **P14
-model-selection-exclusion guard**, exiting **64**, **before** any provider call, capture, artifact,
-result row, receipt, or S6a route attestation:
+The GLM leg produced **zero provider/output-capture bytes**. **No wrapper-managed capture,
+artifact, result row, receipt, or S6a route attestation exists.** The wrapper **refused the
+invocation** at its **P14 model-selection-exclusion guard**, exiting **64**, **before** any provider
+call:
+
+The wrapper did, however, emit a **495-byte external P14 diagnostic** on the launcher's captured
+stderr, sha256
+`4d9bfc0b89dbc60fa43c64aa36d8b32bcccabb62aa3f0ad09b288df0bc525f06`. It is an **external launcher
+diagnostic, NOT provider evidence**, not a capture, and not a countable artifact. Its text:
 
 ```
 dispatch-family-review: refusing — cross-provider literal --model.

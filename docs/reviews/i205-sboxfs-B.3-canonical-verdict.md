@@ -308,10 +308,12 @@ this living unsuffixed document.
 Counts rebalanced and mechanically consistent (`xdg-isolation` **17**, `supervisor` 10). *(At the
 time of this revision, Round 4 was not yet routed. It has since **routed and FAILED its gate**.
 **Round 5** then routed as the strict reroute and **completed NON-UNANIMOUSLY** (2 Approve / 1
-Reject), so it is **non-certifying**. **Round 6** is now the current Phase-C gate.)* Phase C remains
+Reject), so it is **non-certifying**. **Round 6** was then named the gate; it has since **executed
+and FAILED / not completed** its gate. **As of the current revision the gate is ROUND 7** — see the
+top status block and the rev11.4 appendix, which are authoritative.)* Phase C remains
 locked.
 
-### Rev 11.3 — precision corrections (current active contract)
+### Rev 11.3 — precision corrections (SUPERSEDED by rev11.4 — NOT the current contract)
 
 Bounded precision fixes only; **no semantic addition**.
 
@@ -334,8 +336,11 @@ Bounded precision fixes only; **no semantic addition**.
 
 The verbatim Round-3 body and the byte-identical `.r3` snapshot are **not** rewritten. **Round 4
 subsequently ROUTED and FAILED its gate** (1 of 3 counted seats — see the next section); it is
-preserved **failed and non-countable**. **Phase C remains LOCKED**, and **Round 5 is the strict
-reroute and the current Phase-C gate.**
+preserved **failed and non-countable**. **Phase C remains LOCKED.** *(Historical, as of that
+revision: Round 5 was then the strict reroute and the gate. Round 5 has since completed
+NON-UNANIMOUSLY and Round 6 has since FAILED / not completed its gate. **As of the current
+revision the gate is ROUND 7** — the top status block and the rev11.4 appendix are authoritative.
+This sentence is a time-relative historical statement, NOT a current instruction.)*
 
 ---
 
@@ -457,7 +462,7 @@ earned.
 **Its single blocker is a REAL contract defect and is ACCEPTED.** Rev11.3 promised **absolutely**
 that all persisted bytes and **all** hashes derive **only** from the sanitized post-capture
 snapshot, while the **same** contract preserved **exact-byte** model-written artifact semantics
-(`worker_file`, F36, F38). The frozen implementation hashes the **exact validated model artifact
+(**`worker_file`** and **F38**). The frozen implementation hashes the **exact validated model artifact
 bytes**, and `artifact_sha256`, the F38 promoted hash, the receipt output-artifact hash, and the
 `live_probe` artifact hash all bind those **final on-disk model-written bytes**, which the verifier
 **rehashes**. A generated-runtime-root string can legally appear in a model verdict, pass the
@@ -466,8 +471,11 @@ true at once.** No other blocker was reported.
 
 **The GLM seat was NEVER DISPATCHED.** The launch command wrongly supplied
 `--orchestrator-family claude` with the cross-family literal `--model glm-5.2`; the wrapper refused
-it at its **P14** guard with **rc 64**, **before** any provider call, capture, artifact, result row,
-receipt, or S6a attestation. **This is an orchestrator authoring defect in the launch command — not
+it at its **P14** guard with **rc 64**, **before** any provider call. There are **zero
+provider/output-capture bytes** and **no wrapper-managed capture, artifact, result row, receipt, or
+S6a attestation**. The wrapper did emit a **495-byte external P14 launcher diagnostic** (sha256
+`4d9bfc0b89dbc60fa43c64aa36d8b32bcccabb62aa3f0ad09b288df0bc525f06`) — an **external diagnostic, NOT
+provider evidence**. **This is an orchestrator authoring defect in the launch command — not
 a provider, host, or contract failure, and not a GLM verdict.** It is recorded, not repaired. **No
 GLM R6 artifact, receipt, or review copy exists, and none may be created.** The R6 GLM result row
 therefore remains the R5-seeded row, so `require-complete` **correctly fails closed**.
@@ -486,12 +494,21 @@ Rev11.4 applies **exactly** the minimal correction the Codex blocker requires, a
 - the **sanitized-snapshot and hash guarantees are SCOPED** to the **enumerated wrapper-owned /
   capture-derived surfaces**, and to the hashes, metadata, and diagnostics derived from them —
   they are **no longer stated absolutely**;
-- **model-written artifact bytes are OUTSIDE the capture sanitizer boundary** and are never scrubbed;
+- **model-written `worker_file` / F38 artifact bytes are OUTSIDE the capture sanitizer boundary** —
+  they are **not run through the capture-runtime-root sanitizer**;
 - the **exact artifact integrity bindings** — `artifact_sha256`, the **F38 promoted hash**, the
   **receipt output-artifact hash**, and the **`live_probe` artifact hash** — **continue to bind the
-  final model-written artifact bytes**;
+  final ACCEPTED on-disk model-written artifact bytes**;
 - the **serialized result, receipt, and route-attestation documents remain sanitized surfaces**;
-- **no artifact sanitization and no artifact rejection is added**;
+- **ALL EXISTING artifact acceptance/rejection gates REMAIN UNCHANGED and still apply** —
+  **F35/frontmatter**, **schema/shape/family/role**, the **existing secret scans**, the **F36/F38
+  rules**, and the **verifier re-scan** of committed artifacts. What i205 adds is **nothing**: **no
+  NEW generated-runtime-root-specific sanitizer and no NEW generated-runtime-root-specific rejection
+  predicate**. A root-shaped literal is **not by itself** a new i205 rejection predicate — but
+  **existing gates may independently reject an artifact**, and nothing here promises otherwise;
+- **F36 is CAPTURE-DERIVED, not part of the carve-out** — frozen F36 promotes **raw stdout**, so its
+  input stays **INSIDE** the sanitizer boundary and is **sanitized before downstream use**. **F36
+  mechanics are unchanged and no F36 product behavior changes**;
 - **no schema, verifier, F36/F38, route-attestation, or product behavior changes**;
 - **this is NOT a broad exception** — **capture-derived and F36 inputs must still be sanitized
   before any downstream use**.
