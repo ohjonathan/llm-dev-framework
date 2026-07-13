@@ -51,8 +51,8 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
-| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | Merge `3849a742`; B.1 r8 stands certified; active completion worktree/branch is `wt-i205-sboxfs` / `codex/i205-sboxfs-completion`; D.2 re-run must avoid the static-inspection claims-packet pattern (bounded commit-scoped direct-run commands, B.1-r8 codex precedent) | in_progress |
-| Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
+| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | **Terminal maintainer deferral 2026-07-13:** the one authorized D.2 Round-11 wave against `3849a742477177e721eac0971a94c9e8f36f821f` produced 2/3 countable seats; Gemini/AGY was mechanically incomplete. No retry, fallback, D.5, post-board falsification, or D.6 followed. Evidence commit `c295ea0832585a9f85b66c46a44987bbe1901ff8`; draft PR #220; #205 remains open. Exact machine status: `maintainer_deferred`; `strict_p3_review_complete` was not emitted; sequential control advanced to `gem-retire`. | maintainer_deferred |
+| Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | **Terminal maintainer deferral 2026-07-13:** Round 1 remains preserved as failed evidence. The one authorized B.1 Round-2 wave against `6a96fdee19dd6d47d62bfc315e40d99a03669af1` produced 0/3 countable seats: Claude and Gemini/AGY ended without promotable outputs; the GLM mutex prelude exited 73 before wrapper/provider execution. No retry, fallback, substitution, or later phase followed. Closure commit `aa0ff4bc66db5ee4dba3911f972055aa089d9d4d`; final `verify-all` passed. Machine status: `gem-retire: maintainer_deferred; strict P3 not certified; Round-2 evidence preserved; no further retry; advance to i127-board` | maintainer_deferred |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | PR #199 `a2832fb3`; released in v2.0.2 | pending |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | — | pending |
 | #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | Preserve PR #200's historical gated record | pending |
@@ -125,6 +125,19 @@ run one at a time in the binding order recorded above.
 | `gem-retire` | Re-derive the deleted evidence from zero. Count Claude, Gemini/AGY, and GLM; Qwen is advisory. Use a separate Codex-family lifecycle operator and commit evidence promptly. |
 | `i127-board` | Fold PR #216's verifier-adjacent residual into V2-I127. Replace fixed-window negation with clause-local evaluation, including em-dash and semicolon boundaries, add positive/negative fixtures, and board every falsification-loop/emitter/D.6/`route_redaction.py` surface. Clear V2-I127 debt and close #206 only on full strict-P3. |
 | `i198-readj` | Start only after a real Gemini/AGY leg above succeeds. Re-adjudicate PR #200's shipped surface with fresh Claude + Gemini/AGY + GLM, preserve the historical gated record, and close #198 only on `strict_p3_review_complete`; otherwise record a specific disposition. |
+
+### Move-2 execution ledger (2026-07-13)
+
+- `i205-sboxfs (completion)` is terminal `maintainer_deferred`. Its single
+  authorized Round-11 wave produced 2/3 countable seats, so #205 stays open
+  and D.5, post-board falsification, and D.6 remain withheld.
+- `gem-retire` is terminal `maintainer_deferred`. Round 1 is unchanged; its
+  single authorized B.1 Round-2 wave produced 0/3 countable seats. The final
+  local `verify-all.sh` run passed, but strict P3 is not certified because the
+  board was mechanically incomplete.
+- Sequential control now advances to `i127-board`. No `i198-readj` work may
+  begin unless `i127-board` supplies the required real Gemini/AGY leg and has
+  itself reached its merge decision.
 
 ## Move 3 — verifier correctness
 
