@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 3849a742477177e721eac0971a94c9e8f36f821f
+review_board_classification:
+  mode: i205_sboxfs_d2_r8_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Fresh concurrent D.2 Round 8 implementation board against the frozen MERGED-SURFACE target 3849a742477177e721eac0971a94c9e8f36f821f, whose seven product paths are byte-identical to the shipped product target 2d7442b572525dc001542482ef4d0658b5480a2e and to HEAD and to the working tree; the pre-product control base is 02436f567a530bbc0fd4f4b96d416facb7b2ab8a. The decisive change from every earlier D.2 round is the EVIDENCE CAP: all three counted seats are direct-run, and each must actually execute bounded repository commands against the frozen target rather than reason over a supplied claims packet. A claims-packet-only or static-inspection seat is honest but NON-COUNTABLE for this completion, and result-side label inference cannot override an artifact's truthful frontmatter and command report. Each prompt pins the absolute repository path and requires the seat to bind the target (existence and ancestry), take a bounded name-status comparison of the seven product paths from the pre-product base to the target, prove target-to-HEAD and target-to-worktree equality over those seven paths BEFORE any active check, inspect sources only through commit-scoped git show with explicit line ranges or commit-scoped git grep, execute the shell-syntax check, the manifest schema check, and the deterministic OpenCode fixture exactly once each in the foreground to a terminal exit while reporting the observed exit codes, and finish with read-only post-run target binding, git diff --check, and repository status. No seat is given suite outcomes, coverage conclusions, or a product correctness summary; each derives its own. Normal tool narration is permitted and is not an evidence failure; the persisted verdict must nevertheless begin with valid frontmatter and pass F35. Any seat that cannot bind the repository or the target, cannot run a required command, or cannot drive the fixture to a normal terminal exit MUST self-downgrade to a truthful non-direct-run label and a non-approving verdict; such a wave is preserved and not counted. Operator preflight completed before this wave and outside every reviewer session: the Codex route resolves to the strictly-signed ChatGPT.app codex CLI and its adjacent code-mode host (team 2DC432GLL2, CODEX_CODE_MODE_HOST_PATH unset), and the usable code-mode host was confirmed by executing a bounded repository command to a terminal exit; the Gemini/AGY substrate was confirmed able to execute repository shell commands; and the attested NeuralWatt/OpenCode glm-5.2 route is unchanged with its S6a profile. Those pins are routing provenance only and are neither reviewer evidence nor a verdict. This is ONE coordinated concurrent wave with no same-wave retry, no cross-round stitching, and no late seat: fallback_models is empty on every row and no provider-limited fallback is authorized or claimed. Rounds 1 through 7 remain immutable historical evidence and NO Round-1 through Round-7 finding, verdict, approval, artifact, capture, receipt, or adjudication is supplied to any Round-8 reviewer, seeded into any prompt, or carried into Round-8 countability; the Round-8 result file is the required byte-identical seed of the finalized Round-7 result ledger, in which the wrapper alone adds supersession metadata and appends the Round-8 rows. The Claude deliverable author is excluded from every counted seat. Overall strict-P3 and final certification remain pending a completed three-countable-seat D.2 board and D.3, any required D.4 and fresh D.2 re-review, D.5, the post-board falsification adjudication, and D.6."
+dispatches:
+  - dispatch_id: i205-sboxfs-d2-codex-adv
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-codex-adversarial.r8.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-codex-adversarial.r8.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh Round-8 DIRECT-RUN adversarial implementation review of the merged surface at the frozen target. The seat pins the absolute repository path, binds the target by existence and ancestry, takes the bounded seven-path name-status comparison from the pre-product control base, proves target-to-HEAD and target-to-worktree equality over the seven product paths before any active check, and reads sources only through commit-scoped git show with explicit line ranges or commit-scoped git grep over the seven permitted product paths; discovery, globbing, broad listing, and whole-file reads are prohibited. It then runs the shell-syntax check, the manifest schema check, and the deterministic OpenCode fixture exactly once each, in the foreground, to a terminal exit, reporting every observed exit code, and closes with read-only post-run target binding, git diff --check, and repository status. Attack the shipped implementation: whether the mandatory sanitized-input requirement for the raw-transcript promotion path is genuinely implemented in product code rather than merely promised; whether the bounded raw local-class decision persists nothing but a closed-enum value; whether the capture-bound sandbox classifier matches only this capture's own generated log path and is correctly outranked by the strong local root-cause class; whether only the data and state homes are rebound while the home, config-home, and cache-home are never set, cleared, or rebound; the supervisor and best-effort cleanup semantics; the both-or-neither marker validation; and whether the fixture's enumerated assertion counts are what the seat itself measures. Derive every outcome, count, and conclusion first-hand: no suite outcome, coverage conclusion, or correctness summary is supplied. Self-downgrade to a truthful non-direct-run label and a non-approving verdict if the repository or target cannot be bound, a required command cannot run, or the fixture does not reach a normal terminal exit. No Round-1 through Round-7 evidence, finding, verdict, or adjudication is supplied, readable, or seeded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-gemini-peer.r8.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-gemini-peer.r8.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Fresh Round-8 DIRECT-RUN peer implementation review of the merged surface at the frozen target, through AGY. This seat is direct-run, NOT static-inspection: it must actually execute the bounded repository commands. Because the AGY substrate does not inherit the launching working directory, the prompt pins the ABSOLUTE repository path and every command is issued against that path; the seat must first print the repository toplevel and self-downgrade if it is not the expected repository. It then binds the target by existence and ancestry, takes the bounded seven-path name-status comparison from the pre-product control base, proves target-to-HEAD and target-to-worktree equality over the seven product paths before any active check, reads sources only through commit-scoped git show with explicit line ranges or commit-scoped git grep over the seven permitted product paths, runs the shell-syntax check, the manifest schema check, and the deterministic OpenCode fixture exactly once each in the foreground to a terminal exit while reporting every observed exit code, and closes with read-only post-run target binding, git diff --check, and repository status. Peer lens: whether the shipped implementation actually satisfies the frozen contract it claims to satisfy, whether its declared bounds and residuals are honest, and whether it stays inside the declared scope. Normal tool narration during the run is permitted and is not an evidence failure; the FINAL response must be the verdict document beginning with valid YAML frontmatter. Derive every outcome and count first-hand: no suite outcome, coverage conclusion, or correctness summary is supplied. Self-downgrade to a truthful non-direct-run label and a non-approving verdict if the repository or target cannot be bound, a required command cannot run, or the fixture does not reach a normal terminal exit. No Round-1 through Round-7 evidence, finding, verdict, or adjudication is supplied, readable, or seeded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/D.2-glm-alignment.r8.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-glm-alignment.r8.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Fresh Round-8 DIRECT-RUN alignment implementation review of the merged surface at the frozen target on the unchanged attested NeuralWatt/OpenCode glm-5.2 route with its S6a route-attestation profile and a same-capture live-probe binding. This seat is direct-run, NOT static-inspection: it must actually execute the bounded repository commands, and it may assert only what it itself executed and observed. It binds the repository toplevel and the target by existence and ancestry, takes the bounded seven-path name-status comparison from the pre-product control base, proves target-to-HEAD and target-to-worktree equality over the seven product paths before any active check, reads sources only through commit-scoped git show with explicit line ranges or commit-scoped git grep over the seven permitted product paths, runs the shell-syntax check, the manifest schema check, and the deterministic OpenCode fixture exactly once each in the foreground to a terminal exit while reporting every observed exit code, and closes with read-only post-run target binding, git diff --check, and repository status. Alignment lens: whether the shipped code stays inside the Phase 0 charter and issue #205, whether the mandatory sanitized-input product work for the raw-transcript promotion path was actually performed rather than merely promised, and whether every declared bound and residual is stated honestly. The artifact must contain no capture identifier and no nonce-bearing token, because such tokens are unbroken high-entropy strings that the route-redaction scan rejects; bare commit identifiers, repository-relative product paths, and command text are permitted and scan clean. Derive every outcome and count first-hand: no suite outcome, coverage conclusion, or correctness summary is supplied. This direct-run cap is an evidence-cap setting on the unchanged attested route, not a provider substitution, model substitution, or provider-limited fallback. Self-downgrade to a truthful non-direct-run label and a non-approving verdict if the repository or target cannot be bound, a required command cannot run, or the fixture does not reach a normal terminal exit. No Round-1 through Round-7 evidence, finding, verdict, or adjudication is supplied, readable, or seeded."
+    status: pending
