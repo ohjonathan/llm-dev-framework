@@ -297,6 +297,56 @@ Approve
 VERDICT
         exit 0
         ;;
+      auth_startup_stdout_only)
+        # i198-remediation AC-3: a GENUINE startup auth failure that AGY reports
+        # only on stdout, at exit 0, with empty stderr. This stream is
+        # error-shaped and never passed the verdict-shape boundary, so it earns
+        # no completed-response provenance and must stay fatal. It is the
+        # fail-closed direction of the provenance fix.
+        write_agy_log "error getting token source: You are not logged into Antigravity."
+        echo "agy: auth unavailable — credentials unavailable; please sign in"
+        exit 0
+        ;;
+      completed_review_prose_auth_terms)
+        # i198-remediation AC-1/AC-2: the self-referential regression pin. AGY
+        # completes, stderr is empty, the wrapper-owned log recovers in order,
+        # and the transported review's own PROSE discusses the issue-198 terms.
+        # At the routed base this self-classified auth-unavailable.
+        write_agy_log "error getting token source: You are not logged into Antigravity."
+        write_agy_log "ChainedAuth: authenticated via keyring (effective: keyring)"
+        write_agy_log "Print mode: silent auth succeeded"
+        cat <<'VERDICT'
+---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-substrate-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# AGY completed-response provenance fixture verdict
+
+## Verdict
+
+Approve
+
+This review is the transported model response, and it deliberately discusses the
+issue-198 vocabulary in its own body: the classifier used to admit a completed
+review's stdout as startup diagnostics, so a review that merely mentions
+auth unavailable, or the hyphenated spelling auth-unavailable, classified itself
+as a startup authentication failure. The wrapper now decides input provenance
+from facts it owns, so this stream is read as the completed response it is.
+
+Startup-diagnostic channels are unaffected: an auth failure on stderr, or an
+unrecovered auth failure in the wrapper-owned log, is still fatal, and an
+error-shaped stdout that never passed the verdict-shape boundary is still fatal.
+This body is long enough to satisfy the substantive-stdout predicate that the
+provenance decision itself depends on.
+VERDICT
+        exit 0
+        ;;
       prompt_file_reference_required|prompt_file_mutates|no_log_file)
         if [[ "$#" -ne 5 || "$2" != "--print-timeout" || "$3" != "10m" || "$4" != "--print" ]]; then
           echo "agy stub: expected prompt-file reference argv, got $# args: $*" >&2
@@ -987,6 +1037,105 @@ def case_transient_auth_noise_recovered(tmp: Path, agy_bin: Path) -> None:
     if "not logged into Antigravity" not in log_text or "silent auth succeeded" not in log_text:
         fail("auth-noise-recovered log sequence", "fixture did not persist the recovery sequence", proc)
     passed("auth-noise-recovered: later silent auth clears only earlier log noise")
+
+
+def case_completed_review_prose_auth_terms(tmp: Path, agy_bin: Path) -> None:
+    """i198-remediation AC-1/AC-2: the self-referential regression pin.
+
+    A completed F35-valid AGY review whose own prose contains both
+    `auth unavailable` and `auth-unavailable`, with empty stderr and an
+    ordered-recovered wrapper log, must complete and must NOT be classified
+    `auth-unavailable` — not by the startup classifier and not by the legacy
+    generic auth matcher. At the routed base this stream self-classified as a
+    startup authentication failure because a completed response's stdout was
+    admitted as startup-diagnostic input.
+    """
+    reviews = tmp / "completed-review-prose-auth-terms" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    # PATH-resolved, non-test-mode dispatch so the receipt is eligible for
+    # `--require-complete` verification below.
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="completed_review_prose_auth_terms",
+        test_mode=False, use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("completed-review-prose wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("completed-review-prose result count", f"expected 1 result entry, got {len(results)}", proc)
+    entry = results[0]
+    if entry.get("status") != "completed":
+        fail("completed-review-prose status", f"expected completed, got {entry.get('status')!r}", proc)
+    if entry.get("agy_dispatch_fatal_class") not in (None, ""):
+        fail(
+            "completed-review-prose fatal class",
+            "a completed response's own prose must not classify as a startup failure, got "
+            f"{entry.get('agy_dispatch_fatal_class')!r}",
+            proc,
+        )
+
+    # AC-2: the artifact really is the transported review, and it still carries
+    # the literal phrases. A fix that scrubbed the vocabulary would fail here.
+    artifact_text = artifact.read_text()
+    for phrase in ("auth unavailable", "auth-unavailable"):
+        if phrase not in artifact_text:
+            fail(
+                "completed-review-prose artifact content",
+                f"expected the transported review to still contain {phrase!r}",
+                proc,
+            )
+    if not str(entry.get("artifact_sha256") or "").startswith("sha256:"):
+        fail(
+            "completed-review-prose artifact provenance",
+            f"expected a hash-bound artifact, got {entry.get('artifact_sha256')!r}",
+            proc,
+        )
+    raw_path = ROOT / str(entry.get("raw_output_path") or "")
+    if not raw_path.is_file() or "auth-unavailable" not in raw_path.read_text():
+        fail(
+            "completed-review-prose raw capture",
+            "expected the raw stdout capture to hold the completed response verbatim",
+            proc,
+        )
+
+    # The stream facts the provenance decision rests on: empty stderr, and a
+    # wrapper-owned log whose auth noise recovered in order.
+    stderr_path = ROOT / str(entry.get("stderr_path") or "")
+    if not stderr_path.is_file():
+        fail("completed-review-prose stderr capture", "expected a captured stderr file", proc)
+    if stderr_path.read_text().strip():
+        fail(
+            "completed-review-prose stderr",
+            f"fixture must prove the empty-stderr case, got {stderr_path.read_text()!r}",
+            proc,
+        )
+    log_path = ROOT / str(entry.get("agy_log_path") or "")
+    if not log_path.is_file():
+        fail("completed-review-prose log", f"expected AGY log at {log_path}", proc)
+    log_text = log_path.read_text()
+    if "not logged into Antigravity" not in log_text or "silent auth succeeded" not in log_text:
+        fail("completed-review-prose log sequence", "fixture did not persist ordered log recovery", proc)
+
+    verify_proc = subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+    if verify_proc.returncode != 0:
+        fail(
+            "completed-review-prose verifier",
+            "the completed self-referential review must verify end-to-end",
+            verify_proc,
+        )
+    passed("completed-review-prose: a completed review discussing auth-unavailable is not a startup failure")
 
 
 def case_transcript_path_safety(tmp: Path) -> None:
@@ -2049,6 +2198,17 @@ def main() -> int:
         )
         case_literal_model_rejected(tmp, agy_bin)
         case_forged_snapshot_rejected(tmp)
+
+        print("::: i198-remediation completed-response provenance :::")
+        # Both directions of the provenance boundary. The negative direction
+        # (a genuine startup auth failure on an unproven stdout stream, at exit
+        # 0 with empty stderr) must stay fatal, or the fix would have created a
+        # stdout blind spot.
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "auth_startup_stdout_only",
+            "auth-unavailable", "auth-startup-stdout-only",
+        )
+        case_completed_review_prose_auth_terms(tmp, agy_bin)
 
         print("::: Issue #198 retired Gemini fallback cases :::")
         case_expected_cli_gemini_override_for_agy_intent(tmp, agy_bin)

@@ -1663,6 +1663,63 @@ if unknown_audit_only_failed:
         )
     sys.exit(1)
 
+# i198-remediation: review-target integrity guard. An intent may bind its board
+# to a review target; nothing used to check that the cited commit was real. The
+# i198-readj Round-1 intents cited a 40-hex value that does not exist — only its
+# 8-character prefix matched a real commit — and every seat dispatched against
+# it. The field stays OPTIONAL: legacy intents that never declared it verify
+# exactly as before.
+REVIEW_TARGET_COMMIT_RE = re.compile(r"^[0-9a-fA-F]{40}$")
+
+
+def fail_review_target(detail):
+    print(f"FAIL review-target-commit: {detail}", file=sys.stderr)
+    sys.exit(1)
+
+
+review_target_commit_raw = intent.get("review_target_commit")
+if review_target_commit_raw is not None:
+    if not isinstance(review_target_commit_raw, str) or not REVIEW_TARGET_COMMIT_RE.match(
+        review_target_commit_raw.strip()
+    ):
+        fail_review_target(
+            f"{review_target_commit_raw!r} is not an exact full 40-hex commit id — "
+            "an abbreviated or prefix citation cannot bind a review target"
+        )
+    review_target_commit = review_target_commit_raw.strip().lower()
+    # `git rev-parse <40-hex>` alone EXITS 0 and echoes an unknown value straight
+    # back, which is exactly how a nonexistent lookalike passes unnoticed. Only
+    # --verify --quiet <sha>^{commit} fails on it, and the resolved id must still
+    # be compared for equality so nothing resolves through a shorter prefix.
+    try:
+        rt_proc = subprocess.run(
+            [
+                "git", "-C", str(repo_root),
+                "rev-parse", "--verify", "--quiet",
+                review_target_commit + "^{commit}",
+            ],
+            capture_output=True,
+            text=True,
+        )
+    except OSError as exc:
+        fail_review_target(
+            f"cannot resolve {review_target_commit} — git is unavailable for the "
+            f"detected adopter repository at {repo_root}: {exc}"
+        )
+    rt_resolved = (rt_proc.stdout or "").strip().lower()
+    if rt_proc.returncode != 0 or not rt_resolved:
+        fail_review_target(
+            f"{review_target_commit} does not resolve to a commit in the detected "
+            f"adopter repository at {repo_root} — a cited review target must be a real "
+            "full commit; a nonexistent lookalike whose short prefix matches a real "
+            "commit is refused, not silently resolved"
+        )
+    if rt_resolved != review_target_commit:
+        fail_review_target(
+            f"{review_target_commit} resolved to a different commit {rt_resolved} in the "
+            f"detected adopter repository at {repo_root}"
+        )
+
 # R-3 (P14): cross-provider model-pin check. No orchestrator may
 # specify a literal model version for another provider family. The
 # intent MUST declare its top-level `authoring_session_family` when

@@ -1253,6 +1253,19 @@ else
 fi
 echo
 
+# i198-remediation review-target integrity guard. Drives the production
+# verifier over a wrapper-produced intent/result pair: a real full commit
+# verifies, a nonexistent lookalike whose short prefix matches a real commit
+# is refused rather than silently resolved, an abbreviated citation is
+# refused, and a legacy intent omitting review_target_commit still verifies.
+echo "::: i198-remediation-target-commit-fixture.py :::"
+if python3 "$bundle/examples/i198-remediation-target-commit-fixture.py"; then
+  :
+else
+  failed+=("i198-remediation-target-commit-fixture.py")
+fi
+echo
+
 # v1.10.1 R-27 per-family --version signature gate. Retargeted from
 # PR #40's v1.9.7 branch after the v1.10.0 AGY migration landed.
 echo "::: r27-version-signature-fixture.py :::"

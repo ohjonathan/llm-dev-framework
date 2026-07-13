@@ -134,9 +134,29 @@ agy_classify_log_text() {
   return 1
 }
 
+# Input provenance for a captured stdout stream (i198-remediation).
+#
+# Startup-auth classification is a question about STARTUP DIAGNOSTICS, so it may
+# only read streams that could carry them. For an AGY review dispatch, stdout is
+# the transported review itself: a completed review that merely DISCUSSES
+# `auth unavailable` / `auth-unavailable` is not a startup diagnostic, and
+# admitting it produced the shipped issue-198 false positive.
+#
+# The caller — never the model, and never an ambient environment variable —
+# declares the provenance from facts it owns. Only the exact literal
+# `completed-response` withdraws stdout's auth eligibility; every other value,
+# including the default and any unknown value, keeps the historical behavior, so
+# the boundary is fail-closed by construction and 3-argument callers (the
+# ordinary preflight classifier in cli-probe.sh and dispatch-family-review.sh)
+# are unaffected. stderr and the wrapper-owned log are startup-diagnostic
+# channels regardless of stdout provenance and are never suppressed by it.
+AGY_STDOUT_PROVENANCE_STARTUP_DIAGNOSTIC='startup-diagnostic'
+AGY_STDOUT_PROVENANCE_COMPLETED_RESPONSE='completed-response'
+
 agy_classify_streams() {
   local stdout_path="${1:-}" stderr_path="${2:-}" log_path="${3:-}"
-  local stdout_text="" stderr_text="" log_text="" combined_text
+  local stdout_provenance="${4:-$AGY_STDOUT_PROVENANCE_STARTUP_DIAGNOSTIC}"
+  local stdout_text="" stderr_text="" log_text="" combined_text auth_stdout_text
   if [[ -n "$stdout_path" && -f "$stdout_path" ]]; then
     stdout_text="$(cat "$stdout_path")"
   fi
@@ -165,7 +185,16 @@ ${log_text}"
   # Do not let a later success marker in the AGY diagnostic log suppress an
   # auth failure emitted directly by the command itself. The recovery rule is
   # available only to the wrapper-owned log.
-  if agy_text_matches_auth_unavailable "$stdout_text" \
+  #
+  # A stdout stream the caller has proven to be the completed response carries
+  # no startup diagnostics, so it is not auth-classification input. An
+  # error-shaped stdout that never passed that boundary keeps its eligibility
+  # and stays fatal.
+  auth_stdout_text="$stdout_text"
+  if [[ "$stdout_provenance" == "$AGY_STDOUT_PROVENANCE_COMPLETED_RESPONSE" ]]; then
+    auth_stdout_text=""
+  fi
+  if agy_text_matches_auth_unavailable "$auth_stdout_text" \
      || agy_text_matches_auth_unavailable "$stderr_text"; then
     printf 'auth-unavailable'
     return 0

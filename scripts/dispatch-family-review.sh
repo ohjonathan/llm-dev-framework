@@ -2928,12 +2928,44 @@ is_agy_auth_or_sandbox_or_interactive() {
   is_agy_stream_match "$AGY_AUTH_PATTERN" "$1" "$2"
 }
 
+# i198-remediation: decide, from facts the WRAPPER owns, whether a captured
+# stdout stream is the completed model response rather than startup-diagnostic
+# input. Two conditions, both required:
+#
+#   1. the CLI attempt exited 0; and
+#   2. the captured stdout passes the EXISTING F35 completed-response /
+#      verdict-shape boundary (is_substantive_raw_output) — frontmatter at byte
+#      zero, an ATX H1, and a `## Verdict` section.
+#
+# A model-authored claim of completeness grants nothing, and there is no
+# environment bypass. A genuine startup auth failure cannot produce an exit-0,
+# verdict-shaped stdout, so it never earns this provenance and stays fatal.
+agy_stdout_provenance() {
+  local stdout_p="$1" attempt_exit="${2:-1}"
+  if [[ "$attempt_exit" -eq 0 ]] && is_substantive_raw_output "$stdout_p"; then
+    printf 'completed-response'
+    return 0
+  fi
+  printf 'startup-diagnostic'
+}
+
 # Combined dispatch-fatal classifier. Returns 0 with one of the
 # matched-class names printed to stdout when AGY should be hard-failed
 # regardless of exit code.
+#
+# $4 carries the stdout provenance (default: startup-diagnostic, i.e. the
+# historical fail-closed behavior).
 agy_dispatch_fatal_class() {
-  local stdout_p="$1" stderr_p="$2" log_p="${3:-}" startup_class
-  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" 2>/dev/null || true)"
+  local stdout_p="$1" stderr_p="$2" log_p="${3:-}"
+  local stdout_provenance="${4:-startup-diagnostic}" startup_class
+  local auth_matcher_stdout_p="$stdout_p"
+  # A proven completed response is not startup-diagnostic input for EITHER auth
+  # matcher. Without this, the legacy generic matcher below would re-classify
+  # the very stream the startup classifier just cleared.
+  if [[ "$stdout_provenance" == "completed-response" ]]; then
+    auth_matcher_stdout_p=""
+  fi
+  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" "$stdout_provenance" 2>/dev/null || true)"
   if [[ -n "$startup_class" ]]; then
     printf '%s' "$startup_class"
     return 0
@@ -2947,7 +2979,7 @@ agy_dispatch_fatal_class() {
     printf 'rate-limit'
     return 0
   fi
-  if is_agy_auth_or_sandbox_or_interactive "$stdout_p" "$stderr_p"; then
+  if is_agy_auth_or_sandbox_or_interactive "$auth_matcher_stdout_p" "$stderr_p"; then
     printf 'auth-or-sandbox-or-interactive'
     return 0
   fi
@@ -3482,9 +3514,15 @@ fi
 # the M5 capacity classifier above so the existing fallback chain
 # still triggers honestly. F5, F6, F10, and F17 fixtures exercise
 # these paths.
+#
+# i198-remediation: the classifier is told, explicitly, whether this stdout is
+# the completed response or startup-diagnostic input. The provenance is computed
+# from the attempt's own exit code and the existing verdict-shape boundary,
+# BEFORE the fatal-class elevation below can rewrite exit_code.
 agy_fatal_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+  agy_stdout_provenance_class="$(agy_stdout_provenance "$raw_stdout" "$exit_code")"
+  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs" "$agy_stdout_provenance_class")"; then
     agy_fatal_class="$class"
     if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
       exit_code=1
