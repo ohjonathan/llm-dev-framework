@@ -137,8 +137,8 @@ retained because the seat is wrapper-completed; **the copy is evidence, not a co
 
 ## Post-wave state
 
-- **The operator-owned outer GLM XDG root is gone**, and **no OpenCode-bearing outer XDG root remains**
-  anywhere in the system temp parent.
+- **The exact Round-10 operator-owned outer GLM XDG root is gone.** This says nothing about unrelated
+  or pre-existing OpenCode-bearing directories elsewhere in the system temp parent.
 - **The global GLM mutex (`/tmp/llm-dev-glm-dispatch.lock`) is ABSENT**, and **no result, receipt, or
   artifact lock remains**.
 - **No wave or provider process from this board survives.**
