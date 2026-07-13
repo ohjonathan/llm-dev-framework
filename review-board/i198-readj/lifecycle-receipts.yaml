@@ -1,0 +1,109 @@
+schema_version: 1
+deliverable_id: i198-readj
+receipts:
+- run_id: i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa-peer
+  dispatch_id: i198-readj-B.1-claude-peer
+  capture_id: i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa
+  deliverable_id: i198-readj
+  phase: B.1
+  round: 1
+  role: peer
+  family: claude
+  actual_executed_family: claude
+  provider: claude
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 7328f52487c840865f505cfe82efef64819b67f6e8ad765d98f598b0dc9fd194
+  input_artifact_sha256: 7328f52487c840865f505cfe82efef64819b67f6e8ad765d98f598b0dc9fd194
+  output_artifact_path: review-board/i198-readj/B.1-claude-peer.md
+  output_artifact_sha256: 04cc313f6de0b1da1ca92066c567a7df52f88eca29fe843558fd200a2a5f78ea
+  transcript_or_log_path: review-board/.raw/i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa.raw.txt
+  stderr_path: review-board/.raw/i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-13T19:53:05Z'
+  ended_at: '2026-07-13T20:02:50Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i198-readj/B.1-claude-dispatch-intent.yaml
+  dispatch_result_path: review-board/i198-readj/B.1-claude-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  sequential_dispatch_caveat:
+    reason: single fresh lifecycle operator; subagent background dispatch is forbidden;
+      all three Round-1 seats remain one coordinated wave
+    timestamp: '2026-07-13T19:53:04Z'
+- run_id: i198-readj-B.1-glm-adversarial.r1.c20260713T200503Z.62589.a08d5cc547ea330495ceef09f044ca6d-adversarial
+  dispatch_id: i198-readj-B.1-glm-adversarial
+  capture_id: i198-readj-B.1-glm-adversarial.r1.c20260713T200503Z.62589.a08d5cc547ea330495ceef09f044ca6d
+  deliverable_id: i198-readj
+  phase: B.1
+  round: 1
+  role: adversarial
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: f1ea3031de761bde5bc3e330fb9280f1dfe45a8b1d1250c44bad2964cfd36676
+  input_artifact_sha256: f1ea3031de761bde5bc3e330fb9280f1dfe45a8b1d1250c44bad2964cfd36676
+  output_artifact_path: review-board/i198-readj/B.1-glm-adversarial.md
+  output_artifact_sha256: 9aef54caf497da0ab10f8432b5823bbf02587d003142cf6d302c9a811cceb998
+  transcript_or_log_path: review-board/.raw/i198-readj-B.1-glm-adversarial.r1.c20260713T200503Z.62589.a08d5cc547ea330495ceef09f044ca6d.raw.txt
+  stderr_path: review-board/.raw/i198-readj-B.1-glm-adversarial.r1.c20260713T200503Z.62589.a08d5cc547ea330495ceef09f044ca6d.stderr.redacted.txt
+  stderr_sha256: a5adde1d07a54faeed2533e516884602f76a4aebfd706dc8a7479b38e41ce33d
+  started_at: '2026-07-13T20:05:04Z'
+  ended_at: '2026-07-13T20:24:07Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i198-readj/B.1-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/i198-readj/B.1-glm-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: codex
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:9aef54caf497da0ab10f8432b5823bbf02587d003142cf6d302c9a811cceb998
+      artifact_source: worker_file
+      captured_at: '2026-07-13T20:24:07Z'
+      evidence_artifact_path: review-board/i198-readj/.route-attestation/i198-readj-B.1-glm-adversarial.r1.c20260713T200503Z.62589.a08d5cc547ea330495ceef09f044ca6d.live-probe.yaml
+      evidence_artifact_sha256: sha256:3cfb51fd4eb8219deb99070485c54fed87dc9ca76b6868cb071bc097d15a0be6
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:f1ea3031de761bde5bc3e330fb9280f1dfe45a8b1d1250c44bad2964cfd36676
+      schema_version: 1
+      status: passed
+  sequential_dispatch_caveat:
+    reason: single fresh lifecycle operator; subagent background dispatch is forbidden;
+      all three Round-1 seats remain one coordinated wave
+    timestamp: '2026-07-13T20:05:03Z'

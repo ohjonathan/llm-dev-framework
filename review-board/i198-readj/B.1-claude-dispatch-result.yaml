@@ -1,0 +1,81 @@
+results:
+- dispatch_id: i198-readj-B.1-claude-peer
+  capture_id: i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: peer
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.207
+  cli_version: 2.1.207 (Claude Code)
+  provider_probe_hash: sha256:1c63f5d67f9b934efa74db6f1e8864843aa2bf776ca30d0bca012c042208f120
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/.prompts/i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa.md
+  prompt_sha256: sha256:7328f52487c840865f505cfe82efef64819b67f6e8ad765d98f598b0dc9fd194
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-13T19:53:05Z'
+  ended_at: '2026-07-13T20:02:50Z'
+  raw_output_path: review-board/.raw/i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa.raw.txt
+  raw_output_hash: sha256:15a012c2c943942dc86a2ec2a2f255c3e6c094487ef3242db170d25364c86c0f
+  stderr_path: review-board/.raw/i198-readj-B.1-claude-peer.r1.c20260713T195304Z.48029.b0ad24531fb8508c3b08207c070113aa.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i198-readj/B.1-claude-peer.md
+  artifact_sha256: sha256:04cc313f6de0b1da1ca92066c567a7df52f88eca29fe843558fd200a2a5f78ea
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-13T19:53:05Z'
+    ended_at: '2026-07-13T20:02:50Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: single fresh lifecycle operator; subagent background dispatch is forbidden;
+      all three Round-1 seats remain one coordinated wave
+    timestamp: '2026-07-13T19:53:04Z'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
