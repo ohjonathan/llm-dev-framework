@@ -2014,12 +2014,15 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
 hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
-design/governance freeze, and the remaining implementation bundle. Moves do
-not overlap; only rows within the current eligible move may run in parallel,
-subject to shared-file ownership. #201 is already closed through PR #216
-(`5841ea00`); its D.6-withheld verifier residual is assigned to the V2-I127
-strict-P3 board. The canonical plan and one-item-per-row disposition register
-live in
+design/governance freeze, and the remaining implementation bundle. A later
+maintainer ruling requires exactly one slice at a time, with no row-level
+parallelism. The current sole active slice is the maintainer-inserted
+`i198-remediation`, ahead of Move 3; its implementation may proceed now while
+the certifying board remains held for the explicit advisory-merge versus
+post-quota strict-path decision. #201 is already closed through PR #216
+(`5841ea00`); its D.6-withheld verifier residual remains assigned to the
+maintainer-deferred V2-I127 board. The canonical plan and one-item-per-row
+disposition register live in
 [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
 ---
