@@ -44,10 +44,10 @@ exists and no partial wave was dispatched.
 | Phase | Owner | Status | Artifact | Evidence | Timestamp |
 |---|---|---|---|---|---|
 | 0 | claude:implementation-orchestrator | complete | `manifests/i198-remediation.yaml`; this tracker | Dedicated worktree on `codex/i198-remediation`; HEAD `89b98067` with `origin/main@5bdace4d` as ancestor; Ontos `usable_with_warnings`; kickoff lint recorded in Phase C validation | 2026-07-13 |
-| A | claude:spec-author | in progress | `docs/specs/i198-remediation-spec.md` | Design/acceptance contract: completed-response provenance boundary and forward review-target integrity guard; target/blob freeze at `5bdace4d` | 2026-07-13 |
+| A | claude:spec-author | complete | `docs/specs/i198-remediation-spec.md` | Design/acceptance contract: completed-response provenance boundary and forward review-target integrity guard; target/blob freeze at `5bdace4d` | 2026-07-13 |
 | B.1 | codex:peer; gemini:alignment; glm:adversarial | held_by_maintainer_substrate_ruling | — | Codex/GPT quota-exhausted until 2026-07-19; the quota fact is binding tracker evidence and was not probed to manufacture a failed receipt. No counted B.1 evidence created; no partial AGY/GLM wave dispatched. Not a passed gate. | 2026-07-13 |
 | B.3 | claude:meta-consolidator | not open | — | No B.1 wave ran | — |
-| C | claude:implementation-author | in progress | `scripts/_lib/agy-health.sh`; `scripts/dispatch-family-review.sh`; `scripts/verify-family-dispatch.sh`; `examples/v1_10_0-agy-substrate-fixture.py`; `examples/i198-remediation-target-commit-fixture.py`; `scripts/verify-all.sh` | Implemented under the maintainer substrate exception without claiming a passed B.1 gate. Validation exits recorded below and in `docs/logs/2026-07-13_i198-remediation.md`. | 2026-07-13 |
+| C | claude:implementation-author | complete | `scripts/_lib/agy-health.sh`; `scripts/dispatch-family-review.sh`; `scripts/verify-family-dispatch.sh`; `examples/v1_10_0-agy-substrate-fixture.py`; `examples/i198-remediation-target-commit-fixture.py`; `scripts/verify-all.sh` | Implemented under the maintainer substrate exception without claiming a passed B.1 gate. Validation exits recorded below and in `docs/logs/2026-07-13_i198-remediation.md`. | 2026-07-13 |
 | D.2 | codex:peer; gemini:alignment; glm:adversarial | withheld | — | Certifying board held for maintainer path selection and three-seat availability | — |
 | D.3 | claude:meta-consolidator | not open | — | — | — |
 | D.4 | claude:fix-author | not open | — | — | — |
@@ -84,21 +84,27 @@ exists and no partial wave was dispatched.
 
 ## Phase C — validation exits (first-hand, dedicated worktree)
 
-Recorded after the Phase-C implementation commit; see
-`docs/logs/2026-07-13_i198-remediation.md`.
+First-hand exits; see `docs/logs/2026-07-13_i198-remediation.md`.
 
 | Command | Exit |
 |---|---|
-| `bash scripts/check-meta-orchestrator-handoff.sh docs/v2/handoffs/2026-07-13_i198-remediation-kickoff.md` | pending |
-| `bash -n scripts/_lib/agy-health.sh` | pending |
-| `bash -n scripts/dispatch-family-review.sh` | pending |
-| `bash -n scripts/verify-family-dispatch.sh` | pending |
-| `python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py` | pending |
-| `python3 examples/v1_10_0-agy-substrate-fixture.py` | pending |
-| `python3 examples/i198-remediation-target-commit-fixture.py` | pending |
-| `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | pending |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | pending |
-| `bash scripts/verify-all.sh` | pending |
+| `bash scripts/check-meta-orchestrator-handoff.sh docs/v2/handoffs/2026-07-13_i198-remediation-kickoff.md` | 0 |
+| `bash -n scripts/_lib/agy-health.sh` | 0 |
+| `bash -n scripts/dispatch-family-review.sh` | 0 |
+| `bash -n scripts/verify-family-dispatch.sh` | 0 |
+| `python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py` | 0 |
+| `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
+| `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
+| `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (10 changed paths in scope) |
+| `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
+| `bash scripts/verify-all.sh` | 0 (only the normal opt-in live-probe skips) |
+
+Both new fixtures were falsified against the unfixed production code: reverting
+`agy-health.sh` + `dispatch-family-review.sh` makes the completed-review pin fail
+(the false positive reproduces) while the genuine startup-auth case still passes;
+reverting the verifier makes the target-commit fixture fail on the accepted
+lookalike. Neither is a no-op control.
 
 ## Status
 

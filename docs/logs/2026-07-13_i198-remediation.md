@@ -1,0 +1,112 @@
+---
+id: 2026-07-13-i198-remediation-log
+type: log
+status: in_progress
+deliverable_id: i198-remediation
+depends_on:
+  - i198-remediation-tracker
+  - i198-remediation-spec
+---
+
+# 2026-07-13 — i198-remediation implementation session
+
+One fresh Claude-family implementation-orchestrator session, in the dedicated
+worktree `/Users/jonathanoh/Developer/workspaces/wt-i198-remediation` on branch
+`codex/i198-remediation`. Authorized lane: Phase 0, Phase A, Phase C, focused
+validation, an in-progress tracker/log, and one draft PR. Every certifying board
+phase is withheld.
+
+## Session facts
+
+- Routed base / changed-path base: `5bdace4daf36ddb510cca20c65209dafc80f41fd`.
+- Kickoff-only route commit: `89b98067b0302a14b65c6d29737a5dbd19083e38`.
+- Ontos activation: `usable_with_warnings` (continued with direct reads of the
+  task-critical documents, as the kickoff directs). `.ontos.toml`, `AGENTS.md`,
+  and `Ontos_Context_Map.md` are local session infrastructure and were not staged.
+- Authoritative tracker read from the shared control checkout at
+  `/Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/trackers/post-v2.0.1-sequencing-roadmap.md`.
+  Nothing was implemented, dispatched, rebased, or pushed there.
+- Commits: `9f3bfec0` (Phase 0), `1de04ba1` (Phase A), `f21cd4ce` (Phase C).
+
+## What was implemented
+
+### 1. AGY completed-response input provenance
+
+Root cause, reproduced at the routed base:
+`scripts/_lib/agy-health.sh:168-169` fed a completed dispatch's stdout into
+startup-auth classification. For an AGY review dispatch, stdout is the
+transported review, so a valid review discussing `auth unavailable` /
+`auth-unavailable` classified *itself* as
+`agy_dispatch_fatal_class: auth-unavailable`.
+
+The fix changes which inputs are admitted, not the vocabulary:
+
+- `agy_classify_streams` takes a fourth `stdout_provenance` argument. Only the
+  exact literal `completed-response` withdraws stdout's auth eligibility; the
+  default and any unknown value preserve the historical fail-closed behavior, so
+  the AGY preflight and `scripts/cli-probe.sh` (3-argument callers) are unchanged.
+- `dispatch-family-review.sh:agy_stdout_provenance` derives that value from two
+  facts the wrapper owns: the attempt's exit code is 0, and the captured stdout
+  passes the pre-existing F35 verdict-shape boundary (`is_substantive_raw_output`).
+  No model claim of completeness is trusted, and there is no environment bypass.
+- The legacy generic auth matcher honors the same provenance for stdout, so a
+  cleared completed response cannot be re-classified `auth-or-sandbox-or-interactive`.
+
+Auth patterns, the listener > sandbox > auth precedence, the ordered
+keyring→silent-auth log-recovery rule, timeout/rate-limit classification, and the
+preflight `agy auth login` remediation are untouched.
+
+### 2. Forward review-target integrity guard
+
+`scripts/verify-family-dispatch.sh` now validates any present intent-level
+`review_target_commit`: exact full 40-hex, resolved as a commit in the detected
+adopter repository, equality-checked against the resolved id. A bare
+`git rev-parse <unknown-40-hex>` exits 0 and echoes the value back unchanged —
+that silent acceptance is precisely how the i198-readj Round-1 citation
+`75a37e3fa5c3e73168758bc3a9e0901c82df6d84` (whose only real part is its 8-char
+prefix) reached every board seat. Omission remains valid for legacy intents, and
+no historical byte was edited or restamped.
+
+## Falsification of the new fixtures
+
+Both new fixtures were checked against the unfixed production code, so neither is
+a no-op control:
+
+- With `scripts/_lib/agy-health.sh` and `scripts/dispatch-family-review.sh`
+  reverted to the routed base, `completed_review_prose_auth_terms` fails
+  (`wrapper exit: expected zero, got 1`) — the shipped false positive reproduces
+  — while `auth_startup_stdout_only` still passes, confirming it pins a true
+  positive rather than the bug.
+- With `scripts/verify-family-dispatch.sh` reverted, the target-commit fixture
+  fails with `verifier accepted the nonexistent lookalike`.
+
+## Validation (first-hand, dedicated worktree)
+
+| Command | Exit |
+|---|---|
+| `bash scripts/check-meta-orchestrator-handoff.sh docs/v2/handoffs/2026-07-13_i198-remediation-kickoff.md` | 0 (Worktree Isolation + 10/10 fields) |
+| `bash -n scripts/_lib/agy-health.sh` | 0 |
+| `bash -n scripts/dispatch-family-review.sh` | 0 |
+| `bash -n scripts/verify-family-dispatch.sh` | 0 |
+| `python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py` | 0 |
+| `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
+| `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
+| `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (10 changed paths in scope) |
+| `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
+| `bash scripts/verify-all.sh` | 0 — every non-opt-in verifier passed; only the normal opt-in skips (live Neuralwatt/OpenCode probe, claude-code-router live probe, the perl-PATH probe case) |
+
+A pre-change baseline `bash scripts/verify-all.sh` was also run on the routed
+base and exited 0, so the post-fix suite result is compared against a known-green
+starting point.
+
+## Lifecycle status
+
+B.1 was recorded as `held_by_maintainer_substrate_ruling`. No counted B.1
+evidence was created, no partial AGY/GLM wave was dispatched, and the
+quota-exhausted Codex account was not probed to manufacture a failed receipt. No
+provider-limited fallback declaration, receipt, or roster substitution exists.
+Issue #198 remains open. Phase E is not complete and no terminal retrospective
+was written while the merge/certification path is undecided.
+
+`HALTED: capability-mismatch — i198-remediation implementation ready; certifying board held for maintainer path selection and three-seat availability; strict P3 not certified; B.1/D.2/D.5/post-board falsification/D.6 withheld; #198 remains open`
