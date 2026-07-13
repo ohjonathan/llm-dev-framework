@@ -1998,8 +1998,9 @@ falsification adjudication; the slice's own strict-P3 board is still
 pending); **#198** AGY health classification + recovery ordering +
 print-file dispatch compatibility (#200/#202/#203 — merged
 provider-limited; the fresh re-adjudication in draft PR #222 stopped at B.1
-after reproducing a shipped review-prose/auth-classification false positive,
-so #198 remains open pending a remediation scope amendment); **GPT-Codex
+after reproducing a shipped review-prose/input-provenance gap while confirming
+the numbered precedence and matched-pattern rules remain correct, so #198
+remains open pending a remediation scope amendment); **GPT-Codex
 dispatch host hardening** (#204). Post-tag
 (Unreleased): OpenCode offset-500 failure classification (#210 → PR #211),
 AGY terminal-review transcript-sidecar binding (#212 → PR #213), and the
