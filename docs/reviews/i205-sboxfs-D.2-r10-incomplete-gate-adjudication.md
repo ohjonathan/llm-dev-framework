@@ -25,7 +25,8 @@ no fallback, no same-wave retry, no late seat, no manual extraction, no relabell
 |---|---|
 | Frozen merged-surface review target (unchanged) | `3849a742477177e721eac0971a94c9e8f36f821f` |
 | Pre-product control base | `02436f567a530bbc0fd4f4b96d416facb7b2ab8a` |
-| Packet commit (audited ACCEPT before any provider call) | `7ede8ad1` |
+| Initial packet commit | `7ede8ad1` |
+| Truthfulness correction and final audited dispatch packet | `c2d113a5` |
 | Batch (wrapper-owned, auto) | `auto-i205-sboxfs-D.2-round-10` |
 | Wave start / end | `2026-07-13T07:12:44Z` / `2026-07-13T07:26:00Z` |
 
@@ -74,9 +75,11 @@ therefore **failed closed**: `status: failed`, `evidence_labels_used: []`, **no 
 **It additionally fails route-redaction**: one of those narration lines **embeds the nonce-bearing
 capture prompt path**, an unbroken high-entropy token the scan rejects.
 
-**The hardened Round-10 stdout contract was not honoured**, and — notwithstanding the explicit
-prohibition — the seat still **waited on background tasks** rather than running the fixture in one
-foreground invocation to a terminal exit.
+**The hardened Round-10 stdout contract was not honoured.** The preamble explicitly says the seat
+would wait for the fixture and `git grep`; those lines themselves violate the no-narration/no-wait
+stdout contract. The immutable artifact and AGY log do not establish the command scheduler semantics
+strongly enough to prove whether either command was actually backgrounded, so this adjudication makes
+no such claim.
 
 **Disposition:** the bytes, the raw capture, the AGY transcript log, and the stderr capture are
 **preserved exactly as produced**. **Nothing is stripped, repaired, promoted, relabelled, or counted**,
@@ -169,9 +172,11 @@ retained because the seat is wrapper-completed; **the copy is evidence, not a co
 
 ## Circuit breaker
 
-Both non-countable outcomes are **prompt/output-contract and reviewer-discipline failures**, surfaced
-honestly by the wrapper's fail-closed shape gate and by first-hand substantive adjudication. **All
-three seats reached their providers and executed**; neither is a provider or substrate halt.
+All three seats reached their providers and executed; there was **no provider-reachability halt**.
+Gemini is a fail-closed output-shape failure. GLM reached a terminal wrapper completion, but its
+required fixture failed because the review execution environment could not resolve `opencode` on
+`PATH`, after which the seat violated the mandatory self-downgrade rule. That is both an execution-
+environment precondition and a reviewer-discipline failure, not a clean direct-run approval.
 
 ## Decision
 
