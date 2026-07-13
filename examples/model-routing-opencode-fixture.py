@@ -5,11 +5,14 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
+import signal
 import stat
 import subprocess
 import sys
 import tempfile
+import time
 from pathlib import Path
 
 import yaml
@@ -339,9 +342,36 @@ OPENCODE_STUB = r"""#!/usr/bin/env bash
 mode="${OPENCODE_FIXTURE_MODE:-happy}"
 fixture_family="${OPENCODE_FIXTURE_FAMILY:-glm}"
 api_key_env="${OPENCODE_FIXTURE_API_KEY_ENV:-OPENCODE_API_KEY}"
+
+# i205: the child records what the wrapper actually handed it. The log captures
+# XDG_DATA_HOME on EVERY invocation (the --version probe and each attempt) so
+# the fixture can prove one capture owns one root, reused across them; the env
+# dump captures argv + the full child environment RAW (outside the runtime
+# root, so it is never sanitized) so the fixture can prove no capture/spool
+# pathname is supplied and only XDG_DATA_HOME/XDG_STATE_HOME are rebound.
+if [[ -n "${OPENCODE_FIXTURE_XDG_LOG:-}" ]]; then
+  printf '%s\n' "${XDG_DATA_HOME:-<unset>}" >> "$OPENCODE_FIXTURE_XDG_LOG"
+fi
+if [[ -n "${OPENCODE_FIXTURE_ENV_DUMP:-}" && "$1" != "--version" ]]; then
+  { printf 'ARGV:%s\n' "$*"; env; } > "$OPENCODE_FIXTURE_ENV_DUMP"
+fi
+
+# This capture's two admissible literals, and a foreign one.
+sbox_log="${XDG_DATA_HOME:-/nonexistent}/opencode/log/opencode.log"
+sbox_resolved_dir="$(cd "${XDG_DATA_HOME:-/}" 2>/dev/null && pwd -P || printf '/nonexistent')"
+sbox_resolved_log="${sbox_resolved_dir}/opencode/log/opencode.log"
+sbox_escaped_log="$(printf '%s' "$sbox_resolved_log" | sed 's#/#\\/#g')"
+sbox_foreign_log="/tmp/llm-dev-opencode-capture-foreign/data/opencode/log/opencode.log"
+
 case "$1" in
   --version)
-    echo "opencode fixture-stub 0.0.0"
+    if [[ "${OPENCODE_FIXTURE_PROBE_LEAK:-0}" == "1" ]]; then
+      # The --version probe output is INSIDE the sanitizer boundary: the
+      # generated root must never reach cli_version or provider_probe_hash.
+      echo "opencode fixture-stub 0.0.0 (data=${XDG_DATA_HOME:-<unset>})"
+    else
+      echo "opencode fixture-stub 0.0.0"
+    fi
     exit 0
     ;;
   --help)
@@ -493,6 +523,172 @@ VERDICT
         ;;
       malformed-output)
         echo "This is not a verdict-shaped artifact."
+        exit 0
+        ;;
+      sandbox-filesystem-denied)
+        # The OBSERVED capture-bound signature: OpenCode denied opening its OWN
+        # log inside this capture's generated XDG_DATA_HOME, before any upstream
+        # request existed.
+        echo "Unknown: FileSystem.open (${sbox_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-collision)
+        # The local denial COLLIDES with an upstream-looking server-error
+        # envelope on the same stderr. The capture-bound local class must win.
+        echo 'Error: {"name":"UnknownError","data":{"message":"Unexpected server error. Check server logs for details."}}' >&2
+        echo "Unknown: FileSystem.open (${sbox_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-permdenied)
+        # errno label + trailing errno phrase, naming the RESOLVED literal.
+        # "permission denied" would otherwise classify auth-401-403.
+        echo "EACCES: FileSystem.open (${sbox_resolved_log}) permission denied" >&2
+        exit 1
+        ;;
+      sandbox-fs-json-escaped)
+        # JSON-escaped path spelling. Pre-match normalization is limited to
+        # stripping \r and normalizing \/ to /.
+        echo "Error: FileSystem.open (${sbox_escaped_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-sqlite-collision)
+        # Strong Bun/SQLite migration root cause AND a perfect capture-bound
+        # denial. The strong local marker outranks the sandbox signature.
+        echo "SQLiteError: no such column: replacement_seq"
+        echo "      at prepare (bun:sqlite:345:37)"
+        echo "Unknown: FileSystem.open (${sbox_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-other-file)
+        echo "Unknown: FileSystem.open (${XDG_DATA_HOME}/opencode/log/other.log)" >&2
+        exit 1
+        ;;
+      sandbox-fs-bare-open)
+        echo "Unknown: FileSystem.open" >&2
+        exit 1
+        ;;
+      sandbox-fs-notopencode)
+        echo "Unknown: FileSystem.open (${XDG_DATA_HOME}/notopencode/log/opencode.log)" >&2
+        exit 1
+        ;;
+      sandbox-fs-log-bak)
+        echo "Unknown: FileSystem.open (${sbox_log}.bak)" >&2
+        exit 1
+        ;;
+      sandbox-fs-cross-line)
+        echo "Unknown: FileSystem.open" >&2
+        echo "(${sbox_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-stdout-prose)
+        # A grammatically perfect denial on STDOUT is not the child stderr
+        # signature and must not claim the class.
+        echo "Unknown: FileSystem.open (${sbox_log})"
+        exit 1
+        ;;
+      sandbox-fs-upstream-envelope)
+        # An HTTP/JSON envelope on the SAME stderr line is not a whole-line
+        # local diagnostic.
+        echo "{\"error\":{\"message\":\"Unknown: FileSystem.open (${sbox_log})\"}}" >&2
+        exit 1
+        ;;
+      sandbox-fs-plain-prose)
+        echo "the sandbox denied FileSystem.open for the log path" >&2
+        exit 1
+        ;;
+      sandbox-fs-foreign-root)
+        # A grammatically perfect denial naming a FOREIGN root: not one of this
+        # capture's two admissible literals.
+        echo "Unknown: FileSystem.open (${sbox_foreign_log})" >&2
+        exit 1
+        ;;
+      sandbox-fs-prose-trailer)
+        # R2 admits ONLY an optional trailing errno phrase. Arbitrary prose after
+        # the closing paren is not a structurally local diagnostic.
+        echo "Unknown: FileSystem.open (${sbox_log}) but the model finished writing the review" >&2
+        exit 1
+        ;;
+      sandbox-fs-envelope-suffix)
+        # A same-line UPSTREAM envelope after the closing paren must keep its
+        # upstream class (server-5xx), never the local sandbox class.
+        echo "Unknown: FileSystem.open (${sbox_log}) HTTP 503 service unavailable" >&2
+        exit 1
+        ;;
+      sandbox-fs-fallback-chain)
+        # Attempt 1 (primary): a genuine provider-capacity failure that opens the
+        # fallback chain. Attempt 2 (fallback): exits 0 with verdict-shaped stdout
+        # AND a capture-bound local denial on stderr — it must NOT be accepted,
+        # and attempt 3 must never run.
+        chain_n=1
+        if [[ -n "${OPENCODE_FIXTURE_COUNTER:-}" ]]; then
+          printf 'run\n' >> "$OPENCODE_FIXTURE_COUNTER"
+          chain_n="$(grep -c . "$OPENCODE_FIXTURE_COUNTER" | tr -d ' ')"
+        fi
+        case "$chain_n" in
+          1)
+            echo "HTTP 429 rate limit exceeded" >&2
+            exit 1
+            ;;
+          2)
+            echo "Unknown: FileSystem.open (${sbox_log})" >&2
+            cat <<VERDICT
+---
+phase: B.1
+role: peer
+family: ${fixture_family}
+deliverable_id: i205-fallback-chain
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode fallback verdict
+
+## Verdict
+
+Approve
+
+A fallback attempt that binds a local class must never be accepted as success.
+VERDICT
+            exit 0
+            ;;
+          *)
+            echo "FIXTURE-VIOLATION: fallback attempt ${chain_n} ran after a bound local class" >&2
+            exit 1
+            ;;
+        esac
+        ;;
+      sandbox-fs-429-suppressed)
+        # A capacity signal AND a bound local class: the local class suppresses
+        # the wrapper fallback chain even though fallback_models are declared.
+        echo "HTTP 429 rate limit exceeded"
+        echo "Unknown: FileSystem.open (${sbox_log})" >&2
+        exit 1
+        ;;
+      root-bearing-verdict)
+        # F36 promotes raw stdout. Here stdout is verdict-shaped AND carries the
+        # generated root, so the SANITIZED snapshot is what gets promoted: the
+        # persisted bytes and hashes intentionally differ from the raw ones
+        # (rev11.5.1 R4.8).
+        cat <<VERDICT
+---
+phase: B.1
+role: peer
+family: ${fixture_family}
+deliverable_id: i205-root-bearing
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# OpenCode root-bearing verdict
+
+## Verdict
+
+Approve
+
+The capture wrote its log under ${sbox_log} during this run.
+VERDICT
         exit 0
         ;;
       wrote-file)
@@ -1299,6 +1495,1217 @@ def run_opencode_temp_escape(failures, adopter, stub, name, tuple_kwargs):
         print(f"  PASS {label} outside-root temp write refused (fail-closed)")
     run_verified(failures, f"{label}-verify", 0, intent, result, adopter_root=adopter)
     shutil.rmtree(escape.parent, ignore_errors=True)
+
+
+# ---------------------------------------------------------------------------
+# Issue #205 — wrapper-owned XDG runtime root, capture supervisor, capture-bound
+# local failure classes, sanitizer boundary, and best-effort cleanup.
+# ---------------------------------------------------------------------------
+
+I205_SPEC = ROOT / "docs" / "specs" / "i205-sboxfs-spec.md"
+I205_MARKER = "<redacted:runtime-root>"
+
+CAPTURE_CHILD = r'''
+import json, os, subprocess, sys
+
+dump = os.environ["CAPTURE_DUMP"]
+fds = []
+for name in os.listdir("/dev/fd"):
+    try:
+        fd = int(name)
+        st = os.fstat(fd)
+    except (ValueError, OSError):
+        continue
+    fds.append([fd, st.st_dev, st.st_ino])
+payload = {
+    "argv": sys.argv,
+    "env": dict(os.environ),
+    "fds": fds,
+    "pid": os.getpid(),
+    "pgid": os.getpgid(0),
+    "sid": os.getsid(0),
+}
+mode = os.environ.get("CAPTURE_CHILD_MODE", "plain")
+if mode == "escape-pipe":
+    # An escaped descendant that RETAINS a capture pipe: it inherits stdout/
+    # stderr, detaches, and outlives the direct child, so pipe EOF never
+    # arrives and `capture-stable` is never reached.
+    child = subprocess.Popen(
+        [sys.executable, "-c", "import time; time.sleep(30)"],
+        start_new_session=True,
+    )
+    payload["escaped_pid"] = child.pid
+with open(dump, "w", encoding="utf-8") as handle:
+    json.dump(payload, handle)
+print("capture-child-stdout")
+print("capture-child-stderr", file=sys.stderr)
+'''
+
+SIGNAL_CHILD = r'''
+import os, signal, sys, time
+
+signal.signal(signal.SIGTERM, signal.SIG_IGN)
+with open(os.environ["CAPTURE_PIDFILE"], "w", encoding="utf-8") as handle:
+    handle.write(str(os.getpid()))
+sys.stdout.flush()
+time.sleep(60)
+'''
+
+
+def check(failures, prefix, label, ok, detail=""):
+    """Emit one enumerated i205 contract assertion.
+
+    The PASS prefixes are the manifest's counted cardinalities; a failing check
+    must never emit the PASS token, so the failure line uses a bracketed form.
+    """
+    if ok:
+        print(f"  PASS {prefix}: {label}")
+    else:
+        print(f"  FAIL [{prefix}] {label} {detail}")
+        failures.append(f"{prefix}-{len(failures)}")
+
+
+def _pid_alive(pid: int) -> bool:
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    return True
+
+
+def _i205_intent(
+    root: Path,
+    name: str,
+    *,
+    attested: bool,
+    fallback_models=None,
+) -> tuple[Path, Path, Path, Path, str]:
+    rb = root / name / "review-board"
+    did = f"i205-{name}"
+    prompt = rb / ".prompts" / f"{did}.md"
+    artifact = rb / f"{did}.md"
+    intent = rb / f"{did}-dispatch-intent.yaml"
+    result = rb / f"{did}-dispatch-result.yaml"
+    write_text(prompt, "Review the i205 OpenCode capture fixture.\n")
+    dispatch = {
+        "dispatch_id": did,
+        "family": "glm",
+        "role": "peer",
+        "review_mode": "focused-adversarial",
+        "expected_provider": "glm",
+        "expected_cli": "opencode",
+        "expected_model": GLM_NEURALWATT_MODEL,
+        "expected_artifact": rel(artifact),
+        "evidence_cap": "static-inspection",
+        "dispatch_method": "external-cli",
+        "serving_provider": "neuralwatt",
+        "wire_protocol": "openai-compatible",
+        "opencode_provider_id": "neuralwatt",
+        "opencode_model_ref": GLM_NEURALWATT_MODEL_REF,
+        "opencode_base_url_env": "NEURALWATT_BASE_URL",
+        "opencode_api_key_env": "NEURALWATT_API_KEY",
+        "endpoint_origin_label": "neuralwatt",
+        "fallback_models": list(fallback_models or []),
+    }
+    if attested:
+        dispatch.update(
+            {
+                "evidence_trust_tier": "attested-third-party",
+                "route_attestation_profile_id": "neuralwatt-opencode-glm-5-2-v1",
+            }
+        )
+    else:
+        dispatch.update(
+            {
+                "advisory_only": True,
+                "advisory_mode": "route",
+                "advisory_reason": "i205 capture fixture",
+                "evidence_trust_tier": "self-asserted-router",
+            }
+        )
+    write_yaml(
+        intent,
+        {
+            "manifest_version": "2.1.0",
+            "authoring_session_family": "claude",
+            "meta_orchestrator_family": "codex",
+            "deliverable_author_family": "claude",
+            "deliverable_id": "i205-sboxfs-fixture",
+            "artifact_root": rel(rb),
+            "dispatches": [dispatch],
+        },
+    )
+    return intent, result, prompt, artifact, did
+
+
+def _i205_dispatch(
+    tmp_root: Path,
+    stub: Path,
+    name: str,
+    mode: str,
+    *,
+    attested: bool = False,
+    fallback_models=None,
+    extra_env=None,
+    receipt: Path | None = None,
+):
+    intent, result, prompt, artifact, did = _i205_intent(
+        tmp_root, name, attested=attested, fallback_models=fallback_models
+    )
+    env = os.environ.copy()
+    env["OPENCODE_FIXTURE_MODE"] = mode
+    env["OPENCODE_FIXTURE_FAMILY"] = "glm"
+    env["OPENCODE_FIXTURE_API_KEY_ENV"] = "NEURALWATT_API_KEY"
+    env["NEURALWATT_BASE_URL"] = "https://api.neuralwatt.example/v1"
+    env["NEURALWATT_API_KEY"] = "fixture-api-key"
+    env.update(extra_env or {})
+    argv = [
+        "bash",
+        str(DISPATCH),
+        "--family",
+        "glm",
+        "--expected-cli",
+        "opencode",
+        "--lens",
+        "peer",
+        "--prompt-file",
+        rel(prompt),
+        "--model",
+        GLM_NEURALWATT_MODEL,
+        "--dispatch-id",
+        did,
+        "--artifact-path",
+        rel(artifact),
+        "--intent-file",
+        rel(intent),
+        "--result-file",
+        rel(result),
+        "--cli-binary",
+        str(stub),
+        "--test-mode",
+    ]
+    if receipt is not None:
+        argv += [
+            "--append-receipt",
+            rel_or_abs(receipt),
+            "--phase",
+            "B.1",
+            "--template-id",
+            "03-review-board-peer",
+            "--template-version",
+            "1.0.0",
+        ]
+    proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=env)
+    row = None
+    if result.exists():
+        rows = (yaml.safe_load(result.read_text(encoding="utf-8")) or {}).get("results") or []
+        row = rows[0] if rows else None
+    return proc, row, intent, result, artifact
+
+
+def rel_or_abs(path: Path) -> str:
+    try:
+        return rel(path)
+    except ValueError:
+        return str(path)
+
+
+def run_i205_signature_grammar_checks(failures) -> None:
+    """R2 line grammar — focused, UNCOUNTED helper coverage.
+
+    These assertions do not touch the pinned ledgers (`PASS wrapper …`,
+    `PASS xdg-isolation:`, `PASS supervisor:`, `PASS local-class:`,
+    `PASS historical-compat:`); they pin the whole-line grammar directly against
+    the helper so the trailer vocabulary cannot drift back to an OS-dependent or
+    prose-admitting form.
+    """
+    sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+    import opencode_capture as oc
+
+    root = oc.create_runtime_root()
+    log = f"{root.data_home}/opencode/log/opencode.log"
+    resolved = f"{root.data_home_realpath}/opencode/log/opencode.log"
+
+    # The trailer vocabulary is a FIXED, PORTABLE five-phrase set — never the
+    # host's errno.errorcode / os.strerror table.
+    accepted = {
+        "colon-separated trailer with no space": f"Error: FileSystem.open ({log}):read-only file system",
+        "no label and no trailer": f"FileSystem.open ({log})",
+        "unknown label": f"Unknown: FileSystem.open ({log})",
+        "errno label": f"EACCES: FileSystem.open ({resolved})",
+        "trailer permission denied": f"Error: FileSystem.open ({log}) permission denied",
+        "trailer operation not permitted": f"Error: FileSystem.open ({log}) operation not permitted",
+        "trailer read-only file system (case-insensitive)": f"Fatal: FileSystem.open ({log}) Read-Only File System",
+        "trailer access denied (colon-separated)": f"Error: FileSystem.open ({log}): Access Denied",
+        "trailer no such file or directory": f"EPERM: FileSystem.open ({log}) no such file or directory",
+        "JSON-escaped path": "Error: FileSystem.open (" + resolved.replace("/", "\\/") + ")",
+    }
+    rejected = {
+        "a phrase concatenated to the closing paren (no separator)": f"Error: FileSystem.open ({log})permission denied",
+        "network/provider errno phrase (connection refused)": f"Unknown: FileSystem.open ({log}) connection refused",
+        "bare errno NAME after the closing paren": f"Error: FileSystem.open ({log}) EACCES",
+        "a valid phrase followed by extra words": f"Error: FileSystem.open ({log}) permission denied by the upstream provider",
+        "arbitrary trailing prose": f"Unknown: FileSystem.open ({log}) but the model finished the review",
+        "same-line HTTP 503 upstream suffix": f"Unknown: FileSystem.open ({log}) HTTP 503 service unavailable",
+        "label not colon-delimited": f"Unknown FileSystem.open ({log})",
+        "label concatenated to FileSystem.open": f"ErrorFileSystem.open ({log})",
+        "same-line JSON upstream envelope": '{"error":{"message":"Unknown: FileSystem.open (%s)"}}' % log,
+    }
+
+    for label, line in accepted.items():
+        check(
+            failures,
+            "r2-grammar",
+            f"accepted — {label}",
+            oc.matches_sandbox_signature(line, root)
+            and oc.local_failure_class("", line, root) == "sandbox-filesystem-denied",
+        )
+    for label, line in rejected.items():
+        check(
+            failures,
+            "r2-grammar",
+            f"rejected, generic classification retained — {label}",
+            not oc.matches_sandbox_signature(line, root)
+            and oc.local_failure_class("", line, root) == "",
+        )
+    check(
+        failures,
+        "r2-grammar",
+        "the trailer vocabulary is the fixed portable five-phrase set, not the host errno/strerror table",
+        oc._TRAILER_PHRASES
+        == (
+            "permission denied",
+            "operation not permitted",
+            "read-only file system",
+            "access denied",
+            "no such file or directory",
+        ),
+    )
+    check(
+        failures,
+        "r2-grammar",
+        "strong Bun/SQLite markers still outrank a grammatically perfect denial",
+        oc.local_failure_class(
+            "at prepare (bun:sqlite:345:37)",
+            f"Unknown: FileSystem.open ({log})",
+            root,
+        )
+        == "local-cli-error",
+    )
+    oc.cleanup_runtime_root(root.root, root.dev, root.ino)
+
+
+def run_i205_capture_checks(failures, tmp_root: Path, stub: Path) -> None:
+    """The issue #205 contract, exercised against the real helper and wrapper."""
+    sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+    import opencode_capture as oc
+
+    spec_text = I205_SPEC.read_text(encoding="utf-8") if I205_SPEC.is_file() else ""
+    work = tmp_root / "i205"
+    work.mkdir(parents=True, exist_ok=True)
+
+    # --- A. one supervised capture, driven through the module API -----------
+    root_a = oc.create_runtime_root()
+    root_b = oc.create_runtime_root()
+    child_py = work / "capture_child.py"
+    write_text(child_py, CAPTURE_CHILD)
+    dump_a = work / "dump-a.json"
+    out_a = work / "a.stdout.txt"
+    err_a = work / "a.stderr.txt"
+    result_a = oc.run_supervised(
+        [sys.executable, str(child_py), "--child-arg"],
+        root=root_a,
+        nonce="fixture-nonce-a",
+        cwd=str(work),
+        env_overrides={"CAPTURE_DUMP": str(dump_a)},
+        stdout_dest=str(out_a),
+        stderr_dest=str(err_a),
+        timeout=60,
+        kill_grace=2,
+    )
+    dump = yaml.safe_load(dump_a.read_text(encoding="utf-8")) if dump_a.exists() else {}
+    child_env = dump.get("env") or {}
+    child_fds = dump.get("fds") or []
+    spool_ids = {tuple(x) for x in result_a.spool_ids}
+    child_fd_ids = {(row[1], row[2]) for row in child_fds}
+
+    # --- B. escaped descendant retaining a capture pipe: fail closed --------
+    root_c = oc.create_runtime_root()
+    dump_c = work / "dump-c.json"
+    out_c = work / "c.stdout.txt"
+    err_c = work / "c.stderr.txt"
+    result_c = oc.run_supervised(
+        [sys.executable, str(child_py)],
+        root=root_c,
+        nonce="fixture-nonce-c",
+        cwd=str(work),
+        env_overrides={"CAPTURE_DUMP": str(dump_c), "CAPTURE_CHILD_MODE": "escape-pipe"},
+        stdout_dest=str(out_c),
+        stderr_dest=str(err_c),
+        timeout=3,
+        kill_grace=1,
+    )
+    escaped_pid = 0
+    if dump_c.exists():
+        escaped_pid = int((yaml.safe_load(dump_c.read_text(encoding="utf-8")) or {}).get("escaped_pid") or 0)
+    if escaped_pid:
+        try:
+            os.kill(escaped_pid, signal.SIGKILL)
+        except OSError:
+            pass
+
+    # --- C. caught signal: latched, forwarded, bounded KILL, no persistence --
+    root_d = oc.create_runtime_root()
+    signal_py = work / "signal_child.py"
+    write_text(signal_py, SIGNAL_CHILD)
+    pidfile = work / "signal-child.pid"
+    out_d = work / "d.stdout.txt"
+    err_d = work / "d.stderr.txt"
+    helper = subprocess.Popen(
+        [
+            sys.executable,
+            str(ROOT / "scripts" / "_lib" / "opencode_capture.py"),
+            "run",
+            "--root",
+            root_d.root,
+            "--nonce",
+            "fixture-nonce-d",
+            "--cwd",
+            str(work),
+            "--env",
+            f"CAPTURE_PIDFILE={pidfile}",
+            "--stdout-dest",
+            str(out_d),
+            "--stderr-dest",
+            str(err_d),
+            "--timeout",
+            "30",
+            "--kill-grace",
+            "1",
+            "--",
+            sys.executable,
+            str(signal_py),
+        ],
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+    )
+    deadline = time.time() + 15
+    while not pidfile.exists() and time.time() < deadline:
+        time.sleep(0.05)
+    signal_child_pid = int(pidfile.read_text(encoding="utf-8")) if pidfile.exists() else 0
+    helper.send_signal(signal.SIGTERM)
+    try:
+        helper.communicate(timeout=30)
+    except subprocess.TimeoutExpired:
+        helper.kill()
+        helper.communicate()
+    signal_rc = helper.returncode
+    child_gone = True
+    if signal_child_pid:
+        deadline = time.time() + 10
+        while _pid_alive(signal_child_pid) and time.time() < deadline:
+            time.sleep(0.05)
+        child_gone = not _pid_alive(signal_child_pid)
+
+    # --- D. the wrapper: attested route, root-bearing stdout, leaking probe --
+    receipt = tmp_root / "i205-receipts.yaml"
+    xdg_log = work / "xdg-attested.log"
+    env_dump = work / "child-env.txt"
+    proc_d, row_d, intent_d, result_d, artifact_d = _i205_dispatch(
+        tmp_root,
+        stub,
+        "attested-root-bearing",
+        "root-bearing-verdict",
+        attested=True,
+        extra_env={
+            "OPENCODE_FIXTURE_XDG_LOG": str(xdg_log),
+            "OPENCODE_FIXTURE_ENV_DUMP": str(env_dump),
+            "OPENCODE_FIXTURE_PROBE_LEAK": "1",
+        },
+        receipt=receipt,
+    )
+    xdg_lines = [
+        line.strip()
+        for line in (xdg_log.read_text(encoding="utf-8").splitlines() if xdg_log.exists() else [])
+        if line.strip()
+    ]
+    child_env_dump = env_dump.read_text(encoding="utf-8") if env_dump.exists() else ""
+    receipt_doc = yaml.safe_load(receipt.read_text(encoding="utf-8")) if receipt.exists() else {}
+    receipt_rows = (receipt_doc or {}).get("receipts") or []
+    receipt_row = receipt_rows[-1] if receipt_rows else {}
+    result_text_d = result_d.read_text(encoding="utf-8") if result_d.exists() else ""
+    receipt_text_d = receipt.read_text(encoding="utf-8") if receipt.exists() else ""
+    artifact_text_d = artifact_d.read_text(encoding="utf-8") if artifact_d.exists() else ""
+    capture_root_spellings = []
+    if xdg_lines:
+        data_home = xdg_lines[0]
+        capture_root = str(Path(data_home).parent)
+        sentinel = Path(capture_root).name
+        capture_root_spellings = [capture_root, os.path.realpath(capture_root), sentinel]
+    raw_stdout_path = ROOT / (row_d or {}).get("raw_output_path", "nonexistent")
+    raw_stdout_text = raw_stdout_path.read_text(encoding="utf-8") if raw_stdout_path.is_file() else ""
+    stderr_path = ROOT / (row_d or {}).get("stderr_path", "nonexistent")
+    stderr_text = stderr_path.read_text(encoding="utf-8") if stderr_path.is_file() else ""
+    sidecar_text = ""
+    live_probe = ((row_d or {}).get("route_attestation_evidence") or {}).get("live_probe") or {}
+    if live_probe.get("evidence_artifact_path"):
+        sidecar = ROOT / live_probe["evidence_artifact_path"]
+        if sidecar.is_file():
+            sidecar_text = sidecar.read_text(encoding="utf-8")
+    persisted_surfaces = "\n".join(
+        [result_text_d, receipt_text_d, artifact_text_d, raw_stdout_text, stderr_text, sidecar_text]
+    )
+
+    # --- E. a second capture: distinct root -------------------------------
+    xdg_log2 = work / "xdg-second.log"
+    proc_e, row_e, _intent_e, _result_e, _artifact_e = _i205_dispatch(
+        tmp_root,
+        stub,
+        "second-capture",
+        "happy",
+        extra_env={"OPENCODE_FIXTURE_XDG_LOG": str(xdg_log2)},
+    )
+    xdg_lines2 = [
+        line.strip()
+        for line in (xdg_log2.read_text(encoding="utf-8").splitlines() if xdg_log2.exists() else [])
+        if line.strip()
+    ]
+
+    # --- F. verifier: both-or-neither XDG markers --------------------------
+    def verify_marker_variant(label: str, mutate, expect_rc: int) -> bool:
+        variant = tmp_root / "marker-variants" / label
+        variant.mkdir(parents=True, exist_ok=True)
+        intent_copy = variant / intent_d.name
+        result_copy = variant / result_d.name
+        shutil.copy2(intent_d, intent_copy)
+        doc = yaml.safe_load(result_d.read_text(encoding="utf-8")) or {}
+        mutate(doc["results"][0])
+        write_yaml(result_copy, doc)
+        proc = subprocess.run(
+            [
+                "bash",
+                str(VERIFY),
+                "--allow-pending",
+                "--intent",
+                str(intent_copy),
+                "--result",
+                str(result_copy),
+                "--adopter-root",
+                str(ROOT),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == expect_rc
+
+    def drop_state(row):
+        row["command_env_redacted"].pop("XDG_STATE_HOME", None)
+
+    def wrong_value(row):
+        row["command_env_redacted"]["XDG_STATE_HOME"] = "/var/tmp/leaked"
+
+    def drop_both(row):
+        row["command_env_redacted"].pop("XDG_DATA_HOME", None)
+        row["command_env_redacted"].pop("XDG_STATE_HOME", None)
+
+    partial_fails = verify_marker_variant("partial", drop_state, 1)
+    wrong_fails = verify_marker_variant("wrong-value", wrong_value, 1)
+    both_passes = verify_marker_variant("both", lambda row: None, 0)
+    neither_passes = verify_marker_variant("historical-neither", drop_both, 0)
+
+    # The SAME rule must reach the APPENDED RECEIPT. The verifier reads the
+    # manifest-declared lifecycle_receipt_inventory_path, so the existing strict
+    # call path (which always passes --manifest) covers receipt rows too.
+    def verify_receipt_variant(label: str, mutate, expect_rc: int) -> bool:
+        variant = tmp_root / "receipt-variants" / label
+        variant.mkdir(parents=True, exist_ok=True)
+        inventory = variant / "lifecycle-receipts.yaml"
+        doc = yaml.safe_load(receipt.read_text(encoding="utf-8")) or {}
+        mutate((doc.get("receipts") or [{}])[-1])
+        write_yaml(inventory, doc)
+        manifest = variant / "manifest.yaml"
+        write_yaml(manifest, {"lifecycle_receipt_inventory_path": rel(inventory)})
+        proc = subprocess.run(
+            [
+                "bash",
+                str(VERIFY),
+                "--allow-pending",
+                "--intent",
+                str(intent_d),
+                "--result",
+                str(result_d),
+                "--adopter-root",
+                str(ROOT),
+                "--manifest",
+                str(manifest),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == expect_rc
+
+    receipt_partial_fails = verify_receipt_variant("partial", drop_state, 1)
+    receipt_wrong_fails = verify_receipt_variant("wrong-value", wrong_value, 1)
+    receipt_both_passes = verify_receipt_variant("both", lambda row: None, 0)
+    receipt_neither_passes = verify_receipt_variant("historical-neither", drop_both, 0)
+
+    # FAIL CLOSED: once a manifest DECLARES lifecycle_receipt_inventory_path, an
+    # unresolvable, unreadable, malformed-root, or malformed-receipts inventory
+    # must be a VIOLATION — never a silent skip that retires the enforcement.
+    def verify_inventory_defect(label: str, write_inventory) -> bool:
+        variant = tmp_root / "receipt-inventory-defects" / label
+        variant.mkdir(parents=True, exist_ok=True)
+        inventory = variant / "lifecycle-receipts.yaml"
+        write_inventory(inventory)
+        manifest = variant / "manifest.yaml"
+        write_yaml(manifest, {"lifecycle_receipt_inventory_path": rel(inventory)})
+        proc = subprocess.run(
+            [
+                "bash",
+                str(VERIFY),
+                "--allow-pending",
+                "--intent",
+                str(intent_d),
+                "--result",
+                str(result_d),
+                "--adopter-root",
+                str(ROOT),
+                "--manifest",
+                str(manifest),
+            ],
+            cwd=ROOT,
+            capture_output=True,
+            text=True,
+        )
+        return proc.returncode == 1 and "FAIL receipts" in proc.stdout
+
+    def _no_file(path: Path) -> None:
+        if path.exists():
+            path.unlink()
+
+    def _invalid_yaml(path: Path) -> None:
+        write_text(path, "receipts: [\n  - run_id: broken\n:::not yaml:::\n")
+
+    def _malformed_root(path: Path) -> None:
+        write_text(path, "- just\n- a\n- list\n")
+
+    def _malformed_receipts(path: Path) -> None:
+        write_yaml(path, {"schema_version": 1, "receipts": "not-a-list"})
+
+    inventory_missing_fails = verify_inventory_defect("missing", _no_file)
+    inventory_unreadable_fails = verify_inventory_defect("invalid-yaml", _invalid_yaml)
+    inventory_bad_root_fails = verify_inventory_defect("malformed-root", _malformed_root)
+    inventory_bad_receipts_fails = verify_inventory_defect("malformed-receipts", _malformed_receipts)
+
+    # --- G. cleanup: identity-checked, fd-rooted, no-follow, best-effort ----
+    clean_root = oc.create_runtime_root()
+    os.makedirs(os.path.join(clean_root.data_home, "opencode", "log"), exist_ok=True)
+    write_text(Path(clean_root.data_home) / "opencode" / "log" / "opencode.log", "log\n")
+    cleanup_removed = oc.cleanup_runtime_root(clean_root.root, clean_root.dev, clean_root.ino)
+    cleanup_gone = not os.path.exists(clean_root.root)
+
+    ambiguous = oc.create_runtime_root()
+    cleanup_ambiguous = oc.cleanup_runtime_root(ambiguous.root, ambiguous.dev, ambiguous.ino + 1)
+    ambiguous_residue = os.path.isdir(ambiguous.root)
+
+    repop = oc.create_runtime_root()
+    cleanup_repop = oc.cleanup_runtime_root(
+        repop.root,
+        repop.dev,
+        repop.ino,
+        after_purge_hook=lambda root: Path(root, "repopulated.txt").write_text("x", encoding="utf-8"),
+    )
+    repop_residue = os.path.isdir(repop.root)
+
+    nonempty = oc.create_runtime_root()
+    locked = Path(nonempty.data_home) / "locked"
+    locked.mkdir()
+    (locked / "keep.txt").write_text("x", encoding="utf-8")
+    os.chmod(locked, 0o500)
+    cleanup_nonempty = oc.cleanup_runtime_root(nonempty.root, nonempty.dev, nonempty.ino)
+    nonempty_residue = os.path.isdir(nonempty.root)
+    os.chmod(locked, 0o700)
+
+    # --- H. sanitizer: every spelling, fail-closed sentinel -----------------
+    leaky = "\n".join(
+        [
+            f"lexical {root_a.root}/opencode/log/opencode.log",
+            f"realpath {root_a.root_realpath}/opencode",
+            "json " + root_a.root.replace("/", "\\/"),
+            f"uri file://{root_a.root}",
+            f"sentinel {root_a.sentinel}",
+        ]
+    )
+    sanitized = oc.sanitize_text(leaky, root_a)
+    sanitizer_clean = (
+        root_a.sentinel not in sanitized
+        and root_a.root not in sanitized
+        and root_a.root_realpath not in sanitized
+        and sanitized.count(I205_MARKER) >= 5
+    )
+
+    for leftover in (root_a, root_b, root_c, root_d, ambiguous, repop, nonempty):
+        oc.cleanup_runtime_root(leftover.root, leftover.dev, leftover.ino)
+
+    temp_parent = os.path.dirname(root_a.root)
+
+    # ---- UNCOUNTED: declared-inventory fail-closed coverage ---------------
+    for defect_label, defect_ok in (
+        ("a declared inventory path that resolves to no existing file", inventory_missing_fails),
+        ("a declared inventory that cannot be read or parsed as YAML", inventory_unreadable_fails),
+        ("a declared inventory whose root is not a mapping", inventory_bad_root_fails),
+        ("a declared inventory without a receipts list", inventory_bad_receipts_fails),
+    ):
+        check(
+            failures,
+            "receipt-inventory",
+            f"the verifier FAILS CLOSED on {defect_label}",
+            defect_ok,
+        )
+
+    # ================= PASS xdg-isolation: 17 ==============================
+    check(
+        failures,
+        "xdg-isolation",
+        "runtime root is mkdtemp under a validated absolute temp parent, mode 0700, identity recorded",
+        os.path.isabs(temp_parent)
+        and root_a.mode == 0o700
+        and root_a.dev
+        and root_a.ino
+        and root_a.root != root_b.root,
+    )
+    parent_env = os.environ
+    rebound_ok = (
+        child_env.get("XDG_DATA_HOME") == root_a.data_home
+        and child_env.get("XDG_STATE_HOME") == root_a.state_home
+        and child_env.get("HOME") == parent_env.get("HOME")
+        and child_env.get("XDG_CONFIG_HOME") == parent_env.get("XDG_CONFIG_HOME")
+        and child_env.get("XDG_CACHE_HOME") == parent_env.get("XDG_CACHE_HOME")
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "the ONLY child-environment rebinding is XDG_DATA_HOME and XDG_STATE_HOME; HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME are untouched",
+        rebound_ok,
+    )
+    one_root_reused = (
+        len(xdg_lines) == 2
+        and xdg_lines[0] == xdg_lines[1]
+        and len(xdg_lines2) >= 2
+        and xdg_lines2[0] != xdg_lines[0]
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "one capture owns one root, reused across its --version probe and its attempt; two captures get distinct roots",
+        one_root_reused,
+        f"{xdg_lines} vs {xdg_lines2}",
+    )
+    no_capture_pathname = bool(child_env_dump) and (
+        "/spool" not in child_env_dump
+        and ".raw.txt" not in child_env_dump
+        and ".stderr.txt" not in child_env_dump
+        and all(str(p) not in child_env_dump for p in (out_a, err_a))
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "no capture pathname is supplied to the child, and no spool pathname appears in argv or the environment",
+        no_capture_pathname,
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "spool descriptors are unlinked before child spawn (st_nlink == 0 at spawn)",
+        result_a.spool_nlink_at_spawn == [0, 0],
+        str(result_a.spool_nlink_at_spawn),
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "spool fds are mode 0600, carry FD_CLOEXEC, and are non-inheritable",
+        result_a.spool_modes == [0o600, 0o600]
+        and result_a.spool_cloexec == [True, True]
+        and result_a.spool_inheritable == [False, False],
+    )
+    stdin_unchanged = child_fds and all(row[0] in (0, 1, 2) for row in child_fds)
+    check(
+        failures,
+        "xdg-isolation",
+        "no spool descriptor is inherited: among capture-storage descriptors only the stdout/stderr pipe write ends are passed, and existing stdin handling is unchanged",
+        bool(stdin_unchanged) and not (spool_ids & child_fd_ids),
+        str(child_fds),
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "the exec'd child scans its descriptors and no fd matches the spool by (st_dev, st_ino)",
+        bool(child_fd_ids) and not (spool_ids & child_fd_ids),
+    )
+    reopen_fails = True
+    for path in result_a.spool_creation_paths:
+        if os.path.lexists(path):
+            reopen_fails = False
+        else:
+            try:
+                open(path, "rb").close()
+                reopen_fails = False
+            except OSError:
+                pass
+    check(
+        failures,
+        "xdg-isolation",
+        "the spool creation pathname is absent before spawn and reopening it fails",
+        result_a.spool_creation_path_absent and reopen_fails,
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "spool fds are closed promptly after their final processing read (hygiene only; not claimed to defeat ptrace or a prior hostile duplicate)",
+        result_a.spool_closed_after_final_read,
+    )
+    # Markdown emphasis and hard wraps are normalized away before matching the
+    # contract's own sentences.
+    spec_norm = re.sub(r"\s+", " ", spec_text.replace("*", "").replace("`", ""))
+    residual_recorded = (
+        "No active claim of same-UID FD isolation exists" in spec_norm
+        and "not a portable same-UID isolation mechanism" in spec_norm
+        and "pidfd_getfd" in spec_norm
+        and "defense in depth, not a security boundary" in spec_norm
+        and "capture-stable does not attest spool integrity against them" in spec_norm
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "the contract claims NO same-UID FD isolation and records the cross-process-FD and supervisor-tampering residuals",
+        residual_recorded,
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "behavior is not gated on /proc denial: the probe is diagnostic only and either outcome is acceptable",
+        result_a.proc_fd_policy in ("unprobed", "readable", "denied") and result_a.capture_stable,
+    )
+    only_enum_persists = (
+        bool(capture_root_spellings)
+        and all(spelling not in persisted_surfaces for spelling in capture_root_spellings)
+        and I205_MARKER in raw_stdout_text
+        and (row_d or {}).get("raw_output_hash") == result_sha(raw_stdout_path)
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "capture-derived surfaces and their hashes derive from the sanitized post-capture snapshot, the spool is not reread, and only the closed-enum decision may cross from the raw bytes (R4.7)",
+        only_enum_persists,
+    )
+    probe_sanitized = (
+        I205_MARKER in str((row_d or {}).get("cli_version") or "")
+        and (row_d or {}).get("provider_probe_hash")
+        == "sha256:" + sha256_text(str((row_d or {}).get("cli_version") or ""))
+        and all(sp not in sidecar_text for sp in capture_root_spellings)
+        and sanitizer_clean
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "the sanitizer boundary covers the --version probe output, the supervisor diagnostics, captures, sidecars, and route-attestation evidence, with a fail-closed sentinel assertion",
+        probe_sanitized,
+        str((row_d or {}).get("cli_version")),
+    )
+    markers = {"XDG_DATA_HOME": "<redacted>", "XDG_STATE_HOME": "<redacted>"}
+    result_markers = {
+        k: (row_d or {}).get("command_env_redacted", {}).get(k) for k in markers
+    }
+    receipt_markers = {
+        k: (receipt_row or {}).get("command_env_redacted", {}).get(k) for k in markers
+    }
+    bindings_bind_final_bytes = (
+        (row_d or {}).get("artifact_sha256") == result_sha(artifact_d)
+        and (row_d or {}).get("promoted_artifact_sha256") == result_sha(artifact_d)
+        and (receipt_row or {}).get("output_artifact_sha256")
+        == result_sha(artifact_d).replace("sha256:", "")
+        and live_probe.get("artifact_sha256") == result_sha(artifact_d)
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "every capture-derived hash is computed over sanitized bytes, the exact artifact bindings bind the FINAL ACCEPTED on-disk bytes, and the producer emits BOTH exact markers on the result AND the appended receipt",
+        result_markers == markers and receipt_markers == markers and bindings_bind_final_bytes,
+        f"{result_markers} {receipt_markers}",
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "the verifier enforces pair atomicity and exact values on RESULT rows AND on APPENDED RECEIPT rows when either key is present, while a historical row with neither key stays compatible and no discriminator is added",
+        partial_fails
+        and wrong_fails
+        and both_passes
+        and neither_passes
+        and receipt_partial_fails
+        and receipt_wrong_fails
+        and receipt_both_passes
+        and receipt_neither_passes,
+        f"result(partial={partial_fails} wrong={wrong_fails} both={both_passes} neither={neither_passes}) "
+        f"receipt(partial={receipt_partial_fails} wrong={receipt_wrong_fails} "
+        f"both={receipt_both_passes} neither={receipt_neither_passes})",
+    )
+    check(
+        failures,
+        "xdg-isolation",
+        "cleanup is identity-checked, fd-rooted, no-follow, and best-effort: it removes a clean root but ABORTS and leaves residue on ambiguity, repopulation, or a non-empty directory",
+        cleanup_removed == "removed"
+        and cleanup_gone
+        and cleanup_ambiguous == "aborted-identity-ambiguous"
+        and ambiguous_residue
+        and cleanup_repop == "aborted-repopulated"
+        and repop_residue
+        and cleanup_nonempty == "aborted-non-empty"
+        and nonempty_residue,
+        f"{cleanup_removed} {cleanup_ambiguous} {cleanup_repop} {cleanup_nonempty}",
+    )
+
+    # ================= PASS supervisor: 10 =================================
+    fresh_group = (
+        dump.get("pid")
+        and dump.get("pid") == dump.get("pgid") == dump.get("sid")
+        and dump.get("pgid") != os.getpgid(0)
+        and result_a.child_pgid == dump.get("pgid")
+    )
+    check(
+        failures,
+        "supervisor",
+        "each --version probe and each existing primary/fallback attempt is supervised in a fresh process group/session",
+        bool(fresh_group),
+    )
+    dispatch_src = DISPATCH.read_text(encoding="utf-8")
+    backgrounded = (
+        'python3 "${supervisor_args[@]}" -- "$@" >"$status_file" &' in dispatch_src
+        and 'wait "$opencode_supervisor_pid"' in dispatch_src
+    )
+    check(
+        failures,
+        "supervisor",
+        "the Bash-visible supervisor is backgrounded with an interruptible wait (a foreground child would defer Bash traps)",
+        backgrounded,
+    )
+    traps_installed = (
+        "trap 'opencode_forward_signal HUP' HUP" in dispatch_src
+        and "trap 'opencode_forward_signal INT' INT" in dispatch_src
+        and "trap 'opencode_forward_signal TERM' TERM" in dispatch_src
+    )
+    check(
+        failures,
+        "supervisor",
+        "the first catchable HUP/INT/TERM is latched and forwarded; TERM, then a bounded KILL, is sent to the child process group",
+        traps_installed and signal_rc == 70 and child_gone,
+        f"rc={signal_rc} child_gone={child_gone}",
+    )
+    check(
+        failures,
+        "supervisor",
+        "managed-group-drained is defined as the original process group returning ESRCH",
+        result_a.managed_group_drained and oc._group_drained(result_a.child_pgid),
+    )
+    conjunction = all(
+        oc.capture_stable_from(*bits) == all(bits)
+        for bits in (
+            (True, True, True, True),
+            (False, True, True, True),
+            (True, False, True, True),
+            (True, True, False, True),
+            (True, True, True, False),
+        )
+    )
+    check(
+        failures,
+        "supervisor",
+        "capture-stable requires ALL FOUR: pipe EOF, direct-child reap, matched nonce acknowledgement, and ESRCH on the original process group",
+        conjunction
+        and result_a.capture_stable
+        and result_a.pipes_eof
+        and result_a.child_reaped
+        and result_a.nonce_matched,
+    )
+    check(
+        failures,
+        "supervisor",
+        "neither state proves tree-wide descendant termination — the contract says so rather than claiming otherwise",
+        "neither proves tree-wide descendant termination" in spec_text.lower()
+        or "**neither proves tree-wide descendant termination**" in spec_text,
+    )
+    escaped_fails_closed = (
+        not result_c.capture_stable
+        and not result_c.pipes_eof
+        and not result_c.persisted
+        and result_c.local_failure_class == ""
+        and not out_c.exists()
+        and not err_c.exists()
+    )
+    check(
+        failures,
+        "supervisor",
+        "an escaped descendant retaining a capture pipe prevents EOF, so capture-stable is never reached and the wrapper fails closed (no classification, no sanitization, no persistence)",
+        escaped_fails_closed,
+        f"stable={result_c.capture_stable} eof={result_c.pipes_eof} persisted={result_c.persisted}",
+    )
+    check(
+        failures,
+        "supervisor",
+        "a detached descendant that closes the capture pipes but retains an XDG path is recorded as an explicit residual risk, not a solved condition",
+        "detached descendant that closes the capture pipes but retains an XDG path" in spec_text,
+    )
+    temporal = (
+        not out_d.exists()
+        and not err_d.exists()
+        and "no rollback is promised" in spec_text
+        and "sanitized prefix may remain" in spec_text
+        and "supervisor-issued `SIGKILL` to the child process group" in spec_text
+    )
+    check(
+        failures,
+        "supervisor",
+        "temporal semantics hold: a caught signal or a failure to reach capture-stable before the first persistence write yields NO capture-derived persistence; a wrapper SIGKILL after persistence begins promises no rollback and may leave a sanitized prefix; a supervisor SIGKILL to the child group is distinct",
+        temporal,
+    )
+    lock_unchanged = 'lock_file="$result_file.lock"' in dispatch_src
+    check(
+        failures,
+        "supervisor",
+        "residue is best-effort (created 0700, mode and name not guaranteed afterwards) and no result/artifact transaction semantics change",
+        lock_unchanged
+        and "best-effort residue may remain" in spec_text
+        and ambiguous_residue
+        and repop_residue,
+    )
+
+
+def run_i205_local_class_checks(failures, tmp_root: Path, stub: Path) -> None:
+    """`PASS local-class:` — per-attempt precedence, binding, and suppression."""
+    sys.path.insert(0, str(ROOT / "scripts" / "_lib"))
+    import opencode_capture as oc
+
+    root = oc.create_runtime_root()
+    log = f"{root.data_home}/opencode/log/opencode.log"
+    denial = f"Unknown: FileSystem.open ({log})"
+    sqlite = "SQLiteError: no such column: x\n    at prepare (bun:sqlite:345:37)"
+
+    sqlite_first = oc.local_failure_class(sqlite, denial, root) == "local-cli-error"
+    sandbox_bound = oc.local_failure_class("", denial, root) == "sandbox-filesystem-denied"
+    no_local = oc.local_failure_class("", "502 bad gateway from upstream", root) == ""
+
+    # A root-bearing raw snapshot: the class is chosen from the RAW bytes, but
+    # only the closed enum value survives — the sanitized snapshot is what any
+    # downstream CONTENT use sees.
+    sanitized_stderr = oc.sanitize_text(denial, root)
+    sanitize_before_use = (
+        root.root not in sanitized_stderr
+        and root.sentinel not in sanitized_stderr
+        and I205_MARKER in sanitized_stderr
+    )
+
+    # The wrapper: 429 + a bound local class must NOT trigger the fallback chain
+    # even though the intent declares fallback_models.
+    xdg_log = tmp_root / "i205" / "xdg-local-class.log"
+    xdg_log.parent.mkdir(parents=True, exist_ok=True)
+    proc, row, intent, result, _artifact = _i205_dispatch(
+        tmp_root,
+        stub,
+        "local-class-suppression",
+        "sandbox-fs-429-suppressed",
+        fallback_models=["glm-4.7", "glm-4.6"],
+        extra_env={"OPENCODE_FIXTURE_XDG_LOG": str(xdg_log)},
+    )
+    attempts = (row or {}).get("fallback_attempts") or []
+    # Fallback is suppressed even though the intent declared fallback_models AND
+    # the primary detected a 429: only the primary attempt ran. The recorded
+    # fallback_reason stays inside the frozen closed set the verifier already
+    # accepts (this slice adds no fallback-reason code); the honest substrate
+    # signal is the bound local failure class.
+    suppressed = (
+        proc.returncode == 1
+        and (row or {}).get("opencode_dispatch_failure_class") == "sandbox-filesystem-denied"
+        and len(attempts) == 1
+        and attempts[0].get("mode") == "primary"
+        and (row or {}).get("fallback_candidate_chain") == ["glm-4.7", "glm-4.6"]
+        and (row or {}).get("fallback_reason") == "429_no_fallback_models"
+    )
+    result_text = result.read_text(encoding="utf-8") if result.exists() else ""
+    stderr_capture = ROOT / (row or {}).get("stderr_path", "nonexistent")
+    stderr_capture_text = (
+        stderr_capture.read_text(encoding="utf-8") if stderr_capture.is_file() else ""
+    )
+    # Only the CLOSED-enum value crosses from the raw decision: the generated
+    # root — in any spelling — must not reach the result, the stderr tail, or
+    # any capture-derived hash, and the persisted capture hash must be the hash
+    # of the SANITIZED bytes on disk.
+    dispatch_xdg = [
+        line.strip()
+        for line in (xdg_log.read_text(encoding="utf-8").splitlines() if xdg_log.exists() else [])
+        if line.strip()
+    ]
+    spellings = []
+    if dispatch_xdg:
+        dispatch_root = str(Path(dispatch_xdg[0]).parent)
+        spellings = [dispatch_root, os.path.realpath(dispatch_root), Path(dispatch_root).name]
+    only_enum_crosses = (
+        bool(spellings)
+        and all(sp not in result_text for sp in spellings)
+        and all(sp not in stderr_capture_text for sp in spellings)
+        and I205_MARKER in stderr_capture_text
+        and (row or {}).get("stderr_hash") == result_sha(stderr_capture)
+    )
+    oc.cleanup_runtime_root(root.root, root.dev, root.ino)
+
+    # PER-ATTEMPT suppression: the primary opens the fallback chain on a genuine
+    # 429; fallback attempt 1 binds a local class while exiting 0 with
+    # verdict-shaped stdout. It must NOT be accepted as success, and fallback
+    # attempt 2 must never run.
+    counter = tmp_root / "i205" / "fallback-chain.count"
+    counter.parent.mkdir(parents=True, exist_ok=True)
+    chain_proc, chain_row, chain_intent, chain_result, chain_artifact = _i205_dispatch(
+        tmp_root,
+        stub,
+        "local-class-fallback-chain",
+        "sandbox-fs-fallback-chain",
+        fallback_models=["glm-4.7", "glm-4.6"],
+        extra_env={"OPENCODE_FIXTURE_COUNTER": str(counter)},
+    )
+    chain_attempts = (chain_row or {}).get("fallback_attempts") or []
+    chain_invocations = len(
+        [line for line in counter.read_text(encoding="utf-8").splitlines() if line.strip()]
+    ) if counter.exists() else 0
+    fallback_attempt_suppressed = (
+        chain_proc.returncode == 1
+        and chain_invocations == 2  # primary + ONE fallback; attempt 3 never ran
+        and len(chain_attempts) == 2
+        and chain_attempts[1].get("mode") == "fallback"
+        and (chain_row or {}).get("status") == "failed"
+        and not chain_artifact.exists()
+        and (chain_row or {}).get("opencode_dispatch_failure_class")
+        == "sandbox-filesystem-denied"
+        and (chain_row or {}).get("fallback_reason") == "429_exhausted_after_1_fallbacks"
+        and (chain_row or {}).get("wrapper_429_classification") == "failed-fallback-exhausted"
+    )
+
+    check(
+        failures,
+        "local-class",
+        "per attempt, before M5, the raw Bun/SQLite pass runs FIRST and outranks a co-occurring capture-bound signature",
+        sqlite_first,
+    )
+    check(
+        failures,
+        "local-class",
+        "then the raw capture-bound stderr signature matching this capture's exact generated XDG_DATA_HOME/opencode/log/opencode.log spelling binds sandbox-filesystem-denied",
+        sandbox_bound,
+    )
+    check(
+        failures,
+        "local-class",
+        "the CLOSED-enum value is bound and ONLY that fixed enum value persists — no raw capture byte, generated-root spelling, path, excerpt, diagnostic, or pre-sanitization hash reaches a persisted surface (R4.7)",
+        suppressed and only_enum_crosses,
+    )
+    check(
+        failures,
+        "local-class",
+        "the streams are sanitized before generic classification and before every downstream CONTENT use",
+        sanitize_before_use,
+    )
+    check(
+        failures,
+        "local-class",
+        "the unchanged generic classes run only afterwards, and only if no local class matched",
+        no_local,
+    )
+    check(
+        failures,
+        "local-class",
+        "either local class suppresses wrapper fallback PER ATTEMPT — a bound class on the primary opens no chain, and a class bound on a fallback attempt can never be accepted as success and stops every later fallback; otherwise existing fallback behavior is unchanged",
+        suppressed and fallback_attempt_suppressed,
+        f"primary(attempts={len(attempts)} reason={(row or {}).get('fallback_reason')!r}) "
+        f"chain(invocations={chain_invocations} attempts={len(chain_attempts)} "
+        f"class={(chain_row or {}).get('opencode_dispatch_failure_class')!r} "
+        f"status={(chain_row or {}).get('status')!r})",
+    )
+    run_verified(failures, "i205-local-class-suppression-verify", 0, intent, result)
+    run_verified(failures, "i205-local-class-fallback-chain-verify", 0, chain_intent, chain_result)
+
+
+def run_i205_historical_compat_checks(failures, tmp_root: Path, stub: Path) -> None:
+    """`PASS historical-compat:` — what this slice does NOT change."""
+    dispatch_src = DISPATCH.read_text(encoding="utf-8")
+    verify_src = VERIFY.read_text(encoding="utf-8")
+
+    argv_unchanged = (
+        '"$resolved_realpath" run \\\n            --model "$opencode_model_ref" \\\n            --dir "$repo_root" \\\n            "$prompt_body"'
+        in dispatch_src
+        and "--pure" not in dispatch_src
+        and "OPENCODE_DISABLE_PROJECT_CONFIG" not in dispatch_src
+        and 'OPENCODE_CONFIG_CONTENT=$opencode_config_content' in dispatch_src
+    )
+    check(
+        failures,
+        "historical-compat",
+        "the existing OpenCode argv, inline config discovery, prompt, and model fallback are unchanged — no --pure, no --agent, no preflights, no permission policy, no OPENCODE_DISABLE_PROJECT_CONFIG, no tool/MCP/skill checks",
+        argv_unchanged,
+    )
+
+    # F36 consumes the SANITIZED stdout snapshot: for a ROOT-BEARING capture its
+    # promoted bytes and hashes INTENTIONALLY differ from the raw ones (R4.8).
+    proc, row, intent, result, artifact = _i205_dispatch(
+        tmp_root, stub, "f36-sanitized-snapshot", "root-bearing-verdict"
+    )
+    artifact_text = artifact.read_text(encoding="utf-8") if artifact.exists() else ""
+    raw_path = ROOT / (row or {}).get("raw_output_path", "nonexistent")
+    raw_text = raw_path.read_text(encoding="utf-8") if raw_path.is_file() else ""
+    f36_ok = (
+        proc.returncode == 0
+        and (row or {}).get("artifact_source") == "raw_transcript_promoted"
+        and I205_MARKER in artifact_text
+        and "opencode/log/opencode.log" in artifact_text  # the algorithm still promotes the body
+        and (row or {}).get("raw_transcript_sha256") == "sha256:" + sha256_text(raw_text)
+        and (row or {}).get("promoted_artifact_sha256") == result_sha(artifact)
+        and (row or {}).get("artifact_sha256") == result_sha(artifact)
+        and I205_MARKER in raw_text
+    )
+    check(
+        failures,
+        "historical-compat",
+        "worker_file and F38 promotion semantics are unchanged, and F36's ALGORITHM is unchanged while it consumes the SANITIZED snapshot — for a root-bearing capture its persisted bytes and hashes INTENTIONALLY differ from the raw ones (R4.8), and there is no artifact_source predicate and no F38 key rejection",
+        f36_ok,
+        f"source={(row or {}).get('artifact_source')!r}",
+    )
+
+    declared_additions_only = (
+        '"sandbox-filesystem-denied",' in verify_src
+        and "OPENCODE_XDG_MARKER_KEYS" in verify_src
+        and "route_attestation.py" not in verify_src.split("OPENCODE_XDG_MARKER_KEYS")[1][:2000]
+    )
+    check(
+        failures,
+        "historical-compat",
+        "artifact/result/receipt locks, schemas, and route attestation are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior — the only declared additions are the new enum member and the both-or-neither XDG marker validation",
+        declared_additions_only and 'lock_file="$result_file.lock"' in dispatch_src,
+    )
+
+    # A historical row carrying NEITHER XDG key is byte-for-byte unchanged in
+    # verifier behavior.
+    historical_intent, historical_result = build_case(tmp_root, "i205-historical-neither")
+    before = historical_result.read_bytes()
+    run_verified(failures, "i205-historical-neither", 0, historical_intent, historical_result)
+    unchanged = historical_result.read_bytes() == before
+    row_doc = yaml.safe_load(historical_result.read_text(encoding="utf-8")) or {}
+    historical_row = (row_doc.get("results") or [{}])[0]
+    env_keys = set((historical_row.get("command_env_redacted") or {}))
+    check(
+        failures,
+        "historical-compat",
+        "historical rows with NEITHER XDG key remain byte-for-byte unchanged in verifier behavior",
+        unchanged and not ({"XDG_DATA_HOME", "XDG_STATE_HOME"} & env_keys),
+    )
 
 
 def main() -> int:
@@ -2406,6 +3813,83 @@ def main() -> int:
             1,
             "malformed-output",
         )
+        # ---- issue #205: the capture-bound sandbox-filesystem-denied class ---
+        # The observed signature plus three further positives resolve to the new
+        # class; a strong Bun/SQLite collision stays local-cli-error; and NINE
+        # near misses keep their existing class.
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-filesystem-denied",
+            1,
+            "sandbox-filesystem-denied",
+        )
+        for sandbox_positive in (
+            "sandbox-fs-collision",
+            "sandbox-fs-permdenied",
+            "sandbox-fs-json-escaped",
+        ):
+            run_wrapper_case(
+                failures,
+                tmp_root,
+                stub,
+                sandbox_positive,
+                1,
+                "sandbox-filesystem-denied",
+            )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-fs-sqlite-collision",
+            1,
+            "local-cli-error",
+        )
+        for near_miss in (
+            "sandbox-fs-other-file",
+            "sandbox-fs-bare-open",
+            "sandbox-fs-notopencode",
+            "sandbox-fs-log-bak",
+            "sandbox-fs-cross-line",
+            "sandbox-fs-stdout-prose",
+            "sandbox-fs-upstream-envelope",
+            "sandbox-fs-plain-prose",
+            "sandbox-fs-foreign-root",
+        ):
+            run_wrapper_case(
+                failures,
+                tmp_root,
+                stub,
+                near_miss,
+                1,
+                "malformed-output",
+            )
+        # Direct negative coverage for the R2 trailer grammar: only an errno
+        # phrase may follow the closing paren. Arbitrary prose keeps
+        # malformed-output, and a same-line UPSTREAM envelope after the paren
+        # keeps its upstream class. These names sit outside the pinned
+        # near-miss/positive alternations, so the counted ledgers are unchanged.
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-fs-prose-trailer",
+            1,
+            "malformed-output",
+        )
+        run_wrapper_case(
+            failures,
+            tmp_root,
+            stub,
+            "sandbox-fs-envelope-suffix",
+            1,
+            "server-5xx",
+        )
+        run_i205_signature_grammar_checks(failures)
+        run_i205_capture_checks(failures, tmp_root, stub)
+        run_i205_local_class_checks(failures, tmp_root, stub)
+        run_i205_historical_compat_checks(failures, tmp_root, stub)
         run_wrapper_case(
             failures,
             tmp_root,

@@ -1,0 +1,269 @@
+[2m2026-07-12T02:20:13.046486Z[0m [33m WARN[0m [2mcodex_core_skills::loader[0m[2m:[0m ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+[2m2026-07-12T02:20:13.046840Z[0m [33m WARN[0m [2mcodex_core_skills::loader[0m[2m:[0m ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+[2m2026-07-12T02:20:13.753803Z[0m [33m WARN[0m [2mcodex_core_skills::loader[0m[2m:[0m ignoring interface.icon_small: icon path with '..' must resolve under plugin assets/
+[2m2026-07-12T02:20:13.753830Z[0m [33m WARN[0m [2mcodex_core_skills::loader[0m[2m:[0m ignoring interface.icon_large: icon path with '..' must resolve under plugin assets/
+OpenAI Codex v0.144.0
+--------
+[1mworkdir:[0m /Users/jonathanoh/Developer/workspaces/wt-i205-sboxfs
+[1mmodel:[0m gpt-5.6-sol
+[1mprovider:[0m openai
+[1mapproval:[0m never
+[1msandbox:[0m danger-full-access
+[1mreasoning effort:[0m ultra
+[1mreasoning summaries:[0m none
+[1msession id:[0m 019f5420-073c-7680-bb0f-bd2945c50322
+--------
+[36muser[0m
+You are the Codex peer reviewer for `i205-sboxfs` at phase B.1, **round 3**.
+
+Output only one verdict-shaped Markdown artifact. Do not wrap it in a code fence. Do not add
+commentary before or after the artifact. If you write a file, write exactly to
+`review-board/i205-sboxfs/B.1-codex-peer.r3.md`; stdout may contain the same artifact.
+
+## Redaction-safe prose (mandatory)
+
+The artifact is scanned for secrets and a violation fails the dispatch. Never begin a line,
+bullet, or table cell with a word followed by a colon and a value — for example
+`Signature: ...`, `Key: ...`, `Token: ...`. Such labels parse as secret-bearing key/value
+pairs. Write a sentence instead ("The signature is ..."). Do not paste API keys, bearer
+tokens, or full SHA-256 values.
+
+Required frontmatter:
+---
+id: i205-sboxfs-B.1-codex-peer-r3
+deliverable_id: i205-sboxfs
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 Codex Peer Review (Round 3)
+
+Review target:
+- Issue: https://github.com/ohjonathan/llm-dev-framework/issues/205
+- Branch `codex/issue-205-opencode-sandbox-fs`, worktree
+  `/Users/jonathanoh/Developer/workspaces/wt-i205-sboxfs`, frozen control HEAD **`3bc14fc5`**.
+- The implementation has NOT been written. Phase C is gated on this round.
+
+## What happened since your round-2 review
+
+Your two round-2 blockers were accepted. The response to them then **expanded far beyond the
+Phase 0 charter** across revisions 3–7 (synthetic committed-source projections, adopter
+artifact leases/quarantines/reservations, a worker-file transaction, an R30-B receipt
+discriminator, a result/receipt linearization refactor). All of that was **rejected and
+deleted**.
+
+Revision 9 then added an **unauthorized read-only OpenCode design**. Official OpenCode
+v1.17.18 source **falsified its premise**: custom tool modules execute **before** permission
+filtering; `debug agent` exposes **no origins**; `--pure` does **not** disable
+tools/MCP/skills/global config; and there is **no built-in `list` tool**. A read-only
+guarantee is not enforceable with a real `XDG_CONFIG_HOME`. That design was **removed, not
+patched**.
+
+**Rev 10.2 is a scope reset back to the user's exact Move-1 charter.** That is what you are
+reviewing.
+
+## The current contract (rev 10.2)
+
+i205 adds **only**:
+
+- the `sandbox-filesystem-denied` **enum + classifier**, capture-bound: the stderr line's path
+  must **equal this capture's generated `XDG_DATA_HOME/opencode/log/opencode.log` spelling**
+  (built from `re.escape()` of its lexical and realpath forms; path never lowercased; exact
+  comparison; case-insensitivity only on the diagnostic words);
+- **local precedence per attempt, BEFORE M5**: raw Bun/SQLite first, then the raw
+  capture-bound stderr signature, bind the local class, sanitize, then the **unchanged**
+  generic classes. **Either local class suppresses wrapper fallback**; otherwise existing
+  fallback behavior is unchanged;
+- a **wrapper-owned per-capture XDG runtime root** (`tempfile.mkdtemp`, mode 0700, identity
+  recorded), scoped to the version probe and the capture's **existing** primary/fallback
+  attempts, one root per capture;
+- **precise sanitization scope**: before persistence, scrub the generated-root spellings from
+  the wrapper-owned stdout/stderr, raw sidecars, stderr tails, hashes, result/receipt
+  metadata, logs, and route-attestation evidence **derived from those captures**;
+  `command_env_redacted` gains both XDG keys exactly `<redacted>`, with a **both-or-neither**
+  rule for new rows;
+- a **narrow supervisor** (CX-2) purely to make capture/runtime cleanup safe;
+- fixtures, live probe, Template 02, CHANGELOG; and
+- `scripts/_lib/opencode_capture.py` as a **declared, unimplemented** helper seam.
+
+**CX-1 is re-adjudicated:** it attacked a **voluntarily expanded** promise — that the wrapper
+would sanitize and transact around **model-created files** in the adopter tree. That promise
+is **no longer part of this issue**. Rev 10 governs **only** wrapper-owned stdout/stderr
+captures and wrapper-derived metadata. Existing external-CLI `worker_file`/F38 side effects
+and promotion semantics are **unchanged and out of this slice**, and the spec explicitly
+**does not claim** that arbitrary adopter files written by the external CLI are cleaned.
+
+**CX-2 survives narrowly:** a fresh process group/session per version probe and per **existing**
+attempt; backgrounded supervisor with an interruptible wait; first catchable signal latched and
+forwarded, active group terminated and drained; **a status code alone is not quiescence proof**
+(nonce/pipe-bound acknowledgement + direct-child reap + original-PGID `ESRCH`); cleanup **only
+after proven quiescence**, fd-rooted and no-follow; on unproved quiescence or `SIGKILL`,
+nothing capture-derived is persisted and private mode-0700 residue is **preserved**. **No
+result/artifact transaction changes.**
+
+**Explicitly NOT added:** `--pure`, `--agent`, config/agent preflights, permission policies,
+`OPENCODE_DISABLE_PROJECT_CONFIG`, tool/MCP/skill checks, read-only or stdout-only claims,
+cutover artifact-source rules, F38 key rejection. Verifier behavior is unchanged for all
+unrelated/historical behavior; the only two declared additions are the new enum member and the
+both-or-neither XDG marker validation.
+
+## Inspect
+
+- `docs/specs/i205-sboxfs-spec.md` (primary target)
+- `docs/v2/handoffs/2026-07-11_i205-sboxfs-implementation-kickoff.md` (the charter, § 3b)
+- `manifests/i205-sboxfs.yaml`, `docs/trackers/i205-sboxfs.md`
+- `docs/reviews/i205-sboxfs-B.3-canonical-verdict.md` (living disposition; rejected history is
+  retained deliberately as audit evidence)
+- the existing OpenCode classifier and dispatch arm in `scripts/dispatch-family-review.sh`
+- `OPENCODE_FAILURE_CLASSES` in `scripts/verify-family-dispatch.sh`
+
+Run or inspect: `git status --short --branch`; `git diff --name-only main`;
+`bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml`;
+`bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main`.
+
+If your shell cannot start, say so and label your evidence static-inspection rather than
+claiming direct-run results.
+
+## Judge
+
+1. **Scope discipline.** Is the rev10.2 contract genuinely bounded by the Phase 0 charter and
+   issue #205? Name anything still out of scope, and anything the charter requires that is
+   missing.
+2. **CX-1 closure.** Is re-adjudicating CX-1 by *withdrawing the promise* legitimate, or does
+   issue #205 still oblige the wrapper to do something about model-created files? Is the
+   "we do not claim adopter files are cleaned" boundary honestly stated?
+3. **CX-2 closure.** Does the narrow supervisor actually close your round-2 finding — bash
+   deferring traps on a foreground child, and a status code not proving quiescence? Attack the
+   proof triple and the three covered windows.
+4. **Classifier.** Does capture-bound path equality reject the nine near misses (including a
+   foreign root) while still matching a genuine denial? Is running the raw local passes before
+   M5, with either class suppressing wrapper fallback, correct and implementable?
+5. **Sanitization scope.** Is the enumerated surface list complete for wrapper-owned and
+   wrapper-derived bytes? Is the both-or-neither marker rule sound for new rows and inert for
+   historical ones?
+6. **Cleanup honesty.** Is fd-rooted no-follow recursive deletion after proven quiescence
+   correct, and is permitting private mode-0700 residue on `SIGKILL`/unproved quiescence an
+   honest bound rather than a gap?
+7. **Compatibility.** Does anything here change existing argv, config discovery, prompt, model
+   fallback, `worker_file`/F36/F38, locks, schemas, route attestation, or unrelated verifier
+   behavior?
+
+Use sections:
+## Scope Checked
+## Issues Found
+## Verdict
+
+Under `## Verdict`, the first nonblank line must be exactly one of: `Approve`,
+`Request changes`, `Reject`, or `Concur`.
+
+[2m2026-07-12T02:20:33.987219Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:33.990759Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:35.155227Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:35.158097Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:36.285864Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:36.290940Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:37.425167Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:37.427289Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:38.207184Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:38.654596Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:40.426704Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:40.431971Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:41.394247Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:46.268033Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:46.943144Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:48.425913Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:20:51.752291Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:20:51.759074Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:06.409240Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:08.074292Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:12.619881Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:13.709310Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:13.980413Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:16.079338Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:18.206926Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:18.793874Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:19.862374Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:50.981314Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:21:54.139223Z[0m [31mERROR[0m [2mcodex_core::tools::router[0m[2m:[0m [3merror[0m[2m=[0mfailed to spawn code-mode host /opt/homebrew/Caskroom/codex/0.144.0/codex-code-mode-host: No such file or directory (os error 2)
+[2m2026-07-12T02:21:54.143206Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:22:01.809743Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:22:08.842763Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:22:29.115206Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:22:29.117887Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:23:01.778809Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:23:02.501808Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:23:04.583226Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:23:28.116272Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:23:32.650971Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[1mcollab:[0m Wait
+[2m2026-07-12T02:24:24.161381Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:24:29.770106Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:24:56.589452Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[1mcollab:[0m Wait
+[2m2026-07-12T02:25:04.197972Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[1mcollab:[0m Wait
+[2m2026-07-12T02:25:39.956429Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:26:26.543844Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:26:54.619942Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[2m2026-07-12T02:27:12.645190Z[0m [33m WARN[0m [2mcodex_protocol::openai_models[0m[2m:[0m Model personality requested but model_messages is missing, falling back to base instructions. [3mmodel[0m[2m=[0mgpt-5.6-sol [3mpersonality[0m[2m=[0mpragmatic
+[35m[3mcodex[0m[0m
+---
+id: i205-sboxfs-B.1-codex-peer-r3
+deliverable_id: i205-sboxfs
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [static-inspection]
+status: completed
+---
+
+# B.1 Codex Peer Review (Round 3)
+
+## Scope Checked
+
+The shell could not start because the configured code-mode host executable was unavailable. This review therefore uses static inspection of the supplied rev 10.2 contract. The requested Git status, diff, schema verification, changed-path verification, frozen HEAD confirmation, and exact repository text were not independently inspected or run.
+
+The scope reset is consistent with the stated Move-1 charter. The classifier, local precedence, per-capture XDG root, capture-derived sanitization, narrowly required lifecycle supervision, fixtures, live probe, documentation, changelog, and declared helper seam form a coherent slice.
+
+CX-1 is legitimately closed by withdrawing the adopter-file guarantee. Issue #205 does not thereby acquire responsibility for scanning, rewriting, quarantining, or deleting arbitrary model-created files, `worker_file` outputs, F36/F38 artifacts, or other adopter-tree side effects. The stated boundary is honest provided every sanitization and non-survival claim remains explicitly limited to the generated runtime root, wrapper-owned captures, and metadata derived from those captures.
+
+No charter requirement appears missing from the supplied contract. The rejected read-only policy, configuration preflights, artifact-source rules, and transaction changes remain outside this slice.
+
+## Issues Found
+
+1. **CX-2 remains open for descendants that leave the original process group.**
+
+The proposed triple proves three narrower facts. The nonce-bound pipe authenticates the expected supervisor acknowledgement, direct-child reap proves that the launched child exited, and an errno-specific `ESRCH` proves that the original process group is empty at that observation.
+
+It does not prove descendant quiescence. A descendant may create another process group with `setpgid()` while remaining in the fresh session, or create a new session with `setsid()`. Such a process can retain the generated paths or open directory descriptors after the original PGID disappears. OpenCode is intentionally not constrained to read-only operation and may execute tool or shell subprocesses, so this possibility cannot be excluded by the current contract.
+
+The supervisor does close the three ordinary signal windows for processes remaining in the managed group. Early signals can be latched pending group publication, background supervision lets Bash run traps during the wait, and the post-leader `ESRCH` check catches surviving same-group members. It does not close the out-of-group or out-of-session case. Fd-rooted, no-follow deletion prevents symlink traversal, but it does not make concurrent deletion quiescent.
+
+The design must either provide a defensible tree-wide containment or quiescence mechanism, or fail closed without deleting or persisting whenever full capture-tree quiescence cannot be established. Merely renaming original-PGID exhaustion as complete quiescence is insufficient.
+
+2. **The SIGKILL and residue guarantees require temporal qualification.**
+
+A process cannot react to `SIGKILL`. The zero-persistence guarantee can therefore apply only when termination occurs before the persistence commit point. An unconditional guarantee covering interruption during or after multi-surface persistence would require transactional changes that rev 10.2 expressly excludes.
+
+Likewise, `0700` is a creation-time property, not an invariant after an unconstrained same-UID child receives the root path. Such a child can change permissions or rename the directory before the wrapper is killed. The honest bound is that the wrapper creates a private root and may leave best-effort residue; it cannot promise that all SIGKILL residue still has its original mode.
+
+3. **Two compatibility boundaries need exact wording.**
+
+The XDG rebinding is an intentional environment change. If either generated binding is `XDG_CONFIG_HOME`, global configuration discovery necessarily changes and cannot simultaneously be described as unchanged. This should be documented as the chartered exception without reviving rejected configuration projections.
+
+Without a durable new-row discriminator, the verifier can enforce optional-pair atomicity—neither marker, or both markers with the exact redacted value—but cannot independently distinguish a defective new row containing neither marker from a historical row. Presence on newly produced captures must therefore be enforced by producer tests or an already-existing discriminator.
+
+The classifier itself is sound. Comparing the untouched captured path against only the lexical and realpath spellings rejects foreign roots, case changes, prefixes, suffixes, sibling paths, and the other stated near misses while accepting a genuine capture-bound denial. Scoped case-insensitivity for diagnostic words preserves path sensitivity. Bun/SQLite precedence followed by the sandbox signature, binding before sanitization, and suppression of fallback by either local class is implementable and consistent.
+
+The sanitization categories are complete at the stated boundary provided version-probe and supervisor diagnostics are included, persisted hashes are computed from sanitized bytes, and route evidence is sanitized before persistence. Fd-rooted, no-follow cleanup is otherwise appropriate after actual quiescence. No stated change is required to argv, prompts, model-fallback logic, adopter artifacts, F36/F38 behavior, locks, or transaction structure.
+
+## Verdict
+
+Request changes
+
+Phase C should remain gated until the supervisor contract stops treating exhaustion of one PGID as proof of complete descendant quiescence, and the SIGKILL, residue, XDG compatibility, and new-row marker claims are narrowed to guarantees the implementation can actually enforce. CX-1, classifier precedence, sanitization scope, and the broader rev 10.2 scope reset are otherwise acceptable.
+[2mtokens used[0m
+36,441

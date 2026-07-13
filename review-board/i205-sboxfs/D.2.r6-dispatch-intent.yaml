@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 2d7442b572525dc001542482ef4d0658b5480a2e
+review_board_classification:
+  mode: i205_sboxfs_d2_r6_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Fresh concurrent D.2 Round 6 implementation board against the unchanged frozen Phase C target 2d7442b572525dc001542482ef4d0658b5480a2e, control base 02436f567a530bbc0fd4f4b96d416facb7b2ab8a. Round 5 was mechanically complete but substantively yielded only two countable seats, so it did not certify; no seat finding, verdict, artifact, or detail from Round 5 or any earlier round is carried forward, cited, or seeded into this packet. Round 6 is a full fresh three-seat board in one concurrent wave: every seat re-derives everything from the frozen target, and no round is stitched to another. Codex keeps the operator-owned process-local route and the direct-run boundary: a process-local PATH selects the signed ChatGPT.app Resources codex CLI with its adjacent code-mode host while CODEX_CODE_MODE_HOST_PATH remains unset; the pre-wave content hashes, strict signatures, and signing-team identity are already pinned durably outside the reviewer session; the post-wave pins are required and any mismatch makes the seat non-countable; the reviewer must not inspect the installation. Its read scope is restricted to exact named target files and bounded regions plus the exact authorized checked-in checks, and broad or exploratory discovery — git ls-tree, git grep, grep -r, rg, find, ls -R, or any glob or wildcard scan over specs, manifests, docs, review-board, repository roots, or any directory — is prohibited, as are bespoke reproductions. Gemini is zero-tool static-inspection through AGY with a literal output skeleton pinning the exact frontmatter and the mandatory exact H1, no reference_documents_consulted key, no diagram supplied, a textual-flow-only diagram section, and a 900-word cap. GLM is zero-tool static-inspection on the unchanged attested NeuralWatt/OpenCode glm-5.2 route with its S6a attestation profile, the same skeleton and exact-H1 discipline, no reference_documents_consulted key, mandatory capture-derived qualifiers, the repeated model-written worker_file/F38 carve-out outside the capture sanitizer with exact-byte gates, the bounded runtime-root claim, preserved residuals, prohibited blanket leakage or removal claims, and a silent final consistency self-check. Both static seats carry the same hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None, inventing hypothetical or future-maintenance issues is prohibited, and accepted design choices, stated bounds, and declared residuals may never appear in Issues; if the packet is coherent, an Approve with None subsections is a legitimate outcome. The GLM family, OpenCode execution CLI, NeuralWatt serving route, attested-third-party trust tier, and S6a route-attestation profile are unchanged, so the static evidence cap is an evidence-cap setting and not a provider substitution, model substitution, or provider-limited fallback. The Claude implementation author is excluded from every counted seat. No prior finding or approval is carried forward, no same-wave retry is allowed, fallback_models is empty for every row, and no provider-limited fallback is authorized. Overall strict-P3 and final certification remain pending a completed three-countable-seat D.2 board and D.3, any required D.4 and fresh D.2 re-review, D.5, the post-board falsification adjudication, and D.6."
+dispatches:
+  - dispatch_id: i205-sboxfs-d2-codex-adv
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-codex-adversarial.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-codex-adversarial.r6.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh Round-6 adversarial implementation review of the exact Phase C target through the operator-pinned signed Codex app CLI/host route with the override unset, pre-wave pins recorded durably outside the reviewer session, and post-wave pins required on pain of non-countability. Read scope is restricted to the exact named target files and bounded regions; all broad or exploratory discovery over specs, manifests, docs, review-board, repository roots, or any directory is prohibited, as is installation inspection and any bespoke reproduction. Only the exact authorized checked-in checks may run. Re-derive classifier, isolation, capture-stability, sanitization, marker, fallback, verifier, fixture, and compatibility findings from the frozen target alone; no Round-1 through Round-5 evidence, artifact, capture, receipt, finding, verdict, adjudication, or host record is supplied, readable, or seeded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-gemini-peer.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-gemini-peer.r6.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Fresh Round-6 zero-tool static peer review of the supplied exact-target packet through AGY, capped at 900 words, with a literal output skeleton pinning the exact frontmatter without a reference_documents_consulted key and the mandatory exact H1. No diagram is supplied: the diagram section must say so and cross-reference only the textual flow. Hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None; inventing hypothetical issues is prohibited; and accepted design choices and declared residuals may never appear in Issues. Every coverage, validation, security, compatibility, completeness, quality, UX, and positive-observation statement must begin exactly with the packet-claims-unexecuted phrasing and may not assert assurance as fact. No Round-1 through Round-5 evidence is supplied or readable."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/D.2-glm-alignment.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-glm-alignment.r6.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Fresh Round-6 zero-tool static alignment review of the supplied self-contained exact-target packet on the unchanged attested NeuralWatt/OpenCode glm-5.2 route with its S6a attestation profile, using the same skeleton and exact-H1 discipline and no reference_documents_consulted key. No diagram is supplied: the diagram-architecture section must say so and use only the textual flow. Mandatory precision rules apply: capture-derived qualifiers on every sanitizer, persisted-surface, hash, and promotion statement; the model-written worker_file/F38 carve-out outside the capture sanitizer with exact-byte gates repeated and never contradicted; prohibited blanket all-persisted-surfaces, persisted-artifacts-sanitized, prevents-all-leakage, and root-removes-the-failure-mode claims; the bounded runtime-root claim as packet claim rather than executed proof; preserved residuals; and a silent final consistency self-check. Hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None, with no hypothetical or future-maintenance issues and no accepted design choice, bound, or residual in Issues. This is an evidence-cap setting, not a substitution or fallback. No Round-1 through Round-5 evidence is supplied or readable."
+    status: pending

@@ -49,10 +49,26 @@ FAILURE_CLASSES = {
     "rate-limit-429",
     "server-5xx",
     "local-cli-error",
+    # i205 R1/R9: a LOCAL sandbox-filesystem denial (OpenCode denied opening its
+    # OWN log inside this capture's wrapper-owned XDG_DATA_HOME) is accepted as
+    # a distinct class and is NOT the same fault as local-cli-error.
+    "sandbox-filesystem-denied",
     "timeout",
     "malformed-output",
 }
+# i205 R4/R9: the wrapper owns the per-capture XDG runtime root. The probe never
+# supplies XDG_DATA_HOME / XDG_STATE_HOME to the dispatcher — it strips them
+# from the child environment, so a green live probe proves wrapper ownership
+# rather than an operator-supplied workaround.
+WRAPPER_OWNED_ENV_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
 S6A_PROFILE_ID = "neuralwatt-opencode-glm-5-2-v1"
+
+
+def dispatch_env() -> dict:
+    env = dict(os.environ)
+    for key in WRAPPER_OWNED_ENV_KEYS:
+        env.pop(key, None)
+    return env
 
 
 def write_text(path: Path, text: str) -> None:
@@ -277,6 +293,7 @@ def run_probe(family: str, model_id: str) -> str:
                 capture_output=True,
                 text=True,
                 timeout=180,
+                env=dispatch_env(),
             )
         except subprocess.TimeoutExpired:
             if advisory:
@@ -372,7 +389,15 @@ def run_probe(family: str, model_id: str) -> str:
             if failure_class == "local-cli-error":
                 hint = (
                     " — local OpenCode CLI/data-dir fault, not the upstream "
-                    "provider; retry with a fresh XDG_DATA_HOME"
+                    "provider (strong Bun/SQLite migration signature)"
+                )
+            elif failure_class == "sandbox-filesystem-denied":
+                # Distinct from local-cli-error: OpenCode was denied opening its
+                # OWN log inside this capture's wrapper-owned XDG_DATA_HOME.
+                hint = (
+                    " — local sandbox-filesystem denial on this capture's own "
+                    "opencode.log inside the wrapper-owned XDG runtime root; "
+                    "not the upstream provider and not a Bun/SQLite fault"
                 )
             print(
                 f"FAIL neuralwatt-opencode-live-probe[{family}]: classified "

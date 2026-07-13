@@ -1,0 +1,89 @@
+All seven product paths are byte-identical across target, HEAD, index, and working tree (all quiet diffs exit 0; blob hashes equal). Binding satisfied. Now reading the governing and implementation sources at the frozen target (all unchanged from target to HEAD).
+All governing docs exist at target and are unchanged to HEAD. Reading sources now.
+Now reading the implementation sources at the frozen target (byte-identical to working tree).
+Now running the allowed verification commands: syntax checks, Python compile, the focused fixture, and i205 schema/scope checks.
+The scope-check failure is from untracked fixture scratch dirs (`examples/.model-routing-opencode-55ty87wq/`), not tracked changes. Verifying the tracked diff is in-scope.
+The scope failure is purely untracked fixture scratch (`examples/.model-routing-opencode-55ty87wq/`, produced by a prior fixture run) — not tracked at the target/HEAD, not part of the frozen target. The tracked diff main→target is fully in-scope. Removing only that untracked scratch and re-running for an honest signal.
+Scope check passes clean (216 paths in-scope). Now running the focused OpenCode fixture and recounting the four PASS groups.
+Fixture produced no output (Python stdout buffered, lost on timeout kill). Retrying unbuffered with a longer timeout.
+Fixture passes: 17/10/6/4 groups exact, all classifier lines correct. Inspecting the additional grammar, inventory, marker-mutation, fallback-sentinel, and cleanup cases.
+All additional cases present and pass. Quick check of R8 completeness and the forbidden-symbol constraints (HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME must not be set).
+Verifying the fixture's F36/cleanup/marker claims reach production code (not vacuous).
+Binding, source reads, and all allowed verification commands complete. Evidence is direct-run. Producing the verdict artifact.
+
+---
+deliverable_id: i205-sboxfs
+phase: D.2
+role: alignment
+family: glm
+evidence_labels_used: [direct-run]
+reference_documents_consulted: [docs/specs/i205-sboxfs-spec.md, docs/v2/handoffs/2026-07-11_i205-sboxfs-implementation-kickoff.md, manifests/i205-sboxfs.yaml, docs/reviews/i205-sboxfs-B.3-canonical-verdict.md]
+status: completed
+---
+
+# Alignment Review — i205-sboxfs / D.2 / glm
+
+## 1. Architecture compliance
+
+The frozen target is a faithful, in-scope, additive realization of the active rev11.5.1 contract. The cumulative product diff is exactly the seven authorized paths (one new capture helper plus modifications to the dispatch wrapper, the verifier, the deterministic fixture, the live probe, Template 02, and the changelog). No manifest, schema, route-attestation helper, strict-P3 core, global verifier driver, or frozen review evidence is touched; the forbidden-symbol scan over the seven paths is clean; the only child-environment rebinding in the capture helper is the two data/state homes; and the slice adds exactly the chartered surfaces and nothing beyond them.
+
+Every charter-authorized capability maps to real code and to a fixture claim that reaches it: the additive closed enum member; one wrapper-owned per-capture runtime root reused by the version probe and existing attempts with only data/state homes rebound; raw local-class selection before sanitization persisting only the closed-enum value; sanitization of every capture-derived downstream content surface and hash including the F36 input; paired redacted markers on new results and appended receipts with both-or-neither exact-value verification and no age discriminator; best-effort identity-checked cleanup after the four capture-stability conditions; and the fixture, live regression consumer, Template 02, and changelog documentation.
+
+## 2. Diagram-architecture cross-reference
+
+1. Classifier (R2). The capture helper builds whole-line patterns from `re.escape()` of this capture's lexical and resolved log literal; the captured path is never lowercased and is matched exactly, with case-insensitivity only on the diagnostic label words. The optional label is colon-delimited; the trailer separator requires whitespace or an optionally-spaced colon before exactly one of the five frozen portable filesystem phrases; only `\r` and the JSON-escaped slash are normalized. Bare open, another file, an adjacent directory name, a suffix, cross-line tokens, stdout/upstream prose, a same-line envelope, plain prose, and a foreign root are rejected by the fixture and retain their existing class. Strong Bun/SQLite markers are checked first and outrank a grammatically perfect denial.
+
+2. Per-attempt capture-stability and fallback suppression (R3). Classification, sanitization, and persistence run only after `capture-stable`, inside the supervisor. The closed enum is bound, then streams are sanitized, then generic logic runs only when no local class matched. A local class bound on a fallback attempt is never accepted as success and breaks the remaining chain; the verifier's success inference narrows only enough to represent that truthful failed result, scoped to failed OpenCode-route rows carrying a bound local class, while reason/count consistency stays active (no new reason code is introduced).
+
+3. Per-capture root and supervision (R4/R5). One capture owns one root, created by `tempfile.mkdtemp` under a validated absolute parent at mode 0700 with identity recorded; two captures get distinct roots. Existing argv, inline config discovery, and the prompt are unchanged. The version probe and each existing attempt run in a fresh process group and session (`start_new_session`). Drain is the original group returning `ESRCH`; neither state claims tree-wide descendant termination.
+
+4. Spool, reap, timing, and cleanup residuals (R4.2/R4.5/R5). Spool descriptors are mode 0600, carry `FD_CLOEXEC`, are non-inheritable, and are unlinked before spawn (`st_nlink == 0`); no spool descriptor is inherited among capture-storage descriptors except the stdout/stderr pipe write ends, and existing stdin handling is unchanged; no spool pathname enters argv or the environment; spool fds are closed after the final read. `capture-stable` requires all four (pipe EOF, direct-child reap, matched nonce ack, group `ESRCH`). Signal handling latches the first catchable `HUP`/`INT`/`TERM` and forwards `TERM` then a bounded `KILL` to the child group. Same-UID descriptor access and detached-descendant retention are recorded as explicit residuals, not solved; cleanup is identity-checked, fd-rooted, no-follow, and best-effort, aborting and leaving residue on ambiguity, repopulation, or a non-empty directory — exactly as chartered.
+
+5. Sanitization scope and sanitized F36 (R4.3/R4.6/R4.7/R4.8). The raw snapshot influences only the fixed local enum; only that enum value crosses back to the caller. For the OpenCode route the supervisor writes the sanitized stdout to the wrapper's raw-output file via `write_sanitized`, so the downstream promotion, the raw-transcript hash, the materialized artifact, the result and receipt metadata, and the route-attestation evidence all derive from the sanitized snapshot. F36 consumes that sanitized stdout (the mandatory R4.8 work the contract flags as non-wording-only); worker-file/F38 model-written bytes stay outside the capture sanitizer and their exact-byte integrity bindings and the existing artifact gates are preserved.
+
+6. Paired markers and receipt inventory (R4.4). The producer emits both exact redacted markers on every newly produced OpenCode result and on the appended receipt; the same both-or-neither exact-value rule is applied to result rows and to appended receipt rows read from the manifest-declared inventory. The inventory fails closed when declared-but-missing, unreadable, unparseable, not a mapping, lacking a receipts list, or row-malformed; matching is limited to the current bundle's dispatch ids; a historical row with neither marker stays valid, and no age discriminator is added.
+
+7. Fixture-to-production reach (acceptance). The fixture imports the production capture helper and calls `create_runtime_root`, `run_supervised`, `cleanup_runtime_root`, `local_failure_class`, `matches_sandbox_signature`, and `sanitize_text`, and invokes the production verifier for the suppression, fallback-chain, and historical-neither cases. Recounted groups are exactly 17 isolation, 10 supervisor, 6 local-class, and 4 historical-compat. Additional cases are present and pass: six grammar cases (trailer vocabulary, non-colon label, concatenated label, HTTP/JSON same-line suffix and envelope, strong-marker precedence), four inventory fail-closed cases, the partial-marker/wrong-value/historical-neither marker-mutation cases on both result and receipt rows, the two fallback-sentinel verifier cases, and the clean/ambiguous/repopulated/non-empty cleanup cases.
+
+8. Cumulative scope (acceptance). The tracked diff from the control base to the frozen target is exactly the seven authorized product paths. The forbidden paths are unchanged. The clean-tree scope gate exits 0 with 216 changed paths in scope.
+
+9. Additive compatibility (R7). Existing failure values and historical receipts remain valid; the generic classification and fallback reason sets stay closed (the verifier still accepts only the documented reason shapes; a suppressed local class is recorded via the bound class plus the existing wrapper classification, not a new code); no unapproved interface is introduced — no argv change, no preflight, no permission policy, no read-only or stdout-only claim, no cutover artifact-source rule, no F38-key rejection, no new artifact-source predicate, no schema/route-attestation algorithm change.
+
+## 3. Roadmap alignment
+
+This is the counted non-author GLM alignment seat at D.2 against the frozen Phase-C target. B.1 Round 8 was unanimous and certifying; Phase C is open to a fresh Claude implementation-author session; overall strict-P3 and final certification remain pending D.2, D.5, the post-board falsification adjudication, and D.6. The target delivers the mandatory R4.8 work the B.3 verdict flags as the one non-wording-only requirement (F36 fed the sanitized snapshot, with root-bearing bytes and hashes intentionally differing), and R4.6/R4.7 as the wording reconciliations the frozen code already honored. The R8 normative verdict set and the R8 intent/result pair are present at the target.
+
+## 4. Constraint verification
+
+Byte-identity binding: the target-to-HEAD and target-to-working-tree quiet diffs over the seven product paths both exit 0; the cached and unstaged diffs over those paths exit 0; blob hashes match across the target, HEAD, the index, and the working tree for all seven, so the checked-out product code equals the frozen target. Syntax and compile checks pass (`bash -n` on both scripts; `py_compile` on the helper, fixture, and probe). The focused fixture exits 0 and emits exactly 17/10/6/4 plus the pinned classifier lines (one observed positive, three further positives, one strong collision remaining `local-cli-error`, nine near misses). The schema gate exits 0. The clean-tree scope gate exits 0. The capture helper sets only the two data/state homes in the child environment.
+
+## 5. Backward compatibility
+
+Publicly additive. The new enum member extends the closed set without narrowing it; an unrecognized value still collapses to the existing generic class in the producer and fails closed in the verifier. Historical rows carrying neither marker are byte-for-byte unchanged in verifier behavior. The fallback reason enum is unchanged — a suppressed local class is not a new reason code. No existing failure value, receipt, schema, lock, route-attestation algorithm, artifact gate, or trust tier is removed, narrowed, or bypassed. The worker-file/F38 exact-byte bindings and the existing acceptance/rejection gates remain in force.
+
+## 6. Consistency check
+
+Cross-surface consistency holds. The manifest pins 17/10/6/4 and the fixture emits exactly those; the spec's nine near-miss enumeration matches the manifest cardinality assertion and the fixture. The capture helper's five-phrase trailer vocabulary matches R2's portable bound and is frozen rather than host-derived. The marker value and the both-or-neither rule are identical across the producer emission, the verifier result-row check, the verifier receipt-row check, and the fixture's mutation cases. The R4.8 sanitized-F36 requirement is realized in the producer path and asserted in the historical-compat fixture with the intentional-difference direction (root-bearing bytes/hashes differ from the raw ones), not byte-equality. The dispatch-wrapper fallback suppression and the verifier's narrowed success inference agree on the same scoped rule.
+
+## 7. Deviation report
+
+No deviations from the active rev11.5.1 contract. Every authorized surface is present and correctly scoped; no unauthorized surface (projection, lease, transaction, read-only policy, process-tree enumeration, new artifact-source rule, new fallback reason code, schema change, or route-attestation change) was introduced. The two declared verifier additions are exactly the new enum member and the both-or-neither marker validation.
+
+## 8. Issues found
+
+### Blocking
+None.
+
+### Should-fix
+None.
+
+### Minor
+None against the target. One environmental note is recorded in §10.
+
+## 9. Verdict
+
+Approve
+
+## 10. Notes
+
+Evidence label is direct-run: target/ancestry/diff checks, target-to-HEAD and target-to-working-tree equality over the seven product paths with blob-hash confirmation, syntax and compile checks, the focused OpenCode fixture (17/10/6/4 exact, all classifier lines correct), the schema gate, the clean-tree scope gate, and R8-completeness file presence were all executed directly; no provider was called and no live probe was run (outside D.2 alignment authority). A prior session left untracked fixture scratch under an examples staging directory; the scope gate initially flagged it (the checker includes untracked files), it is not part of the frozen target and not tracked at HEAD, and the clean-tree scope run passed. The fixture runtime is several minutes; that is an operational note, not a contract defect.

@@ -1,0 +1,65 @@
+Binding checks complete: target is a descendant of base, exactly seven product paths changed, and both HEAD/working-tree equality over those paths are quiet-yes. Now reading the diff scope and locating frozen F36/F38 code plus the capture literal.
+Reading the governing references and the two core new/changed product paths in parallel (working tree proven equal to target).
+Final batch: optional `bash -n` on the two permitted scripts, plus targeted verification of the new enum member, the redacted marker pair, and the R4.8 sanitized-snapshot→F36 wiring across the product paths.
+---
+deliverable_id: i205-sboxfs
+phase: D.2
+role: alignment
+family: glm
+evidence_labels_used: [direct-run]
+reference_documents_consulted: [docs/specs/i205-sboxfs-spec.md, docs/v2/handoffs/2026-07-11_i205-sboxfs-implementation-kickoff.md, manifests/i205-sboxfs.yaml, docs/reviews/i205-sboxfs-B.3-canonical-verdict.md]
+status: completed
+---
+
+# Alignment Review — i205-sboxfs / D.2 Round 3 / glm
+
+## 1. Architecture compliance
+
+The Phase-C delta is additive and charter-scoped. The new capture helper realizes exactly the R8 narrow supervisor seam: one wrapper-owned per-capture runtime root, the two `capture-stable` / `managed-group-drained` states (neither proving tree-wide descendant termination), the closed failure-class decision, capture-derived sanitation, and best-effort cleanup. No projection, transaction, lock, policy, read-only guarantee, cgroups, ptrace policy, process-tree enumeration, privilege separation, or platform containment is introduced. The producer collapses unknown classes to `malformed-output`; the verifier fails closed on unknown enum values; both declare exactly the one new member plus the both-or-neither XDG marker validation.
+
+## 2. Diagram-architecture cross-reference
+
+Each architecture component maps to a realized surface: the new enum member across all seven paths; the R2 grammar to the helper's whole-line signature builder; R3/R4.7 raw-then-sanitize ordering to the supervised-capture classify-then-persist block; R4 root/spool/sanitizer/cleanup to the corresponding helpers; R5 to the four-condition stability predicate; R4.8 sanitized-snapshot feeding F36 to the helper's `write_sanitized` on both streams before the wrapper reads them for hashing and promotion. The fixture's stub mode set exercises every grammar, marker, isolation, supervisor, local-class, sentinel, sanitizer, and cleanup case enumerated in the spec's fixture-output contract.
+
+## 3. Roadmap alignment
+
+Rounds through R8 certified B.1 and opened Phase C against rev11.5.1. This implementation performs exactly the R4.8 product work rev11.5.1 declared mandatory — feed F36 the sanitized post-capture stdout snapshot — while keeping R4.6/R4.7 as the wording reconciliations the product already honored, and changing F36 mechanics for none. Cardinalities remain 17/10/6/4. D.2 alignment is the gate now under test.
+
+## 4. Constraint verification
+
+- Binding: target and control base both exist; the base is an ancestor; the base-to-target delta is exactly seven paths.
+- Equality: target-to-HEAD and target-to-working-tree are both quiet over the seven paths via `git diff --quiet --no-ext-diff --no-textconv`.
+- Scope: no manifest, schema, route-attestation helper, strict-P3 core, global verifier, or frozen-evidence path changed.
+- Syntax: `bash -n` passes on the dispatch wrapper and the family verifier; the capture helper is structurally well-formed Python (no execution per contract).
+- R2 grammar: whole-line `re.escape()` of the two admissible literals; case-insensitivity applies only to diagnostic label words, never the captured path; normalization limited to a carriage-return strip and a JSON-`\/`-to-`/` map; trailer restricted to five fixed phrases; near misses (foreign root, suffix, bare open, adjacent directory, cross-line, stdout prose, same-line envelope, prose trailer, envelope suffix) and Bun/SQLite precedence are all implemented.
+- R4.8: the helper sanitizes both stdout and stderr before persisting them to their dest files; the wrapper computes the transcript hash and the normalized/promoted bytes over those sanitized files, so root-bearing captures intentionally differ — the fixture's root-bearing case asserts the difference.
+
+## 5. Backward compatibility
+
+`worker_file`/F38 exact model-written bytes remain outside the capture sanitizer; the four named integrity bindings bind final accepted on-disk bytes (artifact, F38 promoted, receipt output, live_probe); all existing acceptance/rejection gates (F35/frontmatter, schema/shape/family/role, secret scans, F36/F38 rules, verifier re-scan) are untouched. Historical rows with neither XDG key stay byte-unchanged in verifier behavior; no age discriminator is added. Existing argv, config discovery, prompt, model fallback, locks, schemas, route attestation, and verifier algorithms are preserved.
+
+## 6. Consistency check
+
+The enum member is present across all seven paths. The verifier enforces pair atomicity plus exact redacted value when either XDG key is present, and leaves neither-key rows historical. R4.7 returns only the closed-enum value — no raw byte, spelling, path, excerpt, diagnostic, or pre-sanitization hash. The sanitizer's sentinel fail-closed assertion is present. The producer-side exact marker literal is constructed dynamically rather than verbatim in the wrapper blob, so it could not be grepped verbatim within budget; the verifier gate plus the fixture's generate-and-assert-both-markers contract cover it.
+
+## 7. Deviation report
+
+No deviations from the active contract. The R4.8 intentional byte/hash divergence for root-bearing captures is authorized by the spec, not a deviation. The producer-side marker emission being constructed (not a greppable literal) is an evidence-coverage note, not a deviation.
+
+## 8. Issues found
+
+### Blocking
+None.
+
+### Should-fix
+None.
+
+### Minor
+- The producer's both-exact XDG markers are emitted via constructed (non-verbatim) emission; a direct literal grep could not confirm them within budget. The verifier's atomicity-plus-exact-value gate and the spec's generate-and-assert fixture contract substitute, but a future seat may line-trace the producer emission for direct confirmation.
+
+## Verdict
+Approve
+
+## 10. Notes
+
+Read-only execution contract honored; no mutation-capable command ran (no Python execution, no file write/edit/delete, no network). Tool budget: four shell batches plus four built-in reads. Completed: `git cat-file`, `merge-base --is-ancestor`, and `diff --name-status` for existence, ancestry, and seven-path scope; `git diff --quiet --no-ext-diff --no-textconv` for target-to-HEAD and target-to-working-tree over the seven paths; `git diff --stat` and `git grep` for F36/F38 location, the local markers, the `FileSystem.open` literal, enum counts, marker keys, and R4.8 sanitation-to-F36 wiring; `bash -n` on the two permitted scripts (both OK). Built-in reads: the spec and the B.3 canonical verdict in full, the capture helper in full, and the fixture through its stub and case enumeration. Reference docs consulted: the spec and the B.3 verdict were opened directly; the manifest was confirmed unchanged via base-to-target name-status (not in the seven-path delta) and not separately line-read; the kickoff was not separately opened within the read budget. The strongest evidence label used is `direct-run`.

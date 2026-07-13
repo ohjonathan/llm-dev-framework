@@ -1,0 +1,187 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0m{
+  echo "=== existence ==="
+  git cat-file -t 2d7442b572525dc001542482ef4d0658b5480a2e
+  git cat-file -t 02436f567a530bbc0fd4f4b96d416facb7b2ab8a
+  echo "=== ancestry ==="
+  git merge-base --is-ancestor 02436f567a530bbc0fd4f4b96d416facb7b2ab8a 2d7442b572525dc001542482ef4d0658b5480a2e && echo "ANCESTOR_YES" || echo "ANCESTOR_NO"
+  echo "=== base->target name-status ==="
+  git diff --name-status 02436f567a530bbc0fd4f4b96d416facb7b2ab8a 2d7442b572525dc001542482ef4d0658b5480a2e
+}
+=== existence ===
+commit
+commit
+=== ancestry ===
+ANCESTOR_YES
+=== base->target name-status ===
+M	CHANGELOG.md
+M	<redacted:secret>
+M	<redacted:secret>
+A	scripts/_lib/opencode_capture.py
+M	scripts/dispatch-family-review.sh
+M	scripts/verify-family-dispatch.sh
+M	templates/02-phase-dispatch-handoff.md
+[0m
+[0m$ [0m{
+  echo "=== target->HEAD quiet over seven paths ==="
+  git diff --quiet --no-ext-diff --no-textconv 2d7442b572525dc001542482ef4d0658b5480a2e HEAD -- CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md && echo "HEAD_QUIET_YES" || echo "HEAD_QUIET_NO"
+  echo "=== target->working-tree quiet over seven paths ==="
+  git diff --quiet --no-ext-diff --no-textconv 2d7442b572525dc001542482ef4d0658b5480a2e -- CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md && echo "WT_QUIET_YES" || echo "WT_QUIET_NO"
+  echo "=== confirm exactly seven in target-vs-base ==="
+  git diff --name-only 02436f567a530bbc0fd4f4b96d416facb7b2ab8a 2d7442b572525dc001542482ef4d0658b5480a2e | wc -l
+}
+=== target->HEAD quiet over seven paths ===
+HEAD_QUIET_YES
+=== target->working-tree quiet over seven paths ===
+WT_QUIET_YES
+=== confirm exactly seven in target-vs-base ===
+       7
+[0m
+[0m$ [0m{
+  echo "=== diff stat base->target ==="
+  git diff --stat 02436f567a530bbc0fd4f4b96d416facb7b2ab8a 2d7442b572525dc001542482ef4d0658b5480a2e
+  echo "=== locate F36/F38 promotion/hashing code at target ==="
+  git grep -n -e "F36" -e "F38" -- 'scripts/**' ':!scripts/_lib/opencode_capture.py' 2d7442b572525dc001542482ef4d0658b5480a2e 2>/dev/null | head -40
+  echo "=== capture literal / FileSystem.open occurrences in capture helper ==="
+  git grep -n -e "FileSystem.open" -e "Bun" -e "sqlite" 2d7442b572525dc001542482ef4d0658b5480a2e -- scripts/_lib/opencode_capture.py | head -40
+  echo "=== F36/F38 inside capture helper (bounded frozen code) ==="
+  git grep -n -e "F36" -e "F38" 2d7442b572525dc001542482ef4d0658b5480a2e -- scripts/_lib/opencode_capture.py | head -40
+}
+=== diff stat base->target ===
+ CHANGELOG.md                                       |   41 +
+ ...model-routing-neuralwatt-opencode-live-probe.py |   27 +-
+ <redacted:secret>         | 1486 +++++++++++++++++++-
+ scripts/_lib/opencode_capture.py                   |  897 ++++++++++++
+ scripts/dispatch-family-review.sh                  |  284 +++-
+ scripts/verify-family-dispatch.sh                  |  178 +++
+ templates/02-phase-dispatch-handoff.md             |  116 +-
+ 7 files changed, 3016 insertions(+), 13 deletions(-)
+=== locate F36/F38 promotion/hashing code at target ===
+scripts/_lib/route_redaction.py:490:    # F38: repo-relative path of the OpenCode-written sibling file the
+scripts/_lib/route_redaction.py:497:    # DC-19 / F36: path to the fence-normalized raw stdout (recorded when the
+scripts/dispatch-family-review.sh:2958:# when the path does not exist. Used by the artifact-status block (F36
+scripts/dispatch-family-review.sh:3727:# F36 (v1.7.0, Issue #17): provenance fields for raw-transcript
+scripts/dispatch-family-review.sh:3736:# F38 (Issue: OpenCode dogfood artifact path) — provenance for the
+scripts/dispatch-family-review.sh:3738:# F38 recovery fires (an OpenCode advisory dispatch that wrote a verdict-
+scripts/dispatch-family-review.sh:3750:  # reclassify this as a shape-gated stderr-throttle warning under F36.
+scripts/dispatch-family-review.sh:3882:# F35 + F36 (v1.7.0, Issues #17, #18): post-write predicate gate, raw-
+scripts/dispatch-family-review.sh:3992:# F38 (OpenCode dogfood artifact path): OpenCode advisory written-FILE
+scripts/dispatch-family-review.sh:3997:# expected --artifact-path empty. F36 above cannot recover this because
+scripts/dispatch-family-review.sh:3998:# raw stdout is not itself verdict-shaped; F38 is the sibling-FILE
+scripts/dispatch-family-review.sh:3999:# analogue of F36's raw-STDOUT promotion.
+scripts/dispatch-family-review.sh:4001:# Precedence: F36 runs first. If stdout was verdict-shaped, F36 already
+scripts/dispatch-family-review.sh:4004:# (deterministic). F38 fires only for the genuine sibling-file case.
+scripts/dispatch-family-review.sh:4139:            assert_path_contained(cand_abs, repo_abs, bundle, command_or_field="F38 candidate")
+scripts/dispatch-family-review.sh:4216:    # F36's filtered_problems loop).
+scripts/dispatch-family-review.sh:4245:# F36 raw-transcript-promotion path can call it before reaching this
+scripts/dispatch-family-review.sh:4262:# This late check deliberately follows artifact recovery so no F36/F38 path
+scripts/dispatch-family-review.sh:4670:#  - raw_stdout_normalized_path (DC-19): when F35/F36 single-outer-
+scripts/dispatch-family-review.sh:5230:# F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
+scripts/dispatch-family-review.sh:5326:    # F38 — OpenCode advisory written-file promotion provenance. Present
+scripts/dispatch-family-review.sh:5327:    # only when the F38 recovery promoted a verdict-shaped sibling file.
+scripts/dispatch-family-review.sh:5431:  # F38 / S3–S4 invariant: OpenCode advisory routes are self-asserted-
+scripts/dispatch-family-review.sh:5434:  # written artifact, and especially not for an F38-promoted sibling
+scripts/dispatch-family-review.sh:5439:  # result. This also closes the latent pre-F38 path where a directly
+scripts/dispatch-family-review.sh:5730:# F36 (v1.7.0, Issue #17) — raw-transcript promotion + Gemini stderr-
+scripts/llm-dev:609:        # F35/F36/F37 (v1.7.0, Issue #17): diagnostic flag — classifies
+scripts/verify-all.sh:1875:# v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
+scripts/verify-family-dispatch.sh:262:# F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
+scripts/verify-family-dispatch.sh:2941:            # F38: opencode_written_file_promoted is a legitimate wrapper
+scripts/verify-family-dispatch.sh:2944:            # wrote). Its own integrity is enforced by the F38 block below.
+scripts/verify-family-dispatch.sh:3222:    # F38 promotion-integrity (independent of exp_cli so a NON-OpenCode
+scripts/verify-family-dispatch.sh:3240:                    "F38: artifact_source=opencode_written_file_promoted is only valid "
+scripts/verify-family-dispatch.sh:3245:                "F38: artifact_source=opencode_written_file_promoted requires status=completed"
+scripts/verify-family-dispatch.sh:3250:                "F38: opencode_written_file_promoted requires a well-formed "
+scripts/verify-family-dispatch.sh:3261:                "F38: opencode_promoted_artifact_sha256 must equal artifact_sha256 "
+scripts/verify-family-dispatch.sh:3267:                "F38: opencode_written_file_promoted requires opencode_promoted_artifact_path"
+scripts/verify-family-dispatch.sh:3276:                        "F38: opencode_promoted_artifact_path resolves outside the "
+scripts/verify-family-dispatch.sh:3281:                    "F38: opencode_promoted_artifact_path is not comparable to the "
+scripts/verify-family-dispatch.sh:3286:            "F38: opencode_promoted_artifact_* present without "
+=== capture literal / FileSystem.open occurrences in capture helper ===
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/_lib/opencode_capture.py:70:# sqlite module tag and the OpenCode migration exit-code enum names. Bare SQL
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/_lib/opencode_capture.py:73:STRONG_LOCAL_MARKERS = re.compile(r"(bun:sqlite|databasemigrations|localmigrations)")
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/_lib/opencode_capture.py:303:        [ label ":" ] "FileSystem.open" "(" <this capture's literal> ")"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/_lib/opencode_capture.py:308:    ``FileSystem.open`` is not accepted. The optional trailer is exactly one of
+=== F36/F38 inside capture helper (bounded frozen code) ===
+[0m
+[0m→ [0mRead docs/specs/i205-sboxfs-spec.md
+[0m→ [0mRead scripts/_lib/opencode_capture.py
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0m{
+  echo "=== bash -n dispatch-family-review.sh ==="
+  bash -n scripts/dispatch-family-review.sh && echo "SYNTAX_OK_DISPATCH" || echo "SYNTAX_FAIL_DISPATCH"
+  echo "=== bash -n verify-family-dispatch.sh ==="
+  bash -n scripts/verify-family-dispatch.sh && echo "SYNTAX_OK_VERIFY" || echo "SYNTAX_FAIL_VERIFY"
+  echo "=== enum member present across seven paths (per-file counts) ==="
+  for f in CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md; do
+    n=$(git grep -c -e "sandbox-filesystem-denied" 2d7442b572525dc001542482ef4d0658b5480a2e -- "$f" 2>/dev/null | sed 's/.*://')
+    printf '%s: %s\n' "$f" "${n:-0}"
+  done
+  echo "=== redacted XDG marker pair in producer (target) ==="
+  git grep -n -e 'XDG_DATA_HOME: "<redacted>"' -e 'XDG_STATE_HOME: "<redacted>"' 2d7442b572525dc001542482ef4d0658b5480a2e -- scripts/dispatch-family-review.sh | head
+  echo "=== verifier pair-atomicity / neither-keeps-historical (target) ==="
+  git grep -n -e 'command_env_redacted' -e 'XDG_STATE_HOME' 2d7442b572525dc001542482ef4d0658b5480a2e -- scripts/verify-family-dispatch.sh | head -20
+  echo "=== R4.8 wiring: sanitized snapshot surfaced before F36 raw-stdout promotion (dispatch) ==="
+  git grep -n -e 'sanitize' -e 'raw_stdout_normalized' -e 'raw_transcript_sha256' 2d7442b572525dc001542482ef4d0658b5480a2e -- scripts/dispatch-family-review.sh | head -30
+}
+=== bash -n dispatch-family-review.sh ===
+SYNTAX_OK_DISPATCH
+=== bash -n verify-family-dispatch.sh ===
+SYNTAX_OK_VERIFY
+=== enum member present across seven paths (per-file counts) ===
+CHANGELOG.md: 1
+<redacted:secret>: 2
+<redacted:secret>: 11
+scripts/_lib/opencode_capture.py: 1
+scripts/dispatch-family-review.sh: 7
+scripts/verify-family-dispatch.sh: 4
+templates/02-phase-dispatch-handoff.md: 3
+=== redacted XDG marker pair in producer (target) ===
+=== verifier pair-atomicity / neither-keeps-historical (target) ===
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:401:OPENCODE_XDG_MARKER_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:405:def opencode_xdg_marker_problems(command_env_redacted, where):
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:413:    if not isinstance(command_env_redacted, dict):
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:416:    present = [k for k in OPENCODE_XDG_MARKER_KEYS if k in command_env_redacted]
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:420:        missing = [k for k in OPENCODE_XDG_MARKER_KEYS if k not in command_env_redacted]
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:422:            f"{where} command_env_redacted presents {present!r} without {missing!r}: "
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:426:        if command_env_redacted.get(key) != OPENCODE_XDG_MARKER_VALUE:
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:428:                f"{where} command_env_redacted.{key} must be exactly "
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:429:                f"{OPENCODE_XDG_MARKER_VALUE!r}, got {command_env_redacted.get(key)!r}"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:3450:            res.get("command_env_redacted"), "OpenCode result"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/verify-family-dispatch.sh:4977:            _env = _receipt.get("command_env_redacted")
+=== R4.8 wiring: sanitized snapshot surfaced before F36 raw-stdout promotion (dispatch) ===
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:2620:  # only from the sanitized post-capture snapshot.
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3015:sanitize_route_stream_text() {
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3022:from route_redaction import sanitize_text_for_route_stream
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3024:sys.stdout.write(sanitize_text_for_route_stream(sys.stdin.read(), "opencode stderr"))
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3028:sanitize_opencode_stderr_capture() {
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3037:from route_redaction import sanitize_text_for_route_stream
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3051:tmp.write_text(sanitize_text_for_route_stream(text, "opencode stderr"), encoding="utf-8")
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3384:    tail="$(printf '%s' "$tail" | sanitize_route_stream_text)"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3448:# CLOSED-enum value crosses back; the snapshot was sanitized before any
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3731:raw_transcript_sha256=""
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:3953:    raw_transcript_sha256="$(file_hash "$raw_stdout")"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4670:#  - raw_stdout_normalized_path (DC-19): when F35/F36 single-outer-
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4688:raw_stdout_normalized_path=""
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4689:raw_stdout_normalized_sha256=""
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4715:    raw_stdout_normalized_path="$(python3 - "$_normalized_candidate" "$repo_root" <<'PY'
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4721:    raw_stdout_normalized_sha256="$(printf '%s' "$_normalization_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["sha256"])')"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:4922:  sanitize_opencode_stderr_capture "$raw_stderr" "$redacted_stderr"
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5105:  "$gemini_429_caveat" "$raw_transcript_sha256" \
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5109:  "$raw_stdout_normalized_path" "$raw_stdout_normalized_sha256" \
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5148: gemini_429_caveat, raw_transcript_sha256,
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5152: raw_stdout_normalized_path, raw_stdout_normalized_sha256,
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5236:if raw_transcript_sha256:
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5237:    entry["raw_transcript_sha256"] = raw_transcript_sha256
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5258:if raw_stdout_normalized_path:
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5259:    entry["raw_stdout_normalized_path"] = raw_stdout_normalized_path
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5260:if raw_stdout_normalized_sha256:
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5261:    entry["raw_stdout_normalized_sha256"] = raw_stdout_normalized_sha256
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5610:    "$raw_transcript_sha256" \
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5640: raw_transcript_sha256, promoted_artifact_sha256, recovery_caveat,
+2d7442b572525dc001542482ef4d0658b5480a2e:scripts/dispatch-family-review.sh:5737:if raw_transcript_sha256:
+[0m

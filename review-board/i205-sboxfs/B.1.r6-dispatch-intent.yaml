@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 3d753a5f105551171e1c812d41d8dea3eb95fb77
+review_board_classification:
+  mode: i205_sboxfs_b1_r6_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Issue #205 B.1 round 6 is a fresh strict unanimity gate against the same frozen target 3d753a5f105551171e1c812d41d8dea3eb95fb77. Round 5 was mechanically complete — all three counted seats landed, require-complete exited 0 — but it was NOT unanimous: 2 Approve and 1 Codex Reject. That Reject was an EVIDENCE failure, not a contract-defect finding: the codex code-mode execution host was missing, so no repository command ran, the frozen tree was never reached, and the seat itself stated it was not asserting a defect in the unseen contract. NO contract defect is adjudicated and the contract is unchanged at rev 11.3. Round 5 is preserved complete, non-unanimous, and non-certifying; nothing from it is reused or stitched into round 6. The codex host precondition has since been verified as satisfied by a read-only preflight (see docs/reviews/i205-sboxfs-codex-host-r6-preflight.md); the round-6 codex seat must therefore actually execute repository shell commands and inspect the frozen tree. Round 6 uses the same three counted non-author families and the same dispatch ids at --round 6. No provider-limited fallback is claimed or authorized; fallback_models is empty for every seat."
+dispatches:
+  - dispatch_id: i205-sboxfs-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-codex-peer.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-codex-peer.r6.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-6 peer review of the rev11.3 contract frozen at 3d753a5f, conducted with WORKING repository shell execution: capture-stable/managed-group-drained limits, the pipe-retaining versus pipe-closing escape asymmetry, the same-UID cross-process-FD residual, both spool creation modes with FD_CLOEXEC/non-inheritance and unchanged stdin, temporal persistence and SIGKILL semantics, best-effort cleanup, XDG scope, the marker producer/verifier boundary, sanitizer/hash/route-evidence ordering, the exact 17-item PASS xdg-isolation enumeration verified against spec/kickoff/manifest, and scope discipline. The round-5 seat could not execute a shell; this round must inspect the frozen tree directly and static reasoning cannot substitute."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/B.1-gemini-alignment.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-gemini-alignment.r6.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-6 alignment review of the rev11.3 contract frozen at 3d753a5f against the Phase 0 charter and issue #205; confirm the honesty of the stated residuals and the absence of scope expansion. Static-inspection only, from the supplied packet."
+    status: pending
+  - dispatch_id: i205-sboxfs-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/B.1-glm-adversarial.r6.md
+    prompt_path: review-board/i205-sboxfs/prompts/B.1-glm-adversarial.r6.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-6 adversarial review of the rev11.3 contract frozen at 3d753a5f; attack the capture-stable and managed-group-drained bounds, the escape asymmetry, the same-UID cross-process-FD residual, both spool creation modes, the temporal SIGKILL semantics, and the exactness of every stated bound. Re-attack fresh; do not reuse the round-5 verdict."
+    status: pending
