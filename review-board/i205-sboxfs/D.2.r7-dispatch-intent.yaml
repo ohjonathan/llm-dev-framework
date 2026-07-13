@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 2d7442b572525dc001542482ef4d0658b5480a2e
+review_board_classification:
+  mode: i205_sboxfs_d2_r7_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Fresh concurrent D.2 Round 7 implementation board against the unchanged frozen Phase C target 2d7442b572525dc001542482ef4d0658b5480a2e, control base 02436f567a530bbc0fd4f4b96d416facb7b2ab8a. Round 6 was mechanically complete but substantively yielded only one countable seat, so it did not certify; no seat finding, verdict, artifact, capture, receipt, host record, or detail from Round 6 or any earlier round is carried forward, cited, or seeded into this packet. Round 7 is a full fresh three-seat board in one concurrent wave: every seat re-derives everything from the frozen target, and no round is stitched to another. Codex keeps the operator-owned process-local route and the direct-run boundary: a process-local PATH selects the signed ChatGPT.app Resources codex CLI with its adjacent code-mode host while CODEX_CODE_MODE_HOST_PATH remains unset; the pre-wave content hashes, strict signatures, designated-requirement satisfaction, and signing-team identity are already pinned durably outside the reviewer session; the post-wave pins are required and any mismatch makes the seat non-countable; the reviewer must not inspect the installation, its environment, or cite the pins. Codex begins at the direct-run label but must self-downgrade to an empty evidence-label list and a non-approving verdict if target binding, any required terminal execution, or post-run cleanliness is unavailable. Its target-binding commands are one tool call each and never chained, its source reads are exclusively target-commit-scoped git show piped through nl and an explicitly listed sed range from a fixed permitted path/range table, and all discovery, globbing, broad search, listing, plain git show, whole-file reads, reviewer-chosen ranges, and compound multi-file reads are prohibited. All lightweight checks run first in a fixed order, and the deterministic fixture is then launched exactly once, in the foreground, as the final product-active check, polled to terminal exit before any further reasoning, command, or verdict, with at least twenty minutes allowed; a timeout, pending, or killed call is not completion, and if no terminal exit is obtained the seat self-downgrades and fails with no fallback and no retry. Gemini is zero-tool static-inspection through AGY on the Round-6 contract, changed only in Round-7 identity, with the literal output skeleton pinning the exact frontmatter and the mandatory exact H1, no reference_documents_consulted key, no diagram supplied, a textual-flow-only diagram section, the exact packet-claims-unexecuted phrasing, and a 900-word cap. GLM is zero-tool static-inspection on the unchanged attested NeuralWatt/OpenCode glm-5.2 route with its S6a attestation profile, the same skeleton and exact-H1 discipline, no id key and no reference_documents_consulted key, and a literal case-insensitive sentence-level lexical gate requiring the exact literal capture-derived in every sentence containing sanitiz, persist, hash, diagnostic, the phrase route evidence, or promotion, whose sole exception is the one exact model-written worker_file and F38 carve-out sentence that must be repeated in Architecture, in Roadmap, and in any other section discussing sanitization, persistence, hashing, promotion, or artifact integrity; the blanket-claim prohibitions, the bounded runtime-root claim, the preserved residuals, the packet-claim phrasing, the exact diagram opening sentence, and a silent final exact-artifact lexical scan all remain in force, and any lexical violation voids the seat with no normalization and no hand repair. Both static seats carry the same hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None, inventing hypothetical or future-maintenance issues is prohibited, and accepted design choices, stated bounds, and declared residuals may never appear in Issues; if the packet is coherent, an Approve with None subsections is a legitimate outcome. The GLM family, OpenCode execution CLI, NeuralWatt serving route, attested-third-party trust tier, and S6a route-attestation profile are unchanged, so the static evidence cap is an evidence-cap setting and not a provider substitution, model substitution, or provider-limited fallback. The Claude implementation author is excluded from every counted seat. No prior finding or approval is carried forward, no same-wave retry is allowed, fallback_models is empty for every row, and no provider-limited fallback is authorized. Overall strict-P3 and final certification remain pending a completed three-countable-seat D.2 board and D.3, any required D.4 and fresh D.2 re-review, D.5, the post-board falsification adjudication, and D.6."
+dispatches:
+  - dispatch_id: i205-sboxfs-d2-codex-adv
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-codex-adversarial.r7.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-codex-adversarial.r7.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh Round-7 adversarial implementation review of the exact Phase C target through the operator-pinned signed Codex app CLI/host route with the override unset, pre-wave pins recorded durably outside the reviewer session, and post-wave pins required on pain of non-countability. The seat begins at the direct-run label but must self-downgrade to an empty evidence-label list and a non-approving verdict if binding, any required terminal execution, or post-run cleanliness is unavailable. Target-binding commands are one tool call each and never chained. Source reads are exclusively target-commit-scoped git show piped through nl and an explicitly listed sed range, drawn only from the fixed permitted path/range table; plain git show, whole-file reads, reviewer-chosen ranges, compound multi-file reads, discovery, globbing, and broad search or listing are prohibited, as is installation inspection and any bespoke reproduction. Lightweight checks run first in the fixed order, then the deterministic fixture runs exactly once in the foreground as the final product-active check, polled to terminal exit before any further reasoning, command, or verdict. Re-derive classifier, isolation, capture-stability, sanitization, marker, fallback, verifier, fixture, and compatibility findings from the frozen target alone; no Round-1 through Round-6 evidence, artifact, capture, receipt, finding, verdict, adjudication, or host record is supplied, readable, or seeded."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-gemini-peer.r7.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-gemini-peer.r7.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Fresh Round-7 zero-tool static peer review of the supplied exact-target packet through AGY, on the unchanged Round-6 contract with only Round-7 identity, path, and exclusion text altered, capped at 900 words, with a literal output skeleton pinning the exact frontmatter without a reference_documents_consulted key and the mandatory exact H1. No diagram is supplied: the diagram section must say so and cross-reference only the textual flow. Hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None; inventing hypothetical issues is prohibited; and accepted design choices and declared residuals may never appear in Issues. Every coverage, validation, security, compatibility, completeness, quality, UX, and positive-observation statement must begin exactly with the packet-claims-unexecuted phrasing and may not assert assurance as fact. No Round-1 through Round-6 evidence is supplied or readable."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/D.2-glm-alignment.r7.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-glm-alignment.r7.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Fresh Round-7 zero-tool static alignment review of the supplied self-contained exact-target packet on the unchanged attested NeuralWatt/OpenCode glm-5.2 route with its S6a attestation profile, using the same skeleton and exact-H1 discipline, no id key, and no reference_documents_consulted key. No diagram is supplied: the diagram-architecture section must open with the exact prescribed sentence and use only the textual flow. A literal case-insensitive sentence-level lexical gate applies: every sentence containing sanitiz, persist, hash, diagnostic, the phrase route evidence, or promotion must also contain the exact literal capture-derived, the sole exception being the one exact model-written worker_file and F38 carve-out sentence, which must be repeated in Architecture, in Roadmap, and in any other section discussing sanitization, persistence, hashing, promotion, or artifact integrity. Bare single sanitization pass, sanitized bytes, persisted surfaces, persisted hashes, stdout promotion, and route evidence are prohibited unless the same sentence carries capture-derived. The blanket-claim prohibitions, the bounded runtime-root claim as packet claim rather than executed proof, the preserved residuals, the packet-claim phrasing, and a silent final exact-artifact lexical scan remain in force; any lexical violation voids the seat, with no normalization and no hand repair. Hard Issues rule: absent a cited two-point packet self-contradiction, every Blocking, Should-fix, and Minor subsection contains exactly the single word None, with no hypothetical or future-maintenance issues and no accepted design choice, bound, or residual in Issues. This is an evidence-cap setting, not a substitution or fallback. No Round-1 through Round-6 evidence is supplied or readable."
+    status: pending
