@@ -16,15 +16,30 @@ EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
 
-Ordering principle: **Moves 0–6 execute strictly in order.** Only rows within
-the currently eligible move may run in parallel, and shared verifiers,
-schemas, `scripts/llm-dev`, and `scripts/verify-all.sh` remain single-owner
-surfaces. Every implementation/review slice uses an isolated worktree under
+Ordering principle: **Moves 0–6 execute strictly in order.** Every
+implementation/review slice uses an isolated worktree under
 `/Users/jonathanoh/Developer/workspaces/wt-<deliverable_id>` and completes the
 full Phase 0–E artifact lifecycle. The meta-orchestrator authors and lints one
 kickoff at a time, routes fresh sessions, adjudicates evidence, and presents
 merge/closure decisions without implementing slice code in the control
 checkout.
+
+### Strict sequential cycle ruling (maintainer, 2026-07-12)
+
+For the remainder of this cycle, execute **exactly one slice at a time**. This
+ruling supersedes every earlier row-level parallel-eligibility statement:
+there is no cross-move parallelism, no concurrent review boards, and no
+parallel design lane. Author and lint one kickoff, route it to one fresh
+implementation session in its dedicated worktree, adjudicate it, and present
+its merge decision before starting the next slice. Seats belonging to that
+single slice's one coordinated review wave may run together; no second board
+or slice may overlap it.
+
+The binding order is: `i205-sboxfs` completion, `gem-retire`, `i127-board`,
+`i198-readj`, then Moves 3, 4, 5, and 6 in tracker row order. Within Move 3,
+the meta-orchestrator may choose `grandfather` or `i150-token` first; once
+chosen, that slice still runs alone through its merge decision. All merge,
+tag, release, and issue-closure decisions remain maintainer-deferred.
 
 ## Backlog disposition register
 
@@ -36,7 +51,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
-| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | Merge `3849a742`; B.1 r8 stands certified; D.2 re-run must avoid the static-inspection claims-packet pattern (bounded commit-scoped direct-run commands, B.1-r8 codex precedent) | pending |
+| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | Merge `3849a742`; B.1 r8 stands certified; active completion worktree/branch is `wt-i205-sboxfs` / `codex/i205-sboxfs-completion`; D.2 re-run must avoid the static-inspection claims-packet pattern (bounded commit-scoped direct-run commands, B.1-r8 codex precedent) | in_progress |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | PR #199 `a2832fb3`; released in v2.0.2 | pending |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | — | pending |
@@ -101,8 +116,8 @@ Move 2. Ontos archive:
 ## Move 2 — evidence restart and strict-P3 debt
 
 Maintainer ruling 2026-07-12: Move 2 is UNBLOCKED on PR #219's merge even
-though #205 stays open — its closure rides the completion row below. Rows
-may run in parallel.
+though #205 stays open — its closure rides the completion row below. Its rows
+run one at a time in the binding order recorded above.
 
 | deliverable | decision-complete action |
 |---|---|
@@ -142,7 +157,7 @@ slice is re-derived on fresh `origin/main` and never merges that branch.
 
 ## Move 6 — remaining implementation
 
-Rows may run in parallel subject to the shared-file ownership rule.
+Rows run one at a time in tracker order under the strict sequential ruling.
 
 | deliverable | decision-complete action |
 |---|---|
@@ -173,8 +188,8 @@ flowchart LR
     LCP["#208 LCP freeze"] --> FSM["fresh-main FSM governance proposal"]
 ```
 
-The Move edges are hard ordering gates. Independence permits concurrency only
-between rows inside the same eligible move.
+The Move edges and the per-slice order are hard gates. No slice or board may
+overlap another during this cycle.
 
 ## Risks
 
