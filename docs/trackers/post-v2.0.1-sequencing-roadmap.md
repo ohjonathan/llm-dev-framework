@@ -55,7 +55,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | **Terminal maintainer deferral 2026-07-13:** Round 1 remains preserved as failed evidence. The one authorized B.1 Round-2 wave against `6a96fdee19dd6d47d62bfc315e40d99a03669af1` produced 0/3 countable seats: Claude and Gemini/AGY ended without promotable outputs; the GLM mutex prelude exited 73 before wrapper/provider execution. No retry, fallback, substitution, or later phase followed. Closure commit `aa0ff4bc66db5ee4dba3911f972055aa089d9d4d`; final `verify-all` passed. Machine status: `gem-retire: maintainer_deferred; strict P3 not certified; Round-2 evidence preserved; no further retry; advance to i127-board` | maintainer_deferred |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | Draft PR #221 preserves the non-certifying B.1 evidence at `29132a62`; strict P3 is not certified, D.2/D.5/falsification/D.6 did not open, and the maintainer explicitly deferred further work in this cycle. Debt remains uncleared. | maintainer_deferred |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | B.1 falsified the first Phase-A design before implementation. No product code changed. The maintainer explicitly deferred further i127 work in this cycle; #206 remains open. | maintainer_deferred |
-| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | **Re-adjudication blocked 2026-07-13:** B.1 Round 1 preserved at `f8aded67`; terminal evidence head `a8df25d27c1f42d47969beffe4000982524682ab`, draft PR #222. Claude was the sole mechanically countable seat; Gemini/AGY failed and exposed a shipped input-provenance/specification-completeness gap: completed review prose containing the issue terms `auth unavailable` / `auth-unavailable` was admitted as startup-diagnostic input and drove `agy_dispatch_fatal_class: auth-unavailable` despite empty stderr, ordered log recovery, and a completed response stream. The numbered precedence and matched-pattern remediation rules remain correct. GLM completed/approved but strict verification rejected `artifact_source: worker_file` under R30-B. The wave also preserved a nonexistent full target-SHA citation as a separate new-lifecycle defect. No Round 2, Phase C, D.2, D.5, falsification, D.6, product fix, or fallback followed. `verify-all` passed; strict P3 is not certified; #198 remains open pending a remediation scope amendment. Exact status: `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required` | blocked |
+| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | **Re-adjudication blocked; record merged 2026-07-13:** B.1 Round 1 preserved at `f8aded67`; terminal evidence head `a8df25d27c1f42d47969beffe4000982524682ab`; PR #222 merged via merge commit `5bdace4daf36ddb510cca20c65209dafc80f41fd`. Claude was the sole mechanically countable seat; Gemini/AGY failed and exposed a shipped input-provenance/specification-completeness gap: completed review prose containing the issue terms `auth unavailable` / `auth-unavailable` was admitted as startup-diagnostic input and drove `agy_dispatch_fatal_class: auth-unavailable` despite empty stderr, ordered log recovery, and a completed response stream. The numbered precedence and matched-pattern remediation rules remain correct. GLM completed/approved but strict verification rejected `artifact_source: worker_file` under R30-B. The wave also preserved a nonexistent full target-SHA citation as a separate new-lifecycle defect. No Round 2, Phase C, D.2, D.5, falsification, D.6, product fix, or fallback followed. Post-merge `verify-all` passed; strict P3 is not certified; #198 was verified open after merge pending a remediation scope amendment. Exact status: `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required` | blocked |
 | #149 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
 | #153 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
 | #150 | 3 / `i150-token` | open | Full verifier board merged; close | — | pending |
@@ -152,7 +152,9 @@ run one at a time in the binding order recorded above.
   control advances to `i198-readj` under the maintainer's explicit ruling.
 - `i198-readj` reached the specific terminal disposition
   `re_adjudication_blocked`. B.1 Round 1 is preserved at `f8aded67`; terminal
-  evidence head is `a8df25d27c1f42d47969beffe4000982524682ab` in draft PR #222.
+  evidence head is `a8df25d27c1f42d47969beffe4000982524682ab`.
+  Under the maintainer's exact ready-and-merge authorization, PR #222 merged
+  via merge commit `5bdace4daf36ddb510cca20c65209dafc80f41fd`.
   The lifecycle operator independently reproduced a shipped input-provenance
   and specification-completeness gap: ordinary completed review prose
   containing the classifier's own auth vocabulary is admitted as startup
@@ -163,8 +165,9 @@ run one at a time in the binding order recorded above.
   and fixture accuracy/completeness scope. No Round 2 or later lifecycle phase
   opened, strict P3 is not certified, and #198 remains open. Exact status:
   `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required`.
-- Under the strict sequential ruling, Move 3 does not start until the
-  maintainer decides draft PR #222's merge disposition.
+- PR #222's merge disposition is complete and #198 was verified open. The
+  strict-sequential gate is therefore clear to advance to Move 3
+  `grandfather`; this closeout does not itself start that slice.
 
 ## Move 3 — verifier correctness
 
