@@ -4,6 +4,13 @@ slug: i205-sboxfs
 summary: "Classify the OpenCode sandbox log-open denial as sandbox-filesystem-denied and give every OpenCode capture a private wrapper-owned writable XDG data/state runtime root."
 lifecycle_mode: "framework lifecycle"
 
+merge_authority:
+  mode: explicit_action_grant
+  pr_number: 219
+  merge_method: merge commit
+  authorized_action: "yes, mark PR #219 ready and merge via merge commit"
+  authority_grant_ref: "docs/logs/2026-07-12_merge-pr-219-advisory-authorization.md"
+
 owners:
   - "Jonathan Oh"
 
@@ -44,6 +51,7 @@ scope:
     - docs/reviews/i205-sboxfs-D.6-final-approval.md
     - docs/retros/i205-sboxfs-retro.md
     - docs/logs/2026-07-11_i205-sboxfs.md
+    - docs/logs/2026-07-12_merge-pr-219-advisory-authorization.md
     - manifests/i205-sboxfs.yaml
     - review-board/i205-sboxfs/
   allowed_path_patterns:
