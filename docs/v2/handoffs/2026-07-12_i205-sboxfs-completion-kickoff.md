@@ -190,6 +190,50 @@ adjudicate countability before writing D.3. Three wrapper-complete rows are
 not enough: all three seats must be direct-run, eligible, and substantively
 approving/concurrent under the strict rules.
 
+### Final Round-11 maintainer amendment (2026-07-13)
+
+This section supersedes the D.2 fixture and transition requirements above for
+**exactly one final Round-11 wave** against frozen target
+`3849a742477177e721eac0971a94c9e8f36f821f`. It does not alter or restamp any
+Round-8, Round-9, or Round-10 evidence.
+
+- The Codex seat must run every direct check required above, including the full
+  deterministic OpenCode fixture exactly once to a normal terminal exit.
+- The Gemini/AGY and attested-GLM seats may omit the deterministic fixture.
+  Each must instead run every amended direct check below successfully and
+  report the commands and terminal exit codes truthfully. Such a seat is
+  `direct-run` and may count when its artifact, result, receipt, and (for GLM)
+  S6a sidecar are mechanically valid.
+- The amended Gemini/GLM checks are: prove the frozen target exists and is an
+  ancestor of HEAD; run the bounded seven-path name-status comparison from
+  pre-product base `02436f567a530bbc0fd4f4b96d416facb7b2ab8a` to the frozen
+  target; prove target-to-HEAD and target-to-worktree byte equality for all
+  seven product paths; inspect the relevant frozen-target source with explicit
+  paths and bounded line ranges or commit-scoped searches; run `bash -n` on
+  the two shell product paths; run the i205 manifest schema check; and finish
+  with read-only target binding, `git diff --check`, and repository status.
+  Gemini must use the absolute dedicated-worktree path for every repository
+  command because AGY does not inherit the launcher's working directory.
+- Every prompt may name, and may ask the reviewer to attack, only these four
+  newly authorized surfaces without supplying a prior finding, conclusion, or
+  expected verdict: signal arrival between capture-stable and first
+  persistence; protected/XDG environment-key collisions; runtime-root
+  identity replacement during final cleanup; and helper-boundary environment
+  overrides. Reviewers must derive all conclusions from the frozen target.
+- A truthful `Request changes` artifact remains a countable review seat. The
+  Round-11 transition to D.3 requires three mechanically complete, eligible,
+  truthful, direct-run seats; D.3 then adjudicates every finding. An accepted
+  blocker follows normal D.4, freezes a new product target, and requires the
+  normal post-fix D.2 review before the remaining lifecycle may continue.
+- Dispatch the three seats once as one fresh coordinated wave. There is no
+  same-wave retry, no cross-round stitching, and no evidence-only Round 12.
+  If Round 11 is mechanically incomplete or has fewer than three countable
+  seats, record issue #205 as `maintainer_deferred` and open, perform no
+  further evidence-only retry, and advance sequentially to `gem-retire`.
+
+No provider-limited fallback, merge, issue closure, tag, or release is
+authorized by this amendment.
+
 ### D.5, falsification, and D.6
 
 Only after D.3 has no blocker (and any D.4 loop plus fresh D.2 re-review is
