@@ -1,0 +1,253 @@
+manifest_version: "2.1.0"
+id: i127-board
+slug: i127-board
+summary: "Close V2-I127's withheld strict-P3 board debt and harden issue #206: replace fixed-length negation lookback with clause-local evaluation so semicolon and em-dash clause boundaries cannot let one negated statement mask a later positive authority claim, while genuinely negated authority statements survive clauses longer than 64 characters. Frozen control base: 29d5e84b501892a851735f58efbb5c2c56806e90; changed-path base: eb3438393be3392fd9cbb168363ec6ee810b31b0."
+lifecycle_mode: "framework lifecycle"
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/_lib/falsification_authority.py
+    - examples/model-capability-assess-fixture.py
+    - docs/v2/handoffs/2026-07-13_i127-board-kickoff.md
+    - manifests/i127-board.yaml
+    - docs/specs/i127-board-spec.md
+    - docs/trackers/i127-board.md
+    - docs/retros/i127-board-retro.md
+  allowed_path_patterns:
+    - examples/falsification-loop/pass/**
+    - examples/falsification-loop/fail/**
+    - review-board/i127-board/**
+    - review-board/.prompts/i127-board-*
+    - review-board/.raw/i127-board-*
+    - review-board/.route-attestation/i127-board-*
+    - docs/reviews/i127-board-*.md
+    - docs/logs/*_i127-board*.md
+  forbidden_paths:
+    - .github/
+    - scripts/_lib/strict_p3_core.py
+    - scripts/_lib/route_attestation.py
+    - scripts/verify-all.sh
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - ROADMAP.md
+    - CHANGELOG.md
+  cardinality_assertions:
+    - name: "clause-local negation: fixed-window scoping is gone and clause boundaries govern"
+      command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-clause:'"
+      expect: "eq:14"
+    - name: "mandatory programmatic assertion: governing negator sits more than 64 characters before the authority word"
+      command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-distance:'"
+      expect: "eq:2"
+    - name: "shared-helper regression: transport-obfuscation and #199/#216 negation semantics preserved"
+      command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-shared-helper:'"
+      expect: "eq:8"
+    - name: "no fixed-length negation character window survives in the matcher"
+      command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-no-window:'"
+      expect: "eq:1"
+    - name: "bundled falsification corpus still separates pass from fail fixtures"
+      command: "bash scripts/verify-falsification-loop.sh"
+      expect: "exit-0"
+    - name: "i127-board scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i127-board.yaml --base eb3438393be3392fd9cbb168363ec6ee810b31b0"
+      expect: "exit-0"
+  cleanliness:
+    pathspecs: []
+    exclude_pathspecs:
+      - "review-board/.external/"
+
+artifacts:
+  spec: "docs/specs/i127-board-spec.md"
+  family_verdict: "review-board/i127-board/<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i127-board-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/i127-board-D.4-fix-summary.md"
+  verification: "review-board/i127-board/D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/i127-board-D.6-final-approval.md"
+  retro: "docs/retros/i127-board-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "review-board/i127-board/post-board-falsification-request.md"
+    adjudication_path: "review-board/i127-board/post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/i127-board/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: alignment
+      gemini: adversarial
+      glm: peer
+  - phase: "D.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "shared authority helper compiles"
+        command: "python3 -m py_compile scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py"
+        expect: "exit-0"
+      - name: "bundled falsification pass/fail corpus"
+        command: "bash scripts/verify-falsification-loop.sh"
+        expect: "exit-0"
+      - name: "clause-locality and >64-distance fixture"
+        command: "python3 examples/model-capability-assess-fixture.py"
+        expect: "exit-0"
+      - name: "issue-201 falsifier capability regression"
+        command: "bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh"
+        expect: "exit-0"
+      - name: "issue-187 route redaction regression"
+        command: "bash examples/fix-summary-regression-fixtures/issue-187-route-redaction-regression.sh"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification verifier"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i127-board.yaml --stage post_board"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "Do not let a negation in one clause suppress a positive authority claim in the clause on the other side of a semicolon or em dash, in either order, including punctuation without surrounding spaces."
+    command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-clause:'"
+    owns_deliverable_id: i127-board
+  - name: "Do not reintroduce a fixed-length negation character window. A direct, same-clause negation stays effective no matter how far it sits from the authority word."
+    command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-distance:'"
+    owns_deliverable_id: i127-board
+  - name: "Do not reopen token-internal dash (appro-ved), compact (D.6-passed), format-control, Unicode-escape, or double-dash obfuscation bypasses while making the em dash readable as clause punctuation, and preserve #199's valid negations plus #216's regressions."
+    command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-shared-helper:'"
+    owns_deliverable_id: i127-board
+  - name: "Do not replace NEGATION_LOOKBACK_CHARS with another arbitrary character window; the negation scope must be the complete local clause."
+    command: "python3 examples/model-capability-assess-fixture.py 2>&1 | grep -c 'PASS i127-no-window:'"
+    owns_deliverable_id: i127-board
+
+sibling_deliverable_ids: []
+self_review_caveats: []
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-control-base-1
+    category: scope
+    description: "The Meta-authored kickoff is a frozen input: it stays byte-identical to the routed control commit 29d5e84b501892a851735f58efbb5c2c56806e90 through Phase E."
+    verification:
+      command: "git diff --quiet 29d5e84b501892a851735f58efbb5c2c56806e90 -- docs/v2/handoffs/2026-07-13_i127-board-kickoff.md"
+      expect: "exit-0"
+  - id: G-test-1
+    category: test
+    description: "The bundled advisory falsification corpus still accepts every pass fixture and rejects every fail fixture."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "Clause-locality, semicolon/em-dash boundary, and greater-than-64 negator-distance assertions pass; the shared authority helper and its fixture compile."
+    verification:
+      command: "python3 -m py_compile scripts/_lib/falsification_authority.py examples/model-capability-assess-fixture.py && python3 examples/model-capability-assess-fixture.py"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "PR #199 and PR #216 verifier-adjacent regressions still hold, including the route_redaction run-identifier invariant."
+    verification:
+      command: "bash examples/fix-summary-regression-fixtures/issue-201-falsifier-capability-regression.sh && python3 examples/model-routing-redaction-fixture.py && bash examples/fix-summary-regression-fixtures/issue-187-route-redaction-regression.sh"
+      expect: "exit-0"
+  - id: G-schema-1
+    category: test
+    description: "The i127-board manifest validates at manifest_version 2.1.0 with advisory falsification fields."
+    verification:
+      command: "bash scripts/verify-schema.sh --manifest manifests/i127-board.yaml"
+      expect: "exit-0"
+  - id: G-falsification-1
+    category: blocker-closure
+    description: "Post-board falsification is adjudicated after D.5 and before D.6 with no live reproduced blocker."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i127-board.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed path escapes the i127-board Phase 0 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i127-board.yaml --base eb3438393be3392fd9cbb168363ec6ee810b31b0"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "B.1, D.2, and D.5 each carry three counted non-author family seats: Codex/GPT through Codex CLI, Gemini through AGY, and attested GLM through OpenCode/NeuralWatt. Claude authors the deliverable and holds no counted seat."
+    verification:
+      command: "test -f review-board/i127-board/B.1-gpt-peer.md && test -f review-board/i127-board/B.1-gemini-alignment.md && test -f review-board/i127-board/B.1-glm-adversarial.md && test -f review-board/i127-board/D.2-gpt-alignment.md && test -f review-board/i127-board/D.2-gemini-adversarial.md && test -f review-board/i127-board/D.2-glm-peer.md && test -f review-board/i127-board/D.5-gpt-verifier.md && test -f review-board/i127-board/D.5-gemini-verifier.md && test -f review-board/i127-board/D.5-glm-verifier.md"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Canonical verdicts, D.6, and the advisory post-board falsification artifacts exist."
+    verification:
+      command: "test -f docs/reviews/i127-board-B.3-canonical-verdict.md && test -f docs/reviews/i127-board-D.3-canonical-verdict.md && test -f docs/reviews/i127-board-D.6-final-approval.md && test -f review-board/i127-board/post-board-falsification-request.md && test -f review-board/i127-board/post-board-falsification-adjudication.md"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The slice branch is the dedicated i127-board worktree branch."
+    verification:
+      command: "git status --short --branch"
+      expect: "regex:^## codex/i127-board"
+
+tracker:
+  path: "docs/trackers/i127-board.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "Negation scope is the complete local clause containing the authority word, never a fixed character window. A semicolon or em dash ends that clause even without surrounding spaces, so one negated clause can never mask a positive authority claim beside it -- while appro-ved, D.6-passed, format-control, Unicode-escape, and double-dash obfuscation stay closed and advisory artifacts stay non-authoritative."
