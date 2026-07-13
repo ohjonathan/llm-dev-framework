@@ -25,8 +25,8 @@ depends_on:
 | Phase | Owner | Status | Artifact | Evidence | Timestamp |
 |---|---|---|---|---|---|
 | 0 | codex:lifecycle-operator | complete | `manifests/i198-readj.yaml`; this tracker | Clean dedicated worktree `codex/i198-readj` at exact route SHA; Ontos `usable_with_warnings`; kickoff lint passed; ancestry check passed; dual target and new namespace frozen | 2026-07-13 |
-| A | codex:spec-author | in progress | `docs/specs/i198-readj-spec.md` | Re-adjudication charter only; no product design or product edit | 2026-07-13 |
-| B.1 | claude:peer; gemini:alignment; glm:adversarial | pending | `review-board/i198-readj/B.1-*` | One coordinated fresh three-family wave required | — |
+| A | codex:spec-author | complete | `docs/specs/i198-readj-spec.md` | Frozen B.1 target `75a37e3fa5c3e73168758bc3a9e0901c82df6d84`; dual historical/current binding, fourteen current blob IDs, eight invariants, immutable-history boundary, and deterministic test contract | 2026-07-13 |
+| B.1 | claude:peer; gemini:alignment; glm:adversarial | in progress | `review-board/i198-readj/B.1-*` | One coordinated fresh three-family wave required against `75a37e3fa5c3e73168758bc3a9e0901c82df6d84` | 2026-07-13 |
 | B.3 | codex:meta-consolidator | pending | `docs/reviews/i198-readj-B.3-canonical-verdict.md` | Reproduce every claimed blocker first-hand | — |
 | C | codex:lifecycle-operator | pending | `docs/reviews/i198-readj-C-baseline.md` | Explicit no-op; deterministic checks and immutable blob proof | — |
 | D.2 | claude:peer; gemini:alignment; glm:adversarial | pending | `review-board/i198-readj/D.2-*` | One coordinated fresh three-family wave against frozen Phase-C target | — |
