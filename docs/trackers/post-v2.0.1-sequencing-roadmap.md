@@ -55,7 +55,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | **Terminal maintainer deferral 2026-07-13:** Round 1 remains preserved as failed evidence. The one authorized B.1 Round-2 wave against `6a96fdee19dd6d47d62bfc315e40d99a03669af1` produced 0/3 countable seats: Claude and Gemini/AGY ended without promotable outputs; the GLM mutex prelude exited 73 before wrapper/provider execution. No retry, fallback, substitution, or later phase followed. Closure commit `aa0ff4bc66db5ee4dba3911f972055aa089d9d4d`; final `verify-all` passed. Machine status: `gem-retire: maintainer_deferred; strict P3 not certified; Round-2 evidence preserved; no further retry; advance to i127-board` | maintainer_deferred |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | Draft PR #221 preserves the non-certifying B.1 evidence at `29132a62`; strict P3 is not certified, D.2/D.5/falsification/D.6 did not open, and the maintainer explicitly deferred further work in this cycle. Debt remains uncleared. | maintainer_deferred |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | B.1 falsified the first Phase-A design before implementation. No product code changed. The maintainer explicitly deferred further i127 work in this cycle; #206 remains open. | maintainer_deferred |
-| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | Preserve PR #200's historical gated record | pending |
+| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | **In progress 2026-07-13:** Template-24 kickoff linted 10/10 and independently accepted; routed from kickoff-only control commit `3868777b069d2a2dbe78329a7c9438c21bedab20` to dedicated branch/worktree `codex/i198-readj` / `wt-i198-readj`. Preserve PR #200's historical gated record; counted roster is fresh Claude + Gemini/AGY + attested GLM with Codex excluded and no fallback authorized. | in_progress |
 | #149 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
 | #153 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
 | #150 | 3 / `i150-token` | open | Full verifier board merged; close | — | pending |
@@ -150,6 +150,12 @@ run one at a time in the binding order recorded above.
   `i127-board: maintainer_deferred; strict P3 not certified; evidence preserved; no further retry or fallback in this cycle; advance to i198-readj`.
 - The real Gemini/AGY precondition for `i198-readj` is satisfied. Sequential
   control advances to `i198-readj` under the maintainer's explicit ruling.
+- `i198-readj` is the sole active slice. Its independently accepted kickoff is
+  frozen at `3868777b069d2a2dbe78329a7c9438c21bedab20` and routed to
+  `codex/i198-readj` in `/Users/jonathanoh/Developer/workspaces/wt-i198-readj`.
+  The slice is evidence-only, preserves PR #200's historical gated record,
+  counts exactly fresh Claude + Gemini/AGY + attested GLM, excludes Codex, and
+  has no provider-limited fallback authority.
 
 ## Move 3 — verifier correctness
 
