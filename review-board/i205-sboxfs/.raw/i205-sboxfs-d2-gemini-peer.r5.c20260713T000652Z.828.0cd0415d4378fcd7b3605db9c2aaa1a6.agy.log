@@ -1,0 +1,184 @@
+I0712 17:06:53.809640  1678 server.go:1328] Starting language server process with pid 1678
+I0712 17:06:53.813302  1678 server.go:1378] Language server version: 1.1.1
+I0712 17:06:53.813323  1678 server.go:505] Language server will attempt to listen on host localhost
+I0712 17:06:53.815696  1678 server.go:520] Language server listening on random port at 50939 for HTTPS (gRPC)
+I0712 17:06:53.815903  1678 server.go:528] Language server listening on random port at 50940 for HTTP
+E0712 17:06:53.938328  1678 log.go:398] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.941442  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.941488  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.941873  1678 log_context.go:117] Cache(availableModels): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.941890  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.942065  1678 log.go:398] Failed to poll FetchAvailableModels: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.946472  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.946509  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.946786  1678 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.946800  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.946816  1678 log_context.go:117] Cache(fetchAdminControls): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.946840  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.947288  1678 launchmanager.go:69] Entering local chrome mode! This is WRONG unless you are running tests or in eval mode on Linux.
+W0712 17:06:53.947910  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.947926  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.948146  1678 log_context.go:117] Cache(fetchAdminControls): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.948197  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.949174  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.949358  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.949585  1678 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.949609  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0712 17:06:53.949961  1678 manager.go:98] Creating trajectory store manager with proto store and SQLite store
+I0712 17:06:53.960774  1678 manager.go:76] Migration [MIGRATION_ID_SIDECAR_USER_CONFIG_BYPASS] is disabled, skipping entirely
+I0712 17:06:53.975731  1678 server.go:2491] Auth succeeded, refreshing features and managers
+E0712 17:06:53.975841  1678 log.go:398] Failed to poll ListExperiments: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.976045  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.976065  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.976306  1678 log_context.go:117] Cache(availableModels): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.976328  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.976737  1678 log.go:398] Failed to poll FetchAvailableModels: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0712 17:06:53.976968  1678 server.go:2497] State refresh took 1ms
+I0712 17:06:53.976988  1678 server.go:2507] [RemoteControl] Subscription callback triggered.
+I0712 17:06:53.976994  1678 server.go:2509] [RemoteControl] RemoteControlEnabled value: false
+I0712 17:06:53.977156  1678 server.go:2625] [RemoteControl] Resolved proxyServerURL: ""
+I0712 17:06:53.977426  1678 server.go:2095] initialized server successfully in 167.124167ms
+W0712 17:06:53.977923  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.977941  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.978631  1678 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.978673  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.979511  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.979545  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+W0712 17:06:53.979850  1678 log_context.go:117] Cache(userInfo): Singleflight refresh failed: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+E0712 17:06:53.979871  1678 log.go:398] failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+I0712 17:06:53.980309  1678 auto_updater.go:253] Spawned background update process with PID 1682
+I0712 17:06:53.980434  1678 common.go:130] Launching CLI mode
+E0712 17:06:53.980454  1678 common.go:145] Failed to resolve GeminiDir ".gemini": .gemini must be an absolute path: path is not absolute, falling back to default
+I0712 17:06:53.980507  1678 common.go:176] CLI app data directory: /Users/jonathanoh/.gemini/antigravity-cli
+I0712 17:06:53.981098  1678 server.go:233] Creating CLI server backend: product=antigravity workspaceDirs=[/Users/jonathanoh/Developer/workspaces/wt-i205-sboxfs] appDataDir=/Users/jonathanoh/.gemini/antigravity-cli cascadeManager=true codeAssist=true
+I0712 17:06:53.996369  1678 server.go:1469] Backend project ID updated dynamically to: default-cli-project
+I0712 17:06:53.996552  1678 printmode.go:97] Print mode: starting (promptLength=176, model="", conversationID="")
+I0712 17:06:53.997024  1678 manager.go:304] Initializing CLI store manager for workspace /Users/jonathanoh/Developer/workspaces/wt-i205-sboxfs
+I0712 17:06:53.999101  1678 cli_setting_manager.go:123] applyUserSettings: inherited useG1Credits=true from /Users/jonathanoh/.gemini/config/config.json
+I0712 17:06:53.999340  1678 cli_setting_manager.go:135] applyUserSettings: stored shared config permissions: allow=76 deny=0 ask=0 from /Users/jonathanoh/.gemini/config/config.json
+I0712 17:06:53.999502  1678 cli_setting_manager.go:785] Skipping telemetry propagation because user is not logged in
+I0712 17:06:53.999544  1678 cli_setting_manager.go:81] CLI settings initialized: permissions=&{Allow:[mcp(ontos/activate) mcp(ontos/get_document) command(git status) command(git log) command(git diff) command(ontos) command(gh) mcp(ontos/query) command(printenv) command(agy) command(file) command(ps) command(tmux) command(/Users/jonathanoh/.local/bin/agy) command(cat) command(/Users/jonathanoh/.antigravity/antigravity/bin/agy) command(/Applications/Antigravity.app/Contents/Resources/bin/language_server) command(curl -fsSL https://antigravity.google/cli/install.sh) command(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/darwin_arm64.json) command(sleep) command(kill $PID) command(brew list) command(security) command(brew info) command(gemini-cli) command(/Users/jonathanoh/.antigravity-ide/antigravity-ide/bin/agy-ide) command(cut) command(strings) command(brew install) command(/opt/homebrew/bin/agy) command(opencode) command(unzip) command(kill $PID1 $PID2 2>/dev/null) command(curl -fsSL https://antigravity-cli-auto-updater-974169037036.us-central1.run.app/manifests/linux_amd64.json) command(git -C .llm-dev/framework status) command(git -C .llm-dev/framework branch -a) command(git -C .llm-dev/framework log origin/codex/issue-198-agy-health-classification -n 5 --oneline) command(git -C .llm-dev/framework log -n 5 --oneline) command(git -C .llm-dev/framework show 6e97f56) command(git -C .llm-dev/framework diff HEAD origin/codex/issue-198-agy-health-classification --stat) command(git -C .llm-dev/framework log origin/main -n 10 --oneline) command(git -C .llm-dev/framework branch -r --contains 6e97f56) command(git -C .llm-dev/framework show origin/codex/issue-198-agy-health-classification:docs/specs/issue-198-agy-health-classification-spec.md) command(git -C /Users/jonathanoh/Developer/workspaces/llm-dev-framework status)] Deny:[] Ask:[]}, toolPermission=request-review
+I0712 17:06:54.000298  1678 hooks_manager.go:53] loaded 0 named hooks from 0 hooks.json file(s)
+I0712 17:06:54.000581  1678 manager.go:465] CLI store manager initialized successfully
+I0712 17:06:54.000959  1678 printmode.go:145] Print mode: enabling terminal sandbox for this session
+I0712 17:06:54.000970  1678 printmode.go:248] Print mode: not authenticated, trying silent auth
+I0712 17:06:54.001367  1678 server.go:2584] GetG1Credits: starting fetch
+W0712 17:06:54.001453  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: error getting token source: You are not logged into Antigravity.
+E0712 17:06:54.001493  1678 log.go:398] error getting token source: You are not logged into Antigravity.
+E0712 17:06:54.002516  1678 credits_manager.go:67] failed to refresh G1 credits: failed to get load code assist response: error getting token source: You are not logged into Antigravity.
+W0712 17:06:54.002602  1678 log_context.go:117] Failed to refresh cache in background: error getting token source: You are not logged into Antigravity.
+I0712 17:06:54.022735  1678 keyring.go:59] keyringAuth: loaded token, expiry=2026-07-12 17:46:57.853872 -0700 PDT expired=false
+I0712 17:06:54.147740  1678 auth.go:132] ChainedAuth: authenticated via keyring (effective: keyring)
+I0712 17:06:54.147771  1678 server_oauth.go:214] applyAuthResult: email=jonathanoh1994@gmail.com, authMethod=consumer, quotaProject=
+I0712 17:06:54.147784  1678 server_oauth.go:219] OAuth: authenticated successfully as jonathanoh1994@gmail.com
+I0712 17:06:54.147790  1678 server_oauth.go:225] b.codeAssistClient.AuthProvider (0x17b6a748090) is same as b.cliAuth (0x17b6a748090)
+W0712 17:06:54.147920  1678 log_context.go:117] Cache(fetchBAICAdminControls): Singleflight refresh failed: admin controls not applicable
+E0712 17:06:54.147970  1678 log.go:398] admin controls not applicable
+W0712 17:06:54.148180  1678 log_context.go:117] Failed to refresh cache in background: admin controls not applicable
+W0712 17:06:54.148195  1678 log_context.go:117] Failed to refresh cache in background: admin controls not applicable
+I0712 17:06:54.858965  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xe282a6ba653d736e
+I0712 17:06:55.298672  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:fetchAvailableModels Trace: 0x929b829e42ce551f
+I0712 17:06:55.301943  1678 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0712 17:06:55.301997  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:55.302056  1678 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0712 17:06:55.533462  1678 printmode.go:250] Print mode: silent auth succeeded
+I0712 17:06:55.533528  1678 input_loop.go:511] Auth done received, triggering experiment refresh
+I0712 17:06:55.533587  1678 experiment_manager.go:35] Starting experiment refresh after login
+I0712 17:06:55.693690  1678 experiment_manager.go:39] Experiments refreshed after login
+I0712 17:06:55.693765  1678 conversation_manager.go:306] Starting new conversation (agent=false)
+I0712 17:06:55.693780  1678 server.go:829] Creating new cascade trajectory (agentScript=false)
+I0712 17:06:55.693787  1678 server.go:832] Conversation using project ID: default-cli-project
+I0712 17:06:55.693792  1678 manager.go:1076] Reloading system slash commands
+I0712 17:06:55.700197  1678 server.go:861] Created conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed
+I0712 17:06:55.700241  1678 server.go:2212] GetConversationDetail: found conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed (active=true)
+I0712 17:06:55.703622  1678 server.go:2212] GetConversationDetail: found conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed (active=true)
+I0712 17:06:55.703647  1678 conversation_manager.go:353] project: switching to conversation belonging to project ID: default-cli-project
+I0712 17:06:55.703699  1678 server.go:1469] Backend project ID updated dynamically to: default-cli-project
+I0712 17:06:55.703713  1678 cli_setting_manager.go:199] ApplyProjectPermissionGrants: no grants for project "CLI Project", cleared project permissions
+I0712 17:06:55.703721  1678 conversation_manager.go:399] project: synced active project to "CLI Project" (id=default-cli-project) from conversation switch
+I0712 17:06:55.703727  1678 conversation_manager.go:520] Streaming conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed
+I0712 17:06:55.704103  1678 manager.go:1100] Reloading system slash commands and skills
+I0712 17:06:55.704112  1678 manager.go:1076] Reloading system slash commands
+I0712 17:06:55.704314  1678 server.go:870] Starting conversation update stream for 4d09f324-a3dd-48e7-a7ba-e86165fe2eed
+I0712 17:06:55.704329  1678 printmode.go:191] Print mode: conversation=4d09f324-a3dd-48e7-a7ba-e86165fe2eed, sending message
+I0712 17:06:55.704340  1678 conversation_manager.go:437] Forwarding user message to conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed (items=1, media=0)
+I0712 17:06:55.704357  1678 server.go:1207] Sending user message to conversation 4d09f324-a3dd-48e7-a7ba-e86165fe2eed (items=1, media=0)
+I0712 17:06:55.704523  1678 manager.go:393] Ignoring IDLE update because we are waiting for RUNNING
+I0712 17:06:55.704666  1678 manager.go:1080] Slash commands unchanged, skipping update
+W0712 17:06:55.804131  1678 permission_grant_store.go:304] ignoring invalid allow entry "escalate_admin(*)": unknown action "escalate_admin" in grant string: "escalate_admin(*)"
+I0712 17:06:56.003944  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x92d99f2c66db0481
+I0712 17:06:56.004066  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:56.233657  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xf650884c13b4675
+I0712 17:06:56.742412  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xa48571abe2aa31c6
+I0712 17:06:56.964947  1678 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0712 17:06:56.965061  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:56.965075  1678 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0712 17:06:56.965102  1678 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0712 17:06:57.020413  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xdd4937eadd0a666b ResponseID: ICxUarKSCqjqz7IPyODGqAo
+I0712 17:06:57.207393  1678 input_loop.go:511] Auth done received, triggering experiment refresh
+I0712 17:06:57.207421  1678 experiment_manager.go:35] Starting experiment refresh after login
+I0712 17:06:57.275617  1678 experiment_manager.go:39] Experiments refreshed after login
+I0712 17:06:57.275671  1678 manager.go:1076] Reloading system slash commands
+I0712 17:06:57.276327  1678 manager.go:1080] Slash commands unchanged, skipping update
+I0712 17:06:57.461465  1678 input_loop.go:511] Auth done received, triggering experiment refresh
+I0712 17:06:57.461488  1678 experiment_manager.go:35] Starting experiment refresh after login
+I0712 17:06:57.530035  1678 experiment_manager.go:39] Experiments refreshed after login
+I0712 17:06:57.530080  1678 manager.go:1076] Reloading system slash commands
+I0712 17:06:57.530614  1678 manager.go:1080] Slash commands unchanged, skipping update
+I0712 17:06:57.665851  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x301ccd048d473eea
+I0712 17:06:57.666066  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:57.756052  1678 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0712 17:06:57.944882  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x9e10b0ca896b50fd
+I0712 17:06:58.291240  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0xe9bf381a20321934 ResponseID: ISxUauq1OLXhz7IPneOmuAo
+I0712 17:06:58.390219  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x3cb0918a97becef ResponseID: ISxUapXSMtPSz7IPqJaXsQM
+I0712 17:06:58.501758  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd539456d772db6bc
+I0712 17:06:58.501971  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:58.502080  1678 model_config_manager.go:157] Propagating selected model override to backend: label="Gemini 3.5 Flash (High)"
+I0712 17:06:58.602311  1678 quota_manager.go:72] quotaRefreshLoop: starting reload (force=true)
+I0712 17:06:58.771202  1678 input_loop.go:511] Auth done received, triggering experiment refresh
+I0712 17:06:58.771313  1678 experiment_manager.go:35] Starting experiment refresh after login
+I0712 17:06:58.841469  1678 experiment_manager.go:39] Experiments refreshed after login
+I0712 17:06:58.841729  1678 manager.go:1076] Reloading system slash commands
+I0712 17:06:58.846900  1678 manager.go:1080] Slash commands unchanged, skipping update
+I0712 17:06:59.149729  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x2f1212a85ef47bdb
+I0712 17:06:59.150066  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:06:59.849150  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xd841b5d2f5ab2bdf
+I0712 17:07:00.288817  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:streamGenerateContent?alt=sse Trace: 0x5f6a31f9cc799310 ResponseID: IixUaubqKMDVz7IPj9iWmQs
+I0712 17:07:00.289370  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:00.938998  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x25086f42c0c8136e
+I0712 17:07:00.939616  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:01.617153  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x92d028aecaff6633
+I0712 17:07:01.617420  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:02.433324  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x531788b6fa9c9ec3
+I0712 17:07:02.434765  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:03.111066  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x592fa01c12836bd3
+I0712 17:07:03.111259  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:03.749658  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x90115acd0d0583a
+I0712 17:07:03.750249  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:04.423888  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xc688980e6a7284f8
+I0712 17:07:04.424033  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:05.090002  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x4b3b9d2e23ed29a9
+I0712 17:07:05.090533  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:05.788361  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xededa39082ffef90
+I0712 17:07:05.788781  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:06.476445  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x91dc50a37edd6040
+I0712 17:07:06.476937  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:07.104136  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x1b11c9b3a58365bb
+I0712 17:07:07.104493  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:07.768764  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x35360a9cfe6e941b
+I0712 17:07:07.768979  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:08.458390  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x8ca1d15de5708660
+I0712 17:07:09.530191  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:10.243874  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0x63502bf9d01495a2
+I0712 17:07:11.683236  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:12.324819  1678 http_helpers.go:228] URL: https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist Trace: 0xb77f6ee5a880bca1
+I0712 17:07:12.324929  1678 server.go:2584] GetG1Credits: starting fetch
+I0712 17:07:12.820371  1678 manager.go:625] CLI store manager shutting down
+I0712 17:07:12.821476  1678 conversation_manager.go:478] Stopping conversation stream
+I0712 17:07:12.821519  1678 server.go:910] Stream goroutine exited for 4d09f324-a3dd-48e7-a7ba-e86165fe2eed, sending completion signal
+I0712 17:07:12.821547  1678 conversation_manager.go:596] Stream completed for 4d09f324-a3dd-48e7-a7ba-e86165fe2eed, clearing ResponsePending
+I0712 17:07:12.821909  1678 server.go:2375] Language server shutting down
+I0712 17:07:12.821922  1678 server.go:2377] Waiting for migrations to complete to prevent partial migration state...
+W0712 17:07:12.822000  1678 log_context.go:117] Cache(loadCodeAssistResponse): Singleflight refresh failed: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled
+E0712 17:07:12.822066  1678 generation.go:721] Failed to record ConversationOffered metrics: failed to get load code assist response: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled
+W0712 17:07:12.822058  1678 log_context.go:117] Failed to refresh cache in background: Post "https://daily-cloudcode-pa.googleapis.com/v1internal:loadCodeAssist": context canceled

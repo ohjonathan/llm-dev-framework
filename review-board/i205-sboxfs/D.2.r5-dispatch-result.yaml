@@ -907,6 +907,9 @@ results:
   agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
   supersedes_capture_ids:
   - i205-sboxfs-d2-gemini-peer.r3.c20260712T225037Z.87516.90144187ad161750abac101065b0c5b5
+  superseded_by_capture_id: i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6
+  superseded_at: '2026-07-13T00:07:13Z'
+  supersession_reason: redispatch round 5
 - dispatch_id: i205-sboxfs-d2-glm-align
   capture_id: i205-sboxfs-d2-glm-align.r4.c20260712T232954Z.32264.5e30bb4ebb4ee79bff2e80f66511c61a
   round: 4
@@ -1024,6 +1027,9 @@ results:
       status: passed
   supersedes_capture_ids:
   - i205-sboxfs-d2-glm-align.r3.c20260712T225037Z.87544.fe4c3cbffede4935a269c5b4dca7c005
+  superseded_by_capture_id: i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac
+  superseded_at: '2026-07-13T00:08:27Z'
+  supersession_reason: redispatch round 5
 - dispatch_id: i205-sboxfs-d2-codex-adv
   capture_id: i205-sboxfs-d2-codex-adv.r4.c20260712T232954Z.32223.961b4dec7dae166e13c276de787cabd0
   round: 4
@@ -1102,3 +1108,298 @@ results:
     active: false
   supersedes_capture_ids:
   - i205-sboxfs-d2-codex-adv.r3.c20260712T225037Z.87508.d859b96b76c6b65428256ee009f8d4e1
+  superseded_by_capture_id: i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0
+  superseded_at: '2026-07-13T00:21:27Z'
+  supersession_reason: redispatch round 5
+- dispatch_id: i205-sboxfs-d2-gemini-peer
+  capture_id: i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6
+  round: 5
+  family: gemini
+  actual_executed_family: gemini
+  role: peer
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/i205-sboxfs/.prompts/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.md'
+  prompt_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.md
+  prompt_sha256: sha256:20875480d24cc5a6e4bf46574bc56cc31b16e4a3eded6f3444f3aa4a11c93733
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-13T00:06:53Z'
+  ended_at: '2026-07-13T00:07:13Z'
+  raw_output_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.raw.txt
+  raw_output_hash: sha256:25f9f0efeb36df356828245a723e1c103f939cebed25dd21a018c49f4eb595c6
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i205-sboxfs/D.2-gemini-peer.r5.md
+  artifact_sha256: sha256:a9f40717d17ee92ec4806aeabb7feeccafd1c71cbc55e609f87a04969674fe0b
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-13T00:06:53Z'
+    ended_at: '2026-07-13T00:07:12Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: agy_transcript_final
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.agy.log
+  agy_log_hash: sha256:04f227b01012f325d3a31a8916b21c2163c36509add474dac9d1c36acd092e0c
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_transcript_final_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.agy-final.md
+  agy_transcript_final_sha256: sha256:a9f40717d17ee92ec4806aeabb7feeccafd1c71cbc55e609f87a04969674fe0b
+  agy_transcript_capture_log_sha256: sha256:04f227b01012f325d3a31a8916b21c2163c36509add474dac9d1c36acd092e0c
+  agy_transcript_full_sha256: sha256:69528f7fd1a0166ccadaa222cca99f6faa605a5585748aead30ffbf3a0473bdc
+  agy_transcript_conversation_sha256: sha256:3fe5bcb2aa2374d65c7f2369c2b016d9ebab22d8d4d2f90382bc5a190317eb65
+  agy_transcript_planner_response_count: 3
+  agy_transcript_raw_reconstruction_sha256: sha256:25f9f0efeb36df356828245a723e1c103f939cebed25dd21a018c49f4eb595c6
+  agy_transcript_final_protocol: agy-transcript-final-v1
+  agy_transcript_final_phase: D.2
+  agy_transcript_binding_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-gemini-peer.r5.c20260713T000652Z.828.0cd0415d4378fcd7b3605db9c2aaa1a6.agy-binding.json
+  agy_transcript_binding_sha256: sha256:c6bae16aa27e0ba26348b0d1634187d9189c1bd86db7ad9faac033323fcb2c15
+  agy_transcript_binding_protocol: agy-transcript-binding-v1
+  supersedes_capture_ids:
+  - i205-sboxfs-d2-gemini-peer.r4.c20260712T232954Z.32188.db51bfc5035a2f51e0c82c027e3cfe0f
+- dispatch_id: i205-sboxfs-d2-glm-align
+  capture_id: i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac
+  round: 5
+  family: glm
+  actual_executed_family: glm
+  role: alignment
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac.md
+  prompt_sha256: sha256:70965812c1e02869cd711c56d86f6a66304cc1bf5655a81aedad37a2412ebaa5
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-13T00:06:54Z'
+  ended_at: '2026-07-13T00:08:27Z'
+  raw_output_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac.raw.txt
+  raw_output_hash: sha256:aec4c298beb9e4aeb5f983a2f1824d111ebaefd06b854c33cacb4e8c2223074e
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac.stderr.redacted.txt
+  stderr_hash: sha256:15517a803ca3bfbe9d58051e272bdebcba0620dd34b7ea95c25a1dcb0d3d1761
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i205-sboxfs/D.2-glm-alignment.r5.md
+  artifact_sha256: sha256:aec4c298beb9e4aeb5f983a2f1824d111ebaefd06b854c33cacb4e8c2223074e
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-13T00:06:54Z'
+    ended_at: '2026-07-13T00:08:27Z'
+    detected_429: false
+    stderr_tail_200: "\e[0m\n> build \xB7 glm-5.2\n\e[0m"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:aec4c298beb9e4aeb5f983a2f1824d111ebaefd06b854c33cacb4e8c2223074e
+  promoted_artifact_sha256: sha256:aec4c298beb9e4aeb5f983a2f1824d111ebaefd06b854c33cacb4e8c2223074e
+  recovery_caveat: 'raw_transcript_promoted_after_fence_or_preamble: expected artifact
+    not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:aec4c298beb9e4aeb5f983a2f1824d111ebaefd06b854c33cacb4e8c2223074e
+      artifact_source: raw_transcript_promoted
+      captured_at: '2026-07-13T00:08:27Z'
+      evidence_artifact_path: review-board/i205-sboxfs/.route-attestation/i205-sboxfs-d2-glm-align.r5.c20260713T000652Z.838.75103ba5f59141308e36fd06a08707ac.live-probe.yaml
+      evidence_artifact_sha256: sha256:f9eee973d27c4f8b6621846b07d63ccba282597e6768a8ff6048283d7b6a2aca
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:70965812c1e02869cd711c56d86f6a66304cc1bf5655a81aedad37a2412ebaa5
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - i205-sboxfs-d2-glm-align.r4.c20260712T232954Z.32264.5e30bb4ebb4ee79bff2e80f66511c61a
+- dispatch_id: i205-sboxfs-d2-codex-adv
+  capture_id: i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0
+  round: 5
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /Applications/ChatGPT.app/Contents/Resources/codex
+  resolved_executable_realpath: /Applications/ChatGPT.app/Contents/Resources/codex
+  cli_version: codex-cli 0.144.0-alpha.4
+  provider_probe_hash: sha256:2e0abe1139a4b5a1720c4d6d9f9c0ab881ce17951eafd4911e4b77291dec6f3c
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0.md
+  prompt_sha256: sha256:a7fded62f356076e84d4cac1ed9cc583c206de739a616ef953e229207f0a3cbf
+  stdin_path: review-board/i205-sboxfs/.prompts/i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0.md
+  stdin_sha256: sha256:a7fded62f356076e84d4cac1ed9cc583c206de739a616ef953e229207f0a3cbf
+  exit_code: 0
+  started_at: '2026-07-13T00:06:53Z'
+  ended_at: '2026-07-13T00:21:27Z'
+  raw_output_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0.raw.txt
+  raw_output_hash: sha256:c5113fed1045a35aa6c7609f44c6334394454dc1c7b5e05046bf59e7fab2692a
+  stderr_path: review-board/i205-sboxfs/.raw/i205-sboxfs-d2-codex-adv.r5.c20260713T000652Z.827.5900b4447f33b8626ea60ae7624f9fb0.stderr.txt
+  stderr_hash: sha256:69057e9e5ba0f3d9577e0d175cfbbe1647dadf70195ac117d2ad2e38d5ceffce
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/i205-sboxfs/D.2-codex-adversarial.r5.md
+  artifact_sha256: sha256:c5113fed1045a35aa6c7609f44c6334394454dc1c7b5e05046bf59e7fab2692a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-13T00:06:53Z'
+    ended_at: '2026-07-13T00:21:27Z'
+    detected_429: false
+    stderr_tail_200: ', including the full fixture and frozen B.1 R8 completeness
+      check. Those successes establish the normal path but do not reach the two blocking
+      control-flow/verifier defects above.
+
+      tokens used
+
+      237,685'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:c5113fed1045a35aa6c7609f44c6334394454dc1c7b5e05046bf59e7fab2692a
+  promoted_artifact_sha256: sha256:c5113fed1045a35aa6c7609f44c6334394454dc1c7b5e05046bf59e7fab2692a
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - i205-sboxfs-d2-codex-adv.r4.c20260712T232954Z.32223.961b4dec7dae166e13c276de787cabd0
