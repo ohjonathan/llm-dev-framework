@@ -25,17 +25,19 @@ depends_on:
 | Phase | Owner | Status | Artifact | Evidence | Timestamp |
 |---|---|---|---|---|---|
 | 0 | codex:lifecycle-operator | complete | `manifests/i198-readj.yaml`; this tracker | Clean dedicated worktree `codex/i198-readj` at exact route SHA; Ontos `usable_with_warnings`; kickoff lint passed; ancestry check passed; dual target and new namespace frozen | 2026-07-13 |
-| A | codex:spec-author | complete | `docs/specs/i198-readj-spec.md` | Frozen B.1 target `75a37e3fa5c3e73168758bc3a9e0901c82df6d84`; dual historical/current binding, fourteen current blob IDs, eight invariants, immutable-history boundary, and deterministic test contract | 2026-07-13 |
-| B.1 | claude:peer; gemini:alignment; glm:adversarial | in progress | `review-board/i198-readj/B.1-*` | One coordinated fresh three-family wave required against `75a37e3fa5c3e73168758bc3a9e0901c82df6d84` | 2026-07-13 |
-| B.3 | codex:meta-consolidator | pending | `docs/reviews/i198-readj-B.3-canonical-verdict.md` | Reproduce every claimed blocker first-hand | — |
-| C | codex:lifecycle-operator | pending | `docs/reviews/i198-readj-C-baseline.md` | Explicit no-op; deterministic checks and immutable blob proof | — |
-| D.2 | claude:peer; gemini:alignment; glm:adversarial | pending | `review-board/i198-readj/D.2-*` | One coordinated fresh three-family wave against frozen Phase-C target | — |
-| D.3 | codex:meta-consolidator | pending | `docs/reviews/i198-readj-D.3-canonical-verdict.md` | Reproduce every claimed blocker first-hand | — |
-| D.4 | codex:fix-author | not applicable unless new-artifact mechanics fail | `docs/reviews/i198-readj-D.4-fix-summary.md` | Product/historical edits forbidden | — |
-| D.5 | claude:verifier; gemini:verifier; glm:verifier | pending | `review-board/i198-readj/D.5-*` | Three fresh verifier seats required | — |
-| post-board falsification | claude:falsifier, advisory | pending | `review-board/i198-readj/post-board-*` | Direct non-receipted review; lifecycle/evidence effect none | — |
-| D.6 | codex:final-approval | pending | `docs/reviews/i198-readj-D.6-final-approval.md` | Mechanical strict gate only; cannot create missing evidence | — |
-| E | codex:retrospective | pending | `docs/retros/i198-readj-retro.md`; `docs/logs/2026-07-13_i198-readj.md` | Ontos archive, validation, push, draft PR | — |
+| A | codex:spec-author | corrected after B.1 r1 | `docs/specs/i198-readj-spec.md` | Actual initial charter commit is `75a37e3f891e1595b8f86714754a14b291d7e06a`. Round-1 tracker/intents/prompts incorrectly cited a nonexistent full SHA sharing its 8-character prefix. Round-1 bytes remain preserved; the charter now enumerates the omitted GPT-only delta commits and states the route-target immutability base. | 2026-07-13 |
+| B.1 r1 | claude:peer; gemini:alignment; glm:adversarial | non-certifying; preserved | `review-board/i198-readj/B.1-*`; commit `f8aded67` | All intents carried the invalid full target citation. Claude completed/`Request changes`; Gemini/AGY failed exit 1 with `auth-unavailable`; GLM completed/`Approve` but strict verification rejected `worker_file` under R30-B. Phase C did not open. | 2026-07-13 |
+| B.3 r1 | codex:meta-consolidator | complete; terminal blocker | `docs/reviews/i198-readj-B.3-canonical-verdict.md` | Reproduced wrong-target lifecycle defect and shipped review-prose→`auth-unavailable` false positive; exact terminal disposition `re_adjudication_blocked` | 2026-07-13 |
+| B.1 r2 | claude:peer; gemini:alignment; glm:adversarial | not open | — | Forbidden after reproduced shipped-surface blocker; no retry dispatched | — |
+| B.3 r2 | codex:meta-consolidator | not open | — | — | — |
+| C | codex:lifecycle-operator | not open | — | Evidence-only slice cannot repair product blocker | — |
+| D.2 | claude:peer; gemini:alignment; glm:adversarial | not open | — | B.1 did not certify | — |
+| D.3 | codex:meta-consolidator | not open | — | — | — |
+| D.4 | codex:fix-author | not open | — | Product/historical edits forbidden | — |
+| D.5 | claude:verifier; gemini:verifier; glm:verifier | not open | — | — | — |
+| post-board falsification | claude:falsifier, advisory | not open | — | — | — |
+| D.6 | codex:final-approval | not open | — | No strict-P3 claim | — |
+| E | codex:retrospective | complete | `docs/retros/i198-readj-retro.md`; `docs/logs/2026-07-13_i198-readj.md` | Ontos decision archive written; kickoff lint, shell/Python syntax, six focused fixtures, schema, changed-path scope, product/history immutability, diff checks, and `verify-all.sh` passed (`model-routing-neuralwatt-opencode-live-probe.py` skipped by its normal opt-in gate) | 2026-07-13 |
 
 ## Terminal dispositions
 
@@ -51,3 +53,12 @@ depends_on:
 Owned by the Meta Orchestrator after adjudication. This slice must not edit the
 global sequencing tracker, `ROADMAP.md`, `CHANGELOG.md`, tags, releases, or
 issue state.
+
+## Terminal state
+
+`i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required`
+
+The product blocker is the fresh Gemini capture's model-authored review prose
+driving `agy_dispatch_fatal_class: auth-unavailable` despite empty stderr,
+ordered log recovery, and a completed response stream. No product edit, Round
+2, fallback, D.2, D.5, falsification, D.6, merge, or issue closure followed.

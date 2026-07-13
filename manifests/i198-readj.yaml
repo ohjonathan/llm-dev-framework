@@ -29,6 +29,16 @@ scope:
     - scripts/cli-probe.sh
     - scripts/dispatch-family-review.sh
     - scripts/verify-all.sh
+    - examples/v1_10_0-agy-substrate-fixture.py
+    - examples/f36-wrapper-integration-fixture.py
+    - examples/gemini-wrapper-maintenance-fixture.py
+    - examples/post-cutoff-legacy-gemini-warning-fixture.py
+    - examples/redispatch-evidence-repair-fixture.py
+    - examples/v1_7_1-gemini-workspace-fixture.py
+    - docs/specs/v1.10.0-agy-google-dispatch-spec.md
+    - docs/specs/v1.10.0-agy-fallback-contract-spec.md
+    - docs/adopter-v1-10-0-upgrade-guide.md
+    - README.md
     - manifests/issue-198-agy-health-classification.yaml
     - docs/specs/issue-198-agy-health-classification-spec.md
     - docs/trackers/issue-198-agy-health-classification.md

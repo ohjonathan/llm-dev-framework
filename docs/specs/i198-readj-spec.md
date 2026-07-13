@@ -81,9 +81,16 @@ certifying unrelated changes:
 | `60551f4b` transient AGY auth-log recovery | Directly refines invariant 6: log-only recovery is accepted only when ordered recovery markers follow the final failure; stdout/stderr auth remains fatal. |
 | `d7f3dbdc` AGY print-file compatibility | Directly refines invariant 7: canonical `@file` prompt delivery with detached stdin and fail-closed version gating. |
 | `4b9aa421` AGY transcript-final binding | May affect proof of AGY terminal output, but counts here only if it changes an invariant or makes an issue-198 fixture/doc inaccurate. |
+| `20270846`, `7525c6cd` GPT Codex-host hardening | These commits touch the shared dispatcher/probe, but every behavior hunk is confined to the `gpt` family branch or a `family == "gpt"` capability guard. They have no effect on the AGY invariants; reviewers must still inspect that isolation rather than infer it from the commit subjects. |
 | `88426b58` OpenCode offset-500 classification | Unrelated provider path; explicitly outside this board unless it changes one of the eight AGY invariants through shared code. |
 | `71f509d6`, `76a1951a`, `2d7442b5` i205 OpenCode/XDG work | Shared-wrapper maintenance, but OpenCode sandbox/runtime-root behavior is not certified here. Inspect only for collateral effect on the eight AGY invariants. |
 | Release/readme/upgrade-guide maintenance | Check that current operator-facing statements still truthfully describe issue-198 behavior and retired Gemini/fallback posture. Do not certify unrelated release content. |
+
+This table now names every behavior-bearing governed-path commit in the bounded
+delta that is relevant or adjacent to the shared dispatcher/probe. Pure
+release-document reconciliation is grouped in the final row. No omitted
+governed-path commit may be assumed irrelevant without inspecting its bounded
+diff.
 
 ## Eight issue-198 invariants
 
@@ -118,7 +125,9 @@ The PR #200 record remains a truthful provider/tool-limited judgment:
 - The maintainer merged without claiming
   `provider_limited_fallback_complete`.
 
-No new artifact may edit, restamp, append to, rename, overwrite, or reuse the
+From routed control commit
+`3868777b069d2a2dbe78329a7c9438c21bedab20` forward, no new artifact may edit,
+restamp, append to, rename, overwrite, or reuse the
 historical manifest, spec, tracker, reviews, retro, receipts, prompts, raw
 captures, sidecars, board directory, or four 2026-07-09 logs. Fresh evidence
 uses only the `i198-readj` namespace.
