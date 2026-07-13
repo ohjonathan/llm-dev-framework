@@ -1,0 +1,71 @@
+I'll work through the required evidence protocol in order, running each command and observing the actual results.
+
+**Step 1 — bind the target.**
+Toplevel matches. Target is a commit and is an ancestor of HEAD.
+
+**Step 2 — bounded name-status comparison.**
+All seven paths touched, one new file (`scripts/_lib/opencode_capture.py`), the rest modified.
+
+**Step 3 — prove target-to-HEAD and target-to-worktree equality.**
+All seven paths BOUND. Active checks will measure the actual target.
+
+**Step 4 — bounded commit-scoped source inspection.** Let me first read the contract (manifest and spec) and locate key patterns in the shipped code.
+Now let me read the spec contract and inspect the fixture/probe to check the mandatory R4.8 product work (sanitized stdout fed to the promotion path).
+Let me read the key promotion-path code in the fixture to verify the R4.8 mandatory product work, plus the capture-supervisor's persistence path.
+Let me read the F36 sanitized-snapshot assertion block and the supervisor's capture-stable persistence block.
+Let me read `_i205_dispatch` and the env-marker / stdout-dest wiring to verify the promotion path consumes the sanitized snapshot.
+Let me inspect the dispatch script's capture/F36 wiring and the environment-scope enforcement across the shipped shell and Python surfaces.
+Let me verify the dispatch script's wiring — that `$raw_stdout` fed to F36 promotion IS the sanitized `--stdout-dest` file from the capture supervisor.
+Let me trace how the capture's `stdout_dest` becomes the F36 promotion source `$raw_stdout`.
+Let me confirm the call site of the attempt function passes `raw_stdout` as `stdout_path`, making F36's promotion source the sanitized file.
+Mandatory R4.8 confirmed: line 3442 passes `$raw_stdout` as `stdout_path` → line 3354 feeds it as `--stdout-dest` → capture helper writes sanitized bytes there → F36 hashes/promotes from `$raw_stdout` at lines 3953/3962. Now let me verify the forbidden env-symbol discipline across all seven product paths and the two redacted markers.
+No forbidden env-symbol assignments (`HOME=`, `XDG_CONFIG_HOME=`, `XDG_CACHE_HOME=`) exist in any of the seven product paths — exit 1 from grep means zero matches. The two redacted markers are `XDG_DATA_HOME` and `XDG_STATE_HOME` (dispatch script lines 2853-2854, R4.4).
+
+**Step 5 — active checks.** First the two fast checks (syntax + schema) in parallel:
+Syntax exit 0, schema exit 0. Now the fixture — runs exactly once, foreground, long timeout. I'll capture output to a temp file for independent assertion counting and record the real exit code.
+Fixture reached a terminal exit: **EXIT-FIXTURE 0**. Now I count the enumerated assertions MYSELF from the captured output, independently of the manifest's declared counts.
+`-E` isn't a ripgrep flag. Let me recount the two regex categories correctly (ripgrep is regex by default).
+All cardinality counts match the manifest exactly (1/3/1/9/17/10/6/4/1), 375 PASS / 0 FAIL, exit 0.
+
+**Step 6 — read-only post-run binding.**
+`git diff --check` exit 0. The worktree-status modifications are dispatch/result artifacts under `review-board/i205-sboxfs/**` (an allowed path pattern) from the r9 dispatch wave — none of the seven product paths are modified (consistent with the Step-3 BOUND result). Let me verify scope discipline with the full commit-scope name-status (control base → target), unbounded, to confirm nothing shipped outside the seven product paths.
+All evidence gathered. `git diff --check` exit 0; worktree changes are r9 dispatch artifacts under the allowed `review-board/i205-sboxfs/**` pattern — none of the seven product paths are modified (consistent with the Step-3 BOUND result). The unbounded control-base→target name-status confirms all **product code** is confined to the seven product paths; every other changed path is manifest-allowed review/process surface (docs/reviews, manifests, trackers, review-board dispatch intents/results, prompts, raw transcripts, lifecycle receipts).
+
+---
+deliverable_id: i205-sboxfs
+phase: D.2
+role: alignment
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# D.2 GLM Alignment Review (Round 9)
+
+## Scope Checked
+
+Repository bound. `git rev-parse --show-toplevel` printed `/Users/jonathanoh/Developer/workspaces/wt-i205-sboxfs`. The target `3849a742477177e721eac0971a94c9e8f36f821f` resolved as a commit and `git merge-base --is-ancestor` returned `ANCESTOR-OK`.
+
+The bounded name-status over the seven product paths (control base `02436f567a530bbc0fd4f4b96d416facb7b2ab8a` → target) showed one added file `scripts/_lib/opencode_capture.py` and six modified files, matching the slice. The target-to-HEAD and target-to-worktree binding loop reported `BOUND` for all seven product paths, so the active checks measured the frozen target.
+
+Commands run and exit codes observed. The shell syntax check `bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh` exited 0. The manifest schema check `bash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml` exited 0. The fixture `python3 examples/model-routing-opencode-fixture.py` ran once in the foreground and reached a terminal exit of 0. The post-run `git diff --check` exited 0. A `git grep` for the manifest's forbidden symbols `HOME=`, `XDG_CONFIG_HOME=`, `XDG_CACHE_HOME=` across the seven product paths returned exit 1, i.e. zero matches.
+
+I read the contract in `manifests/i205-sboxfs.yaml` and `docs/specs/i205-sboxfs-spec.md`, and inspected the shipped source via `git show`/`git grep` over the seven product paths only.
+
+Cardinality counts I derived myself from the fixture's own output, compared against the manifest's declared expectations. The sandbox-filesystem-denied primary assertion counted 1 (expected eq 1). The three further sandbox positives (collision, permdenied, json-escaped) counted 3 (expected eq 3). The Bun/SQLite root-cause outranking assertion counted 1 (expected eq 1). The nine near-miss negative controls counted 9 (expected eq 9). The `xdg-isolation` PASS lines counted 17 (expected eq 17). The `supervisor` PASS lines counted 10 (expected eq 10). The `local-class` PASS lines counted 6 (expected eq 6). The `historical-compat` PASS lines counted 4 (expected eq 4). The offset-500 assertion counted 1. The fixture printed 375 PASS lines and 0 FAIL lines. Every count matches the manifest exactly.
+
+Mandatory product work (R4.8). The spec states the frozen code fed the raw-transcript promotion path raw stdout and requires Phase C to feed it the sanitized post-capture stdout snapshot. The shipped code does this. `scripts/dispatch-family-review.sh` passes `$raw_stdout` as the `stdout_path` argument to the capture attempt, which routes it to the supervisor as `--stdout-dest`; `scripts/_lib/opencode_capture.py` writes that destination via `write_sanitized(stdout_dest, raw_stdout, root)` only after `capture-stable`, with a fail-closed sentinel that raises if a generated-root spelling survives. The F36 promotion path then hashes and promotes from that same `$raw_stdout` file. For a root-bearing capture the promoted bytes and hashes therefore intentionally differ from the raw ones. The fixture's `f36-sanitized-snapshot` assertion proves at runtime that the promoted-from file contains the redacted marker and that the hashes bind the sanitized bytes. This is real product behavior, not a wording change.
+
+Environment scope (R4.1). `scripts/_lib/opencode_capture.py` builds the child environment as a copy of the caller's environment and sets only `XDG_DATA_HOME` and `XDG_STATE_HOME`; the forbidden-symbol grep confirmed `HOME`, `XDG_CONFIG_HOME`, and `XDG_CACHE_HOME` are never assigned anywhere in the seven product paths. The two redacted environment markers are the `XDG_DATA_HOME` and `XDG_STATE_HOME` entries the dispatch producer emits on every OpenCode result and appended receipt.
+
+Honesty of declared bounds. The shipped capture module states in its docstring that two states are defined and that neither proves tree-wide descendant termination, that an escaped descendant retaining a capture pipe prevents EOF so `capture-stable` is never reached and the wrapper fails closed, that a detached descendant retaining an XDG path is an explicit residual risk rather than a solved condition, and that spool handling is defense in depth rather than a same-UID boundary with named residual risks. Cleanup is labeled best-effort, identity-checked, fd-rooted, no-follow. The fixture independently asserts that these residual-risk and sanitized-prefix-may-remain statements are present in the spec. The bounds are stated honestly rather than concealed.
+
+Scope discipline. The unbounded control-base-to-target name-status shows all executable product code confined to the seven product paths. Every other changed path is the manifest-allowed review-process surface, including docs/reviews, the tracker, the manifest, the completion log, and the review-board dispatch intents, results, prompts, raw transcripts, route-attestation sidecars, and lifecycle receipts. No product logic landed outside the seven paths, and no `forbidden_paths` entry was touched.
+
+## Issues Found
+
+None blocking. The shipped code implements the one mandatory piece of product work, stays inside the Phase 0 charter and issue #205, keeps the environment rebinding narrowed to the data and state homes, sanitizes the generated root before persistence with a fail-closed sentinel, states its bounds honestly, passes every active check to a terminal exit, and matches all declared cardinality expectations exactly.
+
+## Verdict
+
+Approve
