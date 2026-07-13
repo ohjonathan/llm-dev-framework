@@ -43,18 +43,39 @@ to the Claude lifecycle operator and never count as external seats.
 
 | phase | owner | status | artifact | evidence | timestamp |
 |---|---|---|---|---|---|
-| 0 | claude | complete | `manifests/i127-board.yaml`, `docs/trackers/i127-board.md` | schema OK at 2.1.0; scope lock nonempty; control-base gate recorded | 2026-07-13 |
-| A | claude | pending | `docs/specs/i127-board-spec.md` | committed and frozen as the B.1 target | — |
-| B.1 | codex / gemini / glm | pending | `review-board/i127-board/B.1-*` | three counted seats bound to the B.1 target | — |
-| B.3 | claude | pending | `docs/reviews/i127-board-B.3-canonical-verdict.md` | names each seat's countable capture and receipt | — |
-| C | claude | pending | matcher + fixtures, `docs/reviews/i127-board-C-implementation.md` | focused corpus results; implementation target frozen | — |
-| D.2 | codex / gemini / glm | pending | `review-board/i127-board/D.2-*` | three counted seats bound to the implementation target | — |
-| D.3 | claude | pending | `docs/reviews/i127-board-D.3-canonical-verdict.md` | names each seat's countable capture and receipt | — |
+| 0 | claude | complete | `manifests/i127-board.yaml`, `docs/trackers/i127-board.md` | schema OK at 2.1.0; scope lock nonempty; control-base gate recorded. Commit `6ca8cb0a` | 2026-07-13 |
+| A | claude | complete (superseded by B.1 findings) | `docs/specs/i127-board-spec.md` | committed and frozen as B.1 target `c23741dd` | 2026-07-13 |
+| B.1 r1 | codex / gemini / glm | **non-certifying** | `review-board/i127-board/B.1-*` | 2/3 countable. gemini + glm completed with receipts (both `Request changes`); codex **failed**, `exit_code=1`, usage limit exhausted until 2026-07-19. Commit `0b41b4f0` | 2026-07-13 |
+| B.3 | claude | complete | `docs/reviews/i127-board-B.3-canonical-verdict.md` | B.1 does not certify: cardinality 2/3 **and** four reproduced spec blockers. Phase C does not open | 2026-07-13 |
+| B.1 r2 | codex / gemini / glm | **blocked** | — | requires a revised spec, a refrozen target, and all three seats rerun. Blocked on the Codex route | — |
+| C | claude | not open | matcher + fixtures, `docs/reviews/i127-board-C-implementation.md` | gated behind B.1 concurrence | — |
+| D.2 | codex / gemini / glm | not open | `review-board/i127-board/D.2-*` | — | — |
+| D.3 | claude | not open | `docs/reviews/i127-board-D.3-canonical-verdict.md` | — | — |
 | D.4 | claude | conditional | `docs/reviews/i127-board-D.4-fix-summary.md` | only if D.3 or falsification preserves a blocker | — |
-| D.5 | codex / gemini / glm | pending | `review-board/i127-board/D.5-*` | three counted verifier seats | — |
-| post-board falsification | claude + non-author falsifier | pending | `review-board/i127-board/post-board-falsification-*` | advisory only; after D.5, before D.6 | — |
-| D.6 | claude | pending | `docs/reviews/i127-board-D.6-final-approval.md` | strict-P3 gate with the mandatory falsification row | — |
-| E | claude | pending | retro, log, proposed global delta | returned to Meta without editing global trackers | — |
+| D.5 | codex / gemini / glm | not open | `review-board/i127-board/D.5-*` | — | — |
+| post-board falsification | claude + non-author falsifier | not open | `review-board/i127-board/post-board-falsification-*` | advisory only; after D.5, before D.6 | — |
+| D.6 | claude | not open | `docs/reviews/i127-board-D.6-final-approval.md` | no strict-P3 claim is made | — |
+| E | claude | not open | retro, log, proposed global delta | — | — |
+
+## Halt state
+
+Returned to the Meta Orchestrator at the kickoff §5 authorization gate:
+
+`i127-board: provider_limited_authorization_required; strict P3 not certified; evidence preserved; maintainer decision required`
+
+No strict-P3 claim, no fallback, no substitution, and no two-of-three
+cardinality is asserted. `strict_p3_review_complete` was **not** emitted.
+
+Two independent conditions must clear before this slice can proceed:
+
+1. **Codex/GPT route.** Authenticated but usage-limit exhausted until
+   2026-07-19 12:00. It is a required counted seat in B.1, D.2, and D.5. Either
+   wait for the reset, or a maintainer explicitly authorizes the
+   provider-limited fallback path (kickoff §5), which is currently unauthorized.
+2. **Phase-A spec.** Four blockers were raised by the two countable seats and
+   reproduced first-hand. The spec is materially unsound as written and must be
+   revised before any B.1 round 2. See the B.3 canonical verdict for the
+   required revisions.
 
 ## Conditional D.4 exact paths
 
@@ -96,6 +117,22 @@ amendment obtained at D.3, before D.4.
 9. `strict_p3_core`, provider-equivalence cardinality, trust-tier semantics,
    receipt history, and existing artifact meaning are unchanged.
 10. A real, mechanically countable Gemini/AGY leg completes in this slice.
+
+## Known non-blocking condition: `git diff --check`
+
+`git diff --check eb343839...HEAD` exits 2, reporting trailing whitespace at
+`review-board/i127-board/B.1-gemini-alignment.md:16`. That file is the Gemini
+seat's **immutable provider capture**, and its `artifact_sha256`
+(`sha256:94ff3ca2…`) binds the dispatch result and the appended receipt; the
+binding was verified intact.
+
+The whitespace was produced by the provider, not the operator. Editing the file
+to satisfy the check would break the hash binding and destroy the only countable
+Gemini/AGY seat — the seat kickoff acceptance item 10 requires. Preserving
+counted evidence byte-exactly outranks whitespace hygiene, so the artifact is
+**left unmodified** and the condition is reported here rather than repaired.
+
+No operator-authored file in this slice trips the check.
 
 ## Provider readiness (read-only preflight, not lifecycle evidence)
 
