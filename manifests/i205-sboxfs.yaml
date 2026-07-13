@@ -25,7 +25,9 @@ scope:
     - CHANGELOG.md
     - docs/specs/i205-sboxfs-spec.md
     - docs/trackers/i205-sboxfs.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
     - docs/v2/handoffs/2026-07-11_i205-sboxfs-implementation-kickoff.md
+    - docs/v2/handoffs/2026-07-12_i205-sboxfs-completion-kickoff.md
     - docs/reviews/i205-sboxfs-B.1-codex-peer.r3.md
     - docs/reviews/i205-sboxfs-B.1-gemini-alignment.r3.md
     - docs/reviews/i205-sboxfs-B.1-glm-adversarial.r3.md
@@ -52,6 +54,7 @@ scope:
     - docs/retros/i205-sboxfs-retro.md
     - docs/logs/2026-07-11_i205-sboxfs.md
     - docs/logs/2026-07-12_merge-pr-219-advisory-authorization.md
+    - docs/logs/2026-07-12_i205-sboxfs-completion.md
     - manifests/i205-sboxfs.yaml
     - review-board/i205-sboxfs/
   allowed_path_patterns:
@@ -164,11 +167,10 @@ cli_capability_matrix:
     test_runner: true
     doc_index: true
   gemini:
-    shell: false
-    git: false
-    test_runner: false
+    shell: true
+    git: true
+    test_runner: true
     doc_index: true
-    evidence_cap: static-inspection
   glm:
     shell: true
     git: true
@@ -259,7 +261,7 @@ gate_prerequisites:
     category: cardinality
     description: "ACTIVE CONTRACT rev11.5.1. B.1 ROUND 8 EXECUTED AND WAS UNANIMOUS (3 approve / 0 dissent; require-complete exit 0; 3 completed / 0 pending; one concurrent wave; batch auto-i205-sboxfs-B.1-round-8; all three artifacts F35-valid and secret-scan clean; all three r8 receipts strict_p3_candidate true with no sequential caveat, no fallback, and no result-row batch field; post-wave host pins exact; XDG runtime root removed; GLM lock absent; codex genuine direct-run against the frozen target with commit-scoped commands; gemini valid static-inspection; GLM two allowed reads and S6a binding passed). B.1 CERTIFIES and PHASE C IS OPEN, authorized to a FRESH Claude implementation-author session. GLM two wording observations are NON-BLOCKING because R4.8 explicitly qualifies them; no contract change required. The three .r8 copies in docs/reviews are the NORMATIVE verdict set. Rounds 1-7 remain historical: r4 FAILED its gate; r5 completed but was NOT unanimous; r6 FAILED/INCOMPLETE (GLM never dispatched); r7 was mechanically valid but NON-CERTIFYING, and both codex r7 findings were accepted in rev11.5 and precision-corrected in rev11.5.1. OVERALL STRICT-P3 AND FINAL CERTIFICATION REMAIN PENDING D.2, D.5, the post-board falsification adjudication, and D.6 -- B.1 certifying is NOT the deliverable certifying. B.1 r8/D.2/D.5 carry three counted non-author families: codex, gemini through AGY, and attested GLM. Claude is absent from every counted seat."
     verification:
-      command: "test -f docs/reviews/i205-sboxfs-B.1-codex-peer.r8.md && test -f docs/reviews/i205-sboxfs-B.1-gemini-alignment.r8.md && test -f docs/reviews/i205-sboxfs-B.1-glm-adversarial.r8.md && test -f docs/reviews/i205-sboxfs-D.2-codex-adversarial.md && test -f docs/reviews/i205-sboxfs-D.2-gemini-peer.md && test -f docs/reviews/i205-sboxfs-D.2-glm-alignment.md && test -f docs/reviews/i205-sboxfs-D.5-codex-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-gemini-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-glm-verifier.md"
+      command: "test -f docs/reviews/i205-sboxfs-B.1-codex-peer.r8.md && test -f docs/reviews/i205-sboxfs-B.1-gemini-alignment.r8.md && test -f docs/reviews/i205-sboxfs-B.1-glm-adversarial.r8.md && test -f docs/reviews/i205-sboxfs-D.2-codex-adversarial.r8.md && test -f docs/reviews/i205-sboxfs-D.2-gemini-peer.r8.md && test -f docs/reviews/i205-sboxfs-D.2-glm-alignment.r8.md && test -f docs/reviews/i205-sboxfs-D.5-codex-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-gemini-verifier.md && test -f docs/reviews/i205-sboxfs-D.5-glm-verifier.md"
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence
@@ -272,7 +274,7 @@ gate_prerequisites:
     description: "The issue branch is clean after publication and before maintainer merge review."
     verification:
       command: "git status --short --branch"
-      expect: "regex:^## codex/issue-205-opencode-sandbox-fs"
+      expect: "regex:^## codex/i205-sboxfs-completion"
 
 tracker:
   path: "docs/trackers/i205-sboxfs.md"

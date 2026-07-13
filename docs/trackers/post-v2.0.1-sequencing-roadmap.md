@@ -7,6 +7,9 @@ Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
 maintainer-authorized advisory merge — residual dispositioned in Tier 1);
 the halted retirement-board evidence was lost (see Tier 0/1 rows). Execution routed via
 [`docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md`](../v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md).
+2026-07-12: PR #219 merged as `3849a742` under the maintainer-directed
+advisory path; tracker reconciliation landed at `8666971d`. The maintainer
+then imposed the strict sequential-execution ruling recorded below.
 Scope: the 20 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
 #216; #205–#207 are the 2026-07-09
@@ -16,15 +19,38 @@ EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
 
-Ordering principle: **Moves 0–6 execute strictly in order.** Only rows within
-the currently eligible move may run in parallel, and shared verifiers,
-schemas, `scripts/llm-dev`, and `scripts/verify-all.sh` remain single-owner
-surfaces. Every implementation/review slice uses an isolated worktree under
+Ordering principle: **Moves 0–6 execute strictly in order, and exactly one
+slice may be active at a time for the remainder of this cycle.** No rows run in
+parallel, including rows in the same move; no cross-move work, concurrent
+boards, or parallel design lane is permitted. Every implementation/review
+slice uses an isolated worktree under
 `/Users/jonathanoh/Developer/workspaces/wt-<deliverable_id>` and completes the
 full Phase 0–E artifact lifecycle. The meta-orchestrator authors and lints one
-kickoff at a time, routes fresh sessions, adjudicates evidence, and presents
-merge/closure decisions without implementing slice code in the control
-checkout.
+kickoff, routes one fresh implementation session, adjudicates its evidence,
+and presents its merge/closure decision before authoring the next kickoff.
+Shared verifiers, schemas, `scripts/llm-dev`, and `scripts/verify-all.sh`
+therefore remain single-owner surfaces by construction. The meta-orchestrator
+does not implement slice code in the control checkout.
+
+## Strict sequential-execution ruling (maintainer, 2026-07-12)
+
+This ruling supersedes every parallel-eligibility statement in this tracker,
+the meta-orchestrator prompt, and earlier planning records. The remaining
+cycle order is:
+
+1. `i205-sboxfs` completion;
+2. `gem-retire`;
+3. `i127-board`;
+4. `i198-readj`;
+5. Move 3 in table order (`grandfather`, then `i150-token`);
+6. Moves 4, 5, and 6 in their table order, one slice at a time; and
+7. meta closeout only after the last Move-6 merge/decision.
+
+A board may dispatch its own seats as one coordinated wave, but only one
+board and one slice may be in flight. A later kickoff is forbidden until the
+current slice has been adjudicated and its maintainer merge/closure decision
+has been returned. Merge, issue closure, tag, and release remain separately
+maintainer-deferred.
 
 ## Backlog disposition register
 
@@ -36,7 +62,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
-| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | Merge `3849a742`; B.1 r8 stands certified; D.2 re-run must avoid the static-inspection claims-packet pattern (bounded commit-scoped direct-run commands, B.1-r8 codex precedent) | pending |
+| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | In progress under the 2026-07-12 strict sequential ruling on `codex/i205-sboxfs-completion` in `wt-i205-sboxfs`; merge `3849a742` is the frozen merged-surface target; B.1 r8 stands certified; D.2 must use bounded commit-scoped direct-run commands and must not repeat the claims-packet/static-inspection pattern | in_progress |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | PR #199 `a2832fb3`; released in v2.0.2 | pending |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | — | pending |
@@ -101,8 +127,10 @@ Move 2. Ontos archive:
 ## Move 2 — evidence restart and strict-P3 debt
 
 Maintainer ruling 2026-07-12: Move 2 is UNBLOCKED on PR #219's merge even
-though #205 stays open — its closure rides the completion row below. Rows
-may run in parallel.
+though #205 stays open — its closure rides the completion row below. The
+later strict sequential ruling fixes the row order to `i205-sboxfs`
+completion → `gem-retire` → `i127-board` → `i198-readj`; no later row may
+start before the current row's maintainer decision.
 
 | deliverable | decision-complete action |
 |---|---|
@@ -112,6 +140,8 @@ may run in parallel.
 | `i198-readj` | Start only after a real Gemini/AGY leg above succeeds. Re-adjudicate PR #200's shipped surface with fresh Claude + Gemini/AGY + GLM, preserve the historical gated record, and close #198 only on `strict_p3_review_complete`; otherwise record a specific disposition. |
 
 ## Move 3 — verifier correctness
+
+Strict sequence: `grandfather` first, then `i150-token`.
 
 | deliverable | decision-complete action |
 |---|---|
@@ -142,7 +172,7 @@ slice is re-derived on fresh `origin/main` and never merges that branch.
 
 ## Move 6 — remaining implementation
 
-Rows may run in parallel subject to the shared-file ownership rule.
+Rows run strictly in the table order below; none may overlap.
 
 | deliverable | decision-complete action |
 |---|---|
@@ -173,8 +203,8 @@ flowchart LR
     LCP["#208 LCP freeze"] --> FSM["fresh-main FSM governance proposal"]
 ```
 
-The Move edges are hard ordering gates. Independence permits concurrency only
-between rows inside the same eligible move.
+The Move edges and the per-table row order are hard ordering gates. The
+2026-07-12 maintainer ruling permits no row concurrency.
 
 ## Risks
 
