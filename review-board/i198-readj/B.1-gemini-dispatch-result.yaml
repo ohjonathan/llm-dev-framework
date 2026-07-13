@@ -1,0 +1,84 @@
+results:
+- dispatch_id: i198-readj-B.1-gemini-alignment
+  capture_id: i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/.prompts/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.md'
+  prompt_path: review-board/.prompts/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.md
+  prompt_sha256: sha256:c307494f2699f11d69a211d4fe3a9ece6bd7abc9e5c89967e9659a7ec951e8ee
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-13T20:03:13Z'
+  ended_at: '2026-07-13T20:04:25Z'
+  raw_output_path: review-board/.raw/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.raw.txt
+  raw_output_hash: sha256:bc11ae95c746634a31dd21e74decdfb40e844adb9434f5df4ab9995bca8dcf62
+  stderr_path: review-board/.raw/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i198-readj/B.1-gemini-alignment.md
+  artifact_sha256: sha256:bc11ae95c746634a31dd21e74decdfb40e844adb9434f5df4ab9995bca8dcf62
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-13T20:03:13Z'
+    ended_at: '2026-07-13T20:04:24Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  sequential_dispatch_caveat:
+    reason: single fresh lifecycle operator; subagent background dispatch is forbidden;
+      all three Round-1 seats remain one coordinated wave
+    timestamp: '2026-07-13T20:03:12Z'
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/i198-readj-B.1-gemini-alignment.r1.c20260713T200312Z.61220.1ef19dd36416899b65c42f90da81df07.agy.log
+  agy_log_hash: sha256:7592224c25e819e6ed828600c0cb676aba121daf08f0b4c69edd65b8a4495fcb
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_dispatch_fatal_class: auth-unavailable
