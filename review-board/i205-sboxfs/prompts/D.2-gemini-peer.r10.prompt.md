@@ -19,10 +19,9 @@ YAML frontmatter, then an H1, then the required sections. Nothing before it. Not
 - any postscript, sign-off, or commentary after the document;
 - any code fence wrapped around the document.
 
-**A prior dispatch of this exact seat was DISCARDED for precisely this reason**: a single sentence
-emitted before the opening `---` invalidated an otherwise-valid verdict. Shape validation reads the
-**first bytes**. **There is no preamble stripping and no normalization.** **Frontmatter-first is your
-output obligation.** There is **no same-round retry**: this is your one pass.
+Shape validation reads the **first bytes**. **There is no preamble stripping and no normalization.**
+**Frontmatter-first is your output obligation.** There is **no same-round retry**: this is your one
+pass.
 
 **Run your commands SILENTLY.** Executing the shell commands below is **required** — but narrate none
 of it on stdout. Report exactly which commands you ran and the exit codes you observed **only inside
@@ -194,7 +193,8 @@ line must be exactly `---`.
 
 ## Redaction rules
 
-Never begin a line, bullet, or table cell with a word followed by a colon and a value
+Outside the required YAML frontmatter, never begin a line, bullet, or table cell with a word
+followed by a colon and a value
 (`Signature: …`, `Key: …`, `Token: …`) — those parse as secret-bearing pairs. Write a sentence
 instead. Do not emit API keys, bearer tokens, or environment values.
 
