@@ -50,11 +50,11 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 |---|---|---|---|---|---|
 | #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
-| PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | **Provider gate 2026-07-13:** B.1 Round 1 against `c23741dd9aef8b76b8809ed89a5175fabd56f038` produced 2/3 countable seats. Gemini/AGY and attested GLM were mechanically valid and both returned `Request changes`; Codex/GPT failed with exit 1 because its authenticated account is quota-exhausted until 2026-07-19. The board independently exposed a materially unsound Phase-A design, so Phase C did not open. Evidence HEAD `29132a6233b641ed97256128126ef32bfa8bacb8`; draft PR #221; final `verify-all` passed. Exact machine status: `i127-board: provider_limited_authorization_required; strict P3 not certified; evidence preserved; maintainer decision required`. The residual remains open. | blocked |
+| PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | **Maintainer-deferred 2026-07-13:** B.1 Round 1 against `c23741dd9aef8b76b8809ed89a5175fabd56f038` produced 2/3 countable seats. Gemini/AGY and attested GLM were mechanically valid and both returned `Request changes`; Codex/GPT failed with exit 1 because its authenticated account is quota-exhausted until 2026-07-19. The board independently exposed a materially unsound Phase-A design, so Phase C did not open. Evidence HEAD `29132a6233b641ed97256128126ef32bfa8bacb8`; draft PR #221 remains open; final `verify-all` passed. The maintainer authorized no further i127 retry or fallback in this cycle and advancement to `i198-readj`. Strict P3 is not certified and the residual remains open. | maintainer_deferred |
 | PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | **Terminal maintainer deferral 2026-07-13:** the one authorized D.2 Round-11 wave against `3849a742477177e721eac0971a94c9e8f36f821f` produced 2/3 countable seats; Gemini/AGY was mechanically incomplete. No retry, fallback, D.5, post-board falsification, or D.6 followed. Evidence commit `c295ea0832585a9f85b66c46a44987bbe1901ff8`; draft PR #220; #205 remains open. Exact machine status: `maintainer_deferred`; `strict_p3_review_complete` was not emitted; sequential control advanced to `gem-retire`. | maintainer_deferred |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | **Terminal maintainer deferral 2026-07-13:** Round 1 remains preserved as failed evidence. The one authorized B.1 Round-2 wave against `6a96fdee19dd6d47d62bfc315e40d99a03669af1` produced 0/3 countable seats: Claude and Gemini/AGY ended without promotable outputs; the GLM mutex prelude exited 73 before wrapper/provider execution. No retry, fallback, substitution, or later phase followed. Closure commit `aa0ff4bc66db5ee4dba3911f972055aa089d9d4d`; final `verify-all` passed. Machine status: `gem-retire: maintainer_deferred; strict P3 not certified; Round-2 evidence preserved; no further retry; advance to i127-board` | maintainer_deferred |
-| V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | Draft PR #221 preserves the non-certifying B.1 evidence at `29132a62`; strict P3 is not certified, D.2/D.5/falsification/D.6 did not open, and the debt remains uncleared pending the maintainer decision above. | blocked |
-| #206 | 2 / `i127-board` | open | Hardening merged; close | B.1 falsified the first Phase-A design before implementation. No product code changed; #206 remains open pending redesign and lifecycle completion or an explicit maintainer deferral. | blocked |
+| V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | Draft PR #221 preserves the non-certifying B.1 evidence at `29132a62`; strict P3 is not certified, D.2/D.5/falsification/D.6 did not open, and the maintainer explicitly deferred further work in this cycle. Debt remains uncleared. | maintainer_deferred |
+| #206 | 2 / `i127-board` | open | Hardening merged; close | B.1 falsified the first Phase-A design before implementation. No product code changed. The maintainer explicitly deferred further i127 work in this cycle; #206 remains open. | maintainer_deferred |
 | #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | Preserve PR #200's historical gated record | pending |
 | #149 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
 | #153 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
@@ -135,7 +135,9 @@ run one at a time in the binding order recorded above.
   single authorized B.1 Round-2 wave produced 0/3 countable seats. The final
   local `verify-all.sh` run passed, but strict P3 is not certified because the
   board was mechanically incomplete.
-- `i127-board` is at the maintainer decision gate, not at a merge decision.
+- `i127-board` is terminal `maintainer_deferred` for this cycle by explicit
+  maintainer authorization. Draft PR #221, V2-I127, #206, and the PR #216
+  residual remain open; no further i127 retry or fallback is authorized.
   B.1 Round 1 produced 2/3 countable seats: a real Gemini/AGY leg and an
   attested-GLM leg both returned `Request changes`, while Codex/GPT failed on
   authenticated quota exhaustion. The two counted seats exposed and the
@@ -145,11 +147,9 @@ run one at a time in the binding order recorded above.
   controls can pass vacuously. Phase C did not open. Draft PR #221 preserves
   the evidence at `29132a6233b641ed97256128126ef32bfa8bacb8`; final
   `verify-all` passed. Exact status:
-  `i127-board: provider_limited_authorization_required; strict P3 not certified; evidence preserved; maintainer decision required`.
-- The real Gemini/AGY precondition for `i198-readj` is now satisfied, but the
-  strict sequential ruling still holds control at `i127-board`. Do not start
-  `i198-readj` until the maintainer chooses wait/retry, provider-limited
-  fallback, or explicit i127 deferral.
+  `i127-board: maintainer_deferred; strict P3 not certified; evidence preserved; no further retry or fallback in this cycle; advance to i198-readj`.
+- The real Gemini/AGY precondition for `i198-readj` is satisfied. Sequential
+  control advances to `i198-readj` under the maintainer's explicit ruling.
 
 ## Move 3 — verifier correctness
 
