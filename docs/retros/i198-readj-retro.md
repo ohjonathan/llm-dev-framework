@@ -34,10 +34,11 @@ verifier, schema, release, or global tracker file was changed.
 - Gemini/AGY returned a complete static review but exit 1/no receipt.
 - Attested GLM returned a valid direct-run approval and S6a sidecar, but strict
   R30-B verification rejected its expected-path `worker_file` source.
-- Most importantly, the Gemini capture itself falsified issue-198: completed
-  model review prose containing `auth unavailable` caused the wrapper to record
-  an auth fatal class despite ordered auth recovery, empty stderr, and a
-  completed response stream.
+- Most importantly, the Gemini capture exposed an issue-198 input-provenance
+  and specification-completeness gap: completed model review prose containing
+  `auth unavailable` was admitted as diagnostic input and caused the wrapper
+  to record an auth fatal class despite ordered auth recovery, empty stderr,
+  and a completed response stream.
 
 ## Key Decisions
 
@@ -47,9 +48,13 @@ verifier, schema, release, or global tracker file was changed.
 3. Reproduce every claimed blocker directly. The target citation and delta
    table findings were confirmed; the classifier provenance check then exposed
    the stronger product blocker.
-4. Stop under the specific shipped-surface disposition. Do not spend another
-   review round on evidence mechanics once current product behavior is known to
-   violate the charter.
+4. Clarify that literal listener > sandbox > auth precedence and remediation
+   for matched auth text remain correct. The blocker is the unspecified
+   boundary that admits transported review content as diagnostic input, which
+   leaves the issue-198 documentation/fixture contract incomplete.
+5. Stop under the specific shipped-surface disposition. Do not spend another
+   review round on evidence mechanics once the in-scope shipped gap is
+   reproduced.
 
 ## Alternatives Considered
 
@@ -59,8 +64,12 @@ verifier, schema, release, or global tracker file was changed.
 - Treating the AGY log's early unauthenticated lines as genuine terminal auth
   failure was rejected: ordered keyring + silent-auth recovery follows them,
   the stream completes, and the shipped log classifier returns no class.
-- Ignoring the model prose match was rejected because the result's fatal class
-  is exactly what issue #198 promised to make precise.
+- Calling the model prose match a literal invariants 4/5 failure was rejected:
+  after stdout is admitted, it is auth-shaped and the documented precedence
+  and remediation rules behave correctly. Ignoring the finding altogether was
+  also rejected because issue-198 documentation and fixtures do not define the
+  provenance boundary for that mixed-purpose stdout, and the wrapper turns a
+  recovered, completed review into a failed result.
 - Product repair, fallback, substitution, two-of-three cardinality, closure,
   merge, and release were all outside authority.
 
@@ -70,9 +79,10 @@ verifier, schema, release, or global tracker file was changed.
 - A future remediation scope should add deterministic positive/negative cases
   where output artifacts discuss auth classifier terms while AGY diagnostics
   recover or are unrelated.
-- The classifier needs a provenance boundary between transported model content
-  and actual substrate diagnostics; the exact design belongs to a new product
-  slice.
+- The issue-198 contract needs a provenance boundary between transported model
+  content and actual substrate diagnostics, with implementation and fixtures
+  aligned to that boundary; the exact design belongs to a newly authorized
+  remediation slice.
 - A later evidence retry must use an exact resolved full SHA and must instruct
   GLM to return its F35 artifact through an R30-B-compatible wrapper capture,
   not by writing the expected path directly.

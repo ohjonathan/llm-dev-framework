@@ -65,7 +65,7 @@ The allowlist and blob-equality gates already rejected writes, so this was not
 a scope hole. The new manifest nevertheless lists every governed path
 explicitly as forbidden to align intent and mechanics.
 
-### R1-F4 — review prose falsely classifies as auth failure (accepted, reproduced shipped-surface blocker)
+### R1-F4 — transported review prose is admitted as startup diagnostics (accepted, reproduced input-provenance/spec-completeness blocker)
 
 Gemini returned a complete F35 review on stdout and empty stderr, but AGY
 exited 1. Its wrapper log shows startup auth failures followed by ordered
@@ -87,17 +87,28 @@ agy_log_auth_recovered_after_failure <log> => rc 0
 
 The raw stdout's only matches to the auth pattern are lines 36–37 of the
 completed review table, where the reviewer discusses the literal issue terms
-`auth unavailable` and `auth-unavailable`. They are not AGY diagnostics.
-Therefore the wrapper's recorded fatal class is derived from model-authored
-review prose even though the AGY log recovered, stderr is empty, and the
-response stream completed.
+`auth unavailable` and `auth-unavailable`. They are transported model output,
+not AGY startup diagnostics. Therefore the wrapper's recorded fatal class is
+derived from model-authored review prose even though the AGY log recovered,
+stderr is empty, and the response stream completed.
 
-This is a first-hand counterexample to issue-198 invariants 4 and 5. The
-startup classifier does not distinguish provider diagnostics from the review
-artifact it is meant to transport, so ordinary discussion of the classifier's
-own vocabulary can manufacture an auth failure class. The Gemini seat stays
+This does **not** show a literal violation of numbered invariants 4 or 5. Once
+raw stdout is admitted as startup-diagnostic input, the phrases are
+auth-shaped: listener > sandbox > auth precedence remains correct, and auth
+remediation is still emitted only for a matched auth pattern. The reproduced
+gap is instead one step earlier, at input provenance and specification
+completeness. The shipped wrapper feeds a mixed-purpose stream containing the
+review artifact into a classifier whose issue-198 documentation and fixtures
+do not delimit transported model content from substrate diagnostics. Ordinary
+discussion of the classifier's own vocabulary can consequently turn a
+recovered, completed review into a fatal dispatch result.
+
+That gap remains in this charter's scope through its explicit issue-198
+documentation/fixture accuracy-and-completeness boundary and is adjacent to
+the promised classification/remediation behavior. The Gemini seat stays
 uncountable because its wrapper exit is 1 regardless; the blocker is the
-false provenance of the fatal class, not a claim that the seat completed.
+unspecified provenance boundary that produced that exit, not a claim that the
+seat completed or that literal precedence/matching is wrong.
 
 ### GLM non-blocking history-base observation (accepted clarification)
 
@@ -111,8 +122,10 @@ does not rewrite any historical byte.
 The focused fixtures are green and the external seats did not identify this
 case, but the lifecycle operator reproduced R1-F4 directly from the governed
 wrapper's own fresh Round-1 capture. A green fixture cannot override a missing
-regression case. R1-F4 is in the shipped product surface and maps directly to
-the issue-198 classification/remediation invariants.
+provenance case. R1-F4 is in the shipped product surface and falls within the
+charter's issue-198 documentation/fixture accuracy-and-completeness scope. It
+is adjacent to classification/remediation, but it does not establish that the
+literal precedence order or matched-pattern remediation behavior is wrong.
 
 The kickoff forbids product repair in this evidence-only slice. It also says a
 reproduced shipped-surface blocker outranks provider-limited disposition. The

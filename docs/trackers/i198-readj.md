@@ -27,7 +27,7 @@ depends_on:
 | 0 | codex:lifecycle-operator | complete | `manifests/i198-readj.yaml`; this tracker | Clean dedicated worktree `codex/i198-readj` at exact route SHA; Ontos `usable_with_warnings`; kickoff lint passed; ancestry check passed; dual target and new namespace frozen | 2026-07-13 |
 | A | codex:spec-author | corrected after B.1 r1 | `docs/specs/i198-readj-spec.md` | Actual initial charter commit is `75a37e3f891e1595b8f86714754a14b291d7e06a`. Round-1 tracker/intents/prompts incorrectly cited a nonexistent full SHA sharing its 8-character prefix. Round-1 bytes remain preserved; the charter now enumerates the omitted GPT-only delta commits and states the route-target immutability base. | 2026-07-13 |
 | B.1 r1 | claude:peer; gemini:alignment; glm:adversarial | non-certifying; preserved | `review-board/i198-readj/B.1-*`; commit `f8aded67` | All intents carried the invalid full target citation. Claude completed/`Request changes`; Gemini/AGY failed exit 1 with `auth-unavailable`; GLM completed/`Approve` but strict verification rejected `worker_file` under R30-B. Phase C did not open. | 2026-07-13 |
-| B.3 r1 | codex:meta-consolidator | complete; terminal blocker | `docs/reviews/i198-readj-B.3-canonical-verdict.md` | Reproduced wrong-target lifecycle defect and shipped review-prose→`auth-unavailable` false positive; exact terminal disposition `re_adjudication_blocked` | 2026-07-13 |
+| B.3 r1 | codex:meta-consolidator | complete; terminal blocker | `docs/reviews/i198-readj-B.3-canonical-verdict.md` | Reproduced wrong-target lifecycle defect and shipped input-provenance/spec-completeness gap: transported review prose is admitted as diagnostics and drives `auth-unavailable`; literal precedence/matched-pattern behavior remains correct; exact terminal disposition `re_adjudication_blocked` | 2026-07-13 |
 | B.1 r2 | claude:peer; gemini:alignment; glm:adversarial | not open | — | Forbidden after reproduced shipped-surface blocker; no retry dispatched | — |
 | B.3 r2 | codex:meta-consolidator | not open | — | — | — |
 | C | codex:lifecycle-operator | not open | — | Evidence-only slice cannot repair product blocker | — |
@@ -58,7 +58,10 @@ issue state.
 
 `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required`
 
-The product blocker is the fresh Gemini capture's model-authored review prose
-driving `agy_dispatch_fatal_class: auth-unavailable` despite empty stderr,
-ordered log recovery, and a completed response stream. No product edit, Round
-2, fallback, D.2, D.5, falsification, D.6, merge, or issue closure followed.
+The blocker is the fresh Gemini capture's demonstration that shipped input
+provenance and the issue-198 documentation/fixture contract are incomplete:
+model-authored review prose is admitted as startup diagnostics and drives
+`agy_dispatch_fatal_class: auth-unavailable` despite empty stderr, ordered log
+recovery, and a completed response stream. Literal precedence and remediation
+for matched auth text remain correct. No product edit, Round 2, fallback, D.2,
+D.5, falsification, D.6, merge, or issue closure followed.
