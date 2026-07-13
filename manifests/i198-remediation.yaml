@@ -1,0 +1,258 @@
+manifest_version: "2.1.0"
+id: i198-remediation
+slug: i198-remediation
+summary: "Repair the shipped AGY input-provenance false positive (a completed review's stdout is not startup-diagnostic input for auth classification) without weakening real startup-auth detection, and add a forward verifier guard rejecting a cited review_target_commit that is not a real full commit in the adopter repository."
+lifecycle_mode: "framework lifecycle"
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - docs/v2/handoffs/2026-07-13_i198-remediation-kickoff.md
+    - manifests/i198-remediation.yaml
+    - docs/specs/i198-remediation-spec.md
+    - docs/trackers/i198-remediation.md
+    - docs/retros/i198-remediation-retro.md
+    - docs/logs/2026-07-13_i198-remediation.md
+    - scripts/_lib/agy-health.sh
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - scripts/verify-all.sh
+    - examples/v1_10_0-agy-substrate-fixture.py
+    - examples/i198-remediation-target-commit-fixture.py
+  allowed_path_patterns:
+    - docs/reviews/i198-remediation-*.md
+    - review-board/i198-remediation/**
+    - review-board/.prompts/i198-remediation-*
+    - review-board/.raw/i198-remediation-*
+    - review-board/.route-attestation/i198-remediation-*
+  forbidden_paths:
+    - .github/
+    - scripts/_lib/strict_p3_core.py
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/route_trust.py
+    - scripts/_lib/route_redaction.py
+    - scripts/_lib/verdict_shape.py
+    - scripts/cli-probe.sh
+    - manifests/issue-198-agy-health-classification.yaml
+    - docs/specs/issue-198-agy-health-classification-spec.md
+    - docs/trackers/issue-198-agy-health-classification.md
+    - docs/retros/issue-198-agy-health-classification-retro.md
+    - review-board/issue-198-agy-health-classification/
+    - manifests/i198-readj.yaml
+    - docs/specs/i198-readj-spec.md
+    - docs/trackers/i198-readj.md
+    - docs/retros/i198-readj-retro.md
+    - review-board/i198-readj/
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - ROADMAP.md
+    - CHANGELOG.md
+  cardinality_assertions:
+    - name: "AGY substrate contract holds in both provenance directions"
+      command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+      expect: "exit-0"
+    - name: "review-target integrity guard accepts a real commit and rejects a nonexistent lookalike"
+      command: "python3 examples/i198-remediation-target-commit-fixture.py"
+      expect: "exit-0"
+    - name: "shared AGY classifier change keeps the read-only cli-probe regression surface untouched"
+      command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- scripts/cli-probe.sh"
+      expect: "exit-0"
+    - name: "issue-198 and i198-readj historical evidence is byte-unchanged"
+      command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- manifests/issue-198-agy-health-classification.yaml docs/specs/issue-198-agy-health-classification-spec.md docs/trackers/issue-198-agy-health-classification.md docs/retros/issue-198-agy-health-classification-retro.md review-board/issue-198-agy-health-classification manifests/i198-readj.yaml docs/specs/i198-readj-spec.md docs/trackers/i198-readj.md docs/retros/i198-readj-retro.md review-board/i198-readj ':(glob)docs/reviews/i198-readj-*' ':(glob)docs/logs/2026-07-13_i198-readj.md' ':(glob)review-board/.prompts/i198-readj-*' ':(glob)review-board/.raw/i198-readj-*' ':(glob)review-board/.route-attestation/i198-readj-*'"
+      expect: "exit-0"
+    - name: "i198-remediation scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd"
+      expect: "exit-0"
+  cleanliness:
+    pathspecs: []
+    exclude_pathspecs:
+      - "review-board/.external/"
+
+artifacts:
+  spec: "docs/specs/i198-remediation-spec.md"
+  family_verdict: "review-board/i198-remediation/<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i198-remediation-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/i198-remediation-D.4-fix-summary.md"
+  verification: "review-board/i198-remediation/D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/i198-remediation-final-approval.md"
+  retro: "docs/retros/i198-remediation-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "review-board/i198-remediation/post-board-falsification-request.md"
+    adjudication_path: "review-board/i198-remediation/post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/i198-remediation/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "D.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "AGY / dispatch / verifier shell syntax"
+        command: "bash -n scripts/_lib/agy-health.sh && bash -n scripts/dispatch-family-review.sh && bash -n scripts/verify-family-dispatch.sh"
+        expect: "exit-0"
+      - name: "AGY substrate fixture (bidirectional provenance cases)"
+        command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+        expect: "exit-0"
+      - name: "review-target integrity fixture"
+        command: "python3 examples/i198-remediation-target-commit-fixture.py"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification verifier"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i198-remediation.yaml --stage post_board"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "A completed F35-valid AGY review whose prose contains `auth unavailable` / `auth-unavailable`, with empty stderr and an ordered-recovered log, completes and carries no agy_dispatch_fatal_class."
+    command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+    owns_deliverable_id: i198-remediation
+  - name: "A genuine AGY startup auth failure on an unproven stdout stream still yields agy_dispatch_fatal_class auth-unavailable and a failed dispatch, even at exit 0 with empty stderr."
+    command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+    owns_deliverable_id: i198-remediation
+  - name: "Startup-diagnostic stderr and an unrecovered wrapper log stay eligible for auth classification even when stdout is a completed verdict; listener > sandbox > auth precedence and the preflight auth-login remediation are unchanged."
+    command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+    owns_deliverable_id: i198-remediation
+  - name: "A cited review_target_commit must be an exact full 40-hex commit that resolves in the adopter repository; a nonexistent lookalike is not silently resolved through its short prefix, and legacy intents omitting the field still verify."
+    command: "python3 examples/i198-remediation-target-commit-fixture.py"
+    owns_deliverable_id: i198-remediation
+sibling_deliverable_ids: []
+self_review_caveats: []
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-scope-1
+    category: scope
+    description: "Only the declared i198-remediation lifecycle namespace and the exact governed implementation surface changed from the routed base."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd"
+      expect: "exit-0"
+  - id: G-history-1
+    category: scope
+    description: "Issue-198 and i198-readj historical evidence remains byte-identical to the routed base; it is diagnostic input, not evidence for this slice."
+    verification:
+      command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- manifests/issue-198-agy-health-classification.yaml docs/specs/issue-198-agy-health-classification-spec.md docs/trackers/issue-198-agy-health-classification.md docs/retros/issue-198-agy-health-classification-retro.md review-board/issue-198-agy-health-classification manifests/i198-readj.yaml docs/specs/i198-readj-spec.md docs/trackers/i198-readj.md docs/retros/i198-readj-retro.md review-board/i198-readj ':(glob)docs/reviews/i198-readj-*' ':(glob)docs/logs/2026-07-13_i198-readj.md' ':(glob)review-board/.prompts/i198-readj-*' ':(glob)review-board/.raw/i198-readj-*' ':(glob)review-board/.route-attestation/i198-readj-*'"
+      expect: "exit-0"
+  - id: G-probe-1
+    category: scope
+    description: "scripts/cli-probe.sh is a read-only regression surface: the shared classifier change leaves it byte-unchanged and its preflight semantics fail-closed."
+    verification:
+      command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- scripts/cli-probe.sh"
+      expect: "exit-0"
+  - id: G-test-1
+    category: test
+    description: "The bidirectional AGY provenance fixtures and the review-target integrity fixture pass against the Phase-C target."
+    verification:
+      command: "bash -n scripts/_lib/agy-health.sh && bash -n scripts/dispatch-family-review.sh && bash -n scripts/verify-family-dispatch.sh && python3 examples/v1_10_0-agy-substrate-fixture.py && python3 examples/i198-remediation-target-commit-fixture.py"
+      expect: "exit-0"
+  - id: G-suite-1
+    category: test
+    description: "The full framework verification suite passes with the two fixes applied."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-schema-1
+    category: test
+    description: "This manifest validates at manifest_version 2.1.0."
+    verification:
+      command: "bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml"
+      expect: "exit-0"
+  - id: G-falsification-1
+    category: blocker-closure
+    description: "Advisory falsification blockers resolved: the fresh post-board request and adjudication have no live reproduced blocker."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i198-remediation.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "B.1, D.2, and D.5 each have exactly the fresh counted non-author families Codex/GPT through the Codex CLI, Gemini through AGY, and attested GLM through OpenCode/NeuralWatt. Claude is the author family and is absent from every counted seat."
+    verification:
+      command: "scripts/llm-dev review-seats --check manifests/i198-remediation.yaml"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Canonical verdicts, D.6, and fresh post-board falsification artifacts exist."
+    verification:
+      command: "test -f docs/reviews/i198-remediation-B.3-canonical-verdict.md && test -f docs/reviews/i198-remediation-D.3-canonical-verdict.md && test -f docs/reviews/i198-remediation-final-approval.md && test -f review-board/i198-remediation/post-board-falsification-request.md && test -f review-board/i198-remediation/post-board-falsification-adjudication.md"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The evidence branch remains the dedicated i198-remediation worktree branch."
+    verification:
+      command: "git status --short --branch"
+      expect: "regex:^## codex/i198-remediation"
+
+tracker:
+  path: "docs/trackers/i198-remediation.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "Fix input provenance, not vocabulary: the auth patterns, class precedence, ordered log-recovery rule, and auth-login guidance keep their true positives. B.1 is held by the maintainer's 2026-07-13 substrate ruling while Codex/GPT is quota-exhausted until 2026-07-19; no fallback, substitution, or reduced roster is authorized, and #198 stays open until a strict certification or an explicit maintainer disposition says otherwise."
