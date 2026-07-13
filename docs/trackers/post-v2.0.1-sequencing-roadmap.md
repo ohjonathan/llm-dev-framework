@@ -33,9 +33,10 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 
 | Item | Move / deliverable | Starting state | Required terminal condition | Evidence / decision | State |
 |---|---|---|---|---|---|
-| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | Kickoff lint 10/10 at `86a2d2d8`; routed to `codex/issue-205-opencode-sandbox-fs` | in_progress |
+| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
+| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | Merge `3849a742`; B.1 r8 stands certified; D.2 re-run must avoid the static-inspection claims-packet pattern (bounded commit-scoped direct-run commands, B.1-r8 codex precedent) | pending |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | PR #199 `a2832fb3`; released in v2.0.2 | pending |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | — | pending |
@@ -86,12 +87,26 @@ XDG data/state paths whose receipt/result metadata is redacted. Require focused
 fixtures, a live GLM regression, Codex + Gemini/AGY + attested-GLM review, exact
 `strict_p3_review_complete`, and strict D.6 before a merge decision.
 
+**Outcome (2026-07-12).** Merged as PR #219 `3849a742` under the
+maintainer-directed advisory path (#216 precedent) — B.1 r8 genuinely
+3-family certified; D.2 ran 7 rounds and r7 was mechanically valid but
+non-countable (all three seats static-inspection over a claims packet);
+D.5/post-board falsification/D.6 withheld; full `verify-all` green at the
+merge (live NeuralWatt probe skipped, opt-in). Substrate bootstrap achieved:
+GLM/Qwen seats now dispatch from fixed code on `main`. Issue #205 remains
+open; the lifecycle completion is the `i205-sboxfs (completion)` row in
+Move 2. Ontos archive:
+`docs/logs/2026-07-12_merge-pr-219-advisory-authorization.md`.
+
 ## Move 2 — evidence restart and strict-P3 debt
 
-Rows may run in parallel only after Move 1 is merged and closed.
+Maintainer ruling 2026-07-12: Move 2 is UNBLOCKED on PR #219's merge even
+though #205 stays open — its closure rides the completion row below. Rows
+may run in parallel.
 
 | deliverable | decision-complete action |
 |---|---|
+| `i205-sboxfs` (completion) | Complete the merged Move-1 deliverable's withheld lifecycle: D.2 re-run with direct-run seats (bounded commit-scoped commands — no static-inspection claims-packets), D.5, post-board falsification (2.1.0 stamp already in place), strict D.6 to `strict_p3_review_complete`; then propose #205 closure. |
 | `gem-retire` | Re-derive the deleted evidence from zero. Count Claude, Gemini/AGY, and GLM; Qwen is advisory. Use a separate Codex-family lifecycle operator and commit evidence promptly. |
 | `i127-board` | Fold PR #216's verifier-adjacent residual into V2-I127. Replace fixed-window negation with clause-local evaluation, including em-dash and semicolon boundaries, add positive/negative fixtures, and board every falsification-loop/emitter/D.6/`route_redaction.py` surface. Clear V2-I127 debt and close #206 only on full strict-P3. |
 | `i198-readj` | Start only after a real Gemini/AGY leg above succeeds. Re-adjudicate PR #200's shipped surface with fresh Claude + Gemini/AGY + GLM, preserve the historical gated record, and close #198 only on `strict_p3_review_complete`; otherwise record a specific disposition. |
