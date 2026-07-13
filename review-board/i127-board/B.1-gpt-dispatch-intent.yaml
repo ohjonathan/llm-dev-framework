@@ -1,0 +1,28 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: i127_board_b1_gpt_peer
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "One-row Codex/GPT peer bundle for the i127-board B.1 spec review. Claude is the deliverable author and lifecycle operator and holds no counted seat; this pending intent is not evidence."
+dispatches:
+  - dispatch_id: i127-board-B.1-gpt-peer
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i127-board/B.1-gpt-peer.md
+    prompt_path: review-board/.prompts/i127-board-B.1-gpt-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Peer review of the Phase-A clause-local authority negation spec at target c23741dd: soundness of the clause grammar, validity of the transport-view union argument, the dash cut, non-vacuity of the locally-negated controls, and whether the mechanical marker counts actually enforce the contract."
+    status: pending
+deliverable_id: i127-board

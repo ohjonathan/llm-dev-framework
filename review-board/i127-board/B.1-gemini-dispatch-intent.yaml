@@ -1,0 +1,28 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+artifact_root: review-board
+strict_p3_claim: true
+review_board_classification:
+  mode: i127_board_b1_gemini_alignment
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "One-row Gemini alignment bundle via AGY for the i127-board B.1 spec review. Claude is the deliverable author and lifecycle operator and holds no counted seat; this pending intent is not evidence."
+dispatches:
+  - dispatch_id: i127-board-B.1-gemini-alignment
+    family: gemini
+    role: alignment
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i127-board/B.1-gemini-alignment.md
+    prompt_path: review-board/.prompts/i127-board-B.1-gemini-alignment.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    scope: "Alignment review of the Phase-A clause-local authority negation spec at target c23741dd: whether the proposed change preserves the advisory-authority boundary, serves the stated failure-direction asymmetry, stays confined to negation reach rather than authority vocabulary, and is internally coherent and unambiguous."
+    status: pending
+deliverable_id: i127-board

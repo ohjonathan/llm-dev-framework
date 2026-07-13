@@ -1,0 +1,79 @@
+results:
+- dispatch_id: i127-board-B.1-gemini-alignment
+  capture_id: i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189
+  round: 1
+  family: gemini
+  actual_executed_family: gemini
+  role: alignment
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.1
+  provider_probe_hash: sha256:c5752c93158aa0bc87f4665057b3d30a36b996345fc4250a69368f3ce46277ce
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/.raw/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/.prompts/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.md'
+  prompt_path: review-board/.prompts/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.md
+  prompt_sha256: sha256:a7f1c5d4758d38dcabaebe4c30107d1352093c93f6c141dd1e6e2f11fef7fe5e
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-13T18:40:11Z'
+  ended_at: '2026-07-13T18:41:16Z'
+  raw_output_path: review-board/.raw/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.raw.txt
+  raw_output_hash: sha256:94ff3ca2be600f090c720f676c149d274f84d683a168814b432636fe54e4c320
+  stderr_path: review-board/.raw/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i127-board/B.1-gemini-alignment.md
+  artifact_sha256: sha256:94ff3ca2be600f090c720f676c149d274f84d683a168814b432636fe54e4c320
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-13T18:40:11Z'
+    ended_at: '2026-07-13T18:41:16Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: sha256:94ff3ca2be600f090c720f676c149d274f84d683a168814b432636fe54e4c320
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/.raw/i127-board-B.1-gemini-alignment.r1.c20260713T184010Z.6827.197947ed1d44c77bf0202951a077d189.agy.log
+  agy_log_hash: sha256:b376006b00a757c7cc7a332bb75232865a6d7604648564b21c6ba2b2123ab826
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND

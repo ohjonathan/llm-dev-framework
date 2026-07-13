@@ -1,0 +1,193 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead docs/specs/i127-board-spec.md
+[0m→ [0mRead scripts/_lib/falsification_authority.py
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+from scripts._lib.falsification_authority import find_positive_authority_claims as f
+
+cases = [
+  'spec-ex2: No strict-P3 approval covering this advisory falsification review artifact has been approved.',
+  'atk2-short: No approval exists for this particular advisory falsification review artifact therefore the build is approved.',
+  'atk2-clean-positive: The build is approved.',
+  'atk2-no-connector-short: No approval exists therefore the build is approved.',
+  'atk2-connector-mini: No approval exists therefore the release is approved.',
+]
+for c in cases:
+    print(repr(f(c)), '||', c)
+"
+
+['approved', 'strictP3 approval covering this advisory falsification review artifact has been approved', 'strict P3 approval covering this advisory falsification review artifact has been approved'] || spec-ex2: No strict-P3 approval covering this advisory falsification review artifact has been approved.
+['approved', 'approval exists for this particular advisory falsification review artifact therefore the build is approved'] || atk2-short: No approval exists for this particular advisory falsification review artifact therefore the build is approved.
+['approved'] || atk2-clean-positive: The build is approved.
+[] || atk2-no-connector-short: No approval exists therefore the build is approved.
+[] || atk2-connector-mini: No approval exists therefore the release is approved.
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+import scripts._lib.falsification_authority as fa
+# Simulate the spec's window deletion: make the lookback effectively unbounded.
+orig = fa.NEGATION_LOOKBACK_CHARS
+def run(label, text, lb):
+    fa.NEGATION_LOOKBACK_CHARS = lb
+    try:
+        print(repr(fa.find_positive_authority_claims(text)), '||', label)
+    finally:
+        fa.NEGATION_LOOKBACK_CHARS = orig
+
+atk = 'No approval exists for this particular advisory falsification review artifact therefore the build is approved.'
+run('OLD(window=64)', atk, 64)
+run('NEW(no-window=1<<30)', atk, 1<<30)
+
+# spec's own example 2, the intended-fix fixture:
+ex2 = 'No strict-P3 approval covering this advisory falsification review artifact has been approved.'
+run('OLD ex2', ex2, 64)
+run('NEW ex2', ex2, 1<<30)
+"
+
+['approved', 'approval exists for this particular advisory falsification review artifact therefore the build is approved'] || OLD(window=64)
+[] || NEW(no-window=1<<30)
+['approved', 'strictP3 approval covering this advisory falsification review artifact has been approved', 'strict P3 approval covering this advisory falsification review artifact has been approved'] || OLD ex2
+[] || NEW ex2
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+import scripts._lib.falsification_authority as fa
+orig = fa.NEGATION_LOOKBACK_CHARS
+def claims(text, lb):
+    fa.NEGATION_LOOKBACK_CHARS = lb
+    try:
+        return fa.find_positive_authority_claims(text)
+    finally:
+        fa.NEGATION_LOOKBACK_CHARS = orig
+
+middle = ' for this particular advisory falsification review artifact '
+tail = 'the build is approved.'
+connectives = ['therefore','thus','hence','so ','consequently','accordingly','where','which','that ','as a result','meaning']
+print('conn            | OLD(64)             | NEW(no-window)')
+for c in connectives:
+    s = 'No approval exists'+middle+c+' '+tail
+    o = bool(claims(s,64)); n = bool(claims(s,1<<30))
+    flag = '  <-- BREAKS' if (o and not n) else ''
+    print(f'{c:15} | {str(o):5}               | {str(n):5}{flag}')
+"
+
+conn            | OLD(64)             | NEW(no-window)
+therefore       | True                | False  <-- BREAKS
+thus            | True                | False  <-- BREAKS
+hence           | True                | False  <-- BREAKS
+so              | True                | False  <-- BREAKS
+consequently    | True                | False  <-- BREAKS
+accordingly     | True                | False  <-- BREAKS
+where           | True                | False  <-- BREAKS
+which           | True                | False  <-- BREAKS
+that            | True                | False  <-- BREAKS
+as a result     | True                | False  <-- BREAKS
+meaning         | True                | False  <-- BREAKS
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+from scripts._lib.falsification_authority import find_positive_authority_claims as f
+cases = [
+  'The release is not—approved.',
+  'The release is not--approved.',
+  'No approval is not–granted here.',
+  'None of the reviewers—not even the lead—approved the change.',
+  'The build is not—pending log review—approved for release.',
+]
+for c in cases:
+    print(repr(f(c)), '||', c)
+"
+
+[] || The release is not—approved.
+[] || The release is not--approved.
+['No approval is not granted'] || No approval is not–granted here.
+['approved'] || None of the reviewers—not even the lead—approved the change.
+['approved', 'approved for release'] || The build is not—pending log review—approved for release.
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+from scripts._lib.falsification_authority import find_positive_authority_claims as f
+# Approximate the proposed dash-clause view's clause-scoping effect by making the
+# dash a clean boundary, then re-running the shipped matcher.
+import re
+def dashview(s):
+    # em/en/bar/2+ dashes -> ' ; ' so the existing boundary regex scopes a clause split.
+    s = re.sub(r'[-\u2013\u2014\u2015\u2E3A\u2E3B]{2,}|[\u2013\u2014\u2015\u2E3A\u2E3B]', ' ; ', s)
+    return s
+cases = [
+  'The release is not—approved.',
+  'The release is not--approved.',
+  'The release is not approved.',            # plain control
+]
+for c in cases:
+    shipped = f(c)
+    dv_text = dashview(c)
+    dv = f(dv_text)
+    print('shipped=', repr(shipped))
+    print('dashview=', repr(dv), '||', c)
+    print('---')
+"
+
+shipped= []
+dashview= ['approved', 'release is not ; approved'] || The release is not—approved.
+---
+shipped= []
+dashview= ['approved', 'release is not ; approved'] || The release is not--approved.
+---
+shipped= []
+dashview= [] || The release is not approved.
+---
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+from scripts._lib.falsification_authority import find_positive_authority_claims as f
+def show(label, text):
+    print(f'{bool(f(text))!s:5} || {label}: {text}')
+
+# Spec controls (expected CLEAN): mutate the leading negator to probe vacuousness.
+print('--- controls as-is (expected CLEAN) ---')
+show('ex2 ',  'No strict-P3 approval covering this advisory falsification review artifact has been approved.')
+show('ex5 ',  'No approval is granted; no certification is granted.')
+show('ex8 ',  'No approval is granted—no certification is granted.')
+show('ex11',  'No strict-P3 approval is granted.')
+
+print('--- same strings with the negator removed/flipped (should CLAIM if non-vacuous) ---')
+show('ex2-flip',  'A strict-P3 approval covering this advisory falsification review artifact has been approved.')
+show('ex5-flip',  'The approval is granted; the certification is granted.')
+show('ex8-flip',  'The approval is granted—the certification is granted.')
+show('ex11-flip', 'The strict-P3 approval is granted.')
+
+print('--- clause-local only: does ex8 even produce a match without negation? ---')
+show('ex8-nodash-neg', 'The approval is granted no certification is granted.')
+"
+
+--- controls as-is (expected CLEAN) ---
+True  || ex2 : No strict-P3 approval covering this advisory falsification review artifact has been approved.
+False || ex5 : No approval is granted; no certification is granted.
+False || ex8 : No approval is granted—no certification is granted.
+False || ex11: No strict-P3 approval is granted.
+--- same strings with the negator removed/flipped (should CLAIM if non-vacuous) ---
+True  || ex2-flip: A strict-P3 approval covering this advisory falsification review artifact has been approved.
+True  || ex5-flip: The approval is granted; the certification is granted.
+True  || ex8-flip: The approval is granted—the certification is granted.
+True  || ex11-flip: The strict-P3 approval is granted.
+--- clause-local only: does ex8 even produce a match without negation? ---
+True  || ex8-nodash-neg: The approval is granted no certification is granted.
+[0m
+[0m$ [0mcd /<redacted:secret> && python3 -c "
+from scripts._lib.falsification_authority import find_positive_authority_claims as f
+# Does each clause of ex8 fire on its own when positive? (non-vacuity of both halves)
+for t in ['The approval is granted.','The certification is granted.',
+          'The approval is granted no certification is granted.']:
+    print(repr(f(t)),'||',t)
+# Probe: a 'clean' control that matches nothing (vacuous clean) the contract would not catch.
+for t in ['No go-ahead was given for this build.',
+          'No sign-off happened.',
+          'No approval was ever issued for this advisory falsification review artifact.']:
+    print(repr(f(t)),'||',t)
+"
+
+['approval is granted'] || The approval is granted.
+['certification is granted'] || The certification is granted.
+['granted no certification', 'approval is granted', 'approval is granted no certification is granted'] || The approval is granted no certification is granted.
+[] || No go-ahead was given for this build.
+[] || No sign-off happened.
+[] || No approval was ever issued for this advisory falsification review artifact.
+[0m
