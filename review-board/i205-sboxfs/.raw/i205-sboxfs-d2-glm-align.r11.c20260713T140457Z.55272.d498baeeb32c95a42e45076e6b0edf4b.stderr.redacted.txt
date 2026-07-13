@@ -1,0 +1,2729 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit rev-parse --show-toplevel
+/<redacted:secret>
+[0m
+[0m$ [0mgit cat-file -t 3849a742477177e721eac0971a94c9e8f36f821f
+commit
+[0m
+[0m$ [0mgit merge-base --is-ancestor 3849a742477177e721eac0971a94c9e8f36f821f HEAD; echo "EXIT-ANCESTRY $?"
+EXIT-ANCESTRY 0
+[0m
+[0m$ [0mgit diff --name-status 02436f567a530bbc0fd4f4b96d416facb7b2ab8a 3849a742477177e721eac0971a94c9e8f36f821f -- CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md; echo "EXIT-NAMESTATUS $?"
+M	CHANGELOG.md
+M	<redacted:secret>
+M	<redacted:secret>
+A	scripts/_lib/opencode_capture.py
+M	scripts/dispatch-family-review.sh
+M	scripts/verify-family-dispatch.sh
+M	templates/02-phase-dispatch-handoff.md
+EXIT-NAMESTATUS 0
+[0m
+[0m$ [0mfor p in CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md; do t=$(git rev-parse 3849a742477177e721eac0971a94c9e8f36f821f:$p) || exit 1; h=$(git rev-parse HEAD:$p) || exit 1; w=$(git hash-object "$p") || exit 1; test "$t" = "$h" && test "$t" = "$w" && echo "BOUND $p" || { echo "DRIFT $p"; exit 1; }; done; echo "EXIT-PRE-BIND $?"
+BOUND CHANGELOG.md
+BOUND <redacted:secret>
+BOUND <redacted:secret>
+BOUND scripts/_lib/opencode_capture.py
+BOUND scripts/dispatch-family-review.sh
+BOUND scripts/verify-family-dispatch.sh
+BOUND templates/02-phase-dispatch-handoff.md
+EXIT-PRE-BIND 0
+[0m
+[0m$ [0mbash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh; echo "EXIT-SYNTAX $?"
+EXIT-SYNTAX 0
+[0m
+[0m$ [0mbash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh; echo "EXIT-SYNTAX $?"
+EXIT-SYNTAX 0
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:manifests/i205-sboxfs.yaml | sed -n '1,200p'
+manifest_version: "2.1.0"
+id: i205-sboxfs
+slug: i205-sboxfs
+summary: "Classify the OpenCode sandbox log-open denial as sandbox-filesystem-denied and give every OpenCode capture a private wrapper-owned writable XDG data/state runtime root."
+lifecycle_mode: "framework lifecycle"
+
+merge_authority:
+  mode: explicit_action_grant
+  pr_number: 219
+  merge_method: merge commit
+  authorized_action: "yes, mark PR #219 ready and merge via merge commit"
+  authority_grant_ref: "<redacted:secret>"
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/_lib/opencode_capture.py
+    - scripts/verify-family-dispatch.sh
+    - <redacted:secret>
+    - <redacted:secret>
+    - templates/02-phase-dispatch-handoff.md
+    - CHANGELOG.md
+    - docs/specs/i205-sboxfs-spec.md
+    - docs/trackers/i205-sboxfs.md
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - <redacted:secret>
+    - docs/retros/i205-sboxfs-retro.md
+    - docs/logs/2026-07-11_i205-sboxfs.md
+    - <redacted:secret>
+    - manifests/i205-sboxfs.yaml
+    - review-board/i205-sboxfs/
+  allowed_path_patterns:
+    - review-board/i205-sboxfs/**
+    - docs/reviews/i205-sboxfs-*.md
+  forbidden_paths:
+    - .github/
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/strict_p3_core.py
+    - scripts/verify-all.sh
+  forbidden_symbols:
+    - "\\bHOME="
+    - "XDG_CONFIG_HOME="
+    - "XDG_CACHE_HOME="
+  cardinality_assertions:
+    - name: "classifier: observed capture-bound sandbox signature"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS wrapper sandbox-filesystem-denied failure class sandbox-filesystem-denied'"
+      expect: "eq:1"
+    - name: "classifier: three further sandbox positives"
+      command: "python3 <redacted:secret> 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(collision|permdenied|json-escaped) failure class sandbox-filesystem-denied'"
+      expect: "eq:3"
+    - name: "classifier: strong Bun/SQLite root cause outranks the sandbox signature"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS wrapper sandbox-fs-sqlite-collision failure class local-cli-error'"
+      expect: "eq:1"
+    - name: "classifier: nine near-miss negative controls including a foreign root"
+      command: "python3 <redacted:secret> 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(other-file|bare-open|notopencode|log-bak|cross-line|stdout-prose|upstream-envelope|plain-prose|foreign-root) failure class malformed-output'"
+      expect: "eq:9"
+    - name: "wrapper-owned XDG runtime root: isolation, capture-derived sanitization scope (only model-written worker_file/F38 bytes are OUTSIDE the capture sanitizer boundary and their exact integrity bindings still bind the FINAL ACCEPTED on-disk artifact bytes, while all existing acceptance/rejection gates remain unchanged and F36 stays capture-derived INSIDE the boundary -- rev11.4 R4.6; plus the SOLE bounded raw local-class DECISION-provenance exception where the raw snapshot is read only to choose a CLOSED-enum member, only that enum value persists, and no raw byte/root spelling/path/excerpt/diagnostic/pre-sanitization hash does -- rev11.5.1 R4.7; and worker_file/F38 promotion semantics plus F36's ALGORITHMS unchanged while Phase C MUST feed F36 the SANITIZED stdout snapshot, so root-bearing outputs/hashes and otherwise-unchanged gate outcomes intentionally differ -- rev11.5.1 R4.8, which REQUIRES Phase-C product implementation), redacted env markers, and fd-rooted no-follow best-effort cleanup after capture-stable"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS xdg-isolation:'"
+      expect: "eq:17"
+    - name: "supervisor/capture-stability for the version probe and existing primary/fallback attempts; no result or artifact transaction changes"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS supervisor:'"
+      expect: "eq:10"
+    - name: "local failure precedence per attempt before M5; either local class suppresses wrapper fallback"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS local-class:'"
+      expect: "eq:6"
+    - name: "existing argv, config discovery, prompt, model fallback, locks, schemas, and route attestation are unchanged, and verifier behavior is unchanged for all unrelated/historical behavior; worker_file/F38 promotion semantics are unchanged and F36's ALGORITHMS/MECHANICS are unchanged (eligibility, precedence, F35 shape checks, fence/preamble normalization, promotion algorithm, artifact-source semantics, schemas, verifier algorithms) -- BUT rev11.5.1 R4.8 REQUIRES PHASE-C PRODUCT IMPLEMENTATION: Phase C MUST feed F36 the SANITIZED stdout snapshot (the frozen code feeds it RAW stdout), so for ROOT-BEARING captures the persisted bytes, hashes, and even otherwise-unchanged gate outcomes MAY INTENTIONALLY DIFFER (authorized, not a regression)"
+      command: "python3 <redacted:secret> 2>&1 | grep -c 'PASS historical-compat:'"
+      expect: "eq:4"
+    - name: "i205 scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i205-sboxfs.yaml --base main"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/i205-sboxfs-spec.md"
+  family_verdict: "docs/reviews/i205-sboxfs-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i205-sboxfs-<phase>-canonical-verdict.md"
+  fix_summary: "<redacted:secret>"
+  verification: "docs/reviews/i205-sboxfs-D.5-<family>-verifier.md"
+  final_approval: "<redacted:secret>"
+  retro: "docs/retros/i205-sboxfs-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "<redacted:secret>"
+    adjudication_path: "<redacted:secret>"
+
+lifecycle_receipt_inventory_path: "<redacted:secret>"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "shell syntax"
+        command: "bash -n scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh"
+        expect: "exit-0"
+      - name: "opencode routing fixture"
+        command: "python3 <redacted:secret>"
+        expect: "exit-0"
+      - name: "opencode capture seam compiles"
+        command: "python3 -m py_compile scripts/_lib/opencode_capture.py"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification verifier"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i205-sboxfs.yaml --stage post_board"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "Do not classify the OpenCode sandbox log-open denial as malformed-output, server-5xx, or auth-401-403."
+    command: "python3 <redacted:secret> 2>&1 | grep -cE 'PASS wrapper sandbox-fs-(collision|permdenied|json-escaped) failure class sandbox-filesystem-denied'"
+[0m
+[0m$ [0mbash scripts/verify-schema.sh --manifest manifests/i205-sboxfs.yaml; echo "EXIT-SCHEMA $?"
+verify-schema: validating manifests/i205-sboxfs.yaml against /<redacted:secret>
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+EXIT-SCHEMA 0
+[0m
+[0m✗ [0m failed
+[91m[1mError: [0mTool execution aborted
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:docs/specs/i205-sboxfs-spec.md | sed -n '1,260p'
+---
+id: i205-sboxfs-spec
+type: spec
+deliverable_id: i205-sboxfs
+phase: A
+role: spec-author
+family: claude
+status: completed
+---
+
+# Issue 205 OpenCode Sandbox-Filesystem Hardening Spec
+
+> **ACTIVE REVISION: rev11.5.1** (supersedes rev11.5, which superseded rev11.4). **rev11.5.1 is a
+> precision correction**: it scopes the sanitizer promise to **downstream CONTENT use** (the R4.7
+> local-class DECISION is the sole bounded exception), and — critically — it states plainly that
+> **R4.8 is NOT wording-only: it REQUIRES Phase-C product implementation**, because the frozen code
+> feeds F36 **raw** stdout and must be changed to feed it the **sanitized** snapshot. B.1 **Round 7** was **mechanically valid but
+> NON-CERTIFYING** — all three seats landed and `require-complete` exited 0, but the board was **2
+> Approve (Gemini, attested GLM) / 1 Request changes (Codex, direct-run)**. **Both Codex findings are
+> ACCEPTED as real** and are corrected here: **R4.7** carves the **bounded raw local-class DECISION
+> provenance** exception (the persisted failure-class enum's VALUE necessarily derives from the raw
+> pre-sanitization decision — only the **closed enum value** may persist, **never a raw byte**), and
+> **R4.8** withdraws the false "no F36 product behavior changes" promise (F36 **mechanics** are
+> unchanged while consuming the **sanitized** snapshot, but for **root-bearing** captures its
+> **observable bytes and hashes INTENTIONALLY change**). **Mechanical completeness is not
+> certification.**
+>
+> **LIFECYCLE STATUS (contract semantics unchanged).** **B.1 Round 8 EXECUTED and was UNANIMOUS —
+> 3 Approve / 0 dissent.** **B.1 CERTIFIES, and PHASE C IS OPEN**, authorized to a **FRESH Claude
+> implementation-author session**. **No spec requirement changes.** **OVERALL STRICT-P3 AND FINAL
+> CERTIFICATION REMAIN PENDING D.2, D.5, the post-board falsification adjudication, and D.6** — B.1
+> certifying is **not** the deliverable certifying. The immutable R8 intent's
+> `strict_p3_certified: false` is **unchanged**. See
+> `<redacted:secret>`.
+
+> **rev11.4 (SUPERSEDED by rev11.5).** B.1 **Round 6** was a **failed / incomplete
+> gate**: the Codex peer seat completed with **genuine direct-run evidence** and returned **Request
+> changes** on one real contract defect; the Gemini/AGY alignment seat completed a valid static
+> review and returned **Approve**; and the **GLM adversarial seat was never dispatched**. **Round 6
+> was never a completed three-seat board and never two approvals.** Rev11.4 applies the **single
+> narrow correction** the Codex blocker requires — scoping the sanitized-snapshot and hash
+> guarantees to **capture-derived** surfaces, and stating that **model-written `worker_file` / F38
+> artifact bytes lie outside the capture sanitizer boundary while their exact integrity bindings
+> still bind the final ACCEPTED on-disk artifact bytes** (**R4.6**). **ALL EXISTING artifact
+> acceptance/rejection gates remain unchanged** — i205 adds **no new** generated-root-specific
+> sanitizer or rejection predicate. **F36 is capture-derived and stays INSIDE the sanitizer
+> boundary.** *(rev11.4 also claimed "no schema, verifier, F36/F38, route-attestation, or product
+> behavior changes" — **that F36 clause was TOO BROAD and is WITHDRAWN by rev11.5 R4.8**: F36's
+> mechanics are unchanged, but for **root-bearing** captures its persisted bytes and hashes
+> **intentionally differ**.)* Phase C remained **LOCKED**; the gate named at that revision was a
+> **full fresh Round 7** of all three seats. **This block is HISTORICAL — see the rev11.5 header
+> above for the current contract.**
+
+> **Rev 10 — return to Move-1 scope.** Revisions 3–7 expanded this slice far beyond the
+> Phase 0 charter (projections, artifact leases/quarantines/transactions, an R30-B
+> discriminator, a linearization refactor). Rev 9 then added an **unauthorized read-only
+> OpenCode design** whose premise official OpenCode v1.17.18 source **falsified**: custom
+> tool modules execute **before** permission filtering, `debug agent` exposes **no origins**,
+> `--pure` does **not** disable tools/MCP/skills/global config, and there is **no built-in
+> `list` tool. A read-only guarantee is **not enforceable** with a real `XDG_CONFIG_HOME`.
+> **All of that is deleted — not patched.** This spec is bounded by the user's exact Move-1
+> scope: the failure class, a wrapper-owned XDG runtime root, sanitization of the generated
+> root, and a narrow supervisor that enables identity-checked, fd-rooted, no-follow, best-effort capture/runtime cleanup after `capture-stable`.
+
+## Overview
+
+Both OpenCode-routed board seats (attested GLM, advisory Qwen) died before producing
+output. Their stderr carried one fatal line:
+
+```
+Unknown: FileSystem.open (…/opencode/log/opencode.log)
+```
+
+OpenCode was denied opening **its own log file** inside the dispatch sandbox, exited
+before any upstream request existed, and the wrapper — seeing an empty capture —
+recorded `malformed-output`. That is both a **liveness** defect (every GLM/Qwen seat is
+unusable) and a **diagnosis** defect (a local substrate fault reported as a model fault).
+
+Issue #198 is the precedent: classify the substrate failure precisely *and* remove its
+cause by giving the support file a writable framework-owned home.
+
+## Requirements
+
+### R1 — Named failure class
+
+Add exactly one member, `sandbox-filesystem-denied`, to the closed
+`opencode_dispatch_failure_class` enum, in the producer
+(`scripts/dispatch-family-review.sh`), the verifier
+(`scripts/verify-family-dispatch.sh`), the deterministic fixture
+(`<redacted:secret>`), the live-probe consumer
+(`<redacted:secret>`),
+`templates/02-phase-dispatch-handoff.md`, and `CHANGELOG.md`.
+
+The enum stays closed: an unknown class fails the verifier closed, and the producer
+still collapses an unrecognized value to `malformed-output`.
+
+### R2 — Capture-bound sandbox signature
+
+The class is claimed only by a **structurally local open-denial line on the child's
+stderr whose path equals THIS capture's generated log path**.
+
+The wrapper computes the two admissible literals for this capture —
+
+```
+<XDG_DATA_HOME>/opencode/log/opencode.log            (lexical)
+<realpath(XDG_DATA_HOME)>/opencode/log/opencode.log  (resolved)
+```
+
+— and builds whole-line patterns from **`re.escape()`** of them. There is no generic
+path regex. The **captured path is never lowercased** and is compared **exactly**;
+`re.IGNORECASE` applies **only** to the diagnostic words. Matching is line-oriented.
+Pre-match normalization is limited to stripping `\r` and normalizing JSON `\/` to `/`.
+
+The line must be a local diagnostic in full: an optional label (`unknown`, `error`,
+`fatal`, or a POSIX errno name), `FileSystem.open`, an open paren, one of the two
+escaped literals, a close paren, an optional trailing errno phrase, end of line.
+
+**Near misses** (each keeps its existing class): another file; a bare
+`FileSystem.open`; an adjacent directory name (`…/notopencode/…`); a `.bak` suffix;
+tokens split across lines; prose on stdout; an HTTP/JSON envelope on the same stderr
+line; plain stderr prose; and a **foreign root** — a grammatically perfect denial naming
+any path that is not one of this capture's two literals.
+
+**Irreducible bound (explicit).** A byte-identical upstream imitation of an admissible
+literal is observationally indistinguishable — the wrapper has no provenance channel. It
+**will** classify as `sandbox-filesystem-denied`. The bounded consequence is a wrong
+**diagnostic label on an already-failed dispatch**; nothing is promoted, attested, or
+authorized. The spec does not claim the raw capture disambiguates it.
+
+### R3 — Local precedence, per capture-stable attempt, BEFORE M5
+
+For each attempt, **after `capture-stable`** (R5), in this order:
+
+1. **raw** Bun/SQLite markers (`bun:sqlite`, `databasemigrations`, `localmigrations`)
+   over raw stdout+stderr ⇒ `local-cli-error`;
+2. **raw** capture-bound sandbox signature (R2) over raw stderr ⇒
+   `sandbox-filesystem-denied`;
+3. **bind the local class**;
+4. **sanitize** the streams (R4);
+5. only if **no** local class matched, run the existing generic classes **unchanged** on
+   the sanitized streams: `rate-limit-429`, `auth-401-403`, `not-found-404`,
+   `server-5xx`, `timeout`, `missing-auth`, `malformed-output`.
+
+The local passes run on **raw** bytes because the real log path exists only before the
+scrub, and they run **before M5** (the 429/capacity retry decision). **This raw inspection is the
+SOLE i205-authorized DECISION-PROVENANCE exception to snapshot-only derivation (R4.7): the raw bytes
+may be read ONLY long enough to CHOOSE a member of the CLOSED enum, and ONLY that fixed enum value
+may persist. NO raw capture byte, generated-root spelling, path, excerpt, diagnostic, or
+pre-sanitization hash may persist.** After the class is bound, the one snapshot is **sanitized**, and
+**every downstream CONTENT use consumes only the sanitized snapshot**.
+
+**Either local class suppresses wrapper fallback.** Otherwise the existing fallback
+behavior is **unchanged** — this slice does not redesign it.
+
+The resulting order is the charter's:
+`local-cli-error` → `sandbox-filesystem-denied` → `rate-limit-429` → `auth-401-403` →
+`not-found-404` → `server-5xx` → `timeout` → `missing-auth` → `malformed-output`.
+The #211 offset-500 behavior is unchanged.
+
+### R4 — Wrapper-owned per-capture XDG runtime root
+
+Created with Python `tempfile.mkdtemp` under a **validated absolute temp parent**, mode `0700`
+at creation, identity recorded. It holds **XDG data/state** for the capture.
+
+#### R4.1 Environment (exact statement)
+
+> The only child-environment rebinding is `XDG_DATA_HOME` and `XDG_STATE_HOME`, as chartered.
+> The wrapper does not set, clear, or rebind `HOME`, `XDG_CONFIG_HOME`, or `XDG_CACHE_HOME`;
+> existing argv and configuration-discovery inputs remain unchanged.
+
+**Scope:** the OpenCode `--version` probe and every **existing** primary/fallback model attempt
+of that capture. One capture owns one runtime root, reused across its existing bounded attempts,
+never shared across captures.
+
+#### R4.2 Capture spool handling — defense in depth, NOT a same-UID boundary
+
+**The child is given no capture pathname.** The supervisor's spool descriptors are **either never
+linked, or unlinked before the child is spawned** (`st_nlink == 0` at spawn time) — the spec does
+**not** assert that a pathname always first existed. They are **mode `0600`**, carry **`FD_CLOEXEC`**,
+and are **non-inheritable** (`os.get_inheritable(fd) is False`). **No spool descriptor is inherited.** Among capture-storage descriptors, only the **stdout/stderr pipe write ends** are passed; **existing stdin handling remains unchanged**. **No spool
+pathname enters argv or the environment.**
+
+**Spool descriptors are closed promptly after their final processing read.** This is hygiene; it is
+**not** claimed to defeat `ptrace` or a **prior hostile duplicate** already obtained.
+
+**This removes ordinary pathname-based reopen and accidental descriptor inheritance. It is defense
+in depth, NOT a same-UID security boundary.**
+
+**Overclaim withdrawn.** An earlier revision asserted the capture was "inaccessible to the child"
+and that an escaped same-UID descendant "cannot reopen or modify the capture after EOF". That is
+**false and is withdrawn**: immediate unlinking is **not a portable same-UID isolation
+mechanism**. On hosts that permit cross-process descriptor discovery or duplication — on Linux,
+subject to ptrace/LSM policy, via mechanisms such as `/proc/<pid>/fd`, `pidfd_getfd`, or `ptrace` — a
+**hostile same-UID escaped descendant may still reach an open spool descriptor**. No portable
+in-scope mechanism can make a categorical same-UID isolation claim, and this slice adds **no**
+cgroups, `prctl`/ptrace policy, process-tree enumeration, privilege separation, sandboxing, or
+platform-specific containment.
+
+**Explicit residual risks, outside Move-1:** cross-process-FD access, and hostile same-UID
+tampering with supervisor memory or process state. **`capture-stable` does not attest spool
+integrity against them.**
+
+**No gating on `/proc` denial.** The wrapper does **not** condition behavior on whether a host
+restricts `/proc/<pid>/fd`. An **optional** Linux probe **may report** host policy for diagnostics;
+**either outcome is portable and acceptable**, and neither changes the contract.
+
+**What still holds (unchanged and valid):**
+
+- an **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is **not
+  reached** and the wrapper **fails closed**;
+- a **detached descendant that closes the pipes but retains an XDG path** remains an explicit
+  residual.
+
+**Post-capture processing.** After `capture-stable`, classification and sanitization operate on
+**one wrapper-owned post-capture snapshot**. **Every capture-derived persisted surface — and every
+hash, metadata field, and diagnostic derived from those surfaces — derives only from the sanitized
+snapshot, and the spool is not reread for persistence** — **with exactly ONE bounded exception: the
+R3 local-class DECISION provenance (R4.7).** That exception permits a **decision** to be *made* from
+raw bytes; it permits **no raw byte to persist**. This is **ordinary deterministic
+processing** for reproducibility — it is **not** described as, and does **not** provide, integrity
+against a hostile same-UID actor.
+
+**Scope of that guarantee (rev11.4).** It governs the **enumerated wrapper-owned / capture-derived
+surfaces of R4.3**. It does **not** govern **model-written artifact bytes**: the verdict artifact
+produced by the external CLI is **outside the capture sanitizer boundary**, exactly as
+**`worker_file` / F38** exact-byte semantics have always been preserved (R6, R7). **F36 is
+capture-derived — it promotes raw stdout — so F36's input stays INSIDE this boundary.** **All
+existing artifact acceptance/rejection gates still apply.** See **R4.6**.
+
+#### R4.3 Sanitizer boundary
+
+Before persistence, every spelling of the generated root — lexical, realpath, JSON-escaped,
+`file://`, and finally the bare **sentinel** (the root basename) as a fail-closed backstop — is
+replaced with `<redacted:runtime-root>`, longest-first; the wrapper then **asserts the sentinel
+is absent** and fails closed if it is not.
+
+The boundary covers **all** of:
+
+- the wrapper-owned stdout/stderr captures;
+- the **OpenCode `--version` probe output**;
+- the **supervisor diagnostics**;
+- raw sidecars and stderr tails;
+- result/receipt metadata and wrapper logs;
+- **route-attestation evidence — sanitized *before* persistence**.
+
+**Every hash derived from a surface in this boundary is computed over sanitized bytes.** No
+**capture-derived** hash is computed over pre-sanitization bytes. **Model-written `worker_file` / F38 artifact bytes are
+NOT in this boundary** and are **not** run through the capture-runtime-root sanitizer — their
+integrity bindings, and the **unchanged existing acceptance/rejection gates**, are stated in
+**R4.6**. **F36 is capture-derived and IS in this boundary** — its precise compatibility bound is
+**R4.8** (mechanics unchanged; **root-bearing bytes and hashes intentionally differ**). The **only**
+permitted departure from snapshot-only derivation is the **bounded R3 local-class DECISION
+provenance** of **R4.7**, which persists **only the closed enum value and no raw byte**.
+
+#### R4.4 Producer / verifier markers (exact statement)
+
+> Producer MUST emit both exact redacted markers on every newly produced OpenCode result and
+> appended receipt. Verifier enforces only pair atomicity/exact values when either key is
+> present; rows with neither remain historical-compatible because no age discriminator. No
+> discriminator added.
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py | sed -n '1,240p'
+#!/usr/bin/env python3
+"""OpenCode capture supervisor and wrapper-owned XDG runtime root (issue #205).
+
+This is the NARROW process-supervisor helper named by the i205 contract (R8).
+It gives every OpenCode capture one private, wrapper-owned, writable runtime
+root (`XDG_DATA_HOME` + `XDG_STATE_HOME`), supervises the OpenCode `--version`
+probe and every existing primary/fallback attempt of that capture in a fresh
+process group/session, binds the raw local failure class, sanitizes every
+capture-derived surface, and performs identity-checked, fd-rooted, no-follow,
+BEST-EFFORT cleanup after `capture-stable`.
+
+It is NOT a projection, transaction, result, receipt, lock, or policy
+coordinator, and it adds no cgroups, prctl/ptrace policy, process-tree
+enumeration, privilege separation, sandboxing, or platform-specific
+containment.
+
+Two states are defined; NEITHER proves tree-wide descendant termination:
+
+* ``managed-group-drained`` — the original process group returns ``ESRCH``.
+* ``capture-stable`` — all four of: the supervisor's stdout/stderr pipes have
+  reached EOF; the direct child has been reaped; the nonce acknowledgement
+  matched; and the original process group returns ``ESRCH``.
+
+An escaped descendant retaining a capture pipe prevents EOF, so `capture-stable`
+is never reached and the caller fails closed. A detached descendant that closes
+the capture pipes but retains an XDG path is an EXPLICIT RESIDUAL RISK, not a
+solved condition.
+
+Capture spool handling is DEFENSE IN DEPTH, NOT a same-UID boundary. The child
+is given no capture pathname; spool descriptors are unlinked before the child is
+spawned (``st_nlink == 0`` at spawn), are mode 0600, carry ``FD_CLOEXEC``, and
+are non-inheritable; no spool descriptor is inherited (among capture-storage
+descriptors only the stdout/stderr pipe write ends are passed, and existing
+stdin handling is unchanged); and no spool pathname enters argv or the
+environment. On hosts permitting cross-process descriptor discovery or
+duplication (``/proc/<pid>/fd``, ``pidfd_getfd``, ``ptrace`` — subject to host
+policy) a hostile same-UID escaped descendant may still reach an open spool
+descriptor. That, and hostile same-UID tampering with supervisor memory or
+process state, are explicit residual risks; `capture-stable` does not attest
+spool integrity against them.
+"""
+
+from __future__ import annotations
+
+import argparse
+import errno
+import fcntl
+import hashlib
+import json
+import os
+import re
+import select
+import signal
+import stat
+import subprocess
+import sys
+import tempfile
+import time
+from dataclasses import dataclass, field
+from pathlib import Path
+
+# The single fixed marker every generated-root spelling collapses to.
+RUNTIME_ROOT_MARKER = "<redacted:runtime-root>"
+ROOT_PREFIX = "llm-dev-opencode-capture-"
+
+LOCAL_CLI_ERROR = "local-cli-error"
+SANDBOX_FILESYSTEM_DENIED = "sandbox-filesystem-denied"
+
+# Strong process-local markers (unchanged from the frozen classifier): the bun
+# sqlite module tag and the OpenCode migration exit-code enum names. Bare SQL
+# prose can legitimately appear in a genuine UPSTREAM error body and must keep
+# its upstream class.
+STRONG_LOCAL_MARKERS = re.compile(r"(bun:sqlite|databasemigrations|localmigrations)")
+
+# Diagnostic label words. Case-insensitivity applies ONLY to these words — never
+# to the captured path, which is compared exactly.
+_ERRNO_NAMES = sorted({name for name in errno.errorcode.values()}, key=len, reverse=True)
+_LABEL_WORDS = ["unknown", "error", "fatal"] + [name.lower() for name in _ERRNO_NAMES]
+
+
+# R2 — the FIXED, PORTABLE trailing errno-phrase vocabulary. These five phrases
+# are the whole trailer grammar: nothing else may follow the closing paren.
+#
+# The vocabulary is frozen here rather than derived from the host's
+# errno.errorcode / os.strerror, so the classifier is NOT OS-dependent and can
+# never admit a network/provider errno phrase (e.g. "connection refused"),
+# arbitrary prose, a bare errno NAME after the paren, a valid phrase followed by
+# extra words, or a same-line HTTP/JSON upstream envelope such as
+# "HTTP 503 service unavailable" — all of which keep their existing generic
+# class.
+_TRAILER_PHRASES = (
+    "permission denied",
+    "operation not permitted",
+    "read-only file system",
+    "access denied",
+    "no such file or directory",
+)
+
+_NONCE_DOMAIN = "opencode-capture-v1:"
+
+DEFAULT_CAPTURE_TIMEOUT = float(os.environ.get("LLM_DEV_OPENCODE_CAPTURE_TIMEOUT", "3600"))
+DEFAULT_KILL_GRACE = float(os.environ.get("LLM_DEV_OPENCODE_KILL_GRACE", "10"))
+DEFAULT_DRAIN_TIMEOUT = float(os.environ.get("LLM_DEV_OPENCODE_DRAIN_TIMEOUT", "20"))
+
+
+class SanitizerError(RuntimeError):
+    """The fail-closed sentinel assertion failed: a generated-root spelling survived."""
+
+
+class RuntimeRootError(RuntimeError):
+    """The validated absolute temp parent, or the created root, is unusable."""
+
+
+# ---------------------------------------------------------------------------
+# Wrapper-owned per-capture runtime root
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class RuntimeRoot:
+    """One capture owns one runtime root; it is never shared across captures."""
+
+    root: str
+    root_realpath: str
+    data_home: str
+    data_home_realpath: str
+    state_home: str
+    spool_dir: str
+    sentinel: str
+    dev: int
+    ino: int
+    mode: int
+
+    def to_json(self) -> dict:
+        # Never emitted to a persisted surface: this crosses the process
+        # boundary to the wrapper's shell variables only.
+        return {
+            "root": self.root,
+            "root_realpath": self.root_realpath,
+            "data_home": self.data_home,
+            "state_home": self.state_home,
+            "spool_dir": self.spool_dir,
+            "sentinel": self.sentinel,
+            "dev": self.dev,
+            "ino": self.ino,
+            "mode": oct(self.mode),
+        }
+
+
+def validated_temp_parent(parent: str | None = None) -> str:
+    """Return a validated ABSOLUTE temp parent directory for the runtime root."""
+    candidate = parent or tempfile.gettempdir()
+    if not candidate or not os.path.isabs(candidate):
+        raise RuntimeRootError("temp parent must be an absolute path")
+    if os.path.islink(candidate):
+        # The parent itself must not be a symlink: identity checks below bind to
+        # the directory we actually created the root in.
+        candidate = os.path.realpath(candidate)
+    if not os.path.isdir(candidate):
+        raise RuntimeRootError("temp parent is not a directory")
+    return candidate
+
+
+def create_runtime_root(parent: str | None = None) -> RuntimeRoot:
+    """Create the per-capture runtime root: mode 0700, identity recorded."""
+    base = validated_temp_parent(parent)
+    root = tempfile.mkdtemp(prefix=ROOT_PREFIX, dir=base)
+    os.chmod(root, 0o700)
+    st = os.lstat(root)
+    if not stat.S_ISDIR(st.st_mode):
+        raise RuntimeRootError("runtime root is not a directory")
+    if stat.S_IMODE(st.st_mode) != 0o700:
+        raise RuntimeRootError("runtime root is not mode 0700")
+    data_home = os.path.join(root, "data")
+    state_home = os.path.join(root, "state")
+    spool_dir = os.path.join(root, "spool")
+    for child in (data_home, state_home, spool_dir):
+        os.mkdir(child, 0o700)
+    return RuntimeRoot(
+        root=root,
+        root_realpath=os.path.realpath(root),
+        data_home=data_home,
+        data_home_realpath=os.path.realpath(data_home),
+        state_home=state_home,
+        spool_dir=spool_dir,
+        sentinel=os.path.basename(root),
+        dev=st.st_dev,
+        ino=st.st_ino,
+        mode=stat.S_IMODE(st.st_mode),
+    )
+
+
+def runtime_root_from_parts(root: str, sentinel: str = "") -> RuntimeRoot:
+    """Rebuild the root view from a path (used by the CLI subcommands)."""
+    st = os.lstat(root)
+    data_home = os.path.join(root, "data")
+    return RuntimeRoot(
+        root=root,
+        root_realpath=os.path.realpath(root),
+        data_home=data_home,
+        data_home_realpath=os.path.realpath(data_home),
+        state_home=os.path.join(root, "state"),
+        spool_dir=os.path.join(root, "spool"),
+        sentinel=sentinel or os.path.basename(root),
+        dev=st.st_dev,
+        ino=st.st_ino,
+        mode=stat.S_IMODE(st.st_mode),
+    )
+
+
+# ---------------------------------------------------------------------------
+# Sanitizer boundary (R4.3)
+# ---------------------------------------------------------------------------
+
+
+def _json_escaped(path: str) -> str:
+    return path.replace("/", "\\/")
+
+
+def root_spellings(root: RuntimeRoot) -> list[str]:
+    """Every spelling of the generated root, longest first.
+
+    lexical, realpath, JSON-escaped, ``file://``, and finally the bare sentinel
+    (the root basename) as a fail-closed backstop.
+    """
+    spellings: set[str] = set()
+    for base in (root.root, root.root_realpath):
+        if not base:
+            continue
+        escaped = _json_escaped(base)
+        spellings.update(
+            {
+                base,
+                escaped,
+                "file://" + base,
+                "file://" + escaped,
+            }
+        )
+    spellings.add(root.sentinel)
+    return sorted((s for s in spellings if s), key=len, reverse=True)
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:docs/specs/i205-sboxfs-spec.md | sed -n '260,560p'
+> discriminator added.
+
+`command_env_redacted` carries `XDG_DATA_HOME: "<redacted>"` and
+`XDG_STATE_HOME: "<redacted>"`. **No `artifact_source` predicate. No discriminator is invented.**
+
+#### R4.5 Cleanup is BEST-EFFORT, not "safe"
+
+Runtime cleanup is **identity-checked, fd-rooted, no-follow, best-effort** — the word "safe" is
+withdrawn. It runs only after `capture-stable` (R5).
+
+**Abort cleanup and leave residue** on: identity or boundary ambiguity, **repopulation**, or a
+**non-empty directory** at removal time. No projection, transaction, or rollback subsystem is
+added.
+
+#### R4.6 Model-written artifact bytes vs capture-derived surfaces (rev11.4)
+
+Rev11.3 stated the sanitized-snapshot and hash guarantees **absolutely** ("all persisted bytes",
+"all hashes"), while the **same** contract preserved **exact-byte** model-written artifact
+semantics (**`worker_file`** and **F38** — R6, R7). The frozen implementation copies and hashes the
+**exact validated model artifact bytes**, and the final artifact hash, the F38 promoted hash, the
+receipt output-artifact hash, and the `live_probe` artifact hash all **bind those final accepted
+on-disk model-written bytes**, which the verifier **rehashes**. A generated-runtime-root string can
+legally occur inside a model verdict and **change the artifact SHA if sanitized**. **The two
+promises could not both be true as written.** This section resolves it, and resolves **only** it.
+
+1. **The sanitized-snapshot guarantee is scoped**, not absolute. It applies to the **enumerated
+   wrapper-owned / capture-derived surfaces** of R4.3, and to the **hashes, metadata, and
+   diagnostics derived from those surfaces**.
+2. **ONLY model-written `worker_file` / F38 artifact bytes are OUTSIDE the capture sanitizer
+   boundary.** They are **not run through the capture-runtime-root sanitizer**. (**F36 is
+   capture-derived and stays INSIDE** — see item 6.)
+3. **Exact artifact integrity bindings bind the FINAL ACCEPTED on-disk artifact bytes**,
+   byte-for-byte and unchanged: **`artifact_sha256`**, the **F38 promoted hash**, the **receipt
+   output-artifact hash**, and the **`live_probe` artifact hash**. Running the capture sanitizer
+   over the artifact would **break** these bindings and the exact-byte promotion R7 preserves;
+   therefore it is **not done**.
+4. **The serialized result, receipt, and route-attestation documents are themselves sanitized
+   surfaces.** A generated root must never appear in **their** own bytes. An artifact **hash** may
+   be recorded in them; the artifact's **content** is not inlined into them.
+5. **ALL EXISTING artifact acceptance and rejection gates REMAIN UNCHANGED and still apply.** This
+   slice **does not disable, weaken, or bypass any of them**. They include, at minimum: **F35 /
+   frontmatter-first shape validation**; **schema / shape / family / role** checks; the **existing
+   secret scans**; the **F36 and F38 rules**; and the **verifier re-scan of committed artifacts**.
+   An F38 candidate still passes every existing gate before promotion.
+
+   **What i205 adds is nothing.** Precisely: **no NEW generated-runtime-root-specific sanitizer and
+   no NEW generated-runtime-root-specific rejection predicate is added by this slice.** A
+   root-shaped literal is **not, by itself, a new i205 rejection predicate** — but **the existing
+   gates may independently reject an artifact for their own reasons**, including a secret scan, and
+   **nothing here promises otherwise**.
+
+6. **F36 is CAPTURE-DERIVED, not part of this carve-out.** Frozen F36 promotes **raw stdout**, which
+   is a **capture** — so **F36's input stays INSIDE the sanitizer boundary**. The carve-out names
+   **only model-written `worker_file` / F38 bytes** and nothing else. **The precise F36 compatibility
+   bound is R4.8** — rev11.4's claim of "no F36 product behavior changes" was **too broad and is
+   withdrawn**.
+7. **This is NOT a broad exception.** **Capture-derived and F36 inputs must still be sanitized
+   before downstream CONTENT use — with the SOLE bounded exception of the R4.7 local-class DECISION**
+   (which reads raw bytes only to choose a closed-enum member and persists **only** that value).
+
+**No schema, verifier, F38, or route-attestation ALGORITHM redesign, and no unrelated product
+behavior change.**
+
+**What is wording-only, and what is NOT.** **R4.6 and R4.7 are wording reconciliations** — the
+frozen implementation already behaves that way (it already leaves model-written bytes unsanitized,
+already keeps every existing artifact gate, and already makes the local-class decision before the
+sanitizer runs).
+
+**R4.8 is NOT wording-only. It REQUIRES Phase-C product implementation:** **F36 must be fed the
+sanitized stdout snapshot** (or an equivalent single-snapshot upstream replacement). The frozen
+implementation does **not** do this today — it feeds F36 the **raw** stdout. Consequently **F36's
+observable bytes and hashes for root-bearing captures INTENTIONALLY CHANGE (R4.8)**, and Phase C
+**must build that change**.
+
+#### R4.7 Bounded raw local-class DECISION provenance (rev11.5, finding 1)
+
+**The contradiction.** R2/R3 **require** the two raw local passes to consume **raw** captures and
+**bind the local class before sanitization**. R4.2/R4.6 said **every** capture-derived **metadata
+field** derives **only** from the sanitized snapshot. But the persisted
+**`opencode_dispatch_failure_class`** is capture-derived metadata **whose VALUE necessarily depends
+on the pre-sanitization generated-root literal** — it **cannot** be derived only from the sanitized
+snapshot. **Both statements could not be true.** This section resolves it, and resolves **only** it.
+
+**The rule, exactly:**
+
+1. **The R3 local-class binding is the SOLE i205-authorized DECISION-PROVENANCE exception** to
+   snapshot-only derivation. There is **no other**.
+2. **Only after `capture-stable`**, the **two raw local passes** (Bun/SQLite markers, then the
+   capture-bound filesystem signature) may inspect the **unsanitized single snapshot** — and **only
+   long enough to CHOOSE a member of the CLOSED `opencode_dispatch_failure_class` enum**.
+3. **ONLY the fixed enum value may persist.**
+4. **This is NOT a third byte-surface carve-out.** **No raw capture byte, no generated-root spelling,
+   no path, no excerpt, no diagnostic, and no pre-sanitization hash may persist** — ever, anywhere.
+5. **After the local class is bound, the one snapshot is sanitized.** **All generic classification and
+   every downstream CONTENT use consume ONLY the sanitized snapshot.**
+6. **Serialized result, receipt, and route-attestation documents remain sanitized surfaces.**
+7. **Existing raw-local precedence, retry/fallback suppression, and closed-enum behavior are
+   unchanged.**
+
+**This is a WORDING RECONCILIATION ONLY.** The frozen product **already** makes the local decision
+before the sanitizer runs; **no product behavior changes for this finding.**
+
+#### R4.8 F36 compatibility bound — mechanics unchanged, root-bearing bytes intentionally differ (rev11.5, finding 2)
+
+**The contradiction.** rev11.4 classified **F36 as capture-derived** and required its input to be
+**sanitized before downstream use**, while **also** promising **"no F36 product behavior changes"**.
+Frozen F36 **hashes stdout**, **writes accepted raw/normalized stdout bytes**, and **hashes the
+promoted artifact** — so sanitizing a **root-bearing** stdout capture before F36 **necessarily
+changes** the promoted bytes and hashes. **Both could not be true. The "no F36 product behavior
+changes" promise is WITHDRAWN.**
+
+**The rule, exactly:**
+
+1. **In Phase C, F36 MUST consume the sanitized post-capture stdout snapshot** (or an equivalent
+   single-snapshot upstream replacement).
+2. **PRESERVED, unchanged:** F36 **eligibility**, **precedence**, the **F35 shape checks**,
+   **fence/preamble normalization**, the **promotion algorithm**, **artifact-source semantics**,
+   **schemas**, and **verifier algorithms**.
+3. **For ROOT-BEARING captures, the following INTENTIONALLY MAY CHANGE**, because the gates now
+   inspect **sanitized** bytes: the persisted **raw-output bytes and hash**, **`raw_transcript_sha256`**,
+   the **promoted bytes and hash**, the **final `artifact_sha256`**, the **receipt output hash**, the
+   **S6a `live_probe` artifact hash and sidecar hash**, and **possibly the outcomes of otherwise
+   unchanged gates**. **This is expected and authorized, not a regression.**
+4. **The exact artifact integrity bindings bind the FINAL ACCEPTED SANITIZED F36 artifact bytes.**
+5. **Model-written `worker_file` / F38 bytes remain OUTSIDE the capture sanitizer** (R4.6).
+6. **No schema, verifier, F38, or route-attestation ALGORITHM redesign, and no unrelated product
+   behavior change.**
+
+### R5 — Two precisely defined states (replacing "proven quiescence")
+
+The phrase **"proven quiescence" is withdrawn everywhere**. It over-claimed. Two states are
+defined instead, and **neither proves tree-wide descendant termination**.
+
+**`managed-group-drained`** — the **original process group** returns `ESRCH`.
+
+**`capture-stable`** — all four hold:
+
+1. the supervisor's **stdout/stderr pipes have reached EOF**;
+2. the **direct child has been reaped**;
+3. the **nonce acknowledgement matched**;
+4. the **original process group returns `ESRCH`** (i.e. `managed-group-drained`).
+
+**What these do and do not prove.**
+
+- An **escaped descendant retaining a capture pipe prevents EOF**, so `capture-stable` is never
+  reached and the wrapper **fails closed**. This is the mechanism that makes the pipe-EOF
+  condition load-bearing rather than cosmetic.
+- A **detached descendant that closes the capture pipes but retains an XDG path** is an
+  **explicit residual risk**, **not a solved condition**. The spec says so plainly.
+
+**Supervisor shape.** Each OpenCode `--version` probe and each existing primary/fallback attempt
+is supervised in a **fresh process group / session**. The Bash-visible supervisor is
+**backgrounded with an interruptible wait** — a foreground child would make Bash **defer its
+traps**. The first catchable `HUP`/`INT`/`TERM` is **latched and forwarded**; the supervisor
+sends `TERM`, then a bounded `KILL`, to the **child process group**.
+
+**Artifact / result / receipt transaction semantics are NOT modified**; the existing locks are
+untouched.
+
+### R5.1 — Temporal and failure semantics
+
+Interruption claims are bounded **in time**, not asserted absolutely.
+
+- A **caught signal**, or **failure to reach `capture-stable`**, **before the first persistence
+  write** ⇒ **no capture-derived persistence**.
+- **`SIGKILL` to the wrapper is uncatchable.** If it arrives **after persistence begins**, **no
+  rollback is promised** and a **sanitized prefix may remain**.
+- A **supervisor-issued `SIGKILL` to the child process group** is a **distinct** event:
+  processing **may continue** after `capture-stable`.
+- The wrapper-created root **starts at mode `0700`**, but **residue is left as-is** and **may
+  subsequently be renamed or chmodded** by an unconstrained same-UID process. The spec says
+  **"best-effort residue may remain"** — **never** "private mode-0700 residue preserved".
+
+| Event | Timing | Capture-derived persistence | Runtime root |
+|---|---|---|---|
+| Caught `HUP`/`INT`/`TERM` | before first persistence write | **none** | best-effort cleanup; residue may remain |
+| `capture-stable` not reached (e.g. pipe EOF blocked by an escaped descendant) | any | **none** — fail closed | **no cleanup**; residue may remain |
+| `SIGKILL` to the **wrapper** | before persistence begins | none | residue may remain |
+| `SIGKILL` to the **wrapper** | after persistence begins | **no rollback promised; a sanitized prefix may remain** | residue may remain |
+| Supervisor `SIGKILL` to the **child group** | any | processing **may continue** after `capture-stable` | normal path |
+| Cleanup ambiguity / repopulation / non-empty dir | at removal | unaffected | **abort; residue left as-is** |
+
+"Residue may remain" means **best-effort residue**: created `0700`, but its mode and name are
+**not guaranteed** afterwards.
+
+### R6 — Round-2 CX-1, re-adjudicated
+
+CX-1 attacked a **voluntarily expanded** promise — that the wrapper would sanitize and
+transact around **model-created files** in the adopter tree. **That promise is no longer part
+of this issue**, so the attack no longer has a target, and the elaborate lease/quarantine/
+transaction/projection machinery built to satisfy it is **withdrawn in full**.
+
+Rev 10 sanitizes and governs **only**:
+
+- wrapper-owned OpenCode **stdout/stderr captures**, and
+- wrapper-**derived** metadata/evidence (R4.1).
+
+**Existing external-CLI worker-file and F38 side effects and promotion semantics are
+unchanged and out of this slice.**
+
+**The spec does NOT claim that arbitrary adopter files written by the external CLI are
+cleaned or scrubbed.** They are not.
+
+**Rev11.4 consistency note.** This exclusion is exactly why the R4.2/R4.3 sanitized-snapshot and
+hash guarantees are **scoped to capture-derived surfaces** and do **not** reach **model-written
+`worker_file` / F38 artifact bytes** (**R4.6**). Reading those guarantees as absolute contradicted
+this section and the exact-byte bindings R7 preserves. **F36 remains capture-derived** (it promotes
+raw stdout) and its input is **sanitized before downstream use**; **all existing artifact
+acceptance/rejection gates remain unchanged**.
+
+### R7 — Preserved, unchanged, and explicitly NOT added
+
+**Preserved unchanged:** the existing OpenCode **argv**, **config discovery**, **prompt**,
+and **model fallback**; **`worker_file`** and **F38** promotion semantics, and **F36's promotion
+ALGORITHM** (eligibility, precedence, F35 shape checks, fence/preamble normalization,
+artifact-source semantics — **but its root-bearing bytes/hashes intentionally differ**, R4.8);
+**artifact/result/receipt locks**; **schemas**; **route attestation**; and **verifier
+behavior**.
+
+**Exact-byte artifact integrity bindings are preserved (rev11.4).** **`artifact_sha256`**, the
+**F38 promoted hash**, the **receipt output-artifact hash**, and the **`live_probe` artifact hash**
+continue to bind the **final ACCEPTED on-disk model-written artifact bytes**, and the verifier
+continues to **rehash** them. The wrapper does **not run the capture-runtime-root sanitizer over the
+artifact** — doing so would change its SHA and break exactly these bindings. **ALL EXISTING artifact
+acceptance/rejection gates remain unchanged and still apply** (F35/frontmatter, schema/shape/family/
+role, existing secret scans, F36/F38 rules, verifier re-scan); i205 adds **no new**
+generated-root-specific sanitizer or rejection predicate, and a root-shaped literal is **not by
+itself** a new i205 rejection predicate — though **existing gates may independently reject it**
+(**R4.6**).
+
+**Qualification.** "Verifier behavior unchanged" means **unrelated and historical** verifier
+behavior. This slice does make exactly **two** declared verifier additions: (a) the new
+`sandbox-filesystem-denied` **enum member**, and (b) the **both-or-neither XDG marker
+validation** (a new result/receipt presenting either XDG key must present both, exactly
+`<redacted>`). Nothing else in the verifier changes, and rows with **neither** XDG key are
+untouched.
+
+**Explicitly NOT added by this slice** (the rev-9 read-only design is removed, not patched):
+
+- `--pure`, `--agent`, or any argv change;
+- config/agent **preflights**;
+- **permission policies** or ordered permission maps;
+- `OPENCODE_DISABLE_PROJECT_CONFIG`;
+- tool / MCP / skill checks or a tool-origin inventory;
+- **read-only** claims or **stdout-only** claims;
+- **cutover artifact-source rules**;
+- **F38 key rejection**.
+
+**Why rev 9 was rejected.** Official OpenCode v1.17.18 source falsified its premise: **custom
+tool modules execute before permission filtering**; **`debug agent` exposes no origins**;
+**`--pure` does not disable tools, MCP, skills, or global config**; and **there is no built-in
+`list` tool**. A read-only guarantee is therefore **not enforceable** with a real
+`XDG_CONFIG_HOME`. The security predicate is **not patched** — it is **deleted**.
+
+Also preserved: the #211 offset-500 classifier and all existing failure precedence; advisory
+vs attested trust tiers; the S6a same-capture binding; the caller's environment; historical
+receipt bytes; F19 containment/symlink refusal; R-13 blind review;
+`scripts/_lib/route_attestation.py`; `strict_p3_core`; and `scripts/verify-all.sh`.
+
+### R8 — Helper / test seam (declared, NOT implemented in Phase A)
+
+`scripts/_lib/opencode_capture.py` is kept **only** as the narrow process-supervisor helper that
+**enables identity-checked, fd-rooted, no-follow, best-effort runtime-root and capture cleanup
+after `capture-stable`**. It is **not** a projection,
+transaction, result, receipt, lock, or policy coordinator. It joins the Phase C allowlist and
+the compile checks (smoke **and** G-test), and is **not implemented now**.
+
+### R9 — Live probe
+
+The live probe accepts the new class and distinguishes it from `local-cli-error`, runs with no
+externally supplied `XDG_DATA_HOME`/`XDG_STATE_HOME`, and still succeeds with a completed GLM
+receipt, no failure class, and a valid S6a sidecar.
+
+## Residuals (explicit)
+
+This is **not an OS sandbox** and makes **no read-only guarantee**. The external CLI retains
+whatever filesystem access its own configuration grants it.
+
+Explicit residual risks — **stated, not solved**:
+
+- **A detached descendant that closes the capture pipes but retains an XDG path.** `capture-stable`
+  and `managed-group-drained` do **not** prove tree-wide descendant termination. (An escaped
+  descendant that *retains a capture pipe* is different: it blocks EOF, so the wrapper fails
+  closed.)
+- **Cross-process descriptor access.** On hosts permitting cross-process FD discovery or
+  duplication (`/proc/<pid>/fd`, `pidfd_getfd`, `ptrace` — subject to host ptrace/LSM policy), a hostile
+  same-UID escaped descendant **may still reach an open spool descriptor**. Immediate unlinking is
+  **not** a portable same-UID isolation mechanism; the spool measures are **defense in depth, not a
+  security boundary**.
+- **Hostile same-UID tampering with supervisor memory or process state.** `capture-stable` does
+  **not** attest spool integrity against this.
+- Hostile **same-UID** processes; direct **runtime compromise**.
+- **Best-effort residue may remain** after a wrapper `SIGKILL`, a failure to reach
+  `capture-stable`, or an aborted cleanup. The root is created `0700`, but its **mode and name are
+  not guaranteed** afterwards — an unconstrained same-UID process may rename or `chmod` it.
+- After a wrapper `SIGKILL` **during persistence**, **no rollback is promised** and a **sanitized
+  prefix may remain**.
+
+None of these is claimed to be covered.
+
+## Fixture output contract — enumerated; these ARE the manifest counts
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py | sed -n '240,520p'
+return sorted((s for s in spellings if s), key=len, reverse=True)
+
+
+def sanitize_text(text: str, root: RuntimeRoot) -> str:
+    """Replace every generated-root spelling with the fixed marker, longest-first.
+
+    Fails closed: the bare sentinel must be absent afterwards.
+    """
+    if not text:
+        return text
+    out = text
+    for spelling in root_spellings(root):
+        out = out.replace(spelling, RUNTIME_ROOT_MARKER)
+    if root.sentinel and root.sentinel in out:
+        raise SanitizerError("generated-root sentinel survived sanitization")
+    return out
+
+
+def sanitize_bytes(data: bytes, root: RuntimeRoot) -> bytes:
+    return sanitize_text(data.decode("utf-8", errors="replace"), root).encode("utf-8")
+
+
+def write_sanitized(dest: str, text: str, root: RuntimeRoot) -> None:
+    """Atomically persist the SANITIZED bytes of a capture-derived surface."""
+    sanitized = sanitize_text(text, root)
+    dest_path = Path(dest)
+    dest_path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = dest_path.with_name(dest_path.name + ".capture-tmp")
+    try:
+        tmp.unlink()
+    except FileNotFoundError:
+        pass
+    fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as handle:
+        handle.write(sanitized)
+    os.replace(str(tmp), str(dest_path))
+
+
+def sanitize_file(path: str, root: RuntimeRoot) -> None:
+    try:
+        text = Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return
+    write_sanitized(path, text, root)
+
+
+# ---------------------------------------------------------------------------
+# Capture-bound local failure classes (R2 / R3)
+# ---------------------------------------------------------------------------
+
+
+def _normalize_line_stream(text: str) -> list[str]:
+    # Pre-match normalization is limited to stripping \r and normalizing the
+    # JSON `\/` escape to `/`. The captured path is NEVER lowercased.
+    return text.replace("\r", "").replace("\\/", "/").split("\n")
+
+
+def sandbox_signature_patterns(root: RuntimeRoot) -> list[re.Pattern[str]]:
+    """Whole-line patterns built from re.escape() of THIS capture's two literals.
+
+    The grammar is STRUCTURALLY LOCAL, PORTABLE, and admits nothing else on the
+    line:
+
+        [ label ":" ] "FileSystem.open" "(" <this capture's literal> ")"
+                      [ (ws | ":") errno-phrase ] EOL
+
+    The optional label is ``unknown``/``error``/``fatal`` or a POSIX errno name
+    and MUST be COLON-DELIMITED — a label concatenated directly to
+    ``FileSystem.open`` is not accepted. The optional trailer is exactly one of
+    the five fixed phrases in ``_TRAILER_PHRASES``, case-insensitively. A bare
+    errno name after the closing paren, a valid phrase followed by extra words,
+    arbitrary prose, a network/provider phrase, and a same-line HTTP/JSON
+    upstream envelope — before or after the paren — do NOT match and keep their
+    existing generic class.
+    """
+    literals = [
+        f"{root.data_home}/opencode/log/opencode.log",
+        f"{root.data_home_realpath}/opencode/log/opencode.log",
+    ]
+    label = (
+        r"(?:(?i:"
+        + "|".join(re.escape(w) for w in _LABEL_WORDS)
+        + r")[ \t]*:[ \t]*)?"
+    )
+    # The separator is EXACT: either at least one horizontal whitespace
+    # character, or an optionally-spaced colon. A phrase concatenated directly
+    # to the closing paren — "(…/opencode.log)permission denied" — is NOT a
+    # local diagnostic and does not match.
+    trailer_sep = r"(?:[ \t]+|[ \t]*:[ \t]*)"
+    trailer = (
+        r"(?:"
+        + trailer_sep
+        + r"(?i:"
+        + "|".join(re.escape(p) for p in _TRAILER_PHRASES)
+        + r"))?"
+    )
+    patterns = []
+    seen = set()
+    for literal in literals:
+        if literal in seen:
+            continue
+        seen.add(literal)
+        patterns.append(
+            re.compile(
+                r"[ \t]*"
+                + label
+                + r"(?i:FileSystem\.open)[ \t]*\([ \t]*"
+                + re.escape(literal)
+                + r"[ \t]*\)"
+                + trailer
+                + r"[ \t]*"
+            )
+        )
+    return patterns
+
+
+def matches_sandbox_signature(stderr_text: str, root: RuntimeRoot) -> bool:
+    """True only for a whole-line local open-denial naming THIS capture's log path."""
+    patterns = sandbox_signature_patterns(root)
+    for line in _normalize_line_stream(stderr_text):
+        for pattern in patterns:
+            if pattern.fullmatch(line):
+                return True
+    return False
+
+
+def local_failure_class(stdout_text: str, stderr_text: str, root: RuntimeRoot) -> str:
+    """Bind the CLOSED-enum local class from the RAW snapshot (R3 / R4.7).
+
+    The raw bytes are read ONLY long enough to choose a member of the closed
+    ``opencode_dispatch_failure_class`` enum. Only that fixed enum value may
+    persist: no raw capture byte, generated-root spelling, path, excerpt,
+    diagnostic, or pre-sanitization hash is returned or persisted.
+    """
+    combined = ((stdout_text or "") + "\n" + (stderr_text or "")).lower()
+    if STRONG_LOCAL_MARKERS.search(combined):
+        return LOCAL_CLI_ERROR
+    if matches_sandbox_signature(stderr_text or "", root):
+        return SANDBOX_FILESYSTEM_DENIED
+    return ""
+
+
+# ---------------------------------------------------------------------------
+# Supervisor (R5)
+# ---------------------------------------------------------------------------
+
+
+def nonce_ack(nonce: str) -> str:
+    return hashlib.sha256((_NONCE_DOMAIN + nonce).encode("utf-8")).hexdigest()
+
+
+def capture_stable_from(
+    pipes_eof: bool, child_reaped: bool, nonce_matched: bool, managed_group_drained: bool
+) -> bool:
+    """`capture-stable` requires ALL FOUR conditions. Neither state proves
+    tree-wide descendant termination."""
+    return bool(pipes_eof and child_reaped and nonce_matched and managed_group_drained)
+
+
+@dataclass
+class CaptureResult:
+    exit_code: int = -1
+    pipes_eof: bool = False
+    child_reaped: bool = False
+    nonce_matched: bool = False
+    managed_group_drained: bool = False
+    signal_latched: str = ""
+    local_failure_class: str = ""
+    persisted: bool = False
+    child_pid: int = 0
+    child_pgid: int = 0
+    spool_ids: list = field(default_factory=list)
+    spool_nlink_at_spawn: list = field(default_factory=list)
+    spool_modes: list = field(default_factory=list)
+    spool_cloexec: list = field(default_factory=list)
+    spool_inheritable: list = field(default_factory=list)
+    spool_creation_paths: list = field(default_factory=list)
+    spool_creation_path_absent: bool = False
+    spool_closed_after_final_read: bool = False
+    proc_fd_policy: str = "unprobed"
+    diagnostics: list = field(default_factory=list)
+
+    @property
+    def capture_stable(self) -> bool:
+        return capture_stable_from(
+            self.pipes_eof, self.child_reaped, self.nonce_matched, self.managed_group_drained
+        )
+
+    def status_json(self, nonce: str) -> dict:
+        """The status channel. Carries NO raw capture byte, no generated-root
+        spelling, no path, no excerpt, and no pre-sanitization hash — only the
+        closed-enum decision and the supervisor's own state flags."""
+        return {
+            "nonce_ack": nonce_ack(nonce) if self.nonce_matched else "",
+            "exit_code": self.exit_code,
+            "capture_stable": self.capture_stable,
+            "managed_group_drained": self.managed_group_drained,
+            "pipes_eof": self.pipes_eof,
+            "child_reaped": self.child_reaped,
+            "nonce_matched": self.nonce_matched,
+            "signal_latched": self.signal_latched,
+            "local_failure_class": self.local_failure_class,
+            "persisted": self.persisted,
+            "proc_fd_policy": self.proc_fd_policy,
+            "diagnostics": self.diagnostics,
+        }
+
+
+def _probe_proc_fd_policy() -> str:
+    """Optional Linux diagnostic ONLY. Behavior is NOT gated on /proc denial:
+    either outcome is acceptable and neither changes the contract."""
+    if not sys.platform.startswith("linux"):
+        return "unprobed"
+    try:
+        os.listdir("/proc/self/fd")
+    except OSError:
+        return "denied"
+    return "readable"
+
+
+def _open_spool(root: RuntimeRoot) -> tuple[int, str, int, bool, bool, int]:
+    """Create one spool descriptor: 0600, FD_CLOEXEC, non-inheritable, unlinked
+    before the child is spawned (st_nlink == 0 at spawn). No pathname is ever
+    given to the child."""
+    fd, path = tempfile.mkstemp(prefix="capture-", dir=root.spool_dir)
+    os.fchmod(fd, 0o600)
+    flags = fcntl.fcntl(fd, fcntl.F_GETFD)
+    fcntl.fcntl(fd, fcntl.F_SETFD, flags | fcntl.FD_CLOEXEC)
+    os.set_inheritable(fd, False)
+    os.unlink(path)  # the creation pathname is gone BEFORE spawn
+    st = os.fstat(fd)
+    cloexec = bool(fcntl.fcntl(fd, fcntl.F_GETFD) & fcntl.FD_CLOEXEC)
+    inheritable = os.get_inheritable(fd)
+    return fd, path, st.st_nlink, cloexec, inheritable, stat.S_IMODE(st.st_mode)
+
+
+def _terminate_group(pgid: int, sig: int) -> None:
+    if pgid <= 1:
+        return
+    try:
+        os.killpg(pgid, sig)
+    except OSError:
+        pass
+
+
+def _group_drained(pgid: int) -> bool:
+    if pgid <= 1:
+        return True
+    try:
+        os.killpg(pgid, 0)
+    except OSError as exc:
+        return exc.errno == errno.ESRCH
+    return False
+
+
+def run_supervised(
+    argv: list[str],
+    *,
+    root: RuntimeRoot,
+    nonce: str,
+    cwd: str | None = None,
+    env_overrides: dict | None = None,
+    stdout_dest: str | None = None,
+    stderr_dest: str | None = None,
+    timeout: float = DEFAULT_CAPTURE_TIMEOUT,
+    kill_grace: float = DEFAULT_KILL_GRACE,
+    drain_timeout: float = DEFAULT_DRAIN_TIMEOUT,
+) -> CaptureResult:
+    """Supervise one OpenCode invocation (the `--version` probe or one existing
+    primary/fallback attempt) in a fresh process group/session.
+
+    Classification, sanitization, and persistence happen ONLY after
+    `capture-stable`, from ONE wrapper-owned post-capture snapshot; the spool is
+    not reread for persistence.
+    """
+    result = CaptureResult()
+    result.proc_fd_policy = _probe_proc_fd_policy()
+
+    spool_fds: list[int] = []
+    for _ in range(2):
+        fd, path, nlink, cloexec, inheritable, mode = _open_spool(root)
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py | sed -n '520,820p'
+fd, path, nlink, cloexec, inheritable, mode = _open_spool(root)
+        spool_fds.append(fd)
+        st = os.fstat(fd)
+        result.spool_ids.append([st.st_dev, st.st_ino])
+        result.spool_nlink_at_spawn.append(nlink)
+        result.spool_modes.append(mode)
+        result.spool_cloexec.append(cloexec)
+        result.spool_inheritable.append(inheritable)
+        result.spool_creation_paths.append(path)
+    result.spool_creation_path_absent = all(
+        not os.path.lexists(p) for p in result.spool_creation_paths
+    )
+
+    r_out, w_out = os.pipe()
+    r_err, w_err = os.pipe()
+
+    child_env = dict(os.environ)
+    # R4.1 — the ONLY child-environment rebinding is XDG_DATA_HOME and
+    # XDG_STATE_HOME. HOME, XDG_CONFIG_HOME, and XDG_CACHE_HOME are never set,
+    # cleared, or rebound here.
+    child_env["XDG_DATA_HOME"] = root.data_home
+    child_env["XDG_STATE_HOME"] = root.state_home
+    for key, value in (env_overrides or {}).items():
+        child_env[str(key)] = str(value)
+
+    latch: dict = {"signal": "", "at": 0.0, "killed": False}
+    previous_handlers: dict = {}
+    proc = None
+
+    def _handler(signum, _frame):
+        if not latch["signal"]:
+            latch["signal"] = signal.Signals(signum).name
+            latch["at"] = time.monotonic()
+            if proc is not None and result.child_pgid:
+                _terminate_group(result.child_pgid, signal.SIGTERM)
+
+    try:
+        proc = subprocess.Popen(  # noqa: S603 — argv is wrapper-owned
+            argv,
+            cwd=cwd,
+            env=child_env,
+            stdin=subprocess.DEVNULL,  # existing stdin handling is unchanged
+            stdout=w_out,
+            stderr=w_err,
+            close_fds=True,
+            start_new_session=True,  # fresh process group AND session
+        )
+    finally:
+        os.close(w_out)
+        os.close(w_err)
+
+    result.child_pid = proc.pid
+    try:
+        result.child_pgid = os.getpgid(proc.pid)
+    except OSError:
+        result.child_pgid = proc.pid
+
+    for signame in ("SIGHUP", "SIGINT", "SIGTERM"):
+        signum = getattr(signal, signame)
+        try:
+            previous_handlers[signum] = signal.signal(signum, _handler)
+        except (ValueError, OSError):  # not the main thread / unsupported
+            pass
+
+    try:
+        deadline = time.monotonic() + max(timeout, 0.1)
+        open_pipes = {r_out: spool_fds[0], r_err: spool_fds[1]}
+        while open_pipes:
+            if latch["signal"] and not latch["killed"]:
+                if time.monotonic() - latch["at"] >= kill_grace:
+                    _terminate_group(result.child_pgid, signal.SIGKILL)
+                    latch["killed"] = True
+            remaining = deadline - time.monotonic()
+            if remaining <= 0:
+                # An escaped descendant retaining a capture pipe prevents EOF:
+                # `capture-stable` is never reached and we fail closed.
+                result.diagnostics.append("capture pipes did not reach EOF before the deadline")
+                break
+            ready, _, _ = select.select(list(open_pipes), [], [], min(remaining, 0.25))
+            for fd in ready:
+                try:
+                    chunk = os.read(fd, 65536)
+                except OSError:
+                    chunk = b""
+                if not chunk:
+                    os.close(fd)
+                    del open_pipes[fd]
+                else:
+                    os.write(open_pipes[fd], chunk)
+        else:
+            result.pipes_eof = True
+
+        for fd in list(open_pipes):
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+        if result.pipes_eof:
+            try:
+                result.exit_code = proc.wait(timeout=max(kill_grace, 1.0))
+                result.child_reaped = True
+            except subprocess.TimeoutExpired:
+                _terminate_group(result.child_pgid, signal.SIGTERM)
+                try:
+                    result.exit_code = proc.wait(timeout=max(kill_grace, 1.0))
+                    result.child_reaped = True
+                except subprocess.TimeoutExpired:
+                    _terminate_group(result.child_pgid, signal.SIGKILL)
+                    try:
+                        result.exit_code = proc.wait(timeout=max(kill_grace, 1.0))
+                        result.child_reaped = True
+                    except subprocess.TimeoutExpired:
+                        result.diagnostics.append("direct child was not reaped")
+        else:
+            # Fail closed. Reclaim the managed group with TERM then a bounded
+            # KILL so the wrapper does not leak the capture's processes.
+            _terminate_group(result.child_pgid, signal.SIGTERM)
+            try:
+                proc.wait(timeout=max(kill_grace, 1.0))
+            except subprocess.TimeoutExpired:
+                _terminate_group(result.child_pgid, signal.SIGKILL)
+                try:
+                    proc.wait(timeout=max(kill_grace, 1.0))
+                except subprocess.TimeoutExpired:
+                    pass
+
+        # managed-group-drained: the ORIGINAL process group returns ESRCH.
+        drain_deadline = time.monotonic() + max(drain_timeout, 0.1)
+        escalated = False
+        while time.monotonic() < drain_deadline:
+            if _group_drained(result.child_pgid):
+                result.managed_group_drained = True
+                break
+            if not escalated and time.monotonic() > drain_deadline - max(kill_grace, 1.0):
+                # Bounded escalation, confined to the group this supervisor
+                # created. It never reaches a process outside that group.
+                _terminate_group(result.child_pgid, signal.SIGTERM)
+                _terminate_group(result.child_pgid, signal.SIGKILL)
+                escalated = True
+            time.sleep(0.05)
+        else:
+            if _group_drained(result.child_pgid):
+                result.managed_group_drained = True
+        if not result.managed_group_drained:
+            result.diagnostics.append("managed process group did not drain")
+
+        result.nonce_matched = bool(nonce)
+
+        # Classify, sanitize, and persist ONLY after capture-stable — and never
+        # after a caught signal (no capture-derived persistence before the first
+        # persistence write).
+        if result.capture_stable and not latch["signal"]:
+            snapshots = []
+            for fd in spool_fds:
+                os.lseek(fd, 0, os.SEEK_SET)
+                chunks = []
+                while True:
+                    chunk = os.read(fd, 65536)
+                    if not chunk:
+                        break
+                    chunks.append(chunk)
+                snapshots.append(b"".join(chunks).decode("utf-8", errors="replace"))
+            # The spool descriptors are closed promptly after their FINAL
+            # processing read (hygiene only — not claimed to defeat ptrace or a
+            # prior hostile duplicate), and the spool is NOT reread for
+            # persistence.
+            for fd in spool_fds:
+                os.close(fd)
+            spool_fds = []
+            result.spool_closed_after_final_read = True
+
+            raw_stdout, raw_stderr = snapshots
+            # R4.7: the SOLE bounded raw DECISION-provenance exception. Only the
+            # closed-enum value survives this call.
+            result.local_failure_class = local_failure_class(raw_stdout, raw_stderr, root)
+
+            if stdout_dest:
+                write_sanitized(stdout_dest, raw_stdout, root)
+            if stderr_dest:
+                write_sanitized(stderr_dest, raw_stderr, root)
+            result.persisted = True
+        else:
+            result.signal_latched = latch["signal"]
+    finally:
+        for signum, handler in previous_handlers.items():
+            try:
+                signal.signal(signum, handler)
+            except (ValueError, OSError):
+                pass
+        for fd in spool_fds:
+            try:
+                os.close(fd)
+            except OSError:
+                pass
+
+    result.signal_latched = latch["signal"]
+    result.diagnostics = [sanitize_text(d, root) for d in result.diagnostics]
+    return result
+
+
+# ---------------------------------------------------------------------------
+# Cleanup — identity-checked, fd-rooted, no-follow, BEST-EFFORT (R4.5)
+# ---------------------------------------------------------------------------
+
+
+def _purge_dir(dirfd: int, root_dev: int, depth: int = 0) -> bool:
+    if depth > 64:
+        return False
+    ok = True
+    try:
+        names = os.listdir(dirfd)
+    except OSError:
+        return False
+    for name in names:
+        try:
+            st = os.lstat(name, dir_fd=dirfd)
+        except FileNotFoundError:
+            continue
+        except OSError:
+            ok = False
+            continue
+        if st.st_dev != root_dev:
+            # Boundary ambiguity (a mount point appeared inside the root).
+            ok = False
+            continue
+        if stat.S_ISDIR(st.st_mode):
+            try:
+                sub = os.open(
+                    name, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW, dir_fd=dirfd
+                )
+            except OSError:
+                ok = False
+                continue
+            try:
+                if not _purge_dir(sub, root_dev, depth + 1):
+                    ok = False
+                    continue
+            finally:
+                os.close(sub)
+            try:
+                os.rmdir(name, dir_fd=dirfd)
+            except OSError:
+                ok = False
+        else:
+            try:
+                os.unlink(name, dir_fd=dirfd)  # never follows the final component
+            except FileNotFoundError:
+                continue
+            except OSError:
+                ok = False
+    return ok
+
+
+def cleanup_runtime_root(
+    root: str, dev: int, ino: int, *, after_purge_hook=None
+) -> str:
+    """Best-effort removal of the wrapper-created runtime root.
+
+    NOT "safe". Aborts and LEAVES RESIDUE on identity/boundary ambiguity,
+    repopulation, or a non-empty directory at removal time. Adds no projection,
+    transaction, or rollback subsystem. Best-effort residue may remain: the root
+    is created 0700, but its mode and name are not guaranteed afterwards.
+
+    ``after_purge_hook`` is a deterministic test seam used by the fixture to
+    reproduce repopulation; production callers never pass it.
+    """
+    try:
+        st = os.lstat(root)
+    except OSError:
+        return "aborted-missing"
+    if not stat.S_ISDIR(st.st_mode):
+        return "aborted-identity-ambiguous"
+    if st.st_dev != dev or st.st_ino != ino:
+        return "aborted-identity-ambiguous"
+    try:
+        dirfd = os.open(root, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    except OSError:
+        return "aborted-identity-ambiguous"
+    try:
+        fst = os.fstat(dirfd)
+        if fst.st_dev != dev or fst.st_ino != ino:
+            return "aborted-identity-ambiguous"
+        purged = _purge_dir(dirfd, dev)
+    finally:
+        os.close(dirfd)
+    if after_purge_hook is not None:
+        after_purge_hook(root)
+    if not purged:
+        return "aborted-non-empty"
+    try:
+        os.rmdir(root)
+    except OSError as exc:
+        if exc.errno == errno.ENOTEMPTY:
+            return "aborted-repopulated"
+        return "aborted-non-empty"
+    return "removed"
+
+
+# ---------------------------------------------------------------------------
+# CLI — the wrapper's only interface to this helper
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py | sed -n '820,1100p'
+# CLI — the wrapper's only interface to this helper
+# ---------------------------------------------------------------------------
+
+
+def _cmd_create_root(args) -> int:
+    root = create_runtime_root(args.parent or None)
+    print(json.dumps(root.to_json(), sort_keys=True))
+    return 0
+
+
+def _cmd_run(args) -> int:
+    root = runtime_root_from_parts(args.root, args.sentinel)
+    env_overrides = {}
+    for item in args.env or []:
+        key, _, value = item.partition("=")
+        if key:
+            env_overrides[key] = value
+    result = run_supervised(
+        args.argv,
+        root=root,
+        nonce=args.nonce,
+        cwd=args.cwd or None,
+        env_overrides=env_overrides,
+        stdout_dest=args.stdout_dest or None,
+        stderr_dest=args.stderr_dest or None,
+        timeout=args.timeout,
+        kill_grace=args.kill_grace,
+    )
+    print(json.dumps(result.status_json(args.nonce), sort_keys=True))
+    if not result.persisted:
+        return 70
+    return 0
+
+
+def _cmd_cleanup_root(args) -> int:
+    status = cleanup_runtime_root(args.root, args.dev, args.ino)
+    print(json.dumps({"cleanup": status}, sort_keys=True))
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(prog="opencode_capture")
+    sub = parser.add_subparsers(dest="command", required=True)
+
+    create = sub.add_parser("create-root")
+    create.add_argument("--parent", default="")
+    create.set_defaults(func=_cmd_create_root)
+
+    run = sub.add_parser("run")
+    run.add_argument("--root", required=True)
+    run.add_argument("--sentinel", default="")
+    run.add_argument("--nonce", required=True)
+    run.add_argument("--cwd", default="")
+    run.add_argument("--env", action="append", default=[])
+    run.add_argument("--stdout-dest", default="")
+    run.add_argument("--stderr-dest", default="")
+    run.add_argument("--timeout", type=float, default=DEFAULT_CAPTURE_TIMEOUT)
+    run.add_argument("--kill-grace", type=float, default=DEFAULT_KILL_GRACE)
+    run.add_argument("argv", nargs=argparse.REMAINDER)
+    run.set_defaults(func=_cmd_run)
+
+    cleanup = sub.add_parser("cleanup-root")
+    cleanup.add_argument("--root", required=True)
+    cleanup.add_argument("--dev", type=int, required=True)
+    cleanup.add_argument("--ino", type=int, required=True)
+    cleanup.set_defaults(func=_cmd_cleanup_root)
+
+    args = parser.parse_args(argv)
+    if args.command == "run":
+        if args.argv and args.argv[0] == "--":
+            args.argv = args.argv[1:]
+        if not args.argv:
+            parser.error("run requires a child argv after --")
+    return args.func(args)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh | sed -n '1,260p'
+#!/usr/bin/env bash
+# dispatch-family-review.sh — minimal wrapper for v1.3+ external family
+# dispatch. Reads an intent entry, invokes the real CLI, captures raw
+# output, writes a result entry atomically, enforces provider-family
+# match and evidence-cap post-run.
+#
+# This is the wrapper that closes the v1.3.0 incident class: orchestrator
+# sessions can no longer hand-author dispatch-result entries or simulate
+# provider diversity by spawning Claude subagents with foreign family
+# labels. All external-CLI dispatches MUST go through this wrapper.
+#
+# Usage:
+#   bash scripts/dispatch-family-review.sh \
+#     --family <codex|gemini|claude|gpt> \
+#     --lens <intent.role> \
+#     --prompt-file <path> \
+#     --model <auto|model-id> \
+#     --dispatch-id <id matching intent.dispatches[].dispatch_id> \
+#     --artifact-path <path> \
+#     --intent-file <path to dispatch-intent.yaml> \
+#     --result-file <path to dispatch-result.yaml> \
+#     [--manifest <path to deliverable manifest>]
+#
+# Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
+#   --family-as <variant>     records the variant family (e.g. claude-sonnet,
+#                             claude-opus, claude-haiku) in the dispatch
+#                             result entry AND the appended receipt while
+#                             keeping the binary allowlist tight on --family.
+#                             The variant's provider stem MUST equal --family;
+#                             --model MUST be a literal that matches the
+#                             variant suffix (no --model auto). Without
+#                             --family-as, the receipt records the bare
+#                             --family value (legacy v1.3+ behavior).
+#                             Example for a claude-sonnet peer review from
+#                             a claude-opus orchestrator session:
+#                               --family claude --family-as claude-sonnet \
+#                               --model sonnet --orchestrator-family claude
+#
+# Strict-P3 receipt append (v1.6+, issue #5):
+#   --append-receipt <inventory>  append one strict-P3 receipt entry to the
+#                                 named inventory YAML after the dispatch-
+#                                 result.yaml write succeeds. The other
+#                                 three flags below are REQUIRED when
+#                                 --append-receipt is set (strict-P3 has
+#                                 no "unknown" loophole for receipt
+#                                 provenance):
+#   --phase <B.1|B.2|D.2|D.5>     receipt phase; other phases are not
+#                                 strict-P3 receipt-bound.
+#   --template-id <id>            template the prompt was rendered from
+#                                 (e.g. 03-review-board-peer).
+#   --template-version <ver>      semver-shaped template version.
+#   --round <n>                   (optional, default 1) review round
+#                                 number; uniqueness check uses
+#                                 (phase, role, family, round).
+#
+# Model selection (v1.3+ R-2, P14):
+#   --model auto              (default when --model is omitted) — the
+#                             wrapper delegates model choice to the
+#                             target CLI's own default configuration
+#                             and records the resolved model via post-
+#                             dispatch banner parse. For claude, this
+#                             expands to the published alias 'opus'
+#                             (CLI resolves to latest). For codex and
+#                             gemini, the wrapper omits -m/--model and
+#                             lets the CLI pick.
+#   --model <literal>         requires --orchestrator-family to be
+#                             declared AND match --family. Otherwise
+#                             the wrapper exits 64 citing P14
+#                             (orchestrator cannot specify model for
+#                             another provider family).
+#
+# Optional:
+#   --manifest <path>        (v1.10.1+ R-27) deliverable manifest used for
+#                             cli_capability_matrix expected_version_regex
+#                             checks. For new Gemini-family work,
+#                             manifest_version >= 1.10.1 requires AGY by
+#                             default; intentional Gemini-direct dispatch
+#                             must include
+#                             legacy_execution_cli_override_reason.
+#   --artifact-root <path>    (v1.4+ M8) repo-relative path naming the
+#                             boundary root under which expected_artifact,
+#                             --result-file, .prompts/, and .raw/ all
+#                             live. When absent, defaults to the intent
+#                             file's top-level `artifact_root:` field
+#                             if declared, else the legacy
+#                             `<bundle>/review-board/` root (v1.3
+#                             behavior preserved). If BOTH this flag
+#                             and the intent's `artifact_root:` are
+#                             given, they MUST match (mismatch →
+#                             exit 64). Security invariants (F19 /
+#                             F22 / F23 / F25 / F26 / F27 symlink +
+#                             traversal + _invalidated/ checks) apply
+#                             unchanged under the configured root.
+#   --adopter-root <path>     (v1.6.1+ F31) absolute path naming the
+#                             adopter repo root used as the anchor for
+#                             repo-relative artifact_root resolution.
+#                             When absent, the wrapper walks upward from
+#                             the framework checkout looking for
+#                             `.llm-dev/config.yaml` (primary marker),
+#                             then `.git` / `manifests/`. Pre-v1.6.1
+#                             dropped this discovery in adopter layouts
+#                             (`<adopter>/.llm-dev/framework/`) and
+#                             anchored under the framework submodule,
+#                             desynchronizing wrapper writes from
+#                             verifier reads (Issue #53). Explicit
+#                             override is primarily for fixtures.
+#
+# Provider-capacity fallback (v1.4+ M5):
+#   When the dispatch's intent entry declares an optional
+#   `fallback_models: [<model>, ...]` list AND the primary CLI
+#   invocation returns a non-zero exit with a 429-pattern stderr OR
+#   Gemini exits 0 with a 429-pattern stderr and non-verdict stdout
+#   (regex: (^|[^0-9])429([^0-9]|$) | too many requests | rate-?limit
+#   | quota-?exceeded | RESOURCE_EXHAUSTED, case-insensitive), the
+#   wrapper iterates the declared same-family chain bounded at 2
+#   fallback attempts (3 total invocations max, including primary).
+#   Each fallback invokes the CLI with the literal candidate model
+#   (-m / --model) only after same-family validation; cross-family
+#   substitution must be represented as a separate intent entry.
+#   Success criterion for a fallback attempt: exit_code == 0 AND
+#   verdict-shaped stdout AND (stderr does NOT match the 429 pattern
+#   OR Gemini recovered internally with verdict-shaped stdout). On
+#   success, the candidate's raw_stdout/raw_stderr are promoted to the
+#   canonical paths; the result entry records fallback_reason,
+#   fallback_candidate_chain, fallback_attempts[] (one entry per
+#   attempt with model, exit_code, stderr_tail_200, started_at,
+#   ended_at, 429_detected, stdout_substantive, resolved_model). When
+#   429 is detected, stderr_tail_200 is a 429-centered excerpt so the
+#   persisted result preserves the signal that authorized fallback.
+#   On chain exhaustion, the
+#   wrapper exits non-zero with fallback_reason='429_exhausted' and
+#   prints the last attempt's stderr tail. No silent retry maze; no
+#   unbounded loop; no behavior change when fallback_models is absent
+#   or when the primary succeeds with verdict-shaped output.
+#   Optional `model_restrictions` may appear either at intent top-level
+#   keyed by family (`model_restrictions.gemini`) or on a dispatch
+#   entry. `denied_models[]` rejects named fallback candidates before
+#   CLI invocation. `allowed_models[]`, when non-empty, narrows named
+#   fallback candidates to that exact set.
+#   --orchestrator-family <f> the orchestrator session's own family.
+#                             Required when passing a literal --model
+#                             for same-family dispatch; otherwise
+#                             ignored. Default (absent) treats any
+#                             literal --model as cross-provider and
+#                             rejects it — safe default under P14.
+#   --cli-binary <path>       override PATH lookup. (v1.3+ R-8):
+#                             requires --test-mode; rejected in
+#                             production dispatch. Real dispatches
+#                             MUST resolve the CLI binary via the
+#                             PATH allowlist (codex|gemini|claude
+#                             stem allowlist; see F1).
+#   --test-mode               opt-in test-fixture mode. Required
+#                             when --cli-binary is used. Records
+#                             test_mode: true in the dispatch-result
+#                             entry; verify-family-dispatch.sh
+#                             --require-complete refuses result
+#                             entries with test_mode: true (they are
+#                             not production dispatches).
+#   --evidence-cap <label>    override intent.evidence_cap (may only
+#                             STRENGTHEN — narrower or equal to intent)
+#
+# Portability (v1.3 F15): prompt, stdin, and raw-stdout paths are
+# normalized to live under review-board/ in the repo; the wrapper
+# copies the input prompt to review-board/.prompts/<dispatch-id>.md if
+# it is not already there. The dispatch-result.yaml records repo-
+# relative paths for all three fields so the committed result is
+# portable across checkouts (CI, reviewer machines) — the earlier
+# host-local paths would have failed cross-host verification even with
+# a correctly-dispatched verdict.
+#
+# Exit codes:
+#   0   — dispatch complete, result entry appended, caps respected
+#   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
+#   2   — prerequisite missing (python3/pyyaml/CLI binary)
+#   64  — argument error
+#
+# References:
+#   playbook.md § External family dispatch (v1.3+)
+#   templates/02-phase-dispatch-handoff.md § Dispatch provenance contract
+
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# shellcheck source=scripts/_lib/agy-health.sh
+source "$script_dir/_lib/agy-health.sh"
+
+# ---- defaults / args -------------------------------------------------
+
+family=""
+lens=""
+prompt_file=""
+model=""
+dispatch_id=""
+artifact_path=""
+intent_file=""
+result_file=""
+manifest_file=""
+cli_binary_override=""
+cap_override=""
+orchestrator_family=""
+artifact_root_arg=""
+adopter_root_arg=""
+test_mode=0
+
+# Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
+# set, the wrapper appends one receipt entry to the named inventory
+# after the dispatch-result.yaml has been written (and only on
+# exit_code=0). The other three append-receipt-* flags (--phase,
+# --template-id, --template-version) are required when --append-receipt
+# is set — there is no "unknown" loophole; orchestrators MUST attest
+# provenance explicitly.
+append_receipt=""
+receipt_phase=""
+receipt_template_id=""
+receipt_template_version=""
+receipt_round=""
+
+# F37 (v1.7.0, Issue #16): parallel sibling-slot dispatch attestation.
+# --dispatch-batch-id <id>  records a stable identifier shared by one
+#                           coordinated strict-P3 sibling dispatch wave.
+#                           Written to both dispatch-result.yaml and
+#                           (when --append-receipt) the receipt.
+# --allow-sequential <r>    records an explicit operator authorization
+#                           that this dispatch ran sequentially rather
+#                           than as part of a parallel batch (or as a
+#                           one-slot retry). Captured as
+#                           sequential_dispatch_caveat: {reason, timestamp}.
+# Either or both may be set; verify-lifecycle.sh enforces that v1.7.0
+# strict-P3 sibling phases satisfy ONE of (a) shared batch id, or (b)
+# explicit caveat on every receipt.
+dispatch_batch_id=""
+sequential_dispatch_caveat_reason=""
+sequential_dispatch_caveat_timestamp=""
+# Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+# the receipt + dispatch_result, while --family stays constrained to
+# the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+# wrapper enforces that --model matches the variant (so the actual
+# invoked model can't drift from the declared variant — closes the
+# bypass where claude-sonnet is claimed but the CLI default opus runs).
+family_as=""
+
+# v1.10.0 Slice 2: explicit AGY execution-CLI substrate for Gemini-
+# family work. AGY is selected only when intent declares
+# `expected_cli: agy` AND the operator passes `--expected-cli agy`.
+# Defaults preserve Gemini-default behavior — ordinary `--family gemini`
+# dispatches continue to use Gemini CLI per the dispatch spec §4. The
+# default flip is Slice 4, not this slice.
+#
+# agy_print_timeout (<CLI_AGY_TIMEOUT?>) is the wrapper-owned value
+# passed as `--print-timeout`. Override with LLM_DEV_AGY_TIMEOUT.
+# Default 10m matches the AGY health-detail block in
+# scripts/cli-probe.sh and the architecture §5 example.
+expected_cli_override=""
+gemini_via_agy_substrate=0
+opencode_advisory_route=0
+opencode_attested_route=0
+agy_print_timeout="${LLM_DEV_AGY_TIMEOUT:-10m}"
+agy_log_file_supported=0
+agy_dispatch_log_path_rel=""
+agy_dispatch_log_path_abs=""
+[0m
+[0m$ [0mgit grep -n -E 'HOME=|XDG_CONFIG_HOME=|XDG_CACHE_HOME=' 3849a742477177e721eac0971a94c9e8f36f821f -- scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh scripts/_lib/opencode_capture.py
+(no output)
+[0m
+[0m$ [0mgit grep -n -E 'opencode_capture|XDG_|env_overrides|--env|run_supervised|env\b' 3849a742477177e721eac0971a94c9e8f36f821f -- scripts/dispatch-family-review.sh
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2447:# identity recorded) holding distinct XDG_DATA_HOME / XDG_STATE_HOME children.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2452:# R4.1 (exact): the ONLY child-environment rebinding is XDG_DATA_HOME and
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2453:# XDG_STATE_HOME. The wrapper does not set, clear, or rebind HOME,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2454:# XDG_CONFIG_HOME, or XDG_CACHE_HOME; existing argv and configuration-discovery
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2456:opencode_capture_helper="$bundle/scripts/_lib/opencode_capture.py"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2461:opencode_capture_stable=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2462:opencode_capture_failed=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2463:opencode_capture_child_exit=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2480:  [[ "$opencode_capture_stable" == "1" ]] || return 0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2482:  python3 "$opencode_capture_helper" cleanup-root \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2508:# Sets: opencode_capture_failed, opencode_capture_stable,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2509:#       opencode_capture_child_exit, opencode_attempt_local_class.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2511:# checks opencode_capture_failed).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2521:  opencode_capture_failed=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2522:  opencode_capture_stable=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2524:  opencode_capture_child_exit=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2533:    "$opencode_capture_helper" run
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2542:    supervisor_args+=(--env "OPENCODE_CONFIG_CONTENT=$opencode_config_content")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2558:from opencode_capture import nonce_ack
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2565:  opencode_capture_child_exit="$(python3 -c 'import json,sys; print(int((json.load(open(sys.argv[1])) or {}).get("exit_code", -1)))' "$status_file" 2>/dev/null || printf -- '-1')"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2575:    opencode_capture_failed=1
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2576:    opencode_capture_stable=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2579:  opencode_capture_stable=1
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2580:  return "$opencode_capture_child_exit"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2588:  [[ "$opencode_capture_failed" == "1" ]] || return 0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2595:  if [[ ! -f "$opencode_capture_helper" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2596:    echo "dispatch-family-review: refusing — missing capture supervisor helper: $opencode_capture_helper" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2599:  opencode_runtime_json="$(python3 "$opencode_capture_helper" create-root)" || {
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2853:    "XDG_DATA_HOME": "<redacted>",
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2854:    "XDG_STATE_HOME": "<redacted>",
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4868:# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh | sed -n '2440,2610p'
+;;
+esac
+
+# ---- i205: wrapper-owned per-capture XDG runtime root ---------------
+#
+# Every OpenCode capture gets ONE private, wrapper-owned, writable runtime root
+# (Python tempfile.mkdtemp under a validated absolute temp parent, mode 0700,
+# identity recorded) holding distinct XDG_DATA_HOME / XDG_STATE_HOME children.
+# It is scoped to the OpenCode `--version` probe and every EXISTING
+# primary/fallback attempt of this capture: one capture owns one root, reused
+# across its existing bounded attempts, never shared across captures.
+#
+# R4.1 (exact): the ONLY child-environment rebinding is XDG_DATA_HOME and
+# XDG_STATE_HOME. The wrapper does not set, clear, or rebind HOME,
+# XDG_CONFIG_HOME, or XDG_CACHE_HOME; existing argv and configuration-discovery
+# inputs remain unchanged.
+opencode_capture_helper="$bundle/scripts/_lib/opencode_capture.py"
+opencode_runtime_root=""
+opencode_runtime_root_dev=""
+opencode_runtime_root_ino=""
+opencode_runtime_sentinel=""
+opencode_capture_stable=0
+opencode_capture_failed=0
+opencode_capture_child_exit=0
+opencode_attempt_local_class=""
+opencode_local_failure_class=""
+opencode_runtime_cleaned=0
+opencode_signal_latched=""
+opencode_supervisor_pid=""
+
+# Cleanup is identity-checked, fd-rooted, no-follow, and BEST-EFFORT — not
+# "safe". It runs ONLY after `capture-stable`; when the capture never reached
+# that state the wrapper fails closed and best-effort residue may remain. It
+# aborts and leaves residue on ambiguity, repopulation, or a non-empty
+# directory. No projection, transaction, or rollback subsystem is added, and no
+# result/artifact transaction semantics change.
+opencode_runtime_cleanup() {
+  [[ "$opencode_route" == "1" ]] || return 0
+  [[ -n "$opencode_runtime_root" ]] || return 0
+  [[ "$opencode_runtime_cleaned" == "1" ]] && return 0
+  [[ "$opencode_capture_stable" == "1" ]] || return 0
+  opencode_runtime_cleaned=1
+  python3 "$opencode_capture_helper" cleanup-root \
+    --root "$opencode_runtime_root" \
+    --dev "$opencode_runtime_root_dev" \
+    --ino "$opencode_runtime_root_ino" >/dev/null 2>&1 || true
+}
+
+# The first catchable HUP/INT/TERM is latched and forwarded to the supervisor,
+# which sends TERM and then a bounded KILL to the CHILD PROCESS GROUP. The
+# supervisor is backgrounded and waited on interruptibly below — a foreground
+# child would make Bash defer these traps.
+opencode_forward_signal() {
+  local sig="$1"
+  if [[ -z "$opencode_signal_latched" ]]; then
+    opencode_signal_latched="$sig"
+    if [[ -n "$opencode_supervisor_pid" ]]; then
+      kill -TERM "$opencode_supervisor_pid" 2>/dev/null || true
+    fi
+  fi
+}
+
+# Supervise one OpenCode invocation (the --version probe, or one existing
+# primary/fallback attempt) in a fresh process group/session. Classification,
+# sanitization, and persistence happen ONLY after `capture-stable`, from ONE
+# wrapper-owned post-capture snapshot; the spool is never reread for
+# persistence, and the child is given no capture pathname.
+#
+# Sets: opencode_capture_failed, opencode_capture_stable,
+#       opencode_capture_child_exit, opencode_attempt_local_class.
+# Returns the CHILD's exit code (0 when the capture failed closed; the caller
+# checks opencode_capture_failed).
+opencode_supervised_capture() {
+  local stdout_dest="$1" stderr_dest="$2"
+  shift 2
+  local nonce status_file expected_ack actual_ack stable persisted rc
+  # Preserve the caller's errexit state exactly: invoke_cli_attempt calls this
+  # with `set +e` and re-enables errexit itself after reading $?.
+  local errexit_was_set=0
+  [[ $- == *e* ]] && errexit_was_set=1
+
+  opencode_capture_failed=0
+  opencode_capture_stable=0
+  opencode_attempt_local_class=""
+  opencode_capture_child_exit=0
+
+  nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+  status_file="$(mktemp -t opencode-capture-status)"
+
+  # Existing configuration discovery is unchanged: the inline
+  # OPENCODE_CONFIG_CONTENT is passed exactly as before for the model attempts,
+  # and (as before) is absent from the --version probe.
+  local -a supervisor_args=(
+    "$opencode_capture_helper" run
+    --root "$opencode_runtime_root"
+    --sentinel "$opencode_runtime_sentinel"
+    --nonce "$nonce"
+    --cwd "$repo_root"
+    --stdout-dest "$stdout_dest"
+    --stderr-dest "$stderr_dest"
+  )
+  if [[ -n "${opencode_config_content:-}" ]]; then
+    supervisor_args+=(--env "OPENCODE_CONFIG_CONTENT=$opencode_config_content")
+  fi
+
+  set +e
+  python3 "${supervisor_args[@]}" -- "$@" >"$status_file" &
+  opencode_supervisor_pid=$!
+  wait "$opencode_supervisor_pid"
+  rc=$?
+  [[ "$errexit_was_set" == "1" ]] && set -e
+  opencode_supervisor_pid=""
+
+  expected_ack="$(python3 - "$bundle" "$nonce" <<'PY'
+import sys
+from pathlib import Path
+bundle, nonce = sys.argv[1:3]
+sys.path.insert(0, str(Path(bundle) / "scripts" / "_lib"))
+from opencode_capture import nonce_ack
+print(nonce_ack(nonce))
+PY
+)"
+  actual_ack="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("nonce_ack",""))' "$status_file" 2>/dev/null || true)"
+  stable="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("capture_stable") else "0")' "$status_file" 2>/dev/null || printf '0')"
+  persisted="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("persisted") else "0")' "$status_file" 2>/dev/null || printf '0')"
+  opencode_capture_child_exit="$(python3 -c 'import json,sys; print(int((json.load(open(sys.argv[1])) or {}).get("exit_code", -1)))' "$status_file" 2>/dev/null || printf -- '-1')"
+  opencode_attempt_local_class="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("local_failure_class",""))' "$status_file" 2>/dev/null || true)"
+  rm -f "$status_file"
+
+  if [[ -n "$opencode_signal_latched" \
+     || "$rc" -ne 0 \
+     || "$stable" != "1" \
+     || "$persisted" != "1" \
+     || -z "$actual_ack" \
+     || "$actual_ack" != "$expected_ack" ]]; then
+    opencode_capture_failed=1
+    opencode_capture_stable=0
+    return 0
+  fi
+  opencode_capture_stable=1
+  return "$opencode_capture_child_exit"
+}
+
+# Fail closed on a capture that never reached `capture-stable` (for example an
+# escaped descendant retaining a capture pipe prevents EOF) or on a caught
+# signal: no classification, no sanitization, no capture-derived persistence,
+# and no cleanup. Best-effort residue may remain.
+opencode_fail_closed_if_unstable() {
+  [[ "$opencode_capture_failed" == "1" ]] || return 0
+  echo "dispatch-family-review: refusing — the OpenCode capture did not reach capture-stable${opencode_signal_latched:+ (latched signal: $opencode_signal_latched)}." >&2
+  echo "    No classification, sanitization, or capture-derived persistence occurred. Best-effort residue may remain." >&2
+  exit 1
+}
+
+if [[ "$opencode_route" == "1" ]]; then
+  if [[ ! -f "$opencode_capture_helper" ]]; then
+    echo "dispatch-family-review: refusing — missing capture supervisor helper: $opencode_capture_helper" >&2
+    exit 1
+  fi
+  opencode_runtime_json="$(python3 "$opencode_capture_helper" create-root)" || {
+    echo "dispatch-family-review: refusing — could not create the wrapper-owned OpenCode runtime root" >&2
+    exit 1
+  }
+  opencode_runtime_root="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["root"])')"
+  opencode_runtime_sentinel="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sentinel"])')"
+  opencode_runtime_root_dev="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["dev"])')"
+  opencode_runtime_root_ino="$(printf '%s' "$opencode_runtime_json" | python3 -c 'import json,sys; print(json.load(sys.stdin)["ino"])')"
+  opencode_runtime_json=""
+  trap 'opencode_runtime_cleanup' EXIT
+  trap 'opencode_forward_signal HUP' HUP
+  trap 'opencode_forward_signal INT' INT
+[0m
+[0m$ [0mgit grep -n -E 'HOME=|XDG_CONFIG_HOME=|XDG_CACHE_HOME=' 3849a742477177e721eac0971a94c9e8f36f821f -- CHANGELOG.md <redacted:secret> <redacted:secret> templates/02-phase-dispatch-handoff.md; echo "EXIT-FORBIDDEN-GREP $?"
+EXIT-FORBIDDEN-GREP 1
+[0m
+[0m$ [0mgit grep -n -E 'env_overrides|XDG_DATA_HOME|XDG_STATE_HOME|create-root|cleanup-root|run_supervised|opencode_capture' 3849a742477177e721eac0971a94c9e8f36f821f -- <redacted:secret> <redacted:secret>
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:53:    # OWN log inside this capture's wrapper-owned XDG_DATA_HOME) is accepted as
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:60:# supplies XDG_DATA_HOME / XDG_STATE_HOME to the dispatcher — it strips them
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:63:WRAPPER_OWNED_ENV_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:396:                # OWN log inside this capture's wrapper-owned XDG_DATA_HOME.
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:347:# XDG_DATA_HOME on EVERY invocation (the --version probe and each attempt) so
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:351:# pathname is supplied and only XDG_DATA_HOME/XDG_STATE_HOME are rebound.
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:353:  printf '%s\n' "${XDG_DATA_HOME:-<unset>}" >> "$OPENCODE_FIXTURE_XDG_LOG"
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:360:sbox_log="${XDG_DATA_HOME:-/nonexistent}/opencode/log/opencode.log"
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:361:sbox_resolved_dir="$(cd "${XDG_DATA_HOME:-/}" 2>/dev/null && pwd -P || printf '/nonexistent')"
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:371:      echo "opencode fixture-stub 0.0.0 (data=${XDG_DATA_HOME:-<unset>})"
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:530:        # log inside this capture's generated XDG_DATA_HOME, before any upstream
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:563:        echo "Unknown: FileSystem.open (${XDG_DATA_HOME}/opencode/log/other.log)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:571:        echo "Unknown: FileSystem.open (${XDG_DATA_HOME}/notopencode/log/opencode.log)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1723:    import opencode_capture as oc
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1801:    import opencode_capture as oc
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1815:    result_a = oc.run_supervised(
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1820:        env_overrides={"CAPTURE_DUMP": str(dump_a)},
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1837:    result_c = oc.run_supervised(
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1842:        env_overrides={"CAPTURE_DUMP": str(dump_c), "CAPTURE_CHILD_MODE": "escape-pipe"},
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:1867:            str(ROOT / "scripts" / "_lib" / "opencode_capture.py"),
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2004:        row["command_env_redacted"].pop("XDG_STATE_HOME", None)
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2007:        row["command_env_redacted"]["XDG_STATE_HOME"] = "/var/tmp/leaked"
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2010:        row["command_env_redacted"].pop("XDG_DATA_HOME", None)
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2011:        row["command_env_redacted"].pop("XDG_STATE_HOME", None)
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2182:        child_env.get("XDG_DATA_HOME") == root_a.data_home
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2183:        and child_env.get("XDG_STATE_HOME") == root_a.state_home
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2191:        "the ONLY child-environment rebinding is XDG_DATA_HOME and XDG_STATE_HOME; HOME/XDG_CONFIG_HOME/XDG_CACHE_HOME are untouched",
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2318:    markers = {"XDG_DATA_HOME": "<redacted>", "XDG_STATE_HOME": "<redacted>"}
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2488:    import opencode_capture as oc
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2602:        "then the raw capture-bound stderr signature matching this capture's exact generated XDG_DATA_HOME/opencode/log/opencode.log spelling binds sandbox-filesystem-denied",
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2707:        unchanged and not ({"XDG_DATA_HOME", "XDG_STATE_HOME"} & env_keys),
+[0m
+[0m$ [0mgit grep -n -E 'sandbox-filesystem-denied|XDG_DATA_HOME|XDG_STATE_HOME|redacted|both|neither|command_env' 3849a742477177e721eac0971a94c9e8f36f821f -- scripts/verify-family-dispatch.sh
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:297:    matches dispatch-family-review.sh:find_adopter_root exactly — both
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:383:    # upstream HTTP request (e.g. a corrupt XDG_DATA_HOME sqlite data dir
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:387:    # sandbox-filesystem-denied (i205 R1): OpenCode was denied opening its OWN
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:388:    # log file inside this capture's wrapper-owned XDG_DATA_HOME and died
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:394:    "sandbox-filesystem-denied",
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:398:# i205 R4.4 — the two exact redacted XDG markers a producer emits on every newly
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:401:OPENCODE_XDG_MARKER_KEYS = ("XDG_DATA_HOME", "XDG_STATE_HOME")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:402:OPENCODE_XDG_MARKER_VALUE = "<redacted>"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:405:def opencode_xdg_marker_problems(command_env_redacted, where):
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:406:    """Pair-atomicity + exact-value check for the two redacted XDG markers.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:410:    added. Shared by the result-row and receipt-row checks so both surfaces are
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:413:    if not isinstance(command_env_redacted, dict):
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:416:    present = [k for k in OPENCODE_XDG_MARKER_KEYS if k in command_env_redacted]
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:420:        missing = [k for k in OPENCODE_XDG_MARKER_KEYS if k not in command_env_redacted]
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:422:            f"{where} command_env_redacted presents {present!r} without {missing!r}: "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:423:            "the XDG redacted markers are both-or-neither"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:426:        if command_env_redacted.get(key) != OPENCODE_XDG_MARKER_VALUE:
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:428:                f"{where} command_env_redacted.{key} must be exactly "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:429:                f"{OPENCODE_XDG_MARKER_VALUE!r}, got {command_env_redacted.get(key)!r}"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:434:# prefix so extracted checkouts and old dispatch records both resolve.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3184:            res.get("endpoint_origin_redacted") is True
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3200:            res.get("endpoint_origin_redacted") is True
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3216:            res.get("endpoint_origin_redacted") is True
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3343:        provider_config = res.get("provider_config_redacted")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3346:                add_problem("OpenCode advisory result provider_config_redacted must be a mapping")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3351:                    add_problem("OpenCode advisory result provider_config_redacted.model_ref must match opencode_model_ref")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3355:                        add_problem("OpenCode advisory result provider_config_redacted.model_ref is not in declared family lineage")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3361:                    add_problem("OpenCode advisory result provider_config_redacted.provider_id must match opencode_provider_id")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3364:                    add_problem("OpenCode advisory result provider_config_redacted.options must be a mapping")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3376:                            "OpenCode advisory result <redacted:secret> "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3381:                            "OpenCode advisory result provider_config_redacted.options.apiKey_env "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3415:                add_problem("family=glm Neuralwatt OpenCode result requires provider_config_redacted")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3442:        # slice: the both-or-neither XDG redacted-marker validation. A result
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3444:        # "<redacted>". Pair atomicity and exact values are enforced only when
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3450:            res.get("command_env_redacted"), "OpenCode result"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3484:        ccr_provider_config = res.get("provider_config_redacted")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3487:                add_problem("Claude Code Router advisory result provider_config_redacted must be a mapping")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3494:                            f"provider_config_redacted.{config_model_field}={config_model_value!r} "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3507:                            f"provider_config_redacted.model_ref={config_model_ref!r} "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3596:    # merge_model_restrictions so both sides derive from the canonical
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3711:            in {"local-cli-error", "sandbox-filesystem-denied"}
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:3770:                        # (local-cli-error / sandbox-filesystem-denied), even when
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4801:    # portable, redacted reference exactly to prompt_path so a result cannot
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4812:        argv = res.get("command_argv_redacted")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4815:            add_problem("AGY receipt command_argv_redacted must be a list of strings")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4820:                    "AGY receipt command_argv_redacted must contain exactly one --print flag"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4895:# i205 R4.4 — receipt-row coverage for the both-or-neither XDG redacted-marker
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4977:            _env = _receipt.get("command_env_redacted")
+[0m
+[0m$ [0mgit grep -n -E 'local_failure_class|sandbox-filesystem-denied|sandbox_signature|local-cli-error|local_class|attempt_local|fallback|429|classify|malformed-output' 3849a742477177e721eac0971a94c9e8f36f821f -- scripts/dispatch-family-review.sh
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:108:# Provider-capacity fallback (v1.4+ M5):
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:110:#   `fallback_models: [<model>, ...]` list AND the primary CLI
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:111:#   invocation returns a non-zero exit with a 429-pattern stderr OR
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:112:#   Gemini exits 0 with a 429-pattern stderr and non-verdict stdout
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:113:#   (regex: (^|[^0-9])429([^0-9]|$) | too many requests | rate-?limit
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:116:#   fallback attempts (3 total invocations max, including primary).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:117:#   Each fallback invokes the CLI with the literal candidate model
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:120:#   Success criterion for a fallback attempt: exit_code == 0 AND
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:121:#   verdict-shaped stdout AND (stderr does NOT match the 429 pattern
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:124:#   canonical paths; the result entry records fallback_reason,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:125:#   fallback_candidate_chain, fallback_attempts[] (one entry per
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:127:#   ended_at, 429_detected, stdout_substantive, resolved_model). When
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:128:#   429 is detected, stderr_tail_200 is a 429-centered excerpt so the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:129:#   persisted result preserves the signal that authorized fallback.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:131:#   wrapper exits non-zero with fallback_reason='429_exhausted' and
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:133:#   unbounded loop; no behavior change when fallback_models is absent
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:137:#   entry. `denied_models[]` rejects named fallback candidates before
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:139:#   fallback candidates to that exact set.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:265:# Historical AGY fallback result fields remain defined for schema
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:266:# compatibility, but active execution_cli_fallback.allowed=true policies
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:268:fallback_policy_applied=0
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:269:fallback_reason_code=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:270:fallback_reason_detail=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:272:fallback_from_execution_cli=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:273:intent_fallback_policy_json='{}'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:519:# v1.10.0 Slice 5: pre-read the intent's execution_cli_fallback policy
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:543:            policy = d.get("execution_cli_fallback") or {}
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:583:                "fallback_policy": policy,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:595:    print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:597:    print(json.dumps({"manifest_version": "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:605:    intent_fallback_policy_json="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.dumps(json.load(sys.stdin).get("fallback_policy") or {}))' 2>/dev/null || echo '{}')"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:616:  if [[ -z "$intent_fallback_policy_json" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:617:    intent_fallback_policy_json='{}'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:621:# v1.10.0 Slice 5: validate the fallback policy shape early. Refuses
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:625:# <redacted:secret> §3.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:626:if [[ "$intent_fallback_policy_json" != "{}" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:627:  policy_problem="$(python3 - "$intent_fallback_policy_json" <<'PY'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:635:    print("execution_cli_fallback.allowed must be boolean")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:638:    print("execution_cli_fallback.allowed=true is retired; Gemini-family dispatch must use expected_cli: agy and halt with an AGY health class when AGY is unavailable")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:642:        print("execution_cli_fallback.allowed_clis must be a non-empty list when allowed=true")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:645:        print(f"execution_cli_fallback.allowed_clis must be exactly ['gemini'] under v1.10.0 (got {clis!r})")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:649:        print("execution_cli_fallback.allowed_reason_codes must be a non-empty list when allowed=true")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:653:        print(f"execution_cli_fallback.allowed_reason_codes contains unknown codes: {bad!r}; allowed enum: {sorted(allowed_codes_enum)!r}")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:658:    echo "dispatch-family-review: refusing — invalid intent.execution_cli_fallback policy" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:660:    echo "    See <redacted:secret> §3." >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:693:# alongside. See <redacted:secret> §6.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:945:# Active Gemini fallback is retired, so a disabled AGY substrate always
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1114:#   5) Final fallback: $bundle (self-tests inside the framework checkout
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1129:  # F31: final fallback when no markers are reachable. Mirrors
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1134:  # always carry .git or .llm-dev/config.yaml; this fallback exists
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1416:    echo "    direct Gemini CLI fallback is retired)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1472:  echo "dispatch-family-review: refusing — resolved binary basename '$realpath_base' is not a provider allowlist match, and executable-basename fallback is only allowed for Claude Code version-manager paths (exec basename '$resolved_exec_base')" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1546:    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1554:    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1559:    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1570:    echo "    (agy-version-incompatible: receipt-bearing AGY dispatch requires stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for --print @<canonical-prompt-file>; got '${_agy_version_line:-unparseable}'; direct Gemini CLI fallback is retired)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1602:    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_auth_log_path_abs" 2>/dev/null || true)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1609:      sandbox-filesystem-denied)
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1611:        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1638:# active execution CLI. Historical fallback fields are no longer
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1639:# populated because execution_cli_fallback.allowed=true is retired.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1728:# ---- M5 (v1.4+): extract fallback_models chain for this dispatch ----
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1730:# Optional per-dispatch `fallback_models: [<model>, ...]` field in the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1731:# intent entry names pre-authorized substitute models. On 429 detected
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1734:# the chain at intent time; fallback is triggered by a provider-side
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1738:# declared; no fallback will trigger.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1739:fallback_models_out="$(python3 - "$intent_file" "$dispatch_id" "$family" <<'PY'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1880:        chain = d.get("fallback_models") or []
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1883:            print("ERR:fallback_models must be a list", end="")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1887:            print("ERR:fallback_models entries must be non-empty strings", end="")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1893:                "ERR:fallback_models must stay within dispatch family "
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1908:case "$fallback_models_out" in
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1910:    echo "dispatch-family-review: refusing — ${fallback_models_out#ERR:}" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1911:    echo "    (P14: fallback_models[] is same-family only; cross-family fallback must be a separate dispatch intent entry)" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1915:    fallback_models_json="$fallback_models_out"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:1945:# directly. The pre-v1.6.2 fallback `bundle.parent.parent if
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2298:# also satisfy the same policy as fallback candidates.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2449:# primary/fallback attempt of this capture: one capture owns one root, reused
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2464:opencode_attempt_local_class=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2465:opencode_local_failure_class=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2503:# primary/fallback attempt) in a fresh process group/session. Classification,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2509:#       opencode_capture_child_exit, opencode_attempt_local_class.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2523:  opencode_attempt_local_class=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2566:  opencode_attempt_local_class="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("local_failure_class",""))' "$status_file" 2>/dev/null || true)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2775:# M5 (v1.4+): 429 detection regex. Matches the common provider-
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2776:# capacity stderr shapes: HTTP 429 (bounded by non-digit neighbors
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2777:# to avoid false-matching random 429-substrings), "too many
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2780:M5_429_PATTERN='(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2880:# Return 0 when $1 (stderr file path) matches the 429 pattern.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2881:is_429_stderr() {
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2883:  grep -iqE "$M5_429_PATTERN" "$1"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2886:# Return 0 when a stderr 429 match should be treated as provider-capacity.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2888:# a clean exit-0 transcript mentioning "429" is not a provider failure.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2889:attempt_detects_capacity_429() {
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2891:  is_429_stderr "$stderr_path" || return 1
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2936:  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" 2>/dev/null || true)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2945:  if is_429_stderr "$stderr_p" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2946:     || ( [[ -f "$stdout_p" ]] && grep -iqE "$M5_429_PATTERN" "$stdout_p" ); then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2971:# Return a compact stderr audit excerpt. If a 429 signal was detected,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2973:# fallback authorization to persisted evidence even when later stderr
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2976:# v1.10.0 Slice 2: when an AGY-substrate primary detected 429 only on
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2978:# stderr_tail_200 field carries persistable 429 evidence the verifier
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2979:# requires (has_429_evidence(stderr_tail_200)). The field name stays
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2983:  local stderr_path="$1" detected_429="$2" stdout_path="${3:-}"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2985:  if [[ "$detected_429" == "true" && -n "$stdout_path" && -f "$stdout_path" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2986:    if [[ ! -f "$stderr_path" ]] || ! grep -iqE "$M5_429_PATTERN" "$stderr_path"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2987:      if grep -iqE "$M5_429_PATTERN" "$stdout_path"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:2993:  python3 - "$source_path" "$detected_429" "$M5_429_PATTERN" <<'PY'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3056:# F35 (v1.7.0, Issue #17): classify a file via the shared
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3077:classify_verdict_shape_file() {
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3090:from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3114:result = classify_verdict_shape(text, require_h1=("require-h1" in modes))
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3185:# predicate (post-fence-strip). Used for the M5 Gemini 429 recovery
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3195:  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,require-h1)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3201:  # 429 classification). OpenCode (e.g. 1.17.9 + GLM) streams a valid
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3203:  # fence as well as a bounded preamble before classifying — otherwise a
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3205:  # ("HTTP 429 ...") has no verdict and stays non-substantive.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3208:  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3214:# does NOT inspect stderr for 429 (caller's responsibility).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3367:# Append one attempt entry to fallback_attempts_json. Each entry
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3373:  # $8=stdout_substantive, $9=detected_429 (caller-computed; honors
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3374:  # AGY-substrate stdout-429 elevation), $10=stdout_path (used by the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3375:  # audit excerpt fallback when stderr has no 429 marker).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3379:  local detected_429="${9:-false}"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3382:  tail="$(stderr_audit_excerpt "$stderr_p" "$detected_429" "$stdout_p" || true)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3386:  fallback_attempts_json="$(python3 - "$fallback_attempts_json" "$attempt_n" "$mode" "$model" "$ec" "$started" "$ended" "$detected_429" "$tail" "$stdout_substantive" <<'PY'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3398:    "mode": mode,  # 'primary' | 'fallback'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3403:    "detected_429": (detected == "true"),
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3413:fallback_attempts_json='[]'
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3414:fallback_reason="none"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3415:wrapper_429_classification="none"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3453:  if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3454:    opencode_local_failure_class="$opencode_attempt_local_class"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3458:primary_detected_429=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3460:if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3461:  primary_detected_429=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3465:# emit `429` / `RESOURCE_EXHAUSTED` shapes on stdout with exit 0;
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3467:# wrapper's fallback chain + classification stay honest.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3468:if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3469:  if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3470:    primary_detected_429=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3473:if [[ "$opencode_route" == "1" && "$primary_detected_429" != "true" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3474:  if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3475:    primary_detected_429=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3482:# the M5 capacity classifier above so the existing fallback chain
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3501:append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3503:if [[ "$primary_detected_429" == true ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3505:    wrapper_429_classification="recovered-internal-retry"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3507:    wrapper_429_classification="failed-exit0-non-substantive"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3509:    wrapper_429_classification="failed-nonzero"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3513:should_try_fallback=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3514:# v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain. AGY
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3516:# spec.md §7), so a fallback attempt would functionally re-invoke the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3519:# records <redacted:secret> below.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3521:# i205 R3: EITHER local class (local-cli-error or sandbox-filesystem-denied)
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3522:# suppresses wrapper fallback — a local substrate fault is not a provider
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3524:# reproduce it. Otherwise the existing fallback behavior is unchanged: no
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3525:# fallback attempt runs, and the recorded fallback_reason stays inside the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3526:# frozen closed set the verifier already accepts for a detected 429 with no
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3527:# recorded attempts (this slice adds no fallback-reason code; the honest
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3528:# substrate signal is the bound failure class plus wrapper_429_classification).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3529:if [[ "$primary_detected_429" == true \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3530:      && "$fallback_models_json" != "[]" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3532:      && -z "$opencode_local_failure_class" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3534:    should_try_fallback=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3538:# M5 retry loop: triggers on 429 + declared chain + primary failure.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3539:# Gemini's headless CLI can return exit 0 on a failed 429 stream, so
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3541:# Bounded at 2 fallback attempts (3 total invocations).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3542:fallback_success=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3543:if [[ "$should_try_fallback" == true ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3544:  fallback_reason="429_on_primary_${pre_dispatch_model:-cli-default}"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3545:  num_fallbacks="$(python3 -c 'import json, sys; print(min(len(json.loads(sys.argv[1])), int(sys.argv[2])))' "$fallback_models_json" 2)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3546:  for i in $(seq 0 $((num_fallbacks - 1))); do
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3549:    echo "dispatch-family-review: primary dispatch 429; sleeping ${sleep_s}s before fallback attempt $attempt_n" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3551:    candidate_model="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])[int(sys.argv[2])])' "$fallback_models_json" "$i")"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3552:    fallback_stdout="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.raw.txt"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3553:    fallback_stderr="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.stderr.txt"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3555:    invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3558:    # fallback attempt of this capture, before M5 evaluates the attempt.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3561:      if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3562:        opencode_local_failure_class="$opencode_attempt_local_class"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3565:    fallback_detected_429=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3566:    if attempt_detects_capacity_429 "$fallback_stderr" "$attempt_exit"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3567:      fallback_detected_429=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3569:    fallback_stdout_substantive=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3570:    if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$fallback_stdout"; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3571:      fallback_stdout_substantive=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3573:    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive" "$fallback_detected_429" "$fallback_stdout"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3574:    # i205 R3 — EITHER local class suppresses wrapper fallback, PER ATTEMPT.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3575:    # This runs BEFORE the acceptance test below: a fallback attempt whose raw
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3576:    # capture bound a local class (local-cli-error or sandbox-filesystem-denied)
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3578:    # even when it exited 0 with verdict-shaped stdout — and no later fallback
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3580:    # fallback-reason enum gains no new code (the tail below records the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3582:    if [[ "$opencode_route" == "1" && -n "$opencode_local_failure_class" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3583:      echo "dispatch-family-review: fallback attempt $attempt_n bound local failure class '$opencode_local_failure_class'; suppressing the remaining fallback chain" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3584:      # Record the fallback attempts actually made, so the tail's
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3585:      # 429_exhausted_after_<n>_fallbacks reason matches the recorded attempts.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3586:      num_fallbacks=$((attempt_n - 1))
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3589:    fallback_recovered_internal_retry=false
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3590:    if [[ "$family" == "gemini" && $attempt_exit -eq 0 && "$fallback_detected_429" == true && "$fallback_stdout_substantive" == true ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3591:      fallback_recovered_internal_retry=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3593:    if [[ $attempt_exit -eq 0 && "$fallback_stdout_substantive" == true && ( "$fallback_detected_429" != true || "$fallback_recovered_internal_retry" == true ) ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3597:      mv -f "$fallback_stdout" "$raw_stdout"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3598:      mv -f "$fallback_stderr" "$raw_stderr"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3603:      # fallback that succeeded.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3605:      fallback_success=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3606:      wrapper_429_classification="recovered-by-wrapper-fallback"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3610:  if [[ "$fallback_success" != true ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3612:    fallback_reason="429_exhausted_after_${num_fallbacks}_fallbacks"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3613:    wrapper_429_classification="failed-fallback-exhausted"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3614:    echo "dispatch-family-review: fallback chain exhausted; last stderr tail:" >&2
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3618:elif [[ "$primary_detected_429" == true && "$wrapper_429_classification" != "recovered-internal-retry" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3620:    # v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3621:    # (see should_try_fallback above). When intent declared
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3622:    # fallback_models for an AGY dispatch, record an honest reason
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3623:    # rather than reusing 429_no_fallback_models (which would imply
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3624:    # the intent omitted fallback_models).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3625:    fallback_reason="429_no_fallback_for_agy_substrate"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3627:    fallback_reason="429_no_fallback_models"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3629:  if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3651:    # `cli-default-unknown` fallback runs.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3669:      # under pipefail aborts the wrapper before the documented fallback
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3728:# promotion + Gemini stderr-429 shape-gating. Empty by default; set
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3730:gemini_429_caveat=""
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3748:if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3750:  # reclassify this as a shape-gated stderr-throttle warning under F36.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3752:  problems+=("Gemini stderr matched 429 and stdout was not verdict-shaped despite exit_code=0")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3763:   && "$primary_detected_429" != "true" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3883:# transcript promotion, and stderr-429 caveat. Sequence matters:
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3894:# (d) Record stderr-throttle caveat (gemini_429_caveat) whenever a
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3895:#     429 marker was detected and the dispatch ultimately completed
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3903:  _artifact_shape_json="$(classify_verdict_shape_file "$resolved_artifact" "$_artifact_shape_mode")"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3932:  # classifying; other families keep the bounded-preamble-only behavior.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3935:  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" "$_raw_modes")"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3962:      classify_verdict_shape_file "$raw_stdout" "$_raw_modes" "$resolved_artifact" >/dev/null
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:3986:    # Re-classify shape for downstream consumers (pre-receipt gate).
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4012:# A detected-but-unrecovered 429 (failed-exit0-non-substantive) is
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4014:# block (-> rate-limit-429), never as a silent promotion.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4018:   && "$wrapper_429_classification" != "failed-exit0-non-substantive" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4036:    from verdict_shape import classify_verdict_shape, strip_bounded_leading_preamble
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4065:    #    (b) a tiny bounded fallback set anchored at the adopter root
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4089:    # Bounded fallback set: anchored at OpenCode's cwd (the adopter root)
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4161:        shape = classify_verdict_shape(text)
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4199:    # dispatch falls through to the existing malformed-output classifier.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4229:# (d) Stderr-throttle caveat. Whenever a 429 was detected on the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4231:#     verdict-shaped artifact, record gemini_429_caveat so the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4234:#     the Gemini-historic naming because that's where 429 stderr is
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4236:if [[ "$primary_detected_429" == true \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4239:   && -z "$gemini_429_caveat" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4240:  gemini_429_caveat="stderr_throttle_warning"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4244:# file_hash() is defined above (near the M5 fallback helpers) so the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4841:if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" && -n "$opencode_local_failure_class" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4844:  #   1. strong Bun/SQLite migration markers -> local-cli-error
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4846:  #      -> sandbox-filesystem-denied
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4849:  # collapsed into malformed-output. The generic classes below run ONLY when no
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4851:  opencode_dispatch_failure_class="$opencode_local_failure_class"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4886:    print("local-cli-error")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4887:elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4888:    print("rate-limit-429")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4905:    print("malformed-output")
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4910:# The enum stays CLOSED: an unrecognized value collapses to malformed-output,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4911:# exactly as before. `sandbox-filesystem-denied` (i205 R1) is the one new
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4915:    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|sandbox-filesystem-denied|timeout|malformed-output) ;;
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:4916:    *) opencode_dispatch_failure_class="malformed-output" ;;
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5102:  "$fallback_models_json" "$fallback_attempts_json" "$fallback_reason" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5103:  "$wrapper_429_classification" "$artifact_source" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5105:  "$gemini_429_caveat" "$raw_transcript_sha256" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5115:  "$fallback_policy_applied" "$fallback_reason_code" "$fallback_reason_detail" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5116:  "$preferred_execution_cli" "$fallback_from_execution_cli" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5145: fallback_chain_json, fallback_attempts_json, fallback_reason,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5146: wrapper_429_classification, artifact_source,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5148: gemini_429_caveat, raw_transcript_sha256,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5164: fallback_policy_applied_str, fallback_reason_code_arg,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5165: fallback_reason_detail_arg, preferred_execution_cli_arg,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5166: fallback_from_execution_cli_arg,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5218:    # M5 (v1.4+) provider-capacity fallback provenance.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5221:    "fallback_candidate_chain": json.loads(fallback_chain_json),
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5222:    "fallback_attempts": json.loads(fallback_attempts_json),
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5223:    "fallback_reason": fallback_reason,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5224:    "wrapper_429_classification": wrapper_429_classification,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5230:# F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5234:if gemini_429_caveat:
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5235:    entry["gemini_429_caveat"] = gemini_429_caveat
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5341:# Historical fallback result fields are retained for older result-file
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5342:# compatibility. New dispatches reject execution_cli_fallback.allowed=true
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5344:if fallback_policy_applied_str == "1":
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5347:    entry["fallback_from_execution_cli"] = fallback_from_execution_cli_arg
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5348:    entry["fallback_policy_applied"] = True
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5349:    entry["fallback_reason_code"] = fallback_reason_code_arg
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5350:    entry["fallback_reason_detail"] = fallback_reason_detail_arg
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5453:  _receipt_shape_json="$(classify_verdict_shape_file "$resolved_artifact")"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5455:    _receipt_shape_json="$(classify_verdict_shape_file "$resolved_artifact" require-h1)"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5470:  # Detect provider-limited fallback. A same-family transient 429 that
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5472:  # throttle caveat, not a provider-limited fallback. Only synthetic
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5473:  # fixture mode or an actual wrapper fallback/exhaustion path sets the
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5474:  # fallback receipt category.
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5475:  receipt_fallback="false"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5477:    receipt_fallback="true"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5478:  elif [[ "$wrapper_429_classification" == "recovered-by-wrapper-fallback" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5479:       || "$wrapper_429_classification" == "failed-fallback-exhausted" ]]; then
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5480:    receipt_fallback="true"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5483:  [[ "$receipt_fallback" == "true" ]] && receipt_strict="false"
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5603:    "$receipt_fallback" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5609:    "$gemini_429_caveat" \
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5635: strict_str, fallback_str,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5639: artifact_source, gemini_429_caveat,
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5708:    "provider_limited_fallback": fallback_str == "true",
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5731:# 429 shape-gating + artifact-source provenance. The dispatcher
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5743:if gemini_429_caveat:
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:5744:    entry["gemini_429_caveat"] = gemini_429_caveat
+[0m
+[0m$ [0mgit grep -n -c 'sandbox-filesystem-denied' 3849a742477177e721eac0971a94c9e8f36f821f -- CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md; echo "EXIT-R1-COUNT $?"
+3849a742477177e721eac0971a94c9e8f36f821f:CHANGELOG.md:1
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:2
+3849a742477177e721eac0971a94c9e8f36f821f:<redacted:secret>:11
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py:1
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh:7
+3849a742477177e721eac0971a94c9e8f36f821f:scripts/verify-family-dispatch.sh:4
+3849a742477177e721eac0971a94c9e8f36f821f:templates/02-phase-dispatch-handoff.md:3
+EXIT-R1-COUNT 0
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/dispatch-family-review.sh | sed -n '4836,4920p'
+problems+=("credential-class-unobservable-under-restrictions: AGY credential class is unknown and intent declares active model_restrictions for gemini/agy")
+  fi
+fi
+
+opencode_dispatch_failure_class=""
+if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" && -n "$opencode_local_failure_class" ]]; then
+  # i205 R3 — the local classes were bound per attempt, BEFORE M5, from the RAW
+  # snapshot inside the supervisor:
+  #   1. strong Bun/SQLite migration markers -> local-cli-error
+  #   2. this capture's exact capture-bound stderr open-denial signature
+  #      -> sandbox-filesystem-denied
+  # They outrank every generic class, so a local substrate fault is never
+  # misattributed to the upstream provider (server-5xx/auth/404/timeout) or
+  # collapsed into malformed-output. The generic classes below run ONLY when no
+  # local class matched, and then only over the SANITIZED snapshot.
+  opencode_dispatch_failure_class="$opencode_local_failure_class"
+elif [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
+  opencode_dispatch_failure_class="$(python3 - "$raw_stdout" "$raw_stderr" "$exit_code" "$artifact_status" <<'PY'
+import re
+import sys
+from pathlib import Path
+
+stdout_path, stderr_path, exit_code, artifact_status = sys.argv[1:5]
+
+def read(path):
+    try:
+        return Path(path).read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return ""
+
+text = (read(stdout_path) + "\n" + read(stderr_path)).lower()
+# Local OpenCode CLI/runtime faults are checked FIRST: a corrupt local
+# opencode data dir (XDG_DATA_HOME sqlite migration failure at startup)
+# makes the LOCAL OpenCode server print "Unexpected server error" before
+# any upstream HTTP request is made, which the server-5xx pattern below
+# would misattribute to the upstream provider. The local stack dump also
+# carries line/byte offsets that can collide with the numeric HTTP
+# patterns, so local signatures must win over every HTTP-status class.
+# Only STRONG process-local markers qualify: the bun sqlite module tag
+# and the OpenCode migration exit-code enum names (camelCase lowercased,
+# no spaces — a prose phrase cannot match them). Bare SQL phrases
+# ("database is locked", "no such table"), a standalone SQLiteError
+# class name, and generic migration prose ("failed to run database
+# migrations") can all legitimately appear in a genuine UPSTREAM error
+# body and must keep their upstream classification (D2-CX-001,
+# D2-CX-005, D2-CX-008). Every observed local fault carries at least
+# one strong marker alongside the generic text (bun:sqlite stack frames
+# and the databaseMigrations/localMigrations exit codes in the captured
+# corrupt-data-dir dump), so recall is preserved.
+if re.search(r"(bun:sqlite|databasemigrations|localmigrations)", text):
+    print("local-cli-error")
+elif re.search(r"\b(429|rate.?limit|too many requests|quota.?exceeded|resource_exhausted)\b", text):
+    print("rate-limit-429")
+elif re.search(r"\b(401|403|unauthori[sz]ed|forbidden|invalid api key|authentication failed|permission denied)\b", text):
+    print("auth-401-403")
+elif re.search(r"\b(404|not found|model not found|unknown model)\b", text):
+    print("not-found-404")
+elif re.search(
+    r"\b(?:http(?:/\d(?:\.\d)?)?\s+|status(?:\s+code)?\s*[:=]\s*)"
+    r"(?:500|501|502|503|504)\b|"
+    r"\b(?:server error|bad gateway|service unavailable|gateway timeout|internal error)\b",
+    text,
+):
+    print("server-5xx")
+elif re.search(r"\b(timed out|timeout|deadline exceeded|etimedout|context deadline)\b", text):
+    print("timeout")
+elif re.search(r"\b(api key missing|missing api key|no api key|missing auth|login required|not authenticated|credential(s)? missing|env var .*not set|environment variable .*not set)\b", text):
+    print("missing-auth")
+else:
+    print("malformed-output")
+PY
+)"
+fi
+
+# The enum stays CLOSED: an unrecognized value collapses to malformed-output,
+# exactly as before. `sandbox-filesystem-denied` (i205 R1) is the one new
+# member; every existing member is preserved.
+if [[ "$opencode_route" == "1" && "$artifact_status" != "completed" ]]; then
+  case "$opencode_dispatch_failure_class" in
+    missing-auth|auth-401-403|not-found-404|rate-limit-429|server-5xx|local-cli-error|sandbox-filesystem-denied|timeout|malformed-output) ;;
+    *) opencode_dispatch_failure_class="malformed-output" ;;
+  esac
+fi
+
+if [[ "$opencode_route" == "1" ]]; then
+[0m
+[0m$ [0mgit diff --check; echo "EXIT-DIFFCHECK $?"
+EXIT-DIFFCHECK 0
+[0m
+[0m$ [0mgit status --short; echo "EXIT-STATUS $?"
+M <redacted:secret>
+ M <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+EXIT-STATUS 0
+[0m
+[0m$ [0mfor p in CHANGELOG.md <redacted:secret> <redacted:secret> scripts/_lib/opencode_capture.py scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh templates/02-phase-dispatch-handoff.md; do t=$(git rev-parse 3849a742477177e721eac0971a94c9e8f36f821f:$p) || exit 1; h=$(git rev-parse HEAD:$p) || exit 1; w=$(git hash-object "$p") || exit 1; test "$t" = "$h" && test "$t" = "$w" && echo "POST-BOUND $p" || { echo "POST-DRIFT $p"; exit 1; }; done; echo "EXIT-POST-BIND $?"
+POST-BOUND CHANGELOG.md
+POST-BOUND <redacted:secret>
+POST-BOUND <redacted:secret>
+POST-BOUND scripts/_lib/opencode_capture.py
+POST-BOUND scripts/dispatch-family-review.sh
+POST-BOUND scripts/verify-family-dispatch.sh
+POST-BOUND templates/02-phase-dispatch-handoff.md
+EXIT-POST-BIND 0
+[0m
+[0m$ [0mgit show 3849a742477177e721eac0971a94c9e8f36f821f:scripts/_lib/opencode_capture.py | grep -n -E 'capture_stable and not latch|def _handler|write_sanitized\(stdout_dest|write_sanitized\(stderr_dest|os.rmdir\(root\)|def cleanup_runtime_root|child_env\["XDG_DATA_HOME"\]|for key, value in \(env_overrides|def run_supervised'
+495:def run_supervised(
+540:    child_env["XDG_DATA_HOME"] = root.data_home
+542:    for key, value in (env_overrides or {}).items():
+549:    def _handler(signum, _frame):
+672:        if result.capture_stable and not latch["signal"]:
+698:                write_sanitized(stdout_dest, raw_stdout, root)
+700:                write_sanitized(stderr_dest, raw_stderr, root)
+774:def cleanup_runtime_root(
+811:        os.rmdir(root)
+[0m

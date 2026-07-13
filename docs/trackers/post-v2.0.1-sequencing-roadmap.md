@@ -59,10 +59,10 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 
 | Item | Move / deliverable | Starting state | Required terminal condition | Evidence / decision | State |
 |---|---|---|---|---|---|
-| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent)** — B.1 r8 certified 3-family; D.2 r7 mechanically valid but 0/3 countable (all seats static-inspection); D.5/falsification/D.6 withheld; verify-all green at merge; issue stays open. Terminal condition NOT yet met — completion routed to Move 2 `i205-sboxfs (completion)` | merged |
+| #205 | 1 / `i205-sboxfs` | open | Merge with `strict_p3_review_complete`; close | **Merged 2026-07-12: PR #219 `3849a742`, maintainer-directed advisory merge (#216 precedent). Completion terminal 2026-07-13: Round 11 was wrapper-complete but only 2/3 countable.** Gemini's first mandatory schema check exited 1 before a sandbox-bypass rerun exited 0; its artifact omitted the failure and falsely retained `[direct-run]`. The appended Gemini receipt also fails the closed artifact-source enum. The final-round hard stop therefore applies: no D.3, no R12, no strict-P3 status, and issue remains open. | maintainer_deferred |
 | #201 | historical | merged | Closed via PR #216 | PR #216 `5841ea00`; D.6 `withheld`; issue closed | closed |
 | PR #216 residual | 2 / `i127-board` | D.6 withheld | Covered by strict-P3 board | Folded into V2-I127 by the post-v2.0.2 execution ruling | pending |
-| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | **IN PROGRESS under the final Round-11 maintainer amendment.** Frozen target `3849a742`; B.1 r8 remains certified. R10 remains immutable and non-certifying at exact mechanical exit 1 (2 completed / 1 pending), with 1 of 3 seats countable. The 2026-07-13 amendment authorizes exactly one fresh coordinated D.2 Round-11 wave: Codex runs the full fixture; Gemini/AGY and GLM may run the closed bounded direct-check set. Three countable seats continue to D.3/D.4. Mechanical incompleteness or fewer than three countable seats makes #205 `maintainer_deferred` and open, forbids any evidence-only Round 12, and advances sequentially to `gem-retire`. No provider-limited fallback, merge, issue closure, tag, or release authority. See `docs/reviews/i205-sboxfs-D.2-r11-maintainer-amendment.md`. | in_progress |
+| PR #219 completion | 2 / `i205-sboxfs` (completion) | D.2/D.5/falsification/D.6 withheld | D.2 re-run with direct-run seats + D.5 + post-board falsification + strict D.6 → `strict_p3_review_complete`; then close #205 | **TERMINAL FOR THIS CYCLE under the final Round-11 amendment.** Frozen target `3849a742`; B.1 r8 remains certified. Round 11 ran once as one coordinated wave; wrapper status was 3 completed / 0 pending, but first-hand adjudication found only 2/3 countable. Codex and GLM count. Gemini does not: its first required schema run exited 1, a bypass rerun exited 0, and the final artifact omitted the failure while claiming `[direct-run]`; its `agy_transcript_final` receipt also fails the schema enum. No D.3/D.4/D.5/falsification/D.6, no evidence-only Round 12, and no strict-P3 status. #205 remains open and is `maintainer_deferred`. Evidence: `docs/reviews/i205-sboxfs-D.2-r11-incomplete-gate-adjudication.md`. | maintainer_deferred |
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | Prior uncommitted evidence is not reusable | pending |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | PR #199 `a2832fb3`; released in v2.0.2 | pending |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | — | pending |
@@ -131,6 +131,14 @@ though #205 stays open — its closure rides the completion row below. The
 later strict sequential ruling fixes the row order to `i205-sboxfs`
 completion → `gem-retire` → `i127-board` → `i198-readj`; no later row may
 start before the current row's maintainer decision.
+
+2026-07-13 completion outcome: the one authorized D.2 Round-11 wave reached
+three wrapper completions but only two countable seats. Gemini's immutable AGY
+record contradicts its final `[direct-run]` artifact, and its appended receipt
+uses an artifact-source value absent from the receipt schema. The maintainer's
+hard stop is therefore consumed: #205 is `maintainer_deferred` and open, no
+evidence-only Round 12 or downstream lifecycle phase may run, and the active
+sequential row advances to `gem-retire`.
 
 | deliverable | decision-complete action |
 |---|---|

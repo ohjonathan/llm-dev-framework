@@ -234,6 +234,22 @@ Round-8, Round-9, or Round-10 evidence.
 No provider-limited fallback, merge, issue closure, tag, or release is
 authorized by this amendment.
 
+### Round-11 terminal outcome (2026-07-13)
+
+The one authorized wave ran and is terminal at **2 of 3 countable seats**.
+Codex and GLM count. Gemini does not: its immutable AGY transcript records a
+mandatory schema invocation exiting 1 before the same command was rerun with
+sandbox bypass and exited 0, while the final artifact omitted the failed exit,
+retained `[direct-run]`, and approved. Its appended receipt additionally uses
+`artifact_source: agy_transcript_final`, which is absent from the receipt
+schema's closed enum. See
+`docs/reviews/i205-sboxfs-D.2-r11-incomplete-gate-adjudication.md`.
+
+The amendment's hard stop therefore applies. #205 is `maintainer_deferred` and
+open. No D.3, D.4, D.5, post-board falsification, D.6, provider-limited
+fallback, or evidence-only Round 12 may run in this cycle. The active
+sequential row advances to `gem-retire`.
+
 ### D.5, falsification, and D.6
 
 Only after D.3 has no blocker (and any D.4 loop plus fresh D.2 re-review is
