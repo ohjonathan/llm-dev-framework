@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i205-sboxfs
+deliverable_id: i205-sboxfs
+strict_p3_claim: true
+review_target_commit: 3849a742477177e721eac0971a94c9e8f36f821f
+review_board_classification:
+  mode: i205_sboxfs_d2_r11_final_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Final maintainer-authorized D.2 Round-11 implementation board against frozen merged target 3849a742477177e721eac0971a94c9e8f36f821f. This is exactly one fresh coordinated three-family wave. Codex must execute the full deterministic fixture. Gemini through AGY and attested GLM may omit that fixture and instead must execute every closed amended bounded, commit-scoped, target-bound direct check. Every seat must truthfully persist direct-run evidence and a mechanically valid artifact; a truthful Request changes verdict remains countable and is adjudicated in D.3. Prompts may name only the four newly authorized attack surfaces without prior findings, conclusions, or expected verdicts. Rounds 1 through 10 remain immutable and supply no finding, verdict, approval, or outcome to reviewers. The Round-11 result ledger is a byte-identical seed of finalized Round 10 until wrapper-owned supersession metadata and Round-11 rows are appended. No same-wave retry, cross-round stitching, evidence-only Round 12, provider-limited fallback, merge, issue closure, tag, or release is authorized. If the mechanical gate is incomplete or fewer than three seats are countable, issue 205 becomes maintainer-deferred and remains open, and sequential execution advances to gem-retire."
+dispatches:
+  - dispatch_id: i205-sboxfs-d2-codex-adv
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-codex-adversarial.r11.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-codex-adversarial.r11.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh Round-11 direct-run adversarial implementation review of frozen target 3849a742477177e721eac0971a94c9e8f36f821f. Bind the absolute dedicated worktree, run the bounded seven-path target checks, inspect only bounded commit-scoped target source, execute shell syntax, i205 schema, and the full deterministic OpenCode fixture exactly once to terminal exit, then repeat target binding, diff-check, and repository status. Independently attack signal arrival between capture-stable and first persistence; protected/XDG environment-key collisions; runtime-root identity replacement during final cleanup; and helper-boundary environment overrides. Derive all conclusions from the target. No earlier-round evidence or expected verdict is supplied."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i205-sboxfs/D.2-gemini-peer.r11.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-gemini-peer.r11.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Fresh Round-11 direct-run peer implementation review of frozen target 3849a742477177e721eac0971a94c9e8f36f821f through AGY. Every repository command pins the absolute dedicated-worktree path. Run every closed amended bounded check: repository and target binding, seven-path name-status and equality, bounded commit-scoped target source inspection, shell syntax, i205 schema, repeated target binding, diff-check, and repository status. The deterministic fixture is intentionally omitted for this amended seat. Independently evaluate signal arrival between capture-stable and first persistence; protected/XDG environment-key collisions; runtime-root identity replacement during final cleanup; and helper-boundary environment overrides. Derive all conclusions from the target. No earlier-round evidence or expected verdict is supplied."
+    status: pending
+  - dispatch_id: i205-sboxfs-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i205-sboxfs/D.2-glm-alignment.r11.md
+    prompt_path: review-board/i205-sboxfs/prompts/D.2-glm-alignment.r11.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Fresh Round-11 direct-run alignment implementation review of frozen target 3849a742477177e721eac0971a94c9e8f36f821f on the unchanged attested NeuralWatt/OpenCode GLM-5.2 route with same-capture S6a binding. Run every closed amended bounded check: repository and target binding, seven-path name-status and equality, bounded commit-scoped target source inspection, shell syntax, i205 schema, repeated target binding, diff-check, and repository status. The deterministic fixture is intentionally omitted for this amended seat. Independently evaluate signal arrival between capture-stable and first persistence; protected/XDG environment-key collisions; runtime-root identity replacement during final cleanup; and helper-boundary environment overrides. Derive all conclusions from the target. No earlier-round evidence or expected verdict is supplied."
+    status: pending
