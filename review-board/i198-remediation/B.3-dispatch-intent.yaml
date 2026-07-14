@@ -1,0 +1,34 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: codex
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i198-remediation
+deliverable_id: i198-remediation
+strict_p3_claim: false
+review_target_commit: 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+review_board_classification:
+  mode: terminal_noncertifying_b3_adjudication
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Non-counted external-Claude consolidation of the preserved B.1 wave. The GLM seat failed without an artifact or receipt, Codex returned Request changes, and B.1 cannot certify or open D.2. This row adjudicates the immutable evidence; it does not replace a missing seat or create strict-P3 evidence."
+dispatches:
+  - dispatch_id: i198-remediation-B.3-claude-meta-consolidator-r1
+    family: claude
+    role: meta-consolidator
+    phase: B.3
+    review_mode: cross-family-canonical
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: review-board/i198-remediation/B.3-claude-meta-consolidator.md
+    prompt_path: review-board/i198-remediation/prompts/B.3-claude-meta-consolidator.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 06-meta-consolidator
+    template_version: 1.1.0
+    scope: "Adjudicate the two completed B.1 verdict artifacts, the failed GLM result row, the exact require-complete failure, and the manifest watch item. Preserve supported blockers without laundering the absent GLM seat. Emit a completed adjudication artifact whose decision is non-approving, whose strict_p3_certified field is false, and whose body keeps D.2 closed and issue #198 open."
+    status: pending

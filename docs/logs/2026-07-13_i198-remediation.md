@@ -253,3 +253,17 @@ result, receipt, raw capture, or review artifact was altered by that recovery.
   has a whitespace diagnostic.
 
 `HALTED: review-blocked — i198-remediation B.1 wave preserved with two completed seats, one failed GLM seat, and a Codex Request changes verdict; require-complete failed; B.3 adjudication pending; no retry/fallback authorized; strict P3 not certified; #198 remains open`
+
+## B.3 adjudication packet
+
+The immutable B.1 wave was committed at
+`6204200eaf1c682c70758e6d8f6d584fcf7f5a69` before preparing a separate
+non-counted B.3 bundle. The bundle routes one external Claude
+meta-consolidator, consumes only the two real verdict artifacts plus the failed
+GLM result as a failed-dispatch input, appends no lifecycle receipt, and stages
+its artifact under `review-board/i198-remediation/` for later byte-identical
+promotion to the canonical `docs/reviews/` path. Its contract uses
+`status: completed` for the completed adjudication task while requiring a
+non-approving bare verdict, `strict_p3_certified: false`, D.2 withheld, and #198
+open. It cannot launder the missing GLM seat or emit a successful lifecycle
+status.
