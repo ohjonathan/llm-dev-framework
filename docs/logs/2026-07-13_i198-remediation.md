@@ -267,3 +267,33 @@ promotion to the canonical `docs/reviews/` path. Its contract uses
 non-approving bare verdict, `strict_p3_certified: false`, D.2 withheld, and #198
 open. It cannot launder the missing GLM seat or emit a successful lifecycle
 status.
+
+## B.3 terminal outcome
+
+The first local wrapper start was blocked before provider invocation because the
+filesystem sandbox could not create the wrapper-owned prompt snapshot. It left
+no capture, result row, artifact, or receipt. The same audited packet then ran
+with the required worktree write access; this was an infrastructure permission
+correction, not a provider retry.
+
+The external Claude task completed with a wrapper-generated result and a
+verdict-shaped staging artifact. It returned bare `Request changes`, kept GLM
+explicitly absent, kept D.2 withheld and #198 open, and independently reproduced
+the Codex multiplexed transcript-final blocker: recovered terminal review prose
+containing auth vocabulary can be classified before transcript recovery and
+rewrite exit 0 to 1, preventing the recovery path from running. It adjudicated
+the target null/whitespace behavior and generic-matcher fixture gap as
+should-fix, and the stale kickoff scope wording as documentation-only.
+
+The artifact lint passes and `verify-watch-item.sh` passes three artifacts, but
+the exact B.3 `verify-family-dispatch --require-complete` command exits 1 on one
+F34 violation: Claude overlaps `deliverable_author_families: [claude]`, while
+the verdict omitted `self_review: true` and the manifest has no matching B.3
+entry in `self_review_caveats[]`. That is a Meta packet-authoring defect. The
+wrapper-owned artifact and result remain byte-unchanged; they are preserved as
+diagnostic evidence but are not promoted to the canonical `docs/reviews/` path.
+No B.3 retry, B.1 retry, fallback, substitution, or later lifecycle dispatch was
+performed. Structured and text route-redaction checks pass all four B.3 evidence
+files.
+
+`HALTED: review-blocked — B.1 preserved noncertifying with two completed seats, one failed GLM seat, and a Codex Request changes verdict; external Claude B.3 also returned Request changes but failed F34 self-review verification; no retry/fallback authorized; D.2 withheld; strict P3 not certified; #198 remains open`

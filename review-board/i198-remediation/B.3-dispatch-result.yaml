@@ -1,1 +1,80 @@
-results: []
+results:
+- dispatch_id: i198-remediation-B.3-claude-meta-consolidator-r1
+  capture_id: i198-remediation-B.3-claude-meta-consolidator-r1.r1.c20260714T024050Z.54182.8732055a8906e5e799e213cb4ca4c6c0
+  round: 1
+  family: claude
+  actual_executed_family: claude
+  role: meta-consolidator
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /Users/jonathanoh/.local/bin/claude
+  resolved_executable_realpath: /Users/jonathanoh/.local/share/claude/versions/2.1.208
+  cli_version: 2.1.208 (Claude Code)
+  provider_probe_hash: sha256:9d172940b9cf7f124eccc3c37d0eab5802dd860c6948289c5dffc7d504340f8f
+  model_id: auto
+  resolved_model: opus
+  model_probe_command: claude --help 2>&1 | grep -oE "'(opus|sonnet|haiku)'" | sort
+    -u
+  model_candidate_list:
+  - opus
+  - sonnet
+  model_selection_rule: claude-cli-alias-strongest
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - --permission-mode
+  - bypassPermissions
+  - --add-dir
+  - .
+  - -p
+  - <prompt-body-redacted>
+  - --model
+  - opus
+  prompt_path: review-board/i198-remediation/.prompts/i198-remediation-B.3-claude-meta-consolidator-r1.r1.c20260714T024050Z.54182.8732055a8906e5e799e213cb4ca4c6c0.md
+  prompt_sha256: sha256:fd9e7bae4a7a6099fe0e7ff02bcc5c3b2ad53255051630d5344275dd46600fae
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-14T02:40:51Z'
+  ended_at: '2026-07-14T02:48:39Z'
+  raw_output_path: review-board/i198-remediation/.raw/i198-remediation-B.3-claude-meta-consolidator-r1.r1.c20260714T024050Z.54182.8732055a8906e5e799e213cb4ca4c6c0.raw.txt
+  raw_output_hash: sha256:93af9f3918b36a8b601f760ca3c042490e73ad0eb2fe066cc2016ee53d8e73be
+  stderr_path: review-board/i198-remediation/.raw/i198-remediation-B.3-claude-meta-consolidator-r1.r1.c20260714T024050Z.54182.8732055a8906e5e799e213cb4ca4c6c0.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i198-remediation/B.3-claude-meta-consolidator.md
+  artifact_sha256: sha256:93af9f3918b36a8b601f760ca3c042490e73ad0eb2fe066cc2016ee53d8e73be
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: opus
+  model_used: opus
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: opus
+    exit_code: 0
+    started_at: '2026-07-14T02:40:51Z'
+    ended_at: '2026-07-14T02:48:39Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  raw_transcript_sha256: sha256:93af9f3918b36a8b601f760ca3c042490e73ad0eb2fe066cc2016ee53d8e73be
+  promoted_artifact_sha256: sha256:93af9f3918b36a8b601f760ca3c042490e73ad0eb2fe066cc2016ee53d8e73be
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  intent_model_restrictions:
+    family: claude
+    execution_cli: claude
+    denied_models: []
+    allowed_models: []
+    active: false
