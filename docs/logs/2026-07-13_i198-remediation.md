@@ -169,3 +169,14 @@ substitution, merge, or issue action is authorized, strict P3 is not certified,
 and #198 remains open. Phase E is not complete.
 
 `IN_PROGRESS: strict-path-selected — three-family readiness green; authorized receipt-source parity and strict-board control corrections in progress; no counted B.1 evidence yet; strict P3 not certified; #198 remains open`
+
+## B.1 target freeze and packet
+
+The corrected target is frozen at
+`4fdca00411f35fea1c1a2f801fefdf8b9e05076c`. It contains the completed Phase-C
+implementation, the exact authorized receipt-source parity prerequisite, and
+the corrected strict-board manifest/control declarations. The B.1 packet is a
+child commit and is not part of the reviewed target. It defines one shared
+three-row intent/result bundle, one fresh dispatch id and prompt per counted
+family, one empty receipt inventory, one shared wave id to be supplied at
+dispatch, no fallback models, and no prior findings or expected verdicts.
