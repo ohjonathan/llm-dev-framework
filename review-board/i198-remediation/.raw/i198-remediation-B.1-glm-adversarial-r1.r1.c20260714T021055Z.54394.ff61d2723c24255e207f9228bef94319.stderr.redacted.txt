@@ -1,0 +1,2820 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit rev-parse HEAD; git log --oneline -5
+15f1cd526925467bc4d1f80cfac0760707e4c9ba
+15f1cd52 chore(i198-remediation): prepare fresh B.1 strict board
+4fdca004 chore(i198-remediation): resume strict board with receipt parity
+ff20eb90 fix(i198-remediation): make the AC-3 fixture actually isolate stdout provenance
+ce3e209f docs(i198-remediation): record first-hand Phase-C validation results
+f21cd4ce fix(i198-remediation): Phase C — AGY input provenance + review-target guard
+[0m
+[0m$ [0mgit show --stat 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+commit 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+Author: test <test@test.com>
+Date:   Mon Jul 13 19:03:25 2026 -0700
+
+    chore(i198-remediation): resume strict board with receipt parity
+
+ <redacted:secret>           | 54 ++++++++++++---
+ docs/specs/i198-remediation-spec.md                | 46 ++++++++----
+ docs/trackers/i198-remediation.md                  | 43 ++++++++----
+ .../<redacted:secret>         | 47 +++++++++----
+ .../lifecycle-receipt-artifact-source-fixture.py   | 81 ++++++++++++++++++++++
+ .../negative-case-variant.yaml                     | 24 +++++++
+ .../negative-unknown-source.yaml                   | 24 +++++++
+ .../positive-agy-transcript-final.yaml             | 24 +++++++
+ .../positive-opencode-written-file-promoted.yaml   | 24 +++++++
+ <redacted:secret>   |  8 ++-
+ manifests/i198-remediation.yaml                    | 43 +++++++++++-
+ scripts/verify-all.sh                              |  8 +++
+ 12 files changed, 371 insertions(+), 55 deletions(-)
+[0m
+[0m$ [0mgit show 4fdca00411f35fea1c1a2f801fefdf8b9e05076c -- docs/specs/i198-remediation-spec.md
+commit 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+Author: test <test@test.com>
+Date:   Mon Jul 13 19:03:25 2026 -0700
+
+    chore(i198-remediation): resume strict board with receipt parity
+
+diff --git a/docs/specs/i198-remediation-spec.md b/docs/specs/i198-remediation-spec.md
+index d759e866..5b2dfa02 100644
+--- a/docs/specs/i198-remediation-spec.md
++++ b/docs/specs/i198-remediation-spec.md
+@@ -3,6 +3,9 @@ id: i198-remediation-spec
+ type: spec
+ status: in_progress
+ deliverable_id: i198-remediation
++phase: A
++role: spec-author
++family: claude
+ depends_on:
+   - i198-remediation-tracker
+   - issue-198-agy-health-classification-spec
+@@ -16,9 +19,14 @@ depends_on:
+   commit `b738687b43855204f73f0fbfb7e75a47394a8c6f`; kickoff control commit
+   `095fa50e`, routed to this branch as commit
+   `89b98067b0302a14b65c6d29737a5dbd19083e38`.
+-- **Target freeze.** The review target and changed-path base is exactly
+-  `5bdace4daf36ddb510cca20c65209dafc80f41fd` (`origin/main`). The governed blobs
+-  at that base are frozen for this slice:
++- **Changed-path base.** The routed base remains exactly
++  `5bdace4daf36ddb510cca20c65209dafc80f41fd` (`origin/main`). The first strict
++  B.1 review target is the child commit that contains the completed Phase-C
++  implementation, this corrected contract, and the separately authorized
++  receipt-source parity prerequisite. Its exact full commit id is frozen in the
++  B.1 intent created in the immediately following packet commit; the packet
++  commit itself is not the review target. The governed blobs at the routed base
++  are:
+ 
+   | Governed path | Role | Blob at `5bdace4d` |
+   |---|---|---|
+@@ -37,6 +45,14 @@ depends_on:
+ - Author family: Claude. Any later counted B.1/D.2/D.5 seat excludes Claude and
+   requires Codex/GPT via the Codex CLI, Gemini via AGY, and attested GLM via
+   OpenCode/NeuralWatt. No fallback, substitution, or reduced roster is authorized.
++- On 2026-07-13 the maintainer selected the held strict-provider path after
++  Codex, AGY, and attested GLM readiness all passed. The maintainer also
++  authorized exactly the previously defined parity correction from
++  `6a96fdee19dd6d47d62bfc315e40d99a03669af1`: add only
++  `agy_transcript_final` and `opencode_written_file_promoted` to the closed
++  receipt `artifact_source` enum, with deterministic positive/negative fixtures
++  and sequential `verify-all.sh` registration. No other runtime/schema
++  expansion or historical receipt edit is permitted.
+ 
+ ## 2. Reproduced root cause
+ 
+@@ -213,16 +229,20 @@ runs the production verifier for each case.
+ 
+ Auth vocabulary/pattern constants, direct-Gemini retirement, AGY fallback policy,
+ rate-limit/timeout semantics, listener/sandbox precedence, OpenCode
+-classification, artifact-source enums, receipt schemas, strict-P3 core,
+-provider-equivalence rules, route trust/redaction, GLM grandfathering, historical
+-receipts, and every issue-198 / i198-readj artifact. `scripts/cli-probe.sh` is a
+-read-only regression surface and stays byte-unchanged. No runtime or schema
+-expansion beyond the two fixes above is authorized.
++classification, strict-P3 core, provider-equivalence rules, route
++trust/redaction, GLM grandfathering, historical receipts, and every issue-198 /
++i198-readj artifact. `scripts/cli-probe.sh` is a read-only regression surface
++and stays byte-unchanged. The sole schema exception is the separately authorized
++closed-enum receipt parity correction named in §1; it changes no wrapper or
++verifier runtime and admits exactly the two already-emitted provenance values.
++No other runtime or schema expansion is authorized.
+ 
+ ## 7. Lifecycle status
+ 
+-Phase A does not claim a passed B.1 gate. B.1 is
+-`held_by_maintainer_substrate_ruling` under the maintainer's 2026-07-13 ruling
+-while Codex/GPT is quota-exhausted until 2026-07-19. Phase C is authorized to
+-implement against this contract; D.2, D.5, post-board falsification, and D.6
+-remain withheld, strict P3 is not certified, and #198 remains open.
++Phase A does not claim a passed B.1 gate. Phase C was completed under the
++maintainer's original substrate exception. The maintainer subsequently selected
++the strict-provider path after fresh readiness checks proved Codex, AGY, and
++attested GLM available; B.1 is now authorized but remains unpassed until one
++fresh coordinated three-family wave is mechanically complete and adjudicated.
++D.2, D.5, post-board falsification, and D.6 remain closed by phase order, strict
++P3 is not certified, and #198 remains open.
+[0m
+[0m$ [0mgit show 4fdca00411f35fea1c1a2f801fefdf8b9e05076c -- manifests/i198-remediation.yaml <redacted:secret>
+commit 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+Author: test <test@test.com>
+Date:   Mon Jul 13 19:03:25 2026 -0700
+
+    chore(i198-remediation): resume strict board with receipt parity
+
+diff --git <redacted:secret> <redacted:secret>
+index 359682c5..54482575 100644
+--- <redacted:secret>
++++ <redacted:secret>
+@@ -767,10 +767,16 @@ properties:
+                 promoted_artifact_sha256, and recovery_caveat.
+               - orchestrator_consolidation: meta-consolidator path
+                 (reserved).
++              - agy_transcript_final: the wrapper materialized the
++                artifact from a validated AGY terminal-transcript
++                sidecar.
++              - opencode_written_file_promoted: the wrapper promoted a
++                verdict-shaped file written by OpenCode to the expected
++                artifact path.
+             Optional; pre-v1.7.0 receipts omit it (treated as
+             worker_file by consumers for compatibility).
+           type: string
+-          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation]
++          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation, agy_transcript_final, opencode_written_file_promoted]
+ 
+         raw_transcript_sha256:
+           description: |
+diff --git a/manifests/i198-remediation.yaml b/manifests/i198-remediation.yaml
+index f0ed3676..b3f245f3 100644
+--- a/manifests/i198-remediation.yaml
++++ b/manifests/i198-remediation.yaml
+@@ -19,6 +19,12 @@ scope:
+     - scripts/dispatch-family-review.sh
+     - scripts/verify-family-dispatch.sh
+     - scripts/verify-all.sh
++    - <redacted:secret>
++    - examples/lifecycle-receipt-artifact-source-fixture.py
++    - <redacted:secret>
++    - <redacted:secret>
++    - <redacted:secret>
++    - <redacted:secret>
+     - <redacted:secret>
+     - <redacted:secret>
+   allowed_path_patterns:
+@@ -55,6 +61,9 @@ scope:
+     - name: "review-target integrity guard accepts a real commit and rejects a nonexistent lookalike"
+       command: "python3 <redacted:secret>"
+       expect: "exit-0"
++    - name: "receipt artifact-source parity accepts only the two authorized wrapper provenance values"
++      command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
++      expect: "exit-0"
+     - name: "shared AGY classifier change keeps the read-only cli-probe regression surface untouched"
+       command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- scripts/cli-probe.sh"
+       expect: "exit-0"
+@@ -86,6 +95,17 @@ advisory_falsification:
+ 
+ lifecycle_receipt_inventory_path: "<redacted:secret>"
+ 
++required_dispatch_bundles:
++  - phase: "B.1"
++    intent_path: "<redacted:secret>"
++    result_path: "<redacted:secret>"
++  - phase: "D.2"
++    intent_path: "<redacted:secret>"
++    result_path: "<redacted:secret>"
++  - phase: "D.5"
++    intent_path: "<redacted:secret>"
++    result_path: "<redacted:secret>"
++
+ authorship:
+   deliverable_author_family: claude
+   deliverable_author_families:
+@@ -163,6 +183,9 @@ smoke_checks:
+       - name: "review-target integrity fixture"
+         command: "python3 <redacted:secret>"
+         expect: "exit-0"
++      - name: "closed receipt artifact-source parity fixture"
++        command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
++        expect: "exit-0"
+   - phase: "D.6"
+     checks:
+       - name: "post-board falsification verifier"
+@@ -183,7 +206,11 @@ regression_guards:
+     command: "python3 <redacted:secret>"
+     owns_deliverable_id: i198-remediation
+ sibling_deliverable_ids: []
+-self_review_caveats: []
++self_review_caveats:
++  - family: claude
++    phases:
++      - "D.3"
++    rationale: "Claude authored Phase C and later performs only the non-counted D.3 canonical consolidation over three fresh non-author D.2 verdicts. Claude supplies no counted B.1, D.2, or D.5 seat; the caveat declares the lifecycle overlap rather than treating consolidation as independent review evidence."
+ consolidation_mode: external
+ 
+ gate_prerequisites:
+@@ -217,6 +244,12 @@ gate_prerequisites:
+     verification:
+       command: "bash scripts/verify-all.sh"
+       expect: "exit-0"
++  - id: G-parity-1
++    category: test
++    description: "The receipt schema accepts the two authorized wrapper provenance values and rejects unknown or case-variant values at the closed enum boundary."
++    verification:
++      command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
++      expect: "exit-0"
+   - id: G-schema-1
+     category: test
+     description: "This manifest validates at manifest_version 2.1.0."
+@@ -235,6 +268,12 @@ gate_prerequisites:
+     verification:
+       command: "scripts/llm-dev review-seats --check manifests/i198-remediation.yaml"
+       expect: "exit-0"
++  - id: G-p3-1
++    category: cardinality
++    description: "The strict-P3 manifest invariants, including the declared Claude C/D.3 overlap and non-author counted roster, validate mechanically."
++    verification:
++      command: "bash scripts/verify-p3.sh --manifest manifests/i198-remediation.yaml"
++      expect: "exit-0"
+   - id: G-verdict-1
+     category: verdict-presence
+     description: "Canonical verdicts, D.6, and fresh post-board falsification artifacts exist."
+@@ -255,4 +294,4 @@ tracker:
+ branch_map:
+   default: main
+ 
+-watch_item: "Fix input provenance, not vocabulary: the auth patterns, class precedence, ordered log-recovery rule, and auth-login guidance keep their true positives. B.1 is held by the maintainer's 2026-07-13 substrate ruling while Codex/GPT is quota-exhausted until 2026-07-19; no fallback, substitution, or reduced roster is authorized, and #198 stays open until a strict certification or an explicit maintainer disposition says otherwise."
++watch_item: "Fix input provenance, not vocabulary: auth patterns, class precedence, ordered log recovery, auth-login guidance, and genuine startup-auth true positives remain unchanged. Preserve the exact full-commit review-target guard and the narrowly authorized closed-enum receipt parity for only agy_transcript_final and opencode_written_file_promoted. No fallback, substitution, reduced roster, historical receipt edit, or further runtime/schema expansion is authorized; #198 stays open until strict certification or an explicit maintainer disposition."
+[0m
+[0m$ [0mgit show 4fdca004:docs/specs/i198-remediation-spec.md
+---
+id: i198-remediation-spec
+type: spec
+status: in_progress
+deliverable_id: i198-remediation
+phase: A
+role: spec-author
+family: claude
+depends_on:
+  - i198-remediation-tracker
+  - issue-198-agy-health-classification-spec
+---
+
+# i198-remediation — Design and Acceptance Contract (Phase A)
+
+## 1. Authority and freeze
+
+- Controlling authority: the maintainer ruling dated 2026-07-13 and shared-control
+  commit `b738687b43855204f73f0fbfb7e75a47394a8c6f`; kickoff control commit
+  `095fa50e`, routed to this branch as commit
+  `89b98067b0302a14b65c6d29737a5dbd19083e38`.
+- **Changed-path base.** The routed base remains exactly
+  `5bdace4daf36ddb510cca20c65209dafc80f41fd` (`origin/main`). The first strict
+  B.1 review target is the child commit that contains the completed Phase-C
+  implementation, this corrected contract, and the separately authorized
+  receipt-source parity prerequisite. Its exact full commit id is frozen in the
+  B.1 intent created in the immediately following packet commit; the packet
+  commit itself is not the review target. The governed blobs at the routed base
+  are:
+
+  | Governed path | Role | Blob at `5bdace4d` |
+  |---|---|---|
+  | `scripts/_lib/agy-health.sh` | shared AGY classifier (root cause) | `3a854e352d0445f42514d730e44baf2b9789a978` |
+  | `scripts/dispatch-family-review.sh` | production dispatch wrapper | `d40ae22667e11584a4d965e8d1e44f1058ec5cd1` |
+  | `scripts/verify-family-dispatch.sh` | production dispatch verifier | `14f4bd5c2d2730f7f3fa911f1bcbb8f1b1b84078` |
+  | `<redacted:secret>` | executable AGY substrate harness | `03e63a640b46c9a62a39610e67c862fc7b03e5dd` |
+  | `scripts/verify-all.sh` | sequential fixture registry | `43d246db92bdc51839f71ca7eb596a8ab156b418` |
+  | `scripts/cli-probe.sh` | read-only regression surface | `2a91e58b88732556ec9532536e56b84acf80e846` |
+
+  The blob column is recorded for provenance; the mechanical gate is
+  `G-target-1`-style `git diff` against `5bdace4d`, which is what the manifest's
+  `gate_prerequisites` and `cardinality_assertions` actually run.
+- Historical issue-198 and i198-readj evidence is immutable diagnostic input.
+  It is not restamped, edited, appended to, superseded in place, or counted.
+- Author family: Claude. Any later counted B.1/D.2/D.5 seat excludes Claude and
+  requires Codex/GPT via the Codex CLI, Gemini via AGY, and attested GLM via
+  OpenCode/NeuralWatt. No fallback, substitution, or reduced roster is authorized.
+- On 2026-07-13 the maintainer selected the held strict-provider path after
+  Codex, AGY, and attested GLM readiness all passed. The maintainer also
+  authorized exactly the previously defined parity correction from
+  `6a96fdee19dd6d47d62bfc315e40d99a03669af1`: add only
+  `agy_transcript_final` and `opencode_written_file_promoted` to the closed
+  receipt `artifact_source` enum, with deterministic positive/negative fixtures
+  and sequential `verify-all.sh` registration. No other runtime/schema
+  expansion or historical receipt edit is permitted.
+
+## 2. Reproduced root cause
+
+At the routed base, `scripts/_lib/agy-health.sh:168-169`:
+
+```bash
+if agy_text_matches_auth_unavailable "$stdout_text" \
+   || agy_text_matches_auth_unavailable "$stderr_text"; then
+  printf 'auth-unavailable'
+```
+
+`agy_classify_streams` scans a **completed** dispatch's stdout for startup-auth
+vocabulary. For an AGY review dispatch, stdout *is* the transported review. A
+valid review that discusses the strings `auth unavailable` or `auth-unavailable`
+therefore self-classifies as `agy_dispatch_fatal_class: auth-unavailable` — even
+with empty stderr, an ordered-recovered wrapper log, and a completed response
+stream. That is the shipped false positive preserved by the i198-readj Round-1
+Gemini/AGY seat.
+
+The defect is in **which inputs are admitted**, not in the vocabulary. The auth
+patterns, the numbered class precedence (listener > sandbox > auth), the ordered
+log-recovery rule, and the auth-login guidance semantics are all correct and are
+preserved verbatim.
+
+## 3. Design — completed-response provenance boundary
+
+**Principle.** A stream *proven by the wrapper* to be the completed model
+response is not startup-diagnostic input for auth classification. Genuine
+startup-diagnostic channels remain fully eligible.
+
+**Where the decision is made.** The production wrapper decides from facts it
+owns and passes the decision **explicitly** into the shared classifier:
+
+- `agy_classify_streams` gains a fourth positional argument,
+  `stdout_provenance`. It defaults to `startup-diagnostic`. Only the exact
+  literal `completed-response` makes stdout ineligible as auth-diagnostic input.
+  Any other, unknown, or absent value keeps the pre-existing behavior, so the
+  boundary is fail-closed by construction and every existing 3-argument caller
+  (notably `scripts/cli-probe.sh` and the AGY preflight in
+  `dispatch-family-review.sh`) is byte-for-byte unchanged in behavior.
+- `dispatch-family-review.sh` computes the value in `agy_stdout_provenance()`
+  from two facts it owns:
+  1. the CLI attempt's **exit code is 0**; and
+  2. the captured stdout passes the **existing** F35 completed-response /
+     verdict-shape boundary, `is_substantive_raw_output` — the same predicate
+     the wrapper already uses for the M5 429 recovery path (frontmatter with
+     phase/role/family/deliverable_id/status at byte zero, an ATX H1, and a
+     `## Verdict` section).
+
+  Both conditions must hold. Nothing else grants provenance.
+
+**What this explicitly does not do.**
+
+- It does not trust a model-authored claim of completeness. The predicate is a
+  deterministic classification of bytes the wrapper captured itself; a model
+  saying "my output is complete" grants nothing.
+- It does not create an ambient environment bypass. There is no env var; the
+  value is a wrapper-computed argument.
+- It does not silently suppress an error-shaped stdout that has **not** passed
+  the completed-response/verdict-shape boundary. A startup auth failure cannot
+  produce an exit-0, F35-verdict-shaped stdout, so such a stream keeps its
+  existing eligibility and remains fatal.
+- It does not delete, narrow, or special-case the literal phrases
+  `auth unavailable` / `auth-unavailable`. `AGY_AUTH_UNAVAILABLE_PATTERN` and
+  `AGY_AUTH_PATTERN` are unchanged.
+- It does not alter class precedence. `local-listener-blocked` and
+  `sandbox-filesystem-denied` continue to be evaluated over the combined
+  stdout+stderr+log text exactly as before, so the global #198 precedence rule
+  is untouched. (A completed review whose prose discusses a *listener or sandbox*
+  denial would still classify on those classes. That is out of this charter's
+  two named fixes, is fail-closed rather than fail-open, and is recorded here as
+  an observation, not a change.)
+- The legacy generic auth matcher `is_agy_auth_or_sandbox_or_interactive`, which
+  `agy_dispatch_fatal_class` consults after the startup classifier, honors the
+  same provenance decision for stdout. Otherwise a completed response could be
+  re-classified `auth-or-sandbox-or-interactive` through the same defect. Its
+  stderr eligibility is unchanged.
+- Timeout and rate-limit classification are untouched.
+
+### Acceptance criteria — provenance
+
+- **AC-1.** A completed F35-valid AGY review response whose prose contains both
+  `auth unavailable` and `auth-unavailable`, with empty stderr and an
+  ordered-recovered wrapper log, completes: result `status: completed`, no
+  `agy_dispatch_fatal_class`, wrapper exit 0. It is not reclassified by the
+  legacy generic auth matcher.
+- **AC-2.** The artifact for AC-1 is written from that response and still
+  contains both literal phrases; its provenance fields (raw capture path, hashes,
+  wrapper-owned log path) bind the completed stream.
+- **AC-3.** A genuine startup auth failure whose diagnostic appears **only on
+  stdout**, at exit 0, with empty stderr — i.e. an error-shaped stdout that never
+  passed the verdict-shape boundary — still yields
+  `agy_dispatch_fatal_class: auth-unavailable` and a failed dispatch.
+- **AC-4.** A startup auth failure on **stderr** still yields `auth-unavailable`
+  even when stdout is a completed F35 verdict (stderr is never suppressed by
+  stdout provenance).
+- **AC-5.** An unrecovered auth failure in the **wrapper-owned log** still yields
+  `auth-unavailable`; the ordered keyring→silent-auth recovery rule is unchanged.
+- **AC-6.** The AGY preflight classifier and `scripts/cli-probe.sh` are
+  unchanged and fail-closed: a broken `agy auth status` still halts before
+  dispatch with the existing `auth-unavailable` diagnostic and the existing
+  `agy auth login` remediation guidance, and no env var bypasses it.
+
+## 4. Design — forward review-target integrity guard
+
+The i198-readj Round-1 intents cited `75a37e3fa5c3e73168758bc3a9e0901c82df6d84`,
+a 40-hex value that does not exist; only its 8-character prefix matches the real
+commit `75a37e3f891e1595b8f86714754a14b291d7e06a`. Nothing rejected it, because
+nothing validated `review_target_commit` at all.
+
+The trap is concrete and is why the guard cannot be naive: in a real repository,
+a **bare** `git rev-parse <nonexistent-40-hex>` exits 0 and echoes the value back
+unchanged. Only `git rev-parse --verify --quiet <sha>^{commit}` fails, and its
+output must additionally be compared for equality.
+
+`scripts/verify-family-dispatch.sh` therefore validates any **present**
+intent-level `review_target_commit`, at intent scope, before per-dispatch work:
+
+1. require the exact full 40-hex form (an abbreviated or prefix citation is
+   refused outright);
+2. resolve it as a **commit** in the detected adopter repository (`repo_root`,
+   the same root the verifier already uses for artifact resolution, honoring
+   `--adopter-root`);
+3. reject a nonexistent lookalike rather than silently resolving its prefix;
+4. accept a real full commit; and
+5. preserve omission compatibility — a legacy intent that never declared the
+   field verifies exactly as before.
+
+Historical i198-readj bytes are not edited or restamped. The guard makes that
+Round-1 citation mechanically rejectable **when that intent is explicitly
+verified**; that historical failure is intentional and preserved. No committed
+board swept by `verify-all.sh` declares `review_target_commit` (the production
+strict-P3 delegation there is `issue-5-lifecycle-receipts`, which omits it), so
+omission compatibility keeps the suite green.
+
+### Acceptance criteria — target guard
+
+- **AC-7.** An intent citing a real full 40-hex commit in the adopter repository
+  verifies (exit 0).
+- **AC-8.** An intent citing the nonexistent lookalike
+  `75a37e3fa5c3e73168758bc3a9e0901c82df6d84`, whose short prefix matches a real
+  commit, is rejected with a diagnostic naming the review-target guard, and is
+  **not** silently resolved through its prefix.
+- **AC-9.** An intent citing an abbreviated commit (e.g. `75a37e3f`) is rejected:
+  the full 40-hex form is required.
+- **AC-10.** An intent that omits `review_target_commit` verifies exactly as
+  before (legacy compatibility).
+- **AC-11.** The guard is exercised through the **production verifier**
+  (`scripts/verify-family-dispatch.sh`) against a wrapper-produced intent/result
+  pair. It does not implement a duplicate test-only oracle, and it is registered
+  sequentially in `scripts/verify-all.sh`.
+
+## 5. Test contract
+
+The mandatory bidirectional cases are added to the existing executable AGY
+substrate harness `<redacted:secret>` and run through its
+production entry path (`scripts/dispatch-family-review.sh`), not a copied
+classifier or text-only stub:
+
+| Case | Stub mode | Asserts |
+|---|---|---|
+| Self-referential regression pin (AC-1, AC-2) | `completed_review_prose_auth_terms` | wrapper exit 0; `status: completed`; no `agy_dispatch_fatal_class`; artifact content contains both literals; artifact/raw/log provenance bound; ordered-recovered log persisted; empty stderr capture |
+| Genuine startup auth failure, stdout-only, exit 0 (AC-3) | `auth_startup_stdout_only` | non-zero wrapper exit; `agy_dispatch_fatal_class: auth-unavailable`; failed dispatch. The case must **isolate stdout**: it asserts empty stderr and a wrapper-owned log that is non-empty but clean of auth vocabulary, then re-runs the production classifier over the same captures — auth-unavailable with stdout eligible, and **no class at all** with stdout eligibility withdrawn. Without that isolation an unrecovered auth line in the log would satisfy the class through log classification and the case would prove nothing. |
+| Startup auth on stderr with a completed stdout (AC-4) | `auth_stderr_after_log_recovery` (existing) | `auth-unavailable` retained |
+| Unrecovered auth in the wrapper log (AC-5) | `auth_failure_after_success` (existing) | `auth-unavailable` retained |
+| Preflight remediation unchanged (AC-6) | `auth_broken`, `auth_stdout_unauth` (existing) | preflight halt; `auth-unavailable`; no env bypass |
+
+`<redacted:secret>` covers AC-7..AC-11. It
+reuses the same AGY substrate harness to produce a real wrapper-attested
+intent/result pair, then rewrites only the intent's `review_target_commit` and
+runs the production verifier for each case.
+
+## 6. Out of scope
+
+Auth vocabulary/pattern constants, direct-Gemini retirement, AGY fallback policy,
+rate-limit/timeout semantics, listener/sandbox precedence, OpenCode
+classification, strict-P3 core, provider-equivalence rules, route
+trust/redaction, GLM grandfathering, historical receipts, and every issue-198 /
+i198-readj artifact. `scripts/cli-probe.sh` is a read-only regression surface
+and stays byte-unchanged. The sole schema exception is the separately authorized
+closed-enum receipt parity correction named in §1; it changes no wrapper or
+verifier runtime and admits exactly the two already-emitted provenance values.
+No other runtime or schema expansion is authorized.
+
+## 7. Lifecycle status
+
+Phase A does not claim a passed B.1 gate. Phase C was completed under the
+maintainer's original substrate exception. The maintainer subsequently selected
+the strict-provider path after fresh readiness checks proved Codex, AGY, and
+attested GLM available; B.1 is now authorized but remains unpassed until one
+fresh coordinated three-family wave is mechanically complete and adjudicated.
+D.2, D.5, post-board falsification, and D.6 remain closed by phase order, strict
+P3 is not certified, and #198 remains open.
+[0m
+[0m$ [0mgit show 4fdca004:examples/lifecycle-receipt-artifact-source-fixture.py
+#!/usr/bin/env python3
+"""Deterministic coverage for the closed lifecycle artifact_source enum."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import yaml
+from jsonschema import Draft7Validator
+
+
+ROOT = Path(__file__).resolve().parents[1]
+SCHEMA_PATH = ROOT / "manifest" / "lifecycle-receipt-inventory.schema.yaml"
+FIXTURE_DIR = Path(__file__).resolve().with_name(
+    "lifecycle-receipt-artifact-source-fixtures"
+)
+ARTIFACT_SOURCE_PATH = ["receipts", 0, "artifact_source"]
+
+CASES = (
+    ("positive-agy-transcript-final.yaml", True),
+    ("positive-opencode-written-file-promoted.yaml", True),
+    ("negative-unknown-source.yaml", False),
+    ("negative-case-variant.yaml", False),
+)
+
+
+def load_yaml(path: Path) -> object:
+    with path.open(encoding="utf-8") as handle:
+        return yaml.safe_load(handle)
+
+
+def main() -> int:
+    schema = load_yaml(SCHEMA_PATH)
+    Draft7Validator.check_schema(schema)
+    validator = Draft7Validator(schema)
+    failures: list[str] = []
+
+    for name, should_validate in CASES:
+        fixture = load_yaml(FIXTURE_DIR / name)
+        errors = sorted(
+            validator.iter_errors(fixture),
+            key=lambda error: (
+                tuple(str(part) for part in error.absolute_path),
+                error.message,
+            ),
+        )
+
+        if should_validate:
+            if errors:
+                failures.append(f"{name}: expected valid, got {len(errors)} error(s)")
+                print(f"FAIL {name}: expected schema acceptance")
+            else:
+                print(f"PASS {name}: accepted")
+            continue
+
+        artifact_source_errors = [
+            error
+            for error in errors
+            if list(error.absolute_path) == ARTIFACT_SOURCE_PATH
+            and error.validator == "enum"
+        ]
+        if len(errors) == 1 and len(artifact_source_errors) == 1:
+            print(f"PASS {name}: rejected at receipts[0].artifact_source")
+        else:
+            failures.append(
+                f"{name}: expected one artifact_source enum rejection, "
+                f"got {len(errors)} total / {len(artifact_source_errors)} matching"
+            )
+            print(f"FAIL {name}: rejection was not the closed artifact_source enum")
+
+    if failures:
+        for failure in failures:
+            print(f"  {failure}")
+        return 1
+
+    print("lifecycle-receipt-artifact-source-fixture: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+[0m
+[0m$ [0mgit show 4fdca004:scripts/verify-all.sh
+...output truncated...
+
+Full output saved to: <redacted:runtime-root>/<redacted:secret>
+
+  failed+=("verify-lifecycle.sh(v1.9.5-self-receipting-fixtures)")
+elif [[ $v1_9_5_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.9.5-self-receipting-fixtures)")
+fi
+echo
+
+# v1.9.6 self-receipting dogfood re-adjudication fixtures. Exercise
+# the provider-equality widening of the orchestrator-artifact
+# re-adjudication overlap rule (manifest_version >= 1.9.6 only;
+# v1.9.5 manifests keep family-equality). The three fixtures cover:
+#   - rule fires under provider-equality without re_adjudication_ref
+#   - rule satisfied when re_adjudication_ref resolves to a queue id
+#   - rule does NOT fire on a clean cross-provider D.2/D.5 set
+# v1.10.1 zero-attempt fallback hardening (#52) intentionally rejects
+# the latter two until their fallback receipts are backed by an actual
+# external-cli / external-api / AGY attempt.
+echo "::: v1.9.6 self-receipting dogfood re-adjudication fixtures (provider-limited-fallback mode) :::"
+v1_9_6_self_receipting_dir="$<redacted:secret>"
+v1_9_6_self_receipting_fixtures=(
+  "<redacted:secret>|provider-limited-fallback|1"
+  "<redacted:secret>|provider-limited-fallback|1"
+  "<redacted:secret>|provider-limited-fallback|1"
+)
+v1_9_6_fail=0
+v1_9_6_skip=0
+if [[ ! -d "$v1_9_6_self_receipting_dir" ]]; then
+  echo "  SKIP v1.9.6 fixtures (fixture directory missing — v1.9.6 not yet installed)"
+  v1_9_6_skip=1
+else
+  for entry in "${v1_9_6_self_receipting_fixtures[@]}"; do
+    IFS='|' read -r name mode want <<<"$entry"
+    got=0
+    bash "$here/verify-lifecycle.sh" \
+      "$v1_9_6_self_receipting_dir/$name" \
+      --mode "$mode" \
+      >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name --mode $mode (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      v1_9_6_skip=1
+    else
+      echo "  FAIL $name --mode $mode expected=$want got=$got"
+      v1_9_6_fail=1
+    fi
+  done
+fi
+if [[ $v1_9_6_fail -ne 0 ]]; then
+  failed+=("verify-lifecycle.sh(v1.9.6-self-receipting-fixtures)")
+elif [[ $v1_9_6_skip -ne 0 ]]; then
+  skipped+=("verify-lifecycle.sh(v1.9.6-self-receipting-fixtures)")
+fi
+echo
+
+# v1.10.0 AGY CLI migration fixture-provenance loop (Slice 1 owner;
+# Slice 2 + Slice 4 add payloads under the same directory).
+#
+# Every fixture in <redacted:secret>/ MUST
+# carry the five provenance fields:
+#   - fixture_path
+#   - runner_output_sha256
+#   - captured_at
+#   - session_id
+#   - exact_invocation
+#
+# It MUST also be free of forbidden secret fields:
+#   - account_id, email, refresh_token, access_token
+#
+# Skip-safe: when the directory is absent or contains no *.yaml files,
+# the loop emits SKIP and exits within itself with exit-2-equivalent
+# semantics (recorded in the `skipped` ledger).
+echo "::: v1.10.0 AGY CLI migration fixture-provenance loop :::"
+agy_fixtures_dir="$<redacted:secret>"
+agy_required_fields=(
+  "fixture_path"
+  "runner_output_sha256"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+agy_forbidden_fields=(
+  "account_id"
+  "email"
+  "refresh_token"
+  "access_token"
+)
+# Note: `secret`-substring guard is intentionally NOT a regex on the
+# whole file — `secrets_stored: false` is the literal provenance
+# declaration and must remain. The forbidden-fields loop above
+# rejects bare keys named `email`, `account_id`, `refresh_token`,
+# `access_token` (the value-side email-leak guard further down
+# catches @-bearing values regardless of the key name).
+agy_fail=0
+agy_skip=0
+if [[ ! -d "$agy_fixtures_dir" ]]; then
+  echo "  SKIP AGY fixtures (directory missing — v1.10.0 Slice 1 not yet installed)"
+  agy_skip=1
+else
+  shopt -s nullglob
+  agy_fixture_files=("$agy_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#agy_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP AGY fixtures (no *.yaml fixtures present in directory)"
+    agy_skip=1
+  else
+    for fx in "${agy_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      # Structural scope: the provenance contract applies to the
+      # fixture's YAML frontmatter (between the first two `---`
+      # lines). The markdown body documents assertions and may
+      # legitimately quote negative-case patterns (e.g., F16
+      # documents what a `refresh_token=` leak would look like) —
+      # those quoted examples are documentation, not data, and must
+      # not trip the secret-leak guard.
+      fm="$(awk 'BEGIN{seen=0} /^---[[:space:]]*$/{seen++; if(seen==2)exit; next} seen==1{print}' "$fx")"
+      if [[ -z "$fm" ]]; then
+        echo "  FAIL $fx_base (no YAML frontmatter found between first two --- markers)"
+        agy_fail=1
+        continue
+      fi
+      missing=()
+      for field in "${agy_required_fields[@]}"; do
+        if ! printf '%s\n' "$fm" | grep -qE "^${field}:"; then
+          missing+=("$field")
+        fi
+      done
+      forbidden=()
+      for ffield in "${agy_forbidden_fields[@]}"; do
+        if printf '%s\n' "$fm" | grep -qE "^[[:space:]]*${ffield}[:=]"; then
+          forbidden+=("$ffield")
+        fi
+      done
+      # Email-leak guard: forbid an @-bearing token anywhere in the
+      # frontmatter values. The `source` field for
+      # credential_provenance must be a human-readable non-secret
+      # label, not a literal address.
+      email_hits=0
+      if printf '%s\n' "$fm" | grep -qE '[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}'; then
+        email_hits=1
+      fi
+      if [[ ${#missing[@]} -eq 0 && ${#forbidden[@]} -eq 0 && $email_hits -eq 0 ]]; then
+        echo "  PASS $fx_base (all 5 provenance fields present; no forbidden secrets in frontmatter)"
+      else
+        msg=""
+        if [[ ${#missing[@]} -gt 0 ]]; then
+          msg="missing=[${missing[*]}]"
+        fi
+        if [[ ${#forbidden[@]} -gt 0 ]]; then
+          msg="$msg forbidden=[${forbidden[*]}]"
+        fi
+        if [[ $email_hits -ne 0 ]]; then
+          msg="$msg email-leak=yes"
+        fi
+        echo "  FAIL $fx_base $msg"
+        agy_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $agy_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(v1.10.0-agy-fixture-provenance)")
+elif [[ $agy_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(v1.10.0-agy-fixture-provenance)")
+fi
+echo
+
+# PR #80 S1 model-routing contract-gate fixture provenance. These are
+# plain YAML descriptors (not markdown-frontmatter fixtures) because
+# the executable harness below provides the mechanical output.
+echo "::: model-routing contract gate fixture-provenance loop :::"
+s1_contract_fixtures_dir="$<redacted:secret>"
+s1_contract_required_fields=(
+  "fixture_path"
+  "runner_output_sha256"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s1_contract_fail=0
+s1_contract_skip=0
+if [[ ! -d "$s1_contract_fixtures_dir" ]]; then
+  echo "  SKIP S1 contract fixtures (directory missing)"
+  s1_contract_skip=1
+else
+  shopt -s nullglob
+  s1_contract_fixture_files=("$s1_contract_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s1_contract_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S1 contract fixtures (no *.yaml fixtures present in directory)"
+    s1_contract_skip=1
+  else
+    for fx in "${s1_contract_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s1_contract_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if ! grep -qE '^runner_output_sha256: "?[0-9a-f]{64}"?$' "$fx"; then
+        missing+=("runner_output_sha256:64hex")
+      fi
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (S1 provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s1_contract_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s1_contract_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-contract-fixture-provenance)")
+elif [[ $s1_contract_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-contract-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-contract-gates-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-contract-gates-fixture.py")
+fi
+echo
+
+# PR #80 S2 redaction fixture provenance. These descriptors are
+# structural; the executable fixture below owns the mechanical cases.
+echo "::: model-routing redaction fixture-provenance loop :::"
+s2_redaction_fixtures_dir="$<redacted:secret>"
+s2_redaction_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s2_redaction_fail=0
+s2_redaction_skip=0
+if [[ ! -d "$s2_redaction_fixtures_dir" ]]; then
+  echo "  SKIP S2 redaction fixtures (directory missing)"
+  s2_redaction_skip=1
+else
+  shopt -s nullglob
+  s2_redaction_fixture_files=("$s2_redaction_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s2_redaction_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S2 redaction fixtures (no *.yaml fixtures present in directory)"
+    s2_redaction_skip=1
+  else
+    for fx in "${s2_redaction_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s2_redaction_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (S2 provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s2_redaction_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s2_redaction_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-redaction-fixture-provenance)")
+elif [[ $s2_redaction_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-redaction-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-redaction-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-redaction-fixture.py")
+fi
+echo
+
+# PR #80 S3/S4a OpenCode advisory route fixture provenance.
+echo "::: model-routing OpenCode fixture-provenance loop :::"
+s3_opencode_fixtures_dir="$<redacted:secret>"
+s3_opencode_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s3_opencode_fail=0
+s3_opencode_skip=0
+if [[ ! -d "$s3_opencode_fixtures_dir" ]]; then
+  echo "  SKIP S3 OpenCode fixtures (directory missing)"
+  s3_opencode_skip=1
+else
+  shopt -s nullglob
+  s3_opencode_fixture_files=("$s3_opencode_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s3_opencode_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S3 OpenCode fixtures (no *.yaml fixtures present in directory)"
+    s3_opencode_skip=1
+  else
+    for fx in "${s3_opencode_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s3_opencode_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (OpenCode provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s3_opencode_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s3_opencode_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-opencode-fixture-provenance)")
+elif [[ $s3_opencode_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-opencode-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-opencode-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-opencode-fixture.py")
+fi
+echo
+
+echo "::: lifecycle-receipt-artifact-source-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("lifecycle-receipt-artifact-source-fixture.py")
+fi
+echo
+
+echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
+if [[ "${LLM_DEV_VERIFY_LIVE_PROBES:-0}" == "1" ]]; then
+  if python3 "$<redacted:secret>"; then
+    :
+  else
+    failed+=("model-routing-neuralwatt-opencode-live-probe.py")
+  fi
+else
+  echo "  SKIP live Neuralwatt/OpenCode probe (set LLM_DEV_VERIFY_LIVE_PROBES=1 to run operator smoke test)"
+  skipped+=("model-routing-neuralwatt-opencode-live-probe.py")
+fi
+echo
+
+echo "::: model-routing-live-probe-gate-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-live-probe-gate-fixture.sh")
+fi
+echo
+
+echo "::: verify-family-dispatch-exec-path-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-family-dispatch-exec-path-fixture.py")
+fi
+echo
+
+echo "::: verify-family-dispatch-audit-failure-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-family-dispatch-audit-failure-fixture.py")
+fi
+echo
+
+echo "::: model-routing-strict-p3-attestation-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-strict-p3-attestation-fixture.py")
+fi
+echo
+
+echo "::: route-profile-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("route-profile-fixture.py")
+fi
+echo
+
+echo "::: model-capability-assess-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-capability-assess-fixture.py")
+fi
+echo
+
+# v2 Wave 0 negative fixtures — direct-run coverage (also exercised by
+# verify-run-state.sh / verify-coverage.sh / verify-capability.sh in the
+# checks=() array above). Each is fail-closed: nonzero exit if its wall breaks.
+echo "::: v2-wave0-no-restamp-tamper-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("v2-wave0-no-restamp-tamper-fixture.py")
+fi
+echo
+
+echo "::: v2-wave0-run-state-redaction-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("v2-wave0-run-state-redaction-fixture.py")
+fi
+echo
+
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v2 Wave-2 falsifier fixtures (runbook §6 — the orchestrator owns fixture
+# registration on the shared verify-all surface). T2's RP-4 fixtures (rp4-*) live
+# on THIS branch and fail-closed. T1's RP-2 fixtures (rp2-*) live on the RP-2
+# branch (v2/w2-rp2-cache) — they are registered here so the wall exists the moment
+# RP-2 merges, but SKIP (non-failing) while their file is absent on this branch, so
+# verify-all stays green here until RP-2 lands. Once both merge, all 11 run green.
+for _v2w2_fx in \
+  <redacted:secret> \
+  v2-wave2-rp4-eh3-depth-audit-fixture.py \
+  <redacted:secret> \
+  <redacted:secret> \
+  <redacted:secret> \
+  <redacted:secret> ; do
+  echo "::: $_v2w2_fx :::"
+  if python3 "$bundle/examples/$_v2w2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_fx")
+  fi
+  echo
+done
+for _v2w2_rp2_fx in \
+  <redacted:secret> \
+  <redacted:secret> \
+  <redacted:secret> \
+  v2-wave2-rp2-cache-expiry-fixture.py \
+  <redacted:secret> \
+  <redacted:secret> ; do
+  echo "::: $_v2w2_rp2_fx :::"
+  if [[ ! -f "$bundle/examples/$_v2w2_rp2_fx" ]]; then
+    echo "  SKIP $_v2w2_rp2_fx (RP-2 branch fixture; absent until v2/w2-rp2-cache merges)"
+    skipped+=("$_v2w2_rp2_fx")
+  elif python3 "$bundle/examples/$_v2w2_rp2_fx"; then
+    :
+  else
+    failed+=("$_v2w2_rp2_fx")
+  fi
+  echo
+done
+
+# PR #100 S5 Claude Code Router exploratory metadata fixture provenance.
+echo "::: model-routing Claude Code Router fixture-provenance loop :::"
+s5_ccr_fixtures_dir="$<redacted:secret>"
+s5_ccr_required_fields=(
+  "fixture_path"
+  "runner_output_kind"
+  "captured_at"
+  "session_id"
+  "exact_invocation"
+)
+s5_ccr_fail=0
+s5_ccr_skip=0
+if [[ ! -d "$s5_ccr_fixtures_dir" ]]; then
+  echo "  SKIP S5 Claude Code Router fixtures (directory missing)"
+  s5_ccr_skip=1
+else
+  shopt -s nullglob
+  s5_ccr_fixture_files=("$s5_ccr_fixtures_dir"/*.yaml)
+  shopt -u nullglob
+  if [[ ${#s5_ccr_fixture_files[@]} -eq 0 ]]; then
+    echo "  SKIP S5 Claude Code Router fixtures (no *.yaml fixtures present in directory)"
+    s5_ccr_skip=1
+  else
+    for fx in "${s5_ccr_fixture_files[@]}"; do
+      fx_base="$(basename "$fx")"
+      missing=()
+      for field in "${s5_ccr_required_fields[@]}"; do
+        if ! grep -qE "^${field}:" "$fx"; then
+          missing+=("$field")
+        fi
+      done
+      if [[ ${#missing[@]} -eq 0 ]]; then
+        echo "  PASS $fx_base (Claude Code Router provenance fields present)"
+      else
+        echo "  FAIL $fx_base missing=[${missing[*]}]"
+        s5_ccr_fail=1
+      fi
+    done
+  fi
+fi
+if [[ $s5_ccr_fail -ne 0 ]]; then
+  failed+=("verify-all.sh(model-routing-claude-code-router-fixture-provenance)")
+elif [[ $s5_ccr_skip -ne 0 ]]; then
+  skipped+=("verify-all.sh(model-routing-claude-code-router-fixture-provenance)")
+fi
+echo
+
+echo "::: model-routing-claude-code-router-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-claude-code-router-fixture.py")
+fi
+echo
+
+echo "::: model-routing-claude-code-router-live-probe.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("model-routing-claude-code-router-live-probe.py")
+fi
+echo
+
+# v1.10.0 Slice 2 AGY substrate behavior fixture. Stubs the AGY binary
+# and drives the wrapper end-to-end for the runtime invariants the
+# fixture-provenance loop cannot see: stdout-429 + refused fallback
+# chain, broken-auth preflight halt, and flag-drift preflight halt.
+echo "::: v1_10_0-agy-substrate-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("v1_10_0-agy-substrate-fixture.py")
+fi
+echo
+
+# i198-remediation review-target integrity guard. Drives the production
+# verifier over a wrapper-produced intent/result pair: a real full commit
+# verifies, a nonexistent lookalike whose short prefix matches a real commit
+# is refused rather than silently resolved, an abbreviated citation is
+# refused, and a legacy intent omitting review_target_commit still verifies.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v1.10.1 R-27 per-family --version signature gate. Retargeted from
+# PR #40's v1.9.7 branch after the v1.10.0 AGY migration landed.
+echo "::: r27-version-signature-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r27-version-signature-fixture.py")
+fi
+echo
+
+# v1.12.1 Gemini CLI consumer/free cutoff advisory fixture. Stubs the
+# worker CLIs so the post-cutoff warning matrix is deterministic and
+# does not rely on real Google credentials or live auth/account probes.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v1.8.0 (Issue #10) re-adjudication queue fixtures. Exercise
+# scripts/verify-re-adjudication.sh against synthetic manifests
+# covering valid + four failure cases.
+echo "::: verify-re-adjudication.sh (fixtures) :::"
+# Entry format: name|expected_exit
+re_adj_fixtures=(
+  "manifest-re-adj-valid-pending.yaml|0"
+  "manifest-re-adj-missing-artifact.yaml|1"
+  "manifest-re-adj-unknown-family.yaml|1"
+  "<redacted:secret>|1"
+  "<redacted:secret>|1"
+  # Soundness regression fixture (adopter review 2026-05-21):
+  "manifest-re-adj-outside-repo.yaml|1"
+)
+re_adj_fail=0
+re_adj_skip=0
+re_adj_dir="$<redacted:secret>"
+if [[ ! -d "$re_adj_dir" ]]; then
+  echo "  SKIP re-adjudication fixtures (directory missing)"
+  re_adj_skip=1
+else
+  for entry in "${re_adj_fixtures[@]}"; do
+    IFS='|' read -r name want <<<"$entry"
+    got=0
+    bash "$here/verify-re-adjudication.sh" "$re_adj_dir/$name" >/dev/null 2>&1 || got=$?
+    if [[ "$got" -eq "$want" ]]; then
+      echo "  PASS $name (exit=$got)"
+    elif [[ "$got" -eq 2 ]]; then
+      echo "  SKIP $name (deps missing; exit=2)"
+      re_adj_skip=1
+    else
+      echo "  FAIL $name expected=$want got=$got"
+      re_adj_fail=1
+    fi
+  done
+fi
+if [[ $re_adj_fail -ne 0 ]]; then
+  failed+=("verify-re-adjudication.sh(fixtures)")
+elif [[ $re_adj_skip -ne 0 ]]; then
+  skipped+=("verify-re-adjudication.sh(fixtures)")
+fi
+echo
+
+echo "::: verify-d6-gate.sh --strict-p3 (fixtures) :::"
+# Entry format: fixture|extra_flags|expected_exit
+# --strict-p3 with no manifest now hard-fails (D.4 fix per codex
+# ALIGN-BLOCKER-4). The strict_p3 + manifest combination delegates
+# through to verify-lifecycle.sh; we exercise both halves below.
+d6_strict_fixtures=(
+  "examples/d6-strict-fixture-passing.md||0"
+  "examples/d6-strict-fixture-passing.md|--strict-p3|1"
+  "examples/d6-strict-fixture-passing.md|--strict-p3 --skip-dispatch-verification --manifest <redacted:secret>|0"
+  "<redacted:secret>||0"
+  "<redacted:secret>|--strict-p3|1"
+  "<redacted:secret>||0"
+  "<redacted:secret>|--strict-p3|1"
+)
+d6_fail=0
+for entry in "${d6_strict_fixtures[@]}"; do
+  IFS='|' read -r fixture flags want <<<"$entry"
+  got=0
+  if [[ -n "$flags" ]]; then
+    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" $flags "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  else
+    bash "$here/verify-d6-gate.sh" "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+  fi
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$fixture") ${flags:-(plain)} exit=$got"
+  else
+    echo "  FAIL $(basename "$fixture") ${flags:-(plain)} expected=$want got=$got"
+    d6_fail=1
+  fi
+done
+if [[ $d6_fail -ne 0 ]]; then
+  failed+=("verify-d6-gate.sh(strict-p3-fixtures)")
+fi
+echo
+
+# v1.6.0 (issue #5) — production strict-P3 regression. Unlike the
+# fixture loop above (which uses --skip-dispatch-verification under
+# the LLM_DEV_TEST_FIXTURE=1 env-guard to exercise receipt-validation
+# invariants in isolation), this check exercises the FULL strict-P3
+# delegation against the bundle's own committed deliverable
+# (`issue-5-lifecycle-receipts`): real wrapper-attested intent + result
+# + artifacts under review-board/, so verify-family-dispatch.sh
+# --require-complete runs end-to-end. This is the canonical example
+# adopters reference when wiring strict-P3 into their own CI.
+echo "::: verify-lifecycle.sh production strict-P3 (issue-5 deliverable) :::"
+prod_got=0
+bash "$here/verify-lifecycle.sh" \
+  "$<redacted:secret>" \
+  --mode strict-p3 \
+  >/dev/null 2>&1 || prod_got=$?
+if [[ "$prod_got" -eq 0 ]]; then
+  echo "  PASS issue-5-lifecycle-receipts strict_p3_review_complete (no --skip-dispatch-verification)"
+elif [[ "$prod_got" -eq 2 ]]; then
+  echo "  SKIP issue-5-lifecycle-receipts (deps missing; exit=2)"
+  skipped+=("verify-lifecycle.sh(production)")
+else
+  echo "  FAIL issue-5-lifecycle-receipts strict-P3 expected=0 got=$prod_got"
+  failed+=("verify-lifecycle.sh(production)")
+fi
+echo
+
+# v1.3 regression: check-handoff.sh runs per-deliverable at 0-setup on the
+# adopter's manifest, not per-bundle. The bundle check validates the script
+# against the two example manifests (both should pass cleanly).
+for fixture in "$bundle/manifest/example-manifest.yaml" "$<redacted:secret>"; do
+  echo "::: check-handoff.sh ($(basename "$fixture")) :::"
+  if bash "$here/check-handoff.sh" --manifest "$fixture"; then
+    :
+  else
+    status=$?
+    if [[ $status -eq 2 ]]; then
+      skipped+=("check-handoff.sh($(basename "$fixture"))")
+    else
+      failed+=("check-handoff.sh($(basename "$fixture"))")
+    fi
+  fi
+  echo
+done
+
+# v1.3 regression: post-rebase-tracker-restamp.sh is adopter-invoked
+# post-rebase, not per-bundle. Fixture exercises the script's
+# runs-cleanly-on-unmatchable-input path — deadbeefdeadbeef SHAs filter
+# as false-positive hex, rewrites=0 unresolved=0, exit 0. Closes
+# CLAUDE-SF-7 (fixture-regression wiring deferred in build plan).
+echo "::: post-rebase-tracker-restamp.sh (fixture) :::"
+# Copy fixture to a tmp file so the script's in-place edit doesn't
+# touch the bundled fixture (which is git-tracked).
+fixture_copy="$(mktemp)"
+cp "$<redacted:secret>" "$fixture_copy"
+if bash "$here/post-rebase-tracker-restamp.sh" --tracker "$fixture_copy"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("post-rebase-tracker-restamp.sh(fixture)")
+  else
+    failed+=("post-rebase-tracker-restamp.sh(fixture)")
+  fi
+fi
+rm -f "$fixture_copy"
+echo
+
+# R-26 (MIN-01) fixture: confirm that the `_invalidated/` quarantine
+# gate in both verify-family-dispatch.sh and dispatch-family-review.sh
+# uses a repo-relative component check, not an absolute substring
+# match. A repo cloned into a parent dir whose path happens to contain
+# "_invalidated/" must not systematically fail unaffected artifacts.
+echo "::: r26-relative-path-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r26-relative-path-fixture.py")
+fi
+echo
+
+# R-24 (ADV-02) fixture: confirm that the F21 / F24 evidence-label
+# body scans normalize Unicode (NFKC + invisible-codepoint strip) so
+# zero-width-space-injected labels and fullwidth-hyphen variants do
+# not bypass the verifier while still being read natively by a
+# downstream LLM consolidator.
+echo "::: r24-unicode-label-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r24-unicode-label-fixture.py")
+fi
+echo
+
+# R-25 (ADV-04) fixture: confirm that the B8.5 self-review check
+# distinguishes the four cases (cross-family / self-review-sans-caveat
+# / self-review-with-caveat / orchestrator-consolidation) correctly.
+# This is a tactical partial closure; R-31 (v1.4, issue #37)
+# supersedes with full mechanical author-family != reviewer-family
+# enforcement.
+echo "::: r25-self-review-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r25-self-review-fixture.py")
+fi
+echo
+
+# M8 (v1.4+) fixture: confirm that the dispatch wrapper + verifier
+# honor the optional intent.artifact_root field + --artifact-root CLI
+# flag while preserving legacy bundle/review-board behavior and all
+# F19/F22/F23/F25/F26/F27 boundary + traversal + symlink invariants.
+echo "::: m8-artifact-root-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("m8-artifact-root-fixture.py")
+fi
+echo
+
+# F30 (v1.6.1 / Issue #53) fixture: confirm the gpt-via-codex stem
+# allowance at B7 in verify-family-dispatch.sh accepts an honest
+# gpt-family review through the Codex CLI substrate while still
+# rejecting any other stem-vs-provider mismatch (bogus execution_cli,
+# missing intent.expected_cli, foreign substrate stems). Pure-logic
+# port of the predicate; trips if a future edit loosens the gate.
+echo "::: gpt-via-codex-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("gpt-via-codex-fixture.py")
+fi
+echo
+
+# GPT dispatch uses Codex as a substrate, but must disable its asynchronous
+# code-mode host before the normal exec flags. The synthetic test-mode
+# fixture records the actual argv and the receipt's redacted argv; no model
+# is contacted.
+echo "::: gpt-codex-code-mode-host-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("gpt-codex-code-mode-host-fixture.py")
+fi
+echo
+
+# F31 (v1.6.1 / Issue #53) fixture: confirm dispatch-family-review.sh's
+# find_adopter_root walk-up agrees with verify-family-dispatch.sh's
+# detect_repo_root across self-test layout, adopter layout, gitlink
+# submodules, marker-fallback, and final-fallback shapes. Two
+# fixtures: the .py file ports both helpers into Python over a fake
+# in-memory filesystem; the .sh file extracts the REAL find_adopter_root
+# function from the wrapper and exercises it on a real tempdir tree
+# (catches drift the pure port would miss).
+echo "::: adopter-root-anchoring-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("adopter-root-anchoring-fixture.py")
+fi
+echo
+echo "::: adopter-root-anchoring-bash-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("adopter-root-anchoring-bash-fixture.sh")
+  else
+    failed+=("adopter-root-anchoring-bash-fixture.sh")
+  fi
+fi
+echo
+
+# F32 (v1.6.2 / Issue #53 follow-up): exercises the two embedded Python
+# heredocs in scripts/dispatch-family-review.sh that canonicalize
+# --artifact-path (F19) and --result-file (F23). The find_adopter_root
+# bash helper was fixed in v1.6.1, but each Python block re-derived
+# repo_root locally with the old `bundle.parent.name == "frameworks"`
+# condition and so still anchored under the framework submodule for
+# adopters using the `.llm-dev/framework/` layout. v1.6.2 passes the
+# bash-computed repo_root in and uses it directly. This fixture extracts
+# the REAL heredoc bodies from the wrapper and runs them against
+# synthetic adopter trees so regressions are caught at conformance time.
+echo "::: embedded-python-adopter-root-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  failed+=("embedded-python-adopter-root-fixture.sh")
+fi
+echo
+
+# M5 (v1.4+) fixture: confirm that the dispatch wrapper's 429
+# detection + bounded fallback-chain retry logic honors the contract:
+# primary success = no-op, non-429 errors not retried, empty chain
+# escalates, bound at 2 fallback attempts, chain exhaustion records
+# reason, 429-regex doesn't false-match digit-adjacent substrings.
+echo "::: m5-fallback-chain-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("m5-fallback-chain-fixture.py")
+fi
+echo
+
+# Gemini-wrapper maintenance fixture: pins the Phase-3 wrapper lessons
+# around exit-0/non-substantive 429s, advisory-only supersession, artifact
+# divergence provenance, exact role/lens matching, and evidence-label
+# prompt hygiene.
+echo "::: gemini-wrapper-maintenance-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("gemini-wrapper-maintenance-fixture.py")
+fi
+echo
+
+# S8 (v1.4+) fixture: confirm that the Phase-A anchor-to-file parity
+# extractor in verify-p3.sh correctly extracts anchor-identifier sets
+# from spec §11 + §18 table rows, filters noise (separator rows, table
+# headers, prose outside tables), and reports the in-11-not-18 /
+# in-18-not-11 diff under opt-in `anchor_parity_strict: true`.
+echo "::: s8-anchor-parity-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("s8-anchor-parity-fixture.py")
+fi
+echo
+
+# Phase 6.1 (v1.4+) fixture: confirm verify-watch-item.sh's section-
+# presence + per-lens CLEAN/BREACHED row detection correctly handles
+# the heading anchor (with/without (v1.4+) annotation), rejects near-
+# misses (Watch item / reattestation typos), and respects the
+# B.1/B.3/D.2/D.3/D.4/D.5 phase allowlist for candidate enumeration.
+# Closes retro §9 guard-rail #10 + §5 M3 mechanically.
+echo "::: verify-watch-item-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-watch-item-fixture.py")
+fi
+echo
+
+# Phase 6.2 (v1.4+) fixture: confirm verify-self-review-caveat.sh's
+# YAML frontmatter parser + (family, phase) glob substitution correctly
+# distinguishes the four artifact outcomes (PASS / SKIP / missing-key /
+# explicit-false), survives malformed frontmatter (no-close /
+# scalar / bad-yaml) without crashing, and produces correct glob
+# patterns from the manifest's family_verdict template.
+# Closes retro §9 guard-rail #14 + v1.3-retro ranked item 3
+# mechanically.
+echo "::: verify-self-review-caveat-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-self-review-caveat-fixture.py")
+fi
+echo
+
+# v1.5.0 fixture: confirm scripts/install-adopter.sh + scripts/llm-dev
+# wrapper installs cleanly into a throwaway adopter repo, is idempotent,
+# scaffolds + verifies a deliverable, refreshes the AGENTS.md managed
+# block without clobbering user-custom suffixes, re-pins on
+# `update --to <ref>`, and writes only repo-relative paths. Closes the
+# v1.5.0 industrialized-adopter-onboarding fixture coverage row.
+echo "::: install-adopter-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("install-adopter-fixture.sh")
+  else
+    failed+=("install-adopter-fixture.sh")
+  fi
+fi
+echo
+
+# Phase 6.3 (v1.4+) fixture: confirm verify-advisory-stress-test.sh's
+# Part A (consolidator section + frozen 4-column header + non-
+# cardinality checkbox grep) tolerates pipe-cell whitespace + checked
+# `[x]/[X]` brackets while rejecting renamed columns + extra columns
+# + heading typos; and Part B (sidecar (family, role) collision with
+# model_assignments) correctly identifies the cardinality-laundering
+# attack surface across multi-phase + multi-sidecar scenarios.
+# Closes retro §9 guard-rail #16 + §5 M1 + §6 S5 mechanically.
+echo "::: verify-advisory-stress-test-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-advisory-stress-test-fixture.py")
+fi
+echo
+
+# v1.7.0 F35 (Issue #17 + #18): shared strict-P3 verdict-shape predicate
+# at scripts/_lib/verdict_shape.py. Pure-logic fixture exercising the
+# canonical truth table (happy + 7 edge cases + status/role/case-
+# insensitivity / vocabulary spot-checks).
+echo "::: verdict-shape-predicate-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verdict-shape-predicate-fixture.py")
+fi
+echo
+
+# v1.11.0 (issue #64 item 2): operator-facing F35 shape lint
+# (scripts/verify-dispatch-shape.sh, exposed as `llm-dev lint-artifact`).
+echo "::: verify-dispatch-shape-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-dispatch-shape-fixture.py")
+fi
+echo
+
+# v1.12.0 (C1): unit pins for the shared _lib primitives consumed by
+# verify-p3 / verify-lifecycle / verify-lifecycle-claim / verify-live-docs.
+echo "::: lib-primitives-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("lib-primitives-fixture.py")
+fi
+echo
+
+# engineering-health EH-1: positive strict-P3 eligibility-derivation pins
+# for route_trust.py (previously only the negative boundary was pinned).
+echo "::: route-trust-derivation-fixture.py (EH-1) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("route-trust-derivation-fixture.py")
+fi
+echo
+
+# engineering-health EH-2: direct pins for route_attestation.py — the
+# strict-P3 promotion path for attested third-party routes (previously
+# zero direct-import coverage).
+echo "::: route-attestation-profile-fixture.py (EH-2) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("route-attestation-profile-fixture.py")
+fi
+echo
+
+# engineering-health EH-5: direct pins for strip_comments.py — the
+# Board-F fail-toward-firing invariant + grep -E engine parity.
+echo "::: strip-comments-invariant-fixture.py (EH-5) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("strip-comments-invariant-fixture.py")
+fi
+echo
+
+# engineering-health EH-6: cross-file drift pin — the fallback
+# reason-code enum in dispatch-family-review.sh must equal the copy in
+# verify-family-dispatch.sh (the PROVIDER_EQUIVALENCE drift class).
+echo "::: fallback-enum-drift-fixture.py (EH-6) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("fallback-enum-drift-fixture.py")
+fi
+echo
+
+# engineering-health EH-7: contracts of the shared helpers NEW scripts
+# must use (_lib/common.sh 0-1-2 exit convention; _lib/frontmatter.py
+# fail-closed frontmatter parse).
+echo "::: lib-common-helpers-fixture.py (EH-7) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("lib-common-helpers-fixture.py")
+fi
+echo
+
+# engineering-health EH-15-A: Template-14 Regression Coverage field +
+# certification-bound verifier. This registry is the source of truth consumed
+# by <redacted:secret>. Entries with kind `shell` are
+# runnable regression fixtures that code rows may cite; markdown entries are
+# verifier inputs only and cannot satisfy code-row Regression claims.
+echo "::: EH-15-A registered regression fixtures :::"
+eh15a_regression_fail=0
+eh15a_regression_fixtures=(
+  "<redacted:secret>|shell|0||registered runnable fixture suite"
+  "<redacted:secret>|shell|0||Issue 187 handoff checker regression suite"
+  "<redacted:secret>|shell|0||Issue 187 active stale field-count wording sweep"
+  "<redacted:secret>|shell|0||Issue 187 lifecycle route-redaction regression suite"
+  "<redacted:secret>|shell|0||Issue 201 falsifier capability and authority-boundary regression suite"
+  "<redacted:secret>|shell|0||EH-15-B must-fire corpus verifier"
+  "<redacted:secret>|fix-summary|0||passing D.4 fixture"
+  "<redacted:secret>|fix-summary|1||absent/unrun fixture negative"
+  "<redacted:secret>|fix-summary|1||present-but-unregistered spoof negative"
+  "<redacted:secret>|fix-summary|1||registered-markdown spoof negative"
+  "<redacted:secret>|fix-summary|1||non-code contradiction negative"
+  "<redacted:secret>|d6|0|<redacted:secret>|D.6 row positive"
+  "<redacted:secret>|d6|1|<redacted:secret>|D.6 absent/unrun negative"
+  "<redacted:secret>|d6|1|<redacted:secret>|D.6 present-but-unregistered spoof negative"
+  "<redacted:secret>|d6|1|<redacted:secret>|D.6 registered-markdown spoof negative"
+  "<redacted:secret>|d6|1|<redacted:secret>|D.6 missing-row negative"
+)
+for entry in "${eh15a_regression_fixtures[@]}"; do
+  IFS='|' read -r fixture kind want manifest_rel label <<<"$entry"
+  got=0
+  case "$kind" in
+    shell)
+      bash "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+      ;;
+    fix-summary)
+      bash "$here/verify-fix-summary-regressions.sh" "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+      ;;
+    d6)
+      LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+        --strict-p3 \
+        --skip-dispatch-verification \
+        --manifest "$bundle/$manifest_rel" \
+        "$bundle/$fixture" \
+        >/dev/null 2>&1 || got=$?
+      ;;
+    *)
+      echo "  FAIL $fixture has unknown EH-15-A fixture kind: $kind"
+      eh15a_regression_fail=1
+      continue
+      ;;
+  esac
+  if [[ "$got" -eq "$want" ]]; then
+    echo "  PASS $(basename "$fixture") ($label) exit=$got"
+  else
+    echo "  FAIL $(basename "$fixture") ($label) expected=$want got=$got"
+    eh15a_regression_fail=1
+  fi
+done
+if [[ "$eh15a_regression_fail" -ne 0 ]]; then
+  failed+=("EH-15-A-registered-regression-fixtures")
+fi
+echo
+
+# v1.12.0 D.4: success-path smoke for the supplemental-review append
+# tool (the v1.11.0 feature shipped with no success-path coverage).
+echo "::: append-supplemental-smoke-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("append-supplemental-smoke-fixture.sh")
+  else
+    failed+=("append-supplemental-smoke-fixture.sh")
+  fi
+fi
+echo
+
+# v1.12.0 P1 import-shadow remediation (external review): every _lib
+# consumer must fail closed when its _lib path lacks the module rather
+# than importing an ambient shim.
+echo "::: lib-import-guard-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  rcv=$?
+  if [[ "$rcv" -eq 2 ]]; then
+    skipped+=("lib-import-guard-fixture.sh")
+  else
+    failed+=("lib-import-guard-fixture.sh")
+  fi
+fi
+echo
+
+# v1.11.0 (issue #64 items 1/3/4/6): gate-ergonomics + review-seat
+# fixtures. Each is temp-dir sandboxed and soft-skips (exit 2) when
+# python3/pyyaml is unavailable.
+for v111_fixture in \
+  clean-tree-scoped-fixture.sh \
+  gate-env-fixture.sh \
+  grep-forbidden-symbols-fixture.sh \
+  review-seats-fixture.sh; do
+  echo "::: $v111_fixture :::"
+  if bash "$bundle/examples/$v111_fixture"; then
+    :
+  else
+    rcv=$?
+    if [[ "$rcv" -eq 2 ]]; then
+      skipped+=("$v111_fixture")
+    else
+      failed+=("$v111_fixture")
+    fi
+  fi
+  echo
+done
+
+# v1.11.1 verifier-correctness fixtures: adversarial-substitute
+# provider equivalence (verify-p3), strict-mode false-pass closure
+# (verify-gate-commands), hollow hard-required phases
+# (verify-lifecycle), and pre-A artifact schema gating. Each is
+# temp-dir sandboxed and prints its own SKIP when a dependency is
+# missing.
+for v1111_fixture in \
+  p3-substitute-equivalence-fixture.sh \
+  gate-commands-strict-fixture.sh \
+  lifecycle-hollow-phase-fixture.sh \
+  pre-a-schema-gating-fixture.sh \
+  tag-parity-fixture.sh \
+  live-docs-version-fixture.sh; do
+  echo "::: $v1111_fixture :::"
+  if bash "$bundle/examples/$v1111_fixture"; then
+    :
+  else
+    rcv=$?
+    if [[ "$rcv" -eq 2 ]]; then
+      skipped+=("$v1111_fixture")
+    else
+      failed+=("$v1111_fixture")
+    fi
+  fi
+  echo
+done
+
+# v1.7.0 F36 (Issue #17 + #18): wrapper-integration fixture covering
+# the four hardening recovery paths: Gemini stderr-429 shape-gated
+# recovery (verdict-shaped stdout + 429 stderr → caveat, completed);
+# Gemini stderr-429 empty stdout (still fails); Codex/GPT raw-
+# transcript promotion happy (summary-stub artifact + verdict-shaped
+# raw → promotion + provenance); Codex/GPT promotion fail-closed
+# (summary stub + non-verdict raw → fail, no write). Runs synthetic
+# CLI binaries via --test-mode + --cli-binary against a tmp adopter
+# layout.
+echo "::: f36-wrapper-integration-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("f36-wrapper-integration-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream A (Issue #11): adopter-root realpath containment.
+# Exercises scripts/_lib/adopter_root.py against tempdir adopter
+# layouts — adopter-mode rejection of paths under .llm-dev/framework,
+# absolute-path-outside, symlink escape after realpath, self-test
+# mode containment, and the 6-line operator diagnostic shape.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v1.7.1 Workstream B (Issue #11): Gemini cwd anchored at adopter root.
+# Source-pin fixture asserting the gemini dispatch branch wraps the
+# CLI invocation in `(cd "$repo_root" && ...)` and the other family
+# branches (codex/claude/gpt) do NOT. Also pins the Workstream A
+# containment helper definition + call sites.
+echo "::: v1_7_1-gemini-workspace-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("v1_7_1-gemini-workspace-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream D (Issue #11): strict-P3 required-phase clarity.
+# Runs verify-lifecycle.sh against synthesized manifests asserting
+# per-phase named diagnostics for v1.7.1 manifests (B.1 / D.2 / D.5)
+# and backward compat of the v1.7.0 collapsed message.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v1.7.1 Workstream C (Issue #11): receipt-safe artifact hygiene policy.
+# Exercises verify-hygiene-exemptions.sh — exact path+sha+receipt+gate
+# exemptions pass, hash mismatch / glob / directory / rule wildcard /
+# missing receipt / receipt sha disagreement all fail.
+echo "::: v1_7_1-hygiene-exemption-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("v1_7_1-hygiene-exemption-fixture.py")
+fi
+echo
+
+# v1.7.1 Workstream E (Issue #10 overlap): staging + path verifier.
+# Synthesizes a real adopter git repo and exercises verify-staging.sh:
+# happy path / missing-expected / forbidden-staged / submodule-untracked
+# / --max-untracked threshold / -h usage.
+echo "::: v1_7_1-verify-staging-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  failed+=("v1_7_1-verify-staging-fixture.sh")
+fi
+echo
+
+# v1.7.0 (Issue #17 handoff §E): --explain-recovery classifier fixture.
+# Runs verify-lifecycle.sh --explain-recovery against four exercised
+# failure classes (parallelism-attestation-missing, receipt-present-
+# artifact-frontmatter-invalid, dispatch-attestation-failed, plus
+# hash-mismatch) and asserts the classifier emits the expected
+# recovery_class strings + next_action hints. Also asserts the
+# diagnostic-only invariant: --explain-recovery does NOT mutate the
+# inventory file.
+echo "::: explain-recovery-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("explain-recovery-fixture.py")
+fi
+echo
+
+# v1.9.0 draft (#10 + #11): adopter-retro backlog hardening fixture.
+# Exercises cross-repo dependency probes, merge-authority grammar,
+# historical receipt-gap disposition, grep-gate self-match linting, and
+# generated strict-P3 command blocks.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# Runtime overlay fixture: Output B generation must stay non-evidence,
+# emit valid runtime package metadata/manifests, preserve wrapper
+# delegation, and write well-formed gate-run artifacts outside receipts.
+echo "::: runtime-overlay-fixture.py :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("runtime-overlay-fixture.py")
+fi
+echo
+
+echo "::: verify-post-d6-scope-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-post-d6-scope-fixture.sh")
+fi
+echo
+
+echo "::: verify-handoff-base-fixture.sh :::"
+if bash "$<redacted:secret>"; then
+  :
+else
+  failed+=("verify-handoff-base-fixture.sh")
+fi
+echo
+
+# v1.10.3 (PR #160 adopter retro remediation): compact fixture for
+# Gemini H1 parity, verdict-line diagnostics, bounded preamble
+# recovery, gated D.6, authoring scanners, and handoff regex explain.
+echo "::: <redacted:secret> :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+# v1.13.0 R-30: mechanical consumers for declarative-only manifest
+# fields (#65). One fixture per landed sub-item.
+echo "::: r30-allowed-path-patterns-fixture.py (R30-A) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r30-allowed-path-patterns-fixture.py")
+fi
+echo
+
+echo "::: r30-sibling-reciprocity-fixture.py (R30-D) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r30-sibling-reciprocity-fixture.py")
+fi
+echo
+
+echo "::: <redacted:secret> (R30-C) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("<redacted:secret>")
+fi
+echo
+
+echo "::: r30-writes-noninteractive-fixture.py (R30-B) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r30-writes-noninteractive-fixture.py")
+fi
+echo
+
+# v1.13.0 R-13: blind-review structural isolation (#67).
+echo "::: r13-blind-review-fixture.py (R-13) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("r13-blind-review-fixture.py")
+fi
+echo
+
+# EH-14: adversarial-slot asymmetry and zero-residual prompt input coverage.
+echo "::: eh14-adversarial-slot-asymmetry-fixture.py (EH-14) :::"
+if python3 "$<redacted:secret>"; then
+  :
+else
+  failed+=("eh14-adversarial-slot-asymmetry-fixture.py")
+fi
+echo
+
+echo "-----------------------------------------------------------------"
+if [[ ${#failed[@]} -gt 0 ]]; then
+  echo "verify-all: FAILED: ${failed[*]}"
+  exit 1
+elif [[ ${#skipped[@]} -gt 0 ]]; then
+  echo "verify-all: PASSED (skipped: ${skipped[*]})"
+  exit 0
+else
+  echo "verify-all: PASSED"
+  exit 0
+fi
+[0m
+[0m$ [0mfor f in positive-agy-transcript-final.yaml positive-opencode-written-file-promoted.yaml negative-unknown-source.yaml negative-case-variant.yaml; do echo "=== $f ==="; git show "4fdca004:examples/lifecycle-receipt-artifact-source-fixtures/$f"; done
+=== positive-agy-transcript-final.yaml ===
+schema_version: 1
+deliverable_id: artifact-source-fixture
+receipts:
+  - run_id: positive-agy-transcript-final
+    deliverable_id: artifact-source-fixture
+    phase: B.1
+    role: peer
+    family: claude
+    provider: claude
+    template_id: fixture
+    template_version: 1.0.0
+    prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    input_artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    output_artifact_path: review-board/fixture-positive-agy.md
+    output_artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    transcript_or_log_path: <redacted:secret>
+    started_at: "2026-07-13T00:00:00Z"
+    ended_at: "2026-07-13T00:00:01Z"
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: false
+    dispatch_intent_path: <redacted:secret>
+    dispatch_result_path: <redacted:secret>
+    artifact_source: agy_transcript_final
+=== positive-opencode-written-file-promoted.yaml ===
+schema_version: 1
+deliverable_id: artifact-source-fixture
+receipts:
+  - run_id: positive-opencode-written-file-promoted
+    deliverable_id: artifact-source-fixture
+    phase: B.1
+    role: peer
+    family: claude
+    provider: claude
+    template_id: fixture
+    template_version: 1.0.0
+    prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    input_artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    output_artifact_path: <redacted:secret>
+    output_artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    transcript_or_log_path: <redacted:secret>
+    started_at: "2026-07-13T00:00:00Z"
+    ended_at: "2026-07-13T00:00:01Z"
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: false
+    dispatch_intent_path: <redacted:secret>
+    dispatch_result_path: <redacted:secret>
+    artifact_source: opencode_written_file_promoted
+=== negative-unknown-source.yaml ===
+schema_version: 1
+deliverable_id: artifact-source-fixture
+receipts:
+  - run_id: negative-unknown-source
+    deliverable_id: artifact-source-fixture
+    phase: B.1
+    role: peer
+    family: claude
+    provider: claude
+    template_id: fixture
+    template_version: 1.0.0
+    prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    input_artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    output_artifact_path: <redacted:secret>
+    output_artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    transcript_or_log_path: <redacted:secret>
+    started_at: "2026-07-13T00:00:00Z"
+    ended_at: "2026-07-13T00:00:01Z"
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: false
+    dispatch_intent_path: <redacted:secret>
+    dispatch_result_path: <redacted:secret>
+    artifact_source: third_party_file
+=== negative-case-variant.yaml ===
+schema_version: 1
+deliverable_id: artifact-source-fixture
+receipts:
+  - run_id: negative-case-variant
+    deliverable_id: artifact-source-fixture
+    phase: B.1
+    role: peer
+    family: claude
+    provider: claude
+    template_id: fixture
+    template_version: 1.0.0
+    prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    input_artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    output_artifact_path: review-board/fixture-negative-case.md
+    output_artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    transcript_or_log_path: <redacted:secret>
+    started_at: "2026-07-13T00:00:00Z"
+    ended_at: "2026-07-13T00:00:01Z"
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: false
+    dispatch_intent_path: <redacted:secret>
+    dispatch_result_path: <redacted:secret>
+    artifact_source: AGY_TRANSCRIPT_FINAL
+[0m
+[0m$ [0mgit show 4fdca004:scripts/_lib/agy-health.sh | sed -n '140,210p'
+# only read streams that could carry them. For an AGY review dispatch, stdout is
+# the transported review itself: a completed review that merely DISCUSSES
+# `auth unavailable` / `auth-unavailable` is not a startup diagnostic, and
+# admitting it produced the shipped issue-198 false positive.
+#
+# The caller — never the model, and never an ambient environment variable —
+# declares the provenance from facts it owns. Only the exact literal
+# `completed-response` withdraws stdout's auth eligibility; every other value,
+# including the default and any unknown value, keeps the historical behavior, so
+# the boundary is fail-closed by construction and 3-argument callers (the
+# ordinary preflight classifier in cli-probe.sh and dispatch-family-review.sh)
+# are unaffected. stderr and the wrapper-owned log are startup-diagnostic
+# channels regardless of stdout provenance and are never suppressed by it.
+AGY_STDOUT_PROVENANCE_STARTUP_DIAGNOSTIC='startup-diagnostic'
+AGY_STDOUT_PROVENANCE_COMPLETED_RESPONSE='completed-response'
+
+agy_classify_streams() {
+  local stdout_path="${1:-}" stderr_path="${2:-}" log_path="${3:-}"
+  local stdout_provenance="${4:-$AGY_STDOUT_PROVENANCE_STARTUP_DIAGNOSTIC}"
+  local stdout_text="" stderr_text="" log_text="" combined_text auth_stdout_text
+  if [[ -n "$stdout_path" && -f "$stdout_path" ]]; then
+    stdout_text="$(cat "$stdout_path")"
+  fi
+  if [[ -n "$stderr_path" && -f "$stderr_path" ]]; then
+    stderr_text="$(cat "$stderr_path")"
+  fi
+  if [[ -n "$log_path" && -f "$log_path" ]]; then
+    log_text="$(cat "$log_path")"
+  fi
+
+  # Preserve the global #198 precedence across every captured stream. A
+  # startup listener or sandbox denial is more specific than a concurrent
+  # auth-shaped line and must not be masked by source ordering.
+  combined_text="${stdout_text}
+${stderr_text}
+${log_text}"
+  if agy_text_matches_local_listener_blocked "$combined_text"; then
+    printf 'local-listener-blocked'
+    return 0
+  fi
+  if agy_text_matches_sandbox_filesystem_denied "$combined_text"; then
+    printf 'sandbox-filesystem-denied'
+    return 0
+  fi
+
+  # Do not let a later success marker in the AGY diagnostic log suppress an
+  # auth failure emitted directly by the command itself. The recovery rule is
+  # available only to the wrapper-owned log.
+  #
+  # A stdout stream the caller has proven to be the completed response carries
+  # no startup diagnostics, so it is not auth-classification input. An
+  # error-shaped stdout that never passed that boundary keeps its eligibility
+  # and stays fatal.
+  auth_stdout_text="$stdout_text"
+  if [[ "$stdout_provenance" == "$AGY_STDOUT_PROVENANCE_COMPLETED_RESPONSE" ]]; then
+    auth_stdout_text=""
+  fi
+  if agy_text_matches_auth_unavailable "$auth_stdout_text" \
+     || agy_text_matches_auth_unavailable "$stderr_text"; then
+    printf 'auth-unavailable'
+    return 0
+  fi
+  if agy_classify_log_text "$log_text"; then
+    return 0
+  fi
+  return 1
+}
+
+agy_status_requires_auth_login() {
+  [[ "${1:-}" == "auth-unavailable" ]]
+}
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret>
+#!/usr/bin/env python3
+"""i198-remediation review-target integrity fixture.
+
+The i198-readj Round-1 intents cited the 40-hex value
+`75a37e3fa5c3e73168758bc3a9e0901c82df6d84`, which is not a commit in this
+repository; only its 8-character prefix matched the real charter commit. Nothing
+rejected it, because nothing validated `review_target_commit` at all, and every
+board seat dispatched against a target that does not exist.
+
+The trap is that a bare `git rev-parse <unknown-40-hex>` EXITS 0 and echoes the
+value straight back. This fixture therefore drives the PRODUCTION verifier
+(`scripts/verify-family-dispatch.sh`) — it does not reimplement the guard — over
+a real wrapper-produced intent/result pair, rewriting only the intent's
+`review_target_commit`:
+
+  * a real full commit verifies                                     (AC-7)
+  * a nonexistent lookalike whose short prefix matches a real commit
+    is rejected, not silently resolved through that prefix          (AC-8)
+  * an abbreviated citation is rejected: full 40-hex is required    (AC-9)
+  * an intent that omits the field verifies exactly as before       (AC-10)
+
+The intent/result pair is produced by the existing AGY substrate harness through
+its production entry path, so the receipt under test is wrapper-attested rather
+than hand-written.
+"""
+
+from __future__ import annotations
+
+import importlib.util
+import os
+import shutil
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+import yaml
+
+FIXTURE_DIR = Path(__file__).resolve().parent
+
+
+def load_agy_substrate_harness():
+    """Reuse the existing AGY substrate harness rather than cloning its stub."""
+    path = FIXTURE_DIR / "v1_10_0-agy-substrate-fixture.py"
+    spec = importlib.util.spec_from_file_location("_i198_agy_substrate_harness", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError(f"could not load AGY substrate harness at {path}")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+H = load_agy_substrate_harness()
+ROOT = H.ROOT
+VERIFY = H.VERIFY
+
+
+def git(*args: str) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        ["git", "-C", str(ROOT), *args], capture_output=True, text=True
+    )
+
+
+def run_verifier(intent: Path, result: Path) -> subprocess.CompletedProcess[str]:
+    return subprocess.run(
+        [
+            "bash", str(VERIFY),
+            "--intent", str(intent.relative_to(ROOT)),
+            "--result", str(result.relative_to(ROOT)),
+            "--require-complete",
+        ],
+        cwd=ROOT,
+        capture_output=True,
+        text=True,
+    )
+
+
+def intent_variant(intent: Path, tag: str, target_commit) -> Path:
+    """Copy the wrapper-produced intent, setting only review_target_commit."""
+    doc = yaml.safe_load(intent.read_text()) or {}
+    if target_commit is None:
+        doc.pop("review_target_commit", None)
+    else:
+        doc["review_target_commit"] = target_commit
+    variant = intent.parent / f"agy-fixture-{tag}-dispatch-intent.yaml"
+    H.write(variant, yaml.safe_dump(doc, sort_keys=False))
+    return variant
+
+
+def nonexistent_lookalike(real_sha: str) -> str:
+    """A 40-hex value that shares `real_sha`'s 8-char prefix but does not exist.
+
+    This reproduces the exact i198-readj Round-1 shape without depending on that
+    slice's history remaining reachable.
+    """
+    for filler in "0123456789abcdef":
+        candidate = real_sha[:8] + (filler * 32)
+        if candidate == real_sha:
+            continue
+        if git("rev-parse", "--verify", "--quiet", candidate + "^{commit}").returncode != 0:
+            return candidate
+    raise RuntimeError("could not construct a nonexistent lookalike commit id")
+
+
+def main() -> int:
+    print("::: i198-remediation review-target integrity fixture :::")
+    tmp = Path(tempfile.mkdtemp(prefix=".i198-target-commit-fixture-", dir=ROOT))
+    try:
+        agy_bin = tmp / "bin" / "agy"
+        H.write_executable(agy_bin, H.AGY_STUB)
+
+        head_proc = git("rev-parse", "HEAD")
+        if head_proc.returncode != 0:
+            H.fail("target-commit setup", "fixture requires a git repository with a HEAD commit")
+        real_commit = head_proc.stdout.strip()
+
+        # A real wrapper-attested dispatch: PATH-resolved and non-test-mode so the
+        # receipt is eligible for --require-complete.
+        reviews = tmp / "target-commit" / "reviews"
+        intent, result, prompt, artifact = H.make_intent(reviews)
+        proc = H.invoke_wrapper(
+            intent=intent, result=result, prompt=prompt, artifact=artifact,
+            agy_bin=agy_bin, mode="prompt_file_reference_required",
+            test_mode=False, use_path_binary=True,
+        )
+        if proc.returncode != 0:
+            H.fail("target-commit dispatch", f"expected a completed dispatch, got {proc.returncode}", proc)
+
+        # AC-10: legacy omission compatibility. The wrapper-produced intent does
+        # not declare review_target_commit; it must verify exactly as before.
+        baseline = run_verifier(intent, result)
+        if baseline.returncode != 0:
+            H.fail(
+                "target-commit omitted",
+                "an intent that never declared review_target_commit must still verify",
+                baseline,
+            )
+        H.passed("target-commit omitted: legacy intents without a cited target still verify")
+
+        # AC-7: a real full commit resolves and verifies.
+        good = intent_variant(intent, "real-target", real_commit)
+        good_proc = run_verifier(good, result)
+        if good_proc.returncode != 0:
+            H.fail(
+                "target-commit real",
+                f"a real full commit {real_commit} must verify",
+                good_proc,
+            )
+        H.passed("target-commit real: a cited full commit that exists in the adopter repo verifies")
+
+        # AC-8: the nonexistent lookalike. First prove the trap is real — the
+        # prefix resolves, and a bare `git rev-parse` accepts the bogus value —
+        # then prove the production verifier refuses it anyway.
+        lookalike = nonexistent_lookalike(real_commit)
+        if git("rev-parse", "--verify", "--quiet", lookalike[:8] + "^{commit}").returncode != 0:
+            H.fail("target-commit lookalike setup", f"expected prefix {lookalike[:8]} to name a real commit")
+        naive = git("rev-parse", lookalike)
+        if naive.returncode != 0 or naive.stdout.strip() != lookalike:
+            H.fail(
+                "target-commit lookalike setup",
+                "expected a bare `git rev-parse` to echo the nonexistent value back — "
+                "that silent acceptance is what the guard exists to defeat",
+                naive,
+            )
+        bad_proc = run_verifier(intent_variant(intent, "lookalike-target", lookalike), result)
+        if bad_proc.returncode == 0:
+            H.fail(
+                "target-commit lookalike",
+                f"verifier accepted the nonexistent lookalike {lookalike}",
+                bad_proc,
+            )
+        if "review-target-commit" not in bad_proc.stderr:
+            H.fail(
+                "target-commit lookalike diagnostic",
+                "rejection must name the review-target-commit guard",
+                bad_proc,
+            )
+        H.passed("target-commit lookalike: a nonexistent full SHA is refused, not resolved through its prefix")
+
+        # The historical i198-readj Round-1 citation itself. Its bytes stay
+        # preserved; this proves the guard makes that intent mechanically
+        # rejectable when it is explicitly verified.
+        historical = "75a37e3fa5c3e73168758bc3a9e0901c82df6d84"
+        hist_proc = run_verifier(intent_variant(intent, "i198-readj-target", historical), result)
+        if hist_proc.returncode == 0 or "review-target-commit" not in hist_proc.stderr:
+            H.fail(
+                "target-commit i198-readj citation",
+                f"the preserved Round-1 citation {historical} must be rejectable",
+                hist_proc,
+            )
+        H.passed("target-commit i198-readj citation: the preserved Round-1 target is now mechanically rejectable")
+
+        # AC-9: an abbreviated citation cannot bind a review target.
+        short_proc = run_verifier(intent_variant(intent, "short-target", real_commit[:8]), result)
+        if short_proc.returncode == 0 or "review-target-commit" not in short_proc.stderr:
+            H.fail(
+                "target-commit abbreviated",
+                f"an abbreviated citation {real_commit[:8]} must be refused; full 40-hex is required",
+                short_proc,
+            )
+        H.passed("target-commit abbreviated: a short prefix cannot bind a review target")
+    finally:
+        if os.environ.get("KEEP_I198_TARGET_COMMIT_FIXTURE") != "1":
+            shutil.rmtree(tmp, ignore_errors=True)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+[0m
+[0m$ [0mgit show 4fdca004 -- scripts/verify-all.sh
+commit 4fdca00411f35fea1c1a2f801fefdf8b9e05076c
+Author: test <test@test.com>
+Date:   Mon Jul 13 19:03:25 2026 -0700
+
+    chore(i198-remediation): resume strict board with receipt parity
+
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index 4e91d2dd..b8006b3e 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -1026,6 +1026,14 @@ else
+ fi
+ echo
+ 
++echo "::: lifecycle-receipt-artifact-source-fixture.py :::"
++if python3 "$<redacted:secret>"; then
++  :
++else
++  failed+=("lifecycle-receipt-artifact-source-fixture.py")
++fi
++echo
++
+ echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
+ if [[ "${LLM_DEV_VERIFY_LIVE_PROBES:-0}" == "1" ]]; then
+   if python3 "$<redacted:secret>"; then
+[0m
+[0m$ [0mgit show 4fdca004:scripts/verify-family-dispatch.sh | sed -n '1,80p'
+#!/usr/bin/env bash
+# verify-family-dispatch.sh — cross-verify dispatch-intent × dispatch-
+# result × verdict artifacts for v1.3+ external family dispatch.
+#
+# Catches the v1.3.0 incident class: provider-mismatch (labeled gemini,
+# produced by claude), missing artifacts, and evidence-cap violations.
+#
+# Two modes:
+#   --allow-pending   (default; used by verify-all.sh)  — pending-status
+#                     intent entries emit INFO, not FAIL. Missing result
+#                     file is tolerated as long as no intent entry is
+#                     marked `status: completed` prematurely.
+#   --require-complete — every intent dispatch must have a matching
+#                     result entry with status: completed, matching
+#                     hashes, matching provider/CLI/model, and zero
+#                     evidence-cap violations. Advisory-only entries
+#                     may be non-gating only when they declare a
+#                     rationale and name a completed superseding
+#                     dispatch. Used by Template 06 before canonical
+#                     consolidation.
+#
+# Default input discovery:
+#   - Newest file matching review-board/v*.*.*-dispatch-intent.yaml
+#     (glob sort; if multiple, highest version tag wins).
+#   - If no intent file is discoverable, exits 0 with skip message —
+#     this keeps verify-all green for adopters not using external
+#     dispatch.
+#
+# Exit codes:
+#   0 — all checks pass (including the no-intent-found path)
+#   1 — FAIL (hash mismatch, provider mismatch, evidence-cap violation,
+#       missing expected artifact, resolved_executable not in allowlist,
+#       --require-complete with pending entries)
+#   2 — prerequisite unavailable (python3 or pyyaml missing)
+#
+# Dependency: `python3` with pyyaml. `shasum` (macOS + BSD + GNU).
+#
+# Reference for intent/result schema: templates/02-phase-dispatch-
+# handoff.md § Dispatch provenance contract (v1.3+).
+
+set -euo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+
+# ---- arg parsing -----------------------------------------------------
+
+mode="allow-pending"
+intent_override=""
+result_override=""
+host_audit="no"
+adopter_root_override=""
+manifest_override=""
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --allow-pending)     mode="allow-pending" ;;
+    --require-complete)  mode="require-complete" ;;
+    --intent)            shift; intent_override="${1:-}" ;;
+    --result)            shift; result_override="${1:-}" ;;
+    --host-audit)        host_audit="yes" ;;
+    --adopter-root)      shift; adopter_root_override="${1:-}" ;;
+    --manifest)          shift; manifest_override="${1:-}" ;;
+    -h|--help)
+      cat <<'USAGE'
+usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
+                                 [--intent <path>] [--result <path>]
+                                 [--host-audit] [--adopter-root <path>]
+                                 [--manifest <path>]
+
+Cross-verify v1.3+ external family dispatch attestation files. Reads
+review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
+result.yaml, cross-checks provider/CLI/model match, artifact existence +
+hash, executable allowlist, and evidence-cap enforcement.
+
+Modes:
+  --allow-pending     (default) pending intent entries emit INFO
+  --require-complete  pending or missing intent entries FAIL
+  --host-audit        opt-in same-host audit: require that
+                      resolved_executable_realpath exists as a regular
+[0m
+[0m$ [0mgit show 4fdca004:scripts/verify-family-dispatch.sh | grep -n "review_target_commit\|review-target-commit" | head -30
+1676:    print(f"FAIL review-target-commit: {detail}", file=sys.stderr)
+1680:review_target_commit_raw = intent.get("review_target_commit")
+1681:if review_target_commit_raw is not None:
+1682:    if not isinstance(review_target_commit_raw, str) or not REVIEW_TARGET_COMMIT_RE.match(
+1683:        review_target_commit_raw.strip()
+1686:            f"{review_target_commit_raw!r} is not an exact full 40-hex commit id — "
+1689:    review_target_commit = review_target_commit_raw.strip().lower()
+1699:                review_target_commit + "^{commit}",
+1706:            f"cannot resolve {review_target_commit} — git is unavailable for the "
+1712:            f"{review_target_commit} does not resolve to a commit in the detected "
+1717:    if rt_resolved != review_target_commit:
+1719:            f"{review_target_commit} resolved to a different commit {rt_resolved} in the "
+[0m
+[0m$ [0mgit diff 5bdace4daf36ddb510cca20c65209dafc80f41fd 4fdca004 -- scripts/_lib/agy-health.sh scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh scripts/cli-probe.sh <redacted:secret> <redacted:secret> | head -5; echo "---exit: $?"
+diff --git <redacted:secret> <redacted:secret>
+new file mode 100644
+index 00000000..501f44de
+--- /dev/null
++++ <redacted:secret>
+---exit: 0
+[0m
+[0m$ [0mgit checkout 4fdca004 -- . 2>/dev/null; python3 examples/lifecycle-receipt-artifact-source-fixture.py; echo "exit=$?"
+PASS positive-agy-transcript-final.yaml: accepted
+PASS positive-opencode-written-file-promoted.yaml: accepted
+PASS negative-unknown-source.yaml: rejected at receipts[0].artifact_source
+PASS negative-case-variant.yaml: rejected at receipts[0].artifact_source
+lifecycle-receipt-artifact-source-fixture: PASS
+exit=0
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret> | sed -n '720,790p'
+scripts/dispatch-family-review.sh --dispatch-batch-id
+            <id>. For manifest_version: "1.7.0" strict-P3 verification
+            only, scripts/verify-lifecycle.sh requires each strict-P3
+            sibling phase with more than one engineering-role receipt
+            to satisfy ONE of: (a) all receipts share one non-empty
+            dispatch_batch_id, OR (b) every receipt carries a
+            non-empty sequential_dispatch_caveat. Legacy ≤v1.6.2
+            manifests get an informational note at most. Optional.
+          type: string
+          minLength: 1
+
+        sequential_dispatch_caveat:
+          description: |
+            (v1.7.0+, F37, Issue #16) Structured reason for an
+            authorized sequential dispatch or one-slot retry that
+            otherwise breaks the parallel sibling-slot attestation
+            invariant. Recorded by scripts/dispatch-family-review.sh
+            --allow-sequential <reason>. v1.7.0 strict-P3 sibling-slot
+            verification accepts either a shared dispatch_batch_id OR
+            an explicit sequential_dispatch_caveat on every sibling
+            receipt. Optional.
+          type: object
+          required: [reason, timestamp]
+          additionalProperties: false
+          properties:
+            reason:
+              description: Human-readable reason for the sequential dispatch authorization.
+              type: string
+              minLength: 1
+            timestamp:
+              description: ISO-8601 UTC timestamp at which the sequential authorization was recorded.
+              type: string
+              minLength: 1
+
+        artifact_source:
+          description: |
+            (v1.7.0+, F36, Issue #17) Provenance of the
+            output_artifact_path content. Values:
+              - worker_file: artifact written directly by the worker
+                CLI (default; matches pre-v1.7.0 behavior).
+              - raw_stdout: stdout was captured to the artifact path
+                (Gemini stdout-only contract).
+              - raw_transcript_promoted: the expected artifact was
+                missing or shape-invalid, and the wrapper promoted a
+                verdict-shaped raw transcript to the artifact path
+                under the F36 raw-transcript-promotion path. Always
+                accompanied by raw_transcript_sha256,
+                promoted_artifact_sha256, and recovery_caveat.
+              - orchestrator_consolidation: meta-consolidator path
+                (reserved).
+              - agy_transcript_final: the wrapper materialized the
+                artifact from a validated AGY terminal-transcript
+                sidecar.
+              - opencode_written_file_promoted: the wrapper promoted a
+                verdict-shaped file written by OpenCode to the expected
+                artifact path.
+            Optional; pre-v1.7.0 receipts omit it (treated as
+            worker_file by consumers for compatibility).
+          type: string
+          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation, agy_transcript_final, opencode_written_file_promoted]
+
+        raw_transcript_sha256:
+          description: |
+            (v1.7.0+, F36) sha256 of the raw transcript at promotion
+            time. Required when artifact_source: raw_transcript_promoted;
+            optional otherwise.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        promoted_artifact_sha256:
+          description: |
+[0m
+[0m$ [0mcat > /tmp/opencode/probe_enum.py <<'PY'
+import sys
+from pathlib import Path
+import yaml
+from jsonschema import Draft7Validator
+ROOT = Path("/<redacted:secret>")
+schema = yaml.safe_load((ROOT/"<redacted:secret>").read_text())
+v = Draft7Validator(schema)
+base = yaml.safe_load((ROOT/"<redacted:secret>").read_text())
+def setsrc(val):
+    d = __import__("copy").deepcopy(base)
+    d["receipts"][0]["artifact_source"] = val
+    return d
+import copy
+seq = ["worker_file","raw_stdout","raw_transcript_promoted","orchestrator_consolidation",
+       "agy_transcript_final","opencode_written_file_promoted",
+       "AGY_TRANSCRIPT_FINAL","agy-transcript-final"," opencode_written_file_promoted",
+       "opencode_written_file_promoted ","agy_transcript_final_extra","", 123, None, True]
+for s in seq:
+    data = copy.deepcopy(base)
+    if s is "__OMIT__":
+        data["receipts"][0].pop("artifact_source", None)
+    else:
+        data["receipts"][0]["artifact_source"] = s
+    errs = list(v.iter_errors(data))
+    ae = [e for e in errs if list(e.absolute_path)==["receipts",0,"artifact_source"] and e.validator=="enum"]
+    print(f"val={s!r:55} total_errs={len(errs)} enum_errs={len(ae)}")
+PY
+python3 /tmp/opencode/probe_enum.py; echo "exit=$?"
+zsh:1: no such file or directory: /tmp/opencode/probe_enum.py
+/opt/homebrew/Cellar/python@<redacted:secret>: can't open file '/tmp/opencode/probe_enum.py': [Errno 2] No such file or directory
+exit=2
+[0m
+[0m$ [0mmkdir -p /<redacted:secret>
+(no output)
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mpython3 /<redacted:secret>; echo "exit=$?"
+val='worker_file'                                           total_errs=0 enum_errs=0
+val='raw_stdout'                                            total_errs=0 enum_errs=0
+val='raw_transcript_promoted'                               total_errs=0 enum_errs=0
+val='orchestrator_consolidation'                            total_errs=0 enum_errs=0
+val='agy_transcript_final'                                  total_errs=0 enum_errs=0
+val='opencode_written_file_promoted'                        total_errs=0 enum_errs=0
+val='AGY_TRANSCRIPT_FINAL'                                  total_errs=1 enum_errs=1
+val='agy-transcript-final'                                  total_errs=1 enum_errs=1
+val=' opencode_written_file_promoted'                       total_errs=1 enum_errs=1
+val='opencode_written_file_promoted '                       total_errs=1 enum_errs=1
+val='agy_transcript_final_extra'                            total_errs=1 enum_errs=1
+val=''                                                      total_errs=1 enum_errs=1
+val=123                                                     total_errs=2 enum_errs=1
+val=None                                                    total_errs=2 enum_errs=1
+val=True                                                    total_errs=2 enum_errs=1
+val=OMITTED                                          total_errs=0 enum_errs=0
+exit=0
+[0m
+[0m← [0mWrite /<redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mpython3 /<redacted:secret>; echo "exit=$?"
+positive-agy-transcript-final.yaml: total=0 enum_at_src=0 should_validate=True
+positive-opencode-written-file-promoted.yaml: total=0 enum_at_src=0 should_validate=True
+negative-unknown-source.yaml: total=1 enum_at_src=1 should_validate=False
+   path=['receipts', 0, 'artifact_source'] validator=enum msg='third_party_file' is not one of ['worker_file', 'raw_stdout', 'raw_transcript_p
+negative-case-variant.yaml: total=1 enum_at_src=1 should_validate=False
+   path=['receipts', 0, 'artifact_source'] validator=enum msg='AGY_TRANSCRIPT_FINAL' is not one of ['worker_file', 'raw_stdout', 'raw_transcri
+exit=0
+[0m
+[0m$ [0mgit diff --name-only 4fdca004^ 4fdca004 | sort; echo "---PROD-TOUCHED-CHECK---"; for f in scripts/_lib/agy-health.sh scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh scripts/cli-probe.sh; do c=$(git diff --quiet 4fdca004^ 4fdca004 -- "$f" && echo unchanged || echo CHANGED); echo "$f: $c"; done
+<redacted:secret>
+docs/specs/i198-remediation-spec.md
+docs/trackers/i198-remediation.md
+<redacted:secret>
+examples/lifecycle-receipt-artifact-source-fixture.py
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+manifests/i198-remediation.yaml
+scripts/verify-all.sh
+---PROD-TOUCHED-CHECK---
+scripts/_lib/agy-health.sh: unchanged
+scripts/dispatch-family-review.sh: unchanged
+scripts/verify-family-dispatch.sh: unchanged
+scripts/cli-probe.sh: unchanged
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret> >/dev/null 2>&1; python3 <redacted:secret> 2>&1 | tail -20; echo "exit=${PIPESTATUS[0]}"
+::: i198-remediation review-target integrity fixture :::
+  PASS target-commit omitted: legacy intents without a cited target still verify
+  PASS target-commit real: a cited full commit that exists in the adopter repo verifies
+  PASS target-commit lookalike: a nonexistent full SHA is refused, not resolved through its prefix
+  PASS target-commit i198-readj citation: the preserved Round-1 target is now mechanically rejectable
+  PASS target-commit abbreviated: a short prefix cannot bind a review target
+exit=
+[0m
+[0m$ [0mgit diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- scripts/cli-probe.sh; echo "cli-probe guard exit=$?"; echo "---"; git diff 5bdace4d 4fdca004 -- <redacted:secret> | grep '^[-+]' | grep -v '^[-+][-+]' | head -40
+cli-probe guard exit=0
+---
++              - agy_transcript_final: the wrapper materialized the
++                artifact from a validated AGY terminal-transcript
++                sidecar.
++              - opencode_written_file_promoted: the wrapper promoted a
++                verdict-shaped file written by OpenCode to the expected
++                artifact path.
+-          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation]
++          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation, agy_transcript_final, opencode_written_file_promoted]
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret> 2>/dev/null | grep -n "artifact_source" | head -20; echo "---<redacted:secret>---"; git ls-files 'review-board/**/lifecycle-receipts.yaml' 'examples/**/lifecycle-receipts*.yaml' 2>/dev/null | head
+---<redacted:secret>---
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret> 2>/dev/null | grep -n "artifact_source\|agy_transcript\|opencode_written" | head; echo "=== i198-readj ==="; git show 4fdca004:<redacted:secret> 2>/dev/null | grep -n "artifact_source" | head; echo "=== grep all receipts for new values ==="; git grep -l "agy_transcript_final\|opencode_written_file_promoted" -- 'review-board/**/*receipts*.yaml' 2>/dev/null | head
+=== i198-readj ===
+95:      artifact_source: worker_file
+=== grep all receipts for new values ===
+<redacted:secret>
+[0m
+[0m$ [0mgit show 4fdca004:<redacted:secret> | grep -n "agy_transcript_final\|opencode_written_file_promoted\|artifact_source" | head; echo "=== was i205 receipt changed by 4fdca004? ==="; git diff --quiet 4fdca004^ 4fdca004 -- <redacted:secret> && echo "unchanged" || echo "CHANGED"; echo "=== were ANY historical receipts under review-board changed by this commit? ==="; git diff --name-only 4fdca004^ 4fdca004 -- 'review-board/'
+32:  artifact_source: raw_stdout
+65:  artifact_source: raw_transcript_promoted
+99:      artifact_source: raw_transcript_promoted
+142:  artifact_source: raw_transcript_promoted
+178:  artifact_source: raw_stdout
+213:  artifact_source: raw_transcript_promoted
+247:      artifact_source: raw_transcript_promoted
+292:  artifact_source: raw_transcript_promoted
+330:  artifact_source: raw_stdout
+365:  artifact_source: raw_transcript_promoted
+=== was i205 receipt changed by 4fdca004? ===
+unchanged
+=== were ANY historical receipts under review-board changed by this commit? ===
+[0m
+[0m$ [0mgit grep -n "agy_transcript_final\|opencode_written_file_promoted" -- 'scripts/*.sh' 2>/dev/null | head -30; echo "=== exit $? ==="
+scripts/dispatch-family-review.sh:1360:agy_transcript_final_path_rel="$raw_rel_dir/${capture_id}.agy-final.md"
+scripts/dispatch-family-review.sh:3752:agy_transcript_final_path=""
+scripts/dispatch-family-review.sh:3753:agy_transcript_final_sha256=""
+scripts/dispatch-family-review.sh:3759:agy_transcript_final_protocol=""
+scripts/dispatch-family-review.sh:3760:agy_transcript_final_phase=""
+scripts/dispatch-family-review.sh:3826:      agy_transcript_final_path="$agy_transcript_final_path_rel"
+scripts/dispatch-family-review.sh:3827:      agy_transcript_final_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sidecar_sha256", ""))')"
+scripts/dispatch-family-review.sh:3833:      agy_transcript_final_protocol="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
+scripts/dispatch-family-review.sh:3834:      agy_transcript_final_phase="$intent_dispatch_phase"
+scripts/dispatch-family-review.sh:3855:   && -z "$agy_transcript_final_path" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+scripts/dispatch-family-review.sh:3867:  if [[ -n "$agy_transcript_final_path" ]]; then
+scripts/dispatch-family-review.sh:3870:    artifact_source="agy_transcript_final"
+scripts/dispatch-family-review.sh:4244:    artifact_source="opencode_written_file_promoted"
+scripts/dispatch-family-review.sh:4251:    recovery_caveat="opencode_written_file_promoted"
+scripts/dispatch-family-review.sh:4312:if [[ -n "$agy_transcript_final_path" \
+scripts/dispatch-family-review.sh:4322:if [[ -n "$agy_transcript_final_path" \
+scripts/dispatch-family-review.sh:4334:if [[ -n "$agy_transcript_final_path" \
+scripts/dispatch-family-review.sh:4345:    "$agy_transcript_final_path" "$agy_transcript_final_sha256" \
+scripts/dispatch-family-review.sh:4348:    "$agy_transcript_final_protocol" <<'PY'
+scripts/dispatch-family-review.sh:5151:  "$agy_transcript_final_path" "$agy_transcript_final_sha256" "$agy_transcript_capture_log_sha256" "$agy_transcript_full_sha256" "$agy_transcript_conversation_sha256" "$agy_transcript_planner_response_count" "$agy_transcript_raw_reconstruction_sha256" "$agy_transcript_final_protocol" "$agy_transcript_final_phase" \
+scripts/dispatch-family-review.sh:5195: agy_transcript_final_path, agy_transcript_final_sha256,
+scripts/dispatch-family-review.sh:5199: agy_transcript_final_protocol, agy_transcript_final_phase,
+scripts/dispatch-family-review.sh:5318:if agy_transcript_final_path:
+scripts/dispatch-family-review.sh:5319:    entry["agy_transcript_final_path"] = agy_transcript_final_path
+scripts/dispatch-family-review.sh:5320:    entry["agy_transcript_final_sha256"] = agy_transcript_final_sha256
+scripts/dispatch-family-review.sh:5329:    entry["agy_transcript_final_protocol"] = agy_transcript_final_protocol
+scripts/dispatch-family-review.sh:5330:    entry["agy_transcript_final_phase"] = agy_transcript_final_phase
+scripts/verify-family-dispatch.sh:96:                      promoted / agy_transcript_final), not worker_file. FAIL under
+scripts/verify-family-dispatch.sh:2998:            # F38: opencode_written_file_promoted is a legitimate wrapper
+scripts/verify-family-dispatch.sh:3005:                "opencode_written_file_promoted",
+=== exit 0 ===
+[0m
+[0m$ [0mgit show 4fdca004:scripts/verify-family-dispatch.sh | sed -n '2990,3015p'
+_writes = _caps.get("writes_files_non_interactively", True)
+            _exec_caps = (_caps.get("execution_clis") or {}).get(res.get("execution_cli"))
+            if isinstance(_exec_caps, dict) and "writes_files_non_interactively" in _exec_caps:
+                _writes = _exec_caps.get("writes_files_non_interactively")
+            _is_agy = fam == "gemini" and res.get("execution_cli") == "agy"
+            _is_opencode = fam in {"glm", "qwen"} and res.get("execution_cli") == "opencode"
+            _must_capture = (_writes is False) or _is_agy or _is_opencode
+            _src = res.get("artifact_source")
+            # F38: opencode_written_file_promoted is a legitimate wrapper
+            # capture source for OpenCode advisory routes (the wrapper
+            # validated + promoted a verdict-shaped sibling file the CLI
+            # wrote). Its own integrity is enforced by the F38 block below.
+            _CAPTURE = {
+                "raw_stdout",
+                "raw_transcript_promoted",
+                "opencode_written_file_promoted",
+                "agy_transcript_final",
+            }
+            if _must_capture and _src not in _CAPTURE:
+                _why = (
+                    "execution_cli=agy (the AGY substrate always captures stdout)"
+                    if _is_agy and _writes is not False
+                    else "execution_cli=opencode (the S3 advisory substrate captures stdout)"
+                    if _is_opencode and _writes is not False
+                    else "cli_capability_matrix declares "
+                    "writes_files_non_interactively: false"
+[0m
+[0m$ [0mecho "=== scope.introduced lists exactly the 6 new paths? ==="; git show 4fdca004:manifests/i198-remediation.yaml | sed -n '/^scope:/,/allowed_path_patterns/p' | grep -nE "lifecycle-receipt|examples/" ; echo "=== verify-all block follows existing sequential pattern (neighbors) ==="; git show 4fdca004:scripts/verify-all.sh | grep -n "lifecycle-receipt-artifact-source-fixture.py\|model-routing-neuralwatt-opencode-live-probe.py\|model-routing-opencode-fixture.py" | head
+=== scope.introduced lists exactly the 6 new paths? ===
+13:    - <redacted:secret>
+14:    - examples/lifecycle-receipt-artifact-source-fixture.py
+15:    - <redacted:secret>
+16:    - <redacted:secret>
+17:    - <redacted:secret>
+18:    - <redacted:secret>
+19:    - <redacted:secret>
+20:    - <redacted:secret>
+=== verify-all block follows existing sequential pattern (neighbors) ===
+1021:echo "::: model-routing-opencode-fixture.py :::"
+1022:if python3 "$<redacted:secret>"; then
+1025:  failed+=("model-routing-opencode-fixture.py")
+1029:echo "::: lifecycle-receipt-artifact-source-fixture.py :::"
+1030:if python3 "$<redacted:secret>"; then
+1033:  failed+=("lifecycle-receipt-artifact-source-fixture.py")
+1037:echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
+1039:  if python3 "$<redacted:secret>"; then
+1042:    failed+=("model-routing-neuralwatt-opencode-live-probe.py")
+1046:  skipped+=("model-routing-neuralwatt-opencode-live-probe.py")
+[0m

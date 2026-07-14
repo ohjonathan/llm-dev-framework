@@ -46,10 +46,12 @@ depends_on:
 
 The original 2026-07-13 substrate ruling authorized Phase C while Codex was
 quota-exhausted and held B.1. That historical hold was honored: no partial
-wave or failed quota receipt was created. The maintainer has now selected the
+wave or failed quota receipt was created. The maintainer then selected the
 strict path, and fresh first-hand probes proved all three counted provider
-lanes ready. B.1 therefore moves to `authorized_packet_pending`; no lifecycle
-gate is passed until the fresh coordinated wave completes and is adjudicated.
+lanes ready. The authorized coordinated B.1 wave was transmitted once. Two
+seats completed, GLM failed before producing a review artifact or receipt, and
+Codex returned `Request changes`; B.1 is therefore non-certifying and D.2 is
+closed unless the maintainer supplies new authority.
 
 ## Phase ledger
 
@@ -57,10 +59,10 @@ gate is passed until the fresh coordinated wave completes and is adjudicated.
 |---|---|---|---|---|---|
 | 0 | claude:implementation-orchestrator | complete | `manifests/i198-remediation.yaml`; this tracker | Dedicated worktree on `codex/i198-remediation`; HEAD `89b98067` with `origin/main@5bdace4d` as ancestor; Ontos `usable_with_warnings`; kickoff lint recorded in Phase C validation | 2026-07-13 |
 | A | claude:spec-author | complete | `docs/specs/i198-remediation-spec.md` | Design/acceptance contract: completed-response provenance boundary and forward review-target integrity guard; target/blob freeze at `5bdace4d` | 2026-07-13 |
-| B.1 | codex:peer; gemini:alignment; glm:adversarial | packet_prepared | `review-board/i198-remediation/B.1-dispatch-intent.yaml`; three fresh prompts; empty receipt inventory | Frozen target `4fdca00411f35fea1c1a2f801fefdf8b9e05076c`; packet is a child and is not the review target. Fresh coordinated wave not yet transmitted, so no counted evidence exists and this is not a passed gate. | 2026-07-13 |
-| B.3 | claude:meta-consolidator | not open | — | Opens only after a mechanically complete B.1 wave is committed | — |
+| B.1 | codex:peer; gemini:alignment; glm:adversarial | halted_noncertifying | `review-board/i198-remediation/B.1-codex-peer.md`; `review-board/i198-remediation/B.1-gemini-alignment.md`; `review-board/i198-remediation/B.1-dispatch-result.yaml`; `review-board/i198-remediation/lifecycle-receipts.yaml` | One coordinated batch against frozen target `4fdca00411f35fea1c1a2f801fefdf8b9e05076c`: Codex completed direct-run and returned `Request changes`; Gemini/AGY completed static inspection and returned `Approve`; GLM failed with `rate-limit-429` before producing an artifact, receipt, or S6a sidecar. Exactly two receipts were appended. `verify-family-dispatch --require-complete` exited 1 on the failed GLM result. No retry or substitution was performed; this is not a passed gate. | 2026-07-13 |
+| B.3 | claude:meta-consolidator | adjudication_pending | pending canonical verdict | Must adjudicate the completed reviews, Codex findings, and incomplete GLM seat. It cannot certify B.1 or open D.2. | 2026-07-13 |
 | C | claude:implementation-author | complete | `scripts/_lib/agy-health.sh`; `scripts/dispatch-family-review.sh`; `scripts/verify-family-dispatch.sh`; `examples/v1_10_0-agy-substrate-fixture.py`; `examples/i198-remediation-target-commit-fixture.py`; `scripts/verify-all.sh` | Implemented under the maintainer substrate exception without claiming a passed B.1 gate. Validation exits recorded below and in `docs/logs/2026-07-13_i198-remediation.md`. | 2026-07-13 |
-| D.2 | codex:peer; gemini:alignment; glm:adversarial | withheld_by_phase_order | — | Opens only after B.1 and B.3 adjudication | — |
+| D.2 | codex:peer; gemini:alignment; glm:adversarial | withheld_b1_noncertifying | — | B.1 is mechanically incomplete and contains a `Request changes` verdict; no D.2 dispatch is authorized. | 2026-07-13 |
 | D.3 | claude:meta-consolidator | not open | — | — | — |
 | D.4 | claude:fix-author | not open | — | — | — |
 | D.5 | codex:verifier; gemini:verifier; glm:verifier | withheld | — | — | — |
@@ -133,4 +135,4 @@ Fixture-only; no product behavior changed.
 
 ## Status
 
-`IN_PROGRESS: strict-path-selected — three-family readiness green; authorized receipt-source parity and strict-board control corrections in progress; no counted B.1 evidence yet; strict P3 not certified; #198 remains open`
+`HALTED: review-blocked — i198-remediation B.1 wave preserved with two completed seats, one failed GLM seat, and a Codex Request changes verdict; require-complete failed; B.3 adjudication pending; no retry/fallback authorized; strict P3 not certified; #198 remains open`

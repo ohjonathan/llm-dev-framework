@@ -180,3 +180,76 @@ child commit and is not part of the reviewed target. It defines one shared
 three-row intent/result bundle, one fresh dispatch id and prompt per counted
 family, one empty receipt inventory, one shared wave id to be supplied at
 dispatch, no fallback models, and no prior findings or expected verdicts.
+
+## B.1 coordinated wave outcome
+
+The one authorized fresh wave used shared batch id
+`i198-remediation-b1-r1-wave1` against frozen target
+`4fdca00411f35fea1c1a2f801fefdf8b9e05076c`. Its terminal facts are:
+
+- Codex completed a direct-run peer review, produced a mechanically shaped
+  artifact and receipt, and returned `Request changes`.
+- Gemini/AGY completed a static-inspection alignment review, produced a
+  mechanically shaped artifact and receipt, and returned `Approve`.
+- GLM's OpenCode attempt exited 0 without a verdict-shaped artifact. The
+  wrapper truthfully recorded the row as `failed` with
+  `opencode_dispatch_failure_class: rate-limit-429`; it produced no review
+  artifact, receipt, promoted-written-file source, or same-capture S6a
+  sidecar. The wrapper exited 1.
+- The shared inventory therefore contains exactly two receipts. Running the
+  exact `verify-family-dispatch --require-complete` check exited 1 on the
+  failed GLM row after verifying the two completed rows. No retry,
+  substitution, or provider-limited fallback was performed.
+
+The Codex review reported four candidate findings for canonical B.3
+adjudication:
+
+1. The multiplexed AGY transcript-final recovery path may still classify
+   completed review prose as auth-unavailable before recovered terminal prose
+   is assigned completed-response provenance.
+2. The target guard may accept an explicitly null `review_target_commit`
+   because omission and null share the same lookup result, and may accept
+   quoted surrounding whitespace because the value is stripped before the
+   raw-shape test.
+3. The completed-review regression does not use a phrase that hits only the
+   generic auth matcher, leaving that suppression path insufficiently
+   mutation-sensitive.
+4. The kickoff retains stale exact-path/byte-identity wording that does not
+   name the later-authorized parity paths.
+
+These are reviewer findings, not Meta-authored conclusions. The external
+Claude B.3 consolidator must adjudicate them and the incomplete GLM seat; it
+cannot certify B.1 or open D.2.
+
+During the Codex subprocess, two packet-control documents were temporarily
+restored and staged to their frozen-target versions despite the read-only
+prompt. Meta detected the side effect before evidence preservation and restored
+both `docs/logs/2026-07-13_i198-remediation.md` and
+`docs/trackers/i198-remediation.md` to the packet commit. No product file,
+result, receipt, raw capture, or review artifact was altered by that recovery.
+
+## B.1 evidence-preservation checks
+
+- The receipt inventory validates against
+  `manifest/lifecycle-receipt-inventory.schema.yaml` and a separate structural
+  assertion confirms three result rows, exactly two receipts, one shared batch,
+  no fallback, completed Codex/Gemini rows, and the failed GLM row.
+- Structured route-redaction validation passes all three result rows. The
+  conservative raw-text entropy scan reports only non-alphanumeric
+  path/prose/identifier shapes; its sole specific key-literal report is the
+  exact fake `agy auth:` line from the committed AGY regression fixture. No
+  bearer, API-key, OAuth, JWT, credential URL, or alphanumeric-only entropy
+  shape was detected. The wrapper-owned evidence remains byte-unchanged.
+- `verify-watch-item.sh` passes both completed artifacts. The exact
+  `verify-family-dispatch --require-complete` command exits 1 only because the
+  GLM result status is failed, while independently passing the Codex and Gemini
+  artifacts.
+- `verify-changed-path-scope.sh` reports all 35 current changed paths in scope,
+  and the staged diff check excluding immutable `.raw/` captures exits 0. The
+  full staged `git diff --check` truthfully exits nonzero on 594 trailing-space
+  diagnostics confined to two wrapper-owned raw stderr captures. Those bytes
+  remain unchanged because normalizing them would invalidate their recorded
+  hashes; no product, control, prompt, result, receipt, or review-artifact path
+  has a whitespace diagnostic.
+
+`HALTED: review-blocked — i198-remediation B.1 wave preserved with two completed seats, one failed GLM seat, and a Codex Request changes verdict; require-complete failed; B.3 adjudication pending; no retry/fallback authorized; strict P3 not certified; #198 remains open`

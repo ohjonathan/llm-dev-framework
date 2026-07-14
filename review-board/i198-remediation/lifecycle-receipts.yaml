@@ -1,3 +1,66 @@
 schema_version: 1
 deliverable_id: i198-remediation
-receipts: []
+receipts:
+- run_id: i198-remediation-B.1-gemini-alignment-r1.r1.c20260714T021055Z.54340.869a40300f0443deb7e0b68cee26a781-alignment
+  dispatch_id: i198-remediation-B.1-gemini-alignment-r1
+  capture_id: i198-remediation-B.1-gemini-alignment-r1.r1.c20260714T021055Z.54340.869a40300f0443deb7e0b68cee26a781
+  deliverable_id: i198-remediation
+  phase: B.1
+  round: 1
+  role: alignment
+  family: gemini
+  actual_executed_family: gemini
+  provider: gemini
+  template_id: 04-review-board-alignment
+  template_version: 1.0.0
+  prompt_sha256: 4d3ce67402522f66b68c26a2f31ef4488642650f22ec59ba95f476fa9a6b4d00
+  input_artifact_sha256: 4d3ce67402522f66b68c26a2f31ef4488642650f22ec59ba95f476fa9a6b4d00
+  output_artifact_path: review-board/i198-remediation/B.1-gemini-alignment.md
+  output_artifact_sha256: 680c68b110f5fc7a1a97c3d78e4e5e307aa2a75744eb85d8f59e5e820c117288
+  transcript_or_log_path: review-board/i198-remediation/.raw/i198-remediation-B.1-gemini-alignment-r1.r1.c20260714T021055Z.54340.869a40300f0443deb7e0b68cee26a781.raw.txt
+  stderr_path: review-board/i198-remediation/.raw/i198-remediation-B.1-gemini-alignment-r1.r1.c20260714T021055Z.54340.869a40300f0443deb7e0b68cee26a781.stderr.txt
+  stderr_sha256: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  started_at: '2026-07-14T02:10:56Z'
+  ended_at: '2026-07-14T02:11:59Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i198-remediation/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/i198-remediation/B.1-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_stdout
+  dispatch_batch_id: i198-remediation-b1-r1-wave1
+- run_id: i198-remediation-B.1-codex-peer-r1.r1.c20260714T021051Z.54051.51bfb59d4575f5c3b2aaf1d1cde30768-peer
+  dispatch_id: i198-remediation-B.1-codex-peer-r1
+  capture_id: i198-remediation-B.1-codex-peer-r1.r1.c20260714T021051Z.54051.51bfb59d4575f5c3b2aaf1d1cde30768
+  deliverable_id: i198-remediation
+  phase: B.1
+  round: 1
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 1013f2507635090826dc1489089408eeee6f68d4356b23061b5db34703deee93
+  input_artifact_sha256: 1013f2507635090826dc1489089408eeee6f68d4356b23061b5db34703deee93
+  output_artifact_path: review-board/i198-remediation/B.1-codex-peer.md
+  output_artifact_sha256: f5d4c92a09eb83b80720a2a86c7b31273e49f0bde8648d7bbc6fc5f9e8c19396
+  transcript_or_log_path: review-board/i198-remediation/.raw/i198-remediation-B.1-codex-peer-r1.r1.c20260714T021051Z.54051.51bfb59d4575f5c3b2aaf1d1cde30768.raw.txt
+  stderr_path: review-board/i198-remediation/.raw/i198-remediation-B.1-codex-peer-r1.r1.c20260714T021051Z.54051.51bfb59d4575f5c3b2aaf1d1cde30768.stderr.txt
+  stderr_sha256: e9322f06436571d69023ecfea8dbdbcdcea0fd88ac1f075669d56b42f88e81a0
+  started_at: '2026-07-14T02:10:52Z'
+  ended_at: '2026-07-14T02:21:23Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i198-remediation/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/i198-remediation/B.1-dispatch-result.yaml
+  meta_orchestrator_family: codex
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: f5d4c92a09eb83b80720a2a86c7b31273e49f0bde8648d7bbc6fc5f9e8c19396
+  promoted_artifact_sha256: f5d4c92a09eb83b80720a2a86c7b31273e49f0bde8648d7bbc6fc5f9e8c19396
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: i198-remediation-b1-r1-wave1

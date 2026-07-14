@@ -1,0 +1,74 @@
+</arg_value>Let me start by inspecting the target commit and the repository structure. I'll run these as read-only git/treewide inspection commands.
+Let me inspect the spec, manifest, and key source files.
+Let me read the full spec, the fixtures, and the verifier scripts.
+Let me inspect the fixtures, verify-all.sh, and the production wrapper/verifier boundary.
+Let me inspect the production AGY classifier, dispatch wrapper, target-commit verifier, and the target-commit fixture.
+Let me check the verify-all.sh diff and the production verifier's review-target-commit guard.
+Let me find the review_target_commit guard and check if this commit touches any production runtime.
+Let me run the actual fixture to verify its behavior and check the schema enum closure adversarially.
+Let me probe the schema definition and adversarially test enum closure boundaries.
+Let me use the proper temp directory and run the enum closure probe.
+Let me verify each negative fixture produces exactly the single enum error the fixture demands, and check omission compatibility.
+Let me verify the manifest scope/gates and confirm the commit touches no production runtime, then run the target-commit fixture for the watch-item re-attestation.
+Let me run the manifest's byte-unchanged guard and verify the schema change is purely additive against existing receipts.
+Let me check whether the two new enum values correspond to actual emitted receipt provenance (the spec claims "already-emitted provenance values").
+Let me check the i205 receipt (which uses a new enum value) and confirm no historical receipt was edited by this commit.
+Let me verify whether the production wrapper emits these two artifact_source values (the "already-emitted" claim).
+Let me confirm the verifier's recognition of the two values to validate the parity claim.
+I have sufficient direct-run evidence. Let me do one final confirmation that the registry block is sequential and the manifest scope matches exactly the introduced files.
+---
+deliverable_id: i198-remediation
+phase: B.1
+role: adversarial
+family: glm
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 GLM Adversarial Review
+
+## Attack Surface
+
+Derived from the spec invariant ("add only `agy_transcript_final` and `opencode_written_file_promoted` to the closed receipt `artifact_source` enum, with deterministic positive/negative fixtures and sequential `verify-all.sh` registration. No other runtime/schema expansion or historical receipt edit is permitted") and the manifest/changed bytes. The target commit is a `chore` that touches docs, the schema enum, one fixture driver, four fixture payloads, the manifest, and `verify-all.sh` only.
+
+EH-14 attack-surface table (each probed directly this wave):
+
+| # | Surface | Target of falsification | Result this wave |
+|---|---|---|---|
+| 1 | Closed-enum admission of the two authorized values | schema `artifact_source` enum; positives validate | Enum admits exactly the 6 values; positives → 0 errors |
+| 2 | Closed-enum rejection of unknown value | `third_party_file` fixture | 1 enum error at `receipts[0].artifact_source` |
+| 3 | Closed-enum rejection of case variant | `AGY_TRANSCRIPT_FINAL` fixture | 1 enum error at boundary |
+| 4 | Case/hyphen/whitespace/suffix/empty rejection (uncommitted probes) | `agy-transcript-final`, ` opencode_…`, `…promoted `, `…_extra`, `""` | Each → 1 enum error; no silent admission |
+| 5 | Non-string type rejection (uncommitted probes) | `123`, `None`, `True` | type + enum errors both raised |
+| 6 | Omission compatibility | omit `artifact_source` | 0 errors (optional field, fail-closed) |
+| 7 | Fixture vacuity | positive/negative expected vs. actual error counts | positives 0 errors; negatives exactly 1 enum error; no false-pass path in driver logic |
+| 8 | Scope: no production runtime touched | `agy-health.sh`, `dispatch-family-review.sh`, `verify-family-dispatch.sh`, `cli-probe.sh` | `git diff 4fdca004^..4fdca004` → all four unchanged |
+| 9 | Scope: no historical receipt edit | `review-board/**` | no review-board path changed by this commit |
+| 10 | Schema change is purely additive (no value removed/renamed) | old 4 enum values | all four still present; adding enum values cannotinvalidate prior receipts |
+| 11 | "Already-emitted provenance" parity claim | wrapper/verifier emit the two values | wrapper sets both (`3870`, `4244`); verifier allowlist contains both (`3003-3006`) — schema was the laggard |
+| 12 | Byte-unchanged cli-probe regression surface | manifest guard `G-…` `git diff --quiet 5bdace4d…` | exit 0 |
+| 13 | Sequential `verify-all.sh` registration | new block shape + neighbor ordering | in-line `echo/if python3/failed+=/echo` block, between opencode-fixture and neuralwatt-opencode-live-probe; matches existing pattern |
+| 14 | Review-target guard intact (exact vs abbreviated/nonexistent/omission) | `i198-remediation-target-commit-fixture.py` against production verifier | all 5 cases PASS (real, lookalike refused + names guard, abbreviated refused, omitted verifies, historical citation rejectable) |
+| 15 | Provenance boundary / class precedence / default fail-closed | `agy-health.sh` classifier | unchanged this commit; default `startup-diagnostic`; only exact `completed-response` withdraws stdout; listener>sandbox>auth precedence intact |
+
+## Reproductions and Issues
+
+All runs executed against the checked-out target commit bytes.
+
+1. `python3 examples/lifecycle-receipt-artifact-source-fixture.py` → `PASS` for all 4 cases (2 accepted, 2 rejected at `receipts[0].artifact_source`), exit 0.
+2. Enum-closure probe (uncommitted, temp script): `worker_file/raw_stdout/raw_transcript_promoted/orchestrator_consolidation/agy_transcript_final/opencode_written_file_promoted` → 0 errors; `AGY_TRANSCRIPT_FINAL`, `agy-transcript-final`, ` opencode_written_file_promoted`, `opencode_written_file_promoted `, `agy_transcript_final_extra`, `""` → 1 enum error each; `123/None/True` → type+enum errors; omitted → 0 errors. Closed boundary holds; no value outside the six admits.
+3. Fixture-error-count probe: positives total=0/enum=0; negatives total=1/enum=1 at the exact path. Driver's `len(errors)==1 and len(artifact_source_errors)==1` check is satisfied by the committed payloads and would fail-loud (append failure, return 1) if a negative ever validated or a positive ever errored — no false-pass.
+4. `python3 examples/i198-remediation-target-commit-fixture.py` (drives production `verify-family-dispatch.sh --require-complete`) → all 5 cases PASS: omitted verifies, real full commit verifies, nonexistent lookalike refused with `review-target-commit` diagnostic (not resolved through prefix), historical Round-1 citation rejectable, abbreviated refused.
+5. `git diff --name-only 4fdca004^..4fdca004` → 12 files, all docs/schema/manifest/fixtures/registry; `git diff --quiet 4fdca004^..4fdca004 -- scripts/{_lib/agy-health.sh,dispatch-family-review.sh,verify-family-dispatch.sh,cli-probe.sh}` → all unchanged.
+6. `git diff 5bdace4d..4fdca004 -- scripts/cli-probe.sh` → exit 0 (manifest regression-surface guard passes).
+7. Historical-receipt edit: `git diff --name-only 4fdca004^..4fdca004 -- review-board/` → empty. The `i205` receipt (which references the new strings only in prose, with `artifact_source: raw_stdout`/`raw_transcript_promoted`) is byte-unchanged.
+
+No defect reproduced. The schema, fixtures, registration, runtime-intactness, watch-item, and target-guard invariants all hold under direct falsification. The negative-fixture driver's strict single-error check is slightly brittle against a future non-string negative payload (type error would total 2), but all four committed fixtures are string-typed and produce exactly the boundary enum error, so this is an observation, not a blocker.
+
+## Watch-item re-attestation
+
+CLEAN. Input provenance boundary, auth pattern vocabulary, class precedence (listener > sandbox > auth), ordered log-recovery rule, and the exact full-commit review-target guard (real verifies, nonexistent lookalike refused-not-resolved, abbreviated refused, omission compatible) are all preserved byte-for-byte — the production classifier and wrapper boundary files are unchanged by this commit, and the target-commit fixture reproduces all guard cases against the production verifier. The closed-enum receipt parity admits exactly `agy_transcript_final` and `opencode_written_file_promoted` (the two values the wrapper already emits and the verifier already recognizes), with no other runtime/schema expansion and no historical receipt edit. Evidence: surfaces 1–15 above, all direct-run.
+
+## Verdict
+
+Approve
