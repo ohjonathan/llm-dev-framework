@@ -2017,9 +2017,10 @@ hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
 design/governance freeze, and the remaining implementation bundle. A later
 maintainer ruling requires exactly one slice at a time, with no row-level
 parallelism. The current sole active slice is the maintainer-inserted
-`i198-remediation`, ahead of Move 3; its implementation may proceed now while
-the certifying board remains held for the explicit advisory-merge versus
-post-quota strict-path decision. #201 is already closed through PR #216
+`i198-remediation`, ahead of Move 3. Its implementation is complete on draft
+PR #223 (`ff20eb90`) with a green full verifier, but the strict-sequential gate
+remains occupied while the certifying board is held for the explicit
+advisory-merge versus post-quota strict-path decision. #201 is already closed through PR #216
 (`5841ea00`); its D.6-withheld verifier residual remains assigned to the
 maintainer-deferred V2-I127 board. The canonical plan and one-item-per-row
 disposition register live in
