@@ -199,7 +199,7 @@ classifier or text-only stub:
 | Case | Stub mode | Asserts |
 |---|---|---|
 | Self-referential regression pin (AC-1, AC-2) | `completed_review_prose_auth_terms` | wrapper exit 0; `status: completed`; no `agy_dispatch_fatal_class`; artifact content contains both literals; artifact/raw/log provenance bound; ordered-recovered log persisted; empty stderr capture |
-| Genuine startup auth failure, stdout-only, exit 0 (AC-3) | `auth_startup_stdout_only` | non-zero wrapper exit; `agy_dispatch_fatal_class: auth-unavailable`; failed dispatch |
+| Genuine startup auth failure, stdout-only, exit 0 (AC-3) | `auth_startup_stdout_only` | non-zero wrapper exit; `agy_dispatch_fatal_class: auth-unavailable`; failed dispatch. The case must **isolate stdout**: it asserts empty stderr and a wrapper-owned log that is non-empty but clean of auth vocabulary, then re-runs the production classifier over the same captures — auth-unavailable with stdout eligible, and **no class at all** with stdout eligibility withdrawn. Without that isolation an unrecovered auth line in the log would satisfy the class through log classification and the case would prove nothing. |
 | Startup auth on stderr with a completed stdout (AC-4) | `auth_stderr_after_log_recovery` (existing) | `auth-unavailable` retained |
 | Unrecovered auth in the wrapper log (AC-5) | `auth_failure_after_success` (existing) | `auth-unavailable` retained |
 | Preflight remediation unchanged (AC-6) | `auth_broken`, `auth_stdout_unauth` (existing) | preflight halt; `auth-unavailable`; no env bypass |

@@ -80,6 +80,33 @@ a no-op control:
 - With `scripts/verify-family-dispatch.sh` reverted, the target-commit fixture
   fails with `verifier accepted the nonexistent lookalike`.
 
+### Correction — AC-3 did not isolate stdout (fixed in this session)
+
+Meta adjudication found the first `auth_startup_stdout_only` stub wrote an
+**unrecovered auth line into the wrapper-owned AGY log** before emitting the
+stdout error. Log classification alone could therefore have produced
+`auth-unavailable`, so the case did not actually isolate stdout eligibility and
+did not prove AC-3. The finding is accepted.
+
+The stub's log line is now clean of auth vocabulary (`agy fixture log: dispatch
+started`), stderr stays empty, and the case is a dedicated function that asserts
+those provenance facts explicitly: stdout carries the auth vocabulary, stderr is
+empty, and the wrapper-owned log is non-empty but auth-free (checked with the
+shipped `agy_text_matches_auth_unavailable`, not a local copy).
+
+It then runs the **production** `agy_classify_streams` over the very same
+captures as a mutation check: `auth-unavailable` with stdout eligible, and **no
+class at all** with stdout eligibility withdrawn — so nothing but stdout is
+carrying the signal.
+
+Confirmed against the real product: mutating `agy-health.sh` to drop stdout auth
+eligibility unconditionally makes the corrected case **fail**
+(`expected auth-unavailable, got 'auth-or-sandbox-or-interactive'`); it passes
+against the shipped code. The same mutation also breaks the pre-existing
+`auth-stdout-unauth` preflight case, which independently confirms stdout
+eligibility is load-bearing outside this slice. No product behavior changed for
+this correction — the fixture was wrong, not the fix.
+
 ## Validation (first-hand, dedicated worktree)
 
 | Command | Exit |
@@ -92,7 +119,7 @@ a no-op control:
 | `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
 | `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (10 changed paths in scope) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (11 changed paths in scope on final handback HEAD) |
 | `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
 | `bash scripts/verify-all.sh` | 0 — every non-opt-in verifier passed; only the normal opt-in skips (live Neuralwatt/OpenCode probe, claude-code-router live probe, the perl-PATH probe case) |
 

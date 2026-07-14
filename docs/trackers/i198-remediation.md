@@ -96,7 +96,7 @@ First-hand exits; see `docs/logs/2026-07-13_i198-remediation.md`.
 | `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
 | `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (10 changed paths in scope) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (11 changed paths in scope on final handback HEAD) |
 | `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
 | `bash scripts/verify-all.sh` | 0 (only the normal opt-in live-probe skips) |
 
@@ -105,6 +105,16 @@ Both new fixtures were falsified against the unfixed production code: reverting
 (the false positive reproduces) while the genuine startup-auth case still passes;
 reverting the verifier makes the target-commit fixture fail on the accepted
 lookalike. Neither is a no-op control.
+
+**Fixture correction (Meta adjudication, same session).** The first
+`auth_startup_stdout_only` stub wrote an unrecovered auth line into the
+wrapper-owned AGY log, so log classification alone could have produced
+`auth-unavailable` and the case did not isolate AC-3. The log is now clean of
+auth vocabulary, stderr stays empty, and the case asserts those provenance facts
+and re-runs the production classifier over the same captures: `auth-unavailable`
+with stdout eligible, no class at all with stdout eligibility withdrawn.
+Confirmed by mutating the shipped classifier — the corrected case then fails.
+Fixture-only; no product behavior changed.
 
 ## Status
 

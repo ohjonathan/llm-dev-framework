@@ -299,11 +299,16 @@ VERDICT
         ;;
       auth_startup_stdout_only)
         # i198-remediation AC-3: a GENUINE startup auth failure that AGY reports
-        # only on stdout, at exit 0, with empty stderr. This stream is
+        # ONLY on stdout, at exit 0, with empty stderr. This stream is
         # error-shaped and never passed the verdict-shape boundary, so it earns
         # no completed-response provenance and must stay fatal. It is the
         # fail-closed direction of the provenance fix.
-        write_agy_log "error getting token source: You are not logged into Antigravity."
+        #
+        # The wrapper-owned log is deliberately CLEAN of auth vocabulary. If it
+        # carried an unrecovered auth line, log classification alone would
+        # produce auth-unavailable and the case would prove nothing about stdout
+        # eligibility.
+        write_agy_log "agy fixture log: dispatch started"
         echo "agy: auth unavailable — credentials unavailable; please sign in"
         exit 0
         ;;
@@ -1037,6 +1042,132 @@ def case_transient_auth_noise_recovered(tmp: Path, agy_bin: Path) -> None:
     if "not logged into Antigravity" not in log_text or "silent auth succeeded" not in log_text:
         fail("auth-noise-recovered log sequence", "fixture did not persist the recovery sequence", proc)
     passed("auth-noise-recovered: later silent auth clears only earlier log noise")
+
+
+def classify_streams_probe(stdout_p: Path, stderr_p: Path, log_p: Path,
+                           provenance: str | None = None) -> str:
+    """Call the PRODUCTION classifier directly over captured streams.
+
+    Used only to falsify the AC-3 case: it is the shipped
+    scripts/_lib/agy-health.sh function, not a test-local reimplementation.
+    """
+    argv = ["$1", "$2", "$3"] if provenance is None else ["$1", "$2", "$3", "$4"]
+    script = (
+        f'source "{BUNDLE}/scripts/_lib/agy-health.sh"; '
+        f'agy_classify_streams {" ".join(argv)} || true'
+    )
+    args = [str(stdout_p), str(stderr_p), str(log_p)]
+    if provenance is not None:
+        args.append(provenance)
+    proc = subprocess.run(
+        ["bash", "-c", script, "_probe", *args],
+        capture_output=True,
+        text=True,
+    )
+    return proc.stdout.strip()
+
+
+def case_auth_startup_stdout_only(tmp: Path, agy_bin: Path) -> None:
+    """i198-remediation AC-3: a genuine startup auth failure, stdout only.
+
+    AGY exits 0, stderr is empty, and the wrapper-owned log is clean of auth
+    vocabulary — so stdout is the ONLY channel that can carry the auth signal.
+    That stream is error-shaped and never passed the verdict-shape boundary, so
+    it earns no completed-response provenance and must still be fatal. This is
+    the fail-closed direction of the fix: the provenance boundary must not open
+    a stdout blind spot.
+    """
+    reviews = tmp / "auth-startup-stdout-only" / "reviews"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent, result=result, prompt=prompt, artifact=artifact,
+        agy_bin=agy_bin, mode="auth_startup_stdout_only",
+    )
+    if proc.returncode == 0:
+        fail("auth-startup-stdout-only wrapper exit", "expected a failed dispatch, got 0", proc)
+    if not result.exists():
+        fail("auth-startup-stdout-only result", "expected a failed dispatch result to be written", proc)
+    data = yaml.safe_load(result.read_text()) or {}
+    results = data.get("results") or []
+    if len(results) != 1:
+        fail("auth-startup-stdout-only result count", f"expected 1 result entry, got {len(results)}", proc)
+    entry = results[0]
+    if entry.get("agy_dispatch_fatal_class") != "auth-unavailable":
+        fail(
+            "auth-startup-stdout-only fatal class",
+            f"expected auth-unavailable, got {entry.get('agy_dispatch_fatal_class')!r}",
+            proc,
+        )
+    if entry.get("status") == "completed":
+        fail("auth-startup-stdout-only status", "a startup auth failure must not complete", proc)
+
+    # The provenance facts this case rests on. Without them the assertion above
+    # could be satisfied by stderr or by an unrecovered wrapper log, and the case
+    # would prove nothing about stdout eligibility.
+    raw_path = ROOT / str(entry.get("raw_output_path") or "")
+    stderr_path = ROOT / str(entry.get("stderr_path") or "")
+    log_path = ROOT / str(entry.get("agy_log_path") or "")
+    for label, path in (("raw stdout", raw_path), ("stderr", stderr_path), ("AGY log", log_path)):
+        if not path.is_file():
+            fail("auth-startup-stdout-only captures", f"expected a captured {label} file at {path}", proc)
+    if not agy_auth_vocabulary_present(raw_path.read_text()):
+        fail(
+            "auth-startup-stdout-only stdout",
+            "fixture must place the startup auth diagnostic on stdout",
+            proc,
+        )
+    if stderr_path.read_text().strip():
+        fail(
+            "auth-startup-stdout-only stderr",
+            f"stderr must be empty for this case, got {stderr_path.read_text()!r}",
+            proc,
+        )
+    log_text = log_path.read_text()
+    if not log_text.strip():
+        fail("auth-startup-stdout-only log", "expected a non-empty wrapper-owned AGY log", proc)
+    if agy_auth_vocabulary_present(log_text):
+        fail(
+            "auth-startup-stdout-only log",
+            "the wrapper-owned log must be CLEAN of auth vocabulary, otherwise log "
+            f"classification alone could produce the class; got {log_text!r}",
+            proc,
+        )
+
+    # Falsification: run the production classifier over the very same captures.
+    # With stdout eligible (the wrapper's real call for this stream) it is
+    # auth-unavailable; with stdout auth eligibility disabled it classifies as
+    # NOTHING — no stderr, no log, no other channel carries the signal. That is
+    # the proof this case isolates stdout eligibility.
+    with_stdout = classify_streams_probe(raw_path, stderr_path, log_path)
+    if with_stdout != "auth-unavailable":
+        fail(
+            "auth-startup-stdout-only classifier probe",
+            f"expected auth-unavailable from the eligible-stdout classification, got {with_stdout!r}",
+        )
+    without_stdout = classify_streams_probe(raw_path, stderr_path, log_path, "completed-response")
+    if without_stdout:
+        fail(
+            "auth-startup-stdout-only isolation",
+            "disabling stdout auth eligibility must leave NO class for this capture — "
+            f"another channel is carrying the signal and the case does not isolate AC-3; got {without_stdout!r}",
+        )
+    passed(
+        "auth-startup-stdout-only: stdout-only startup auth stays fatal "
+        "(empty stderr, clean log; no class survives without stdout eligibility)"
+    )
+
+
+def agy_auth_vocabulary_present(text: str) -> bool:
+    """True when text carries the shipped AGY auth-unavailable vocabulary."""
+    script = (
+        f'source "{BUNDLE}/scripts/_lib/agy-health.sh"; '
+        'agy_text_matches_auth_unavailable "$1"'
+    )
+    return subprocess.run(
+        ["bash", "-c", script, "_probe", text],
+        capture_output=True,
+        text=True,
+    ).returncode == 0
 
 
 def case_completed_review_prose_auth_terms(tmp: Path, agy_bin: Path) -> None:
@@ -2200,14 +2331,11 @@ def main() -> int:
         case_forged_snapshot_rejected(tmp)
 
         print("::: i198-remediation completed-response provenance :::")
-        # Both directions of the provenance boundary. The negative direction
-        # (a genuine startup auth failure on an unproven stdout stream, at exit
-        # 0 with empty stderr) must stay fatal, or the fix would have created a
-        # stdout blind spot.
-        case_dispatch_fatal_class(
-            tmp, agy_bin, "auth_startup_stdout_only",
-            "auth-unavailable", "auth-startup-stdout-only",
-        )
+        # Both directions of the provenance boundary. The fail-closed direction
+        # (a genuine startup auth failure on an unproven stdout stream, at exit 0
+        # with empty stderr and a clean wrapper log) must stay fatal, or the fix
+        # would have created a stdout blind spot.
+        case_auth_startup_stdout_only(tmp, agy_bin)
         case_completed_review_prose_auth_terms(tmp, agy_bin)
 
         print("::: Issue #198 retired Gemini fallback cases :::")
