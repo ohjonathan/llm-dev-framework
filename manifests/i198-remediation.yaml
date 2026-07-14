@@ -15,6 +15,7 @@ scope:
     - docs/trackers/i198-remediation.md
     - docs/retros/i198-remediation-retro.md
     - docs/logs/2026-07-13_i198-remediation.md
+    - docs/logs/2026-07-13_i198-remediation-strict-board-halted.md
     - scripts/_lib/agy-health.sh
     - scripts/dispatch-family-review.sh
     - scripts/verify-family-dispatch.sh
