@@ -1,0 +1,24 @@
+schema_version: 1
+deliverable_id: artifact-source-fixture
+receipts:
+  - run_id: positive-opencode-written-file-promoted
+    deliverable_id: artifact-source-fixture
+    phase: B.1
+    role: peer
+    family: claude
+    provider: claude
+    template_id: fixture
+    template_version: 1.0.0
+    prompt_sha256: "0000000000000000000000000000000000000000000000000000000000000000"
+    input_artifact_sha256: "1111111111111111111111111111111111111111111111111111111111111111"
+    output_artifact_path: review-board/fixture-positive-opencode.md
+    output_artifact_sha256: "2222222222222222222222222222222222222222222222222222222222222222"
+    transcript_or_log_path: review-board/.raw/fixture-positive-opencode.txt
+    started_at: "2026-07-13T00:00:00Z"
+    ended_at: "2026-07-13T00:00:01Z"
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: false
+    dispatch_intent_path: review-board/fixture-dispatch-intent.yaml
+    dispatch_result_path: review-board/fixture-dispatch-result.yaml
+    artifact_source: opencode_written_file_promoted

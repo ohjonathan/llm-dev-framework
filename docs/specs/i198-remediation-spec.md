@@ -3,6 +3,9 @@ id: i198-remediation-spec
 type: spec
 status: in_progress
 deliverable_id: i198-remediation
+phase: A
+role: spec-author
+family: claude
 depends_on:
   - i198-remediation-tracker
   - issue-198-agy-health-classification-spec
@@ -16,9 +19,14 @@ depends_on:
   commit `b738687b43855204f73f0fbfb7e75a47394a8c6f`; kickoff control commit
   `095fa50e`, routed to this branch as commit
   `89b98067b0302a14b65c6d29737a5dbd19083e38`.
-- **Target freeze.** The review target and changed-path base is exactly
-  `5bdace4daf36ddb510cca20c65209dafc80f41fd` (`origin/main`). The governed blobs
-  at that base are frozen for this slice:
+- **Changed-path base.** The routed base remains exactly
+  `5bdace4daf36ddb510cca20c65209dafc80f41fd` (`origin/main`). The first strict
+  B.1 review target is the child commit that contains the completed Phase-C
+  implementation, this corrected contract, and the separately authorized
+  receipt-source parity prerequisite. Its exact full commit id is frozen in the
+  B.1 intent created in the immediately following packet commit; the packet
+  commit itself is not the review target. The governed blobs at the routed base
+  are:
 
   | Governed path | Role | Blob at `5bdace4d` |
   |---|---|---|
@@ -37,6 +45,14 @@ depends_on:
 - Author family: Claude. Any later counted B.1/D.2/D.5 seat excludes Claude and
   requires Codex/GPT via the Codex CLI, Gemini via AGY, and attested GLM via
   OpenCode/NeuralWatt. No fallback, substitution, or reduced roster is authorized.
+- On 2026-07-13 the maintainer selected the held strict-provider path after
+  Codex, AGY, and attested GLM readiness all passed. The maintainer also
+  authorized exactly the previously defined parity correction from
+  `6a96fdee19dd6d47d62bfc315e40d99a03669af1`: add only
+  `agy_transcript_final` and `opencode_written_file_promoted` to the closed
+  receipt `artifact_source` enum, with deterministic positive/negative fixtures
+  and sequential `verify-all.sh` registration. No other runtime/schema
+  expansion or historical receipt edit is permitted.
 
 ## 2. Reproduced root cause
 
@@ -213,16 +229,20 @@ runs the production verifier for each case.
 
 Auth vocabulary/pattern constants, direct-Gemini retirement, AGY fallback policy,
 rate-limit/timeout semantics, listener/sandbox precedence, OpenCode
-classification, artifact-source enums, receipt schemas, strict-P3 core,
-provider-equivalence rules, route trust/redaction, GLM grandfathering, historical
-receipts, and every issue-198 / i198-readj artifact. `scripts/cli-probe.sh` is a
-read-only regression surface and stays byte-unchanged. No runtime or schema
-expansion beyond the two fixes above is authorized.
+classification, strict-P3 core, provider-equivalence rules, route
+trust/redaction, GLM grandfathering, historical receipts, and every issue-198 /
+i198-readj artifact. `scripts/cli-probe.sh` is a read-only regression surface
+and stays byte-unchanged. The sole schema exception is the separately authorized
+closed-enum receipt parity correction named in §1; it changes no wrapper or
+verifier runtime and admits exactly the two already-emitted provenance values.
+No other runtime or schema expansion is authorized.
 
 ## 7. Lifecycle status
 
-Phase A does not claim a passed B.1 gate. B.1 is
-`held_by_maintainer_substrate_ruling` under the maintainer's 2026-07-13 ruling
-while Codex/GPT is quota-exhausted until 2026-07-19. Phase C is authorized to
-implement against this contract; D.2, D.5, post-board falsification, and D.6
-remain withheld, strict P3 is not certified, and #198 remains open.
+Phase A does not claim a passed B.1 gate. Phase C was completed under the
+maintainer's original substrate exception. The maintainer subsequently selected
+the strict-provider path after fresh readiness checks proved Codex, AGY, and
+attested GLM available; B.1 is now authorized but remains unpassed until one
+fresh coordinated three-family wave is mechanically complete and adjudicated.
+D.2, D.5, post-board falsification, and D.6 remain closed by phase order, strict
+P3 is not certified, and #198 remains open.

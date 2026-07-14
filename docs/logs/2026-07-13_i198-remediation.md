@@ -13,8 +13,10 @@ depends_on:
 One fresh Claude-family implementation-orchestrator session, in the dedicated
 worktree `/Users/jonathanoh/Developer/workspaces/wt-i198-remediation` on branch
 `codex/i198-remediation`. Authorized lane: Phase 0, Phase A, Phase C, focused
-validation, an in-progress tracker/log, and one draft PR. Every certifying board
-phase is withheld.
+validation, an in-progress tracker/log, and one draft PR. Under the initial
+substrate ruling every certifying board phase was withheld; the strict-path
+resumption later in this log supersedes that hold without retroactively creating
+board evidence.
 
 ## Session facts
 
@@ -27,6 +29,32 @@ phase is withheld.
   `/Users/jonathanoh/Developer/workspaces/llm-dev-framework/docs/trackers/post-v2.0.1-sequencing-roadmap.md`.
   Nothing was implemented, dispatched, rebased, or pushed there.
 - Commits: `9f3bfec0` (Phase 0), `1de04ba1` (Phase A), `f21cd4ce` (Phase C).
+
+## Strict-path resumption and pre-B.1 parity prerequisite
+
+Later on 2026-07-13 the maintainer explicitly selected option 2, the held
+strict-provider path. Fresh readiness was proved before any packet or receipt was
+created:
+
+- Codex CLI returned the exact bounded readiness response and left the worktree
+  clean.
+- AGY completed an external read-only readiness dispatch with the exact bounded
+  response; its status-command absence remains the documented
+  `UNOBSERVABLE_NO_STATUS_COMMAND`, not an auth failure.
+- The literal `glm-5.2` NeuralWatt/OpenCode live probe passed under the shared
+  mutex with a fresh wrapper-owned XDG root and same-capture S6a sidecar.
+- The deterministic strict-P3 attestation fixture passed.
+
+Two read-only packet audits then found that the merged receipt schema did not
+yet admit the wrapper's truthful `agy_transcript_final` and
+`opencode_written_file_promoted` provenance values. There is no supported flag
+to force AGY onto `raw_stdout`; relabeling a transcript-final sidecar would be
+false provenance and verifier-invalid. The maintainer therefore authorized the
+previously defined correction from
+`6a96fdee19dd6d47d62bfc315e40d99a03669af1`, limited to exactly those two
+closed-enum values, deterministic positive/negative fixtures, and sequential
+`verify-all.sh` registration. No other runtime/schema expansion or historical
+receipt edit is authorized.
 
 ## What was implemented
 
@@ -118,10 +146,13 @@ this correction — the fixture was wrong, not the fix.
 | `python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
+| `python3 examples/lifecycle-receipt-artifact-source-fixture.py` | 0 (both authorized values accepted; unknown and case-variant values rejected at the enum) |
 | `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (11 changed paths in scope on final handback HEAD) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (17 changed paths in scope before the B.1 packet) |
 | `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
-| `bash scripts/verify-all.sh` | 0 — every non-opt-in verifier passed; only the normal opt-in skips (live Neuralwatt/OpenCode probe, claude-code-router live probe, the perl-PATH probe case) |
+| `bash scripts/verify-p3.sh --manifest manifests/i198-remediation.yaml` | 0 |
+| `scripts/llm-dev review-seats --check manifests/i198-remediation.yaml` | 0 |
+| `bash scripts/verify-all.sh` | 0 — rerun outside the filesystem sandbox so deterministic fixtures could create their own temporary directories; every non-opt-in verifier passed, with only the normal live Neuralwatt/OpenCode opt-in skip |
 
 A pre-change baseline `bash scripts/verify-all.sh` was also run on the routed
 base and exited 0, so the post-fix suite result is compared against a known-green
@@ -129,11 +160,12 @@ starting point.
 
 ## Lifecycle status
 
-B.1 was recorded as `held_by_maintainer_substrate_ruling`. No counted B.1
-evidence was created, no partial AGY/GLM wave was dispatched, and the
-quota-exhausted Codex account was not probed to manufacture a failed receipt. No
-provider-limited fallback declaration, receipt, or roster substitution exists.
-Issue #198 remains open. Phase E is not complete and no terminal retrospective
-was written while the merge/certification path is undecided.
+B.1 was originally recorded as `held_by_maintainer_substrate_ruling`; no partial
+wave or manufactured quota-failure receipt was created. The maintainer has now
+selected the strict path and all three readiness lanes are green. The authorized
+parity and control corrections are being committed before the exact B.1 target
+is frozen. No counted B.1 evidence exists yet, no provider-limited fallback,
+substitution, merge, or issue action is authorized, strict P3 is not certified,
+and #198 remains open. Phase E is not complete.
 
-`HALTED: capability-mismatch — i198-remediation implementation ready; certifying board held for maintainer path selection and three-seat availability; strict P3 not certified; B.1/D.2/D.5/post-board falsification/D.6 withheld; #198 remains open`
+`IN_PROGRESS: strict-path-selected — three-family readiness green; authorized receipt-source parity and strict-board control corrections in progress; no counted B.1 evidence yet; strict P3 not certified; #198 remains open`

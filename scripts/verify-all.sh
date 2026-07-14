@@ -1026,6 +1026,14 @@ else
 fi
 echo
 
+echo "::: lifecycle-receipt-artifact-source-fixture.py :::"
+if python3 "$bundle/examples/lifecycle-receipt-artifact-source-fixture.py"; then
+  :
+else
+  failed+=("lifecycle-receipt-artifact-source-fixture.py")
+fi
+echo
+
 echo "::: model-routing-neuralwatt-opencode-live-probe.py :::"
 if [[ "${LLM_DEV_VERIFY_LIVE_PROBES:-0}" == "1" ]]; then
   if python3 "$bundle/examples/model-routing-neuralwatt-opencode-live-probe.py"; then

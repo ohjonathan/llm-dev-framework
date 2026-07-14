@@ -30,14 +30,26 @@ depends_on:
   `provider_limited_fallback_complete` is forbidden for this slice.
 - #198 remains open unless a later strict certification or an explicit
   maintainer disposition says otherwise.
+- Later on 2026-07-13 the maintainer explicitly selected option 2, the held
+  strict-provider path. Fresh read-only readiness checks then passed for Codex,
+  AGY, and attested GLM. This authorizes one fresh coordinated three-family B.1
+  wave after the corrected target and packet are committed; it does not
+  authorize merge, issue closure, fallback, tag, or release.
+- The maintainer separately authorized the previously defined receipt-source
+  parity correction from `6a96fdee19dd6d47d62bfc315e40d99a03669af1`, limited
+  to the two closed-enum values `agy_transcript_final` and
+  `opencode_written_file_promoted`, deterministic positive/negative fixtures,
+  and sequential `verify-all.sh` registration. No other runtime/schema
+  expansion or historical receipt edit is authorized.
 
-## Maintainer-authorized substrate exception
+## Substrate hold history and strict-path resumption
 
-The maintainer's 2026-07-13 ruling authorizes authoring the fix now, after
-Phase 0 and Phase A, while Codex/GPT is quota-exhausted until 2026-07-19. It is
-**not** authority to merge, fall back, reduce the roster, or certify. B.1 is
-recorded as `held_by_maintainer_substrate_ruling`; no counted B.1 evidence
-exists and no partial wave was dispatched.
+The original 2026-07-13 substrate ruling authorized Phase C while Codex was
+quota-exhausted and held B.1. That historical hold was honored: no partial
+wave or failed quota receipt was created. The maintainer has now selected the
+strict path, and fresh first-hand probes proved all three counted provider
+lanes ready. B.1 therefore moves to `authorized_packet_pending`; no lifecycle
+gate is passed until the fresh coordinated wave completes and is adjudicated.
 
 ## Phase ledger
 
@@ -45,10 +57,10 @@ exists and no partial wave was dispatched.
 |---|---|---|---|---|---|
 | 0 | claude:implementation-orchestrator | complete | `manifests/i198-remediation.yaml`; this tracker | Dedicated worktree on `codex/i198-remediation`; HEAD `89b98067` with `origin/main@5bdace4d` as ancestor; Ontos `usable_with_warnings`; kickoff lint recorded in Phase C validation | 2026-07-13 |
 | A | claude:spec-author | complete | `docs/specs/i198-remediation-spec.md` | Design/acceptance contract: completed-response provenance boundary and forward review-target integrity guard; target/blob freeze at `5bdace4d` | 2026-07-13 |
-| B.1 | codex:peer; gemini:alignment; glm:adversarial | held_by_maintainer_substrate_ruling | — | Codex/GPT quota-exhausted until 2026-07-19; the quota fact is binding tracker evidence and was not probed to manufacture a failed receipt. No counted B.1 evidence created; no partial AGY/GLM wave dispatched. Not a passed gate. | 2026-07-13 |
-| B.3 | claude:meta-consolidator | not open | — | No B.1 wave ran | — |
+| B.1 | codex:peer; gemini:alignment; glm:adversarial | authorized_packet_pending | — | Maintainer selected strict option 2; fresh Codex exact-response probe, AGY external preflight, and locked fresh-XDG attested GLM S6a probe passed. No counted evidence exists yet and this is not a passed gate. | 2026-07-13 |
+| B.3 | claude:meta-consolidator | not open | — | Opens only after a mechanically complete B.1 wave is committed | — |
 | C | claude:implementation-author | complete | `scripts/_lib/agy-health.sh`; `scripts/dispatch-family-review.sh`; `scripts/verify-family-dispatch.sh`; `examples/v1_10_0-agy-substrate-fixture.py`; `examples/i198-remediation-target-commit-fixture.py`; `scripts/verify-all.sh` | Implemented under the maintainer substrate exception without claiming a passed B.1 gate. Validation exits recorded below and in `docs/logs/2026-07-13_i198-remediation.md`. | 2026-07-13 |
-| D.2 | codex:peer; gemini:alignment; glm:adversarial | withheld | — | Certifying board held for maintainer path selection and three-seat availability | — |
+| D.2 | codex:peer; gemini:alignment; glm:adversarial | withheld_by_phase_order | — | Opens only after B.1 and B.3 adjudication | — |
 | D.3 | claude:meta-consolidator | not open | — | — | — |
 | D.4 | claude:fix-author | not open | — | — | — |
 | D.5 | codex:verifier; gemini:verifier; glm:verifier | withheld | — | — | — |
@@ -95,10 +107,13 @@ First-hand exits; see `docs/logs/2026-07-13_i198-remediation.md`.
 | `python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/v1_10_0-agy-substrate-fixture.py` | 0 |
 | `python3 examples/i198-remediation-target-commit-fixture.py` | 0 |
+| `python3 examples/lifecycle-receipt-artifact-source-fixture.py` | 0 |
 | `git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD` | 0 |
-| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (11 changed paths in scope on final handback HEAD) |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd` | 0 (17 changed paths in scope before the B.1 packet) |
 | `bash scripts/verify-schema.sh --manifest manifests/i198-remediation.yaml` | 0 |
-| `bash scripts/verify-all.sh` | 0 (only the normal opt-in live-probe skips) |
+| `bash scripts/verify-p3.sh --manifest manifests/i198-remediation.yaml` | 0 |
+| `scripts/llm-dev review-seats --check manifests/i198-remediation.yaml` | 0 |
+| `bash scripts/verify-all.sh` | 0 (outside-sandbox rerun; only the normal live NeuralWatt/OpenCode opt-in skip) |
 
 Both new fixtures were falsified against the unfixed production code: reverting
 `agy-health.sh` + `dispatch-family-review.sh` makes the completed-review pin fail
@@ -118,4 +133,4 @@ Fixture-only; no product behavior changed.
 
 ## Status
 
-`HALTED: capability-mismatch — i198-remediation implementation ready; certifying board held for maintainer path selection and three-seat availability; strict P3 not certified; B.1/D.2/D.5/post-board falsification/D.6 withheld; #198 remains open`
+`IN_PROGRESS: strict-path-selected — three-family readiness green; authorized receipt-source parity and strict-board control corrections in progress; no counted B.1 evidence yet; strict P3 not certified; #198 remains open`

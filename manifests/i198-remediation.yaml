@@ -19,6 +19,12 @@ scope:
     - scripts/dispatch-family-review.sh
     - scripts/verify-family-dispatch.sh
     - scripts/verify-all.sh
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - examples/lifecycle-receipt-artifact-source-fixture.py
+    - examples/lifecycle-receipt-artifact-source-fixtures/negative-case-variant.yaml
+    - examples/lifecycle-receipt-artifact-source-fixtures/negative-unknown-source.yaml
+    - examples/lifecycle-receipt-artifact-source-fixtures/positive-agy-transcript-final.yaml
+    - examples/lifecycle-receipt-artifact-source-fixtures/positive-opencode-written-file-promoted.yaml
     - examples/v1_10_0-agy-substrate-fixture.py
     - examples/i198-remediation-target-commit-fixture.py
   allowed_path_patterns:
@@ -55,6 +61,9 @@ scope:
     - name: "review-target integrity guard accepts a real commit and rejects a nonexistent lookalike"
       command: "python3 examples/i198-remediation-target-commit-fixture.py"
       expect: "exit-0"
+    - name: "receipt artifact-source parity accepts only the two authorized wrapper provenance values"
+      command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
+      expect: "exit-0"
     - name: "shared AGY classifier change keeps the read-only cli-probe regression surface untouched"
       command: "git diff --quiet 5bdace4daf36ddb510cca20c65209dafc80f41fd -- scripts/cli-probe.sh"
       expect: "exit-0"
@@ -85,6 +94,17 @@ advisory_falsification:
     adjudication_path: "review-board/i198-remediation/post-board-falsification-adjudication.md"
 
 lifecycle_receipt_inventory_path: "review-board/i198-remediation/lifecycle-receipts.yaml"
+
+required_dispatch_bundles:
+  - phase: "B.1"
+    intent_path: "review-board/i198-remediation/B.1-dispatch-intent.yaml"
+    result_path: "review-board/i198-remediation/B.1-dispatch-result.yaml"
+  - phase: "D.2"
+    intent_path: "review-board/i198-remediation/D.2-dispatch-intent.yaml"
+    result_path: "review-board/i198-remediation/D.2-dispatch-result.yaml"
+  - phase: "D.5"
+    intent_path: "review-board/i198-remediation/D.5-dispatch-intent.yaml"
+    result_path: "review-board/i198-remediation/D.5-dispatch-result.yaml"
 
 authorship:
   deliverable_author_family: claude
@@ -163,6 +183,9 @@ smoke_checks:
       - name: "review-target integrity fixture"
         command: "python3 examples/i198-remediation-target-commit-fixture.py"
         expect: "exit-0"
+      - name: "closed receipt artifact-source parity fixture"
+        command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
+        expect: "exit-0"
   - phase: "D.6"
     checks:
       - name: "post-board falsification verifier"
@@ -183,7 +206,11 @@ regression_guards:
     command: "python3 examples/i198-remediation-target-commit-fixture.py"
     owns_deliverable_id: i198-remediation
 sibling_deliverable_ids: []
-self_review_caveats: []
+self_review_caveats:
+  - family: claude
+    phases:
+      - "D.3"
+    rationale: "Claude authored Phase C and later performs only the non-counted D.3 canonical consolidation over three fresh non-author D.2 verdicts. Claude supplies no counted B.1, D.2, or D.5 seat; the caveat declares the lifecycle overlap rather than treating consolidation as independent review evidence."
 consolidation_mode: external
 
 gate_prerequisites:
@@ -217,6 +244,12 @@ gate_prerequisites:
     verification:
       command: "bash scripts/verify-all.sh"
       expect: "exit-0"
+  - id: G-parity-1
+    category: test
+    description: "The receipt schema accepts the two authorized wrapper provenance values and rejects unknown or case-variant values at the closed enum boundary."
+    verification:
+      command: "python3 examples/lifecycle-receipt-artifact-source-fixture.py"
+      expect: "exit-0"
   - id: G-schema-1
     category: test
     description: "This manifest validates at manifest_version 2.1.0."
@@ -234,6 +267,12 @@ gate_prerequisites:
     description: "B.1, D.2, and D.5 each have exactly the fresh counted non-author families Codex/GPT through the Codex CLI, Gemini through AGY, and attested GLM through OpenCode/NeuralWatt. Claude is the author family and is absent from every counted seat."
     verification:
       command: "scripts/llm-dev review-seats --check manifests/i198-remediation.yaml"
+      expect: "exit-0"
+  - id: G-p3-1
+    category: cardinality
+    description: "The strict-P3 manifest invariants, including the declared Claude C/D.3 overlap and non-author counted roster, validate mechanically."
+    verification:
+      command: "bash scripts/verify-p3.sh --manifest manifests/i198-remediation.yaml"
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence
@@ -255,4 +294,4 @@ tracker:
 branch_map:
   default: main
 
-watch_item: "Fix input provenance, not vocabulary: the auth patterns, class precedence, ordered log-recovery rule, and auth-login guidance keep their true positives. B.1 is held by the maintainer's 2026-07-13 substrate ruling while Codex/GPT is quota-exhausted until 2026-07-19; no fallback, substitution, or reduced roster is authorized, and #198 stays open until a strict certification or an explicit maintainer disposition says otherwise."
+watch_item: "Fix input provenance, not vocabulary: auth patterns, class precedence, ordered log recovery, auth-login guidance, and genuine startup-auth true positives remain unchanged. Preserve the exact full-commit review-target guard and the narrowly authorized closed-enum receipt parity for only agy_transcript_final and opencode_written_file_promoted. No fallback, substitution, reduced roster, historical receipt edit, or further runtime/schema expansion is authorized; #198 stays open until strict certification or an explicit maintainer disposition."

@@ -38,6 +38,23 @@ The tracker inserts `i198-remediation` ahead of Move 3 and records the binding
 Move-2 substrate finding. No second slice, design lane, or review board may
 overlap this one.
 
+### Post-handoff maintainer amendments (2026-07-13)
+
+The maintainer subsequently selected option 2, the held strict-provider path.
+Fresh readiness checks passed for Codex, AGY, and the locked fresh-XDG attested
+GLM lane, so the B.1 hold is lifted and one fresh coordinated three-family wave
+is authorized after the corrected target and packet are committed. This does
+not authorize fallback, substitution, merge, issue closure, tag, or release.
+
+The maintainer also authorized the previously defined receipt artifact-source
+parity correction from `6a96fdee19dd6d47d62bfc315e40d99a03669af1`, limited to
+adding only `agy_transcript_final` and `opencode_written_file_promoted` to the
+closed enum, deterministic positive/negative fixtures, and sequential
+`verify-all.sh` registration. No other runtime/schema expansion or historical
+receipt edit is authorized. These amendments supersede only the stale quota
+hold and the earlier blanket artifact-source/schema exclusion below; every
+other scope and authority boundary remains binding.
+
 After activation, read these inputs in order:
 
 1. `AGENTS.md`, `Ontos_Context_Map.md`, and this kickoff.
@@ -239,16 +256,17 @@ and `scope.cleanliness` are mandatory.
 Do not change the auth vocabulary/pattern constants merely to make the
 negative fixture pass. Do not change direct Gemini retirement, AGY fallback
 policy, rate-limit/timeout semantics, listener/sandbox precedence, OpenCode
-classification, artifact-source enums, receipt schemas, strict-P3 core,
+classification, strict-P3 core,
 provider-equivalence rules, route trust/redaction, GLM grandfathering,
 historical receipts, or any issue-198/i198-readj artifact. No runtime/schema
-expansion beyond the two named fixes is authorized.
+expansion beyond the two named fixes and the exact post-handoff closed-enum
+parity amendment is authorized.
 
 Do not edit `ROADMAP.md`, `CHANGELOG.md`, the global sequencing tracker,
 release metadata, issue state, or PR state from the slice session. The Meta
 Orchestrator owns those control-plane surfaces.
 
-## Maintainer-authorized substrate exception and phase order
+## Historical substrate exception and initial phase order
 
 Ordinarily a certifying B.1 board precedes Phase C. The maintainer's
 2026-07-13 ruling explicitly says **author the fix now** while Codex/GPT is
@@ -256,7 +274,8 @@ quota-exhausted until 2026-07-19. That is a narrow authorization to implement
 after Phase 0 and Phase A without claiming a passed B.1 gate. It is not an
 authorization to merge, fall back, reduce the roster, or certify.
 
-Execute now in this order:
+The implementation session completed this original order before the
+post-handoff strict-path amendment:
 
 1. Phase 0: create and commit the 2.1.0 manifest and slice tracker.
 2. Phase A: create and commit the exact design/acceptance contract, including
@@ -310,9 +329,9 @@ so no advisory path can be mistaken for full lifecycle completion.
 
 ## 4. Strict-provider path
 
-This path is held until the maintainer explicitly selects it and Codex quota
-has returned on or after 2026-07-19 **and** AGY/GLM readiness is healthy. Use
-one fresh coordinated wave per phase. The counted roster is exactly:
+The maintainer selected this path on 2026-07-13 after fresh Codex, AGY, and
+attested GLM readiness checks passed. Use one fresh coordinated wave per phase.
+The counted roster is exactly:
 
 - Codex/GPT through Codex CLI, provider `openai`;
 - Gemini through AGY, provider `google`; and
@@ -344,7 +363,7 @@ falsification before D.6, then:
 ```bash
 bash scripts/verify-falsification-loop.sh --manifest manifests/i198-remediation.yaml --stage post_board
 bash scripts/verify-lifecycle.sh --mode strict-p3 manifests/i198-remediation.yaml
-bash scripts/verify-d6-gate.sh --strict-p3 --manifest manifests/i198-remediation.yaml --artifact docs/reviews/i198-remediation-final-approval.md
+bash scripts/verify-d6-gate.sh --strict-p3 --manifest manifests/i198-remediation.yaml docs/reviews/i198-remediation-final-approval.md
 ```
 
 The only successful strict final-status string is exactly
@@ -386,8 +405,7 @@ the maintainer already chose implementation now and board hold. It becomes
 `capability-mismatch` only at the certifying-board boundary. Preserve evidence
 and do not improvise a fourth attempt, substitute, or fallback.
 
-For the initial implementation handback, use this exact status string unless
-a more fundamental Template-00 halt occurs:
+For the initial implementation handback only, the now-superseded status was:
 
 `HALTED: capability-mismatch — i198-remediation implementation ready; certifying board held for maintainer path selection and three-seat availability; strict P3 not certified; B.1/D.2/D.5/post-board falsification/D.6 withheld; #198 remains open`
 
@@ -403,6 +421,7 @@ bash -n scripts/verify-family-dispatch.sh
 python3 -m py_compile examples/v1_10_0-agy-substrate-fixture.py
 python3 examples/v1_10_0-agy-substrate-fixture.py
 python3 examples/i198-remediation-target-commit-fixture.py
+python3 examples/lifecycle-receipt-artifact-source-fixture.py
 git diff --check 5bdace4daf36ddb510cca20c65209dafc80f41fd..HEAD
 bash scripts/verify-changed-path-scope.sh --manifest manifests/i198-remediation.yaml --base 5bdace4daf36ddb510cca20c65209dafc80f41fd
 bash scripts/verify-all.sh
@@ -434,7 +453,7 @@ Release-action split:
 | Commit bounded Phase 0/A/C artifacts and validation records on `codex/i198-remediation` | session-authorized; commit promptly |
 | Push that branch and open/update one draft PR | session-authorized by the standing cycle plan, after fetch/ancestry/cleanliness checks |
 | Mark the PR ready or merge | maintainer-deferred; requires the exact recorded merge authorization |
-| Select advisory merge versus held post-quota certification | maintainer-deferred; return the draft PR first |
+| Select advisory merge versus held post-quota certification | strict certification selected on 2026-07-13; no merge authority granted |
 | Close #198 or any other issue | maintainer-deferred; #198 stays open now |
 | Create/push a tag or publish a release | maintainer-deferred and forbidden now |
 | Force-push, rewrite historical evidence, or edit another slice/worktree | forbidden without new explicit authority |
@@ -447,9 +466,9 @@ Report the exact branch HEAD, changed-path base, focused fixture exits,
 `verify-all` result, draft PR URL, and lifecycle phase table. Do not say
 “complete”, “certified”, or “done” for the lifecycle.
 
-For the current handback, report exactly:
-
-`HALTED: capability-mismatch — i198-remediation implementation ready; certifying board held for maintainer path selection and three-seat availability; strict P3 not certified; B.1/D.2/D.5/post-board falsification/D.6 withheld; #198 remains open`
+During the resumed strict path, use an explicit nonterminal `IN_PROGRESS` status
+until every required phase and the strict D.6 gate has actually passed. Do not
+reuse the historical quota-hold status after provider readiness is green.
 
 If a later authorized strict wave succeeds, replace that only with the literal
 `strict_p3_review_complete` plus the green D.6 result. Never emit

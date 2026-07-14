@@ -767,10 +767,16 @@ properties:
                 promoted_artifact_sha256, and recovery_caveat.
               - orchestrator_consolidation: meta-consolidator path
                 (reserved).
+              - agy_transcript_final: the wrapper materialized the
+                artifact from a validated AGY terminal-transcript
+                sidecar.
+              - opencode_written_file_promoted: the wrapper promoted a
+                verdict-shaped file written by OpenCode to the expected
+                artifact path.
             Optional; pre-v1.7.0 receipts omit it (treated as
             worker_file by consumers for compatibility).
           type: string
-          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation]
+          enum: [worker_file, raw_stdout, raw_transcript_promoted, orchestrator_consolidation, agy_transcript_final, opencode_written_file_promoted]
 
         raw_transcript_sha256:
           description: |
