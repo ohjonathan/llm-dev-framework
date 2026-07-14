@@ -1,7 +1,7 @@
 ---
 id: log_20260713_i198-remediation-strict-board-halted
 type: log
-status: active
+status: complete
 event_type: decision
 source: codex
 branch: codex/i198-remediation
@@ -28,6 +28,11 @@ Keep PR #223 draft. Do not promote the mechanically invalid B.3 artifact to the
 canonical review path, retry either board, open D.2, merge, close #198, tag, or
 release.
 
+The maintainer accepted that recommendation on 2026-07-13 and issued the
+terminal cycle disposition:
+
+`i198-remediation: maintainer_deferred; review-blocked B.1 and diagnostic B.3 preserved unchanged; multiplexed transcript-final blocker added to future remediation scope; no further retry/fallback this cycle; D.2/D.5/falsification/D.6 withheld; strict P3 not certified; draft PR #223 and #198 remain open; advance to grandfather`
+
 ## Rationale
 
 The one fresh B.1 wave produced two completed seats and exactly two receipts.
@@ -52,8 +57,11 @@ rewrite or restamp evidence, so the failure is preserved.
   transcript-final recovery channel.
 - PR #223 remains draft and its description now records the terminal evidence.
 - Any future attempt requires explicit maintainer authority for fresh evidence
-  and must correct both the product blocker and the B.3 self-review contract
-  before claiming lifecycle completion.
+  and must correct both auth-content channels before claiming lifecycle
+  completion: completed-response stdout classification and multiplexed
+  `agy_transcript_final` recovery. The B.3 self-review contract must also be
+  mechanically valid, but repairing that paperwork alone cannot change the
+  product-blocking verdict.
 
 ## Goal
 
@@ -91,7 +99,8 @@ The slice delivered useful code, fixtures, and a forward target-integrity guard,
 but it did not fully repair the operational path that originally kept #198 open.
 The reproduced transcript-final interlock is now concrete and bounded, and the
 B.3 control defect is recorded without laundering the substantive review. The
-next decision is a maintainer disposition, not another automatic round.
+maintainer deferred the slice, kept PR #223 and #198 open, and advanced the
+strict-sequential cycle to `grandfather` without another automatic round.
 
 ## Testing
 

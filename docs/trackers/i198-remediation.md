@@ -1,7 +1,7 @@
 ---
 id: i198-remediation-tracker
 type: tracker
-status: in_progress
+status: complete
 deliverable_id: i198-remediation
 depends_on:
   - i198-readj-tracker
@@ -41,6 +41,12 @@ depends_on:
   `opencode_written_file_promoted`, deterministic positive/negative fixtures,
   and sequential `verify-all.sh` registration. No other runtime/schema
   expansion or historical receipt edit is authorized.
+- Final maintainer disposition (2026-07-13): mark this slice
+  `maintainer_deferred`, keep draft PR #223 and #198 open, perform no further
+  evidence-only repair, retry, or fallback in this cycle, and advance the
+  strict-sequential gate to Move 3 `grandfather`. Any future remediation must
+  cover both the completed-response classifier input and the distinct
+  multiplexed `agy_transcript_final` recovery channel.
 
 ## Substrate hold history and strict-path resumption
 
@@ -68,7 +74,7 @@ closed unless the maintainer supplies new authority.
 | D.5 | codex:verifier; gemini:verifier; glm:verifier | withheld | — | — | — |
 | post-board falsification | advisory | withheld | — | Runs only after three real counted seats in B.1/D.2/D.5 | — |
 | D.6 | claude:final-approval | withheld | — | Mechanical gate; no strict-P3 claim exists | — |
-| E | claude:lifecycle-operator | not complete | `docs/logs/2026-07-13_i198-remediation.md` (in progress) | No terminal retrospective while the merge/certification path is undecided | — |
+| E | claude:lifecycle-operator | complete_deferred | `docs/logs/2026-07-13_i198-remediation-strict-board-halted.md` | Maintainer accepted the review-blocked disposition, rejected paperwork-only B.3 repair, expanded future scope to both auth-content channels, kept PR #223/#198 open, and advanced sequential control to `grandfather` | 2026-07-13 |
 
 ## Phase C — implemented behavior
 
@@ -135,4 +141,4 @@ Fixture-only; no product behavior changed.
 
 ## Status
 
-`HALTED: review-blocked — B.1 preserved noncertifying with two completed seats, one failed GLM seat, and a Codex Request changes verdict; external Claude B.3 also returned Request changes but failed F34 self-review verification; no retry/fallback authorized; D.2 withheld; strict P3 not certified; #198 remains open`
+`i198-remediation: maintainer_deferred; review-blocked B.1 and diagnostic B.3 preserved unchanged; multiplexed transcript-final blocker added to future remediation scope; no further retry/fallback this cycle; D.2/D.5/falsification/D.6 withheld; strict P3 not certified; draft PR #223 and #198 remain open; advance to grandfather`
