@@ -2016,14 +2016,16 @@ The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
 hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
 design/governance freeze, and the remaining implementation bundle. A later
 maintainer ruling requires exactly one slice at a time, with no row-level
-parallelism. The current sole active slice is the maintainer-inserted
-`i198-remediation`, ahead of Move 3. Its implementation is complete on draft
-PR #223 (`ff20eb90`) with a green full verifier, but the strict-sequential gate
-remains occupied while the certifying board is held for the explicit
-advisory-merge versus post-quota strict-path decision. #201 is already closed through PR #216
-(`5841ea00`); its D.6-withheld verifier residual remains assigned to the
-maintainer-deferred V2-I127 board. The canonical plan and one-item-per-row
-disposition register live in
+parallelism. Sequential control is currently blocked at `i150-token` before
+Phase 0/A because the designated fresh Claude author account reached its
+weekly limit. No author substitution, usage-credit activation,
+implementation, board, fallback, merge, or Move-4 advancement is authorized.
+The preceding maintainer-inserted `i198-remediation` and Move-3 `grandfather`
+slices are both `maintainer_deferred`; their evidence and unmerged branches
+remain preserved. #201 is already closed through PR #216 (`5841ea00`); its
+D.6-withheld verifier residual remains assigned to the maintainer-deferred
+V2-I127 board. The canonical plan and one-item-per-row disposition register
+live in
 [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
 ---
