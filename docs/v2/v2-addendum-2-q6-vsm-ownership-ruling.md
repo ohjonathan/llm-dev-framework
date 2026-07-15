@@ -48,14 +48,15 @@ proposal body is unchanged.
 
 ## 4. What it unblocks / gates
 
-- **Unblocks V2-LCP / FSM-runtime work (Move 6, post-spine):** that work builds the runtime layer
-  that *consumes* llm-dev's canonical definition (S4). The which-side-owns-the-spec ambiguity is
-  resolved.
+- **Dependency-unblocks V2-LCP / FSM-runtime work (post-spine):** that work builds the runtime
+  layer that *consumes* llm-dev's canonical definition (S4). The which-side-owns-the-spec
+  ambiguity is resolved. The canonical current-cycle sequencing tracker places the LCP/FSM design
+  in Move 5 after all earlier rows; this ruling does not open it.
 - **Does not affect Wave 4 / C4.** C4 (shadow-reconstruction equivalence) is state-store work, not
   FSM-runtime work; it did not depend on this ruling and proceeds under the Wave-4 orchestrator
   prompt.
-- **`V2-FSM-GOV` (PR #74)** and `V2-LCP` remain post-spine backlog; this ruling is an input they
-  consume when they open, not an authorization to open them.
+- **`V2-FSM-GOV` (PR #74)** and `V2-LCP` remain post-spine backlog, currently scheduled in Move 5;
+  this ruling is an input they consume when they open, not an authorization to open them.
 
 ## 5. What this addendum does NOT do
 
