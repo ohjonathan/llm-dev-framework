@@ -7,6 +7,7 @@ date: 2026-06-22
 depends_on:
   - v2-master-proposal
   - v2-addendum-1-post-wave-1
+  - v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility
   - v2-artifact-library-proposal
   - v2-goal-mode-integration-proposal
   - v2-loop-engineering-control-plane-proposal
@@ -45,9 +46,11 @@ W0-L3 Concur 3/3; W0-L5 light review). **Wave 1 MERGED** via PR #118 (`e2e57e05`
 **MERGED** 2026-07-04 (C3 #160 `9d2e99ab`; RP-3 #161 `0b26c464`; tracker #162
 `09436120`). **Wave 4** (shadow-equivalence capstone, V2-C4) **MERGED** 2026-07-05
 (Wave-4 prompt + Q6 ownership ruling #167 `878e88b2`; C4 #168 `23ed1636`); `main` @
-`28f95127`. **The spine is built: C1 (#118) + C3 (#160) + C4 (#168) — Move 6
-(post-spine backlog, design-first) now opens** (V2-LCP additionally unblocked by
-the Q6 ruling). C5 stays deferred (never pre-blessed).
+`28f95127`. **The spine is built: C1 (#118) + C3 (#160) + C4 (#168); the
+then-current post-spine backlog (historically labeled Move 6) opened**
+(V2-LCP additionally unblocked by the Q6 ruling). The canonical current-cycle
+tracker now schedules V2-LCP / V2-FSM-GOV in Move 5 after all earlier rows. C5
+stays deferred (never pre-blessed).
 
 Completed (on `main`):
 
@@ -80,10 +83,13 @@ Outstanding post-v2.0.2 work (sequenced by the canonical Moves 0–6 tracker):
 
 - V2 Artifact Library adapter/user-surface slice (`V2-I95`);
 - V2-I127 strict-P3 board debt plus the folded PR #216 verifier residual;
-- loop-control-plane / FSM runtime guard registry, controller-decision, and replay
-  integration (`V2-LCP`) — **additionally unblocked by the Q6 ownership ruling**
-  (llm-dev owns the canonical VSM; addendum-2);
-- policy-sovereign FSM governance tiers (`V2-FSM-GOV`, PR #74);
+- loop-control-plane / FSM runtime guard registry, controller-decision, replay,
+  degraded-route continuity, and whole-lifecycle quorum-feasibility contract
+  (`V2-LCP`) — **additionally unblocked by the Q6 ownership ruling** (llm-dev
+  owns the canonical VSM; addendum-2) and scope-amended by addendum-3;
+- policy-sovereign FSM governance tiers and transition authority
+  (`V2-FSM-GOV`, stale draft PR #74 to be replaced from fresh main after the
+  LCP freeze);
 - `V2-I126` author-side adversarial pass (strict-P3-capable board); `V2-I66`
   signed-provenance implementation (design done, post-spine);
 - light backlog: `V2-I121`, `V2-I123`, `V2-I125` (mechanical lint mandatory),
@@ -102,14 +108,19 @@ complementary layers of one thesis, not competitors:
   **runtime**: guard registry, controller decisions, execution ledger, replay.
 - `V2-FSM-GOV` / [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74)
   — the FSM **governance**: T0-T4 autonomy tiers, process-vs-evidence
-  sovereignty, downgrade discipline. (Proposal doc
-  `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on #74's
-  merge; it is not yet on `main`.)
+  sovereignty, downgrade discipline, and—under addendum-3—transition authority
+  for retry, substitution, certification-held continuation, and halt without
+  route-selection or certification-adjudication authority. (Proposal doc
+  `docs/proposals/policy-sovereign-fsm-governance-proposal.md` exists only on
+  #74's branch; it is not on `main`, and Move 5 requires a fresh-main replacement
+  rather than revival.)
 
 `V2-LCP` depends on the `C1`-`C3` state core; `V2-FSM-GOV` additionally on `C4`
-(shadow-equivalence / replay). Both are post-spine backlog. **The spine is now built (Wave 4 merged 2026-07-05), so
-consolidating them into one canonical FSM narrative is now Move-6 eligible** (it was
-intentionally deferred until the spine was built through Wave 4). Neither proposal weakens strict-P3, D.5/D.6, or merge authority.
+(shadow-equivalence / replay). Both are post-spine backlog. The spine is built,
+so their dependencies are ready, but the canonical post-v2.0.1 tracker schedules
+them only in **Move 5 after all earlier rows**; sequential control currently
+remains at blocked `i150-token`. Neither proposal weakens strict-P3, D.5/D.6,
+or merge authority.
 
 ## Preserved Invariants
 
@@ -153,8 +164,8 @@ be complete.
 | Proposal PR | `V2-I95` Artifact Library proposal. No GitHub issue exists yet; this docs-only proposal PR is the execution handle until a dedicated issue is filed. | `docs/v2/artifact-library-proposal.md`; this tracker |
 | PR #177 | `V2-I96` Goal-Mode Integration: generated goal cards for human-orchestrator-owned goal-mode launches; complete at `c74398a6`. | `docs/v2/goal-mode-integration-proposal.md`; this tracker |
 | PR #199 | `V2-I127` Advisory Falsification Review Loop implementation; merged at `a2832fb3` and released in v2.0.2. Strict-P3 board debt remains and absorbs PR #216's verifier residual. | `docs/v2/specs/v2-i127-advisory-falsification-review-loop-spec.md`; this tracker |
-| Issue #208 | `V2-LCP` Loop Engineering Control Plane / FSM Runtime umbrella registration (FSM **runtime** layer; complements `V2-FSM-GOV`/#74). | `docs/v2/loop-engineering-control-plane-proposal.md`; this tracker |
-| PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | draft [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74) (proposal doc `docs/proposals/policy-sovereign-fsm-governance-proposal.md` lands on merge — not yet on `main`); this tracker |
+| Issue #208 | `V2-LCP` Loop Engineering Control Plane / FSM Runtime umbrella registration (FSM **runtime** layer; complements `V2-FSM-GOV`/#74), including the addendum-3 degraded-route continuity and lifecycle-quorum feasibility amendment. | `docs/v2/loop-engineering-control-plane-proposal.md`; `docs/v2/v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility.md`; this tracker |
+| PR #74 (draft) | `V2-FSM-GOV` policy-sovereign FSM governance proposal (FSM **governance** layer; complements `V2-LCP`). | stale draft [PR #74](https://github.com/ohjonathan/llm-dev-framework/pull/74); Move 5 authors a fresh-main replacement after LCP freeze, consuming addendum-3; this tracker |
 | PR #103 | `V2-RP-1a` route-profile contract already completed before this rule. | `docs/v2/trackers/route-planner.md`; `docs/v2/route-planner-proposal.md` |
 | PR #113 | `V2-RP-2` advisory capability harness already completed before this rule; Wave-1 T7' still binds it to W0-L3. | D1 below + `V2-RP-2` row; W0-L3 canonical schema `manifest/capability-record.schema.yaml` |
 | #201 / PR #216 | Advisory falsifier capability benchmark merged and issue closed at `5841ea00`. D.6 remains honestly `withheld`; the verifier-adjacent residual is assigned to the V2-I127 strict-P3 board rather than treated as open route-planner implementation. | `docs/v2/specs/issue-201-falsifier-capability-spec.md`; `manifest/issue-201-falsifier-capability.yaml`; `review-board/issue-201-falsifier-capability-D.6-final-approval.md`; RPUX-2 |
@@ -186,10 +197,10 @@ be complete.
 | `V2-C1` | Durable state core: SQLite store, run identifiers, append-only `run_event_log`, CAS/ordering semantics, immutable `route_resolution` records, and shadow emitter scaffolding. | v2 master proposal; `V2-RP-1a` for route profile snapshot shape | `V2-RP-1b`, `V2-RP-2`, `V2-I90`, `V2-I91`, `V2-I92` | **complete** — strict-P3 certified (Board A), merged PR #118. Shadow emitter shipped as the read-only `shadow_projection()` interface only (the SC-4 comparison harness is `V2-C4`, frozen S5, now merged #168). Raw-`sqlite3.connect` bypass = documented deferred hardening (addendum §11). |
 | `V2-C2` | D.6 coverage binding for #86: reviewed tree/scope digest, governed-code pathspec diff, additive `coverage_complete` gate that never relaxes `strict_p3_core`. | `V2-C1` or a reviewed compatibility design for where coverage manifests live | `V2-RP-2`, `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I92` | **complete** — strict-P3 certified (Board B), merged PR #118 (`manifest/coverage-manifest.schema.yaml` + D.6 gate wiring). |
 | `V2-C3` | State bug closures for #88/#89/#93: prior-round artifact rebinding, in-flight dispatch registry, and repo-root `.framework-version` lock. Folds in one **EH-10** extraction if the slice touches `verify-lifecycle.sh` (`docs/trackers/engineering-health.md`). | `V2-C1` | `V2-C2`, `V2-RP-3`, template-only part of `V2-I94` | **complete** — strict-P3 certified (Board C, `strict_p3_review_complete`, D.6 exit 0; one D.4 round + a post-D.6 pre-merge fix; recovery classifier + posture wired into the C1 spine; g1–g3 intact), merged PR #160 `9d2e99ab` (2026-07-04). See Wave 3 section. |
-| `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | Board E strict-P3 certified 2026-07-05 — B.1+D.2+D.5 3-family unanimous Approve (codex + gemini-AGY + attested-glm; anthropic excluded), `strict_p3_review_complete`, D.6 gate exit 0, all §5 negatives fail-closed incl. the V2-I125 vacuity guard, SC-2 wall intact, reconstruction still authoritative (no C5 flip). Harness `scripts/_lib/shadow_equivalence.py` + 9-row corpus; board `v2-c4-shadoweq`. **PR #168 cross-provider review found one P1 the board missed** — a `recovery_states={}` fail-closed bypass in `compare_projections` (byte-equal terminal-unrecoverable could pass; partial could look complete) — fixed in a D.4 round (per-run recovery coverage enforced; D.4 fix-summary), plus reviewer nits (verify_all claim precision, RFC-8785 NFC note). **Re-certified 2026-07-05: D.2+D.5 re-run 3-family on the fixed tree (9/9 Approve; B.1 stood), `strict_p3_review_complete`, D.6 gate exit 0.** **MERGED PR #168 `23ed1636` (2026-07-05) — SPINE BUILT (C1+C3+C4); Move 6 opens. See Wave 4 section.** |
+| `V2-C4` | Shadow reconstruction equivalence: prove shadow state equals artifact reconstruction on the fixture corpus; reconstruction remains authoritative for scheduling until this passes. | `V2-C1`, `V2-C2`, `V2-C3` | Independent point-fixes only | Board E strict-P3 certified 2026-07-05 — B.1+D.2+D.5 3-family unanimous Approve (codex + gemini-AGY + attested-glm; anthropic excluded), `strict_p3_review_complete`, D.6 gate exit 0, all §5 negatives fail-closed incl. the V2-I125 vacuity guard, SC-2 wall intact, reconstruction still authoritative (no C5 flip). Harness `scripts/_lib/shadow_equivalence.py` + 9-row corpus; board `v2-c4-shadoweq`. **PR #168 cross-provider review found one P1 the board missed** — a `recovery_states={}` fail-closed bypass in `compare_projections` (byte-equal terminal-unrecoverable could pass; partial could look complete) — fixed in a D.4 round (per-run recovery coverage enforced; D.4 fix-summary), plus reviewer nits (verify_all claim precision, RFC-8785 NFC note). **Re-certified 2026-07-05: D.2+D.5 re-run 3-family on the fixed tree (9/9 Approve; B.1 stood), `strict_p3_review_complete`, D.6 gate exit 0.** **MERGED PR #168 `23ed1636` (2026-07-05) — SPINE BUILT (C1+C3+C4); the then-current Move-6 backlog opened. The canonical current-cycle tracker now schedules LCP/FSM in Move 5. See Wave 4 section.** |
 | `V2-C5` | Optional authority flip for scheduling only; certification remains receipt/verifier-based. | `V2-C4` plus strict-P3-capable board approval | None recommended | deferred |
-| `V2-LCP` | Loop Engineering Control Plane / FSM Runtime umbrella (FSM **runtime** layer): define guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay integration across the V2 state model; wrap existing v1.10.3 controls rather than reimplementing them. Complements `V2-FSM-GOV`. | `V2-C1`, `V2-C2`, `V2-C3`; v1.10.3 PR160 primitives | `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I94` | Issue #208; design-first post-v2.0.2 Move 5. Freeze the contract after non-author review; no build is authorized in this cycle. |
-| `V2-FSM-GOV` | Policy-sovereign FSM governance (FSM **governance** layer, PR #74 draft): T0-T4 adaptive governance tiers, minimum-tier/downgrade discipline, process-vs-evidence sovereignty boundary, and replay/simulation before policy sovereignty. Complements `V2-LCP`. | `V2-C1`-`V2-C4` spine; `V2-LCP` | `V2-LCP` | proposal drafted (PR #74); registered; **Move 6 eligible (spine built; still gated on `V2-LCP`)** |
+| `V2-LCP` | Loop Engineering Control Plane / FSM Runtime umbrella (FSM **runtime** layer): define guard-registry, controller-decision, execution-ledger, certification, concurrency, replay, degraded-route continuity, and whole-lifecycle quorum-feasibility integration across the V2 state model; wrap existing v1.10.3, RP-3, and S2/S4 controls rather than reimplementing them. The addendum-3 contract requires full-tuple route health, ordered role/phase candidates, deterministic immutable retries/substitutions, pre-author and pre-board feasibility checks, the strict/held/halt outcome triad, default-deny authorization envelopes, complete ledger/receipt lineage, and capability/evidence separation. Complements `V2-FSM-GOV`. | `V2-C1`, `V2-C2`, `V2-C3`; v1.10.3 PR160 primitives | `V2-RP-3`, `V2-I90`, `V2-I91`, `V2-I94` | Issue #208; design-first post-v2.0.2 Move 5. Freeze the contract after non-author review; no build is authorized in this cycle and implementation remains maintainer-deferred. |
+| `V2-FSM-GOV` | Policy-sovereign FSM governance (FSM **governance** layer): T0-T4 or explicit replacement tiers, minimum-tier/downgrade discipline, process-vs-evidence sovereignty, replay/simulation, and addendum-3 transition authority for retry, substitution, certification-held continuation, return-to-strict, and halt. The FSM permits transitions; it does not select routes or adjudicate certification. Complements `V2-LCP`. | `V2-C1`-`V2-C4` spine; frozen `V2-LCP` contract | `V2-LCP` | stale PR #74 must not be revived; Move 5 authors a fresh-main replacement only after LCP freeze. No implementation is authorized. |
 | `V2-I95` | Artifact Library: non-gating adapter/user-surface library for reusable artifact accelerators, starting with the GitHub boundary six (PR description, PR review comment, review response matrix, issue intake, issue closeout, changelog entry). | None; independent docs/template slice. Must preserve templates `00`-`24` lifecycle semantics and `lifecycle_effect: none`. | `V2-I94` template-only work, `V2-I90`, `V2-I91`, docs-only `V2-I66` | proposal registered; implementation open |
 | `V2-I96` | Goal-Mode Integration: non-gating adapter/user-surface goal cards for human-orchestrator-owned `/goal` launches in Codex, Claude Code, AGY, or another goal-capable runtime. Cards summarize objective, context, boundaries, done criteria, and halt/surface rules while declaring `lifecycle_effect: none` and `evidence_effect: none`. | None; independent docs/tooling slice. Must preserve templates `00`-`24`, strict-P3 evidence semantics, worker-session contracts, receipts, and D.6 gates. | `V2-I95`, `V2-I94` template-only work, docs-only `V2-I66` | **complete** — merged through PR #177 `c74398a6`; boundary review is recorded in `review-board/v2i96-goalcard-boundary-review.md` |
 | `V2-I127` | Advisory Falsification Review Loop: official non-certifying bootstrap/post-board falsification requests, implementation-orchestrator adjudication, same-session/fresh-session rerun rules, and additive D.6 blocker-resolved gate for v2.1.0+. Falsification remains outside strict-P3 evidence, D.5 verification, family cardinality, merge authority, and release authority. | EH-14/EH-15; V2-I95 boundary precedent | `V2-I95`, `V2-I126`, `V2-LCP` | **implementation complete** — merged through PR #199 `a2832fb3` and released in v2.0.2. Strict-P3 board debt plus PR #216's D.6-withheld verifier residual remain for post-v2.0.2 Move 2. |
@@ -434,8 +445,9 @@ spine slice on `wt-c1-state`. Consumed frozen **S5** (blocking Board-E input) wi
 alongside. Board E = 3-family (codex/gemini-via-AGY/attested-glm, **anthropic excluded** as author
 family), B.1+D.2+D.5. **Merged on maintainer authorization 2026-07-05: #167 (Wave-4 orchestrator
 prompt + Q6 ownership ruling, addendum-2) `878e88b2` → #168 (C4) `23ed1636`; `main` @ `28f95127`.**
-**On C4 merge the spine is built: C1 (#118) + C3 (#160) + C4 (#168)** — Move 6 (post-spine backlog,
-design-first) opens. Closure report `docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`; retro
+**On C4 merge the spine is built: C1 (#118) + C3 (#160) + C4 (#168)** — the then-current
+post-spine backlog opened under the historical Move-6 label. Closure report
+`docs/v2/handoffs/2026-07-05_wave-4-closure-report.md`; retro
 `docs/v2/retros/v2-wave-4-retrospective.md`.
 
 | Team | Slice | Scope | Board | Verdict | Merge SHA |
@@ -445,7 +457,7 @@ design-first) opens. Closure report `docs/v2/handoffs/2026-07-05_wave-4-closure-
 **Q6 ownership ruling — RULED** (addendum-2 `v2-addendum-2-q6-vsm-ownership-ruling`, #167 `878e88b2`):
 llm-dev owns the canonical VSM workflow definition (S4 is canonical); the fsm engine is a runtime
 that consumes it; strict-P3 gate evaluation stays in llm-dev. S4 (#166 `2508efc7`) is its required
-input. **Unblocks `V2-LCP`** in Move 6.
+input. **Dependency-unblocks `V2-LCP`;** the current-cycle sequencing tracker places it in Move 5.
 
 ## #153 charter — verify-lifecycle at-rest exemption hook + adopter-registry doctrine
 
