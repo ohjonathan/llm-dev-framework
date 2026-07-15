@@ -110,5 +110,6 @@ Separately, the lifecycle verifier did not validate a present
   auth eligibility was removed unconditionally.
 - Independent final `bash scripts/verify-all.sh`: passed; only the normal opt-in
   NeuralWatt/OpenCode live probe skipped.
-- Final branch and remote both resolve to `ff20eb900e08370999d4a1b383134a98293335b2`;
-  the dedicated worktree is clean.
+- At this implementation-handback checkpoint, the branch and remote both
+  resolved to `ff20eb900e08370999d4a1b383134a98293335b2`; the dedicated
+  worktree was clean.

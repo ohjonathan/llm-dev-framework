@@ -192,14 +192,11 @@ run one at a time in the binding order recorded above.
   Move 2 emitted zero strict-P3 certifications: `i198-readj` blocked on a real
   shipped defect, the other three (`i205-sboxfs` completion, `gem-retire`,
   `i127-board`) reached `maintainer_deferred` on seat failures, not on Claude.
-  All three non-Claude seats are currently degraded: Codex/GPT is
-  quota-exhausted until **2026-07-19** (so a Claude-authored framework slice
-  cannot field 3 countable non-author seats — openai is one of the required
-  three); Gemini/AGY failed or was incomplete across boards, one confirmed
-  root cause being the `i198-remediation` classifier bug; attested GLM hit the
-  R30-B `worker_file` rejection (the `grandfather`/#149 fix) and a mutex
-  exit 73. The binding constraint on further strict-P3 certification is now
-  substrate health, not sequencing order.
+  Those Move-2 failures were wave-specific: Codex/GPT and Gemini/AGY supplied
+  the two completed seats on `i198-remediation` and the two countable seats on
+  `grandfather`, while GLM was the recurring failed seat in both later waves.
+  The binding constraint on further strict-P3 certification is substrate
+  health, not sequencing order.
 
 ## Move 3 — verifier correctness
 
