@@ -41,7 +41,7 @@ direct-run verifiers (Template 15 evidence rule).
 | phase | owner | status | artifact | evidence | timestamp |
 |---|---|---|---|---|---|
 | 0 | orchestrator | complete | `manifests/i150-token.yaml` + this tracker | direct-run: `verify-schema.sh --manifest` OK; `llm-dev verify` 4/4; `verify-grep-gates.sh --manifest` OK (4 gates); `grep-forbidden-symbols.sh --manifest` OK; `llm-dev review-seats` table above; branch re-anchor ancestry check `git merge-base --is-ancestor origin/main HEAD` pass | 2026-07-16 |
-| A | spec-author:claude | pending | `docs/specs/i150-token-spec.md` | — | — |
+| A | spec-author:claude | complete | `docs/specs/i150-token-spec.md` v1.0 | direct-run: W1 rc=1 (shell body dropped; legacy rc=0 control; heredoc rc=0 control), W2 rc=1 (JS body dropped), W3 rc=127 (`rg: command not found` under filtered PATH; rc=0 with rg), W4 rc=0 miss on README+ROADMAP+active doc with wording grep-confirmed present, rc=1 fire under covered docs/specs control, tree restored clean; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail OK; watch-item grep count 1; frozen target = the Phase-A commit carrying this row (SHA recorded in the B.1 dispatch intent and B.1 row) | 2026-07-16 |
 | B.1 | orchestrator (dispatcher) | pending | `docs/reviews/i150-token-B.1-*.md` + `review-board/i150-token/` | — | — |
 | B.3 | meta-consolidator:claude (self_review) | pending | `docs/reviews/i150-token-B.3-canonical-verdict.md` | — | — |
 | C | implementation-author:claude | pending | 4 governed paths | — | — |
