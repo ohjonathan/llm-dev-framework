@@ -36,7 +36,8 @@ single slice's one coordinated review wave may run together; no second board
 or slice may overlap it.
 
 The binding order is: `i205-sboxfs` completion, `gem-retire`, `i127-board`,
-`i198-readj`, then Moves 3, 4, 5, and 6 in tracker row order. Within Move 3,
+`i198-readj`, then **`i198-remediation`** (maintainer-inserted 2026-07-13,
+ahead of Move 3), then Moves 3, 4, 5, and 6 in tracker row order. Within Move 3,
 the meta-orchestrator may choose `grandfather` or `i150-token` first; once
 chosen, that slice still runs alone through its merge decision. All merge,
 tag, release, and issue-closure decisions remain maintainer-deferred.
@@ -55,11 +56,12 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | Legacy Gemini retirement | 2 / `gem-retire` | evidence lost | Fresh committed B.1/D.2/D.5 evidence and D.6 | **Terminal maintainer deferral 2026-07-13:** Round 1 remains preserved as failed evidence. The one authorized B.1 Round-2 wave against `6a96fdee19dd6d47d62bfc315e40d99a03669af1` produced 0/3 countable seats: Claude and Gemini/AGY ended without promotable outputs; the GLM mutex prelude exited 73 before wrapper/provider execution. No retry, fallback, substitution, or later phase followed. Closure commit `aa0ff4bc66db5ee4dba3911f972055aa089d9d4d`; final `verify-all` passed. Machine status: `gem-retire: maintainer_deferred; strict P3 not certified; Round-2 evidence preserved; no further retry; advance to i127-board` | maintainer_deferred |
 | V2-I127 debt | 2 / `i127-board` | implementation merged | Strict-P3 board debt cleared | Draft PR #221 preserves the non-certifying B.1 evidence at `29132a62`; strict P3 is not certified, D.2/D.5/falsification/D.6 did not open, and the maintainer explicitly deferred further work in this cycle. Debt remains uncleared. | maintainer_deferred |
 | #206 | 2 / `i127-board` | open | Hardening merged; close | B.1 falsified the first Phase-A design before implementation. No product code changed. The maintainer explicitly deferred further i127 work in this cycle; #206 remains open. | maintainer_deferred |
-| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | Preserve PR #200's historical gated record | pending |
-| #149 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
-| #153 | 3 / `grandfather` | open | Full verifier board merged; close | — | pending |
-| #150 | 3 / `i150-token` | open | Full verifier board merged; close | — | pending |
-| #207 | 3 / `i150-token` | open | Portability/surface fixture merged; close | Folded into the tokenizer slice | pending |
+| #198 | 2 / `i198-readj` | historical gate provider-limited | Strict-P3 re-adjudication; close or record specific disposition | **Re-adjudication blocked; record merged 2026-07-13:** B.1 Round 1 preserved at `f8aded67`; terminal evidence head `a8df25d27c1f42d47969beffe4000982524682ab`; PR #222 merged via merge commit `5bdace4daf36ddb510cca20c65209dafc80f41fd`. Claude was the sole mechanically countable seat; Gemini/AGY failed and exposed a shipped input-provenance/specification-completeness gap: completed review prose containing the issue terms `auth unavailable` / `auth-unavailable` was admitted as startup-diagnostic input and drove `agy_dispatch_fatal_class: auth-unavailable` despite empty stderr, ordered log recovery, and a completed response stream. The numbered precedence and matched-pattern remediation rules remain correct. GLM completed/approved but strict verification rejected `artifact_source: worker_file` under R30-B. The wave also preserved a nonexistent full target-SHA citation as a separate new-lifecycle defect. No Round 2, Phase C, D.2, D.5, falsification, D.6, product fix, or fallback followed. Post-merge `verify-all` passed; strict P3 is not certified; #198 was verified open after merge pending a remediation scope amendment. Exact status: `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required` | blocked |
+| i198 shipped blocker | remediation / `i198-remediation` | shipped-surface blocker preserved (PR #222) | Fix the AGY classifier input-provenance gap + reject nonexistent full-SHA citations; certifying verifier board OR authorized advisory merge; then #198 closeable | **Maintainer-deferred 2026-07-13.** Draft PR #223 is open from `codex/i198-remediation@45b7fdde2ce5fef82c42c28607dea66b15e6b0bb`, based directly on `origin/main@5bdace4daf36ddb510cca20c65209dafc80f41fd`. The fix excludes only wrapper-proven `completed-response` stdout from startup-auth matching, preserves fail-closed/default input eligibility and all auth patterns, and adds non-vacuous production-entry fixtures for genuine stdout-only startup auth failure and completed self-referential review prose. The forward verifier now rejects cited target SHAs unless the exact 40-hex commit exists in the adopter repository; legacy omission remains valid and historical bytes remain untouched. Meta found the first stdout-only fixture was log-supported and therefore vacuous; the same Claude implementation session corrected it in `ff20eb90`, proved the signal is stdout-only, and mutation-tested the production boundary. Kickoff lint, focused fixtures, syntax/compile/schema/scope checks, `git diff --check`, and final `verify-all` all passed; 11 changed paths are in scope. **Board run 2026-07-13 (maintainer selected the held strict path after Codex availability returned):** the one B.1 wave produced two completed seats — Gemini/AGY `Approve`, Codex `Request changes` — while GLM failed `rate-limit-429` (no artifact/receipt/S6a), so the strict verifier exits 1. Codex and the non-counted external Claude B.3 independently identified, and Claude reproduced, a SECOND distinct product blocker on the supported multiplexed `agy_transcript_final` recovery channel: completed terminal review prose containing auth vocabulary is classified *before* transcript recovery, rewriting exit 0→1 and preventing recovery — the landed input-provenance fix covers the classifier but NOT this channel. B.3 also returned `Request changes` but is non-canonical (F34 rejected its omitted `self_review: true` declaration/caveat; retrofitting would restamp evidence, so it is preserved as diagnostic). Repairing only the B.3 paperwork has no path to green — the reproduced product blocker stands. **Maintainer ruling: no retry/fallback; keep draft PR #223 (`45b7fdde`) and #198 open; remediation scope now expands to also cover the multiplexed transcript-final recovery channel in any future attempt; advance sequentially to `grandfather`.** Exact status: `i198-remediation: maintainer_deferred; review-blocked B.1 and diagnostic B.3 preserved unchanged; multiplexed transcript-final blocker added to future remediation scope; no further retry/fallback this cycle; D.2/D.5/falsification/D.6 withheld; strict P3 not certified; draft PR #223 and #198 remain open; advance to grandfather` | maintainer_deferred |
+| #149 | 3 / `grandfather` | open | Full verifier board merged; close | **Maintainer-deferred 2026-07-14.** The branch remains unmerged at `codex/grandfather@eccad01b8da0029de11e92878bcaf64d1ded410f` with all failed evidence preserved. After the first Round-3 wave failed, the maintainer authorized exactly one same-target recovery against rev-15 target `f2b4556b0d30b3fae922da686e799b1140daf2e5`. The recovery produced two countable seats: Codex `Request changes` with three blocker-grade spec findings and Gemini/AGY `Approve`. Attested GLM ended without an artifact or receipt after an OpenCode external-directory tool-permission refusal; its result recorded `status: failed`. `verify-family-dispatch --require-complete` reported `FAILED — 1 violation(s) across 3 dispatches`; the ledger control reported `S6_incomplete_wave_is_hard_failure` because exactly two Round-3 rows were appended instead of three. No further retry/fallback, B.3, Phase C, D.2, D.5, post-board falsification, or D.6 followed. Strict P3 is not certified; #149 remains open. Exact status: `grandfather: maintainer_deferred; B.1 Round-3 recovery incomplete (2/3); evidence preserved at eccad01b; no further retry or fallback; strict_p3_review_complete not emitted; #149/#153 remain open; advance to i150-token`. | maintainer_deferred |
+| #153 | 3 / `grandfather` | open | Full verifier board merged; close | Same terminal `grandfather` disposition as #149. The three lifecycle re-scan changes never opened for implementation; historical bytes remain untouched; #153 remains open. | maintainer_deferred |
+| #150 | 3 / `i150-token` | open | Full verifier board merged; close | **Author-readiness blocked 2026-07-14; no slice work performed.** The decision-complete kickoff passed the mandatory handoff lint plus independent semantic `ACCEPT`, adversarial `ACCEPT/DISPATCH`, and mechanical `ACCEPT/FREEZE` audits at shared-control commit `c55802abded2f9bbd7077875341a9a38c0e10132`. Dedicated branch `codex/i150-token` was created from exact `origin/main@5bdace4daf36ddb510cca20c65209dafc80f41fd` and contains only the kickoff route commit `dbdee055`. Fresh Claude session `4e751947-34a9-4c77-9b9a-50365fb4cfc4` read the kickoff and attempted its first read-only status check, then the account returned `You've hit your weekly limit · resets Jul 17 at 1am (America/Los_Angeles)`. Switching that same session from Opus to Fable produced the identical account-wide stop. Worktree status is clean; no Ontos activation, Phase 0/A, product edit, provider board, lifecycle evidence, push, or PR occurred. Usage-credit activation is not authorized. Exact status: `i150-token: blocked at Claude author readiness; strict P3 not certified; #150 and #207 remain open; maintainer decision required`. | blocked |
+| #207 | 3 / `i150-token` | open | Portability/surface fixture merged; close | Folded into i150-token and blocked by the same pre-work Claude author-readiness failure. No fixture byte changed and the issue remains open. | blocked |
 | #121 | 4 / `i121-perms` | open | Light lifecycle merged; close | — | pending |
 | #122 | 4 / `i122-timeout` | tactical half open | Board-C slice merged; close | RP-3 state-semantics half remains shipped | pending |
 | V2-I95 | 4 / `i95-artifacts` | proposal only | Issue filed; docs/template board merged; issue closed | — | pending |
@@ -150,6 +152,51 @@ run one at a time in the binding order recorded above.
   `i127-board: maintainer_deferred; strict P3 not certified; evidence preserved; no further retry or fallback in this cycle; advance to i198-readj`.
 - The real Gemini/AGY precondition for `i198-readj` is satisfied. Sequential
   control advances to `i198-readj` under the maintainer's explicit ruling.
+- `i198-readj` reached the specific terminal disposition
+  `re_adjudication_blocked`. B.1 Round 1 is preserved at `f8aded67`; terminal
+  evidence head is `a8df25d27c1f42d47969beffe4000982524682ab`.
+  Under the maintainer's exact ready-and-merge authorization, PR #222 merged
+  via merge commit `5bdace4daf36ddb510cca20c65209dafc80f41fd`.
+  The lifecycle operator independently reproduced a shipped input-provenance
+  and specification-completeness gap: ordinary completed review prose
+  containing the classifier's own auth vocabulary is admitted as startup
+  diagnostics and drives `auth-unavailable`, despite empty stderr, ordered log
+  recovery, and a completed response stream. The numbered precedence and
+  matched-pattern remediation rules remain correct; the unspecified diagnostic
+  input boundary still blocks #198 closure within the charter's documentation
+  and fixture accuracy/completeness scope. No Round 2 or later lifecycle phase
+  opened, strict P3 is not certified, and #198 remains open. Exact status:
+  `i198-readj: re_adjudication_blocked; strict P3 not certified; shipped-surface blocker preserved; historical gated record preserved; #198 remains open; remediation scope amendment required`.
+- PR #222's merge disposition is complete and #198 was verified open. The
+  maintainer's 2026-07-13 insertion advances the strict-sequential gate to
+  `i198-remediation`, ahead of Move 3; `grandfather` has not started.
+- The `i198-readj` required remediation scope amendment was **implemented,
+  boarded, and maintainer-deferred 2026-07-13** (draft PR #223 `45b7fdde`;
+  kickoff control commit `095fa50e`; route `codex/i198-remediation`). The
+  input-provenance classifier fix + exact-target-SHA guard landed as scoped and
+  passed focused tests + `verify-all`. The maintainer selected the held strict
+  path once Codex returned; the one B.1 wave was non-certifying (GLM
+  `rate-limit-429` → verifier exit 1; Codex `Request changes`; Gemini/AGY
+  `Approve`). Codex and a non-counted external Claude B.3 independently found —
+  and Claude reproduced — a **second, distinct product blocker on the
+  multiplexed `agy_transcript_final` recovery channel** that the landed fix does
+  not cover; the B.3 consolidation was F34-invalid (missing `self_review`
+  declaration) and preserved as diagnostic rather than restamped. Because
+  repairing only the B.3 paperwork cannot reach green while the reproduced
+  product blocker stands, the maintainer deferred the slice: no retry/fallback,
+  PR #223 and #198 stay open, and the remediation scope now **expands to cover
+  the transcript-final recovery channel** in a future attempt. Status:
+  `maintainer_deferred`. Sequential control advanced to Move 3 `grandfather`,
+  routed alone at `codex/grandfather@c0726e3d` from `origin/main@5bdace4d`.
+- **Cross-cutting Move-2 substrate finding (binding on what runs next).**
+  Move 2 emitted zero strict-P3 certifications: `i198-readj` blocked on a real
+  shipped defect, the other three (`i205-sboxfs` completion, `gem-retire`,
+  `i127-board`) reached `maintainer_deferred` on seat failures, not on Claude.
+  Those Move-2 failures were wave-specific: Codex/GPT and Gemini/AGY supplied
+  the two completed seats on `i198-remediation` and the two countable seats on
+  `grandfather`, while GLM was the recurring failed seat in both later waves.
+  The binding constraint on further strict-P3 certification is substrate
+  health, not sequencing order.
 
 ## Move 3 — verifier correctness
 
@@ -157,6 +204,29 @@ run one at a time in the binding order recorded above.
 |---|---|
 | `grandfather` | Route all three `verify-lifecycle.sh` committed-file rescans through `scan_committed_artifact`; add a separate hash-pinned closed-set registry for pre-#120 GLM `worker_file` rows. Prove registered historical bytes pass, edited/unregistered bytes fail, and post-cutoff rows fail. Full verifier board; close #149 and #153. |
 | `i150-token` | Re-derive only tokenizer/fixture parts from the WIP branch. Track multiline shell and JavaScript-template state across lines; fold #207 into the same slice with an `rg`/`grep` fallback and README/ROADMAP/active-doc coverage excluding historical logs. Full verifier board; close #150 and #207. |
+
+### Move-3 execution ledger (2026-07-14)
+
+- `grandfather` is terminal `maintainer_deferred` by explicit maintainer
+  authorization. Its one authorized same-target Round-3 recovery produced two
+  countable seats and one failed GLM result, so the receipt-ledger transition
+  checker hard-stopped on a two-row suffix. The unmerged branch and every
+  captured byte remain preserved at `eccad01b`; B.3 and all implementation /
+  certification phases remain withheld; #149 and #153 stay open.
+- No additional grandfather retry or fallback is authorized. Strict sequential
+  control advances to `i150-token`, which must run alone through its merge
+  decision before Move 4 begins.
+- `i150-token` kickoff control commit `c55802ab` was linted and frozen after
+  three green audits, then routed alone to
+  `/Users/jonathanoh/Developer/workspaces/wt-i150-token` on
+  `codex/i150-token@dbdee055` from exact `origin/main@5bdace4d`. Fresh
+  Claude session `4e751947-34a9-4c77-9b9a-50365fb4cfc4` is preserved
+  `blocked`: both Opus and the same-session Fable switch hit the account-wide
+  weekly limit before Ontos/Phase 0 or any edit. The clean kickoff-only
+  worktree remains resumable. No provider substitution, usage-credit
+  activation, implementation, board, fallback, push, PR, merge, closure, tag,
+  release, or Move-4 advancement is authorized. Sequential control remains at
+  i150-token pending a maintainer decision or the recorded reset.
 
 ## Move 4 — isolated salvage
 

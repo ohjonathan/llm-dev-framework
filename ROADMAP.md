@@ -1997,8 +1997,12 @@ falsification-review loop (#199 — advisory-only; for
 falsification adjudication; the slice's own strict-P3 board is still
 pending); **#198** AGY health classification + recovery ordering +
 print-file dispatch compatibility (#200/#202/#203 — merged
-provider-limited, strict-P3 re-certification queued on external-family
-availability); **GPT-Codex dispatch host hardening** (#204). Post-tag
+provider-limited; the fresh re-adjudication record merged via PR #222 at
+`5bdace4d` after stopping at B.1 and reproducing a shipped
+review-prose/input-provenance gap while confirming the numbered precedence and
+matched-pattern rules remain correct, so #198 remains open pending a
+remediation scope amendment); **GPT-Codex
+dispatch host hardening** (#204). Post-tag
 (Unreleased): OpenCode offset-500 failure classification (#210 → PR #211),
 AGY terminal-review transcript-sidecar binding (#212 → PR #213), and the
 advisory falsifier capability benchmark (#201 → PR #216 — merged
@@ -2010,11 +2014,17 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
 hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
-design/governance freeze, and the remaining implementation bundle. Moves do
-not overlap; only rows within the current eligible move may run in parallel,
-subject to shared-file ownership. #201 is already closed through PR #216
-(`5841ea00`); its D.6-withheld verifier residual is assigned to the V2-I127
-strict-P3 board. The canonical plan and one-item-per-row disposition register
+design/governance freeze, and the remaining implementation bundle. A later
+maintainer ruling requires exactly one slice at a time, with no row-level
+parallelism. Sequential control is currently blocked at `i150-token` before
+Phase 0/A because the designated fresh Claude author account reached its
+weekly limit. No author substitution, usage-credit activation,
+implementation, board, fallback, merge, or Move-4 advancement is authorized.
+The preceding maintainer-inserted `i198-remediation` and Move-3 `grandfather`
+slices are both `maintainer_deferred`; their evidence and unmerged branches
+remain preserved. #201 is already closed through PR #216 (`5841ea00`); its
+D.6-withheld verifier residual remains assigned to the maintainer-deferred
+V2-I127 board. The canonical plan and one-item-per-row disposition register
 live in
 [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
