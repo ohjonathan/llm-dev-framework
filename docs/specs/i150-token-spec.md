@@ -3,111 +3,78 @@ id: i150-token-spec
 deliverable_id: i150-token
 role: spec-author
 family: claude
-version: 1.2
+version: 1.3
 status: draft-for-review
 ---
 
-# Spec v1.2 — i150-token
+# Spec v1.3 — i150-token
 
 ## 0. Revision record
 
-**v1.0** (frozen `9195a1bd`) was reviewed by the preserved, failed B.1
-round 1 (2/3 countable; codex Request changes with three findings;
+**v1.0** (`9195a1bd`) — board-falsified by the preserved, failed B.1
+round 1 (codex Request changes, three findings; GLM seat failed;
 adjudicated in `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`).
 
-**v1.1** (`2d4675be`) closed those findings and the first maintainer audit
-but was **pre-dispatch-falsified by the maintainer's consolidated
-replacement audit before any round-2 seat ran**; it is preserved immutably
-and superseded by this revision. No round-2 dispatch occurred against it.
+**v1.1** (`2d4675be`) — pre-dispatch-falsified by the maintainer's
+consolidated 18-item replacement audit before any round-2 seat ran.
 
-**v1.2 (this revision)** corrects every consolidated-audit blocker:
+**v1.2** (`a0f2e2c1`) — pre-dispatch-falsified by four independent
+read-only audits before any round-2 seat ran. All three prior revisions
+are immutable history. Reproduced v1.2 blockers corrected here:
 
-1. **Trigger-line force-count.** One exact ambiguity representation — the
-   module constant `AMBIGUOUS_OPEN` — is both a sticky through-EOF state
-   AND a current-line force-count: a sticky trigger found in proven code
-   overwrites the CURRENT line's recorded state to counting, so a genuine
-   comment-shaped hit on the trigger's own physical line can no longer be
-   stripped by the line-local scanner (§4.1.2b, A24/P22). A trigger inside
-   a stripped comment tail seeds nothing (unchanged).
-2. **Named internal scan helper.**
-   `_scan_code_regions(content, lang, in_block) -> (count_region,
-   seed_region, block_open)`; `find_code_region(content, lang, in_block)
-   -> (count_region, block_open)` remains as the byte-compatibility
-   wrapper. Every shipped-compatibility claim is qualified by the two
-   pinned helper corrections: shell single-quote literalness and
-   escaped-backtick handling (§4.1.4(2c), P14/P31/P32).
-3. **Non-vacuous sticky cases.** A18 and A21 rebuilt as host-parser-valid
-   shapes a flat non-sticky one-bit scanner provably suppresses
-   (node --check / bash -n verified; §6.1); a same-trigger-line case and
-   pin added (A24/P22).
-4. **Shell parameter expansion inside an open double quote is sticky.**
-   The prior mixed-direction residual (v1.1 R5) contradicted the watch
-   item and is REMOVED: unescaped `${` inside an open double-quote region
-   enters the same current-line + sticky ambiguity (A22/P17), with
-   escaped-form negative coverage (A23).
-5. **ANSI-C quoting modeled.** `$'…'` opens a distinct escape-honoring
-   quote state in BOTH the scanners and the comment stripper (`\'` does
-   not close it; plain `'…'` stays literal) (A25/P23).
-6. **Triple-close backslash parity.** `scan_triple_close` counts the
-   consecutive backslashes immediately before a candidate delimiter:
-   odd → escaped, not a close; even → close (A-coverage in A20's file
-   family, P24).
-7. **Heredoc correctness and fallback.** Openers carry
-   `(terminator, strip_tabs)`: `<<EOF` closes only on a line exactly equal
-   to the terminator at column zero; `<<-EOF` additionally permits leading
-   TABS only. Multiple recognized heredocs queue in order. Any other
-   unquoted `<<` form in proven code (digit-led, `$`-led, or otherwise
-   outside the identifier-only grammar) enters sticky ambiguity instead of
-   silently yielding no state; `<<<` here-strings remain excluded
-   (A26/A27/A28, P25–P27).
-8. **Unavailable state lookup counts.** For a carried-state-capable
-   language, an unreadable file, nonnumeric line number, or absent
-   state entry force-counts the matched row (the shipped line-local
-   suppression fallback is removed for these cases) (P28–P30).
-9. **Escaped-backtick correction pinned same-line.** `find_code_region`
-   honors backslash-escaped backticks, proven on a one-line template
-   (A29/P31). Truthful statement: this alignment applies to the comment
-   stripper and the multiline scanners; heredoc detection does not consume
-   backticks and is not extended.
-10. **Count/seed separation proven with a carried delimiter.** The pin
-    uses a JS backtick inside an unterminated block-comment tail: the row
-    still counts, the backtick seeds nothing, the block carries, and a
-    post-close ordinary comment drops (A30/P21); a dedicated
-    count-as-seed poisoning mutation kills it (M-E).
-11. **Mutations rebuilt to genuinely kill** (§6.4): common sticky-effect
-    disable (M-C kills the JS AND shell sticky positives), one-sided
-    single-quote divergence recreated in the comment stripper only (M-D
-    kills the codex repro), count-as-seed poisoning (M-E), plus the two
-    carried-state removals (M-A/M-B). Restoration is byte-exact from a
-    pristine temp copy with hash verification — never a checkout of
-    uncommitted Phase-C work.
-12. **Inventory includes active v2 specs.** `docs/v2/specs/*.md` minus
-    exactly the three historical registration notes
-    `docs/v2/specs/v2-wave0-board-*-verifier-registration.md` (only the
-    Board-A note holds the stale pattern at base), with a dedicated
-    stale-active-v2-spec self-test (S12).
-13. **Portable self-test cardinality.** The fixture emits exactly one
-    PASS-or-SKIP outcome line per self-test on every host (SKIP only for
-    the three rg-dependent tests on rg-less hosts); the manifest counts
-    PASS+SKIP outcomes exactly and separately requires the always-run
-    rg-less grep-path PASS and fixture exit 0.
-14. **Frozen kickoff mechanically forbidden.** The kickoff moves from the
-    manifest's allowed paths to its forbidden paths; it remains frozen
-    input.
-15. **Regression guards bind full families** via exact-count commands
-    (`test "$(… | grep -cE …)" -eq N`), never one-of-N alternation.
-16. **Acceptance criteria + diagrams.** Observable-behavior §2.1 added
-    (the authoring gate now scans a nonzero section count); diagrams show
-    both fixture components, the validation/mutation flow, distinctly
-    labeled host externals, trigger-line force-count, and every
-    fallback/error-to-count path.
-17. **Exact enumeration anchors** for the scan helper, sticky constant,
-    trigger predicate, heredoc scanner, and ANSI state (§11).
-18. **Tracker/target binding.** The Phase-A tracker row now records this
-    replacement revision; `2d4675be` is recorded pre-dispatch-falsified
-    and superseded with no seat run; every round-2 intent/prompt is
-    regenerated against the replacement target only. Recalculated counts:
-    **30 end-to-end cases, 32 direct pins, 12 self-tests, 5 mutations.**
+1. **A24 was vacuous** (its flat-toggle state was OPEN at the
+   slash-comment hit, so the shipped entry point already returned rc=0 and
+   the M-C kill claim was false). A24 is REPLACED by a Node-valid one-line
+   shape whose inner template is open at the hit — reproduced at the
+   shipped entry point as rc=1 before freezing (§6.1 A24); P22 and M-C are
+   re-bound to it.
+2. **Triple-close parity had no end-to-end witness.** New case A31 (a
+   Python-valid escaped triple delimiter inside an open docstring,
+   shipped rc=1 reproduced) proves the escaped delimiter does not close
+   and the later body hit counts; A20 keeps its separate close-tail proof.
+3. **The heredoc queue had no end-to-end witness.** New case A32
+   (`cat <<A <<B`, bash-valid, shipped rc=1 reproduced) proves FIFO
+   queueing continues into the second body after the first terminator.
+4. **Counts recalculated everywhere:** 32 end-to-end cases (A1–A32),
+   32 direct pins (P1–P32), 12 self-tests (S1–S12), 5 mutations
+   (M-A–M-E). No current-contract surface still claims the superseded
+   totals.
+5. **Guards bind per-label, exactly once each.** Aggregate alternation
+   totals (satisfiable by duplicate labels) are replaced by per-label
+   exact-once clauses inside every family guard.
+6. **§6.3 is self-contained:** S1–S12 each enumerated with label and
+   proof (v1.2 compressed S1–S10 into prose); S5 names the deterministic
+   active-v2 registration exclusions.
+7. **M-C wording corrected** to the truthful shared `_sticky_trigger`
+   predicate (which the heredoc fallback is REQUIRED to consult), and
+   **M-D's anchor corrected** to the `_scan_code_regions`
+   comment-stripper single-quote handling (the public wrapper is a
+   projection with no branch of its own); **P21 wording corrected** (A30
+   is the E2E shape; P21 is its direct pin).
+8. **Target/prep truthfulness:** the stale v1.1-era round-2 intent and
+   prompts that were still live in `a0f2e2c1`'s tree are REMOVED in this
+   commit (they remain in immutable history). Board preparation is a
+   SUBSEQUENT step: only after this v1.3 target commit exists will a
+   fresh whole B.1.r2 intent plus all three prompts (codex, gemini, GLM)
+   be generated, bound to this commit's exact SHA, recorded in a distinct
+   B.1 round-2 tracker row, and independently audited before dispatch.
+9. This revision-chain record itself (v1.2 falsified pre-dispatch, no
+   seat run, blockers listed) with tracker/log updated accordingly.
+10. The full validation battery, host-parser checks, and shipped
+    fails-on-main reproductions for the corrected/added cases were re-run
+    at authoring time (A24/A31/A32: parser rc=0; shipped code-only rc=1;
+    legacy control shows each hit).
+11. **§11 satisfies Template 12's row-level rule:** every enum value from
+    §1–§10 — including each sticky trigger, each inventory row, and A1–A32,
+    P1–P32, S1–S12, M-A–M-E individually — has its own anchor row.
+12. **Diagram hardening completed:** every host dependency the contract
+    uses (bash, python3, authoring-time node, git/git-grep, the
+    filesystem, grep, optional rg, and the mutation-protocol sha256
+    operation) is labeled distinctly; both fixture components, the
+    validation/mutation flow, trigger-line force-count, and all
+    error/fallback-to-count paths remain shown.
+13. The subsequent board-prep commit adds a DISTINCT B.1 round-2 tracker
+    row (the immutable round-1 halted row is never reused).
 
 ## 1. Overview
 
@@ -145,7 +112,7 @@ In scope:
       escaped-backtick alignment; triple-close parity; heredoc terminator
       exactness and unsupported-form fallback; unavailable-state
       force-count; YAML config split.
-- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 30 new
+- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 32 new
       deterministic end-to-end cases (labels `[i150]`, §6.1).
 - [x] `examples/strip-comments-invariant-fixture.py` — 32 new direct-import
       pins (labels `[i150]`, §6.2).
@@ -160,9 +127,11 @@ In scope:
 Observable behavior only; each criterion is realized by the named cases:
 
 1. A gate token on a physical line inside an open multiline shell string,
-   ANSI-C string, heredoc body, or JS/TS template literal is reported by
-   code-only mode with its file and line, exactly as legacy mode reports
-   it (A1, A3, A5, A7, A17, A25, A26, A27).
+   ANSI-C string, heredoc body (including the second of two queued
+   heredocs), triple string containing an escaped delimiter, or JS/TS
+   template literal is reported by code-only mode with its file and line,
+   exactly as legacy mode reports it (A1, A3, A5, A7, A17, A25, A26, A27,
+   A31, A32).
 2. A gate token in an ordinary comment on the physical line after a string
    region closes is not reported (A2, A4, A8; the same-closing-line
    overcount is documented, not reported as a defect).
@@ -194,13 +163,13 @@ Out of scope (rationale in §9):
 
 ## 3. Dependencies
 
-- Kickoff (frozen Meta input, mechanically forbidden to change):
+- Kickoff (frozen Meta input, mechanically forbidden in the manifest):
   `docs/v2/handoffs/2026-07-14_i150-token-kickoff.md`
   (blob `01ac73ae29628d0c8ad9279e60f32a3f84af24a9`).
 - Maintainer authority of record: the 2026-07-16 continuous-through-D.5
-  directive, its two interim audit messages, and the consolidated
-  replacement audit (`/tmp/i150-phasea-replacement-audit.md`, read in
-  full), all recorded in `docs/trackers/i150-token.md` and
+  directive, its interim audits, the consolidated replacement audit
+  (`/tmp/i150-phasea-replacement-audit.md`), and the v1.2 pre-dispatch
+  falsification notice, all recorded in `docs/trackers/i150-token.md` and
   `docs/logs/2026-07-14_i150-token.md`. Post-board falsification, D.6,
   Phase E, push, PR, merge, closure, tags, releases, Move 4+, and all
   GitHub contact are HELD.
@@ -208,11 +177,16 @@ Out of scope (rationale in §9):
   revision).
 - Effective changed-path base: `8e3b9e645a54039b1c4003f7b2925641d3ca8f0a`.
 - Preserved immutable prior attempts: round-1 board evidence
-  (`fd76bde2`, `35e9e41c`, `349e8fbd`) and the falsified v1.1 target
-  (`2d4675be`).
+  (`fd76bde2`, `35e9e41c`, `349e8fbd`) and the falsified targets
+  `2d4675be` (v1.1) and `a0f2e2c1` (v1.2, including its draft prep files).
 - WIP parts bin (read-only): `414d85dc…`, three permitted #150 paths only.
 - Host tools: bash, git, python3, POSIX `grep -E`, optionally `rg`, and
   (authoring-time only) `node --check` for JS repro verification.
+- **Board preparation is a subsequent step.** After this v1.3 target
+  commit exists, a fresh whole B.1.r2 intent plus all three seat prompts
+  will be generated bound to its exact SHA, recorded in a distinct B.1
+  round-2 tracker row, and independently audited before any dispatch. No
+  pre-v1.3 preparation artifact remains live in this tree.
 
 ### 3.1 Frozen governed and read-only blobs (unchanged from base)
 
@@ -236,9 +210,9 @@ whole slice):
 | `scripts/verify-fix-summary-regressions.sh` | `780c66c6035efb51d17fddafd0a061f48b8b8b2c` |
 
 All eight blobs remain byte-identical to base `8e3b9e64`. The B.1 round-2
-review target is the commit carrying THIS v1.2 revision; its SHA is
-recorded in the tracker and bound into every round-2 intent/prompt after
-the corrective commit.
+review target is the commit carrying THIS v1.3 revision; its SHA will be
+recorded in the tracker's distinct round-2 row and bound into the freshly
+generated round-2 intent/prompts by the subsequent board-prep step.
 
 ## 4. Technical Design
 
@@ -251,20 +225,24 @@ legacy and heredoc controls rc=0); **W2** JS template body drop (rc=1);
 **W3** rg-less hard failure (exit 127, command-not-found); **W4**
 README/ROADMAP/active-tracker miss (rc=0) with covered-root control
 (rc=1). Additional latent dangerous-direction defects in shipped code are
-witnessed by new deterministic cases that each FAIL on current main:
-comment-seeded triple inversion (A12), triple close-tail reopen (A20),
-flat-scanner suppression around unsupported grammar (A18, A21, A22, A24),
-escaped-backtick same-line misclose (A29), heredoc leading-space
-false-terminator (A26), and ANSI-C misclose (A25).
+witnessed by new deterministic cases that each FAIL on current main
+(shipped rc=1 with the genuine hit dropped; host parser accepts each
+input; legacy mode shows each hit — all reproduced first-hand at
+authoring time): comment-seeded triple inversion (A12), triple close-tail
+reopen (A20), flat-scanner suppression around unsupported grammar (A18,
+A21, A22, A24), escaped-backtick same-line misclose (A29), heredoc
+leading-space false-terminator (A26), heredoc queue truncation (A32),
+escaped-triple false close (A31), and ANSI-C misclose (A25).
 
 ### 4.1 Component 1 — `scripts/_lib/strip_comments.py` (MODIFY)
 
 Shipped defect: `find_code_region` resets quote state per physical line
 and `precompute_line_states` carries only triple/heredoc/block state, so a
 matched line beginning inside an open shell quote or JS template is
-dropped (W1/W2); its heredoc terminator match strips whitespace; its quote
-tracking diverges from real shell on single quotes, ANSI-C strings, and
-escaped backticks.
+dropped (W1/W2); its heredoc terminator match strips whitespace and knows
+only one pending heredoc; its quote tracking diverges from real shell on
+single quotes, ANSI-C strings, and escaped backticks; its triple-string
+close ignores escape parity.
 
 #### 4.1.1 Language-config changes
 
@@ -285,29 +263,31 @@ _scan_code_regions(content, lang, in_block)
 ```
 
 produces: `count_region` — the conservative comment-strip result used for
-matched-row counting, byte-compatible with shipped behavior EXCEPT the two
-pinned alignment corrections (shell single-quote literalness incl. ANSI-C
-awareness, and escaped-backtick handling); and `seed_region` — the
+matched-row counting, byte-compatible with shipped behavior EXCEPT the
+pinned alignment corrections (shell plain-single-quote literalness,
+ANSI-C awareness, and escaped-backtick handling); and `seed_region` — the
 proven-code subset used exclusively for future-state seeding: identical to
 `count_region` except text kept only under the unterminated-block
-ambiguity safe-rule is EXCLUDED (the sole count/seed divergence, P21).
+ambiguity safe-rule is EXCLUDED (the sole count/seed divergence — E2E
+shape A30, direct pin P21). The public
 `find_code_region(content, lang, in_block) -> (count_region, block_open)`
-remains as the compatibility wrapper over the same scan (P32).
+is a projection-only compatibility wrapper over the same scan (P32); it
+has no logic of its own.
 
 **(b) One ambiguity representation: `AMBIGUOUS_OPEN`.** A single module
 constant (an impossible-delimiter sentinel string). Semantics: when any
 scan yields `AMBIGUOUS_OPEN`, (i) the CURRENT physical line's recorded
 state is overwritten to force-count (a trigger found in proven code
-protects its own line), and (ii) every later line of the file
+protects its own line — A24/P22), and (ii) every later line of the file
 force-counts; the state never clears through EOF. A trigger that only
 exists inside a stripped comment tail never reaches a scan and seeds
 nothing. `precompute_line_states` returns `{lineno: (force_count,
-in_block)}` — the first boolean MEANS force-count (started inside any
-string region, ANSI region, heredoc body, or ambiguity; or trigger on this
-line), not merely "started inside a string".
+in_block)}` — the first boolean MEANS force-count.
 
-Sticky trigger table (evaluated by the private predicate
-`_sticky_trigger` inside both quote scanners, on proven code only):
+Sticky trigger table, evaluated by the single private predicate
+`_sticky_trigger` — consulted by `detect_open_multiline_quote`,
+`scan_multiline_quote_close`, AND the `_scan_heredoc_openers` fallback —
+on proven code only:
 
 | Context | Unescaped trigger |
 |---|---|
@@ -334,19 +314,20 @@ force-count only ever ADD counted rows.
 - `scan_triple_close(content, delim) -> (still_open, tail_start)`: for a
   line starting inside an open Python triple string; a candidate delimiter
   preceded by an ODD number of consecutive backslashes is escaped and does
-  not close; even (including zero) closes (P24).
+  not close; even (including zero) closes (A31/P24).
 
 **(d) Heredoc model.** `_scan_heredoc_openers(text) -> (openers,
 ambiguous)`: recognizes, in proven code, `<<` / `<<-` followed by an
 optionally quoted identifier (`[A-Za-z_][A-Za-z0-9_]*`, quotes matching),
 yielding an ordered list of `(terminator, strip_tabs)` pairs; `<<<`
 here-strings are skipped; ANY other unquoted `<<` form (digit-led,
-`$`-led, punctuation, unmatched quote) sets `ambiguous`
-(→ `AMBIGUOUS_OPEN`). Multiple openers queue FIFO; the body of the first
-runs to ITS terminator, then the next. Terminator match: for `<<`, the
-physical line must equal the terminator exactly (column zero, no leading
-or trailing whitespace); for `<<-`, leading TABS only are stripped before
-the exact match (P25–P27; A26–A28).
+`$`-led, punctuation, unmatched quote) reports ambiguity through
+`_sticky_trigger`'s fallback row (→ `AMBIGUOUS_OPEN`). Multiple openers
+queue FIFO; the body of the first runs to ITS terminator, then the next
+(A32/P26). Terminator match: for `<<`, the physical line must equal the
+terminator exactly (column zero, no leading or trailing whitespace); for
+`<<-`, leading TABS only are stripped before the exact match (A26/A27,
+P25).
 
 #### 4.1.3 `precompute_line_states` restructure
 
@@ -374,7 +355,7 @@ Per physical line:
    `_scan_heredoc_openers(seed_region)`,
    `detect_open_multiline_quote(seed_region, "", lang)`. If any yields
    `AMBIGUOUS_OPEN`, set it AND overwrite `states[idx]` to force-count
-   (trigger-line rule, P22).
+   (trigger-line rule, A24/P22).
 
 `main()` consumes `(force_count, in_block)`: force-count → emit verbatim.
 **Unavailable-state rule (replaces the shipped line-local fallback):** for
@@ -391,12 +372,10 @@ force-counts (P28–P30). Languages with no carried-state features
 2. **Re-derivation deviations, each pinned:** (a) YAML `shebang_aware`
    retained; (b) close-tails (quote AND triple) re-enter code context
    through the comment stripper before seeding (A20); (c) **alignment
-   corrections to the shipped comment stripper** — these are the ONLY
-   departures from shipped byte-compatibility in count semantics, and each
-   exists because the shipped rule diverges from real shell and
-   manufactured the round-1 phantom class or a same-line suppression:
-   shell plain single quotes are literal (`sq_literal`, A19/P14; scoped to
-   `_BASH_LIKE` — Python/C/SQL/YAML unchanged, P15); `$'…'` is
+   corrections to the shipped comment stripper** — the ONLY departures
+   from shipped byte-compatibility in count semantics, each pinned:
+   shell plain single quotes literal (`sq_literal`, A19/P14; scoped to
+   `_BASH_LIKE` — Python/C/SQL/YAML unchanged, P15); `$'…'`
    escape-honoring (A25/P23); backslash-escaped backticks do not close a
    backtick span (A29/P31). Heredoc detection consumes single-quote
    context only — it is NOT a backtick consumer and is not extended
@@ -411,10 +390,11 @@ force-counts (P28–P30). Languages with no carried-state features
 
 ### 4.2 Component 2 — `examples/grep-code-only-comment-aware-fixture.sh` (MODIFY)
 
-Add the 30 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
+Add the 32 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
 existing cases byte-identical). Every multi-line JS/shell/python input
 shape in §6.1 was verified with `node --check`, `bash -n`, or a Python
-compile at authoring time.
+compile at authoring time, and every fails-on-main case was reproduced at
+the shipped entry point (rc=1) before freezing.
 
 ### 4.3 Component 3 — `examples/strip-comments-invariant-fixture.py` (MODIFY)
 
@@ -425,15 +405,15 @@ Every other existing pin stays byte-identical.
 
 ### 4.4 Component 4 — issue-187 fixture (MODIFY, full rewrite)
 
-As v1.0/v1.1 (backend selection by `command -v rg` else recursive
+As v1.0–v1.2 (backend selection by `command -v rg` else recursive
 line-numbered extended-regex grep; identical explicit path list to both
 backends; existence pre-check → operational failure; self-tests in
 `mktemp` trees BEFORE the live sweep; pattern family byte-identical via
 `nine="9"` interpolation; three-way exit contract preserved;
 function-parameter seams only; rg-conditional self-tests emit exactly one
 truthful `SKIP [i150-187] …` line on rg-less hosts so every host emits
-exactly twelve PASS-or-SKIP outcome lines), with the §4.5 inventory and
-twelve self-tests of §6.3.
+exactly twelve outcome lines), with the §4.5 inventory and the twelve
+self-tests enumerated in §6.3.
 
 ### 4.5 Exact active-doc inventory (issue #207)
 
@@ -464,23 +444,14 @@ the sweep and never spell the pattern family literally.
 
 ## 5. Open Questions
 
-None open. Q1–Q4 resolved at v1.0 (`9195a1bd`); Q5–Q8 at v1.1
-(`2d4675be`); this revision resolves:
-
-9. Trigger-line protection — RESOLVED: force-count overwrite on the
-   trigger's own line (§4.1.2b), pinned A24/P22.
-10. Parameter expansion in dq — RESOLVED: sticky (the R5 residual is
-    removed; the watch item admits no knowing dangerous residual).
-11. ANSI-C quoting — RESOLVED: modeled as a distinct escape-honoring
-    state in all parsers (not sticky), pinned A25/P23.
-12. Heredoc fallback — RESOLVED: exact-terminator queue for the
-    recognized grammar; sticky for everything else; here-strings excluded.
-13. Unavailable-state fallback — RESOLVED: force-count for carried-state
-    languages (line-local suppression removed there).
+None open. Q1–Q4 resolved at v1.0; Q5–Q8 at v1.1; Q9–Q13 at v1.2 (all
+preserved in the immutable history of those revisions). No new questions
+were opened by the v1.3 corrections — every v1.2 falsification item had a
+uniquely determined fix.
 
 ## 6. Test Strategy
 
-### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 30)
+### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 32)
 
 | # | Label (suffix after `[i150] `) | Input shape (host-parser verified) | Expected |
 |---|---|---|---|
@@ -505,15 +476,17 @@ None open. Q1–Q4 resolved at v1.0 (`9195a1bd`); Q5–Q8 at v1.1
 | A19 | `aligned shell single-quote semantics: the codex reproduction counts` | `echo 'x\' # real comment contains "` ⏎ `msg="real` ⏎ `# octokit is real string content` ⏎ `"` (bash-checked) | rc0; line 3 emitted; incoming force-count trace `[F,F,T,T]` (fails on main and under the misaligned design) |
 | A20 | `python triple close-tail comment fragment cannot reopen phantom state` | `DOC = """` ⏎ `body` ⏎ `""" # note: """ fragment` ⏎ `X = """` ⏎ `# octokit real docstring body` ⏎ `"""` (py-checked) | rc0; line 5 emitted (fails on main) |
 | A21 | `embedded command substitution in an open double quote goes sticky` | `msg="before $(printf "%s` ⏎ `# octokit` ⏎ `" inner) tail"` (bash-checked) | rc0; line 2 emitted (a flat scanner closes at the nested quote and suppresses it; fails on main) |
-| A22 | `parameter expansion in an open double quote goes sticky` | `msg="${v:-"x` ⏎ `# octokit` ⏎ `"}"` (bash-checked) | rc0; line 2 emitted (fails on main; closes the removed R5 residual) |
+| A22 | `parameter expansion in an open double quote goes sticky` | `msg="${v:-"x` ⏎ `# octokit` ⏎ `"}"` (bash-checked) | rc0; line 2 emitted (fails on main) |
 | A23 | `escaped sticky-trigger forms do not enter ambiguity` | `msg="pre \${v} \$(c) \` mid` ⏎ `end"` ⏎ `# octokit ordinary comment after close` (bash-checked) | rc1 (the post-close comment drops; a wrong sticky would count it) |
-| A24 | `sticky trigger force-counts its own physical line` | ``const s = `a ${ `b` } // octokit inside template`;`` (one line, node-checked) | rc0; line 1 emitted (the flat line-local scanner strips the tail as a comment; fails on main) |
+| A24 | `sticky trigger force-counts its own physical line` | ``const s = `a ${ `b // octokit inside inner template` }`;`` (one line, node-checked; the INNER template is open at the slash-comment shape) | rc0; line 1 emitted (**shipped rc=1 reproduced**: flat toggling is CLOSED at the hit and strips it; the current-line force-count is the observable fix) |
 | A25 | `ANSI-C quoting honors escapes across lines` | `msg=$'first \'` ⏎ `# octokit is string content` ⏎ `'` (bash-checked) | rc0; line 2 emitted (fails on main) |
 | A26 | `heredoc terminator requires column-zero exact match` | `cat <<EOF` ⏎ `body` ⏎ ` EOF` (leading space) ⏎ `# octokit still inside heredoc` ⏎ `EOF` (bash-checked) | rc0; line 4 emitted (main strips whitespace and closes early; fails on main) |
 | A27 | `dash-heredoc strips leading tabs only` | `cat <<-EOF` ⏎ tab+`# octokit inside tab-heredoc body` ⏎ tab+`EOF` ⏎ `# octokit comment after tab-close` (bash-checked) | rc0; line 2 emitted; line 4 NOT emitted (tab-terminator genuinely closes) |
 | A28 | `unrecognized heredoc introducer goes sticky` | `cat <<$T` ⏎ `# octokit` ⏎ `$T` (bash-checked) | rc0; line 2 emitted (no silent no-state) |
 | A29 | `escaped backtick on one line keeps the template open past a slash-comment shape` | ``const s = `prefix \` // octokit still template`;`` (one line, node-checked) | rc0; line 1 emitted (fails on main — shipped same-line misclose) |
 | A30 | `unterminated block tail counts but never seeds` | `const a = 1; /* octokit opens ` + backtick + ` here` ⏎ `still comment` ⏎ `*/ code();` ⏎ `// octokit only a real comment now` (js) | rc0; line 1 emitted; line 4 NOT emitted (a count-as-seed leak would emit it) |
+| A31 | `escaped triple delimiter does not close; the later body hit counts` | `DOC = """` ⏎ `prefix \""" still inside` ⏎ `# octokit genuine triple body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced**: the parity-blind close at the escaped delimiter drops it) |
+| A32 | `queued heredocs close in order; the second body still counts` | `cat <<A <<B` ⏎ `body A` ⏎ `A` ⏎ `# octokit inside B` ⏎ `B` (bash-checked) | rc0; line 4 emitted (**shipped rc=1 reproduced**: the single-slot model ends all heredoc state at the first terminator) |
 
 Note (audit clarification): A2/A4/A8 drop a comment on the physical line
 AFTER the closer. A comment-only match on the closing line itself is
@@ -521,13 +494,14 @@ emitted whole — the tool emits matched physical lines, and a line that
 starts inside a string force-counts; this is a documented conservative
 overcount, not a defect.
 
-Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24→M-C; A19→M-D; A30→M-E.
+Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24+A28→M-C; A19→M-D;
+A30→M-E.
 
 ### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 32)
 
 | # | Pin |
 |---|---|
-| P1 | shell config carries exactly `' " \`` in `multiline_quotes` |
+| P1 | shell config carries exactly the three delimiters `' " \`` in `multiline_quotes` |
 | P2 | `.js`/`.ts` route to a config whose `multiline_quotes` is exactly the backtick |
 | P3 | `.go`/`.java`/`.rs` keep C-like configs with empty `multiline_quotes` |
 | P4 | `.yaml` keeps `shell_hash` True with `heredoc` False, empty `multiline_quotes`, `shebang_aware` True |
@@ -540,16 +514,16 @@ Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24→M-C; A19→M-D; A30→M-
 | P11 | `# <<EOF` in a comment does not seed heredoc state |
 | P12 | `scan_multiline_quote_close` returns the exact tail index past the closer |
 | P13 | JS `${` inside an open template yields `AMBIGUOUS_OPEN`; a later backtick does NOT clear it; all later lines force-count |
-| P14 | `_BASH_LIKE` `find_code_region` treats `\` inside plain `'…'` as literal (the comment after `echo 'x\'` is stripped) |
-| P15 | the single-quote alignment is constrained: Python and YAML `find_code_region` behavior on `\'` is unchanged |
+| P14 | `_BASH_LIKE` comment-strip output treats `\` inside plain `'…'` as literal (the comment after `echo 'x\'` is stripped) |
+| P15 | the single-quote alignment is constrained: Python and YAML comment-strip behavior on `\'` is unchanged |
 | P16 | heredoc detection agrees with the literal single-quote rule (`<<EOF` after a closed `'x\'` seeds; `<<EOF` inside `'…'` does not); it consumes no backtick context |
 | P17 | dq sticky triggers: unescaped `` ` ``, `$(`, AND `${` each yield `AMBIGUOUS_OPEN`; escaped `` \` ``, `\$(`, `\${` do not |
 | P18 | backtick-region sticky trigger: `$(` yields `AMBIGUOUS_OPEN` |
 | P19 | precompute on the exact codex repro file yields force-count trace `[False, False, True, True]` |
 | P20 | precompute on the A20 file: the close-tail fragment does not reopen; the real docstring body line force-counts |
-| P21 | count/seed split with a carried delimiter: on `/* … \`` (unterminated block tail holding a backtick), the count region KEEPS the tail while NO backtick state is seeded — following lines are block-only until `*/`, and a post-close `// octokit` line does not force-count |
-| P22 | trigger-line force-count: precompute on the A24 one-liner records `force_count == True` for line 1 |
-| P23 | ANSI-C: `$'` opens an escape-honoring state in the scanners AND `find_code_region` (`\'` does not close; `'` closes) |
+| P21 | direct pin of the A30 E2E shape: on a `/* …` line whose kept tail holds a backtick, the count region KEEPS the tail while NO backtick state is seeded — following lines are block-only until `*/`, and the post-close `// octokit` line does not force-count |
+| P22 | trigger-line force-count: precompute on the corrected A24 one-liner (inner template OPEN at the slash-comment shape) records `force_count == True` for line 1 |
+| P23 | ANSI-C: `$'` opens an escape-honoring state in the scanners AND the comment stripper (`\'` does not close; `'` closes) |
 | P24 | triple-close parity: `\"""` (odd backslashes) does not close; `\\"""` (even) closes |
 | P25 | heredoc exact terminator: ` EOF` (leading space) does NOT close `<<EOF`; `EOF` does; tab+`EOF` closes `<<-EOF` only, and space+`EOF` does not |
 | P26 | heredoc queue: `cat <<A <<B` queues both terminators and closes them in order |
@@ -557,25 +531,29 @@ Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24→M-C; A19→M-D; A30→M-
 | P28 | unavailable state (missing file path) force-counts the matched row (subprocess over stdin) |
 | P29 | nonnumeric line number force-counts the matched row (subprocess) |
 | P30 | out-of-range line number force-counts the matched row (subprocess) |
-| P31 | `find_code_region` same-line escaped backtick: the slash-comment shape inside the still-open template is NOT stripped (A29 text) |
+| P31 | comment-strip same-line escaped backtick: the slash-comment shape inside the still-open template is NOT stripped (A29 text) |
 | P32 | `find_code_region(content, lang, in_block)` equals the `(count_region, block_open)` projection of `_scan_code_regions` (wrapper compatibility) |
 
 ### 6.3 Issue-187 fixture self-tests (label prefix `[i150-187]`; 12 outcome lines on every host)
 
-S1–S10 as v1.0/v1.1 (clean live-shaped tree passes; stale README /
-ROADMAP / live tracker each fail; excluded historical categories stay
-clean; rg/grep agreement on stale and clean inputs — truthful `SKIP` line
-without rg; rg-less PATH selects and executes grep — always a PASS;
-grep and rg operational errors fail closed with backend diagnostics — the
-rg one SKIPs without rg), plus:
-
 | # | Label (suffix after `[i150-187] `) | Proof |
 |---|---|---|
+| S1 | `clean live-shaped tree passes` | temp tree mirroring the full inventory (including `manifests` and an active v2 spec), clean content → selected backend reports no match → exit-0 path |
+| S2 | `stale README.md fails` | stale wording only in the temp tree's README.md → match detected |
+| S3 | `stale ROADMAP.md fails` | stale wording only in the temp tree's ROADMAP.md → match detected |
+| S4 | `stale active doc fails` | stale wording only in a temp live tracker (docs/trackers/) → match detected |
+| S5 | `excluded historical categories stay clean` | stale wording planted in CHANGELOG.md, docs/handoffs, docs/v2/handoffs (closure report), docs/logs, docs/reviews, docs/retros, all three docs/v2/specs wave-0 board registration notes, docs/trackers/v1-10-0-antigravity-cli-migration.md, and review-board → scan stays clean |
+| S6 | `rg and grep backends agree on stale input` | forced-rg vs forced-grep on the S2 tree: both match (truthful SKIP line on rg-less hosts) |
+| S7 | `rg and grep backends agree on clean input` | forced-rg vs forced-grep on the S1 tree: both clean (truthful SKIP line on rg-less hosts) |
+| S8 | `rg-less PATH selects and executes the grep backend` | PATH filtered of every rg-bearing dir → backend selection returns grep AND a real grep scan runs clean on the S1 tree (PASS on every host) |
+| S9 | `grep operational error fails closed with a backend diagnostic` | forced-grep scan of a nonexistent path → status ≥ 2 propagates, diagnostic names grep + status |
+| S10 | `rg operational error fails closed with a backend diagnostic` | forced-rg scan of a nonexistent path → status ≥ 2 propagates, diagnostic names rg + status (truthful SKIP line on rg-less hosts) |
 | S11 | `stale manifests root fails` | stale wording only in a temp `manifests/<slice>.yaml` → match detected |
 | S12 | `stale active v2 spec fails` | stale wording only in a temp `docs/v2/specs/<name>-spec.md` → match detected, while the same wording in a temp `docs/v2/specs/v2-wave0-board-a-verifier-registration.md` stays excluded |
 
 Every self-test emits exactly one `PASS [i150-187] …` or `SKIP [i150-187]
-…` line; SKIP occurs only for S6/S7/S10 on rg-less hosts.
+…` line; SKIP occurs only for S6/S7/S10 on rg-less hosts (12 outcome
+lines on every host).
 
 ### 6.4 Mutation matrix (Phase C evidence; each mutation independently kills its targets)
 
@@ -583,9 +561,9 @@ Every self-test emits exactly one `PASS [i150-187] …` or `SKIP [i150-187]
 |---|---|---|
 | M-A: empty the shell `multiline_quotes` set | `_BASH_LIKE` | A1 (family A3/A5) FAILS; A7 passes |
 | M-B: empty the JS `multiline_quotes` set | `_JS_LIKE` | A7 FAILS; A1 passes |
-| M-C (ambiguity poisoning): make the shared `_sticky_trigger` predicate return false | one predicate | A18, A21, A22, A24 (and A28's heredoc-ambiguity path via its shared constant) FAIL; A1/A7 pass |
-| M-D (one-sided divergence): revert ONLY `find_code_region`'s shell single-quote branch to escape handling, leaving the multiline scanner literal | comment stripper only | A19 FAILS (phantom seeding returns); A1 passes |
-| M-E (count-as-seed poisoning): seed from the count region instead of the seed region | seeding call site | A30 FAILS (post-close comment emitted); P21's E2E shape breaks |
+| M-C (ambiguity poisoning): make the single shared `_sticky_trigger` predicate return false — the one predicate consulted by both quote scanners AND the heredoc-opener fallback | `_sticky_trigger` | A18, A21, A22, A24, and A28 ALL FAIL; A1/A7 pass |
+| M-D (one-sided divergence): revert ONLY the `_scan_code_regions` comment-stripper shell single-quote handling to escaped behavior, leaving `detect_open_multiline_quote` and `scan_multiline_quote_close` literal (the public wrapper is a projection and has no branch of its own) | `_scan_code_regions` sq branch | A19 FAILS (phantom seeding returns); A1 passes |
+| M-E (count-as-seed poisoning): seed from the count region instead of the seed region | seeding call site in `precompute_line_states` | A30 FAILS (post-close comment emitted); P21 breaks |
 
 Restoration protocol (mutations run against the UNCOMMITTED Phase-C tree):
 before the first mutation, copy the pristine Phase-C
@@ -627,7 +605,7 @@ full `bash scripts/verify-all.sh`, and the emitted
 | # | Risk | Direction | Mitigation |
 |---|---|---|---|
 | R1 | New carried/sticky state drops a real hit | dangerous | carried, ANSI, heredoc-queue, ambiguity, and unavailable-state paths only ever FORCE counting; count semantics elsewhere unchanged; A16/A17 controls; per-lens watch-item re-attestation |
-| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A30, P8–P32); the pinned cases that FAIL on main prove the direction of each fix |
+| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A32, P8–P32); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31, A32) prove the direction of each fix first-hand |
 | R3 | Sticky/force-count overcount (trigger line through EOF; unrecognized heredocs; comment-only closing lines) | convenience (overcount) | deliberate and pinned (P13/P17/P18/P22/P27; §6.1 note); the invariant forbids suppression, not overcounting |
 | R4 | #207 inventory misses a live surface or flags truthful history | convenience/false-fire | explicit reviewable inventory incl. `manifests` and active v2 specs (§4.5); S2–S5, S11, S12 prove both directions |
 | R5 | Backend divergence (rg ignore semantics vs grep -r) | convenience (grep broader) | documented; S6/S7 agreement on controlled trees |
@@ -636,14 +614,14 @@ full `bash scripts/verify-all.sh`, and the emitted
 
 ## 9. Exclusion List
 
-As v1.0/v1.1: no `scripts/grep-code-only.sh` change; no read-only surface
+As v1.0–v1.2: no `scripts/grep-code-only.sh` change; no read-only surface
 edits (a reproduced registration defect is a scope-violation halt for
 Meta); never weaken "ambiguity counts"; no AST/parser dependency and no
 grammar emulation (the ambiguity state is the ONLY unsupported-grammar
 mechanism); no historical rewrites; no second registration or ambient
 bypass seam; no WIP import beyond re-derived behavior at the three
 permitted paths; no schema/runtime/provider/receipt/redaction/lifecycle/
-strict-p3-core change. The frozen kickoff is now mechanically forbidden in
+strict-p3-core change. The frozen kickoff is mechanically forbidden in
 the manifest. No D.6/falsification/Phase-E execution, no push/PR/merge/
 closure/tag/release, and no GitHub contact in this authority envelope.
 
@@ -652,59 +630,66 @@ closure/tag/release, and no GitHub contact in this authority envelope.
 ### 10.1 Architecture / Component Diagram
 
 ```text
-              gate pattern (POSIX ERE)
-                     |
-        scripts/grep-code-only.sh --code-only              [read-only]
-                     |
-          [ext] git grep -nE  ->  path:line:content rows
-                     |
-                     v
-   scripts/_lib/strip_comments.py (MODIFY)
-   +--------------------------------------------------------------+
-   | per matched file                                             |
-   |   precompute_line_states(path, lang) -> {line:(force_count, |
-   |     in_block)}                     <- reads real file [ext:  |
-   |     host filesystem]                                         |
-   |     carried: triple  heredoc-QUEUE(term,strip_tabs)  block   |
-   |              shell ' " ` quotes   ANSI $'...'   JS ` template|
-   |     STICKY AMBIGUOUS_OPEN: trigger line force-counts AND all |
-   |       later lines force-count, never clears                 |
-   |     _scan_code_regions -> count_region + seed_region        |
-   |     openers seeded from seed_region ONLY                    |
-   |     close-tails (quote AND triple) re-enter code context    |
-   |   per matched row:                                          |
-   |     state unavailable / bad line for carried-state lang ----+--> COUNT
-   |     force_count? ------------------------------------------ +--> COUNT (emit)
-   |     else find_code_region (wrapper over the same scan;      |
-   |          aligned shell sq / ANSI / escaped-backtick rules)  |
-   |          -> re-test count_region via [ext] grep -E ---------+--> keep / drop
-   |     any error or ambiguity anywhere -----------------------+--> COUNT
-   +--------------------------------------------------------------+
-                     |
-         exit 0 (>=1 surviving row) / 1 / >=2
+            gate pattern (POSIX ERE)
+                   |
+      scripts/grep-code-only.sh --code-only                [read-only]
+                   |
+        [ext:git] git grep -nE  ->  path:line:content rows
+                   |
+                   v
+ scripts/_lib/strip_comments.py (MODIFY)          runs under [ext:python3]
+ +--------------------------------------------------------------+
+ | per matched file                                             |
+ |   precompute_line_states(path, lang) -> {line:(force_count,  |
+ |     in_block)}          <- reads real file [ext:filesystem]  |
+ |     carried: triple(parity)  heredoc-QUEUE(term,strip_tabs)  |
+ |              block   shell ' " ` quotes   ANSI $'...'        |
+ |              JS ` template                                   |
+ |     STICKY AMBIGUOUS_OPEN via _sticky_trigger: the trigger   |
+ |       LINE force-counts AND all later lines force-count;     |
+ |       never clears                                           |
+ |     _scan_code_regions -> count_region + seed_region         |
+ |     openers seeded from seed_region ONLY                     |
+ |     close-tails (quote AND triple) re-enter code context     |
+ |   per matched row:                                           |
+ |     state unavailable / bad or missing line number for a     |
+ |       carried-state lang ---------------------------------- +--> COUNT
+ |     force_count? ------------------------------------------ +--> COUNT (emit)
+ |     else find_code_region (projection wrapper; aligned shell |
+ |          sq / ANSI / escaped-backtick rules)                 |
+ |          -> re-test count_region via [ext:grep] grep -E ---- +--> keep / drop
+ |     any error or ambiguity anywhere ----------------------- +--> COUNT
+ +--------------------------------------------------------------+
+                   |
+       exit 0 (>=1 surviving row) / 1 / >=2
 
-   fixture components (MODIFY; run by [read-only] verify-all + grep-gates)
-   +----------------------------------+  +-----------------------------------+
-   | comment-aware E2E fixture        |  | direct-import invariant fixture   |
-   | throwaway repo via [ext] git;    |  | imports the module; drives        |
-   | 30 [i150] cases incl. every     |  | scanners, precompute, and a       |
-   | fails-on-main witness case      |  | subprocess for unavailable-state  |
-   +----------------------------------+  | rows; 32 [i150] pins             |
-              ^                          +-----------------------------------+
-              | mutation runs M-A..M-E (Phase C: pristine-copy restore
-              |  + sha256 verify; evidence committed under review-board)
-   issue-187 fixture (MODIFY)                       [EH-15-A row: read-only]
-   +-----------------------------------------------+
-   | select_backend: command -v rg ? [ext] rg      |
-   |                 : [ext] grep -rnE  (portable) |
-   | inventory: manifest + manifests + README +    |
-   |   ROADMAP + docs/specs + live trackers +      |
-   |   active docs/v2/specs (minus 3 wave-0 notes) |
-   | existence pre-check -> error, never clean     |
-   | self-tests S1..S12 (mktemp trees; PASS or     |
-   |   truthful SKIP; 12 outcome lines every host) |
-   | live sweep -> match:1 / clean:0 / err>=2      |
-   +-----------------------------------------------+
+ validation & mutation flow (Phase C, runs under [ext:bash])
+ +----------------------------------+  +-----------------------------------+
+ | comment-aware E2E fixture        |  | direct-import invariant fixture   |
+ | throwaway repo via [ext:git];    |  | imports the module [ext:python3]; |
+ | 32 [i150] cases incl. every      |  | drives scanners/precompute and a  |
+ | fails-on-main witness case;      |  | subprocess for unavailable-state  |
+ | JS shapes verified at authoring  |  | rows; 32 [i150] pins              |
+ | time with [ext:node] --check     |  +-----------------------------------+
+ +----------------------------------+       ^
+        ^                                   |
+        |  mutations M-A..M-E: pristine copy saved first, byte-restored
+        |  after each run, verified via [ext:shasum] sha256; evidence
+        |  committed under review-board/ (never a git checkout restore)
+        |
+ issue-187 fixture (MODIFY)                         [EH-15-A row: read-only]
+ +------------------------------------------------+
+ | select_backend: command -v rg ? [ext:rg (opt)] |
+ |                 : [ext:grep] grep -rnE         |
+ | inventory: manifest + manifests + README +     |
+ |   ROADMAP + docs/specs + live trackers +       |
+ |   active docs/v2/specs (minus 3 wave-0 notes)  |
+ | existence pre-check -> error, never clean      |
+ | self-tests S1..S12 (mktemp trees               |
+ |   [ext:filesystem]; PASS or truthful SKIP;     |
+ |   12 outcome lines on every host)              |
+ | live sweep -> match:1 / clean:0 / err>=2       |
+ +------------------------------------------------+
 ```
 
 ### 10.2 State Machine (per-file line-state; error paths included)
@@ -731,7 +716,8 @@ closure/tag/release, and no GitHub contact in this authority envelope.
                    (quote AND triple close-tails run through the
                     comment stripper before seeding)
 
-    sticky transitions (terminal counting sink; trigger LINE force-counts too):
+    sticky transitions via _sticky_trigger (terminal counting sink;
+    the trigger LINE force-counts too):
       IN_TEMPLATE --${-->                          AMBIGUOUS_OPEN
       IN_SHELL_Q(")-- ` or $( or ${ -->            AMBIGUOUS_OPEN
       IN_SHELL_Q(`)-- $( -->                       AMBIGUOUS_OPEN
@@ -748,41 +734,185 @@ closure/tag/release, and no GitHub contact in this authority envelope.
       unknown extension (no lang)      -> whole line is code -> COUNTS
 ```
 
-## 11. Contract enumeration checklist (v1.2+)
+## 11. Contract enumeration checklist (v1.2+; row-level per Template 12)
+
+Configs, constants, helpers, and states:
 
 | Enum table (§ref) | Enum value | Implementation anchor | Anchor type |
 |-------------------|-----------|-----------------------|-------------|
-| §4.1.1 configs | `_BASH_LIKE` quotes + `sq_literal` + `ansi_c_quotes` + `embedded_sticky` | `_BASH_LIKE` dict; P1/P7/P14/P17/P23 | schema-field |
-| §4.1.1 configs | `_JS_LIKE` backtick + `template_interpolation_sticky` | `_JS_LIKE` dict; P2/P13 | schema-field |
-| §4.1.1 configs | `_HASH_LIKE` (no heredoc/quotes/sq/ANSI) | `_HASH_LIKE` dict; P4/P15 | schema-field |
-| §4.1.1 configs | `_PY_LIKE/_C_LIKE/_SQL_LIKE` empty quote set | config dicts; P3 | schema-field |
-| §4.1.2a regions | count vs seed regions | `_scan_code_regions(content, lang, in_block)`; P21/P32 | function |
-| §4.1.2a wrapper | shipped-shape compatibility | `find_code_region(content, lang, in_block)`; P32 | function |
-| §4.1.2b ambiguity | single representation | module constant `AMBIGUOUS_OPEN`; P13 | schema-field |
-| §4.1.2b ambiguity | trigger predicate (4-row table) | `_sticky_trigger(...)` consulted by both quote scanners + the heredoc scanner's fallback; P13/P17/P18/P27 | function |
-| §4.1.2b ambiguity | trigger-line force-count overwrite | `precompute_line_states` step-3 overwrite; A24/P22 | function |
-| §4.1.2c scanners | forward scanner incl. ANSI open | `detect_open_multiline_quote(content, open_quote, lang)`; P5–P7/P23 | function |
-| §4.1.2c scanners | close-scan with tail | `scan_multiline_quote_close(content, open_quote, lang)`; P12 | function |
-| §4.1.2c scanners | triple close parity | `scan_triple_close(content, delim)`; P24 | function |
-| §4.1.2d heredoc | opener queue `(terminator, strip_tabs)` + ambiguity fallback | `_scan_heredoc_openers(text)`; P25–P27 | function |
-| §4.1.3 states | force-count first tuple element | `precompute_line_states` return contract; P19/P20/P22 | function |
-| §4.1.3 main | unavailable-state force-count | matched-row loop in `main()`; P28–P30 | function |
-| §4.1.4(2c) alignment | shell sq / ANSI / escaped-backtick corrections | `find_code_region` + scanners; A19/A25/A29, P14–P16/P23/P31 | function |
-| §6.1 cases | A1–A30 | comment-aware fixture `[i150]` asserts | test |
-| §6.2 pins | P1–P32 | invariant fixture `[i150]` checks | test |
-| §6.3 self-tests | S1–S12 | issue-187 fixture `[i150-187]` outcomes | test |
-| §6.4 mutations | M-A…M-E | `review-board/i150-token/phase-c-mutation-evidence.md` | test |
-| §4.4 backend | rg-or-grep selection | fixture `select_backend` + S8 | function |
-| §4.4 exit contract | match→1 / clean→0 / error→status≥2 | fixture main scan block + S9/S10 | function |
-| §4.5 inventory | include/exclude rows incl. `manifests` + active v2 specs | fixture inventory array + S2–S5/S11/S12 | schema-field |
+| §4.1.1 | `_BASH_LIKE.multiline_quotes = {' " \`}` | `_BASH_LIKE["multiline_quotes"]` | schema-field |
+| §4.1.1 | `_BASH_LIKE.sq_literal = True` | `_BASH_LIKE["sq_literal"]` | schema-field |
+| §4.1.1 | `_BASH_LIKE.ansi_c_quotes = True` | `_BASH_LIKE["ansi_c_quotes"]` | schema-field |
+| §4.1.1 | `_BASH_LIKE.embedded_sticky = True` | `_BASH_LIKE["embedded_sticky"]` | schema-field |
+| §4.1.1 | `_JS_LIKE.multiline_quotes = {\`}` | `_JS_LIKE["multiline_quotes"]` | schema-field |
+| §4.1.1 | `_JS_LIKE.template_interpolation_sticky = True` | `_JS_LIKE["template_interpolation_sticky"]` | schema-field |
+| §4.1.1 | `_HASH_LIKE` (no heredoc/quotes/sq/ANSI) | `_HASH_LIKE` dict literal | schema-field |
+| §4.1.1 | `_PY_LIKE/_C_LIKE/_SQL_LIKE.multiline_quotes = set()` | the three dict literals | schema-field |
+| §4.1.2a | count region | `_scan_code_regions(...)[0]` | function |
+| §4.1.2a | seed region | `_scan_code_regions(...)[1]` | function |
+| §4.1.2a | wrapper projection | `find_code_region(content, lang, in_block)` | function |
+| §4.1.2b | ambiguity sentinel | module constant `AMBIGUOUS_OPEN` | schema-field |
+| §4.1.2b | trigger predicate | `_sticky_trigger(...)` | function |
+| §4.1.2b | trigger: JS `${` in open template | `_sticky_trigger` JS-template branch | function |
+| §4.1.2b | trigger: `` ` `` / `$(` / `${` in open shell dq | `_sticky_trigger` shell-dq branch | function |
+| §4.1.2b | trigger: `$(` in open shell backtick | `_sticky_trigger` shell-backtick branch | function |
+| §4.1.2b | trigger: unrecognized `<<` introducer | `_scan_heredoc_openers` fallback consulting `_sticky_trigger` | function |
+| §4.1.2b | trigger-line force-count overwrite | `precompute_line_states` step-3 overwrite | function |
+| §4.1.2c | forward scanner incl. ANSI open | `detect_open_multiline_quote(content, open_quote, lang)` | function |
+| §4.1.2c | close-scan with tail index | `scan_multiline_quote_close(content, open_quote, lang)` | function |
+| §4.1.2c | triple close with parity | `scan_triple_close(content, delim)` | function |
+| §4.1.2d | heredoc opener queue `(terminator, strip_tabs)` | `_scan_heredoc_openers(text)` | function |
+| §4.1.3 | force-count tuple contract | `precompute_line_states` return value | function |
+| §4.1.3 | unavailable-state force-count | matched-row loop in `main()` | function |
+| §4.4 | backend selection rg-else-grep | fixture `select_backend` | function |
+| §4.4 | exit contract match→1 / clean→0 / error→status≥2 | fixture live-sweep block | function |
+
+Active-inventory rows (§4.5, included):
+
+| Inventory row | Implementation anchor | Anchor type |
+|---|---|---|
+| `manifest` | fixture inventory array entry | schema-field |
+| `manifests` | fixture inventory array entry + S11 | schema-field |
+| `docs/specs` | fixture inventory array entry | schema-field |
+| `scripts` | fixture inventory array entry | schema-field |
+| `examples` | fixture inventory array entry | schema-field |
+| `framework.md` | fixture inventory array entry | schema-field |
+| `playbook.md` | fixture inventory array entry | schema-field |
+| `templates` | fixture inventory array entry | schema-field |
+| `README.md` | fixture inventory array entry | schema-field |
+| `ROADMAP.md` | fixture inventory array entry | schema-field |
+| `docs/trackers/*.md` minus migration family | fixture tracker-glob expansion | schema-field |
+| `docs/v2/trackers/*.md` | fixture tracker-glob expansion | schema-field |
+| `docs/v2/specs/*.md` minus 3 wave-0 notes | fixture v2-spec-glob expansion + S12 | schema-field |
+
+Exclusion rows (§4.5, never scanned; each realized by the inventory
+construction and proven by S5/S12):
+
+| Exclusion row | Implementation anchor | Anchor type |
+|---|---|---|
+| `CHANGELOG.md` | absent from inventory array; S5 plant | test |
+| `docs/handoffs/**` | absent from inventory array; S5 plant | test |
+| `docs/v2/handoffs/**` | absent from inventory array; S5 plant | test |
+| `docs/logs/**` | absent from inventory array; S5 plant | test |
+| `docs/reviews/**` | absent from inventory array; S5 plant | test |
+| `docs/retros/**` | absent from inventory array; S5 plant | test |
+| three `docs/v2/specs` wave-0 registration notes | v2-spec glob subtraction; S5 + S12 plants | test |
+| `docs/trackers/v1-10-0-antigravity-cli-migration*.md` | tracker glob subtraction; S5 plant | test |
+| `review-board/**` | absent from inventory array; S5 plant | test |
+| other unnamed `docs/` subtrees | absent from inventory array | schema-field |
+
+End-to-end cases (§6.1; anchor type `test`; each anchor is the
+comment-aware fixture's assert with the exact `[i150]` label):
+
+| Case | Anchor |
+|---|---|
+| A1 | assert `[i150] shell multi-line double-quote body # octokit is string content (counts)` |
+| A2 | assert `[i150] shell comment on the line after the double-quote closer is NOT counted` |
+| A3 | assert `[i150] shell multi-line single-quote body counts; backslash stays literal` |
+| A4 | assert `[i150] shell comment on the line after the single-quote closer is NOT counted` |
+| A5 | assert `[i150] shell multi-line backtick body # octokit counts` |
+| A6 | assert `[i150] shell escaped double-quote preserves state then closes deterministically` |
+| A7 | assert `[i150] JS template literal body // octokit is string content (counts)` |
+| A8 | assert `[i150] JS comment on the line after the template closer is NOT counted` |
+| A9 | assert `[i150] JS escaped backtick preserves carried state then closes deterministically` |
+| A10 | assert `[i150] quote-like text in a real shell comment does not seed state` |
+| A11 | assert `[i150] quote-like text in a real JS comment does not seed state` |
+| A12 | assert `[i150] comment-seeded triple fragment cannot invert a later real docstring (counts)` |
+| A13 | assert `[i150] heredoc-like text in a real shell comment does not seed heredoc state` |
+| A14 | assert `[i150] yaml keeps hash comments without shell quote state` |
+| A15 | assert `[i150] yaml does not inherit shell heredoc state` |
+| A16 | assert `[i150] yaml real value hit still counts (dangerous-direction control)` |
+| A17 | assert `[i150] shell opener line with code hit still counts (control)` |
+| A18 | assert `[i150] JS nested template interpolation goes sticky; inner-open body line counts` |
+| A19 | assert `[i150] aligned shell single-quote semantics: the codex reproduction counts` |
+| A20 | assert `[i150] python triple close-tail comment fragment cannot reopen phantom state` |
+| A21 | assert `[i150] embedded command substitution in an open double quote goes sticky` |
+| A22 | assert `[i150] parameter expansion in an open double quote goes sticky` |
+| A23 | assert `[i150] escaped sticky-trigger forms do not enter ambiguity` |
+| A24 | assert `[i150] sticky trigger force-counts its own physical line` |
+| A25 | assert `[i150] ANSI-C quoting honors escapes across lines` |
+| A26 | assert `[i150] heredoc terminator requires column-zero exact match` |
+| A27 | assert `[i150] dash-heredoc strips leading tabs only` |
+| A28 | assert `[i150] unrecognized heredoc introducer goes sticky` |
+| A29 | assert `[i150] escaped backtick on one line keeps the template open past a slash-comment shape` |
+| A30 | assert `[i150] unterminated block tail counts but never seeds` |
+| A31 | assert `[i150] escaped triple delimiter does not close; the later body hit counts` |
+| A32 | assert `[i150] queued heredocs close in order; the second body still counts` |
+
+Direct pins (§6.2; anchor type `test`; each anchor is the invariant
+fixture's check with the exact `[i150]` label):
+
+| Pin | Anchor |
+|---|---|
+| P1 | check `[i150] P1 shell config carries the three delimiters` |
+| P2 | check `[i150] P2 js/ts route to backtick-only config` |
+| P3 | check `[i150] P3 go/java/rs keep empty quote sets` |
+| P4 | check `[i150] P4 yaml flags (hash rule; no heredoc/quotes; shebang aware)` |
+| P5 | check `[i150] P5 dq opens and persists at EOL` |
+| P6 | check `[i150] P6 escaped dq/backtick delimiters do not close` |
+| P7 | check `[i150] P7 shell plain single-quote is literal` |
+| P8 | check `[i150] P8 comment-tail quote does not seed` |
+| P9 | check `[i150] P9 real unclosed opener seeds` |
+| P10 | check `[i150] P10 comment triple fragment cannot invert` |
+| P11 | check `[i150] P11 comment heredoc text does not seed` |
+| P12 | check `[i150] P12 close-scan returns exact tail index` |
+| P13 | check `[i150] P13 JS interpolation yields sticky state that never clears` |
+| P14 | check `[i150] P14 bash comment-strip treats backslash in single quotes as literal` |
+| P15 | check `[i150] P15 python/yaml single-quote behavior unchanged` |
+| P16 | check `[i150] P16 heredoc detection follows the literal single-quote rule; no backtick context` |
+| P17 | check `[i150] P17 dq sticky triggers fire unescaped and stay inert escaped` |
+| P18 | check `[i150] P18 backtick-region substitution trigger fires` |
+| P19 | check `[i150] P19 codex repro force-count trace F,F,T,T` |
+| P20 | check `[i150] P20 close-tail fragment does not reopen; body line force-counts` |
+| P21 | check `[i150] P21 block-tail backtick counts but never seeds (A30 direct pin)` |
+| P22 | check `[i150] P22 corrected trigger-line one-liner force-counts line 1` |
+| P23 | check `[i150] P23 ANSI-C state opens and honors escapes in scanners and stripper` |
+| P24 | check `[i150] P24 triple-close backslash parity (odd inert, even closes)` |
+| P25 | check `[i150] P25 heredoc terminator exactness (col-0; tabs-only for dash form)` |
+| P26 | check `[i150] P26 heredoc queue closes in order` |
+| P27 | check `[i150] P27 unrecognized heredoc forms sticky; here-strings excluded` |
+| P28 | check `[i150] P28 missing file force-counts (subprocess)` |
+| P29 | check `[i150] P29 nonnumeric line number force-counts (subprocess)` |
+| P30 | check `[i150] P30 out-of-range line number force-counts (subprocess)` |
+| P31 | check `[i150] P31 same-line escaped backtick not stripped by comment-strip` |
+| P32 | check `[i150] P32 wrapper equals the scan projection` |
+
+Self-tests (§6.3; anchor type `test`; each anchor is the issue-187
+fixture's self-test emitting the exact `[i150-187]` label):
+
+| Self-test | Anchor |
+|---|---|
+| S1 | outcome `[i150-187] clean live-shaped tree passes` |
+| S2 | outcome `[i150-187] stale README.md fails` |
+| S3 | outcome `[i150-187] stale ROADMAP.md fails` |
+| S4 | outcome `[i150-187] stale active doc fails` |
+| S5 | outcome `[i150-187] excluded historical categories stay clean` |
+| S6 | outcome `[i150-187] rg and grep backends agree on stale input` |
+| S7 | outcome `[i150-187] rg and grep backends agree on clean input` |
+| S8 | outcome `[i150-187] rg-less PATH selects and executes the grep backend` |
+| S9 | outcome `[i150-187] grep operational error fails closed with a backend diagnostic` |
+| S10 | outcome `[i150-187] rg operational error fails closed with a backend diagnostic` |
+| S11 | outcome `[i150-187] stale manifests root fails` |
+| S12 | outcome `[i150-187] stale active v2 spec fails` |
+
+Mutations (§6.4; anchor type `test`; each anchor is a section of
+`review-board/i150-token/phase-c-mutation-evidence.md`):
+
+| Mutation | Anchor |
+|---|---|
+| M-A | evidence section "M-A shell carried-state removal" |
+| M-B | evidence section "M-B JS carried-state removal" |
+| M-C | evidence section "M-C sticky-predicate disable" |
+| M-D | evidence section "M-D one-sided single-quote divergence" |
+| M-E | evidence section "M-E count-as-seed poisoning" |
 
 ## 12. Helper-divergence disclosure (v1.3+)
 
 | Helper (path / signature) | Existing consumer shape | New consumer need | Disposition | Rationale |
 |---------------------------|-------------------------|-------------------|-------------|-----------|
-| `find_code_region(content, lang, in_block)` | matched-line comment stripping (count) | wrapper over `_scan_code_regions`; count semantics byte-compatible EXCEPT the pinned shell sq/ANSI/escaped-backtick corrections | **Extend internally** (public signature unchanged; exceptions pinned A19/A25/A29, P14/P23/P31/P32) | single comment-boundary authority; the phantom class is closed by proven-seed consumption |
-| `detect_open_triple(content, open_delim)` | full-line seeding | seed from `seed_region`; close side handled by parity-aware `scan_triple_close` | **Extend call-site input** (signature unchanged) | A12/A20, P10/P20/P24 |
-| `detect_heredoc_open(content)` | single-terminator detection, whitespace-stripped close, `\'` escape | REPLACED by `_scan_heredoc_openers` queue + ambiguity fallback + literal-sq context; exact col-0 / tabs-only terminator match at close | **Diverge (new helper, old name retired at its call sites)** | the shipped close rule accepts a leading-space fake terminator (A26) and the single-slot model cannot express queues or ambiguity (P25–P27); no backtick context consumed (truthful boundary) |
+| `find_code_region(content, lang, in_block)` | matched-line comment stripping (count) | projection-only wrapper over `_scan_code_regions`; count semantics byte-compatible EXCEPT the pinned shell sq/ANSI/escaped-backtick corrections | **Extend internally** (public signature unchanged; exceptions pinned A19/A25/A29, P14/P23/P31/P32) | single comment-boundary authority; the phantom class is closed by proven-seed consumption |
+| `detect_open_triple(content, open_delim)` | full-line seeding | seed from `seed_region`; close side handled by parity-aware `scan_triple_close` | **Extend call-site input** (signature unchanged) | A12/A20/A31, P10/P20/P24 |
+| `detect_heredoc_open(content)` | single-terminator detection, whitespace-stripped close, `\'` escape | REPLACED by `_scan_heredoc_openers` queue + ambiguity fallback + literal-sq context; exact col-0 / tabs-only terminator match at close | **Diverge (new helper; old name retired at its call sites)** | the shipped close rule accepts a leading-space fake terminator (A26), truncates queues (A32), and cannot express ambiguity (P25–P27); no backtick context consumed (truthful boundary) |
 | shipped issue-187 `rg` invocation | hard-coded `rg -n` | backend-neutral `scan` | **Diverge (rewrite within the same fixture)** | the hard dependency IS the defect (W3); pattern + exit contract preserved |
 
 ## A.5 Self-review
@@ -790,8 +920,8 @@ closure/tag/release, and no GitHub contact in this authority envelope.
 | Item | Result | Evidence |
 |---|---|---|
 | No TBD/placeholder content | yes | direct-run: full-text pass |
-| Implementable without follow-up questions | yes | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (30/32/12) and 5 mutations |
-| Both diagrams present, components match prose, error paths shown | yes | §10.1 carries both fixture components, the mutation/validation flow, labeled `[ext]` host dependencies, and every error-to-count path; §10.2 carries the AMBIGUOUS_OPEN sink incl. the trigger-line rule, the heredoc queue, ANSI state, and parity closers |
-| Every open question has a recommendation | yes | §5 Q1–Q13 all resolved |
-| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified (node --check / bash -n / py-compile) at authoring time |
-| Honest risk rating defensible under adversarial review | yes | §8 discloses the overcount trade-offs (R3) with pins instead of a parser claim; no knowing dangerous residual remains (the v1.1 R5 residual is REMOVED via A22) |
+| Implementable without follow-up questions | yes | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (32/32/12) and 5 mutations |
+| Both diagrams present, components match prose, error paths shown | yes | §10.1 carries both fixture components, the mutation/validation flow with the sha256 restore step, distinctly labeled `[ext:*]` host dependencies (git, python3, node authoring-time, bash, filesystem, grep, optional rg, shasum), and every error-to-count path; §10.2 carries the AMBIGUOUS_OPEN sink with `_sticky_trigger`, the trigger-line rule, the heredoc queue, ANSI state, and parity closers |
+| Every open question has a recommendation | yes | §5 — Q1–Q13 resolved; no new questions opened |
+| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32 additionally reproduced at the shipped entry point (rc=1) before freezing |
+| Honest risk rating defensible under adversarial review | yes | §8 discloses the overcount trade-offs (R3) with pins; no knowing dangerous residual remains; the target tree carries no stale board-prep artifact (§0 item 8, §3) |
