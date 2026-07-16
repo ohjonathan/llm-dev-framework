@@ -66,8 +66,8 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #122 | 4 / `i122-timeout` | tactical half open | Board-C slice merged; close | RP-3 state-semantics half remains shipped | pending |
 | V2-I95 | 4 / `i95-artifacts` | proposal only | Issue filed; docs/template board merged; issue closed | — | pending |
 | #125 | 4 ruling → 6 / `i125-eh15c` | open | Narrowed scope implemented; close | Scope is raw-connect lint plus general defense-in-isolation convention | pending |
-| #208 | 5 / `lcp-spec` | open | Specification frozen/merged; implementation recorded deferred | No build authorized in this cycle | pending |
-| PR #74 | 5 / `fsm-gov` | stale draft | Old PR closed superseded; fresh-main replacement proposal merged | Replacement follows frozen LCP contract | pending |
+| #208 | 5 / `lcp-spec` | open | Specification frozen/merged; implementation recorded deferred | Scope amended by [v2 Addendum 3](../v2/v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility.md); no build authorized in this cycle | pending |
+| PR #74 | 5 / `fsm-gov` | stale draft | Old PR closed superseded; fresh-main replacement proposal merged | Fresh-main replacement follows frozen LCP contract and defines transition authority without selecting routes or adjudicating certification | pending |
 | #126 | 5 / `i126-advr` | open | Strict-P3 slice merged; close | Additive D.6 prerequisite; `strict_p3_core` unchanged | pending |
 | #66 | 5 / decision record | design complete | `maintainer_deferred`; remain open; §P9 unchanged | Execution-plan authority selects deferral | pending |
 | #214 | 5 / `i214-rfc` | open | RFC merged; close design-complete | #129 remains orthogonal | pending |
@@ -244,8 +244,8 @@ slice is re-derived on fresh `origin/main` and never merges that branch.
 
 | deliverable | decision-complete action |
 |---|---|
-| `lcp-spec` | Freeze guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay boundaries under #208 after non-author adversarial proposal review. No build is authorized; record implementation as maintainer-deferred. |
-| `fsm-gov` | Do not revive PR #74's branch. Propose a fresh-main replacement after LCP freeze with default-deny adjacency, fail-closed bootstrap, scoped Stage-1 ask, canonical names, and real non-author review; propose PR #74 closure as superseded. |
+| `lcp-spec` | Freeze guard-registry, controller-decision, execution-ledger, certification, concurrency, and replay boundaries under #208 after non-author adversarial proposal review, including the degraded-route continuity and whole-lifecycle feasibility requirements in [v2 Addendum 3](../v2/v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility.md). No build is authorized; record implementation as maintainer-deferred. |
+| `fsm-gov` | Do not revive PR #74's branch. After LCP freeze, propose a fresh-main replacement with default-deny adjacency, fail-closed bootstrap, scoped Stage-1 ask, canonical names, and real non-author review. It must define governance tiers and transition authority for retry, substitution, certification-held continuation, and halt; the FSM does not select routes or adjudicate certification. Propose PR #74 closure as superseded. |
 | `i126-advr` | Freeze the forward-only author-adversarial artifact/additive D.6 prerequisite, then implement production-entrypoint, real-wiring, signature, and isolation checks without changing `strict_p3_core`. Full strict-P3; fallback forbidden. |
 | #66 | Record explicit maintainer deferral; keep open, preserve the completed design and §P9, and do not invent a CI path. |
 | `i214-rfc` | Proposal-review the evidence-relocation RFC only. Specify evidence refs, content-addressed manifest, resolver failures, migration, and archival interaction. Close #214 as design-complete after merge; #129 is orthogonal. |
