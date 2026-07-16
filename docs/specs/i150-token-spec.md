@@ -3,13 +3,33 @@ id: i150-token-spec
 deliverable_id: i150-token
 role: spec-author
 family: claude
-version: 1.4
+version: 1.5
 status: draft-for-review
 ---
 
-# Spec v1.4 — i150-token
+# Spec v1.5 — i150-token
 
 ## 0. Revision record
+
+**v1.4** (`d6c8558c`) — pre-dispatch-falsified by three independent
+read-only audits before any round-2 seat ran, on exactly two PROPAGATION
+defects (no other blocker or major survived; all algorithm semantics,
+A33/P33 non-vacuity, §6/§11 row counts, manifest cardinalities/guards,
+lifecycle chronology, scope, and mechanical gates were clear). **v1.5
+(this revision)** fixes both: (1) the active §3 board-prep bullet and the
+§3.1 closing paragraph still named the superseded v1.3 revision as the
+pending-prep/review target — they now bind to THIS v1.5 revision, state
+that no pre-v1.5 round-2 preparation artifact remains in the target tree,
+and state that only a subsequent board-prep commit may bind a fresh whole
+packet to the exact v1.5 SHA; (2) the §10.1 validation-flow diagram still
+labeled the superseded thirty-two-case/thirty-two-pin totals — it now
+reads 33 cases (A1–A33, including the A33 opener-parity case) and 33 pins
+(P1–P33, including P33). The four uncommitted v1.4-bound prep files
+(intent + codex/gemini/GLM prompts) were removed before this commit.
+Current counts remain **33/33/12/5**. All prior revisions are immutable
+history; NO round-2 seat has ever run.
+
+### Prior revision record (v1.4 and earlier)
 
 **v1.3** (`9b68dba4`) — pre-dispatch-falsified by three independent
 read-only audits before any round-2 seat ran (no other blocker or major
@@ -217,15 +237,17 @@ Out of scope (rationale in §9):
 - Effective changed-path base: `8e3b9e645a54039b1c4003f7b2925641d3ca8f0a`.
 - Preserved immutable prior attempts: round-1 board evidence
   (`fd76bde2`, `35e9e41c`, `349e8fbd`) and the falsified targets
-  `2d4675be` (v1.1) and `a0f2e2c1` (v1.2, including its draft prep files).
+  `2d4675be` (v1.1), `a0f2e2c1` (v1.2, including its draft prep files),
+  `9b68dba4` (v1.3), and `d6c8558c` (v1.4).
 - WIP parts bin (read-only): `414d85dc…`, three permitted #150 paths only.
 - Host tools: bash, git, python3, POSIX `grep -E`, optionally `rg`, and
   (authoring-time only) `node --check` for JS repro verification.
-- **Board preparation is a subsequent step.** After this v1.3 target
-  commit exists, a fresh whole B.1.r2 intent plus all three seat prompts
-  will be generated bound to its exact SHA, recorded in a distinct B.1
-  round-2 tracker row, and independently audited before any dispatch. No
-  pre-v1.3 preparation artifact remains live in this tree.
+- **Board preparation is a subsequent step.** Only after this v1.5 target
+  commit exists may a subsequent board-prep commit bind a fresh whole
+  B.1.r2 packet — one intent plus all three seat prompts — to its exact
+  SHA, recorded in a distinct B.1 round-2 tracker row and independently
+  audited before any dispatch. No pre-v1.5 round-2 preparation artifact
+  remains in the target tree.
 
 ### 3.1 Frozen governed and read-only blobs (unchanged from base)
 
@@ -249,9 +271,10 @@ whole slice):
 | `scripts/verify-fix-summary-regressions.sh` | `780c66c6035efb51d17fddafd0a061f48b8b8b2c` |
 
 All eight blobs remain byte-identical to base `8e3b9e64`. The B.1 round-2
-review target is the commit carrying THIS v1.3 revision; its SHA will be
+review target is the commit carrying THIS v1.5 revision; its SHA will be
 recorded in the tracker's distinct round-2 row and bound into the freshly
-generated round-2 intent/prompts by the subsequent board-prep step.
+generated round-2 intent/prompts by the subsequent board-prep commit —
+and only that packet, generated after this commit, may be dispatched.
 
 ## 4. Technical Design
 
@@ -717,9 +740,10 @@ closure/tag/release, and no GitHub contact in this authority envelope.
  +----------------------------------+  +-----------------------------------+
  | comment-aware E2E fixture        |  | direct-import invariant fixture   |
  | throwaway repo via [ext:git];    |  | imports the module [ext:python3]; |
- | 32 [i150] cases incl. every      |  | drives scanners/precompute and a  |
- | fails-on-main witness case;      |  | subprocess for unavailable-state  |
- | JS shapes verified at authoring  |  | rows; 32 [i150] pins              |
+ | 33 [i150] cases (A1-A33) incl.   |  | drives scanners/precompute and a  |
+ | every fails-on-main witness and  |  | subprocess for unavailable-state  |
+ | the A33 opener-parity case;      |  | rows; 33 [i150] pins (P1-P33      |
+ | JS shapes verified at authoring  |  | incl. the P33 opener-parity pin)  |
  | time with [ext:node] --check     |  +-----------------------------------+
  +----------------------------------+       ^
         ^                                   |
