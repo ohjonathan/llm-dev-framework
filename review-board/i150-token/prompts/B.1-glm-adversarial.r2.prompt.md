@@ -135,14 +135,28 @@ malformed, missing, duplicate, type-edge, boundary-order, encoding, and normaliz
 Attack vectors relevant to this contract, judged from the two inputs.
 
 ## 9. Issues found
-Blocking findings (each with a reproduction), then should-fix, then minor. If you can substantiate
-nothing, say so plainly here — and still complete every remaining section.
+Three explicit severity subsections, in this order. If you can substantiate nothing, say so
+plainly under each subsection — and still complete every remaining section.
+
+### Blocking (Critical)
+Every blocking finding MUST include a reproduction; a failure hypothesis without one belongs in
+should-fix or minor, never here. Use a table with exactly these seven columns:
+`ID | Description | Location | Evidence | Reproduction | Observed vs expected | Suggested action`.
+
+### Should-fix (Major)
+Same seven-column shape. Static-inspection evidence is allowed here; every row still includes a
+reproduction, exact steps or input bytes, or an explicit statement of why no runnable
+reproduction exists.
+
+### Minor
+Same seven-column shape, with the same reproduction/proof-context rule.
 
 ## Watch-item re-attestation
-Write one sentence restating the invariant — comment or prose can never suppress a genuine
-code-only gate hit, ambiguity counts the row, open-region lines count as code, and the issue
-fixture fails toward firing — then one table row beginning `| glm Adversarial |` whose second cell
-is exactly CLEAN or BREACHED and whose third cell names any breached invariant or the word none.
+The permitted manifest bytes declare a `watch_item` value. Locate it yourself, quote it verbatim
+in this section, and adjudicate it against everything you reviewed — this prompt deliberately
+does not state its content. Then give one table row beginning `| glm Adversarial |` whose second
+cell is exactly CLEAN or BREACHED and whose third cell names any breached invariant or the word
+none.
 
 ## Verdict
 The first nonblank line under this heading must be exactly one of: `Approve`, `Request changes`,
