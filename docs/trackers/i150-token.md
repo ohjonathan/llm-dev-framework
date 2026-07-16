@@ -42,8 +42,8 @@ direct-run verifiers (Template 15 evidence rule).
 |---|---|---|---|---|---|
 | 0 | orchestrator | complete | `manifests/i150-token.yaml` + this tracker | direct-run: `verify-schema.sh --manifest` OK; `llm-dev verify` 4/4; `verify-grep-gates.sh --manifest` OK (4 gates); `grep-forbidden-symbols.sh --manifest` OK; `llm-dev review-seats` table above; branch re-anchor ancestry check `git merge-base --is-ancestor origin/main HEAD` pass | 2026-07-16 |
 | A | spec-author:claude | complete | `docs/specs/i150-token-spec.md` v1.0 | direct-run: W1 rc=1 (shell body dropped; legacy rc=0 control; heredoc rc=0 control), W2 rc=1 (JS body dropped), W3 rc=127 (`rg: command not found` under filtered PATH; rc=0 with rg), W4 rc=0 miss on README+ROADMAP+active doc with wording grep-confirmed present, rc=1 fire under covered docs/specs control, tree restored clean; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail OK; watch-item grep count 1; frozen target = the Phase-A commit carrying this row (SHA recorded in the B.1 dispatch intent and B.1 row) | 2026-07-16 |
-| B.1 | orchestrator (dispatcher) | pending | `docs/reviews/i150-token-B.1-*.md` + `review-board/i150-token/` | — | — |
-| B.3 | meta-consolidator:claude (self_review) | pending | `docs/reviews/i150-token-B.3-canonical-verdict.md` | — | — |
+| B.1 | orchestrator (dispatcher) | **halted (round 1 incomplete, 2/3 countable)** | `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`; verdict copies `…-B.1-codex-peer.r1.md` (Request changes, watch-item BREACHED, 2 blockers + 1 major) and `…-B.1-gemini-alignment.r1.md` (Approve, CLEAN); full wave evidence under `review-board/i150-token/` | direct-run: preflights green (cli-probe 5/5; codex logged in; NeuralWatt vars present; GLM mutex free; GLM id+prompt secret-scan clean); frozen target `9195a1bd` in intent; glm seat failed `malformed-output` (zero-byte stdout after its two permitted reads; no receipt; no S6a); `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches` (captured at `review-board/i150-token/B.1-r1-require-complete.txt`) | 2026-07-16 |
+| B.3 | meta-consolidator:claude (self_review) | not authored (consolidation halt: missing family verdict) | failed-gate adjudication stands in as the round record | see B.1 row | 2026-07-16 |
 | C | implementation-author:claude | pending | 4 governed paths | — | — |
 | D.2 | orchestrator (dispatcher) | pending | `docs/reviews/i150-token-D.2-*.md` | — | — |
 | D.3 | meta-consolidator:claude (self_review) | pending | `docs/reviews/i150-token-D.3-canonical-verdict.md` | — | — |
@@ -67,3 +67,22 @@ direct-run verifiers (Template 15 evidence rule).
   countable grandfather seat on 2026-07-14; the mandatory B.1 read-only
   readiness preflights decide, and a failed preflight is a stop (kickoff §6),
   not a dispatch.
+- 2026-07-16 (B.1 halt): all preflights passed and the one authorized fresh
+  coordinated three-family wave dispatched concurrently against frozen
+  target `9195a1bd`. codex completed (Request changes; independently
+  reproduced all four witnesses; two dangerous-direction contract blockers —
+  the nested-template residual vs the watch item, and phantom quote-state
+  seeding via single-quote semantics divergence with the frozen helper —
+  plus the live `manifests/` inventory omission). gemini/AGY completed
+  (Approve, CLEAN). The attested GLM seat ran 9.5 min, performed its two
+  permitted reads, then ended with ZERO stdout bytes → wrapper class
+  `malformed-output`, no artifact/receipt/S6a; route mechanics (mutex,
+  fresh-XDG, literal model, capture, redaction) all healthy. Wave therefore
+  mechanically incomplete (2/3): kickoff §5/§6 forbid same-round retry,
+  self-authorized round 2, substitution, and fallback → slice halted for a
+  maintainer ruling with all evidence preserved and committed. Exact status:
+  `verify-family-dispatch: FAILED — 1 violation(s) across 3 dispatches`;
+  `i150-token: halted; strict P3 not certified; #150 and #207 remain open;
+  maintainer decision required`. Note for the future authorized round: the
+  two codex blockers require a Phase-A spec revision (and a re-frozen
+  target) regardless of the GLM seat outcome.
