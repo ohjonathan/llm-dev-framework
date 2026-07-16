@@ -1,0 +1,9 @@
+FAIL pending:          i150-token-b1-codex-peer — no matching result entry
+FAIL pending:          i150-token-b1-gemini-align — no matching result entry
+FAIL pending:          i150-token-b1-glm-adv — no matching result entry
+verify-family-dispatch: FAILED — 3 violation(s) across 3 dispatches
+=== verify-family-dispatch (require-complete) ===
+Intent:  /Users/jonathanoh/Developer/workspaces/wt-i150-token/review-board/i150-token/B.1.r2-dispatch-intent.yaml (3 dispatches)
+Result:  (not present yet) (0 completed, 3 pending)
+---
+REQUIRE-COMPLETE-RC=1
