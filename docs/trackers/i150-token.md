@@ -94,3 +94,29 @@ direct-run verifiers (Template 15 evidence rule).
   no PR is opened** after the failed B.1 wave; the clean local branch is
   preserved as the evidence carrier, and the slice stops here awaiting
   maintainer authority.
+- 2026-07-16 (new maintainer authority — continuous through D.5): the
+  maintainer directed this preserved session to continue from clean HEAD
+  `349e8fbd`: revise the Phase-A spec to v1.1 for all three preserved codex
+  findings; incorporate the maintainer's independent pre-board audit
+  (count/seed region split; sticky `ambiguous_open` counting state for
+  unsupported JS interpolation AND embedded shell substitution inside open
+  dq/backtick regions; shell single-quote alignment constrained to
+  BASH_LIKE with the codex repro tracing states F,F,T,T; proven close-tail
+  handling generalized to Python triple strings; A2/A4/A8 clarified as
+  next-line-after-closer with same-closing-line matches documented as
+  conservative overcount; both `manifest` and `manifests` swept with a
+  dedicated stale-manifests self-test; ambiguity-poisoning and
+  quote-alignment mutations; all dependent counts RECALCULATED rather than
+  held — 21 end-to-end / 21 pins / 11 self-tests / 4 mutations); commit and
+  freeze a new target; run one fresh whole B.1 round 2 on unchanged routes
+  (codex peer, gemini/AGY alignment, attested literal glm-5.2 adversarial);
+  and only if B.1 round 2 is complete and B.3 permits, continue C → D.2 →
+  D.3 → in-scope D.4 with fresh affected review → one fresh D.5 wave, then
+  STOP at D.5 (pass or fail) with evidence and tracker committed. Prior
+  attempts stay immutable; new attempts are new immutable rows. Hard-halt
+  conditions: incomplete/non-countable board, remaining B.1 blocker,
+  route-integrity failure, scope escape, unresolved test failure, governed
+  drift. Explicitly HELD: post-board falsification, D.6, Phase E, git push,
+  PR, merge, issue closure, tag, release, Move 4+, and ALL GitHub contact.
+  #150/#207 stay open; strict P3 is NOT claimable (D.6 + falsification
+  held).

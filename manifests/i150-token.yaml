@@ -82,24 +82,24 @@ scope:
     exclude_pathspecs:
       - review-board/.external/
   cardinality_assertions:
-    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/JS bodies count; post-close comments drop; comment-seeded state cannot invert or leak; YAML keeps hash comments without shell state)"
+    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/JS bodies count; post-close comments drop; comment-seeded state cannot invert or leak; sticky ambiguity protects unsupported JS interpolation and embedded shell grammar; aligned shell single-quote semantics; python close-tail hardening; YAML keeps hash comments without shell state)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "eq:17"
+      expect: "eq:21"
     - name: "tokenizer: comment-aware fixture fully green (legacy + i150 cases)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh"
       expect: "exit-0"
     - name: "tokenizer: direct-import invariant fixture green with i150 language-routing pins (shell three delimiters; JS/TS backtick only; YAML-like hash comments without shell state)"
       command: "python3 examples/strip-comments-invariant-fixture.py"
       expect: "exit-0"
-    - name: "tokenizer: invariant fixture carries the i150 routing/escape/seeding pins"
+    - name: "tokenizer: invariant fixture carries exactly the i150 routing/escape/seeding/sticky/alignment pins"
       command: "python3 examples/strip-comments-invariant-fixture.py 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "gte:10"
+      expect: "eq:21"
     - name: "issue-187 fixture: deterministic self-tests pass and live sweep is clean"
       command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
       expect: "exit-0"
-    - name: "issue-187 fixture: rg-present hosts execute all ten self-tests (clean-pass, three stale surfaces, excluded categories, rg/grep agreement x2, rg-less grep path, two operational-error fail-closed cases)"
+    - name: "issue-187 fixture: rg-present hosts execute all eleven self-tests (clean-pass, three stale surfaces plus the stale manifests root, excluded categories, rg/grep agreement x2, rg-less grep path, two operational-error fail-closed cases)"
       command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\]'"
-      expect: "eq:10"
+      expect: "eq:11"
     - name: "tokenizer: strip_comments compiles"
       command: "python3 -m py_compile scripts/_lib/strip_comments.py"
       expect: "exit-0"
@@ -226,8 +226,14 @@ regression_guards:
   - name: "Do not give YAML-like files shell heredoc or multiline-quote semantics; keep their boundary-aware hash comments."
     command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] yaml'"
     owns_deliverable_id: i150-token
+  - name: "Do not let unsupported grammar reopen a suppression window: JS interpolation and embedded shell substitution inside open string regions enter a sticky ambiguous counting state, and aligned shell single-quote semantics keep the codex reproduction counting."
+    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (JS unsupported interpolation|unsupported embedded shell grammar|aligned shell single-quote|python triple close-tail)'"
+    owns_deliverable_id: i150-token
   - name: "Do not let the issue-187 sweep depend on rg: a PATH without rg must select and execute the grep backend."
     command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] rg-less PATH'"
+    owns_deliverable_id: i150-token
+  - name: "Do not drop the live manifests root from the active sweep inventory."
+    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] stale manifests root fails'"
     owns_deliverable_id: i150-token
   - name: "Do not let a backend or path error masquerade as a clean issue-187 scan; operational errors fail closed with a backend-specific diagnostic."
     command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE 'PASS \\[i150-187\\] (grep|rg) operational error'"
