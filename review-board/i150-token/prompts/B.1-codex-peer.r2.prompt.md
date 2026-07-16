@@ -2,7 +2,9 @@ You are the Codex peer reviewer for `i150-token` at phase B.1, **round 2** — o
 coordinated strict three-seat design board. Round 1 is preserved failed evidence (its GLM seat
 produced no artifact); **nothing from round 1 carries over, including your own round-1 verdict.**
 The contract has been revised five times since round 1 (v1.1 through v1.4 were each
-pre-dispatch-falsified with NO round-2 seat run); you review **v1.5** fresh.
+pre-dispatch-falsified with NO round-2 seat run); you review **v1.5** fresh. Your lens is quality
+and completeness: is this contract well-designed, complete, clear, and implementable without
+follow-up questions? Your job is to find problems; if you find none, look harder.
 
 ## REVIEW TARGET — review THIS commit, not the current HEAD
 
@@ -21,38 +23,29 @@ must be exactly `---`. **No narration, preamble, plan, or commentary before or a
 fence.** You may additionally write `review-board/i150-token/B.1-codex-peer.r2.md` with the same
 bytes, but stdout alone must be sufficient. Do not write any other file.
 
-## YOU MUST ACTUALLY RUN THE SHELL
+## SHELL EXECUTION AND EVIDENCE HONESTY (labels are earned, not declared)
 
-- Execute repository commands and inspect the frozen tree directly; this prompt is a summary, not
-  evidence. Do not approve on the strength of this text.
-- If your shell fails, be honest and NON-APPROVING: label evidence `static-inspection` and return
-  `Request changes` or `Reject` on evidence grounds. Never claim direct-run results you did not
-  obtain.
+- You are expected to execute repository commands and inspect the frozen tree directly; this
+  prompt is a summary, not evidence. Do not approve on the strength of this text.
+- **Frontmatter rule.** List `evidence_labels_used: [direct-run]` ONLY if you actually executed
+  the repository checks you cite. If your shell fails or you only read this prompt, list
+  `evidence_labels_used: [static-inspection]`, state that limitation plainly in your artifact,
+  and return `Request changes` or `Reject` on evidence grounds. **Never predeclare or claim a
+  stronger label than the evidence you actually produced.**
+- Before claiming any file, path, or section is absent — or that any search came up empty — run
+  and cite the three-command attestation: current branch, commit identity, and whether the path
+  is tracked (`git branch --show-current`; `git rev-parse HEAD`; `git ls-files <path>`).
 
-## Redaction and honesty rules (violating these fails the dispatch)
+## Redaction rules (body only)
 
-- Never begin a line, bullet, or table cell with a word followed by a colon and a value. Write
-  sentences.
+These prohibitions apply to the artifact BODY OUTSIDE the required YAML frontmatter block; the
+required frontmatter is mandatory and must be emitted exactly.
+
+- In the body, never begin a line, bullet, or table cell with a word followed by a colon and a
+  value (`Signature: …`, `Key: …`, `Token: …`). Write sentences.
 - Do not paste API keys, bearer tokens, absolute filesystem paths, or environment values.
 - Never write the digit nine immediately before the words "field" or "fields" — use `<N>-field` /
   `<N> fields` as the spec does.
-
-Required frontmatter:
----
-id: i150-token-B.1-codex-peer-r2
-deliverable_id: i150-token
-phase: B.1
-role: peer
-family: codex
-evidence_labels_used: [direct-run]
-status: completed
----
-
-# B.1 Codex Peer Review (Round 2)
-
-The implementation is **not written**; this reviews the revised **Phase-A contract v1.5** only:
-`docs/specs/i150-token-spec.md` (its §0 records the whole falsification chain) plus the
-recalibrated `manifests/i150-token.yaml`.
 
 ## What v1.5 claims (verify each at the target commit)
 
@@ -62,8 +55,7 @@ recalibrated `manifests/i150-token.yaml`.
    shell double quote; `$(` in an open shell backtick; unrecognized `<<` introducers. Escaped
    forms inert (A23). One shared predicate — `_sticky_trigger` — is consulted by both quote
    scanners and the heredoc fallback, and one mutation (M-C) disables it to kill A18, A21, A22,
-   A24, and A28 together. Judge coherence, implementability, and completeness for the stated
-   class.
+   A24, and A28 together.
 2. **Count/seed split** (spec §4.1.2a): `_scan_code_regions(content, lang, in_block) ->
    (count_region, seed_region, block_open)`; the public `find_code_region` is a projection-only
    wrapper; the sole divergence is the unterminated-block ambiguous tail (A30 E2E; P21 direct
@@ -97,7 +89,7 @@ recalibrated `manifests/i150-token.yaml`.
    exactly-once regression guards (verify a guard cannot be satisfied by duplicate labels);
    row-level §11 enumeration; the kickoff in forbidden_paths; §3.1 blob table matching the target
    (verify the hashes yourself); the active §3/§3.1 target/prep language and the §10.1 diagram
-   totals consistent with v1.5 and 33/33 (the exact defects that falsified v1.4).
+   totals consistent with v1.5 and 33/33.
 
 ## Inspect (at the target commit)
 
@@ -108,20 +100,57 @@ recalibrated `manifests/i150-token.yaml`.
 `scripts/grep-code-only.sh`, the EH-15-A table in `scripts/verify-all.sh`, and (context only,
 nothing settled) `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`.
 
-## Report your evidence honestly
+## Required frontmatter
 
-In `## Scope Checked`, state which commands you ran and which files you read, and confirm you
-reviewed the target commit. If your shell failed, say so, label the evidence `static-inspection`,
-and do not approve.
+---
+id: i150-token-B.1-codex-peer-r2
+deliverable_id: i150-token
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]   # ONLY if you actually executed the checks; otherwise write [static-inspection] and do not approve
+status: completed
+---
 
-Use sections:
-## Scope Checked
-## Issues Found
+# B.1 Codex Peer Review (Round 2)
+
+Use exactly these sections, in order (Template 03 fixed scaffolding, plus the slice's watch-item
+section):
+
+## 1. Completeness check
+Missing sections, gaps in coverage. Cite spec section or file with line context.
+
+## 2. Diagram-prose cross-reference
+Every component in the diagrams appears in the prose and vice versa; mismatches are blocking. Use
+a table with columns for the diagram component, whether it is in prose, the prose component, and
+whether it is in the diagrams.
+
+## 3. Quality assessment
+Design quality, clarity, implementability. Two to four paragraphs. State here which commands you
+actually ran and which files you actually read, and confirm you reviewed the target commit rather
+than a later tree; if your shell failed, say so here and label the evidence accordingly.
+
+## 4. UX review
+Operator-facing implications: fixture output readability, diagnostic quality, gate ergonomics.
+
+## 5. Issues found
+Three severity subsections, each a table with columns for the finding id, description, location,
+evidence label, reproduction, and suggested action:
+### Blocking (Critical)
+Blocking findings require executed evidence with a citation.
+### Should-fix (Major)
+### Minor
+
+## 6. Positive observations
+What is done well. Required — absence reads as unearned severity.
+
 ## Watch-item re-attestation
-## Verdict
-
-In `## Watch-item re-attestation`, quote the manifest's `watch_item` string and give one table row
+Quote the manifest's `watch_item` string and give one table row
 `| codex Peer | CLEAN or BREACHED | <invariants breached, or none> |` judged against contract v1.5.
 
-Under `## Verdict`, the first nonblank line must be exactly one of: `Approve`, `Request changes`,
-`Reject`, or `Concur`.
+## Verdict
+The first nonblank line under this heading must be exactly one of: `Approve`, `Request changes`,
+`Reject`, or `Concur` — no punctuation or commentary on that line; reasoning on later lines.
+
+## Notes
+Anything that does not fit above (may be empty).

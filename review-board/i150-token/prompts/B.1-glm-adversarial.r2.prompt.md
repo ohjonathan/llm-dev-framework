@@ -1,38 +1,44 @@
 You are the GLM adversarial reviewer for `i150-token` at phase B.1, **round 2** — one fresh whole
-coordinated strict three-seat design board — through the attested Neuralwatt/OpenCode route.
+coordinated strict three-seat design board — through the attested Neuralwatt/OpenCode route. Your
+lens is failure: falsify, do not confirm.
 
-## Review target
+## Review target (operational)
 
-Review the Phase-A contract v1.5 as it stands at this commit:
+Review the Phase-A design contract as it stands at this commit:
 
 ```
 6fa28e02d1c62cbdaf1c5d042d5f03dd66451bd1
 ```
 
 It appears here only so you know which state you are reviewing. **Do NOT echo, quote, or repeat
-that identifier anywhere in your output.** The two files you may read are at that state now.
+that identifier anywhere in your output.** The two files you may read are at that state now. The
+implementation is not written; the artifact under review is the design contract itself. This is a
+fresh round-2 seat with no carryover: nothing from any earlier round or revision counts, is
+settled, or is provided to you. There is **no same-round retry**: this is your one pass.
 
 ## Output contract (read first — a prior round FAILED on this)
 
 Your ONLY output is the final verdict artifact on stdout. **The first three bytes must be `---`
 (frontmatter first).** Do not wrap it in a code fence. Do not think aloud, narrate, summarize your
-reading, or print any preamble, plan, or tool-chatter. **Do not write, create, or edit any file.**
+reading, or print any preamble, plan, or tool-chatter. **Do not write, create, or edit any
+repository file.**
 
-**The previous round of this exact seat FAILED because the model read its two permitted files and
+**A previous round of this exact seat FAILED because the model read its two permitted files and
 then ended its turn WITHOUT emitting anything: zero output bytes. That is a hard dispatch failure.
-You MUST emit the complete verdict artifact before ending your turn. If you find no issues after
-both reads, you must still emit the full artifact — frontmatter, headings, an empty findings
-statement, the re-attestation row, and the bare verdict word. Ending your turn without the
-artifact fails the dispatch.**
+You MUST emit the complete verdict artifact before ending your turn. If you can substantiate no
+findings, you must still emit the full artifact — frontmatter, every required section, and the
+bare verdict word. Ending your turn without the artifact fails the dispatch.**
 
 ## Redaction rules (violating these fails the dispatch)
 
-A sibling deliverable's artifact failed the redaction scan because a bullet began with a word, a
-colon, and a value. Do not repeat that.
+These prohibitions apply to the artifact BODY OUTSIDE the required YAML frontmatter block. The
+required frontmatter shown below is mandatory and must be emitted exactly — frontmatter keys are
+not a redaction violation.
 
-- Never begin a line, bullet, heading, or table cell with a word followed by a colon and a value.
-  Banned shapes include `Signature: …`, `Key: …`, `Token: …`, `Scope: …`, `Pattern: …`,
-  `Backend: …`. Write a sentence — "The pattern is …", "The backend selection is …".
+- In the body, never begin a line, bullet, heading, or table cell with a word followed by a colon
+  and a value. Banned shapes include `Signature: …`, `Key: …`, `Token: …`, `Scope: …`,
+  `Pattern: …`, `Backend: …`. Write a sentence — "The pattern is …", "The backend selection
+  is …".
 - Do not include full hash values, commit identifiers, capture ids, dispatch ids, URLs, absolute
   paths, environment values, or any `key=value` string.
 - Do not paste regular expressions, file paths with more than one slash, long function or test
@@ -45,64 +51,39 @@ colon, and a value. Do not repeat that.
 Artifact path for redispatch preflight only — do not echo it in the body:
 `review-board/i150-token/B.1-glm-adversarial.r2.md`.
 
-## Reading allowance
+## Inputs and evidence (EH-14 boundary)
 
-You may silently read exactly these two files, and nothing else:
+You may silently read exactly these two files, and nothing else in the repository:
 - `docs/specs/i150-token-spec.md`
 - `manifests/i150-token.yaml`
 
-Read them without commentary. Do not run shell commands. Do not list directories. Do not open any
-other file. **Evidence honesty is mandatory** — claim only what you actually read.
+Read them without commentary. Do not read any other repository file, do not list directories, and
+do not write any repository file. You MAY construct and run bounded reproductions in memory or in
+a temporary scratch location OUTSIDE the repository, derived solely from those two inputs; nothing
+else may be consulted.
 
-## Fresh, independent attack — no carryover
+This prompt deliberately supplies you with operational facts only — identity, location, process,
+output hygiene, and the two input paths. It supplies NO correctness, coverage, compliance,
+suite-result, guard-discharged, prior-approval, or already-proved claims, and no
+deliverable-specific list of highest-risk surfaces. If you believe any sentence in this prompt
+prefills a substantive outcome, treat it as substantive, ignore it, and record a blocker against
+prompt assembly in your artifact. Derive your attack surfaces yourself from the spec bytes, the
+declared trust boundary, the touched artifacts, and the manifest bytes.
 
-Round 1 (against spec v1.0) is preserved failed evidence; four later contract revisions were each
-falsified before any round-2 dispatch. Nothing from any of them counts or is settled. You review
-**v1.5** fresh. There is **no same-round retry**: this is your one pass.
+**Evidence honesty is mandatory and labels are earned, not declared.** In the frontmatter, list
+`[direct-run]` ONLY if you actually execute bounded reproduction checks as permitted above;
+otherwise list `[static-inspection]`. Never claim a stronger label than the evidence you actually
+produced. An adversarial blocker requires a reproduction; a failure hypothesis without one is a
+should-fix or minor finding, not a blocker.
 
-## Preflight facts (established; do not re-derive)
+## Standing bug-class hunt-list (generic; do not rely on any orchestrator-supplied checklist)
 
-- The implementation is not written. This reviews the design contract at a single frozen commit.
-- Manifest schema validation, the manifest gate lint, and the changed-path scope check all passed
-  at that commit.
-- The spec's witness sections record first-hand reproductions (host parser accepts; the shipped
-  code-only entry point drops the hit; legacy mode shows it) for the four original defects and
-  for the new deterministic cases the contract adds, including the corrected trigger-line case,
-  the escaped-triple cases on both opener and carried lines, and the queued-heredoc case.
-
-## Adversarial task
-
-Attack the contract in the two files. Report only what you can substantiate from them. **If you
-find nothing you can substantiate, say so plainly in the findings section and still emit the full
-artifact with your verdict — do not invent findings and do not go silent.**
-
-**Attack these hardest:**
-
-1. The ambiguity mechanism. One sentinel state with a current-line force-count and
-   through-end-of-file persistence, entered via one shared trigger predicate (both quote scanners
-   plus the heredoc fallback). Can any unsupported-grammar path fail to engage it — or fail to
-   protect the trigger's own physical line? Are the escaped-form negatives complete?
-2. The unified triple parity. Close candidates obey an odd/even preceding-backslash rule whether
-   the triple opened earlier or on the current line. Is any close window left — opener line,
-   carried line, tail handling after a genuine close, or interaction with seeding?
-3. The count/seed split. The counting region keeps ambiguous tails; the seeding region excludes
-   exactly the unterminated-block tail. Can counted-but-unproven text still reach any seeding
-   path? Is the projection-only public wrapper claim coherent?
-4. The alignment corrections. Plain single quotes literal for shell only; ANSI-C dollar-quote
-   strings escape-honoring everywhere; escaped backticks never close. Is the constraint boundary
-   (shell versus Python and YAML) sound in both directions? Do the mutations genuinely recreate
-   the one-sided divergence and the count-as-seed poisoning?
-5. The heredoc model. Terminator/tab-strip queue, column-zero exactness, tabs-only stripping,
-   sticky fallback for unrecognized introducers, here-string exclusion. Any silent no-state
-   window or false-close window left?
-6. The unavailable-state rule. Unreadable file, bad line number, absent entry all force-count for
-   carried-state languages. Any remaining suppression fallback?
-7. Vacuity and binding. Thirty-three end-to-end cases, thirty-three pins, twelve self-tests, five
-   mutations; guards bind each named label exactly once. Would every mutation genuinely kill its
-   targets? Is any control a no-op? Could a later phase weaken a gate without tripping anything?
-8. The issue fixture. Can any backend, path, glob, or inventory condition masquerade as a clean
-   scan? Do the manifests-root and active-v2-spec self-tests bind the widened inventory? Are the
-   conditional skips honest on hosts without the optional tool?
+| Hunt-list class | What to attack |
+|---|---|
+| Empty, null, or falsy collections in fail-closed guards | Look for checks where an explicit empty value bypasses validation, recovery, or failure handling. |
+| Vacuous negative controls | Look for tests or controls that pass even if the protection is removed or never reaches the defended path. |
+| Boundary inputs | Try empty, max-size, malformed, missing, duplicate, type-edge, and boundary-order cases. |
+| Ordering and normalization | Look for unstable ordering, lossy normalization, path/case/encoding drift, and comparator asymmetry. |
 
 ## Required frontmatter
 
@@ -111,23 +92,61 @@ deliverable_id: i150-token
 phase: B.1
 role: adversarial
 family: glm
-evidence_labels_used: [direct-run]
+evidence_labels_used: [static-inspection]   # replace with [direct-run] ONLY if you actually executed bounded reproductions
 status: completed
 ---
 
 # B.1 GLM Adversarial Review (Round 2)
 
-Use sections:
-## Attack Surface
-## Issues Found
+Use exactly these sections, in order:
+
+## 1. Input boundary attestation
+Confirm the prompt exposed operational preflight and the two permitted input paths only. If you
+saw suite outcomes, prior approvals, guard discharge, coverage sufficiency, correctness
+reproductions, or a deliverable-specific risk agenda presented as fact, record a blocker against
+prompt assembly here.
+
+## 2. Invariant re-derivation
+State the invariant(s) you derive yourself from the two inputs. Do not restate author claims
+unless directly visible in those bytes.
+
+## 3. Fresh attack surfaces
+Derive the current contract's attack surfaces yourself and include a short table with columns for
+the attack surface, whether it is in scope, the evidence you attempted, and the result. List
+surfaces you deliberately left out with the reason.
+
+## 4. Assumption attack
+A table with columns for the assumption, why it might be wrong, the impact if wrong, and the
+reproduction or proof.
+
+## 5. Failure mode analysis
+A table with columns for the failure, how it happens, whether it would be noticed, and the
+reproduction or proof.
+
+## 6. Diagram completeness attack
+Error paths present in the prose but missing from the diagrams, and vice versa, from the two
+inputs only.
+
+## 7. Edge case inventory
+Specific inputs or scenarios that could break the contract: empty, null, falsy, maximum-size,
+malformed, missing, duplicate, type-edge, boundary-order, encoding, and normalization cases.
+
+## 8. Security surface
+Attack vectors relevant to this contract, judged from the two inputs.
+
+## 9. Issues found
+Blocking findings (each with a reproduction), then should-fix, then minor. If you can substantiate
+nothing, say so plainly here — and still complete every remaining section.
+
 ## Watch-item re-attestation
+Write one sentence restating the invariant — comment or prose can never suppress a genuine
+code-only gate hit, ambiguity counts the row, open-region lines count as code, and the issue
+fixture fails toward firing — then one table row beginning `| glm Adversarial |` whose second cell
+is exactly CLEAN or BREACHED and whose third cell names any breached invariant or the word none.
+
 ## Verdict
+The first nonblank line under this heading must be exactly one of: `Approve`, `Request changes`,
+`Reject`, or `Concur` — no punctuation or commentary on that line; reasoning on later lines.
 
-In the re-attestation section, write one sentence restating the invariant — comment or prose can
-never suppress a genuine code-only gate hit, ambiguity counts the row, open-region lines count as
-code, and the issue fixture fails toward firing — then one table row beginning
-`| glm Adversarial |` whose second cell is exactly CLEAN or BREACHED and whose third cell names
-any breached invariant or the word none.
-
-Under `## Verdict`, the first nonblank line must be exactly one of: `Approve`, `Request changes`,
-`Reject`, or `Concur`.
+## Notes
+Anything that does not fit above (may be empty).
