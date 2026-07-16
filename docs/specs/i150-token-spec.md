@@ -3,13 +3,52 @@ id: i150-token-spec
 deliverable_id: i150-token
 role: spec-author
 family: claude
-version: 1.3
+version: 1.4
 status: draft-for-review
 ---
 
-# Spec v1.3 — i150-token
+# Spec v1.4 — i150-token
 
 ## 0. Revision record
+
+**v1.3** (`9b68dba4`) — pre-dispatch-falsified by three independent
+read-only audits before any round-2 seat ran (no other blocker or major
+survived those audits; manifest/inventory, the rest of the algorithm,
+enumeration, diagrams, scope, and mechanical gates were clear). **v1.4
+(this revision)** corrects the two reproduced blockers:
+
+1. **Opener-line triple-parity gap (dangerous direction).** v1.3 made
+   `scan_triple_close` parity-aware only for lines STARTING inside an open
+   triple; code-context seeding still called the parity-blind
+   `detect_open_triple`, so a valid opener line containing an escaped
+   delimiter (`DOC = """prefix \""" still inside`) ended CLOSED and the
+   next genuine body line was dropped — reproduced at the shipped entry
+   point (py-compile rc=0; code-only rc=1; legacy control shows the hit).
+   v1.4 unifies triple scanning: while a triple is open — whether opened
+   earlier OR on the current line — every close candidate uses the same
+   odd/even consecutive-backslash parity rule (`detect_open_triple` is
+   extended; §4.1.2(c), §4.1.3, §12). New end-to-end case **A33** (the
+   exact three-line shape) and direct pin **P33** (the opener-line helper
+   remains OPEN after line 1 and the body line force-counts); A31/P24
+   remain the distinct carried-line close proofs.
+2. **Current-document lifecycle truth contradiction.** The tracker's
+   v1.2-era working note and the log's v1.2 section still asserted in
+   present tense that all round-2 intent/prompts were regenerated against
+   v1.2 — never true (at `a0f2e2c1` the intent and the extant
+   codex/gemini prompts still bound the v1.1 SHA and the GLM prompt was
+   absent; found before dispatch and removed by v1.3). Both current
+   documents now state that accurately; git history preserves the
+   original false revision.
+
+Recalculated current counts: **33 end-to-end cases (A1–A33), 33 direct
+pins (P1–P33), 12 self-tests (S1–S12), 5 mutations (M-A–M-E)**; A33's
+exact PASS label joins a per-label exactly-once guard. The untracked
+v1.3-bound round-2 intent was removed before this commit; the fresh
+round-2 packet is generated only after this v1.4 target exists, in a
+distinct board-prep commit. NO round-2 seat has run against any falsified
+target.
+
+### Prior revision record (v1.3 and earlier)
 
 **v1.0** (`9195a1bd`) — board-falsified by the preserved, failed B.1
 round 1 (codex Request changes, three findings; GLM seat failed;
@@ -112,9 +151,9 @@ In scope:
       escaped-backtick alignment; triple-close parity; heredoc terminator
       exactness and unsupported-form fallback; unavailable-state
       force-count; YAML config split.
-- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 32 new
+- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 33 new
       deterministic end-to-end cases (labels `[i150]`, §6.1).
-- [x] `examples/strip-comments-invariant-fixture.py` — 32 new direct-import
+- [x] `examples/strip-comments-invariant-fixture.py` — 33 new direct-import
       pins (labels `[i150]`, §6.2).
 - [x] `examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh`
       — full rewrite: backend selection, deterministic active-doc inventory
@@ -131,7 +170,7 @@ Observable behavior only; each criterion is realized by the named cases:
    heredocs), triple string containing an escaped delimiter, or JS/TS
    template literal is reported by code-only mode with its file and line,
    exactly as legacy mode reports it (A1, A3, A5, A7, A17, A25, A26, A27,
-   A31, A32).
+   A31, A32, A33).
 2. A gate token in an ordinary comment on the physical line after a string
    region closes is not reported (A2, A4, A8; the same-closing-line
    overcount is documented, not reported as a defect).
@@ -232,7 +271,7 @@ authoring time): comment-seeded triple inversion (A12), triple close-tail
 reopen (A20), flat-scanner suppression around unsupported grammar (A18,
 A21, A22, A24), escaped-backtick same-line misclose (A29), heredoc
 leading-space false-terminator (A26), heredoc queue truncation (A32),
-escaped-triple false close (A31), and ANSI-C misclose (A25).
+escaped-triple false close on a carried line (A31), escaped-triple false close on the opener line itself (A33), and ANSI-C misclose (A25).
 
 ### 4.1 Component 1 — `scripts/_lib/strip_comments.py` (MODIFY)
 
@@ -311,10 +350,18 @@ force-count only ever ADD counted rows.
   (state, tail_start)`: for a line STARTING inside an open quote/ANSI
   region; same escape and sticky rules; on close returns the index just
   past the closer.
-- `scan_triple_close(content, delim) -> (still_open, tail_start)`: for a
-  line starting inside an open Python triple string; a candidate delimiter
-  preceded by an ODD number of consecutive backslashes is escaped and does
-  not close; even (including zero) closes (A31/P24).
+- **Unified triple parity (v1.4).** While a triple string is open —
+  whether it opened on an EARLIER line or on the CURRENT line — every
+  close candidate obeys the same rule: a candidate delimiter preceded by
+  an ODD number of consecutive backslashes is escaped and does not close;
+  even (including zero) closes. Realized in BOTH triple scanners:
+  `scan_triple_close(content, delim) -> (still_open, tail_start)` for
+  lines starting inside an open triple (A31/P24), and the EXTENDED
+  `detect_open_triple(content, open_delim)` for code-context/opener-line
+  scanning, so an opener line containing an escaped delimiter stays OPEN
+  (A33/P33). Opener candidates while NO triple is open are unaffected by
+  preceding backslashes (a stray backslash in code context is not string
+  text).
 
 **(d) Heredoc model.** `_scan_heredoc_openers(text) -> (openers,
 ambiguous)`: recognizes, in proven code, `<<` / `<<-` followed by an
@@ -351,8 +398,9 @@ Per physical line:
    - otherwise the whole line falls through.
 3. Code context: `_scan_code_regions` yields `(count_region, seed_region,
    block_open)`; seed every opener FROM `seed_region` ONLY —
-   `detect_open_triple(seed_region, …)`,
-   `_scan_heredoc_openers(seed_region)`,
+   the parity-aware `detect_open_triple(seed_region, …)` (an opener line
+   whose escaped delimiter would fool a parity-blind toggle stays OPEN —
+   A33/P33), `_scan_heredoc_openers(seed_region)`,
    `detect_open_multiline_quote(seed_region, "", lang)`. If any yields
    `AMBIGUOUS_OPEN`, set it AND overwrite `states[idx]` to force-count
    (trigger-line rule, A24/P22).
@@ -390,7 +438,7 @@ force-counts (P28–P30). Languages with no carried-state features
 
 ### 4.2 Component 2 — `examples/grep-code-only-comment-aware-fixture.sh` (MODIFY)
 
-Add the 32 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
+Add the 33 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
 existing cases byte-identical). Every multi-line JS/shell/python input
 shape in §6.1 was verified with `node --check`, `bash -n`, or a Python
 compile at authoring time, and every fails-on-main case was reproduced at
@@ -398,7 +446,7 @@ the shipped entry point (rc=1) before freezing.
 
 ### 4.3 Component 3 — `examples/strip-comments-invariant-fixture.py` (MODIFY)
 
-Add the 32 `[i150]` direct-import pins of §6.2. The YAML routing pin is
+Add the 33 `[i150]` direct-import pins of §6.2. The YAML routing pin is
 REWRITTEN (the config split invalidates the shared-object assertion by
 design). P28–P30 drive the module as a subprocess over crafted stdin rows.
 Every other existing pin stays byte-identical.
@@ -451,7 +499,7 @@ uniquely determined fix.
 
 ## 6. Test Strategy
 
-### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 32)
+### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 33)
 
 | # | Label (suffix after `[i150] `) | Input shape (host-parser verified) | Expected |
 |---|---|---|---|
@@ -487,6 +535,7 @@ uniquely determined fix.
 | A30 | `unterminated block tail counts but never seeds` | `const a = 1; /* octokit opens ` + backtick + ` here` ⏎ `still comment` ⏎ `*/ code();` ⏎ `// octokit only a real comment now` (js) | rc0; line 1 emitted; line 4 NOT emitted (a count-as-seed leak would emit it) |
 | A31 | `escaped triple delimiter does not close; the later body hit counts` | `DOC = """` ⏎ `prefix \""" still inside` ⏎ `# octokit genuine triple body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced**: the parity-blind close at the escaped delimiter drops it) |
 | A32 | `queued heredocs close in order; the second body still counts` | `cat <<A <<B` ⏎ `body A` ⏎ `A` ⏎ `# octokit inside B` ⏎ `B` (bash-checked) | rc0; line 4 emitted (**shipped rc=1 reproduced**: the single-slot model ends all heredoc state at the first terminator) |
+| A33 | `escaped triple delimiter on the opener line stays open; the body hit counts` | `DOC = """prefix \""" still inside` ⏎ `# octokit genuine triple body` ⏎ `"""` (py-checked) | rc0; line 2 emitted (**shipped rc=1 reproduced**: the parity-blind opener-line toggle closes at the escaped delimiter and drops it) |
 
 Note (audit clarification): A2/A4/A8 drop a comment on the physical line
 AFTER the closer. A comment-only match on the closing line itself is
@@ -497,7 +546,7 @@ overcount, not a defect.
 Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24+A28→M-C; A19→M-D;
 A30→M-E.
 
-### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 32)
+### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 33)
 
 | # | Pin |
 |---|---|
@@ -533,6 +582,7 @@ A30→M-E.
 | P30 | out-of-range line number force-counts the matched row (subprocess) |
 | P31 | comment-strip same-line escaped backtick: the slash-comment shape inside the still-open template is NOT stripped (A29 text) |
 | P32 | `find_code_region(content, lang, in_block)` equals the `(count_region, block_open)` projection of `_scan_code_regions` (wrapper compatibility) |
+| P33 | opener-line triple parity: `detect_open_triple` on the A33 opener line returns still-OPEN, and precompute records the following body line as force-count |
 
 ### 6.3 Issue-187 fixture self-tests (label prefix `[i150-187]`; 12 outcome lines on every host)
 
@@ -605,7 +655,7 @@ full `bash scripts/verify-all.sh`, and the emitted
 | # | Risk | Direction | Mitigation |
 |---|---|---|---|
 | R1 | New carried/sticky state drops a real hit | dangerous | carried, ANSI, heredoc-queue, ambiguity, and unavailable-state paths only ever FORCE counting; count semantics elsewhere unchanged; A16/A17 controls; per-lens watch-item re-attestation |
-| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A32, P8–P32); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31, A32) prove the direction of each fix first-hand |
+| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A33, P8–P33); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31–A33) prove the direction of each fix first-hand |
 | R3 | Sticky/force-count overcount (trigger line through EOF; unrecognized heredocs; comment-only closing lines) | convenience (overcount) | deliberate and pinned (P13/P17/P18/P22/P27; §6.1 note); the invariant forbids suppression, not overcounting |
 | R4 | #207 inventory misses a live surface or flags truthful history | convenience/false-fire | explicit reviewable inventory incl. `manifests` and active v2 specs (§4.5); S2–S5, S11, S12 prove both directions |
 | R5 | Backend divergence (rg ignore semantics vs grep -r) | convenience (grep broader) | documented; S6/S7 agreement on controlled trees |
@@ -760,7 +810,8 @@ Configs, constants, helpers, and states:
 | §4.1.2b | trigger-line force-count overwrite | `precompute_line_states` step-3 overwrite | function |
 | §4.1.2c | forward scanner incl. ANSI open | `detect_open_multiline_quote(content, open_quote, lang)` | function |
 | §4.1.2c | close-scan with tail index | `scan_multiline_quote_close(content, open_quote, lang)` | function |
-| §4.1.2c | triple close with parity | `scan_triple_close(content, delim)` | function |
+| §4.1.2c | triple close with parity (carried lines) | `scan_triple_close(content, delim)` | function |
+| §4.1.2c | opener-line triple parity (unified rule) | extended `detect_open_triple(content, open_delim)` | function |
 | §4.1.2d | heredoc opener queue `(terminator, strip_tabs)` | `_scan_heredoc_openers(text)` | function |
 | §4.1.3 | force-count tuple contract | `precompute_line_states` return value | function |
 | §4.1.3 | unavailable-state force-count | matched-row loop in `main()` | function |
@@ -838,6 +889,7 @@ comment-aware fixture's assert with the exact `[i150]` label):
 | A30 | assert `[i150] unterminated block tail counts but never seeds` |
 | A31 | assert `[i150] escaped triple delimiter does not close; the later body hit counts` |
 | A32 | assert `[i150] queued heredocs close in order; the second body still counts` |
+| A33 | assert `[i150] escaped triple delimiter on the opener line stays open; the body hit counts` |
 
 Direct pins (§6.2; anchor type `test`; each anchor is the invariant
 fixture's check with the exact `[i150]` label):
@@ -876,6 +928,7 @@ fixture's check with the exact `[i150]` label):
 | P30 | check `[i150] P30 out-of-range line number force-counts (subprocess)` |
 | P31 | check `[i150] P31 same-line escaped backtick not stripped by comment-strip` |
 | P32 | check `[i150] P32 wrapper equals the scan projection` |
+| P33 | check `[i150] P33 opener-line escaped triple stays open; body line force-counts` |
 
 Self-tests (§6.3; anchor type `test`; each anchor is the issue-187
 fixture's self-test emitting the exact `[i150-187]` label):
@@ -911,7 +964,7 @@ Mutations (§6.4; anchor type `test`; each anchor is a section of
 | Helper (path / signature) | Existing consumer shape | New consumer need | Disposition | Rationale |
 |---------------------------|-------------------------|-------------------|-------------|-----------|
 | `find_code_region(content, lang, in_block)` | matched-line comment stripping (count) | projection-only wrapper over `_scan_code_regions`; count semantics byte-compatible EXCEPT the pinned shell sq/ANSI/escaped-backtick corrections | **Extend internally** (public signature unchanged; exceptions pinned A19/A25/A29, P14/P23/P31/P32) | single comment-boundary authority; the phantom class is closed by proven-seed consumption |
-| `detect_open_triple(content, open_delim)` | full-line seeding | seed from `seed_region`; close side handled by parity-aware `scan_triple_close` | **Extend call-site input** (signature unchanged) | A12/A20/A31, P10/P20/P24 |
+| `detect_open_triple(content, open_delim)` | full-line seeding; parity-blind toggling | seed from `seed_region` AND parity-aware close candidates while a triple is open on the same line | **Extend semantics + call-site input** (signature unchanged; the shipped parity-blind close is a pinned dangerous-direction defect) | A12/A20/A31/A33, P10/P20/P24/P33 |
 | `detect_heredoc_open(content)` | single-terminator detection, whitespace-stripped close, `\'` escape | REPLACED by `_scan_heredoc_openers` queue + ambiguity fallback + literal-sq context; exact col-0 / tabs-only terminator match at close | **Diverge (new helper; old name retired at its call sites)** | the shipped close rule accepts a leading-space fake terminator (A26), truncates queues (A32), and cannot express ambiguity (P25–P27); no backtick context consumed (truthful boundary) |
 | shipped issue-187 `rg` invocation | hard-coded `rg -n` | backend-neutral `scan` | **Diverge (rewrite within the same fixture)** | the hard dependency IS the defect (W3); pattern + exit contract preserved |
 
@@ -920,8 +973,8 @@ Mutations (§6.4; anchor type `test`; each anchor is a section of
 | Item | Result | Evidence |
 |---|---|---|
 | No TBD/placeholder content | yes | direct-run: full-text pass |
-| Implementable without follow-up questions | yes | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (32/32/12) and 5 mutations |
+| Implementable without follow-up questions | yes | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (33/33/12) and 5 mutations |
 | Both diagrams present, components match prose, error paths shown | yes | §10.1 carries both fixture components, the mutation/validation flow with the sha256 restore step, distinctly labeled `[ext:*]` host dependencies (git, python3, node authoring-time, bash, filesystem, grep, optional rg, shasum), and every error-to-count path; §10.2 carries the AMBIGUOUS_OPEN sink with `_sticky_trigger`, the trigger-line rule, the heredoc queue, ANSI state, and parity closers |
 | Every open question has a recommendation | yes | §5 — Q1–Q13 resolved; no new questions opened |
-| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32 additionally reproduced at the shipped entry point (rc=1) before freezing |
+| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32/A33 additionally reproduced at the shipped entry point (rc=1) before freezing |
 | Honest risk rating defensible under adversarial review | yes | §8 discloses the overcount trade-offs (R3) with pins; no knowing dangerous residual remains; the target tree carries no stale board-prep artifact (§0 item 8, §3) |

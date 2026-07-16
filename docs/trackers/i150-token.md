@@ -42,7 +42,7 @@ direct-run verifiers (Template 15 evidence rule).
 | phase | owner | status | artifact | evidence | timestamp |
 |---|---|---|---|---|---|
 | 0 | orchestrator | complete | `manifests/i150-token.yaml` + this tracker | direct-run: `verify-schema.sh --manifest` OK; `llm-dev verify` 4/4; `verify-grep-gates.sh --manifest` OK (4 gates); `grep-forbidden-symbols.sh --manifest` OK; `llm-dev review-seats` table above; branch re-anchor ancestry check `git merge-base --is-ancestor origin/main HEAD` pass | 2026-07-16 |
-| A | spec-author:claude | complete (v1.3 replacement; v1.0 board-falsified by round 1; v1.1 `2d4675be` and v1.2 `a0f2e2c1` each pre-dispatch-falsified with NO round-2 seat run — all preserved immutably) | `docs/specs/i150-token-spec.md` v1.3 | direct-run: v1.0 witnesses W1–W4 stand (reproduced first-hand and independently by the round-1 codex seat); every repro shape host-parser verified; the corrected A24, new A31 (escaped-triple parity), and new A32 (heredoc queue) additionally reproduced at the SHIPPED entry point (parser rc=0, code-only rc=1, legacy control shows each hit) before freezing; recalculated matrix 32 e2e / 32 pins / 12 self-tests / 5 mutations; per-label exact-once guards; row-level §11 enumeration; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail scans §2.1 (nonzero) clean; watch-item grep ≥1; kickoff in manifest forbidden_paths; stale v1.1-era prep files removed from the tree (history preserves them); frozen round-2 target = the commit carrying this row; board prep follows AS A SUBSEQUENT STEP in a distinct B.1 r2 row | 2026-07-16 |
+| A | spec-author:claude | complete (v1.4 replacement; v1.0 board-falsified by round 1; v1.1 `2d4675be`, v1.2 `a0f2e2c1`, and v1.3 `9b68dba4` each pre-dispatch-falsified with NO round-2 seat run — all preserved immutably) | `docs/specs/i150-token-spec.md` v1.4 | direct-run: v1.0 witnesses W1–W4 stand (reproduced first-hand and independently by the round-1 codex seat); every repro shape host-parser verified; the corrected A24, new A31 (escaped-triple parity), and new A32 (heredoc queue) additionally reproduced at the SHIPPED entry point (parser rc=0, code-only rc=1, legacy control shows each hit) before freezing; recalculated matrix 33 e2e / 33 pins / 12 self-tests / 5 mutations (A33/P33 opener-line triple parity added at v1.4; its shipped rc=1 reproduced before freezing); per-label exact-once guards (A33 label bound); row-level §11 enumeration; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail scans §2.1 (nonzero) clean; watch-item grep ≥1; kickoff in manifest forbidden_paths; stale v1.1-era prep files removed from the tree (history preserves them); frozen round-2 target = the commit carrying this row; board prep follows AS A SUBSEQUENT STEP in a distinct B.1 r2 row | 2026-07-16 |
 | B.1 | orchestrator (dispatcher) | **halted (round 1 incomplete, 2/3 countable)** | `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`; verdict copies `…-B.1-codex-peer.r1.md` (Request changes, watch-item BREACHED, 2 blockers + 1 major) and `…-B.1-gemini-alignment.r1.md` (Approve, CLEAN); full wave evidence under `review-board/i150-token/` | direct-run: preflights green (cli-probe 5/5; codex logged in; NeuralWatt vars present; GLM mutex free; GLM id+prompt secret-scan clean); frozen target `9195a1bd` in intent; glm seat failed `malformed-output` (zero-byte stdout after its two permitted reads; no receipt; no S6a); `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches` (captured at `review-board/i150-token/B.1-r1-require-complete.txt`) | 2026-07-16 |
 | B.3 | meta-consolidator:claude (self_review) | not authored (consolidation halt: missing family verdict) | failed-gate adjudication stands in as the round record | see B.1 row | 2026-07-16 |
 | C | implementation-author:claude | pending | 4 governed paths | — | — |
@@ -139,8 +139,12 @@ direct-run verifiers (Template 15 evidence rule).
   carried delimiter, one-sided-divergence and count-as-seed mutations,
   `manifest`+`manifests`+active-v2-specs inventory, portable PASS+SKIP
   self-test cardinality, a mechanically forbidden kickoff, and
-  exact-count family guards. All round-2 intents/prompts are regenerated
-  against the v1.2 replacement target only.
+  exact-count family guards. [Corrected 2026-07-16, v1.4 blocker 2: v1.2
+  INTENDED round-2 regeneration but its tree still carried the stale
+  v1.1-bound intent plus the v1.1-bound codex and gemini prompts and
+  lacked the GLM prompt entirely; this was found before any dispatch and
+  the stale files were removed by v1.3. Git history preserves the
+  original false present-tense claim at `a0f2e2c1`.]
 - 2026-07-16 (pre-dispatch falsification of v1.2 → v1.3 replacement): four
   independent read-only audits falsified `a0f2e2c1` before any round-2
   seat ran. Reproduced blockers, all corrected in v1.3: (1) A24 was
@@ -167,3 +171,24 @@ direct-run verifiers (Template 15 evidence rule).
   every inventory row has its own anchor); diagrams label every host
   dependency (bash, python3, authoring-time node, git/git-grep,
   filesystem, grep, optional rg, sha256) and show the mutation flow.
+- 2026-07-16 (pre-dispatch falsification of v1.3 → v1.4 replacement):
+  three independent read-only audits falsified `9b68dba4` before any
+  round-2 seat ran, with exactly two reproduced blockers (everything else
+  was clear): (1) DANGEROUS opener-line triple-parity gap — v1.3 made
+  only the carried-line scanner parity-aware while code-context seeding
+  still called the parity-blind opener helper, so a valid opener line
+  holding an escaped triple delimiter ended CLOSED and the next genuine
+  body line was dropped (reproduced: py-compile rc=0, shipped code-only
+  rc=1, legacy control shows the hit). v1.4 unifies the odd/even
+  consecutive-backslash rule across BOTH triple scanners, adds E2E A33
+  (the exact three-line shape) and pin P33, re-counts to 33/33/12/5, and
+  binds A33's exact label into the parity guard. (2) The tracker/log
+  v1.2-era notes still made the false present-tense regeneration claim
+  that audit item 8 was meant to remove; both sentences now state
+  accurately that v1.2 carried stale v1.1-bound intent/codex/gemini
+  prompts and lacked the GLM prompt, found before dispatch and removed by
+  v1.3 (original preserved in history). The untracked v1.3-bound round-2
+  intent was removed BEFORE this commit; the fresh round-2 packet is
+  generated only after the v1.4 SHA exists, in a distinct board-prep
+  commit, and no seat dispatches until the independent target+packet
+  audit completes.
