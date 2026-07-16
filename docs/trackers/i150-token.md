@@ -3,8 +3,9 @@
 Slice charter: `docs/v2/handoffs/2026-07-14_i150-token-kickoff.md` (frozen
 Meta input). Mode label: **framework lifecycle**. Implementation-orchestrator
 family: **claude** (this dedicated fresh session; preserved session
-`4e751947-34a9-4c77-9b9a-50365fb4cfc4`, resumed 2026-07-16 after the recorded
-Jul-17 usage reset under the maintainer's explicit continuation instruction).
+`4e751947-34a9-4c77-9b9a-50365fb4cfc4`, resumed 2026-07-16 after the
+maintainer confirmed the account usage reset had occurred and explicitly
+instructed this preserved session to continue).
 
 ## Route and base record
 
@@ -86,3 +87,10 @@ direct-run verifiers (Template 15 evidence rule).
   maintainer decision required`. Note for the future authorized round: the
   two codex blockers require a Phase-A spec revision (and a re-frozen
   target) regardless of the GLM seat outcome.
+- 2026-07-16 (halt closeout, per the maintainer's interrupt instruction):
+  final full `bash scripts/verify-all.sh` on the halted branch **PASSED**
+  (exit 0; sole skip is the opt-in NeuralWatt live probe, a normal opt-in
+  skip). Per explicit maintainer instruction the branch is **not pushed and
+  no PR is opened** after the failed B.1 wave; the clean local branch is
+  preserved as the evidence carrier, and the slice stops here awaiting
+  maintainer authority.
