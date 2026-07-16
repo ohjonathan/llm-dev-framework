@@ -42,7 +42,7 @@ direct-run verifiers (Template 15 evidence rule).
 | phase | owner | status | artifact | evidence | timestamp |
 |---|---|---|---|---|---|
 | 0 | orchestrator | complete | `manifests/i150-token.yaml` + this tracker | direct-run: `verify-schema.sh --manifest` OK; `llm-dev verify` 4/4; `verify-grep-gates.sh --manifest` OK (4 gates); `grep-forbidden-symbols.sh --manifest` OK; `llm-dev review-seats` table above; branch re-anchor ancestry check `git merge-base --is-ancestor origin/main HEAD` pass | 2026-07-16 |
-| A | spec-author:claude | complete | `docs/specs/i150-token-spec.md` v1.0 | direct-run: W1 rc=1 (shell body dropped; legacy rc=0 control; heredoc rc=0 control), W2 rc=1 (JS body dropped), W3 rc=127 (`rg: command not found` under filtered PATH; rc=0 with rg), W4 rc=0 miss on README+ROADMAP+active doc with wording grep-confirmed present, rc=1 fire under covered docs/specs control, tree restored clean; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail OK; watch-item grep count 1; frozen target = the Phase-A commit carrying this row (SHA recorded in the B.1 dispatch intent and B.1 row) | 2026-07-16 |
+| A | spec-author:claude | complete (v1.2 replacement; v1.0 board-falsified by round 1, v1.1 `2d4675be` pre-dispatch-falsified by the maintainer's consolidated audit with NO round-2 seat run — both preserved immutably) | `docs/specs/i150-token-spec.md` v1.2 | direct-run: v1.0 witnesses W1–W4 stand (reproduced first-hand and independently by the round-1 codex seat); every v1.2 repro shape host-parser verified (node --check ×4, bash -n ×8, python compile ×2); recalculated matrix 30 e2e / 32 pins / 12 self-tests / 5 mutations; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail scans §2.1 (nonzero) clean; watch-item grep count ≥1; kickoff moved to manifest forbidden_paths; frozen round-2 target = the commit carrying this row (SHA in the regenerated B.1.r2 intent and B.1 r2 row) | 2026-07-16 |
 | B.1 | orchestrator (dispatcher) | **halted (round 1 incomplete, 2/3 countable)** | `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`; verdict copies `…-B.1-codex-peer.r1.md` (Request changes, watch-item BREACHED, 2 blockers + 1 major) and `…-B.1-gemini-alignment.r1.md` (Approve, CLEAN); full wave evidence under `review-board/i150-token/` | direct-run: preflights green (cli-probe 5/5; codex logged in; NeuralWatt vars present; GLM mutex free; GLM id+prompt secret-scan clean); frozen target `9195a1bd` in intent; glm seat failed `malformed-output` (zero-byte stdout after its two permitted reads; no receipt; no S6a); `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches` (captured at `review-board/i150-token/B.1-r1-require-complete.txt`) | 2026-07-16 |
 | B.3 | meta-consolidator:claude (self_review) | not authored (consolidation halt: missing family verdict) | failed-gate adjudication stands in as the round record | see B.1 row | 2026-07-16 |
 | C | implementation-author:claude | pending | 4 governed paths | — | — |
@@ -120,3 +120,24 @@ direct-run verifiers (Template 15 evidence rule).
   PR, merge, issue closure, tag, release, Move 4+, and ALL GitHub contact.
   #150/#207 stay open; strict P3 is NOT claimable (D.6 + falsification
   held).
+- 2026-07-16 (pre-dispatch falsification of v1.1 and consolidated
+  replacement audit): before any round-2 seat ran, the maintainer's
+  read-only audits falsified the v1.1 target `2d4675be` (A18's
+  three-backtick line 1 left a flat non-sticky scanner open, so A18 and
+  the ambiguity mutation were vacuous; incoming-state recording protected
+  only LATER lines, leaving a trigger's own physical line strippable; the
+  R5 parameter-expansion residual knowingly retained a dangerous
+  direction contrary to the watch item), then delivered the consolidated
+  18-item replacement audit at `/tmp/i150-phasea-replacement-audit.md`
+  (read in full; every item incorporated). `2d4675be` and the draft
+  round-2 intent/prompts written against it are preserved immutably as
+  pre-dispatch history; spec v1.2 is the replacement contract with
+  honestly recalculated counts (30 e2e / 32 pins / 12 self-tests / 5
+  mutations — not a mechanical hold of prior numbers), trigger-line
+  force-count semantics, ANSI-C modeling, heredoc queue/exactness/sticky
+  fallback, unavailable-state force-count, a count/seed proof on a
+  carried delimiter, one-sided-divergence and count-as-seed mutations,
+  `manifest`+`manifests`+active-v2-specs inventory, portable PASS+SKIP
+  self-test cardinality, a mechanically forbidden kickoff, and
+  exact-count family guards. All round-2 intents/prompts are regenerated
+  against the v1.2 replacement target only.

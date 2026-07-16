@@ -32,7 +32,6 @@ scope:
     - examples/strip-comments-invariant-fixture.py
     - examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh
     # Exact lifecycle write surface (kickoff).
-    - docs/v2/handoffs/2026-07-14_i150-token-kickoff.md
     - manifests/i150-token.yaml
     - docs/specs/i150-token-spec.md
     - docs/trackers/i150-token.md
@@ -53,6 +52,8 @@ scope:
     - scripts/verify-grep-gates.sh
     - scripts/verify-all.sh
     - scripts/verify-fix-summary-regressions.sh
+    # Frozen Meta input — mechanically forbidden (pre-dispatch audit item 14).
+    - docs/v2/handoffs/2026-07-14_i150-token-kickoff.md
     # Explicit kickoff exclusions.
     - scripts/_lib/strict_p3_core.py
     - scripts/_lib/route_redaction.py
@@ -82,24 +83,27 @@ scope:
     exclude_pathspecs:
       - review-board/.external/
   cardinality_assertions:
-    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/JS bodies count; post-close comments drop; comment-seeded state cannot invert or leak; sticky ambiguity protects unsupported JS interpolation and embedded shell grammar; aligned shell single-quote semantics; python close-tail hardening; YAML keeps hash comments without shell state)"
+    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/ANSI/heredoc/JS bodies count; next-line post-close comments drop; comment-seeded state cannot invert, reopen, or leak; ambiguity force-counts its trigger line and sticks through EOF for unsupported JS interpolation, embedded shell substitution/expansion, and unrecognized heredoc introducers; aligned shell single-quote, ANSI-C, and escaped-backtick semantics; python triple close-tail parity; exact heredoc terminators; count/seed split; YAML keeps hash comments without shell state)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "eq:21"
+      expect: "eq:30"
     - name: "tokenizer: comment-aware fixture fully green (legacy + i150 cases)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh"
       expect: "exit-0"
     - name: "tokenizer: direct-import invariant fixture green with i150 language-routing pins (shell three delimiters; JS/TS backtick only; YAML-like hash comments without shell state)"
       command: "python3 examples/strip-comments-invariant-fixture.py"
       expect: "exit-0"
-    - name: "tokenizer: invariant fixture carries exactly the i150 routing/escape/seeding/sticky/alignment pins"
+    - name: "tokenizer: invariant fixture carries exactly the i150 routing/escape/seeding/sticky/alignment/heredoc/ANSI/parity/unavailable-state pins"
       command: "python3 examples/strip-comments-invariant-fixture.py 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "eq:21"
+      expect: "eq:32"
     - name: "issue-187 fixture: deterministic self-tests pass and live sweep is clean"
       command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
       expect: "exit-0"
-    - name: "issue-187 fixture: rg-present hosts execute all eleven self-tests (clean-pass, three stale surfaces plus the stale manifests root, excluded categories, rg/grep agreement x2, rg-less grep path, two operational-error fail-closed cases)"
-      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\]'"
-      expect: "eq:11"
+    - name: "issue-187 fixture: every host emits exactly twelve self-test outcome lines (PASS, or truthful SKIP for the three rg-dependent tests on rg-less hosts): clean-pass, stale README/ROADMAP/live-tracker/manifests-root/active-v2-spec, excluded categories, rg/grep agreement x2, rg-less grep path, two operational-error fail-closed cases"
+      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE '(PASS|SKIP) \\[i150-187\\]'"
+      expect: "eq:12"
+    - name: "issue-187 fixture: the rg-less grep-path self-test PASSES unconditionally on every host"
+      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] rg-less PATH'"
+      expect: "eq:1"
     - name: "tokenizer: strip_comments compiles"
       command: "python3 -m py_compile scripts/_lib/strip_comments.py"
       expect: "exit-0"
@@ -214,32 +218,43 @@ smoke_checks:
         expect: "exit-0"
 
 regression_guards:
-  - name: "Do not drop a matched line whose physical line starts inside an open multiline shell string; the body is string/code and must count."
-    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] shell multi-line double-quote body'"
+  # Every guard binds its FULL family with an exact count (pre-dispatch
+  # audit item 15) — a one-of-N alternation can never satisfy these.
+  - name: "Do not drop a matched line starting inside any open carried region: all four multiline body families (shell dq, shell sq, shell backtick, JS template) count."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] shell multi-line (double-quote|single-quote|backtick) body|PASS \\[i150\\] JS template literal body')\" -eq 4"
     owns_deliverable_id: i150-token
-  - name: "Do not drop a matched line whose physical line starts inside an open JS/TS template literal; the body is string/code and must count."
-    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] JS template literal body'"
+  - name: "Do not count an ordinary comment on the line after a closer: all three next-line convenience drops hold."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (shell|JS) comment on the line after the .* closer')\" -eq 3"
     owns_deliverable_id: i150-token
-  - name: "Do not seed multiline string state from quote-like or heredoc-like text inside a proven comment tail, and do not let comment-seeded state invert a later real string region."
-    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (quote-like text in a real (shell|JS) comment|comment-seeded triple fragment|heredoc-like text in a real shell comment)'"
+  - name: "Do not seed state from proven comment text: all four seeding negatives (shell quote, JS quote, triple invert, heredoc) hold."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (quote-like text in a real (shell|JS) comment|comment-seeded triple fragment|heredoc-like text in a real shell comment)')\" -eq 4"
     owns_deliverable_id: i150-token
-  - name: "Do not give YAML-like files shell heredoc or multiline-quote semantics; keep their boundary-aware hash comments."
-    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] yaml'"
+  - name: "Do not let unsupported grammar suppress: all four sticky positives (JS nested interpolation, embedded substitution, parameter expansion, trigger-line force-count) count, the unrecognized-heredoc fallback counts, and the escaped-form negative drops."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (JS nested template interpolation goes sticky|embedded command substitution in an open double quote goes sticky|parameter expansion in an open double quote goes sticky|sticky trigger force-counts its own physical line|unrecognized heredoc introducer goes sticky|escaped sticky-trigger forms do not enter ambiguity)')\" -eq 6"
     owns_deliverable_id: i150-token
-  - name: "Do not let unsupported grammar reopen a suppression window: JS interpolation and embedded shell substitution inside open string regions enter a sticky ambiguous counting state, and aligned shell single-quote semantics keep the codex reproduction counting."
-    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (JS unsupported interpolation|unsupported embedded shell grammar|aligned shell single-quote|python triple close-tail)'"
+  - name: "Do not regress the alignment corrections: the codex single-quote reproduction, ANSI-C escapes, and the same-line escaped backtick all count."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (aligned shell single-quote semantics|ANSI-C quoting honors escapes|escaped backtick on one line keeps the template open)')\" -eq 3"
     owns_deliverable_id: i150-token
-  - name: "Do not let the issue-187 sweep depend on rg: a PATH without rg must select and execute the grep backend."
-    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] rg-less PATH'"
+  - name: "Do not regress close-tail, heredoc-terminator, or count/seed discipline: triple close-tail, column-zero terminator, tab-strip terminator, and block-tail no-seed all hold."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (python triple close-tail comment fragment|heredoc terminator requires column-zero|dash-heredoc strips leading tabs only|unterminated block tail counts but never seeds)')\" -eq 4"
     owns_deliverable_id: i150-token
-  - name: "Do not drop the live manifests root from the active sweep inventory."
-    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] stale manifests root fails'"
+  - name: "Do not give YAML-like files shell heredoc or multiline-quote semantics; all three YAML rows hold."
+    command: "test \"$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] yaml')\" -eq 3"
     owns_deliverable_id: i150-token
-  - name: "Do not let a backend or path error masquerade as a clean issue-187 scan; operational errors fail closed with a backend-specific diagnostic."
-    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE 'PASS \\[i150-187\\] (grep|rg) operational error'"
+  - name: "Do not let the issue-187 sweep depend on rg: the rg-less grep-path self-test passes on every host."
+    command: "test \"$(bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] rg-less PATH')\" -eq 1"
     owns_deliverable_id: i150-token
-  - name: "Do not flag truthful historical records: every excluded historical/evidence category with stale wording stays clean in the sweep."
-    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] excluded historical'"
+  - name: "Do not drop the live manifests root or the active v2 specs from the sweep inventory."
+    command: "test \"$(bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE 'PASS \\[i150-187\\] stale (manifests root|active v2 spec) fails')\" -eq 2"
+    owns_deliverable_id: i150-token
+  - name: "Do not let a grep operational error masquerade as clean: the grep fail-closed self-test passes on every host."
+    command: "test \"$(bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] grep operational error')\" -eq 1"
+    owns_deliverable_id: i150-token
+  - name: "Do not let an rg operational error masquerade as clean: the rg fail-closed self-test passes where rg exists and truthfully SKIPs where it does not."
+    command: "test \"$(bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE '(PASS|SKIP) \\[i150-187\\] rg operational error')\" -eq 1"
+    owns_deliverable_id: i150-token
+  - name: "Do not flag truthful historical records: the excluded-category self-test holds."
+    command: "test \"$(bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] excluded historical')\" -eq 1"
     owns_deliverable_id: i150-token
 
 sibling_deliverable_ids: []
