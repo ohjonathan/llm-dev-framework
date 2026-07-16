@@ -1,0 +1,324 @@
+manifest_version: "2.1.0"
+id: i150-token
+slug: i150-token
+summary: "Carry multiline shell-string and JS/TS template-literal state across physical lines in the code-only tokenizer (issue #150) and make the issue-187 stale-field-count regression fixture portable (rg-or-grep) with a deterministic active-doc sweep covering README/ROADMAP/live trackers while excluding immutable historical records (issue #207)."
+lifecycle_mode: "framework lifecycle"
+
+# Route/authority context (Move 3, strict-sequential ruling 2026-07-12):
+# - Kickoff (frozen Meta input): docs/v2/handoffs/2026-07-14_i150-token-kickoff.md
+# - Original routed base: origin/main@5bdace4daf36ddb510cca20c65209dafc80f41fd
+# - Effective changed-path base after the maintainer-directed 2026-07-16
+#   re-anchor to current origin/main (PRs #225/#226 advanced control/design
+#   docs only; kickoff blob and all governed implementation plus read-only
+#   verifier/registration blobs verified byte-identical):
+#   8e3b9e645a54039b1c4003f7b2925641d3ca8f0a
+# - Author family and implementation-orchestrator family: claude
+# - Counted non-author review families: codex (OpenAI Codex CLI),
+#   gemini (through AGY), glm (attested third-party via OpenCode/NeuralWatt,
+#   literal model glm-5.2, profile neuralwatt-opencode-glm-5-2-v1).
+#   Qwen and every other family are advisory-only and never counted.
+
+merge_authority:
+  mode: recommendation_only
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    # Exact governed implementation surface (kickoff Phase 0 charter).
+    - scripts/_lib/strip_comments.py
+    - examples/grep-code-only-comment-aware-fixture.sh
+    - examples/strip-comments-invariant-fixture.py
+    - examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh
+    # Exact lifecycle write surface (kickoff).
+    - docs/v2/handoffs/2026-07-14_i150-token-kickoff.md
+    - manifests/i150-token.yaml
+    - docs/specs/i150-token-spec.md
+    - docs/trackers/i150-token.md
+    - docs/retros/i150-token-retro.md
+    - docs/logs/2026-07-14_i150-token.md
+    - review-board/i150-token/
+  allowed_path_patterns:
+    - review-board/i150-token/**
+    - docs/reviews/i150-token-*.md
+    - review-board/.prompts/i150-token-*
+    - review-board/.raw/i150-token-*
+    - review-board/.route-attestation/i150-token-*
+  forbidden_paths:
+    # Read-only regression and registration surfaces (kickoff): no edit
+    # is authorized; a reproduced registration defect is a scope-violation
+    # halt for Meta, not a shared-verifier edit.
+    - scripts/grep-code-only.sh
+    - scripts/verify-grep-gates.sh
+    - scripts/verify-all.sh
+    - scripts/verify-fix-summary-regressions.sh
+    # Explicit kickoff exclusions.
+    - scripts/_lib/strict_p3_core.py
+    - scripts/_lib/route_redaction.py
+    - scripts/_lib/route_attestation.py
+    - README.md
+    - ROADMAP.md
+    - CHANGELOG.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - .github/
+  forbidden_symbols:
+    # Kickoff: no AST/parser dependency in the conservative tokenizer.
+    - "\\bast\\.parse\\("
+    - "\\btree_sitter\\b"
+  cleanliness:
+    pathspecs:
+      - scripts/_lib/strip_comments.py
+      - examples/grep-code-only-comment-aware-fixture.sh
+      - examples/strip-comments-invariant-fixture.py
+      - examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh
+      - manifests/i150-token.yaml
+      - docs/specs/i150-token-spec.md
+      - docs/trackers/i150-token.md
+      - docs/retros/i150-token-retro.md
+      - ":(glob)docs/logs/*i150-token*.md"
+      - ":(glob)docs/reviews/i150-token-*.md"
+      - review-board
+    exclude_pathspecs:
+      - review-board/.external/
+  cardinality_assertions:
+    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/JS bodies count; post-close comments drop; comment-seeded state cannot invert or leak; YAML keeps hash comments without shell state)"
+      command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\]'"
+      expect: "eq:17"
+    - name: "tokenizer: comment-aware fixture fully green (legacy + i150 cases)"
+      command: "bash examples/grep-code-only-comment-aware-fixture.sh"
+      expect: "exit-0"
+    - name: "tokenizer: direct-import invariant fixture green with i150 language-routing pins (shell three delimiters; JS/TS backtick only; YAML-like hash comments without shell state)"
+      command: "python3 examples/strip-comments-invariant-fixture.py"
+      expect: "exit-0"
+    - name: "tokenizer: invariant fixture carries the i150 routing/escape/seeding pins"
+      command: "python3 examples/strip-comments-invariant-fixture.py 2>&1 | grep -c 'PASS \\[i150\\]'"
+      expect: "gte:10"
+    - name: "issue-187 fixture: deterministic self-tests pass and live sweep is clean"
+      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
+      expect: "exit-0"
+    - name: "issue-187 fixture: rg-present hosts execute all ten self-tests (clean-pass, three stale surfaces, excluded categories, rg/grep agreement x2, rg-less grep path, two operational-error fail-closed cases)"
+      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\]'"
+      expect: "eq:10"
+    - name: "tokenizer: strip_comments compiles"
+      command: "python3 -m py_compile scripts/_lib/strip_comments.py"
+      expect: "exit-0"
+    - name: "i150-token scope gate against the effective changed-path base"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i150-token.yaml --base 8e3b9e645a54039b1c4003f7b2925641d3ca8f0a"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/i150-token-spec.md"
+  family_verdict: "docs/reviews/i150-token-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i150-token-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/i150-token-D.4-fix-summary.md"
+  verification: "docs/reviews/i150-token-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/i150-token-final-approval.md"
+  retro: "docs/retros/i150-token-retro.md"
+
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: "review-board/i150-token/post-board-falsification-request.md"
+    adjudication_path: "review-board/i150-token/post-board-falsification-adjudication.md"
+
+lifecycle_receipt_inventory_path: "review-board/i150-token/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "B.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.3"
+    assignments:
+      claude: meta-consolidator
+  - phase: "D.4"
+    assignments:
+      claude: fix-author
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+cli_capability_matrix:
+  claude:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  codex:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+  gemini:
+    shell: false
+    git: false
+    test_runner: false
+    doc_index: true
+    evidence_cap: static-inspection
+  glm:
+    shell: true
+    git: true
+    test_runner: true
+    doc_index: true
+    execution_clis:
+      opencode: {}
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "shell syntax of governed fixtures"
+        command: "bash -n examples/grep-code-only-comment-aware-fixture.sh examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
+        expect: "exit-0"
+      - name: "strip_comments compiles"
+        command: "python3 -m py_compile scripts/_lib/strip_comments.py"
+        expect: "exit-0"
+      - name: "comment-aware end-to-end fixture"
+        command: "bash examples/grep-code-only-comment-aware-fixture.sh"
+        expect: "exit-0"
+      - name: "direct-import invariant fixture"
+        command: "python3 examples/strip-comments-invariant-fixture.py"
+        expect: "exit-0"
+      - name: "issue-187 portable active-doc regression fixture"
+        command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "post-board falsification verifier"
+        command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i150-token.yaml --stage post_board"
+        expect: "exit-0"
+
+regression_guards:
+  - name: "Do not drop a matched line whose physical line starts inside an open multiline shell string; the body is string/code and must count."
+    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] shell multi-line double-quote body'"
+    owns_deliverable_id: i150-token
+  - name: "Do not drop a matched line whose physical line starts inside an open JS/TS template literal; the body is string/code and must count."
+    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] JS template literal body'"
+    owns_deliverable_id: i150-token
+  - name: "Do not seed multiline string state from quote-like or heredoc-like text inside a proven comment tail, and do not let comment-seeded state invert a later real string region."
+    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -cE 'PASS \\[i150\\] (quote-like text in a real (shell|JS) comment|comment-seeded triple fragment|heredoc-like text in a real shell comment)'"
+    owns_deliverable_id: i150-token
+  - name: "Do not give YAML-like files shell heredoc or multiline-quote semantics; keep their boundary-aware hash comments."
+    command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\] yaml'"
+    owns_deliverable_id: i150-token
+  - name: "Do not let the issue-187 sweep depend on rg: a PATH without rg must select and execute the grep backend."
+    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] rg-less PATH'"
+    owns_deliverable_id: i150-token
+  - name: "Do not let a backend or path error masquerade as a clean issue-187 scan; operational errors fail closed with a backend-specific diagnostic."
+    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -cE 'PASS \\[i150-187\\] (grep|rg) operational error'"
+    owns_deliverable_id: i150-token
+  - name: "Do not flag truthful historical records: every excluded historical/evidence category with stale wording stays clean in the sweep."
+    command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh 2>&1 | grep -c 'PASS \\[i150-187\\] excluded historical'"
+    owns_deliverable_id: i150-token
+
+sibling_deliverable_ids: []
+self_review_caveats:
+  - family: claude
+    phases: ["B.3"]
+    rationale: "Claude is the deliverable author family and the implementation-orchestrator; the B.3 canonical consolidation is same-family and therefore declares self_review: true in its frontmatter per P13/F34. The three counted B.1 seats are exclusively non-author families (codex, gemini via AGY, attested glm); the consolidation adjudicates their verdicts and never counts as a review seat."
+  - family: claude
+    phases: ["D.3"]
+    rationale: "Claude is the deliverable author family and the implementation-orchestrator; the D.3 canonical consolidation is same-family and therefore declares self_review: true in its frontmatter per P13/F34. The three counted D.2 seats are exclusively non-author families (codex, gemini via AGY, attested glm); the consolidation adjudicates their verdicts and never counts as a review seat."
+consolidation_mode: external
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "Comment-aware end-to-end fixture passes with the i150 multiline shell/JS/YAML cases."
+    verification:
+      command: "bash examples/grep-code-only-comment-aware-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "Direct-import invariant fixture passes with the i150 language-routing, escape, and code-region-seeding pins."
+    verification:
+      command: "python3 examples/strip-comments-invariant-fixture.py"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "Issue-187 portable active-doc regression fixture passes: deterministic self-tests then a clean live-tree sweep."
+    verification:
+      command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
+      expect: "exit-0"
+  - id: G-test-4
+    category: test
+    description: "Governed sources compile / parse."
+    verification:
+      command: "python3 -m py_compile scripts/_lib/strip_comments.py && bash -n examples/grep-code-only-comment-aware-fixture.sh examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
+      expect: "exit-0"
+  - id: G-schema-1
+    category: test
+    description: "i150-token manifest validates at manifest_version 2.1.0 with advisory falsification fields."
+    verification:
+      command: "bash scripts/verify-schema.sh --manifest manifests/i150-token.yaml"
+      expect: "exit-0"
+  - id: G-falsification-1
+    category: blocker-closure
+    description: "Advisory falsification blockers resolved: post-board falsification is adjudicated with no live reproduced blocker."
+    verification:
+      command: "bash scripts/verify-falsification-loop.sh --manifest manifests/i150-token.yaml --stage post_board"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed path since the effective changed-path base escapes the i150-token Phase 0 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i150-token.yaml --base 8e3b9e645a54039b1c4003f7b2925641d3ca8f0a"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "All three counted non-author families (codex, gemini via AGY, attested glm) hold completed B.1, D.2, and D.5 seats with canonical consolidations present; Claude is absent from every counted seat."
+    verification:
+      command: "test -f docs/reviews/i150-token-B.1-codex-peer.md && test -f docs/reviews/i150-token-B.1-gemini-alignment.md && test -f docs/reviews/i150-token-B.1-glm-adversarial.md && test -f docs/reviews/i150-token-D.2-codex-adversarial.md && test -f docs/reviews/i150-token-D.2-gemini-peer.md && test -f docs/reviews/i150-token-D.2-glm-alignment.md && test -f docs/reviews/i150-token-D.5-codex-verifier.md && test -f docs/reviews/i150-token-D.5-gemini-verifier.md && test -f docs/reviews/i150-token-D.5-glm-verifier.md"
+      expect: "exit-0"
+  - id: G-cardinality-2
+    category: cardinality
+    description: "Watch-item wording present in the spec (silent spec edits that drop the invariant fail this gate)."
+    verification:
+      command: "grep -c 'never suppress a genuine code-only gate hit' docs/specs/i150-token-spec.md"
+      expect: "gte:1"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Canonical B.3/D.3 verdicts, D.6 final approval, and post-board falsification artifacts exist."
+    verification:
+      command: "test -f docs/reviews/i150-token-B.3-canonical-verdict.md && test -f docs/reviews/i150-token-D.3-canonical-verdict.md && test -f docs/reviews/i150-token-final-approval.md && test -f review-board/i150-token/post-board-falsification-request.md && test -f review-board/i150-token/post-board-falsification-adjudication.md"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "Deliverable-scoped clean tree on the dedicated slice branch."
+    verification:
+      command: "bash scripts/clean-tree-scoped.sh --manifest manifests/i150-token.yaml"
+      expect: "exit-0"
+
+tracker:
+  path: "docs/trackers/i150-token.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: "Comment or prose can never suppress a genuine code-only gate hit: ambiguous tokenization counts the row; a matched line starting inside an open multiline shell string or JS/TS template literal counts as code; and the issue-187 sweep fails toward firing — a missing path or backend error is never a clean scan."
