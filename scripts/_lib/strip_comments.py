@@ -122,7 +122,12 @@ _SQL_LIKE = {
     "shebang_aware": False,
     "shell_hash": False,
     "heredoc": False,
-    "multiline_quotes": set(),
+    # SQL string literals may span physical lines. Carry single-quote
+    # state so client-line and ordinary comment classification cannot
+    # suppress a genuine match that occurs inside string data. The shared
+    # scanner's conservative backslash handling can only keep the state
+    # open longer (an overcount), never close it early and hide a hit.
+    "multiline_quotes": {"'"},
     "py_triple": False,
     "sql_client_lines": True,
 }

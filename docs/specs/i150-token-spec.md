@@ -10,6 +10,15 @@ original_status: maintainer-authorized-for-phase-c-after-r4
 
 # Spec v1.8 — i150-token
 
+> **POST-D.5 NOTICE (2026-07-17):** v1.8 and its 49/49 matrix remain the
+> immutable contract reviewed and implemented at Phase-C target `0bc87a5d`.
+> The current PR head contains a later uncertified correction for Claude's
+> reproduced SQL multiline-string regression: `_SQL_LIKE.multiline_quotes`
+> now carries the single-quote delimiter. See
+> `docs/reviews/i150-token-post-D.5-claude-falsification-response.md`.
+> This notice does not retrofit the correction into the frozen target or
+> upgrade any B/D evidence; certification remains held.
+
 > **STATUS: READY — prepared for freeze as the maintainer-authorized Phase-C
 > target; NOT YET FROZEN.** Authored under the committed **Q14-B scope
 > authority at `9fb05e9e`** and the post-round-4 transition authority at

@@ -286,6 +286,14 @@ check("[i150] P48 (a5) sqlite column-zero # client comment: count_region empty, 
 sql_lang = sc.lang_for_path("x.sql")
 check("[i150] P49 (a5) in_block True: no classification; ordinary -- and /* */ SQL behavior byte-identical to shipped", sc._scan_code_regions(".print /*", sql_lang, True) == ("", "", True) and sc.find_code_region("SELECT 1 -- octokit", sql_lang, False)[0].strip() == "SELECT 1" and sc._scan_code_regions("/* opener", sql_lang, False)[2] is True)
 
+# Post-D.5 advisory pins. Keep these outside the frozen P1-P49 contract:
+# they prove SQL string state is carried and forces both client-marker and
+# ordinary-comment-shaped body lines to count.
+sql_hash_states = states_for(".sql", "INSERT INTO docs(body) VALUES ('\n# octokit data\nmore text\n');\n# octokit comment")
+sql_dash_states = states_for(".sql", "INSERT INTO docs(body) VALUES ('\n-- octokit data\nmore text\n');\n-- octokit comment")
+check("[post-D.5] SQL single-quote state is carried", sql_lang.get("multiline_quotes") == {"'"})
+check("[post-D.5] SQL string-body # and -- lines force-count, then state closes", sql_hash_states[2] == (True, False) and sql_dash_states[2] == (True, False) and sql_hash_states[5] == (False, False) and sql_dash_states[5] == (False, False))
+
 if failures:
     print(f"strip-comments-invariant-fixture: FAIL ({len(failures)} assertion(s) failed)")
     sys.exit(1)

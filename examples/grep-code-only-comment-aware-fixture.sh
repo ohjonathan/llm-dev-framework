@@ -221,6 +221,12 @@ printf '%s' $'delimiter /*\nSELECT \'octokit\';\n' >"$repo/i150-a47.sql"
 printf '%s' $'# octokit /*\nSELECT \'octokit\';\n' >"$repo/i150-a48.sql"
 printf '%s' $'/* block opens here\noctokit_in_body\n*/\nSELECT \'octokit\';\n' >"$repo/i150-a49.sql"
 
+# Post-D.5 advisory regressions. These are deliberately outside the frozen
+# A1-A49 matrix: they pin the accepted Claude falsification finding without
+# rewriting the historical lifecycle target or its evidence.
+printf '%s' $'INSERT INTO docs(body) VALUES (\'\n# Heading octokit section\nmore text\n\');\n# octokit real client comment\n' >"$repo/post-d5-sql-hash-in-string.sql"
+printf '%s' $'INSERT INTO docs(body) VALUES (\'\n-- octokit is string data\nmore text\n\');\n-- octokit real SQL comment\n' >"$repo/post-d5-sql-dash-in-string.sql"
+
 git -C "$repo" add -A
 git -C "$repo" commit -qm "seed comment-aware fixtures"
 
@@ -485,6 +491,12 @@ assert "[i150] psql backslash meta-command cannot poison the following SELECT" 0
 assert "[i150] mysql delimiter client command cannot poison the following SELECT" 0 "i150-a47.sql:2:SELECT 'octokit';" "" -- --code-only octokit i150-a47.sql
 assert "[i150] sqlite column-zero # client comment is dropped and cannot poison the SELECT" 0 "i150-a48.sql:2:SELECT 'octokit';" "i150-a48.sql:1:# octokit /*" -- --code-only octokit i150-a48.sql
 assert "[i150] ordinary real SQL block comment still suppresses its body (SQL PRESERVATION CONTROL)" 0 "i150-a49.sql:4:SELECT 'octokit';" "octokit_in_body" -- --code-only octokit i150-a49.sql
+
+# Claude advisory B1 plus the same-root B2 case: a client/comment-shaped
+# line inside an open SQL string is data, so the original matched line must
+# survive. These do not alter the frozen A1-A49 cardinality.
+assert "[post-D.5] SQL string body column-zero # is data and counts" 0 "post-d5-sql-hash-in-string.sql:2:# Heading octokit section" "post-d5-sql-hash-in-string.sql:5:# octokit real client comment" -- --code-only octokit post-d5-sql-hash-in-string.sql
+assert "[post-D.5] SQL string body -- is data and counts" 0 "post-d5-sql-dash-in-string.sql:2:-- octokit is string data" "post-d5-sql-dash-in-string.sql:5:-- octokit real SQL comment" -- --code-only octokit post-d5-sql-dash-in-string.sql
 
 if [[ "$failures" -gt 0 ]]; then
   echo "grep-code-only-comment-aware-fixture: FAIL ($failures assertion(s) failed)"

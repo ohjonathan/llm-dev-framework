@@ -46,3 +46,16 @@ unmerged and strict P3 is not certified.
 Exact lifecycle status:
 
 `i150-token: halted at D.5 round 4; Phase C implemented at 0bc87a5d; D.2 incomplete 0/3; D.4 did not open; D.5 verifier board infeasible and not dispatched; certification held; strict P3 not certified; no retry, fallback, substitution, D.6, push, PR, merge, closure, tag, or release; #150/#207 remain open; maintainer authority required.`
+
+## Post-D.5 PR feedback
+
+After the draft PR was explicitly authorized and opened, Claude reproduced a
+new SQL multiline-string regression against the PR head. The maintainer then
+directed that applicable findings be addressed. B1 and its same-root B2 case
+were corrected and pinned as recorded in
+`docs/reviews/i150-token-post-D.5-claude-falsification-response.md`.
+
+This correction does not revise the result above: `0bc87a5d` remains the
+immutable Phase-C/D review target, while the corrected PR head is newer and
+uncertified. No board was reopened, no review evidence was carried forward,
+and D.6 remains held.
