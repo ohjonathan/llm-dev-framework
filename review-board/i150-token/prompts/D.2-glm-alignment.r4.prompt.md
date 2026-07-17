@@ -10,6 +10,8 @@ normative inputs are the spec and manifest; the governed implementation is
 the tokenizer and three fixtures; the Phase C mutation document is evidence
 to verify, not a certification artifact.
 
+Expected captured artifact: `review-board/i150-token/D.2-glm-alignment.r4.md`.
+
 Assess alignment with:
 
 - the fail-toward-firing watch item, without any silent suppression path;

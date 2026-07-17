@@ -9,6 +9,8 @@ Use static inspection only and report `evidence_labels_used:
 [static-inspection]`; do not claim execution evidence. Read, but do not edit,
 the following target paths:
 
+Expected captured artifact: `review-board/i150-token/D.2-gemini-peer.r4.md`.
+
 - `docs/specs/i150-token-spec.md`
 - `manifests/i150-token.yaml`
 - `scripts/_lib/strip_comments.py`

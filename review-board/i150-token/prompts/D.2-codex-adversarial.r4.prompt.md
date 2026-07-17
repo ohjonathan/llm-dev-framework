@@ -8,6 +8,8 @@ Review exactly commit `0bc87a5d253b9f2a01c9e872f75b31ef2b8fe658`.
 The branch tip may move. Use commit-scoped reads or a temporary archive. Do not
 review later bytes and do not edit the repository.
 
+Expected captured artifact: `review-board/i150-token/D.2-codex-adversarial.r4.md`.
+
 The governed implementation paths are:
 
 - `scripts/_lib/strip_comments.py`
