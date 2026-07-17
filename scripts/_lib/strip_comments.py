@@ -28,9 +28,9 @@ gate about what the code region matches. Re-testing with ``grep -E``
 eliminates that dialect gap entirely. If ``grep`` is unavailable or
 errors for any reason, we KEEP the line (safe rule — never drop).
 
-Multi-line state is tracked per file: shell here-doc bodies (``<<EOF`` …
-``EOF``), Python triple-quoted string regions (``'''`` / ``\"\"\"``), and
-open C/SQL block comments (``/* … */`` spanning lines). Inside a
+Multi-line state is tracked per file: shell here-doc bodies and quotes,
+ANSI-C quotes, JS template literals, Python triple-quoted string regions,
+and open C/SQL block comments. Inside a
 string/here-doc region, NO comment stripping happens (the text is
 string/code content and counts). Inside an open block-comment region, the
 content is comment and may be dropped — but the moment anything is
@@ -42,9 +42,8 @@ begins a region is usually NOT in the stream. So multi-line state cannot
 be reconstructed from the stream alone; instead, for each matched file we
 read the REAL file from disk (relative to the repo root where git grep
 ran) and scan it top-to-bottom to learn the true region state at each
-matched line number (see precompute_line_states). If a file cannot be
-read (binary, deleted, permission), we fall back to the line-local
-heuristic, which fails toward COUNTING.
+matched line number (see precompute_line_states). If carried state is
+unavailable, the matched row is force-counted.
 
 Languages are inferred from the file extension; an unknown extension is
 treated as "no known comment syntax" → the whole line is code (counts).
@@ -77,6 +76,19 @@ _BASH_LIKE = {
     "shebang_aware": True,
     "shell_hash": True,
     "heredoc": True,
+    "multiline_quotes": {"'", '"', "`"},
+    "sq_literal": True,
+    "ansi_c_quotes": True,
+    "embedded_sticky": True,
+    "py_triple": False,
+}
+_HASH_LIKE = {
+    "line": ["#"],
+    "block": [],
+    "shebang_aware": True,
+    "shell_hash": True,
+    "heredoc": False,
+    "multiline_quotes": set(),
     "py_triple": False,
 }
 _PY_LIKE = {
@@ -85,6 +97,7 @@ _PY_LIKE = {
     "shebang_aware": True,
     "shell_hash": False,
     "heredoc": False,
+    "multiline_quotes": set(),
     "py_triple": True,
 }
 _C_LIKE = {
@@ -93,7 +106,15 @@ _C_LIKE = {
     "shebang_aware": False,
     "shell_hash": False,
     "heredoc": False,
+    "multiline_quotes": set(),
     "py_triple": False,
+}
+_CPP_LIKE = {**_C_LIKE, "cpp_header_names": True}
+_JS_LIKE = {
+    **_C_LIKE,
+    "multiline_quotes": {"`"},
+    "template_interpolation_sticky": True,
+    "shebang_aware": True,
 }
 _SQL_LIKE = {
     "line": ["--"],
@@ -101,7 +122,14 @@ _SQL_LIKE = {
     "shebang_aware": False,
     "shell_hash": False,
     "heredoc": False,
+    # SQL string literals may span physical lines. Carry single-quote
+    # state so client-line and ordinary comment classification cannot
+    # suppress a genuine match that occurs inside string data. The shared
+    # scanner's conservative backslash handling can only keep the state
+    # open longer (an overcount), never close it early and hide a hit.
+    "multiline_quotes": {"'"},
     "py_triple": False,
+    "sql_client_lines": True,
 }
 
 _EXT_LANG = {
@@ -119,26 +147,26 @@ _EXT_LANG = {
     # yaml / toml / ini / conf — `#` line comments. Treated like shell
     # for the word-boundary rule (a `#` mid-token, e.g. a colour
     # `#fff` or a fragment, is not a comment).
-    ".yaml": _BASH_LIKE,
-    ".yml": _BASH_LIKE,
-    ".toml": _BASH_LIKE,
-    ".cfg": _BASH_LIKE,
-    ".ini": _BASH_LIKE,
-    ".conf": _BASH_LIKE,
+    ".yaml": _HASH_LIKE,
+    ".yml": _HASH_LIKE,
+    ".toml": _HASH_LIKE,
+    ".cfg": _HASH_LIKE,
+    ".ini": _HASH_LIKE,
+    ".conf": _HASH_LIKE,
     # SQL — `--` line comments and `/* … */` block comments.
     ".sql": _SQL_LIKE,
     # C-family — `//` line and `/* … */` block comments.
-    ".c": _C_LIKE,
-    ".h": _C_LIKE,
-    ".cc": _C_LIKE,
-    ".cpp": _C_LIKE,
-    ".hpp": _C_LIKE,
-    ".js": _C_LIKE,
-    ".mjs": _C_LIKE,
-    ".cjs": _C_LIKE,
-    ".ts": _C_LIKE,
-    ".tsx": _C_LIKE,
-    ".jsx": _C_LIKE,
+    ".c": _CPP_LIKE,
+    ".h": _CPP_LIKE,
+    ".cc": _CPP_LIKE,
+    ".cpp": _CPP_LIKE,
+    ".hpp": _CPP_LIKE,
+    ".js": _JS_LIKE,
+    ".mjs": _JS_LIKE,
+    ".cjs": _JS_LIKE,
+    ".ts": _JS_LIKE,
+    ".tsx": _JS_LIKE,
+    ".jsx": _JS_LIKE,
     ".go": _C_LIKE,
     ".java": _C_LIKE,
     ".rs": _C_LIKE,
@@ -178,43 +206,50 @@ _HEREDOC_RE = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 _TRIPLE_RE = re.compile(r"'''|\"\"\"")
 
 
-def detect_open_triple(content, open_delim):
-    """Update Python triple-quoted string state for one physical line.
+AMBIGUOUS_OPEN = "\x00AMBIGUOUS_OPEN\x00"
+_HEREDOC_OPEN_RE = re.compile(
+    r"<<(-?)\s*(?:'([A-Za-z_][A-Za-z0-9_]*)'|\"([A-Za-z_][A-Za-z0-9_]*)\"|([A-Za-z_][A-Za-z0-9_]*))"
+)
+_CPP_DIRECT_RE = re.compile(r"(?:include_next|include|embed)\b\s*(<)")
+_CPP_PROBE_RE = re.compile(
+    r"\b(?:__has_include_next|__has_include|__has_embed)\s*\(\s*(<)"
+)
 
-    ``open_delim`` is "" if no triple-string is open, else the active
-    delimiter. Returns the delimiter still open after this line ("" if
-    none). Counts triple-quote delimiters left to right, toggling state.
-    """
+
+def _escaped_at(text, index):
+    slashes = 0
+    index -= 1
+    while index >= 0 and text[index] == "\\":
+        slashes += 1
+        index -= 1
+    return bool(slashes % 2)
+
+
+def detect_open_triple(content, open_delim):
+    """Advance Python triple state with parity-aware close candidates."""
     delim = open_delim
     i = 0
-    n = len(content)
-    while i < n:
-        m = _TRIPLE_RE.match(content, i)
-        if m:
-            tok = m.group(0)
+    while i < len(content):
+        token = None
+        if content.startswith("'''", i):
+            token = "'''"
+        elif content.startswith('\"\"\"', i):
+            token = '\"\"\"'
+        if token:
             if not delim:
-                delim = tok
-                i += 3
-                continue
-            if tok == delim:
+                delim = token
+            elif token == delim and not _escaped_at(content, i):
                 delim = ""
-                i += 3
-                continue
-            # A different triple inside an open one is string content.
             i += 3
             continue
-        # When no triple is open, a single/double quote starts a normal
-        # (single-line) string whose body we skip so an internal triple
-        # fragment isn't miscounted. When a triple IS open, everything is
-        # string content — just advance.
         if not delim and content[i] in {'"', "'"}:
-            q = content[i]
+            quote = content[i]
             i += 1
-            while i < n:
-                if content[i] == "\\" and i + 1 < n:
+            while i < len(content):
+                if content[i] == "\\" and i + 1 < len(content):
                     i += 2
                     continue
-                if content[i] == q:
+                if content[i] == quote:
                     i += 1
                     break
                 i += 1
@@ -223,241 +258,354 @@ def detect_open_triple(content, open_delim):
     return delim
 
 
-def detect_heredoc_open(content):
-    """Return the here-doc terminator word opened on this line, or None.
-
-    Recognizes the common ``<<EOF`` / ``<<-EOF`` / ``<<'EOF'`` /
-    ``<<"EOF"`` forms. The ``<<`` operator is only honored when it is NOT
-    inside a single/double-quoted string literal (so a literal ``"<<x"``
-    is not misread). The terminator's OWN surrounding quotes (the
-    ``<<'EOF'`` form) are part of here-doc syntax and ARE recognized.
-    ``<<<`` (here-string) is single-line, not a here-doc body — excluded.
-
-    A misfire here can only ever OVER-count (treat later lines as string
-    content → keep them), which is the safe direction per the charter.
-    """
+def scan_triple_close(content, delim):
+    """Scan a physical line that starts inside a Python triple."""
     i = 0
-    n = len(content)
-    quote = ""
-    while i < n:
+    while i < len(content):
+        at = content.find(delim, i)
+        if at < 0:
+            return delim, len(content)
+        if not _escaped_at(content, at):
+            return "", at + len(delim)
+        i = at + len(delim)
+    return delim, len(content)
+
+
+def _sticky_trigger(text, index, state, lang, heredoc=False):
+    """Return True for the contract's exact unsupported grammar triggers."""
+    if index and _escaped_at(text, index):
+        return False
+    if heredoc:
+        return text.startswith("<<", index) and not text.startswith("<<<", index)
+    if state == "`":
+        if lang.get("template_interpolation_sticky") and text.startswith("${", index):
+            return True
+        return bool(lang.get("embedded_sticky") and text.startswith("$(", index))
+    if state == '"' and lang.get("embedded_sticky"):
+        return (
+            text.startswith("`", index)
+            or text.startswith("$(", index)
+            or text.startswith("${", index)
+        )
+    return False
+
+
+def _advance_open_quote(text, index, state, lang):
+    if _sticky_trigger(text, index, state, lang):
+        return AMBIGUOUS_OPEN, len(text)
+    c = text[index]
+    if state == "$'":
+        if c == "\\" and index + 1 < len(text):
+            return state, index + 2
+        return ("" if c == "'" else state), index + 1
+    if state == "'" and lang.get("sq_literal"):
+        return ("" if c == "'" else state), index + 1
+    if c == "\\" and state in {'"', "'", "`"} and index + 1 < len(text):
+        return state, index + 2
+    return ("" if c == state else state), index + 1
+
+
+def detect_open_multiline_quote(content, open_quote, lang):
+    """Advance shell/JS carried quote state from proven code text."""
+    carried = lang.get("multiline_quotes") or set()
+    if not carried and not lang.get("ansi_c_quotes") and not open_quote:
+        return ""
+    state = open_quote
+    local_quote = ""
+    i = 0
+    while i < len(content):
         c = content[i]
+        if state:
+            state, i = _advance_open_quote(content, i, state, lang)
+            if state == AMBIGUOUS_OPEN:
+                return state
+            continue
+        if local_quote:
+            if c == "\\" and i + 1 < len(content):
+                i += 2
+                continue
+            if c == local_quote:
+                local_quote = ""
+            i += 1
+            continue
+        if c == "\\" and i + 1 < len(content):
+            i += 2
+            continue
+        if lang.get("ansi_c_quotes") and content.startswith("$'", i):
+            state = "$'"
+            i += 2
+            continue
+        if c in carried:
+            state = c
+            i += 1
+            continue
+        if c in {'"', "'"}:
+            local_quote = c
+        i += 1
+    return state
+
+
+def scan_multiline_quote_close(content, open_quote, lang):
+    """Return (state, index just after close) for a carried quote line."""
+    state = open_quote
+    i = 0
+    while i < len(content) and state:
+        state, i = _advance_open_quote(content, i, state, lang)
+        if state == AMBIGUOUS_OPEN:
+            return state, len(content)
+    return state, i
+
+
+def _scan_heredoc_openers(text):
+    """Return an ordered ``(terminator, strip_tabs)`` queue and ambiguity."""
+    openers = []
+    quote = ""
+    i = 0
+    while i < len(text):
+        c = text[i]
         if quote:
-            if c == "\\" and quote in {'"', "'"} and i + 1 < n:
+            if quote == '"' and c == "\\" and i + 1 < len(text):
                 i += 2
                 continue
             if c == quote:
                 quote = ""
             i += 1
+            continue
+        if c == "\\" and i + 1 < len(text):
+            i += 2
             continue
         if c in {'"', "'"}:
             quote = c
             i += 1
             continue
-        if c == "<" and content.startswith("<<", i):
-            # Exclude here-string `<<<`.
-            if content[i + 2 : i + 3] == "<":
-                i += 3
-                continue
-            m = _HEREDOC_RE.match(content, i)
-            if m:
-                return m.group(2)
-            # `<<` not followed by a valid terminator word — not a
-            # here-doc opener (could be a numeric shift `x<<2`). Skip.
-            i += 2
+        if text.startswith("<<<", i):
+            i += 3
+            continue
+        if text.startswith("<<", i):
+            match = _HEREDOC_OPEN_RE.match(text, i)
+            if not match:
+                return openers, _sticky_trigger(text, i, "", _BASH_LIKE, heredoc=True)
+            terminator = match.group(2) or match.group(3) or match.group(4)
+            openers.append((terminator, bool(match.group(1))))
+            i = match.end()
             continue
         i += 1
+    return openers, False
+
+
+def detect_heredoc_open(content):
+    """Compatibility projection of the queue scanner's first opener."""
+    openers, _ambiguous = _scan_heredoc_openers(content)
+    return openers[0][0] if openers else None
+
+
+def _scan_cpp_header_name(text, i):
+    """Return the bounded, tagged C/C++ preprocessing operand result."""
+    introducer = next(
+        (token for token in ("??=", "%:", "#") if text.startswith(token, i)),
+        None,
+    )
+    if introducer is None or text[:i].strip():
+        return None
+    rest_start = i + len(introducer)
+    rest = text[rest_start:]
+    stripped = rest.lstrip()
+    direct = _CPP_DIRECT_RE.match(stripped)
+    angle = None
+    if direct:
+        angle = rest_start + (len(rest) - len(stripped)) + direct.start(1)
+    else:
+        probe = _CPP_PROBE_RE.search(rest)
+        if probe:
+            prefix = rest[: probe.start()]
+            if "//" not in prefix and "/*" not in prefix:
+                angle = rest_start + probe.start(1)
+    if angle is None:
+        return None
+    close = text.find(">", angle + 1)
+    if close < 0 or "\\" in text[angle : close + 1]:
+        return "ambiguous", len(text)
+    return "closed", close + 1
+
+
+def _classify_sql_client_line(text):
+    """Classify only the four column-zero SQL client-line families."""
+    if text.startswith("#"):
+        return "client-comment"
+    if text.startswith(".") or text.startswith("\\"):
+        return "executable"
+    if re.match(r"delimiter(?=\s|$)", text, flags=re.IGNORECASE | re.ASCII):
+        return "executable"
     return None
 
 
-def find_code_region(content, lang, in_block):
-    """Return ``(code_region, block_open_after)``.
-
-    ``code_region`` is ``content`` with an unambiguous trailing comment
-    removed; ``block_open_after`` is True if a C/SQL block comment is
-    still open at EOL (carried to the next physical line of this file).
-
-    ``in_block`` is True if a block comment was open coming into this
-    line (so the leading portion is comment until a close is found).
-
-    Scans left to right tracking string-literal state so a comment
-    leader inside a string is NOT treated as a comment. The safe rule:
-    any construct whose comment boundary cannot be PROVEN stays in the
-    code region so the pattern keeps matching.
-    """
+def _scan_code_regions(content, lang, in_block):
+    """Return ``(count_region, seed_region, block_open)`` from one scan."""
     if lang is None:
-        return content, in_block
-
-    line_leaders = lang["line"]
+        return content, content, in_block
     block_pairs = lang["block"]
-    shell_hash = lang.get("shell_hash", False)
-
-    # If we begin inside an open block comment, consume up to a close.
     if in_block:
-        if block_pairs:
-            # Single closer assumed (/* */); find the first close.
-            for _opener, closer in block_pairs:
-                close_at = content.find(closer)
-                if close_at >= 0:
-                    # Re-enter code after the closer.
-                    tail = content[close_at + len(closer) :]
-                    code_tail, blk = find_code_region(tail, lang, False)
-                    return code_tail, blk
-            # Still inside the block at EOL — whole line is comment.
-            return "", True
-        # No block syntax but flagged in_block (shouldn't happen).
-        return content, False
-
-    # Shebang: a line that begins with `#!` is an interpreter directive,
-    # not a comment. Treat the whole line as code.
+        for _opener, closer in block_pairs:
+            close_at = content.find(closer)
+            if close_at >= 0:
+                return _scan_code_regions(content[close_at + len(closer) :], lang, False)
+        return "", "", True
     if lang.get("shebang_aware") and content.lstrip(" \t").startswith("#!"):
-        return content, False
+        return content, "", False
+    if lang.get("sql_client_lines"):
+        kind = _classify_sql_client_line(content)
+        if kind == "executable":
+            return content, "", False
+        if kind == "client-comment":
+            return "", "", False
 
-    out = []
-    i = 0
-    n = len(content)
+    count = []
+    seed = []
     quote = ""
-    # Unquoted ``${ … }`` parameter-expansion brace depth. Inside a
-    # parameter expansion a ``#`` is NEVER a comment leader — it is the
-    # LENGTH operator ``${#var}`` or the prefix-strip operator
-    # ``${var#pat}`` / ``${var##pat}``. We track depth so a ``#`` anywhere
-    # inside the span stays in the code region (the class-level fix for
-    # codex's ``echo ${#octokit}`` blocker). Only meaningful for shell.
+    triple = ""
     param_depth = 0
-    while i < n:
+    i = 0
+    while i < len(content):
         c = content[i]
-
+        if triple:
+            if content.startswith(triple, i) and not _escaped_at(content, i):
+                count.append(triple)
+                seed.append(triple)
+                triple = ""
+                i += 3
+            else:
+                count.append(c)
+                seed.append(c)
+                i += 1
+            continue
         if quote:
-            out.append(c)
-            if c == "\\" and quote in {'"', "'"}:
-                # Escape — consume the next char verbatim (inside quotes).
-                if i + 1 < n:
-                    out.append(content[i + 1])
+            if _sticky_trigger(content, i, quote, lang):
+                count.append(content[i:])
+                return "".join(count), AMBIGUOUS_OPEN, False
+            count.append(c)
+            seed.append(c)
+            if quote == "$'":
+                if c == "\\" and i + 1 < len(content):
+                    count.append(content[i + 1])
+                    seed.append(content[i + 1])
                     i += 2
                     continue
-            if c == quote:
-                quote = ""
+                if c == "'":
+                    quote = ""
+            elif quote == "'" and lang.get("sq_literal"):
+                if c == "'":
+                    quote = ""
+            else:
+                if c == "\\" and quote in {'"', "'", "`"} and i + 1 < len(content):
+                    count.append(content[i + 1])
+                    seed.append(content[i + 1])
+                    i += 2
+                    continue
+                if c == quote:
+                    quote = ""
             i += 1
             continue
 
-        # Not inside a string. A quote opens a string span.
-        if c in _QUOTES:
-            quote = c
-            out.append(c)
-            i += 1
+        if lang.get("py_triple") and (
+            content.startswith("'''", i) or content.startswith('\"\"\"', i)
+        ):
+            triple = content[i : i + 3]
+            count.append(triple)
+            seed.append(triple)
+            i += 3
             continue
-
-        # Shell parameter-expansion span tracking (`${ … }`). Enter on an
-        # unquoted `${`; leave on the matching `}`. While depth>0 a `#` is
-        # part of the expansion syntax, not a comment (see the `#` leader
-        # check below). Nested `${…}` are counted via depth.
-        if shell_hash:
-            if c == "$" and content.startswith("${", i):
-                param_depth += 1
-                out.append("$")
-                out.append("{")
-                i += 2
+        if lang.get("cpp_header_names") and (
+            content.startswith("#", i)
+            or content.startswith("%:", i)
+            or content.startswith("??=", i)
+        ):
+            tagged = _scan_cpp_header_name(content, i)
+            if tagged:
+                if tagged[0] == "ambiguous":
+                    count.append(content[i:])
+                    return "".join(count), AMBIGUOUS_OPEN, False
+                span = content[i : tagged[1]]
+                count.append(span)
+                seed.append(span)
+                i = tagged[1]
                 continue
-            if c == "}" and param_depth > 0:
-                param_depth -= 1
-                out.append(c)
-                i += 1
-                continue
-
-        # Backslash outside a quote escapes the next char (so `\#octokit`
-        # is code, not a comment): emit both verbatim and skip.
-        if c == "\\" and i + 1 < n:
-            out.append(c)
-            out.append(content[i + 1])
+        if lang.get("ansi_c_quotes") and content.startswith("$'", i):
+            count.append("$'")
+            seed.append("$'")
+            quote = "$'"
             i += 2
             continue
-
-        # Block comment opener? Only strip when we can find a matching
-        # close on the same line; otherwise (unterminated) the SAFE rule
-        # says COUNT the line — keep the opener and the rest as code.
+        if c in _QUOTES:
+            count.append(c)
+            seed.append(c)
+            quote = c
+            i += 1
+            continue
+        if lang.get("shell_hash"):
+            if content.startswith("${", i):
+                count.append("${")
+                seed.append("${")
+                param_depth += 1
+                i += 2
+                continue
+            if c == "}" and param_depth:
+                count.append(c)
+                seed.append(c)
+                param_depth -= 1
+                i += 1
+                continue
+        if c == "\\" and i + 1 < len(content):
+            pair = content[i : i + 2]
+            count.append(pair)
+            seed.append(pair)
+            i += 2
+            continue
         matched_block = False
         for opener, closer in block_pairs:
             if content.startswith(opener, i):
                 close_at = content.find(closer, i + len(opener))
                 if close_at >= 0:
-                    # Inline block comment — skip it, re-enter code.
                     i = close_at + len(closer)
                     matched_block = True
                     break
-                # Unterminated block: ambiguous (close may be on a later
-                # physical line we never saw). Per the safe rule, COUNT:
-                # keep the opener + remainder in the code region AND mark
-                # the block open so subsequent matched lines of this file
-                # carry the state. The code region is NOT truncated.
-                out.append(content[i:])
-                return "".join(out), True
+                count.append(content[i:])
+                return "".join(count), "".join(seed), True
         if matched_block:
             continue
-
-        # Line comment leader? This terminates the code region — but only
-        # when the leader is PROVEN. For shell-style `#`, that requires a
-        # word boundary; a mid-word `#`, a `${var#...}` parameter
-        # expansion, or an escaped `\#` (handled above) is code.
         is_leader = False
-        for leader in line_leaders:
+        for leader in lang["line"]:
             if not content.startswith(leader, i):
                 continue
-            if leader == "#" and shell_hash:
-                # Shell rule: `#` is a comment only at start-of-line or
-                # immediately after unquoted whitespace / a shell
-                # metacharacter, AND not inside a `${ … }` parameter
-                # expansion. A `#` inside `${…}` is the LENGTH operator
-                # `${#var}` or the prefix-strip `${var#pat}` /
-                # `${var##pat}` — code, never a comment. Mid-word `#`
-                # (preceded by a word char or `$`/`}` etc.) is also code.
-                if param_depth > 0:
-                    # Inside `${…}` → parameter-expansion `#`, not a
-                    # comment. Fall through (do not strip).
+            if leader == "#" and lang.get("shell_hash"):
+                if param_depth:
                     continue
-                if i == 0:
-                    is_leader = True
-                    break
-                prev = content[i - 1]
-                if prev in _SHELL_WORD_BOUNDARY_BEFORE_HASH:
-                    is_leader = True
-                    break
-                # Not a word boundary → mid-token `#` → code, not a
-                # comment. Fall through (do not strip).
-                continue
+                if i and content[i - 1] not in _SHELL_WORD_BOUNDARY_BEFORE_HASH:
+                    continue
             is_leader = True
             break
         if is_leader:
-            return "".join(out), False
-
-        out.append(c)
+            return "".join(count), "".join(seed), False
+        count.append(c)
+        seed.append(c)
         i += 1
+    return "".join(count), "".join(seed), False
 
-    return "".join(out), False
+
+def find_code_region(content, lang, in_block):
+    """Compatibility projection over the single two-channel scan."""
+    count_region, _seed_region, block_open = _scan_code_regions(content, lang, in_block)
+    return count_region, block_open
 
 
 def precompute_line_states(path, lang):
-    """Read ``path`` from disk and return, for each 1-based line number, a
-    tuple ``(in_string_region, in_block)`` describing the multi-line state
-    coming INTO that physical line:
-
-      * ``in_string_region`` — True if the line starts inside a Python
-        triple-quoted string OR a shell here-doc body (string/code
-        content → always COUNTS, never a comment);
-      * ``in_block`` — True if the line starts inside an open C/SQL block
-        comment.
-
-    git grep -n emits only the matched lines (no context), so the only way
-    to know whether a matched line sits inside a multi-line construct is
-    to scan the real file from the top. Returns a dict {lineno: state}, or
-    None when the file cannot be read (binary, deleted, permission) — in
-    which case the caller falls back to the safe line-local heuristic
-    (which fails toward COUNTING).
-    """
+    """Return ``{line: (force_count, in_block)}``, or None if unavailable."""
     if lang is None:
         return None
     want_triple = lang.get("py_triple", False)
     want_heredoc = lang.get("heredoc", False)
+    want_quotes = bool(lang.get("multiline_quotes")) or bool(lang.get("ansi_c_quotes"))
     want_block = bool(lang.get("block"))
-    if not (want_triple or want_heredoc or want_block):
+    if not (want_triple or want_heredoc or want_quotes or want_block):
         return None
     try:
         with open(path, "r", encoding="utf-8", errors="replace") as fh:
@@ -467,32 +615,61 @@ def precompute_line_states(path, lang):
 
     states = {}
     triple_open = ""
-    heredoc_term = None
+    heredoc_queue = []
+    quote_open = ""
     block_open = False
+    ambiguous = False
     for idx, content in enumerate(lines, start=1):
-        in_string = bool(triple_open) or (heredoc_term is not None)
-        states[idx] = (in_string, block_open and not in_string)
-
-        # Advance state to the START of the next line.
-        if in_string:
-            # We are inside a multi-line string/here-doc; only its closer
-            # can change state (comment/block syntax is inert here).
-            if want_triple and triple_open:
-                triple_open = detect_open_triple(content, triple_open)
-            if want_heredoc and heredoc_term is not None:
-                if content.strip() == heredoc_term:
-                    heredoc_term = None
+        force_count = ambiguous or bool(triple_open) or bool(heredoc_queue) or bool(quote_open)
+        states[idx] = (force_count, block_open and not force_count)
+        if ambiguous:
             continue
+        working = content
+        if triple_open:
+            triple_open, tail = scan_triple_close(content, triple_open)
+            if triple_open:
+                continue
+            working = content[tail:]
+        elif heredoc_queue:
+            term, strip_tabs = heredoc_queue[0]
+            candidate = content.lstrip("\t") if strip_tabs else content
+            if candidate == term:
+                heredoc_queue.pop(0)
+            continue
+        elif quote_open:
+            quote_open, tail = scan_multiline_quote_close(content, quote_open, lang)
+            if quote_open == AMBIGUOUS_OPEN:
+                ambiguous = True
+                continue
+            if quote_open:
+                continue
+            working = content[tail:]
 
-        # Not in a string region: advance block-comment + open new
-        # string/here-doc regions from this line's code region scan.
-        _code, block_open = find_code_region(content, lang, block_open)
+        _count_region, seed_region, block_open = _scan_code_regions(
+            working, lang, block_open
+        )
+        if lang.get("sql_client_lines") and seed_region and not block_open:
+            sql_seed_lang = {**lang, "sql_client_lines": False}
+            _unused_count, _unused_seed, block_open = _scan_code_regions(
+                seed_region, sql_seed_lang, False
+            )
+        if seed_region == AMBIGUOUS_OPEN:
+            ambiguous = True
+            states[idx] = (True, False)
+            continue
         if want_triple:
-            triple_open = detect_open_triple(content, triple_open)
+            triple_open = detect_open_triple(seed_region, "")
         if want_heredoc:
-            term = detect_heredoc_open(content)
-            if term is not None:
-                heredoc_term = term
+            openers, heredoc_ambiguous = _scan_heredoc_openers(seed_region)
+            heredoc_queue.extend(openers)
+            if heredoc_ambiguous:
+                ambiguous = True
+                states[idx] = (True, False)
+        if want_quotes and not ambiguous:
+            quote_open = detect_open_multiline_quote(seed_region, "", lang)
+            if quote_open == AMBIGUOUS_OPEN:
+                ambiguous = True
+                states[idx] = (True, False)
     return states
 
 
@@ -604,15 +781,25 @@ def main(argv):
         except ValueError:
             lineno = None
 
-        in_string_region = False
+        force_count = False
         in_block = False
         if line_states is not None and lineno is not None and lineno in line_states:
-            in_string_region, in_block = line_states[lineno]
+            force_count, in_block = line_states[lineno]
+        elif lang is not None and (
+            lang.get("py_triple")
+            or lang.get("heredoc")
+            or lang.get("multiline_quotes")
+            or lang.get("ansi_c_quotes")
+            or lang.get("block")
+        ):
+            # State-capable files must never fall back to a potentially
+            # suppressive line-local guess when the state is unavailable.
+            force_count = True
 
         # ----- multi-line STRING / here-doc regions: NEVER comments ----
         # If the matched line sits inside a triple-quoted string or a
         # here-doc body, the whole content is string/code → COUNT it.
-        if in_string_region:
+        if force_count:
             sys.stdout.write(line + "\n")
             survived += 1
             continue

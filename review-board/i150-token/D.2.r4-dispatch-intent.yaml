@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i150-token
+deliverable_id: i150-token
+strict_p3_claim: false
+review_target_commit: 0bc87a5d253b9f2a01c9e872f75b31ef2b8fe658
+review_board_classification:
+  mode: i150_token_d2_r4_certification_held
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "Fresh D.2 round-4 implementation board against immutable Phase C commit 0bc87a5d253b9f2a01c9e872f75b31ef2b8fe658. Round 4 is the absolute ceiling and each seat has one immutable attempt: no retry, fallback, substitution, provider change, family change, trust-tier change, or board-composition change. The failed/incomplete B.1 round-4 board remains immutable, so certification is explicitly held even if this board completes. Claude is the declared deliverable-author family and is excluded from all counted D.2 seats. The ordered plan is Codex adversarial direct-run, Gemini peer through AGY at static-inspection cap, and attested GLM alignment through the unchanged NeuralWatt/OpenCode route. The board reviews implementation only; it does not upgrade B.1 evidence."
+dispatches:
+  - dispatch_id: i150-token-d2-codex-adversarial
+    family: codex
+    role: adversarial
+    phase: D.2
+    review_mode: code-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i150-token/D.2-codex-adversarial.r4.md
+    prompt_path: review-board/i150-token/prompts/D.2-codex-adversarial.r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Fresh adversarial implementation review at the exact target. Attack fail-toward-counting semantics, the two-channel state consumer, C/C++ header-name shielding, SQL client-line handling, backend portability, issue-187 inventory behavior, and mutation-oracle non-vacuity. Critical findings alone may open D.4; every lesser finding is recorded and carried."
+    status: pending
+  - dispatch_id: i150-token-d2-gemini-peer
+    family: gemini
+    role: peer
+    phase: D.2
+    review_mode: code-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i150-token/D.2-gemini-peer.r4.md
+    prompt_path: review-board/i150-token/prompts/D.2-gemini-peer.r4.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Static peer review of the four governed implementation paths plus committed Phase C mutation evidence against spec v1.8 and the manifest. Judge correctness, maintainability, scope, and honest evidence boundaries."
+    status: pending
+  - dispatch_id: i150-token-d2-glm-alignment
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i150-token/D.2-glm-alignment.r4.md
+    prompt_path: review-board/i150-token/prompts/D.2-glm-alignment.r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Alignment review of the exact implementation target against spec v1.8, manifest scope, the watch item, Q14-B authority, and the certification-held lifecycle boundary."
+    status: pending

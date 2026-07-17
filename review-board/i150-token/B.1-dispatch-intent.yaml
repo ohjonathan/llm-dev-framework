@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i150-token
+deliverable_id: i150-token
+strict_p3_claim: true
+review_target_commit: 9195a1bdba59cd0e0d4e6a388ea69a8cf606bd74
+review_board_classification:
+  mode: i150_token_b1_r1_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "i150-token B.1 round 1 is one fresh coordinated three-seat strict design wave against the frozen Phase-A spec commit 9195a1bdba59cd0e0d4e6a388ea69a8cf606bd74 (spec v1.0 + manifest + first-hand baseline witnesses; implementation not written). The counted roster is exactly codex (peer, OpenAI Codex CLI), gemini (alignment, through AGY, static-inspection cap), and attested glm (adversarial, OpenCode/NeuralWatt, literal glm-5.2, profile neuralwatt-opencode-glm-5-2-v1). Claude is the deliverable author family and implementation-orchestrator and is absent from every counted seat; the same-family B.3 consolidation is declared in manifest self_review_caveats and will carry self_review: true. NO cross-round, cross-target, cross-phase, or cross-family stitching; NO same-round retry — a failed seat preserves its evidence and halts the round for a maintainer ruling; provider-limited fallback is NOT authorized by the kickoff and fallback_models is empty for every seat."
+dispatches:
+  - dispatch_id: i150-token-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i150-token/B.1-codex-peer.md
+    prompt_path: review-board/i150-token/prompts/B.1-codex-peer.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-1 peer review of the i150-token Phase-A contract frozen at 9195a1bdba59cd0e0d4e6a388ea69a8cf606bd74, conducted with working repository shell execution against that exact commit. Judge quality, completeness, and implementability of the conservative tokenizer contract (multiline shell-quote and JS-template state carried across physical lines; state seeded only from proven code regions; YAML-like split off the shell config) and the issue-187 portable active-doc sweep rewrite (rg-or-grep backend, deterministic inventory, ten self-tests, preserved three-way exit contract). Verify the four baseline witnesses reproduce at the shipped entry points; audit the 17/12/10 fixture matrix and two mutations for non-vacuity; check the frozen blob table against the target commit. Static reasoning over the dispatch text is NOT a substitute for commit-scoped repository inspection."
+    status: pending
+  - dispatch_id: i150-token-b1-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i150-token/B.1-gemini-alignment.md
+    prompt_path: review-board/i150-token/prompts/B.1-gemini-alignment.r1.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-1 alignment review of the i150-token Phase-A contract frozen at 9195a1bdba59cd0e0d4e6a388ea69a8cf606bd74 against the frozen kickoff charter and issues #150/#207, from the supplied static packet only. Judge whether the contract stays inside the exact governed implementation surface and lifecycle write surface; whether the fail-toward-firing invariant, legacy behavior, existing registrations, and historical bytes are preserved; whether the active-doc inventory include/exclude boundary is truthful about immutable historical records; and whether every stated limit (nested-template residual, backend-parity boundary, rg-conditional self-tests) is honest. Static-inspection only."
+    status: pending
+  - dispatch_id: i150-token-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i150-token/B.1-glm-adversarial.md
+    prompt_path: review-board/i150-token/prompts/B.1-glm-adversarial.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-1 adversarial review of the i150-token Phase-A contract frozen at 9195a1bdba59cd0e0d4e6a388ea69a8cf606bd74. Attack the conservative tokenizer contract (can carried quote/template state or the new code-region-only seeding rule ever suppress a genuine code hit; are the escaped-delimiter, single-quote-literal, closing-line-tail, and YAML-split rules sound; are the 17 end-to-end cases and 2 mutations non-vacuous) and the issue-187 sweep design (can a backend or missing path masquerade as clean; can the inventory flag truthful history or miss a live surface; are the rg-conditional self-tests honest). Report only what the two permitted files substantiate."
+    status: pending

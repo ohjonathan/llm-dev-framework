@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i150-token
+deliverable_id: i150-token
+strict_p3_claim: true
+review_target_commit: 5e95a59875f44b074d4a1abc9df6cc7030e6814e
+review_board_classification:
+  mode: i150_token_b1_r4_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "i150-token B.1 round 4 — the maintainer-authorized ABSOLUTE CEILING round for every B or D review on this slice — is one fresh whole coordinated three-seat strict design wave against the Phase-A contract v1.7 frozen at 5e95a59875f44b074d4a1abc9df6cc7030e6814e. Two committed authorities govern it. The round-4 authority at 7557989a is CONTROLLING and unamended: round 4 is authorized, it is the absolute B/D review ceiling, and it is CRITICAL-ONLY — critical findings block, while should-fix/major and minor findings are recorded and carried unless their executed evidence proves critical impact. The Q14-B scope authority at 9fb05e9e resolved spec §5 Q14 by maintainer selection of path B (bounded scope expansion) and authorized the bounded C/C++ preprocessing header-name and SQL-client handling that v1.7 implements; the Phase-A scope halt committed at acad1a45 remains truthful immutable historical evidence of the round-4 Phase-A conflict and no longer blocks. Prior attempts are immutable and NOTHING carries into round 4 — no cross-round carryover, no stitching, no evidence upgrade, no reuse of any earlier-round verdict, finding, receipt, or attestation. Chronology of prior rounds: round 1 preserved failed (2/3 countable; GLM empty response; adjudicated in docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md); round 2 dispatched after green preflights and destroyed by an orchestrator process-lifetime kill with 0/3 countable seats (adjudicated in docs/reviews/i150-token-B.1-r2-orchestrator-kill-adjudication.md); round 3 dispatched one wave against the v1.5 target and was mechanically INCOMPLETE at 2/3 countable — the attested GLM adversarial seat failed malformed-output (exit 0, zero stdout, no artifact, no receipt, no S6a attestation) and is uncountable, so no complete board and no canonical verdict exist for round 3 — and that v1.5 target was independently falsified (adjudicated in docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md; reproduction preserved at review-board/i150-token/B.1-r3-blocker-reproduction.txt). The v1.6 candidate was never frozen and was never a review target. This intent and all three prompts were generated ONLY after the v1.7 commit existed and bind no other SHA; the contract matrix at the target is 49 end-to-end cases (A1-A49), 49 direct pins (P1-P49), 12 self-tests (S1-S12), and 8 mutations (M-A-M-H). Routes, families, roles, models, and trust tiers are UNCHANGED from round 1: codex peer (OpenAI Codex CLI, direct-run), gemini alignment (through AGY, static-inspection cap), attested glm adversarial (OpenCode/NeuralWatt, literal glm-5.2, profile neuralwatt-opencode-glm-5-2-v1). The maintainer's standing instruction to retry the SAME frozen GLM route becomes eligible in this fresh coordinated wave; that is a fresh-round dispatch of an unchanged route, NOT a same-round retry. There is NO same-round retry (a failed seat preserves its evidence and hard-halts), no substitution, and no fallback; fallback_models is empty for every seat. Claude is the deliverable author family and the meta-orchestrator family and is absent from every counted seat; the same-family B.3 consolidation is pre-declared in manifest self_review_caveats and will carry self_review: true. Post-board falsification, D.6, Phase E, push, PR, and all GitHub contact are maintainer-held for this cycle. Dispatch occurs only after the independent target+packet audit clears."
+dispatches:
+  - dispatch_id: i150-token-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i150-token/B.1-codex-peer.r4.md
+    prompt_path: review-board/i150-token/prompts/B.1-codex-peer.r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-4 peer review of the i150-token Phase-A contract v1.7 frozen at 5e95a59875f44b074d4a1abc9df6cc7030e6814e, with working repository shell execution against that exact commit. Judge fresh whether the v1.7 contract is correct, complete, implementable, and honestly bounded across every seam it now carries: the AMBIGUOUS_OPEN current-line force-count plus sticky-through-EOF semantics and the shared _sticky_trigger predicate; the count/seed split behind the projection-only find_code_region wrapper and its two named divergences; the (a2) Python-triple-aware count+seed scanning; the (a3) countable-but-never-state-bearing shebang rule across BASH/PY/HASH plus explicitly shebang-aware JS; the two bounded Q14-B additions — (a4) C/C++ preprocessing header-name shielding confined to the _CPP_LIKE five extensions with its exact recognition set, resume-after-> rule, unterminated-operand fallback toward counting, block-authority guard, and disclosed skipped-group overcount; and (a5) SQL client-line classification confined to .sql at column zero with its two return triples and block-authority guard — together with the dedicated preservation controls A44/P44 and A49/P49; the BASH_LIKE-constrained single-quote alignment, ANSI-C quoting, escaped backticks, unified opener-and-carried triple parity, heredoc terminator exactness, FIFO queue, and unrecognized-form sticky fallback; unavailable-state force-count; the manifest+manifests+active-v2-specs inventory; the recalculated 49/49/12/8 matrix with its primary/control mutation oracle; the manifest cardinality assertions and per-label exactly-once guards; the §10.1/§10.2 diagrams; the §11 row-level enumeration; the §12 helper-divergence disclosure; and the §3/§3.1 blob tables and authority bindings. Reproduce the shipped-behavior claims yourself from a git archive of the target rather than accepting the spec's or this prompt's word for them. Critical findings block; should-fix/major and minor findings are recorded and carried unless executed evidence proves critical impact."
+    status: pending
+  - dispatch_id: i150-token-b1-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i150-token/B.1-gemini-alignment.r4.md
+    prompt_path: review-board/i150-token/prompts/B.1-gemini-alignment.r4.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-4 alignment review of the i150-token Phase-A contract v1.7 frozen at 5e95a59875f44b074d4a1abc9df6cc7030e6814e against the frozen kickoff charter, issues #150/#207, the committed round-4 critical-only ceiling authority, the committed Q14-B bounded scope authority, and the preserved scope-halt record — from the supplied self-contained static packet only, whose five embedded documents are all reproduced from that exact commit. Judge whether the v1.7 contract stays inside the governed surface as the Q14-B authority bounds it (the two additions live inside the existing four governed implementation paths and their existing fixture surfaces; no AST/parser dependency; no broad or unrelated dialect grammar; no raw-SQLite work; no new implementation path), preserves the fail-toward-firing invariant and the unamended watch item, keeps historical bytes and prior-round evidence intact, keeps every count and table internally consistent at 49/49/12/8, and states every limit honestly — including the disclosed skipped-group overcount, the static-only A46/A47 shapes, the legacy trigraph-mode pinning of A42, and the carried noncritical B-M1/B-M2. Static-inspection only; no tools."
+    status: pending
+  - dispatch_id: i150-token-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i150-token/B.1-glm-adversarial.r4.md
+    prompt_path: review-board/i150-token/prompts/B.1-glm-adversarial.r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-4 adversarial review of the i150-token Phase-A contract v1.7 frozen at 5e95a59875f44b074d4a1abc9df6cc7030e6814e, bounded to the EH-14 two-file evidence boundary (the spec and the deliverable manifest, and nothing else in the repository). The seat derives its own invariants, attack surfaces, and risk agenda from those two inputs; this intent's scope line is the orchestrator's routing record and is deliberately NOT supplied to the seat as a checklist of substantive targets. The seat's lens is falsification of the design contract itself: whatever the two permitted files substantiate, and only that. An adversarial blocker requires a reproduction, which may be constructed in memory or in a temporary scratch location outside the repository from those two inputs alone. This is the fresh-round dispatch of the unchanged attested route whose round-3 seat failed malformed-output; it is a new coordinated wave, not a same-round retry, and no earlier-round finding, verdict, or evidence carries into it. Critical findings block; should-fix/major and minor findings are recorded and carried unless executed evidence proves critical impact."
+    status: pending

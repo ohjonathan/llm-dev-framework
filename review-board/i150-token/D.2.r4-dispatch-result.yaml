@@ -1,0 +1,181 @@
+results:
+- dispatch_id: i150-token-d2-gemini-peer
+  capture_id: i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4
+  round: 4
+  family: gemini
+  actual_executed_family: gemini
+  role: peer
+  execution_provider: gemini
+  execution_cli: agy
+  resolved_executable: /Users/jonathanoh/.local/bin/agy
+  resolved_executable_realpath: /Users/jonathanoh/.local/bin/agy
+  cli_version: 1.1.3
+  provider_probe_hash: sha256:41587ea1713d3bf12da3b6fc68818db489ba7fa7a7458198cea111009132f2c9
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) grep -iE 'model:' <raw_stderr> | head -1
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - agy
+  - --log-file
+  - review-board/i150-token/.raw/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.agy.log
+  - --sandbox
+  - --print-timeout
+  - 10m
+  - --print
+  - '@review-board/i150-token/.prompts/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.md'
+  prompt_path: review-board/i150-token/.prompts/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.md
+  prompt_sha256: sha256:64dfea6cafe4d0bcadf489349797073a6de2bc9e2c1186aefc6d801adeb502c8
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-17T14:13:09Z'
+  ended_at: '2026-07-17T14:13:46Z'
+  raw_output_path: review-board/i150-token/.raw/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/i150-token/.raw/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.stderr.txt
+  stderr_hash: sha256:6f9b232ca1f3b43aa72e2ba63698c09b0796b612d5a17cf05efee31e6c79b713
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i150-token/D.2-gemini-peer.r4.md
+  artifact_sha256: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-07-17T14:13:09Z'
+    ended_at: '2026-07-17T14:13:45Z'
+    detected_429: false
+    stderr_tail_200: t for, so it was auto-denied. Add an allow-rule under permissions.allow
+      in settings.json (e.g. command(<target>)). Alternatively, re-run with --dangerously-skip-permissions
+      to auto-approve all tools.
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: raw_stdout
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  credential_class: unknown
+  intent_model_restrictions:
+    family: gemini
+    execution_cli: agy
+    denied_models: []
+    allowed_models: []
+    active: false
+  gemini_via_agy_substrate: true
+  agy_log_file_supported: true
+  agy_log_path: review-board/i150-token/.raw/i150-token-d2-gemini-peer.r4.c20260717T141308Z.76011.019c6e31269d388edd6ae428c03f0bf4.agy.log
+  agy_log_hash: sha256:0f639450b248a1ab46564059613f4f1cf0dd1ada8d7f6f95448e90c827fcc22e
+  agy_log_file_mitigated_normal_log_path: true
+  agy_auth_state: UNOBSERVABLE_NO_STATUS_COMMAND
+  agy_dispatch_fatal_class: auth-or-sandbox-or-interactive
+- dispatch_id: i150-token-d2-glm-alignment
+  capture_id: i150-token-d2-glm-alignment.r4.c20260717T141308Z.76012.5dc0518e3391e59fd22cd63e3997fafb
+  round: 4
+  family: glm
+  actual_executed_family: glm
+  role: alignment
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /Users/jonathanoh/.opencode/bin/opencode
+  resolved_executable_realpath: /Users/jonathanoh/.opencode/bin/opencode
+  cli_version: 1.17.18
+  provider_probe_hash: sha256:2d1776e670484c41da86c59f688f0559b0b1413bf75d2e05dd69548918e18ea0
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i150-token/.prompts/i150-token-d2-glm-alignment.r4.c20260717T141308Z.76012.5dc0518e3391e59fd22cd63e3997fafb.md
+  prompt_sha256: sha256:48e4300b5ce3d50e198deb32f6edf3c09773bc54a267f862cf6156708b4d1fd4
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-17T14:13:10Z'
+  ended_at: '2026-07-17T14:15:14Z'
+  raw_output_path: review-board/i150-token/.raw/i150-token-d2-glm-alignment.r4.c20260717T141308Z.76012.5dc0518e3391e59fd22cd63e3997fafb.raw.txt
+  raw_output_hash: sha256:0abd1ed9e436cad7d491b24af04ff1ac1e5ad203d2408737e1cda892c137591f
+  stderr_path: review-board/i150-token/.raw/i150-token-d2-glm-alignment.r4.c20260717T141308Z.76012.5dc0518e3391e59fd22cd63e3997fafb.stderr.redacted.txt
+  stderr_hash: sha256:2dc41db138d0e04597d77b89198ec6000a1eb2442dbe0381fc38c2b3d4c4f765
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i150-token/D.2-glm-alignment.r4.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-17T14:13:10Z'
+    ended_at: '2026-07-17T14:15:14Z'
+    detected_429: false
+    stderr_tail_200: "ristine.py && grep -nE 'def _scan_cpp_header_name|def _classify_sql_client_line'\
+      \ scripts/_lib/strip_comments.py failed\n\e[91m\e[1mError: \e[0mThe user rejected\
+      \ permission to use this specific tool call."
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: auth-401-403
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
