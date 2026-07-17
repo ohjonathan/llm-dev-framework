@@ -292,8 +292,9 @@ slice is re-derived on fresh `origin/main` and never merges that branch.
 **Move 5 (design and governance freeze) is closed by maintainer disposition.**
 This is a maintainer sequencing decision recorded in the control history; it is
 **not** completion of the Move-5 deliverables and asserts no board result or
-certification. Every Move-5 item remains open on GitHub and none reached its
-planned terminal condition:
+certification. Every Move-5 item remains open on GitHub. Four deliverables did
+not reach their planned terminal conditions; #66 reached its planned terminal
+condition through explicit maintainer deferral:
 
 - **#208 (`lcp-spec`)** — OPEN. LCP contract not frozen or merged; no build
   authorized. Design-first; implementation deferred.
