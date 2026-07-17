@@ -568,3 +568,44 @@ direct-run verifiers (Template 15 evidence rule).
   remain OPEN. **Terminal condition: HALT awaiting new maintainer authority** —
   any future movement requires an explicit scope/round/board-plan revision and a
   NEW target, not silent edits. Nothing is staged or committed.
+
+- 2026-07-17 (NEW maintainer TRANSITION authority — address the round-4 Codex
+  findings, then run Phase C and Phase D straight through to D.5; supersedes
+  ONLY the terminal-halt DISPOSITION recorded above, never its evidence):
+  1. **The failed/incomplete B.1 round 4 and its findings remain immutable
+     historical truth.** The round-4 board stays mechanically INCOMPLETE — two
+     completed countable seats (codex/peer, gemini/alignment through AGY) and
+     one failed uncountable seat (attested GLM adversarial) — and the codex peer
+     verdict stays **Reject** on two independently reproduced criticals against
+     the frozen target `5e95a598`. Nothing in
+     `docs/reviews/i150-token-B.1-r4-failed-gate-adjudication.md`,
+     `review-board/i150-token/B.1-*.r4.*`, or any prior round is altered,
+     re-scored, upgraded, or re-interpreted by this authority.
+  2. **All seven Codex findings are AUTHORIZED for correction in a NEW v1.8
+     contract**: **B4-CX-01** and **B4-CX-02** (critical), **B4-MJ-01**,
+     **B4-MJ-02**, **B4-MJ-03** (major), **B4-MN-01**, **B4-MN-02** (minor).
+  3. **No new B.1 and no B.3 occur.** There is no cross-round stitching and no
+     evidence upgrade: the round-4 board remains incomplete, no canonical B.1
+     verdict exists for round 4, and v1.8 will NOT be board-reviewed at B.1.
+     After a validated v1.8 freeze, **Phase C opens directly**.
+  4. **D.2, D.3, critical-only D.4 if required, and D.5 are AUTHORIZED at round
+     4**, which remains the **absolute ceiling** for every B or D review.
+     **There is no round 5**, no same-round retry, and no substitution.
+  5. The maintainer **pre-authorizes continuing implementation and verification
+     through D.5**, with **certification explicitly HELD if board or quorum
+     feasibility is incomplete**. Recorded truth: the B.1 round-4 quorum is
+     incomplete and — because no new B.1 is authorized — **cannot be completed
+     for this slice**. **Strict P3 is therefore NOT claimed and will not be
+     claimed unless it is genuinely satisfied**; reaching D.5 is not
+     certification.
+  6. Existing **codex / gemini(AGY) / attested NeuralWatt-OpenCode `glm-5.2`**
+     route and transmission authority remains unchanged. **No silent
+     substitution, no family/provider/model/trust-tier change, and no fallback**
+     is authorized; any such need is a hard halt, not a workaround.
+  7. **STOP AT D.5.** Post-board falsification, D.6, Phase E / Ontos
+     session-end, push, PR, GitHub contact, merge, issue closure, tag, release,
+     and Move 4+ all remain **HELD**. #150/#207 remain OPEN.
+  8. **Recording this authority performed no product, contract, or provider
+     action**: no byte of implementation or contract changed, no v1.8 exists
+     yet, no packet was built, no seat was dispatched, and no provider was
+     contacted. Nothing is staged or committed.
