@@ -288,3 +288,22 @@ direct-run verifiers (Template 15 evidence rule).
   operator-opt-in NeuralWatt live probe. Whole-index whitespace findings
   are confined to the immutable, hash-bound Codex raw stderr capture and
   were not normalized.
+- 2026-07-17 (NEW maintainer authority — ROUND 4 + critical-only blocking):
+  the maintainer explicitly amended the prior round-3 ceiling and authorized
+  a fresh B.1 round 4, with round 4 now the ABSOLUTE CEILING for any B or D
+  review phase. Critical findings remain blocking and must be repaired before
+  advancement; should-fix/major and minor findings are preserved and carried
+  without stopping the lifecycle unless their executed evidence establishes
+  critical impact. B-C1 is critical, so the preserved Claude author session
+  must revise the Phase-A contract, freeze a new target, and then convene one
+  fresh whole B.1 round-4 wave. The counted roster, roles, providers, model,
+  and trust plan remain unchanged: Codex peer, Gemini/AGY alignment, and the
+  same NeuralWatt/OpenCode literal `glm-5.2` adversarial route. No
+  cross-round stitching; all three seats receive new immutable attempts,
+  result rows, and route resolutions. If B.1 is complete and contains no
+  critical blocker, continuous authority resumes through B.3, C, D.2, D.3,
+  critical-only D.4 as needed, and one fresh D.5 wave, then HALT at D.5.
+  Incomplete boards, route-integrity failure, scope escape, unresolved
+  critical findings, or governed drift still hard-halt. Post-board
+  falsification, D.6, Phase E, Ontos session-end, push/PR/GitHub, merge,
+  issue closure, tag, release, and Move 4+ remain held.
