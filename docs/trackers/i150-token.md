@@ -235,3 +235,16 @@ direct-run verifiers (Template 15 evidence rule).
   substitution, no fallback, no evidence carryover; strict P3 not
   certified; #150/#207 remain open; any future round requires fresh
   maintainer authority.
+- 2026-07-17 (NEW post-halt maintainer authority — B.1 ROUND 3, ceiling):
+  after the immutable round-2 orchestrator-kill hard halt, the maintainer
+  explicitly authorized ONE new B.1 round 3 and continuous execution to
+  D.5, with round 3 the ABSOLUTE CEILING for every B or D review. Frozen
+  v1.5 target `6fa28e02` unchanged; board plan/routes unchanged (codex
+  peer, gemini/AGY alignment, attested glm-5.2 adversarial); all round-1
+  and round-2 evidence preserved exactly. This session prepares the fresh
+  round-3 packet (r3 intent + three r3 prompts, r3-only artifact/result
+  paths so nothing overwrites prior attempts) and validates it; the OUTER
+  orchestrator launches the three wrappers under a persistent FOREGROUND
+  supervisor so no turn boundary can kill them. Held: falsification, D.6,
+  Phase E, Ontos session-end, push/PR/GitHub, substitution of any
+  family/provider/model/trust tier.
