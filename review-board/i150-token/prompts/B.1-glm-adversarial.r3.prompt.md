@@ -14,8 +14,20 @@ Review the Phase-A design contract as it stands at this commit:
 It appears here only so you know which state you are reviewing. **Do NOT echo, quote, or repeat
 that identifier anywhere in your output.** The two files you may read are at that state now. The
 implementation is not written; the artifact under review is the design contract itself. This is a
-fresh round-3 seat with no carryover: nothing from any earlier round or revision counts, is
-settled, or is provided to you. There is **no same-round retry**: this is your one pass.
+fresh round-3 seat with no carryover: no earlier-round seat verdict, finding, or substantive review
+evidence counts or is settled. The prompt provides operational chronology only, not a prior review
+conclusion. There is **no same-round retry**: this is your one pass.
+
+## Temporal scope of target assertions (operational rule)
+
+The design contract's temporal statements — including that no round-2 seat had run and that only a
+subsequently generated round-2 packet could dispatch — are judged AS OF the frozen target commit,
+where they were true snapshot facts. The later round-2 launch and orchestrator kill (0/3 countable,
+adjudicated immutably) and the new round-3 authority are POST-TARGET lifecycle context: they do not
+retroactively falsify, contradict, or alter the target's design bytes, and they must NOT be treated
+as internal inconsistency of the contract under review. Judge design correctness solely against the
+target snapshot. The post-target chronology is operational routing context outside your exact
+two-file evidence boundary; do not read any other repository file to re-verify it.
 
 ## Output contract (read first — a prior round FAILED on this)
 

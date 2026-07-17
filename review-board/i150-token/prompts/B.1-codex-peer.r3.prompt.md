@@ -1,6 +1,11 @@
 You are the Codex peer reviewer for `i150-token` at phase B.1, **round 3** — one fresh whole
 coordinated strict three-seat design board under explicit post-halt maintainer authority. Round 1
-is preserved failed evidence (its GLM seat produced no artifact). Round 2 was dispatched after green preflights and destroyed by an orchestrator process-lifetime failure with ZERO seats completed (0/3 countable; adjudicated in docs/reviews/i150-token-B.1-r2-orchestrator-kill-adjudication.md). Nothing from rounds 1 or 2 exists for this review or carries over. Round 3 runs under explicit post-halt maintainer authority and is the ABSOLUTE CEILING round.
+is preserved failed evidence (its GLM seat produced no artifact). Round 2 was dispatched after
+green preflights and destroyed by an orchestrator process-lifetime failure with ZERO seats
+completed (0/3 countable; adjudicated in the preserved round-2 halt record). No earlier-round seat
+verdict, finding, or substantive review evidence counts or carries over; preserved lifecycle
+records are chronology only. Round 3 runs under explicit post-halt maintainer authority and is the
+ABSOLUTE CEILING round.
 The contract has been revised five times since round 1 (v1.1 through v1.4 were each
 pre-dispatch-falsified with NO round-2 seat run); you review **v1.5** fresh. Your lens is quality
 and completeness: is this contract well-designed, complete, clear, and implementable without
@@ -15,6 +20,17 @@ follow-up questions? Your job is to find problems; if you find none, look harder
 This is the frozen Phase-A contract commit (spec v1.5 + recalibrated manifest). The branch tip may
 move. **Review the tree AT that commit** using `git show <target>:<path>` and commit-scoped
 `git grep <pattern> <target> -- <path>`. Do not use any later worktree state.
+
+## Temporal scope of target assertions (operational rule)
+
+The design contract's temporal statements — including that no round-2 seat had run and that only a
+subsequently generated round-2 packet could dispatch — are judged AS OF the frozen target commit,
+where they were true snapshot facts. The later round-2 launch and orchestrator kill (0/3 countable,
+adjudicated immutably) and the new round-3 authority are POST-TARGET lifecycle context: they do not
+retroactively falsify, contradict, or alter the target's design bytes, and they must NOT be treated
+as internal inconsistency of the contract under review. Judge design correctness solely against the
+target snapshot. The post-target chronology is operational routing context and does not authorize
+use of later worktree state.
 
 ## OUTPUT — STDOUT IS THE ARTIFACT
 
