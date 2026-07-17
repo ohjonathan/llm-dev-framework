@@ -61,6 +61,10 @@ direct-run verifiers (Template 15 evidence rule).
 | post-board falsification | orchestrator | held / not run | none | maintainer-held; no completed board | 2026-07-17 |
 | D.6 | final-approval (mechanical) | held / not run | none | maintainer-held; strict P3 not certified | 2026-07-17 |
 | E | orchestrator | held / not run | no retro or Ontos session-end | maintainer-held; no push/PR/GitHub action | 2026-07-17 |
+| B.1 r4 | orchestrator (dispatcher) | **TERMINAL HARD HALT — round 4 INCOMPLETE, 2/3 countable, AND two executed criticals; the absolute B/D review ceiling is now reached** | `docs/reviews/i150-token-B.1-r4-failed-gate-adjudication.md`; verdicts `review-board/i150-token/B.1-codex-peer.r4.md` and `…/B.1-gemini-alignment.r4.md`; immutable wave evidence under `review-board/i150-token/` | batch `i150-token-B.1-round-4-20260717T055033Z`, one coordinated wave against frozen v1.7 target `5e95a59875f44b074d4a1abc9df6cc7030e6814e`. Codex/peer completed direct-run (`gpt-5.6-sol`, 05:51:31→06:01:48Z) **Reject** on TWO independently reproduced criticals: **B4-CX-01** — all P39–P49 exact-label guard needles in the manifest contain a DUPLICATED `PASS [i150] [i150] P…` prefix while §11 labels + the unchanged `check()` helper emit `PASS [i150] P…` (65 needles compared: 54 match, exactly 11 mismatch), so the frozen acceptance gates are MECHANICALLY UNSATISFIABLE by a conforming implementation; **B4-CX-02** — M-G disables ONLY `_scan_cpp_header_name` yet names P39 (routing), P40 (negative non-recognition), and P42 (`in_block` guard) as MUST-fail primaries the mutation cannot affect, so the mutation oracle is UNSATISFIABLE (confirmed by direct import of the target tokenizer). Majors B4-MJ-01..03 and minors B4-MN-01..02 are CARRIED under critical-only authority, not fixed. Gemini/AGY completed static-inspection (05:51:01→05:51:39Z) **Approve**, CLEAN, no blocker — but no cross-seat majority or stitching can cure an incomplete board or an executed critical, and its static cap does not reach gate satisfiability. Attested GLM **failed** `malformed-output` (05:51:01→05:58:10Z, literal `glm-5.2` via NeuralWatt/OpenCode, profile `neuralwatt-opencode-glm-5-2-v1`, exit 0, ZERO-byte stdout `e3b0c442…`, no artifact, no receipt, no S6a) — uncountable; **no GLM artifact exists**. **DISCLOSED:** the FIRST Codex wrapper invocation at 05:51:00 failed copying its own prompt (`Operation not permitted`) BEFORE any capture id, prompt file, provider call, result row, or receipt existed, and was immediately relaunched under the SAME batch with the required filesystem permission while Gemini/GLM were live — classified **pre-dispatch staging, NOT a seat retry** (no provider attempt or evidence existed; exactly one Codex r4 capture `c20260717T055131Z` and one attempt exist), together with the resulting **30-second start skew** (Codex 05:51:31 vs Gemini/GLM 05:51:01; no bearing on either outcome). Exactly **six lifecycle receipts** slice-wide (r1, r3, r4 × Codex+Gemini); **only Codex+Gemini for r4**. `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches`, 2 completed / 1 pending (captured at `review-board/i150-token/B.1-r4-require-complete.txt`, independently re-run). NO same-round retry/substitution/fallback/round 5. Target v1.7 FALSIFIED; **no product byte changed** | 2026-07-17 |
+| B.3 r4 | meta-consolidator:claude (self_review) | **not authored — NO canonical B.3 verdict exists, because B.1 r4 is incomplete** | `docs/reviews/i150-token-B.1-r4-failed-gate-adjudication.md` (terminal failed-gate record ONLY; not a canonical B.3 verdict) | incomplete board (2/3 countable) plus two executed criticals; no implementation, fix, certification, merge, or issue-closure authority; strict P3 NOT certified and NOT claimed | 2026-07-17 |
+| C / D.2 / D.3 / D.4 / D.5 (r4) | orchestrator / claude | **not reached — closed by the B.1 r4 terminal halt; D.5 NOT reached** | none | absolute round ceiling reached at B.1 r4; both criticals are contract-level (correcting either CHANGES the frozen contract) and no authority to revise and convene exists; the 4 governed implementation paths remain byte-identical to base `8e3b9e64` | 2026-07-17 |
+| post-board falsification / D.6 / E (r4) | orchestrator | **HELD — unchanged by round 4** | none | maintainer-held; no completed board; no push/PR/GitHub contact, merge, issue closure, tag, release, or Move 4+; #150/#207 remain OPEN. **Terminal condition: HALT awaiting new maintainer authority** — any future movement requires an explicit scope/round/board-plan revision and a NEW target, not silent edits | 2026-07-17 |
 
 ## Working notes (append-only)
 
@@ -520,3 +524,47 @@ direct-run verifiers (Template 15 evidence rule).
   mode exactly; (3) psql/mysql are not executable here. **No product byte
   changed, no packet was built, no seat was dispatched, no provider was
   contacted, and nothing is staged or committed.**
+
+- 2026-07-17 (B.1 round-4 TERMINAL HALT; adjudicated in
+  `docs/reviews/i150-token-B.1-r4-failed-gate-adjudication.md`): the one
+  authorized fresh whole three-family wave (batch
+  `i150-token-B.1-round-4-20260717T055033Z`) against frozen v1.7 target
+  `5e95a598` is **mechanically INCOMPLETE at 2/3 countable** and, independently,
+  carries **two executed criticals**. Round 4 is the **absolute B/D ceiling**,
+  so neither defect has an authorized review-round recovery. Codex/peer
+  **Reject** (direct-run, reproduced from a `git archive` of the target, not
+  taken on the contract's word): **B4-CX-01** the frozen P39–P49 acceptance
+  gates are unsatisfiable by a conforming implementation (duplicated
+  `[i150] [i150]` guard prefix vs the §11 label + `check()` helper contract; 11
+  of 65 needles mismatch); **B4-CX-02** the M-G mutation oracle is unsatisfiable
+  (P39/P40/P42 are named MUST-fail primaries that the helper-only mutation
+  cannot affect). Majors B4-MJ-01..03 and minors B4-MN-01..02 are **carried, not
+  fixed**, under the critical-only authority at `7557989a`. Gemini/AGY
+  **Approve** static-inspection, CLEAN — preserved intact, but **no cross-seat
+  majority or stitching can cure an incomplete board or an executed critical**,
+  and a static alignment approval does not reach gate satisfiability. Attested
+  GLM **failed** `malformed-output` (exit 0, zero-byte stdout, no artifact, no
+  receipt, no S6a) → uncountable; **no GLM artifact exists** and none may be
+  hand-promoted. **There is NO canonical B.3 verdict** because B.1 is
+  incomplete. **Disclosed in full, not concealed:** the first Codex wrapper
+  invocation at 05:51:00 failed staging its own prompt (`Operation not
+  permitted`) **before** any capture id, prompt file, provider call, result row,
+  or receipt existed, and was relaunched under the SAME batch with the required
+  filesystem permission while Gemini/GLM were live — this is **pre-dispatch
+  staging, NOT a seat retry** (a retry presupposes a provider attempt that
+  produced evidence; none existed), and the resulting **30-second start skew**
+  (Codex 05:51:31 vs Gemini/GLM 05:51:01) is likewise disclosed. Exactly **six
+  lifecycle receipts** exist slice-wide (r1/r3/r4 × Codex+Gemini), **only
+  Codex+Gemini for r4**; no GLM receipt at any round. Independent
+  `--require-complete` re-run **exits 1** (2 completed / 1 failed;
+  `FAILED — 1 violation(s) across 3 dispatches`) with no evidence byte altered.
+  **v1.7 is FALSIFIED**; Phase C and all D phases are closed; **D.5 was NOT
+  reached**; the implementation remains unchanged (all 8 governed/read-only
+  blobs byte-identical to `8e3b9e64`). **No same-round retry, substitution,
+  fallback, evidence upgrade, cross-round stitching, or round 5.** Strict P3 is
+  **not certified, not claimed, and not claimable** here. Post-board
+  falsification, D.6, Phase E / Ontos session-end, push/PR/GitHub contact,
+  merge, issue closure, tag, release, and Move 4+ remain **HELD**; #150/#207
+  remain OPEN. **Terminal condition: HALT awaiting new maintainer authority** —
+  any future movement requires an explicit scope/round/board-plan revision and a
+  NEW target, not silent edits. Nothing is staged or committed.
