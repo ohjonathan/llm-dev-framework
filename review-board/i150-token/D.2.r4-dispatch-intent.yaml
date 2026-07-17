@@ -23,7 +23,7 @@ dispatches:
     expected_provider: codex
     expected_cli: codex
     expected_model: auto
-    expected_artifact: docs/reviews/i150-token-D.2-codex-adversarial.md
+    expected_artifact: review-board/i150-token/D.2-codex-adversarial.r4.md
     prompt_path: review-board/i150-token/prompts/D.2-codex-adversarial.r4.prompt.md
     evidence_cap: direct-run
     dispatch_method: external-cli
@@ -40,7 +40,7 @@ dispatches:
     expected_provider: gemini
     expected_cli: agy
     expected_model: auto
-    expected_artifact: docs/reviews/i150-token-D.2-gemini-peer.md
+    expected_artifact: review-board/i150-token/D.2-gemini-peer.r4.md
     prompt_path: review-board/i150-token/prompts/D.2-gemini-peer.r4.prompt.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
@@ -57,7 +57,7 @@ dispatches:
     expected_provider: glm
     expected_cli: opencode
     expected_model: glm-5.2
-    expected_artifact: docs/reviews/i150-token-D.2-glm-alignment.md
+    expected_artifact: review-board/i150-token/D.2-glm-alignment.r4.md
     prompt_path: review-board/i150-token/prompts/D.2-glm-alignment.r4.prompt.md
     evidence_cap: direct-run
     dispatch_method: external-cli
