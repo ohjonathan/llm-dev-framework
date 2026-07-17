@@ -7,6 +7,18 @@ Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
 maintainer-authorized advisory merge — residual dispositioned in Tier 1);
 the halted retirement-board evidence was lost (see Tier 0/1 rows). Execution routed via
 [`docs/v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md`](../v2/handoffs/2026-07-10_post-v2.0.2-meta-orchestrator-prompt.md).
+2026-07-17: **`i150-token` (#150/#207) MERGED as PR #229** (`12b89388`, squash)
+under an **explicit maintainer merge override** — governed fixtures passed and
+advisory falsification cleared, but **strict P3 remained HELD / NOT certified**
+(B.1 r4 incomplete 2/3; D.2 0/3 countable; D.5 board not dispatched; round-4
+ceiling). A/C/D deferred to #230/#231/#232; #150/#207 stay open. **Move 5
+(design/governance freeze) was closed by maintainer disposition** — every
+Move-5 item (#208, PR #74, #126, #66, #214) remains open/deferred, none
+implemented, merged, certified, or closed. See the #150/#207 register rows, the
+Move-3 execution-ledger entry, and the Move-5 disposition note below; evidence
+in [`docs/trackers/i150-token.md`](i150-token.md),
+[`docs/logs/2026-07-17_land-pr-229-maintainer-merge-override.md`](../logs/2026-07-17_land-pr-229-maintainer-merge-override.md),
+and [`docs/logs/2026-07-17_address-pr-229-claude-sql-falsification.md`](../logs/2026-07-17_address-pr-229-claude-sql-falsification.md).
 Scope: the 20 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
 #216; #205–#207 are the 2026-07-09
@@ -60,17 +72,17 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | i198 shipped blocker | remediation / `i198-remediation` | shipped-surface blocker preserved (PR #222) | Fix the AGY classifier input-provenance gap + reject nonexistent full-SHA citations; certifying verifier board OR authorized advisory merge; then #198 closeable | **Maintainer-deferred 2026-07-13.** Draft PR #223 is open from `codex/i198-remediation@45b7fdde2ce5fef82c42c28607dea66b15e6b0bb`, based directly on `origin/main@5bdace4daf36ddb510cca20c65209dafc80f41fd`. The fix excludes only wrapper-proven `completed-response` stdout from startup-auth matching, preserves fail-closed/default input eligibility and all auth patterns, and adds non-vacuous production-entry fixtures for genuine stdout-only startup auth failure and completed self-referential review prose. The forward verifier now rejects cited target SHAs unless the exact 40-hex commit exists in the adopter repository; legacy omission remains valid and historical bytes remain untouched. Meta found the first stdout-only fixture was log-supported and therefore vacuous; the same Claude implementation session corrected it in `ff20eb90`, proved the signal is stdout-only, and mutation-tested the production boundary. Kickoff lint, focused fixtures, syntax/compile/schema/scope checks, `git diff --check`, and final `verify-all` all passed; 11 changed paths are in scope. **Board run 2026-07-13 (maintainer selected the held strict path after Codex availability returned):** the one B.1 wave produced two completed seats — Gemini/AGY `Approve`, Codex `Request changes` — while GLM failed `rate-limit-429` (no artifact/receipt/S6a), so the strict verifier exits 1. Codex and the non-counted external Claude B.3 independently identified, and Claude reproduced, a SECOND distinct product blocker on the supported multiplexed `agy_transcript_final` recovery channel: completed terminal review prose containing auth vocabulary is classified *before* transcript recovery, rewriting exit 0→1 and preventing recovery — the landed input-provenance fix covers the classifier but NOT this channel. B.3 also returned `Request changes` but is non-canonical (F34 rejected its omitted `self_review: true` declaration/caveat; retrofitting would restamp evidence, so it is preserved as diagnostic). Repairing only the B.3 paperwork has no path to green — the reproduced product blocker stands. **Maintainer ruling: no retry/fallback; keep draft PR #223 (`45b7fdde`) and #198 open; remediation scope now expands to also cover the multiplexed transcript-final recovery channel in any future attempt; advance sequentially to `grandfather`.** Exact status: `i198-remediation: maintainer_deferred; review-blocked B.1 and diagnostic B.3 preserved unchanged; multiplexed transcript-final blocker added to future remediation scope; no further retry/fallback this cycle; D.2/D.5/falsification/D.6 withheld; strict P3 not certified; draft PR #223 and #198 remain open; advance to grandfather` | maintainer_deferred |
 | #149 | 3 / `grandfather` | open | Full verifier board merged; close | **Maintainer-deferred 2026-07-14.** The branch remains unmerged at `codex/grandfather@eccad01b8da0029de11e92878bcaf64d1ded410f` with all failed evidence preserved. After the first Round-3 wave failed, the maintainer authorized exactly one same-target recovery against rev-15 target `f2b4556b0d30b3fae922da686e799b1140daf2e5`. The recovery produced two countable seats: Codex `Request changes` with three blocker-grade spec findings and Gemini/AGY `Approve`. Attested GLM ended without an artifact or receipt after an OpenCode external-directory tool-permission refusal; its result recorded `status: failed`. `verify-family-dispatch --require-complete` reported `FAILED — 1 violation(s) across 3 dispatches`; the ledger control reported `S6_incomplete_wave_is_hard_failure` because exactly two Round-3 rows were appended instead of three. No further retry/fallback, B.3, Phase C, D.2, D.5, post-board falsification, or D.6 followed. Strict P3 is not certified; #149 remains open. Exact status: `grandfather: maintainer_deferred; B.1 Round-3 recovery incomplete (2/3); evidence preserved at eccad01b; no further retry or fallback; strict_p3_review_complete not emitted; #149/#153 remain open; advance to i150-token`. | maintainer_deferred |
 | #153 | 3 / `grandfather` | open | Full verifier board merged; close | Same terminal `grandfather` disposition as #149. The three lifecycle re-scan changes never opened for implementation; historical bytes remain untouched; #153 remains open. | maintainer_deferred |
-| #150 | 3 / `i150-token` | open | Full verifier board merged; close | **Halted at D.5 round 4 on 2026-07-17; implementation unmerged and certification held.** Phase C is complete at target `0bc87a5d`: all 49 E2E cases, 49 pins, 12 portable self-tests, and eight mutations pass their frozen oracles. D.2 round 4 completed 0/3 seats: Codex transmission was policy-blocked before execution; Gemini/AGY failed with zero stdout under sandbox/interactive policy; attested GLM failed without an artifact under `auth-401-403`/tool permission. No retry, fallback, substitution, or evidence upgrade followed. D.3 is explicitly non-canonical; critical-only D.4 did not open. The D.5 whole-lifecycle check found B.1 and D.2 quorum plus route readiness infeasible at the absolute round ceiling, so no D.5 verifier was dispatched. Strict P3 is not certified; #150/#207 remain open; push/PR/merge/closure/tag/release and Move 4+ remain held. Exact status: `i150-token: halted at D.5 round 4; Phase C implemented at 0bc87a5d; D.2 incomplete 0/3; D.4 did not open; D.5 verifier board infeasible and not dispatched; certification held; strict P3 not certified; maintainer authority required`. | blocked |
-| #207 | 3 / `i150-token` | open | Portability/surface fixture merged; close | Folded into the same D.5 halt as #150. The issue-187 portable fixture implementation is present at `0bc87a5d`, but the lifecycle is unmerged and uncertified; #207 remains open. | blocked |
+| #150 | 3 / `i150-token` | open | Full verifier board merged; close | **MERGED via PR #229 maintainer override on 2026-07-17** (squash merge `12b89388b64d3e4e691e3c8aaf394b64b8f2f1df`; base `8e3b9e64`). The required *full verifier board* terminal condition was **not** achieved — this is a merge authorization, not a board result or certification. Strict P3 remains **HELD / NOT certified**: B.1 r4 incomplete (2/3 countable), D.2 0/3 countable, the D.5 verifier board was infeasible and **not dispatched**, and round 4 is the absolute ceiling; no evidence, target, board, or receipt was upgraded or fabricated. Governed fixtures passed at the merged head: 49/49 `[i150]` E2E + 2 post-D.5 SQL regressions, 49/49 invariant pins + 2 post-D.5, `verify-grep-gates` 8/8. The advisory falsification re-review was **CLEARED** — no live in-scope reproduced blocker (advisory only; certifies nothing). A/C/D scope items are deferred to follow-up issues **#231** (re-test engine parity), **#232** (shell `)#` after command substitution), and **#230** (YAML `#` boundaries), which do not reopen #229. **#150 remains OPEN.** Evidence: [`docs/trackers/i150-token.md`](i150-token.md); [`docs/logs/2026-07-17_land-pr-229-maintainer-merge-override.md`](../logs/2026-07-17_land-pr-229-maintainer-merge-override.md); [`docs/logs/2026-07-17_address-pr-229-claude-sql-falsification.md`](../logs/2026-07-17_address-pr-229-claude-sql-falsification.md). (The prior D.5-round-4 halt at Phase-C target `0bc87a5d` is preserved as immutable history in the i150-token tracker, logs, and reviews; the merged head is newer and carries the post-D.5 SQL correction.) | merged |
+| #207 | 3 / `i150-token` | open | Portability/surface fixture merged; close | Folded into PR #229 and **merged via the same maintainer override** on 2026-07-17 (`12b89388`). The issue-187 portable fixture ships at the merged head; strict P3 remains held / not certified as recorded for #150 above. **#207 remains OPEN.** | merged |
 | #121 | 4 / `i121-perms` | open | Light lifecycle merged; close | — | pending |
 | #122 | 4 / `i122-timeout` | tactical half open | Board-C slice merged; close | RP-3 state-semantics half remains shipped | pending |
 | V2-I95 | 4 / `i95-artifacts` | proposal only | Issue filed; docs/template board merged; issue closed | — | pending |
 | #125 | 4 ruling → 6 / `i125-eh15c` | open | Narrowed scope implemented; close | Scope is raw-connect lint plus general defense-in-isolation convention | pending |
-| #208 | 5 / `lcp-spec` | open | Specification frozen/merged; implementation recorded deferred | Scope amended by [v2 Addendum 3](../v2/v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility.md); no build authorized in this cycle | pending |
-| PR #74 | 5 / `fsm-gov` | stale draft | Old PR closed superseded; fresh-main replacement proposal merged | Fresh-main replacement follows frozen LCP contract and defines transition authority without selecting routes or adjudicating certification | pending |
-| #126 | 5 / `i126-advr` | open | Strict-P3 slice merged; close | Additive D.6 prerequisite; `strict_p3_core` unchanged | pending |
-| #66 | 5 / decision record | design complete | `maintainer_deferred`; remain open; §P9 unchanged | Execution-plan authority selects deferral | pending |
-| #214 | 5 / `i214-rfc` | open | RFC merged; close design-complete | #129 remains orthogonal | pending |
+| #208 | 5 / `lcp-spec` | open | Specification frozen/merged; implementation recorded deferred | **Move 5 closed by maintainer disposition 2026-07-17.** The LCP specification was **not** frozen or merged and no build was authorized; the terminal condition is unmet. Scope amended by [v2 Addendum 3](../v2/v2-addendum-3-degraded-route-continuity-and-lifecycle-quorum-feasibility.md). #208 (V2-LCP umbrella) **remains OPEN** — design-first, implementation deferred; no Move-6 build is authorized by the closure. | maintainer_deferred |
+| PR #74 | 5 / `fsm-gov` | stale draft | Old PR closed superseded; fresh-main replacement proposal merged | **Move 5 closed by maintainer disposition 2026-07-17.** Neither step of the terminal condition occurred: PR #74 was **not** closed-as-superseded and no fresh-main replacement was authored or merged. Draft **PR #74 remains OPEN** (stale). Any future replacement would follow the frozen LCP contract and define transition authority without selecting routes or adjudicating certification. | maintainer_deferred |
+| #126 | 5 / `i126-advr` | open | Strict-P3 slice merged; close | **Move 5 closed by maintainer disposition 2026-07-17.** No strict-P3 slice was implemented or merged; the terminal condition is unmet. #126 **remains OPEN** — additive D.6 prerequisite, `strict_p3_core` unchanged, strict-P3-capable board still required. | maintainer_deferred |
+| #66 | 5 / decision record | design complete | `maintainer_deferred`; remain open; §P9 unchanged | **Move 5 closed by maintainer disposition 2026-07-17**, matching this row's planned action: explicit maintainer deferral. Design is complete, §P9 is unchanged, and no CI/crypto path was invented. #66 **remains OPEN** (deferred). | maintainer_deferred |
+| #214 | 5 / `i214-rfc` | open | RFC merged; close design-complete | **Move 5 closed by maintainer disposition 2026-07-17.** The evidence-relocation RFC was **not** merged; the terminal condition is unmet. #214 **remains OPEN** (design-only); #129 remains orthogonal. | maintainer_deferred |
 | #94 | 6 / `i94-route` | template half merged | Board-C carryover slice merged; close | — | pending |
 | #138 | 6 / `eh9-eh12` | open | Lifecycle fixture merged; close | — | pending |
 | EH-12 | 6 / `eh9-eh12` | open | Table-driven runner merged; mark complete | Shares one sequential slice with #138 | pending |
@@ -205,7 +217,7 @@ run one at a time in the binding order recorded above.
 | `grandfather` | Route all three `verify-lifecycle.sh` committed-file rescans through `scan_committed_artifact`; add a separate hash-pinned closed-set registry for pre-#120 GLM `worker_file` rows. Prove registered historical bytes pass, edited/unregistered bytes fail, and post-cutoff rows fail. Full verifier board; close #149 and #153. |
 | `i150-token` | Re-derive only tokenizer/fixture parts from the WIP branch. Track multiline shell and JavaScript-template state across lines; fold #207 into the same slice with an `rg`/`grep` fallback and README/ROADMAP/active-doc coverage excluding historical logs. Full verifier board; close #150 and #207. |
 
-### Move-3 execution ledger (2026-07-14)
+### Move-3 execution ledger (2026-07-14; updated 2026-07-17)
 
 - `grandfather` is terminal `maintainer_deferred` by explicit maintainer
   authorization. Its one authorized same-target Round-3 recovery produced two
@@ -227,6 +239,31 @@ run one at a time in the binding order recorded above.
   activation, implementation, board, fallback, push, PR, merge, closure, tag,
   release, or Move-4 advancement is authorized. Sequential control remains at
   i150-token pending a maintainer decision or the recorded reset.
+- **2026-07-16→17 (resumption, D.5-round-4 halt, then maintainer merge
+  override).** After the recorded reset, the `i150-token` slice resumed on a
+  fresh route and ran the full Phase-A/B/C/D lifecycle. It reached a **terminal
+  halt at D.5 round 4**: B.1 r4 incomplete (2/3 countable — Codex `Reject` on
+  two reproduced criticals, Gemini/AGY `Approve`, attested GLM
+  `malformed-output`), D.2 0/3 countable, and the D.5 verifier board infeasible
+  and **not dispatched** at the absolute round-4 ceiling; strict P3 held / not
+  certified. An **advisory** post-D.5 falsification review reproduced one
+  PR-introduced SQL regression (B1) plus its same-root B2; both were corrected
+  at the branch head and a re-review **CLEARED** with no live in-scope
+  reproduced blocker (advisory — certifies nothing). On **2026-07-17 the
+  maintainer merged PR #229 via an explicit merge override** (squash
+  `12b89388b64d3e4e691e3c8aaf394b64b8f2f1df`) after the governed fixtures
+  passed (49/49 E2E + 2 post-D.5, 49/49 pins + 2 post-D.5, `verify-grep-gates`
+  8/8). This is a merge authorization only — **not** a board result or
+  strict-P3 certification; the incomplete B.1/D.2 route/quorum record is
+  unchanged and unupgraded, and no target, board, receipt, or authorization was
+  fabricated. #150/#207 remain OPEN; A/C/D scope deferred to #231/#232/#230.
+  Sequential control did **not** advance into an implementation move: **Move 5
+  (design/governance freeze) was subsequently closed by maintainer
+  disposition** (see the Move-5 disposition note below), and no Move-6
+  (`i94-route`) work is authorized or started. Evidence:
+  [`docs/trackers/i150-token.md`](i150-token.md);
+  [`docs/logs/2026-07-17_land-pr-229-maintainer-merge-override.md`](../logs/2026-07-17_land-pr-229-maintainer-merge-override.md);
+  [`docs/logs/2026-07-17_address-pr-229-claude-sql-falsification.md`](../logs/2026-07-17_address-pr-229-claude-sql-falsification.md).
 
 ## Move 4 — isolated salvage
 
@@ -249,6 +286,31 @@ slice is re-derived on fresh `origin/main` and never merges that branch.
 | `i126-advr` | Freeze the forward-only author-adversarial artifact/additive D.6 prerequisite, then implement production-entrypoint, real-wiring, signature, and isolation checks without changing `strict_p3_core`. Full strict-P3; fallback forbidden. |
 | #66 | Record explicit maintainer deferral; keep open, preserve the completed design and §P9, and do not invent a CI path. |
 | `i214-rfc` | Proposal-review the evidence-relocation RFC only. Specify evidence refs, content-addressed manifest, resolver failures, migration, and archival interaction. Close #214 as design-complete after merge; #129 is orthogonal. |
+
+### Move-5 disposition (2026-07-17)
+
+**Move 5 (design and governance freeze) is closed by maintainer disposition.**
+This is a maintainer sequencing decision recorded in the control history; it is
+**not** completion of the Move-5 deliverables and asserts no board result or
+certification. Every Move-5 item remains open on GitHub. Four deliverables did
+not reach their planned terminal conditions; #66 reached its planned terminal
+condition through explicit maintainer deferral:
+
+- **#208 (`lcp-spec`)** — OPEN. LCP contract not frozen or merged; no build
+  authorized. Design-first; implementation deferred.
+- **PR #74 (`fsm-gov`)** — OPEN (stale draft). Not closed-as-superseded; no
+  fresh-main replacement authored or merged.
+- **#126 (`i126-advr`)** — OPEN. No strict-P3 slice implemented or merged.
+- **#66 (decision record)** — OPEN. Explicit maintainer deferral (as planned);
+  design complete; §P9 unchanged.
+- **#214 (`i214-rfc`)** — OPEN. Evidence-relocation RFC not merged.
+
+The action table above is retained as the historical Move-5 plan. This closure
+does **not** authorize or begin Move 6 (`i94-route` or any other Move-6
+deliverable); those rows remain `pending`. The closure is recorded even though
+the strict-sequential ruling has Moves execute 0→6 in order and Move 4 has not
+run: it is an explicit maintainer disposition of Move 5 only, not an assertion
+that Move 4 completed.
 
 ## Move 6 — remaining implementation
 

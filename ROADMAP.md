@@ -2010,16 +2010,21 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 ---
 
-## Next — post-v2.0.2 backlog close (2026-07-11)
+## Next — post-v2.0.2 backlog close (2026-07-11; updated 2026-07-17)
 
 The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
 hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
 design/governance freeze, and the remaining implementation bundle. A later
 maintainer ruling requires exactly one slice at a time, with no row-level
-parallelism. Sequential control is currently blocked at `i150-token` before
-Phase 0/A because the designated fresh Claude author account reached its
-weekly limit. No author substitution, usage-credit activation,
-implementation, board, fallback, merge, or Move-4 advancement is authorized.
+parallelism. As of 2026-07-17, `i150-token` (#150/#207) has **merged as
+PR #229** (`12b89388`) under an **explicit maintainer merge override** —
+governed fixtures passed and advisory falsification cleared, but **strict P3
+remained held / not certified** (B.1 r4 incomplete 2/3, D.2 0/3, D.5 board not
+dispatched, round-4 ceiling); #150/#207 stay open and A/C/D are deferred to
+#230/#231/#232. **Move 5 (design/governance freeze) was then closed by
+maintainer disposition** — #208, PR #74, #126, #66, and #214 all remain
+open/deferred, none implemented or certified. Move 6 (`i94-route` and the rest)
+is **not authorized or started**.
 The preceding maintainer-inserted `i198-remediation` and Move-3 `grandfather`
 slices are both `maintainer_deferred`; their evidence and unmerged branches
 remain preserved. #201 is already closed through PR #216 (`5841ea00`); its
