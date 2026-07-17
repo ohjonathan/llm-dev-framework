@@ -170,6 +170,57 @@ printf 'port = 8080  # port=00\n' >"$repo/posix-digit.py"
 # NOT match under `grep -E`, so the line is dropped (rc=1).
 printf 'echo hi  # family: agy lives here\n' >"$repo/posix-convenience.sh"
 
+# i150-token v1.8 end-to-end corpus (A1-A49).
+printf '%s' $'msg="first\n# octokit inside dq\n"\n' >"$repo/i150-a01.sh"
+printf '%s' $'msg="first\nbody\n"\n# octokit after closer\n' >"$repo/i150-a02.sh"
+printf '%s' $'msg=\'first \\\n# octokit inside sq\n\'\n' >"$repo/i150-a03.sh"
+printf '%s' $'msg=\'first\nbody\n\'\n# octokit after closer\n' >"$repo/i150-a04.sh"
+printf '%s' $'x=`cmd\n# octokit inside backtick\n`\n' >"$repo/i150-a05.sh"
+printf '%s' $'msg="a \\" still open\n# octokit body\n"\n# octokit after closer\n' >"$repo/i150-a06.sh"
+printf '%s' $'const msg = `\n// octokit inside template\n`;\n' >"$repo/i150-a07.js"
+printf '%s' $'const msg = `\nbody\n`;\n// octokit after closer\n' >"$repo/i150-a08.js"
+printf '%s' $'const msg = `a \\` still open\n// octokit body\n`;\n// octokit after closer\n' >"$repo/i150-a09.js"
+printf '%s' $'echo hi # don\'t seed "\n# octokit ordinary comment\n' >"$repo/i150-a10.sh"
+printf '%s' $'call(); // don\'t seed `\n// octokit ordinary comment\n' >"$repo/i150-a11.js"
+printf '%s' $'# note: """ fragment\nDOC = """\n# octokit real docstring body\n"""\n' >"$repo/i150-a12.py"
+printf '%s' $'echo hi # <<EOF\n# octokit ordinary comment\nEOF\n' >"$repo/i150-a13.sh"
+printf '%s' $'key: "opens\n# octokit yaml comment\n' >"$repo/i150-a14.yaml"
+printf '%s' $'run: <<EOF\n# octokit yaml comment\n' >"$repo/i150-a15.yaml"
+printf '%s' $'token: octokit # note\n' >"$repo/i150-a16.yaml"
+printf '%s' $'msg="octokit opener\nbody\n"\n' >"$repo/i150-a17.sh"
+printf '%s' $'const s = `outer ${ `inner\n// octokit genuine template content\n` } outer end`;\n' >"$repo/i150-a18.js"
+printf '%s' $'echo \'x\\\' # real comment contains "\nmsg="real\n# octokit is real string content\n"\n' >"$repo/i150-a19.sh"
+printf '%s' $'DOC = """\nbody\n""" # note: """ fragment\nX = """\n# octokit real docstring body\n"""\n' >"$repo/i150-a20.py"
+printf '%s' $'msg="before $(printf "%s\n# octokit body\n" inner) tail"\n' >"$repo/i150-a21.sh"
+printf '%s' $'msg="${v:-"x\n# octokit body\n"}"\n' >"$repo/i150-a22.sh"
+printf '%s' $'msg="pre \\${v} \\$(c) \\` mid\nend"\n# octokit ordinary comment after close\n' >"$repo/i150-a23.sh"
+printf '%s' $'const s = `a ${ `b // octokit inside inner template` }`;\n' >"$repo/i150-a24.js"
+printf '%s' $'msg=$\'first \\\'\n# octokit is string content\n\'\n' >"$repo/i150-a25.sh"
+printf '%s' $'cat <<EOF\nbody\n EOF\n# octokit still inside heredoc\nEOF\n' >"$repo/i150-a26.sh"
+printf '%s' $'cat <<-EOF\n\t# octokit inside tab-heredoc body\n\tEOF\n# octokit comment after tab-close\n' >"$repo/i150-a27.sh"
+printf '%s' $'cat <<$T\n# octokit ambiguous heredoc body\n$T\n' >"$repo/i150-a28.sh"
+printf '%s' $'const s = `prefix \\` // octokit still template`;\n' >"$repo/i150-a29.js"
+printf '%s' $'const a = 1; /* octokit opens ` here\nstill comment\n*/ code();\n// octokit only a real comment now\n' >"$repo/i150-a30.js"
+printf '%s' $'DOC = """\nprefix \\""" still inside\n# octokit genuine triple body\n"""\n' >"$repo/i150-a31.py"
+printf '%s' $'cat <<A <<B\nbody A\nA\n# octokit inside B\nB\n' >"$repo/i150-a32.sh"
+printf '%s' $'DOC = """prefix \\""" still inside\n# octokit genuine triple body\n"""\n' >"$repo/i150-a33.py"
+printf '%s' $'DOC = """text " # inside"""\nX = """\n# octokit real docstring body\n"""\n' >"$repo/i150-a34.py"
+printf '%s' $'DOC = """text " # octokit inside"""\n' >"$repo/i150-a35.py"
+printf '%s' $'#!/usr/bin/env python """\nDOC = """\n# octokit genuine docstring body\n"""\n' >"$repo/i150-a36.py"
+printf '%s' $'#!/usr/bin/env bash "\nmsg="\n# octokit genuine string body\n"\n' >"$repo/i150-a37.sh"
+printf '%s' $'#!/usr/bin/env node `\nconst x = `;\n// octokit genuine template body\n`;\n' >"$repo/i150-a38.js"
+printf '%s' $'#if __has_include(<stddef.h/*>)\n#endif\nconst char *s = "octokit";\n' >"$repo/i150-a39.c"
+printf '%s' $'#if __has_include(<x//octokit>)\n#endif\nconst char *s = "plain";\n' >"$repo/i150-a40.c"
+printf '%s' $'%:if __has_include(<stddef.h/*>)\n%:endif\nconst char *s = "octokit";\n' >"$repo/i150-a41.c"
+printf '%s' $'??=if __has_include(<stddef.h/*>)\n??=endif\nconst char *s = "octokit";\n' >"$repo/i150-a42.c"
+printf '%s' $'#if 0\n#include <x//octokit>\n#endif\nconst char *s = "plain";\n' >"$repo/i150-a43.c"
+printf '%s' $'#if __has_include(<stddef.h>) /* opener\noctokit_in_comment\n*/\n#endif\nconst char *t = "octokit";\n' >"$repo/i150-a44.c"
+printf '%s' $'.print /*\nSELECT \'octokit\';\n' >"$repo/i150-a45.sql"
+printf '%s' $'\\echo /*\nSELECT \'octokit\';\n' >"$repo/i150-a46.sql"
+printf '%s' $'delimiter /*\nSELECT \'octokit\';\n' >"$repo/i150-a47.sql"
+printf '%s' $'# octokit /*\nSELECT \'octokit\';\n' >"$repo/i150-a48.sql"
+printf '%s' $'/* block opens here\noctokit_in_body\n*/\nSELECT \'octokit\';\n' >"$repo/i150-a49.sql"
+
 git -C "$repo" add -A
 git -C "$repo" commit -qm "seed comment-aware fixtures"
 
@@ -192,13 +243,23 @@ assert() {
   local out rc=0
   out="$(run "$@")" || rc=$?
   local ok=1
-  [[ "$rc" -eq "$exp_rc" ]] || ok=0
-  if [[ -n "$must" ]] && ! grep -qF "$must" <<<"$out"; then ok=0; fi
-  if [[ -n "$mustnot" ]] && grep -qF "$mustnot" <<<"$out"; then ok=0; fi
+  local status_bad=0 required_bad=0 forbidden_bad=0
+  [[ "$rc" -eq "$exp_rc" ]] || { ok=0; status_bad=1; }
+  if [[ -n "$must" ]] && ! grep -qF "$must" <<<"$out"; then ok=0; required_bad=1; fi
+  if [[ -n "$mustnot" ]] && grep -qF "$mustnot" <<<"$out"; then ok=0; forbidden_bad=1; fi
   if [[ "$ok" -eq 1 ]]; then
     echo "  PASS $label"
   else
-    echo "  FAIL $label (rc=$rc exp=$exp_rc)"
+    echo "  FAIL $label"
+    if [[ "$status_bad" -eq 1 ]]; then
+      echo "    exit status: expected=$exp_rc actual=$rc"
+    fi
+    if [[ "$required_bad" -eq 1 ]]; then
+      echo "    required output missing: $must"
+    fi
+    if [[ "$forbidden_bad" -eq 1 ]]; then
+      echo "    forbidden output present: $mustnot"
+    fi
     echo "    --- output ---"
     printf '    %s\n' "${out//$'\n'/$'\n'    }"
     failures=$((failures + 1))
@@ -373,6 +434,57 @@ assert "[D.4r2] [[:digit:]] real code hit survives same-line comment" 0 \
 assert "[D.4r2] POSIX-class match only inside comment is NOT counted" 1 \
   "" "family: agy" \
   -- --code-only 'family:[[:space:]]*agy' posix-convenience.sh
+
+# i150-token v1.8: exactly 49 end-to-end assertions.
+assert "[i150] shell multi-line double-quote body # octokit is string content (counts)" 0 "i150-a01.sh:2:# octokit inside dq" "" -- --code-only octokit i150-a01.sh
+assert "[i150] shell comment on the line after the double-quote closer is NOT counted" 1 "" "octokit" -- --code-only octokit i150-a02.sh
+assert "[i150] shell multi-line single-quote body counts; backslash stays literal" 0 "i150-a03.sh:2:# octokit inside sq" "" -- --code-only octokit i150-a03.sh
+assert "[i150] shell comment on the line after the single-quote closer is NOT counted" 1 "" "octokit" -- --code-only octokit i150-a04.sh
+assert "[i150] shell multi-line backtick body # octokit counts" 0 "i150-a05.sh:2:# octokit inside backtick" "" -- --code-only octokit i150-a05.sh
+assert "[i150] shell escaped double-quote preserves state then closes deterministically" 0 "i150-a06.sh:2:# octokit body" "i150-a06.sh:4:# octokit after closer" -- --code-only octokit i150-a06.sh
+assert "[i150] JS template literal body // octokit is string content (counts)" 0 "i150-a07.js:2:// octokit inside template" "" -- --code-only octokit i150-a07.js
+assert "[i150] JS comment on the line after the template closer is NOT counted" 1 "" "octokit" -- --code-only octokit i150-a08.js
+assert "[i150] JS escaped backtick preserves carried state then closes deterministically" 0 "i150-a09.js:2:// octokit body" "i150-a09.js:4:// octokit after closer" -- --code-only octokit i150-a09.js
+assert "[i150] quote-like text in a real shell comment does not seed state" 1 "" "octokit" -- --code-only octokit i150-a10.sh
+assert "[i150] quote-like text in a real JS comment does not seed state" 1 "" "octokit" -- --code-only octokit i150-a11.js
+assert "[i150] comment-seeded triple fragment cannot invert a later real docstring (counts)" 0 "i150-a12.py:3:# octokit real docstring body" "" -- --code-only octokit i150-a12.py
+assert "[i150] heredoc-like text in a real shell comment does not seed heredoc state" 1 "" "octokit" -- --code-only octokit i150-a13.sh
+assert "[i150] yaml keeps hash comments without shell quote state" 1 "" "octokit" -- --code-only octokit i150-a14.yaml
+assert "[i150] yaml does not inherit shell heredoc state" 1 "" "octokit" -- --code-only octokit i150-a15.yaml
+assert "[i150] yaml real value hit still counts (dangerous-direction control)" 0 "i150-a16.yaml:1:token: octokit" "" -- --code-only octokit i150-a16.yaml
+assert "[i150] shell opener line with code hit still counts (control)" 0 "i150-a17.sh:1:msg=\"octokit opener" "" -- --code-only octokit i150-a17.sh
+assert "[i150] JS nested template interpolation goes sticky; inner-open body line counts" 0 "i150-a18.js:2:// octokit genuine template content" "" -- --code-only octokit i150-a18.js
+assert "[i150] aligned shell single-quote semantics: the codex reproduction counts" 0 "i150-a19.sh:3:# octokit is real string content" "" -- --code-only octokit i150-a19.sh
+assert "[i150] python triple close-tail comment fragment cannot reopen phantom state" 0 "i150-a20.py:5:# octokit real docstring body" "" -- --code-only octokit i150-a20.py
+assert "[i150] embedded command substitution in an open double quote goes sticky" 0 "i150-a21.sh:2:# octokit body" "" -- --code-only octokit i150-a21.sh
+assert "[i150] parameter expansion in an open double quote goes sticky" 0 "i150-a22.sh:2:# octokit body" "" -- --code-only octokit i150-a22.sh
+assert "[i150] escaped sticky-trigger forms do not enter ambiguity" 1 "" "octokit" -- --code-only octokit i150-a23.sh
+assert "[i150] sticky trigger force-counts its own physical line" 0 "i150-a24.js:1:const s =" "" -- --code-only octokit i150-a24.js
+assert "[i150] ANSI-C quoting honors escapes across lines" 0 "i150-a25.sh:2:# octokit is string content" "" -- --code-only octokit i150-a25.sh
+assert "[i150] heredoc terminator requires column-zero exact match" 0 "i150-a26.sh:4:# octokit still inside heredoc" "" -- --code-only octokit i150-a26.sh
+assert "[i150] dash-heredoc strips leading tabs only" 0 $'i150-a27.sh:2:\t# octokit inside tab-heredoc body' "i150-a27.sh:4:# octokit comment after tab-close" -- --code-only octokit i150-a27.sh
+assert "[i150] unrecognized heredoc introducer goes sticky" 0 "i150-a28.sh:2:# octokit ambiguous heredoc body" "" -- --code-only octokit i150-a28.sh
+assert "[i150] escaped backtick on one line keeps the template open past a slash-comment shape" 0 "i150-a29.js:1:const s =" "" -- --code-only octokit i150-a29.js
+assert "[i150] unterminated block tail counts but never seeds" 0 "i150-a30.js:1:const a = 1; /* octokit opens" "i150-a30.js:4:// octokit only a real comment now" -- --code-only octokit i150-a30.js
+assert "[i150] escaped triple delimiter does not close; the later body hit counts" 0 "i150-a31.py:3:# octokit genuine triple body" "" -- --code-only octokit i150-a31.py
+assert "[i150] queued heredocs close in order; the second body still counts" 0 "i150-a32.sh:4:# octokit inside B" "" -- --code-only octokit i150-a32.sh
+assert "[i150] escaped triple delimiter on the opener line stays open; the body hit counts" 0 "i150-a33.py:2:# octokit genuine triple body" "" -- --code-only octokit i150-a33.py
+assert "[i150] closed same-line triple containing a hash does not seed phantom state; the later real docstring body counts" 0 "i150-a34.py:3:# octokit real docstring body" "" -- --code-only octokit i150-a34.py
+assert "[i150] same-line triple content holding the token is retained, not truncated at the hash" 0 "i150-a35.py:1:DOC =" "" -- --code-only octokit i150-a35.py
+assert "[i150] python shebang directive is counted but seeds no triple state; the real docstring body counts" 0 "i150-a36.py:3:# octokit genuine docstring body" "" -- --code-only octokit i150-a36.py
+assert "[i150] shell shebang directive is counted but seeds no quote state; the real string body counts" 0 "i150-a37.sh:3:# octokit genuine string body" "" -- --code-only octokit i150-a37.sh
+assert "[i150] node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts" 0 "i150-a38.js:3:// octokit genuine template body" "" -- --code-only octokit i150-a38.js
+assert "[i150] c header-name /* does not open a phantom block; later genuine hit counts" 0 "i150-a39.c:3:const char *s = \"octokit\";" "" -- --code-only octokit i150-a39.c
+assert "[i150] c header-name // is inert; same-line header-name token is retained and counts" 0 "i150-a40.c:1:#if __has_include(<x//octokit>)" "" -- --code-only octokit i150-a40.c
+assert "[i150] %: preprocessing introducer shields the header name identically" 0 "i150-a41.c:3:const char *s = \"octokit\";" "" -- --code-only octokit i150-a41.c
+assert "[i150] legacy ??= trigraph introducer shields the header name identically" 0 "i150-a42.c:3:const char *s = \"octokit\";" "" -- --code-only octokit i150-a42.c
+assert "[i150] direct include-like angle operand is shielded in an inactive group" 0 "i150-a43.c:2:#include <x//octokit>" "" -- --code-only octokit i150-a43.c
+assert "[i150] after a recognized > a real /* opens and carries (C PRESERVATION CONTROL)" 0 "i150-a44.c:5:const char *t = \"octokit\";" "octokit_in_comment" -- --code-only octokit i150-a44.c
+assert "[i150] sqlite .print client command cannot poison the following SELECT" 0 "i150-a45.sql:2:SELECT 'octokit';" "" -- --code-only octokit i150-a45.sql
+assert "[i150] psql backslash meta-command cannot poison the following SELECT" 0 "i150-a46.sql:2:SELECT 'octokit';" "" -- --code-only octokit i150-a46.sql
+assert "[i150] mysql delimiter client command cannot poison the following SELECT" 0 "i150-a47.sql:2:SELECT 'octokit';" "" -- --code-only octokit i150-a47.sql
+assert "[i150] sqlite column-zero # client comment is dropped and cannot poison the SELECT" 0 "i150-a48.sql:2:SELECT 'octokit';" "i150-a48.sql:1:# octokit /*" -- --code-only octokit i150-a48.sql
+assert "[i150] ordinary real SQL block comment still suppresses its body (SQL PRESERVATION CONTROL)" 0 "i150-a49.sql:4:SELECT 'octokit';" "octokit_in_body" -- --code-only octokit i150-a49.sql
 
 if [[ "$failures" -gt 0 ]]; then
   echo "grep-code-only-comment-aware-fixture: FAIL ($failures assertion(s) failed)"
