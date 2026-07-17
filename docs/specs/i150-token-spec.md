@@ -3,13 +3,203 @@ id: i150-token-spec
 deliverable_id: i150-token
 role: spec-author
 family: claude
-version: 1.5
-status: draft-for-review
+version: 1.6
+status: rejected
+original_status: pre-freeze-falsified-not-a-review-target
 ---
 
-# Spec v1.5 — i150-token
+# Spec v1.6 — i150-token
+
+> **STATUS: PRE-FREEZE FALSIFIED — NOT A REVIEW TARGET. NOT FROZEN. NOT
+> DISPATCHED.** This candidate closes its in-scope criticals (B-C1, B-C2)
+> and its in-scope matrix is preserved intact, but an independent Phase-A
+> audit reproduced **two further CRITICAL classes that lie OUTSIDE this
+> slice's authorized scope** (§0.1). They falsify the absolute `watch_item`
+> and the no-knowing-dangerous-residual claim, and they cannot be closed
+> within the kickoff's governed surface. The slice is therefore HALTED for
+> maintainer authority; see
+> `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`. **No authority
+> is inferred and no scope is self-expanded.**
+
+## 0.1 Pre-freeze scope halt — two out-of-scope CRITICAL classes
+
+Both were reproduced first-hand at the frozen v1.5 target and are
+**pre-existing shipped defects, NOT v1.6 regressions**. Neither is closable
+without unrelated grammar the kickoff excludes.
+
+**(1) C/C++ preprocessing header-name.** Accepted by Clang in C11 mode;
+valid C23/C++17 preprocessing (`__has_include` is standard from C23/C++17
+and a long-standing Clang extension in C11 mode — not claimed as strictly
+ISO C11): `#if __has_include(<stddef.h/*>)` / `#endif` /
+`const char *s = "octokit";` — `clang -fsyntax-only -std=c11` **rc=0**
+(observed);
+shipped code-only **rc=1 with the hit lost** (legacy rc=0 shows
+`c1.c:3:const char *s = "octokit";`); the scanner treats the `/*` inside the header-name as a block opener, so the
+physical-line incoming `in_block` trace is `[False, True, True]`. Inside a preprocessing header-name, `/*` is NOT a comment. The
+same class covers `//` inside angle header names and the `%:` digraph
+introducer. Closing it requires C/C++ preprocessing and header-name grammar
+— unrelated language grammar the kickoff forbids.
+
+**(2) SQL client/dialect scripts.** `.print /*` / `SELECT 'octokit';` —
+the SQLite CLI accepts it **rc=0 and prints both lines**; shipped code-only
+**rc=1 with the hit lost** (legacy rc=0 shows `s1.sql:2:SELECT 'octokit';`);
+the physical-line incoming `in_block` trace is `[False, True]`. The `.print`
+dot-command's argument is
+literal client text, not SQL, so its `/*` opens no comment. The psql
+backslash-command and MySQL `DELIMITER` families reinforce the class.
+Closing it requires SQL client/dialect grammar, which the kickoff excludes
+along with raw-SQLite work.
+
+**Why no generic fallback rescues this.** Treating a `/*` that cannot be
+proven as a comment opener as ambiguous-and-counting would break the
+preserved multiline C/SQL block-comment behavior the contract must keep
+green (A30/P21 and the existing block cases). Both directions cannot hold
+without the excluded grammar. These are therefore neither silently
+backloggable nor fixable inside scope.
 
 ## 0. Revision record
+
+**v1.5** (`6fa28e02`) — reviewed by B.1 round 3; the codex peer seat returned
+**Reject** with one CRITICAL blocker, **B-C1**, independently
+reproduced (adjudicated in
+`docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`; reproduction
+preserved at `review-board/i150-token/B.1-r3-blocker-reproduction.txt`).
+**v1.6 (this revision)** closes the critical **B-C1** — returned by the countable codex peer seat in the mechanically INCOMPLETE round-3 board (2/3) and independently reproduced by this orchestrator — and the
+pre-freeze, independently reproduced critical **B-C2** (§0 below), and no
+non-critical finding, under the maintainer's round-4 critical-only authority (round 4 is the absolute ceiling for any B
+or D review; critical findings block, should-fix/major and minor findings
+are carried unless executed evidence proves critical impact).
+
+**B-C1 (CRITICAL, closed here).** v1.5 derived future Python triple state by
+re-scanning `seed_region`, a subset of the shipped-compatible `count_region`
+text. The shipped comment stripper is NOT triple-aware, so on a line whose
+triple content contains a hash it truncates valid string content at that
+hash. Reproduced first-hand at the frozen target on the valid four-line
+fixture `DOC = """text " # inside"""` / `X = """` /
+`# octokit real docstring body` / `"""`: py-compile rc=0; shipped code-only
+rc=0 correctly emits line 3; but complete-line triple detection is **CLOSED**
+while detection over the retained region `DOC = """text " ` is **OPEN**.
+Seeding from that region opens phantom triple state, the next real opener is
+consumed as a closer, and the genuine body hit is stripped — the specified
+flow traces `[False, True, False, False]` where the shipped scanner traces
+`[False, False, True, True]`. That breaches the watch item.
+
+**The B-C1 closure is one precise count-semantic alignment correction, not a
+new architecture.** v1.5's helper signature and BOTH text channels are
+PRESERVED unchanged:
+`_scan_code_regions(content, lang, in_block) -> (count_region, seed_region,
+block_open)`. Quote/ANSI/JS and heredoc opener derivation still read
+`seed_region`; A30's count-vs-seed block-tail divergence is preserved; P16's
+deliberate heredoc non-backtick-consumer behavior is preserved. Its single
+change (§4.1.2(a2)) makes `_scan_code_regions` **Python-triple-aware**, only
+when `lang.py_triple` is true and only when the scan enters from code
+context, so valid triple content is RETAINED in both channels. Because the
+retained text is then faithful, `detect_open_triple(seed_region, …)` yields
+CLOSED on the B-C1 line by itself — no new state channel, no second lexical
+lane.
+
+B-C1 also has a **same-line dangerous-direction witness**, reproduced
+first-hand: for valid `DOC = """text " # octokit inside"""`, shipped
+code-only returns **rc=1 and loses the genuine token** (legacy mode rc=0
+shows it) because the count region truncates before it. Triple-aware
+scanning retains the token and the row counts.
+
+New coverage: **A34/P34** (the exact original four-line reproduction; P34
+pins complete-line CLOSED vs shipped-region OPEN and the intended incoming
+trace `[False, False, True, True]`, against the defective
+`[False, True, False, False]`), **A35/P35** (the same-line token-loss
+witness), exact-label guards, and mutation **M-F**, which reverts ONLY the
+new Python-triple-aware scan behavior and is killed by A34/P34 and A35/P35.
+Recalculated current counts: **38 end-to-end cases (A1–A38),
+38 direct pins (P1–P38), 12 self-tests (S1–S12), 6 mutations (M-A–M-F)**.
+**M-E is expanded** (seed from `count_region` instead of `seed_region` at the
+`precompute_line_states` call sites) so it kills A30/P21 **and** A36/P36 and
+A37/P37, and A38/P38 — every count-vs-seed divergence. **M-F is not expanded**: M-F remains exclusively the Python-triple-aware revert and kills only
+A34/A35/P34/P35. The two are **disjoint in their primary targets**: M-E attacks WHICH TEXT is
+fed to seeding (count vs seed) and its primaries are the cases whose two channels
+legitimately differ (A30/P21, A36/P36, A37/P37, A38/P38); M-F attacks HOW the single scan lexes Python triples and
+its primaries are cases where both channels agree but the retained text would
+be unfaithful without (a2). Per §6.4 every mutation is scored on exactly two
+assertions — every named primary target failed, and every named non-dependent
+control stayed green. No global "all else green" expectation is imposed
+anywhere and no total failure vector is predicted; M-A takes primaries A1/A3/A5/P1
+with the required disclosed overlap A37/P37 also failing, against controls
+A7/A17/A23/A25/P23; M-B takes primaries A7/P2 with the required disclosed
+overlap A38/P38 also failing, against control A1; and any further collateral
+is recorded in Phase-C evidence but unscored and not enumerated.
+
+**B-C2 (CRITICAL, found pre-freeze by independent audit, closed here).** The
+`shebang_aware` rule retains the ENTIRE `#!` directive in `seed_region`, so
+quote/triple bytes inside that directive seed phantom carried state.
+Reproduced first-hand at the frozen target:
+
+- Python-valid `#!/usr/bin/env python """` / `DOC = """` /
+  `# octokit genuine docstring body` / `"""` — py-compile rc=0; shipped
+  code-only **rc=1 with the genuine body hit LOST**; legacy rc=0 shows it;
+  shipped `count_region` for line 1 is the full directive
+  `#!/usr/bin/env python """` and the shipped incoming trace is the poisoned
+  `[False, True, False, False]`.
+- Bash-valid `#!/usr/bin/env bash "` / `msg="` /
+  `# octokit genuine string body` / `"` — bash -n rc=0; shipped code-only
+  **rc=1 with the genuine body hit LOST**; legacy rc=0 shows it; shipped
+  `count_region` for line 1 is the full directive `#!/usr/bin/env bash "`.
+  (Shipped shell carries no multiline-quote state at all, so its trace is
+  all-False; under v1.6's carried shell quotes the retained directive quote
+  would seed the same poisoned `[False, True, False, False]`.)
+
+The two fixtures have DIFFERENT causal status and the contract does not
+conflate them:
+
+- **A36 (Python) is a LIVE shipped defect.** Shipped `py_triple` detection
+  runs over the retained directive, so the directive's `"""` seeds phantom
+  triple state, the real opener on line 2 is consumed as a closer, line 3 is
+  not force-counted, and the hit is stripped — the shipped trace is the
+  poisoned `[False, True, False, False]`.
+- **A37 (Bash) fails on shipped code for a DIFFERENT reason**: shipped
+  `_BASH_LIKE` carries no multiline-quote state at all (its trace is
+  all-False), so line 3 is stripped by ordinary line-local comment
+  handling, NOT by shebang-seeded state. A37's role is PROSPECTIVE: v1.6
+  introduces carried shell quote state, and WITHOUT (a3) that new state
+  would newly turn the retained shebang quote into phantom
+  `[False, True, False, False]` state. A37 together with M-E proves and
+  protects against that prospective regression.
+- **A38 (Node/JS) is likewise a PROSPECTIVE witness, not a live shebang
+  defect.** Shipped code-only rc=1 with the hit lost (legacy rc=0), but the
+  shipped cause is W2 — shipped JS carries no template state at all. Shipped
+  `_JS_LIKE` also inherits `shebang_aware: False` from `_C_LIKE`; v1.6 sets
+  it True explicitly so (a3) governs Node hashbangs. Without that, v1.6's
+  carried template state would let the retained hashbang's trailing template
+  delimiter seed phantom state (poison `[F,T,F,F]` vs correct
+  `[F,F,T,T]`).
+
+Correct trace for all three of A36, A37, and A38 under v1.6 is
+`[False, False, True, True]`. The
+dangerous direction is the same as B-C1 — a genuine later hit suppressed —
+but reached via retained shebang prose rather than truncated triple content,
+which is why the no-seed rule must be generic rather than Python-only.
+
+**The B-C2 closure (§4.1.2(a3)) is minimal.** The shebang-recognition
+predicate is preserved EXACTLY. When `shebang_aware` is set and the scan
+reaches the recognized `#!` case from non-block/code context,
+`_scan_code_regions` returns `count_region` = the FULL original content,
+`seed_region` = `""` (no opener-capable bytes), `block_open` = `False`.
+The public wrapper still counts every directive byte, so counting is
+unchanged. It applies generically to every shebang-aware route; YAML-like
+files are behaviorally inert because they carry no state. Stated plainly:
+**shebang directives are countable but are never a source of triple, quote,
+or heredoc state.** New coverage **A36/P36** (Python), **A37/P37** (Bash), and **A38/P38**
+(Node/JS).
+
+This is the **second named count-vs-seed divergence**, alongside A30's
+unterminated-block ambiguity tail. Any "sole divergence" or
+"identical-except-one" framing is REMOVED.
+
+Codex's non-critical findings **B-M1** (end-to-end failure messages do not
+name which assertion dimension failed) and **B-M2** (`shasum` absent from the
+§3 host-tool list) are **NOT addressed in this critical-only repair**; they
+are carried per the round-4 authority and remain open.
+
+### Prior revision record (v1.5 and earlier)
 
 **v1.4** (`d6c8558c`) — pre-dispatch-falsified by three independent
 read-only audits before any round-2 seat ran, on exactly two PROPAGATION
@@ -149,10 +339,11 @@ behavior; wrong in the dangerous direction masks real gate hits, wrong in
 the convenience direction false-fires the release gate).
 
 One-sentence summary: carry shell-quote, ANSI-C-quote, heredoc-queue, and
-JS-template state across physical lines with proven-code seeding, a
-current-line-and-sticky ambiguity fallback for unsupported grammar, and a
-portable, active-doc-complete issue-187 sweep — all proven by deterministic
-fixtures and five mutations.
+JS-template state across physical lines with proven-code seeding — made
+faithful for Python by the triple-aware count+seed correction of §4.1.2(a2)
+(B-C1) — plus a current-line-and-sticky ambiguity fallback for unsupported
+grammar and a portable, active-doc-complete issue-187 sweep, all proven by
+deterministic fixtures and six mutations.
 
 **Watch item (verbatim invariant; every board lens re-attests it):**
 Comment or prose can never suppress a genuine code-only gate hit: ambiguous
@@ -167,13 +358,18 @@ In scope:
 
 - [x] `scripts/_lib/strip_comments.py` — carried multiline state (shell
       quotes, ANSI-C quotes, heredoc queue, JS templates); count/seed
-      split; current-line + sticky `AMBIGUOUS_OPEN`; shell single-quote and
+      split with **Python-triple-aware count+seed scanning** (§4.1.2(a2),
+      the B-C1 correction: valid triple content is retained in both
+      channels so seed-region opener detection is faithful);
+      shebang directives countable but never state-bearing across the
+      BASH/PY/HASH routes plus explicitly shebang-aware JS (§4.1.2(a3), the
+      B-C2 correction); current-line + sticky `AMBIGUOUS_OPEN`; shell single-quote and
       escaped-backtick alignment; triple-close parity; heredoc terminator
       exactness and unsupported-form fallback; unavailable-state
       force-count; YAML config split.
-- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 33 new
+- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 38 new
       deterministic end-to-end cases (labels `[i150]`, §6.1).
-- [x] `examples/strip-comments-invariant-fixture.py` — 33 new direct-import
+- [x] `examples/strip-comments-invariant-fixture.py` — 38 new direct-import
       pins (labels `[i150]`, §6.2).
 - [x] `examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh`
       — full rewrite: backend selection, deterministic active-doc inventory
@@ -187,10 +383,15 @@ Observable behavior only; each criterion is realized by the named cases:
 
 1. A gate token on a physical line inside an open multiline shell string,
    ANSI-C string, heredoc body (including the second of two queued
-   heredocs), triple string containing an escaped delimiter, or JS/TS
-   template literal is reported by code-only mode with its file and line,
-   exactly as legacy mode reports it (A1, A3, A5, A7, A17, A25, A26, A27,
-   A31, A32, A33).
+   heredocs), triple string (including one whose content holds an escaped
+   delimiter), or JS/TS template literal is reported by code-only mode with
+   its file and line, exactly as legacy mode reports it (A1, A3, A5, A7,
+   A17, A25, A26, A27, A31, A32, A33). Two further Python-triple cases are
+   required by B-C1: (a) a later real triple-body hit is still reported when
+   an EARLIER physical line closed a triple whose own content contained a
+   hash (A34); and (b) a token appearing inside valid triple content AFTER a
+   hash on the same physical line is retained and reported rather than
+   truncated away (A35). A gate token on a later line inside a genuine triple or quoted string is likewise reported when the file begins with a shebang directive whose own bytes contain a triple, quote, or template delimiter (A36, A37, A38).
 2. A gate token in an ordinary comment on the physical line after a string
    region closes is not reported (A2, A4, A8; the same-closing-line
    overcount is documented, not reported as a defect).
@@ -200,8 +401,10 @@ Observable behavior only; each criterion is realized by the named cases:
    an unrecognized heredoc introducer — the trigger's own line and every
    later line of that file are reported when matched (A18, A21, A22, A24,
    A28), and escaped forms of those triggers change nothing (A23).
-4. Text that only ever appeared inside a proven comment cannot create,
-   invert, or reopen string state on any later line (A10–A13, A20, A30).
+4. Text that only ever appeared inside a proven comment — or inside a
+   recognized shebang directive, which is counted but never state-bearing —
+   cannot create, invert, or reopen string state on any later line
+   (A10–A13, A20, A30, **A36, A37, A38**) — including a directive that carries a triple, quote, or template delimiter.
 5. The issue-187 sweep exits one when stale wording exists on any live
    surface including the readme, roadmap, either manifest root, live
    trackers, or an active v2 spec (S2–S4, S11, S12); exits zero on a clean
@@ -235,19 +438,53 @@ Out of scope (rationale in §9):
 - Manifest: `manifests/i150-token.yaml` (2.1.0; recalibrated by this
   revision).
 - Effective changed-path base: `8e3b9e645a54039b1c4003f7b2925641d3ca8f0a`.
-- Preserved immutable prior attempts: round-1 board evidence
-  (`fd76bde2`, `35e9e41c`, `349e8fbd`) and the falsified targets
-  `2d4675be` (v1.1), `a0f2e2c1` (v1.2, including its draft prep files),
-  `9b68dba4` (v1.3), and `d6c8558c` (v1.4).
+- Governing authority for THIS revision: the committed **round-4
+  critical-only authority record at `7557989a`** (recorded append-only in
+  `docs/trackers/i150-token.md` and `docs/logs/2026-07-14_i150-token.md`):
+  B.1 round 4 is authorized and is the ABSOLUTE CEILING for any B or D
+  review; critical findings block, while should-fix/major and minor
+  findings are carried unless their executed evidence proves critical
+  impact. Routes remain frozen (codex peer, gemini alignment through AGY,
+  attested NeuralWatt/OpenCode GLM adversarial).
+- Preserved immutable prior attempts and evidence, none of which carries
+  into round 4:
+  - round-1 board evidence (`fd76bde2`, `35e9e41c`, `349e8fbd`);
+  - the **round-2 orchestrator-kill attempt** — one coordinated wave was
+    dispatched after green preflights and all three wrappers were killed at
+    a host turn boundary before any seat completed (0/3 countable; no
+    result, receipt, verdict, or attestation), preserved with its wrapper
+    partials and adjudicated in
+    `docs/reviews/i150-token-B.1-r2-orchestrator-kill-adjudication.md`;
+  - the **round-3 coordinated attempt batch and its evidence** — one dispatched
+    wave that was mechanically **INCOMPLETE: 2/3 countable**. The codex peer
+    seat completed and returned **Reject** on critical **B-C1** (plus two
+    minor findings); the gemini/AGY alignment seat completed and returned
+    **Approve**; the attested GLM adversarial seat **failed**
+    (`malformed-output`: exit 0 with zero stdout bytes, no verdict artifact,
+    no receipt, no S6a attestation) and is **uncountable**. **No complete
+    board and no canonical verdict exist for round 3.** The orchestrator
+    independently reproduced B-C1 first-hand; the reproduction is preserved
+    at `review-board/i150-token/B.1-r3-blocker-reproduction.txt` and the
+    failed-gate record at
+    `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`;
+  - the falsified targets `2d4675be` (v1.1), `a0f2e2c1` (v1.2, including its
+    draft prep files), `9b68dba4` (v1.3), `d6c8558c` (v1.4), and the
+    **falsified v1.5 target `6fa28e02`** — falsified by the countable codex
+    peer seat's executed critical B-C1 (independently reproduced) together
+    with the mechanically incomplete 2/3 board, NOT by any whole-board
+    rejection. THIS v1.6 revision was AUTHORED to replace it, but is itself
+    pre-freeze falsified and therefore does **not** replace it as a frozen
+    target — no frozen Phase-A target currently exists.
 - WIP parts bin (read-only): `414d85dc…`, three permitted #150 paths only.
 - Host tools: bash, git, python3, POSIX `grep -E`, optionally `rg`, and
   (authoring-time only) `node --check` for JS repro verification.
-- **Board preparation is a subsequent step.** Only after this v1.5 target
-  commit exists may a subsequent board-prep commit bind a fresh whole
-  B.1.r2 packet — one intent plus all three seat prompts — to its exact
-  SHA, recorded in a distinct B.1 round-2 tracker row and independently
-  audited before any dispatch. No pre-v1.5 round-2 preparation artifact
-  remains in the target tree.
+- **Board preparation is HELD — there is no round-4 target.** This v1.6
+  candidate is PRE-FREEZE FALSIFIED and is **not** a review target: **no
+  target SHA exists for it and none may be created.** No B.1 round-4 intent
+  or prompt packet may be generated, and no seat may be dispatched, until
+  the maintainer records an explicit choice under §5 Q14 AND a separately
+  freezable Phase-A target exists as a result of that choice. Any future
+  packet binds to that later target's SHA — never to this candidate.
 
 ### 3.1 Frozen governed and read-only blobs (unchanged from base)
 
@@ -270,11 +507,16 @@ whole slice):
 | `scripts/verify-all.sh` | `43d246db92bdc51839f71ca7eb596a8ab156b418` |
 | `scripts/verify-fix-summary-regressions.sh` | `780c66c6035efb51d17fddafd0a061f48b8b8b2c` |
 
-All eight blobs remain byte-identical to base `8e3b9e64`. The B.1 round-2
-review target is the commit carrying THIS v1.5 revision; its SHA will be
-recorded in the tracker's distinct round-2 row and bound into the freshly
-generated round-2 intent/prompts by the subsequent board-prep commit —
-and only that packet, generated after this commit, may be dispatched.
+All eight blobs remain byte-identical to base `8e3b9e64`. **There is no B.1
+round-4 review target.** This v1.6 candidate is PRE-FREEZE FALSIFIED (§0.1);
+it is not frozen, it is not a review target, and no SHA of it may be bound
+into any packet. The superseded v1.5 target `6fa28e02` is the commit B.1
+round 3 attempted against; that round was mechanically incomplete (2/3
+countable) and the target was FALSIFIED by the countable codex peer seat's
+executed critical B-C1, not by a whole-board rejection. It is preserved
+immutably and is likewise not a review target for round 4. A future review
+target can exist only after the maintainer's §5 Q14 choice makes some
+Phase-A contract separately freezable.
 
 ## 4. Technical Design
 
@@ -294,7 +536,7 @@ authoring time): comment-seeded triple inversion (A12), triple close-tail
 reopen (A20), flat-scanner suppression around unsupported grammar (A18,
 A21, A22, A24), escaped-backtick same-line misclose (A29), heredoc
 leading-space false-terminator (A26), heredoc queue truncation (A32),
-escaped-triple false close on a carried line (A31), escaped-triple false close on the opener line itself (A33), and ANSI-C misclose (A25).
+escaped-triple false close on a carried line (A31), escaped-triple false close on the opener line itself (A33), and ANSI-C misclose (A25). A34 is the B-C1 four-line reproduction: shipped code-only ALREADY emits its line 3 (rc=0), so A34 pins that v1.6 preserves that correct behavior where v1.5's region-derived seeding would have regressed it. A35 is the same-line dangerous-direction witness that DOES fail on main: shipped code-only rc=1 loses the genuine token (legacy rc=0 shows it) because the non-triple-aware stripper truncates before it. The B-C2 witnesses differ in causal status and §4.0 does not conflate them. **A36 (Python) is a LIVE shipped defect**: it is py-compile-valid, shipped code-only rc=1 with the genuine hit lost while legacy rc=0 shows it, and the retained directive really does poison state on shipped code via phantom triple state (trace `[F,T,F,F]`). **A37 (Bash) and A38 (Node/JS) are shipped-fail W1/W2 controls**: they also fail on shipped code (rc=1, legacy rc=0) but for the ORIGINAL missing-carried-state reason (shipped Bash carries no multiline quotes; shipped JS carries no templates), NOT shebang poisoning; they are PROSPECTIVE witnesses that v1.6's new carried state would newly poison without (a3), and M-E protects that boundary.
 
 ### 4.1 Component 1 — `scripts/_lib/strip_comments.py` (MODIFY)
 
@@ -311,13 +553,13 @@ close ignores escape parity.
 | Config | Change | Semantics |
 |---|---|---|
 | `_BASH_LIKE` (`.sh .bash .zsh .ksh`) | `multiline_quotes: {"'", '"', "`"}`; `sq_literal: True`; `ansi_c_quotes: True`; `embedded_sticky: True` | carry `'`, `"`, `` ` ``, and `$'` state across lines; plain single-quote backslash LITERAL in every parser; `$'…'` escape-honoring in every parser; unsupported embedded grammar inside open `"`/`` ` `` goes sticky |
-| `_JS_LIKE` (new; `.js .mjs .cjs .ts .tsx .jsx`) | `{**_C_LIKE, multiline_quotes: {"`"}, template_interpolation_sticky: True}` | carry template state; `${` while a template is open goes sticky |
+| `_JS_LIKE` (new; `.js .mjs .cjs .ts .tsx .jsx`) | `{**_C_LIKE, multiline_quotes: {"`"}, template_interpolation_sticky: True, shebang_aware: True}` | carry template state; `${` while a template is open goes sticky; **`shebang_aware` is set explicitly** (it is NOT inherited from `_C_LIKE`, which is False) so (a3) governs Node hashbangs — A38/P38 |
 | `_HASH_LIKE` (new; `.yaml .yml .toml .cfg .ini .conf`) | `line ["#"], block [], shebang_aware True, shell_hash True, heredoc False, multiline_quotes set()` | boundary-aware hash comments retained; NO heredoc, quotes, sq-literal, or ANSI rules |
 | `_PY_LIKE`, `_C_LIKE`, `_SQL_LIKE` | `multiline_quotes: set()` | no carried quote state; `.go .java .rs …` keep `_C_LIKE` |
 
 #### 4.1.2 Scanning model
 
-**(a) One scan, two regions, one wrapper.** The private helper
+**(a) One scan, two text channels, one wrapper.** The private helper
 
 ```
 _scan_code_regions(content, lang, in_block)
@@ -326,15 +568,84 @@ _scan_code_regions(content, lang, in_block)
 
 produces: `count_region` — the conservative comment-strip result used for
 matched-row counting, byte-compatible with shipped behavior EXCEPT the
-pinned alignment corrections (shell plain-single-quote literalness,
-ANSI-C awareness, and escaped-backtick handling); and `seed_region` — the
-proven-code subset used exclusively for future-state seeding: identical to
-`count_region` except text kept only under the unterminated-block
-ambiguity safe-rule is EXCLUDED (the sole count/seed divergence — E2E
-shape A30, direct pin P21). The public
-`find_code_region(content, lang, in_block) -> (count_region, block_open)`
-is a projection-only compatibility wrapper over the same scan (P32); it
-has no logic of its own.
+pinned alignment corrections (shell plain-single-quote literalness, ANSI-C
+awareness, escaped-backtick handling, and the Python-triple awareness of
+(a2)); and `seed_region` — the proven-code, opener-capable subset used exclusively
+for future-state seeding. It has **two named divergences** from
+`count_region` (there is no "sole divergence"): (i) the unterminated-block
+ambiguity tail is EXCLUDED (A30/P21); and (ii) a recognized shebang
+directive contributes **no** seed bytes at all per (a3) (A36/P36, A37/P37,
+A38/P38). The
+public `find_code_region(content, lang, in_block) -> (count_region,
+block_open)` is a projection-only compatibility wrapper over the same scan
+(P32); it has no logic of its own.
+
+Every opener continues to be derived from `seed_region` text —
+`detect_open_triple(seed_region, …)`, `_scan_heredoc_openers(seed_region)`,
+`detect_open_multiline_quote(seed_region, "", lang)`. There is no second lexical lane and no separate event channel. Seeding is
+sound because of TWO complementary rules working together: **(a2) retains
+faithful Python-triple text** so what is scanned is what the line really
+says, and **(a3) excludes recognized directive prose and its state** so
+non-code header bytes never seed anything. Neither alone suffices — (a2)
+without (a3) leaves directive prose seeding (A36–A38); (a3) without (a2)
+leaves truncated triple text seeding (A34/A35).
+
+**(a2) Python-triple-aware scanning (the B-C1 alignment correction).**
+Active ONLY when `lang.py_triple` is true (i.e. `_PY_LIKE`) and ONLY when
+the scan enters a position from code context. Rules, in order:
+
+1. A `'''` or `"""` delimiter is recognized BEFORE ordinary single/double
+   quote handling, so `"""` opens a triple region rather than an empty
+   `""` plus a stray `"`.
+2. While a triple region is open, every comment leader, every block-comment
+   opener, and every ordinary quote delimiter is **inert** — none can
+   truncate the line or open a nested span.
+3. Only the MATCHING triple delimiter closes the region, and a close
+   candidate is ignored when preceded by an ODD number of consecutive
+   backslashes; even (including zero) closes (the same parity rule
+   `scan_triple_close` applies on carried lines — A31/P24, A33/P33).
+4. Opener candidates encountered while NO triple is open are NOT
+   parity-gated.
+5. After a close, the same scan continues in ordinary code context, so a
+   later real `#` comment on that physical line truncates normally.
+6. Valid triple content is RETAINED in BOTH `count_region` and
+   `seed_region`.
+
+This is a count-semantic alignment correction of exactly the kind already
+pinned in §4.1.4(2c), scoped to Python-family files. Consequences: the B-C1
+line's hash is inert triple content, so the line retains its full valid text
+in both channels; `detect_open_triple(seed_region, …)` on that text is
+CLOSED, matching complete-line truth; the genuine later opener is not
+consumed and the body hit force-counts (A34/P34). The same-line token
+`# octokit inside` inside the triple is retained rather than stripped, so
+the row counts (A35/P35). Proven comment exclusion is unaffected: a triple
+fragment that appears inside a real comment is never scanned from code
+context, because rule 5's continuation stops at the proven leader — A12 and
+A20 keep their exact behavior.
+
+**(a3) Shebang directives are countable but never state-bearing (the B-C2
+correction).** The existing shebang-recognition predicate is preserved
+EXACTLY — no change to which lines are recognized.
+
+When `lang.shebang_aware` is true and the scan reaches the recognized `#!`
+case from non-block (code) context, `_scan_code_regions` returns:
+
+| output | value |
+|---|---|
+| `count_region` | the FULL original `content`, unchanged (every directive byte counts) |
+| `seed_region` | `""` — no opener-capable bytes are contributed |
+| `block_open` | `False` |
+
+`find_code_region`'s projection is therefore byte-identical to shipped
+behavior for shebang lines: counting is untouched and a gate token in the
+directive still matches. Only seeding changes. The rule applies **generically to every shebang-aware route** — the existing
+`_BASH_LIKE`, `_PY_LIKE`, and `_HASH_LIKE`, plus `_JS_LIKE`, which v1.6 makes
+explicitly shebang-aware; YAML-like files are behaviorally inert because they
+carry no state at all.
+Stated explicitly: **a shebang directive is countable but is never a source
+of triple-string, quote, ANSI, or heredoc state.** Direction: withholding
+seed bytes can only ever FAIL TOWARD COUNTING — it cannot open a region that
+suppresses a later row.
 
 **(b) One ambiguity representation: `AMBIGUOUS_OPEN`.** A single module
 constant (an impossible-delimiter sentinel string). Semantics: when any
@@ -420,10 +731,11 @@ Per physical line:
      line; closed → tail falls through to step 3.
    - otherwise the whole line falls through.
 3. Code context: `_scan_code_regions` yields `(count_region, seed_region,
-   block_open)`; seed every opener FROM `seed_region` ONLY —
-   the parity-aware `detect_open_triple(seed_region, …)` (an opener line
-   whose escaped delimiter would fool a parity-blind toggle stays OPEN —
-   A33/P33), `_scan_heredoc_openers(seed_region)`,
+   block_open)`; seed every opener FROM `seed_region` ONLY — the
+   parity-aware `detect_open_triple(seed_region, …)` (faithful because of
+   §4.1.2(a2): valid triple content is retained, so an opener line whose
+   triple holds a hash reads CLOSED — A34/P34 — and an escaped delimiter
+   keeps it OPEN — A33/P33), `_scan_heredoc_openers(seed_region)`, and
    `detect_open_multiline_quote(seed_region, "", lang)`. If any yields
    `AMBIGUOUS_OPEN`, set it AND overwrite `states[idx]` to force-count
    (trigger-line rule, A24/P22).
@@ -438,7 +750,9 @@ force-counts (P28–P30). Languages with no carried-state features
 
 #### 4.1.4 Deliberate behavior boundaries
 
-1. **Opener seeding from `seed_region` only** (A10–A13, A30, P8–P11, P21);
+1. **Opener seeding from `seed_region` only** (which contributes nothing for
+   a recognized shebang directive — (a3)/A36/A37/A38) (A10–A13, A30, P8–P11,
+   P21, P36–P38);
    fixes the shipped comment-seeded triple inversion (A12).
 2. **Re-derivation deviations, each pinned:** (a) YAML `shebang_aware`
    retained; (b) close-tails (quote AND triple) re-enter code context
@@ -448,7 +762,8 @@ force-counts (P28–P30). Languages with no carried-state features
    shell plain single quotes literal (`sq_literal`, A19/P14; scoped to
    `_BASH_LIKE` — Python/C/SQL/YAML unchanged, P15); `$'…'`
    escape-honoring (A25/P23); backslash-escaped backticks do not close a
-   backtick span (A29/P31). Heredoc detection consumes single-quote
+   backtick span (A29/P31); and Python-triple-aware scanning per §4.1.2(a2)
+   (A34/P34, A35/P35 — the B-C1 correction); and the (a3) directive rule, countable-but-never-state-bearing across BASH/PY/HASH plus explicitly shebang-aware JS (A36–A38, P36–P38 — the B-C2 correction). Heredoc detection consumes single-quote
    context only — it is NOT a backtick consumer and is not extended
    (P16).
 3. **Conservative residuals (all fail toward counting).** A never-closed
@@ -461,7 +776,7 @@ force-counts (P28–P30). Languages with no carried-state features
 
 ### 4.2 Component 2 — `examples/grep-code-only-comment-aware-fixture.sh` (MODIFY)
 
-Add the 33 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
+Add the 38 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
 existing cases byte-identical). Every multi-line JS/shell/python input
 shape in §6.1 was verified with `node --check`, `bash -n`, or a Python
 compile at authoring time, and every fails-on-main case was reproduced at
@@ -469,7 +784,7 @@ the shipped entry point (rc=1) before freezing.
 
 ### 4.3 Component 3 — `examples/strip-comments-invariant-fixture.py` (MODIFY)
 
-Add the 33 `[i150]` direct-import pins of §6.2. The YAML routing pin is
+Add the 38 `[i150]` direct-import pins of §6.2. The YAML routing pin is
 REWRITTEN (the config split invalidates the shared-object assertion by
 design). P28–P30 drive the module as a subprocess over crafted stdin rows.
 Every other existing pin stays byte-identical.
@@ -515,14 +830,43 @@ the sweep and never spell the pattern family literally.
 
 ## 5. Open Questions
 
-None open. Q1–Q4 resolved at v1.0; Q5–Q8 at v1.1; Q9–Q13 at v1.2 (all
-preserved in the immutable history of those revisions). No new questions
-were opened by the v1.3 corrections — every v1.2 falsification item had a
-uniquely determined fix.
+Q1–Q4 resolved at v1.0; Q5–Q8 at v1.1; Q9–Q13 at v1.2 (all preserved in the
+immutable history of those revisions). One question is **OPEN and
+BLOCKING**:
+
+**Q14 (BLOCKING — maintainer authority required; the contract cannot be
+frozen while this is open).** Two CRITICAL classes reproduced first-hand at
+the frozen target lie OUTSIDE this slice's authorized scope (§0.1): the
+C/C++ preprocessing header-name class and the SQL client/dialect class.
+Both are pre-existing shipped defects rather than v1.6 regressions, both
+suppress genuine hits (dangerous direction), and both therefore falsify the
+absolute `watch_item` and the no-knowing-dangerous-residual claim. Neither
+is closable within the kickoff's governed surface, and no generic
+ambiguity fallback closes them without breaking the preserved C/SQL
+multiline block behavior this contract must keep green.
+
+Two paths to resume have been identified:
+
+- **(A) Bounded invariant carve-out / backlog.** Explicitly amend the
+  watch item or record an explicit bounded carve-out acknowledging these
+  pre-existing, out-of-scope classes, and file them as tracked follow-ups.
+- **(B) Scope expansion / new implementation authority.** Explicitly
+  authorize bounded C/C++ and SQL-client ambiguity handling — a new
+  governed surface, grammar allowance, and the corresponding contract,
+  cases, pins, and mutations.
+
+These two are identified paths, **not an exhaustive set and not a
+constraint on maintainer authority**. The maintainer may equally **defer**
+the decision, **terminate** the slice, **recharter** it, or direct any other
+disposition. **Default is HALT (default-deny): absent an explicit recorded
+choice, no transition occurs.** No option is inferred, none is recommended,
+and nothing here binds the maintainer. Until a choice is recorded, this
+contract stays pre-freeze falsified and unfreezable. Durable record:
+`docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`.
 
 ## 6. Test Strategy
 
-### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 33)
+### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 38)
 
 | # | Label (suffix after `[i150] `) | Input shape (host-parser verified) | Expected |
 |---|---|---|---|
@@ -559,6 +903,11 @@ uniquely determined fix.
 | A31 | `escaped triple delimiter does not close; the later body hit counts` | `DOC = """` ⏎ `prefix \""" still inside` ⏎ `# octokit genuine triple body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced**: the parity-blind close at the escaped delimiter drops it) |
 | A32 | `queued heredocs close in order; the second body still counts` | `cat <<A <<B` ⏎ `body A` ⏎ `A` ⏎ `# octokit inside B` ⏎ `B` (bash-checked) | rc0; line 4 emitted (**shipped rc=1 reproduced**: the single-slot model ends all heredoc state at the first terminator) |
 | A33 | `escaped triple delimiter on the opener line stays open; the body hit counts` | `DOC = """prefix \""" still inside` ⏎ `# octokit genuine triple body` ⏎ `"""` (py-checked) | rc0; line 2 emitted (**shipped rc=1 reproduced**: the parity-blind opener-line toggle closes at the escaped delimiter and drops it) |
+| A34 | `closed same-line triple containing a hash does not seed phantom state; the later real docstring body counts` | `DOC = """text " # inside"""` ⏎ `X = """` ⏎ `# octokit real docstring body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**B-C1 reproduction; shipped rc=0 is already correct and must be preserved**: triple-aware scanning retains the line's valid content so `detect_open_triple(seed_region, …)` reads CLOSED; v1.5's truncated region read OPEN, seeded phantom state, and stripped the hit) |
+| A35 | `same-line triple content holding the token is retained, not truncated at the hash` | `DOC = """text " # octokit inside"""` (one line, py-checked) | rc0; line 1 emitted (**shipped rc=1 reproduced — dangerous direction, token LOST**: the shipped count region truncates before the token while legacy mode rc=0 shows it; triple-aware scanning retains it) |
+| A36 | `python shebang directive is counted but seeds no triple state; the real docstring body counts` | `#!/usr/bin/env python """` ⏎ `DOC = """` ⏎ `# octokit genuine docstring body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced — dangerous direction, hit LOST**: legacy rc=0 shows it; the shipped `count_region` for line 1 is the full directive and the shipped incoming trace is the poisoned `[False, True, False, False]`; with (a3) the directive contributes no seed bytes and the trace is `[False, False, True, True]`) |
+| A37 | `shell shebang directive is counted but seeds no quote state; the real string body counts` | `#!/usr/bin/env bash "` ⏎ `msg="` ⏎ `# octokit genuine string body` ⏎ `"` (bash-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced — dangerous direction, hit LOST**: legacy rc=0 shows it; the shipped `count_region` for line 1 is the full directive; shipped shell carries no quote state so its trace is all-False, but under v1.6 carried shell quotes the retained directive quote would seed the poisoned `[False, True, False, False]`; with (a3) the trace is `[False, False, True, True]`) |
+| A38 | `node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts` | `#!/usr/bin/env node `` ⏎ `const x = `;` ⏎ `// octokit genuine template body` ⏎ ``;` (node --check rc=0) | rc0; line 3 emitted (**shipped rc=1 reproduced; legacy rc=0 shows it — but the shipped cause is W2 (shipped JS carries NO template state at all), NOT live shebang poisoning.** A38 is PROSPECTIVE: shipped `_JS_LIKE` inherits `shebang_aware: False` from `_C_LIKE`, so under v1.6 carried template state WITHOUT (a3) the retained hashbang delimiter would seed phantom template state, line 2 would consume it, and line 3 would drop — poison `[F,T,F,F]` vs correct `[F,F,T,T]`) |
 
 Note (audit clarification): A2/A4/A8 drop a comment on the physical line
 AFTER the closer. A comment-only match on the closing line itself is
@@ -567,15 +916,15 @@ starts inside a string force-counts; this is a documented conservative
 overcount, not a defect.
 
 Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24+A28→M-C; A19→M-D;
-A30→M-E.
+A30+A36+A37+A38→M-E (primary); A34+P34+A35+P35→M-F (primary). M-A primaries are A1/A3/A5/P1 against controls A7/A17/A23/A25/P23; M-B primaries are A7/P2 against control A1; M-D primaries are A19/P19/P14 against controls A1/A7/P16. A37/P37 is a required disclosed overlap of M-A and A38/P38 of M-B — each MUST also fail. Per §6.4 each mutation is scored on exactly two assertions — every named primary target failed, and every named non-dependent control stayed green — with no global "all else green" expectation and no predicted total failure vector; collateral beyond the named sets is recorded in Phase-C evidence but unscored. **Only M-E and M-F carry a disjointness claim, and they are disjoint in their primaries**: M-E attacks WHICH TEXT reaches seeding (count vs seed) and its primaries are the cases whose channels legitimately differ (A30/P21, A36/P36, A37/P37, A38/P38); M-F attacks HOW the one scan lexes Python triples and its primaries are the cases where both channels agree but retained text would be unfaithful without (a2) (A34/A35/P34/P35). Neither kills the other's primaries. No disjointness is claimed for M-A/M-B: M-A and M-B remove the carried state A37/A38 depend on, so those overlaps are disclosed and required rather than denied.
 
-### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 33)
+### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 38)
 
 | # | Pin |
 |---|---|
 | P1 | shell config carries exactly the three delimiters `' " \`` in `multiline_quotes` |
-| P2 | `.js`/`.ts` route to a config whose `multiline_quotes` is exactly the backtick |
-| P3 | `.go`/`.java`/`.rs` keep C-like configs with empty `multiline_quotes` |
+| P2 | `.js`/`.ts` route to a config whose `multiline_quotes` is exactly the backtick AND whose `shebang_aware` is True (explicitly set, not inherited from `_C_LIKE`) |
+| P3 | `.go`/`.java`/`.rs` keep `_C_LIKE` with empty `multiline_quotes` and `shebang_aware` False |
 | P4 | `.yaml` keeps `shell_hash` True with `heredoc` False, empty `multiline_quotes`, `shebang_aware` True |
 | P5 | `detect_open_multiline_quote` opens on `"` and stays open at EOL |
 | P6 | escaped `\"` (dq) and `` \` `` (backtick) do not close their regions |
@@ -606,6 +955,11 @@ A30→M-E.
 | P31 | comment-strip same-line escaped backtick: the slash-comment shape inside the still-open template is NOT stripped (A29 text) |
 | P32 | `find_code_region(content, lang, in_block)` equals the `(count_region, block_open)` projection of `_scan_code_regions` (wrapper compatibility) |
 | P33 | opener-line triple parity: `detect_open_triple` on the A33 opener line returns still-OPEN, and precompute records the following body line as force-count |
+| P34 | B-C1 four-line reproduction: with §4.1.2(a2) both `count_region` AND `seed_region` for the A34 opener line equal the COMPLETE original first line byte-for-byte (nothing truncated at the hash), whereas the shipped non-triple-aware region is `DOC = """text " `; `detect_open_triple` on the complete line is CLOSED and on the shipped region is OPEN, while the retained `seed_region` yields CLOSED; and precompute's incoming force-count trace is `[False, False, True, True]` — the body line force-counts (v1.5's region-derived seed traced the defective `[False, True, False, False]`) |
+| P35 | same-line retention: `_scan_code_regions` on the A35 line retains the full valid triple content — the token survives in BOTH `count_region` and `seed_region` — where the shipped stripper truncates at `DOC = """text " `; the line's triple state is CLOSED and no state is seeded |
+| P36 | B-C2 python shebang: `_scan_code_regions` on the A36 directive line returns `count_region` EQUAL to the full original directive `#!/usr/bin/env python """` byte-for-byte, `seed_region == ""`, and `block_open` False; `find_code_region`'s projection is byte-identical to shipped; precompute's incoming force-count trace over the A36 file is `[False, False, True, True]` (the shipped/poisoned trace is `[False, True, False, False]`) |
+| P37 | B-C2 shell shebang: `_scan_code_regions` on the A37 directive line returns `count_region` EQUAL to the full original directive `#!/usr/bin/env bash "` byte-for-byte, `seed_region == ""`, and `block_open` False; precompute's incoming force-count trace over the A37 file is `[False, False, True, True]` (seeding from the retained directive would poison it to `[False, True, False, False]`) |
+| P38 | B-C2 node hashbang: `_scan_code_regions` on the A38 directive line returns `count_region` EQUAL to the full original directive byte-for-byte, `seed_region == ""`, `block_open` False; precompute's incoming force-count trace over the A38 file is `[False, False, True, True]` (seeding the retained hashbang delimiter under carried template state would poison it to `[False, True, False, False]`) |
 
 ### 6.3 Issue-187 fixture self-tests (label prefix `[i150-187]`; 12 outcome lines on every host)
 
@@ -628,18 +982,41 @@ Every self-test emits exactly one `PASS [i150-187] …` or `SKIP [i150-187]
 …` line; SKIP occurs only for S6/S7/S10 on rg-less hosts (12 outcome
 lines on every host).
 
-### 6.4 Mutation matrix (Phase C evidence; each mutation independently kills its targets)
+### 6.4 Mutation matrix (Phase C evidence; count 6)
 
-| Mutation | Applied to | Expected kills (all else green) |
+**Expected-result rule (executable; there is no global "all else green"
+requirement).** Some mutations remove a SHARED carried-state feature, so they
+also redden other tests that depend on that feature. Requiring everything
+else to stay green would be unsatisfiable, and enumerating the exact total
+failure vector in advance would be speculation. The contract is therefore
+scored on named sets only:
+
+- **PRIMARY TARGETS — MUST FAIL.** These are what the mutation proves. If any
+  primary stays green, the mutation or the implementation is wrong.
+- **NON-DEPENDENT CONTROLS — MUST STAY GREEN.** Chosen because they exercise
+  a different feature entirely. A red control means the mutation escaped its
+  intended blast radius.
+- **Dependent collateral — EXPECTED TO EXIST, RECORDED, UNSCORED.** A
+  shared-feature mutation will redden additional dependent cases/pins beyond
+  its primaries. Phase-C evidence MUST record the full observed failure list
+  verbatim for each mutation, but that collateral is **not scored** and this
+  contract does **not** enumerate it — no case/pin outside the two named sets
+  is asserted to fail or to pass.
+
+Phase-C evidence per mutation = the observed failure list, checked against
+exactly two assertions: every primary failed, and every control stayed green.
+
+| Mutation | Applied to | PRIMARY TARGETS (MUST fail) / NON-DEPENDENT CONTROLS (MUST stay green) |
 |---|---|---|
-| M-A: empty the shell `multiline_quotes` set | `_BASH_LIKE` | A1 (family A3/A5) FAILS; A7 passes |
-| M-B: empty the JS `multiline_quotes` set | `_JS_LIKE` | A7 FAILS; A1 passes |
-| M-C (ambiguity poisoning): make the single shared `_sticky_trigger` predicate return false — the one predicate consulted by both quote scanners AND the heredoc-opener fallback | `_sticky_trigger` | A18, A21, A22, A24, and A28 ALL FAIL; A1/A7 pass |
-| M-D (one-sided divergence): revert ONLY the `_scan_code_regions` comment-stripper shell single-quote handling to escaped behavior, leaving `detect_open_multiline_quote` and `scan_multiline_quote_close` literal (the public wrapper is a projection and has no branch of its own) | `_scan_code_regions` sq branch | A19 FAILS (phantom seeding returns); A1 passes |
-| M-E (count-as-seed poisoning): seed from the count region instead of the seed region | seeding call site in `precompute_line_states` | A30 FAILS (post-close comment emitted); P21 breaks |
+| M-A: empty the shell `multiline_quotes` set | `_BASH_LIKE` | **Primaries (MUST fail):** A1, A3, A5 and pin P1 — plus the required disclosed overlap **A37/P37, which MUST also fail** (removing carried shell quote state removes what (a3) protects there). **Controls (MUST stay green):** A7 (JS template state, a different config), A17 (its hit is on the opener line itself and is counted without carried state), A23 (escaped forms never enter ambiguity; the trailing line is an ordinary comment either way), A25 and P23 (ANSI-C uses `ansi_c_quotes`, not `multiline_quotes`). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
+| M-B: empty the JS `multiline_quotes` set | `_JS_LIKE` | **Primaries (MUST fail):** A7 and pin P2 — plus the required disclosed overlap **A38/P38, which MUST also fail** (same reason as M-A/A37, for carried template state). **Control (MUST stay green):** A1 (shell quote state, a different config). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
+| M-C (ambiguity poisoning): make the single shared `_sticky_trigger` predicate return false — the one predicate consulted by both quote scanners AND the heredoc-opener fallback | `_sticky_trigger` | **Primaries (MUST fail):** A18, A21, A22, A24, A28 and pins P13, P17, P18, P22, P27. **Controls (MUST stay green):** A1, A7. Further collateral recorded, unscored |
+| M-D (one-sided divergence): revert ONLY the `_scan_code_regions` comment-stripper shell single-quote handling to escaped behavior, leaving `detect_open_multiline_quote` and `scan_multiline_quote_close` literal (the public wrapper is a projection and has no branch of its own) | `_scan_code_regions` sq branch | **Primaries (MUST fail):** A19 and pins P19, P14 (P14 pins the literal-backslash comment-strip rule this mutation reverts). **Controls (MUST stay green):** A1, A7, and P16 (heredoc detection keeps the literal single-quote rule — the mutation touches only the comment-stripper branch). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
+| M-E (count-as-seed consumer poisoning; ALL text-seeding divergences): seed from `count_region` instead of `seed_region` at the `precompute_line_states` call sites | seeding call sites | **Primaries (MUST fail):** A30/P21, A36/P36, A37/P37, A38/P38 — the block tail leaks into seeding and each retained directive's triple/quote/template bytes seed phantom state. **Controls (MUST stay green):** A34, A35, P34, P35 (their two channels agree; count-vs-seed is not their divergence). Further collateral recorded, unscored |
+| M-F (revert Python-triple-aware scanning, the B-C1 regression; NOT expanded): disable ONLY the §4.1.2(a2) branch | the (a2) branch only | **Primaries (MUST fail):** A34, A35, P34, P35. **Controls (MUST stay green):** A30/P21, A36/P36, A37/P37, A38/P38 (all fixed by (a3), independent of (a2)). Further collateral recorded, unscored |
 
 Restoration protocol (mutations run against the UNCOMMITTED Phase-C tree):
-before the first mutation, copy the pristine Phase-C
+before the first of the SIX mutations, copy the pristine Phase-C
 `scripts/_lib/strip_comments.py` to a temp location and record its sha256;
 after EACH mutation run, restore byte-for-byte from that copy and verify
 the hash matches; never use a git checkout for restoration. All commands,
@@ -662,10 +1039,17 @@ full `bash scripts/verify-all.sh`, and the emitted
   `scripts/grep-code-only.sh`; legacy mode untouched.
 - `strip_comments.py`: `find_code_region`'s public signature is preserved
   and its count semantics are byte-compatible with shipped behavior
-  EXCEPT the pinned alignment corrections (shell plain-single-quote
-  literalness, ANSI-C awareness, escaped-backtick handling — A19, A25,
-  A29, P14–P16, P23, P31) and the removed unavailable-state suppression
-  (P28–P30); every exception is a deterministic pinned boundary whose
+  EXCEPT the pinned alignment corrections — shell plain-single-quote
+  literalness, ANSI-C awareness, escaped-backtick handling (A19, A25,
+  A29, P14–P16, P23, P31), **and Python-triple-aware count semantics per
+  §4.1.2(a2) (the B-C1 correction): for `_PY_LIKE` files entered from code
+  context, valid triple content — including a hash and any token after it —
+  is RETAINED rather than truncated, in both `count_region` and
+  `seed_region` (A34, A35, P34, P35)**; **and the (a3) shebang rule, which
+  changes SEEDING ONLY — `count_region` for a recognized directive remains
+  the full original bytes, so the wrapper's counting projection is
+  byte-identical to shipped, across `_BASH_LIKE`/`_PY_LIKE`/`_HASH_LIKE`/`_JS_LIKE` (A36–A38, P36–P38). `_JS_LIKE` gains an explicit `shebang_aware: True`; no `_C_LIKE` route changes** — plus the removed unavailable-state
+  suppression (P28–P30); every exception is a deterministic pinned boundary whose
   direction is fail-toward-counting. All existing fixture cases must pass
   byte-identically.
 - The issue-187 fixture keeps its path, single EH-15-A registration row
@@ -678,7 +1062,9 @@ full `bash scripts/verify-all.sh`, and the emitted
 | # | Risk | Direction | Mitigation |
 |---|---|---|---|
 | R1 | New carried/sticky state drops a real hit | dangerous | carried, ANSI, heredoc-queue, ambiguity, and unavailable-state paths only ever FORCE counting; count semantics elsewhere unchanged; A16/A17 controls; per-lens watch-item re-attestation |
-| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A33, P8–P33); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31–A33) prove the direction of each fix first-hand |
+| R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A38, P8–P38); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31–A33, **A35, A36, A37, A38**) prove the direction of each fix first-hand; **A34 is a shipped-PASS preservation case** — shipped code-only already emits its body hit (rc=0), so A34 pins that v1.6 does not regress correct behavior, and it is NOT a fails-on-main witness |
+| R2b | Text-derived seeding reads truncated triple content (the B-C1 class) | dangerous | closed by making the ONE scan Python-triple-aware (§4.1.2(a2)) so retained text is faithful; M-F reverts exactly that branch and is killed by A34/P34 and A35/P35 |
+| R2c | Retained non-code prose (shebang directives) seeds phantom state (the B-C2 class) | dangerous | closed by (a3): recognized directives contribute zero seed bytes while counting every byte, across the four shebang-aware routes (BASH/PY/HASH plus explicitly shebang-aware JS). **A36 is the live shipped defect; A37 and A38 are shipped-fail W1/W2 controls and prospective pre-(a3) poison witnesses.** M-E re-introduces count-as-seed and is killed by A36/P36, A37/P37, and A38/P38 |
 | R3 | Sticky/force-count overcount (trigger line through EOF; unrecognized heredocs; comment-only closing lines) | convenience (overcount) | deliberate and pinned (P13/P17/P18/P22/P27; §6.1 note); the invariant forbids suppression, not overcounting |
 | R4 | #207 inventory misses a live surface or flags truthful history | convenience/false-fire | explicit reviewable inventory incl. `manifests` and active v2 specs (§4.5); S2–S5, S11, S12 prove both directions |
 | R5 | Backend divergence (rg ignore semantics vs grep -r) | convenience (grep broader) | documented; S6/S7 agreement on controlled trees |
@@ -722,7 +1108,10 @@ closure/tag/release, and no GitHub contact in this authority envelope.
  |       LINE force-counts AND all later lines force-count;     |
  |       never clears                                           |
  |     _scan_code_regions -> count_region + seed_region         |
- |     openers seeded from seed_region ONLY                     |
+ |       (Python-triple-aware per 4.1.2(a2): valid triple      |
+ |        content retained in BOTH channels — B-C1)            |
+ |     openers seeded from seed_region ONLY (empty for a       |
+ |       recognized shebang directive — 4.1.2(a3), B-C2)      |
  |     close-tails (quote AND triple) re-enter code context     |
  |   per matched row:                                           |
  |     state unavailable / bad or missing line number for a     |
@@ -740,14 +1129,14 @@ closure/tag/release, and no GitHub contact in this authority envelope.
  +----------------------------------+  +-----------------------------------+
  | comment-aware E2E fixture        |  | direct-import invariant fixture   |
  | throwaway repo via [ext:git];    |  | imports the module [ext:python3]; |
- | 33 [i150] cases (A1-A33) incl.   |  | drives scanners/precompute and a  |
+ | 38 [i150] cases (A1-A38) incl.   |  | drives scanners/precompute and a  |
  | every fails-on-main witness and  |  | subprocess for unavailable-state  |
- | the A33 opener-parity case;      |  | rows; 33 [i150] pins (P1-P33      |
+ | the A33 opener-parity case;      |  | rows; 38 [i150] pins (P1-P38      |
  | JS shapes verified at authoring  |  | incl. the P33 opener-parity pin)  |
  | time with [ext:node] --check     |  +-----------------------------------+
  +----------------------------------+       ^
         ^                                   |
-        |  mutations M-A..M-E: pristine copy saved first, byte-restored
+        |  mutations M-A..M-F: pristine copy saved first, byte-restored
         |  after each run, verified via [ext:shasum] sha256; evidence
         |  committed under review-board/ (never a git checkout restore)
         |
@@ -771,7 +1160,8 @@ closure/tag/release, and no GitHub contact in this authority envelope.
 ```text
              +---------------------------- CODE ---------------------------+
              | _scan_code_regions -> count_region + seed_region;           |
-             | openers seeded from seed_region ONLY                        |
+             | openers seeded from seed_region ONLY (empty for a shebang   |
+             |   directive — (a3): countable, never state-bearing — B-C2)  |
              +--+--------+------------+------------+-----------+------+----+
     opener:     |        |            |            |           |      |
     ''' / """   |   <<ID / <<-ID     ' " `        $'         ` (JS)  /* (no close on line)
@@ -820,10 +1210,13 @@ Configs, constants, helpers, and states:
 | §4.1.1 | `_BASH_LIKE.embedded_sticky = True` | `_BASH_LIKE["embedded_sticky"]` | schema-field |
 | §4.1.1 | `_JS_LIKE.multiline_quotes = {\`}` | `_JS_LIKE["multiline_quotes"]` | schema-field |
 | §4.1.1 | `_JS_LIKE.template_interpolation_sticky = True` | `_JS_LIKE["template_interpolation_sticky"]` | schema-field |
+| §4.1.1 | `_JS_LIKE.shebang_aware = True` (explicit, not inherited) | `_JS_LIKE["shebang_aware"]` | schema-field |
 | §4.1.1 | `_HASH_LIKE` (no heredoc/quotes/sq/ANSI) | `_HASH_LIKE` dict literal | schema-field |
 | §4.1.1 | `_PY_LIKE/_C_LIKE/_SQL_LIKE.multiline_quotes = set()` | the three dict literals | schema-field |
 | §4.1.2a | count region | `_scan_code_regions(...)[0]` | function |
 | §4.1.2a | seed region | `_scan_code_regions(...)[1]` | function |
+| §4.1.2a2 | Python-triple-aware scan branch (B-C1) | `_scan_code_regions` `py_triple` branch | function |
+| §4.1.2a3 | shebang: full count_region, empty seed_region (B-C2) | `_scan_code_regions` `shebang_aware` branch | function |
 | §4.1.2a | wrapper projection | `find_code_region(content, lang, in_block)` | function |
 | §4.1.2b | ambiguity sentinel | module constant `AMBIGUOUS_OPEN` | schema-field |
 | §4.1.2b | trigger predicate | `_sticky_trigger(...)` | function |
@@ -914,6 +1307,11 @@ comment-aware fixture's assert with the exact `[i150]` label):
 | A31 | assert `[i150] escaped triple delimiter does not close; the later body hit counts` |
 | A32 | assert `[i150] queued heredocs close in order; the second body still counts` |
 | A33 | assert `[i150] escaped triple delimiter on the opener line stays open; the body hit counts` |
+| A34 | assert `[i150] closed same-line triple containing a hash does not seed phantom state; the later real docstring body counts` |
+| A35 | assert `[i150] same-line triple content holding the token is retained, not truncated at the hash` |
+| A36 | assert `[i150] python shebang directive is counted but seeds no triple state; the real docstring body counts` |
+| A37 | assert `[i150] shell shebang directive is counted but seeds no quote state; the real string body counts` |
+| A38 | assert `[i150] node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts` |
 
 Direct pins (§6.2; anchor type `test`; each anchor is the invariant
 fixture's check with the exact `[i150]` label):
@@ -953,6 +1351,11 @@ fixture's check with the exact `[i150]` label):
 | P31 | check `[i150] P31 same-line escaped backtick not stripped by comment-strip` |
 | P32 | check `[i150] P32 wrapper equals the scan projection` |
 | P33 | check `[i150] P33 opener-line escaped triple stays open; body line force-counts` |
+| P34 | check `[i150] P34 B-C1 four-line: both regions equal the complete line; complete-line CLOSED vs shipped-region OPEN; retained seed CLOSED; trace F,F,T,T` |
+| P35 | check `[i150] P35 same-line triple content retained in both channels; token survives` |
+| P36 | check `[i150] P36 python shebang: count_region==full directive, seed_region empty, trace F,F,T,T` |
+| P37 | check `[i150] P37 shell shebang: count_region==full directive, seed_region empty, trace F,F,T,T` |
+| P38 | check `[i150] P38 node hashbang: count_region==full directive, seed_region empty, trace F,F,T,T` |
 
 Self-tests (§6.3; anchor type `test`; each anchor is the issue-187
 fixture's self-test emitting the exact `[i150-187]` label):
@@ -982,23 +1385,31 @@ Mutations (§6.4; anchor type `test`; each anchor is a section of
 | M-C | evidence section "M-C sticky-predicate disable" |
 | M-D | evidence section "M-D one-sided single-quote divergence" |
 | M-E | evidence section "M-E count-as-seed poisoning" |
+| M-F | evidence section "M-F revert Python-triple-aware scanning (B-C1)" |
 
 ## 12. Helper-divergence disclosure (v1.3+)
 
 | Helper (path / signature) | Existing consumer shape | New consumer need | Disposition | Rationale |
 |---------------------------|-------------------------|-------------------|-------------|-----------|
-| `find_code_region(content, lang, in_block)` | matched-line comment stripping (count) | projection-only wrapper over `_scan_code_regions`; count semantics byte-compatible EXCEPT the pinned shell sq/ANSI/escaped-backtick corrections | **Extend internally** (public signature unchanged; exceptions pinned A19/A25/A29, P14/P23/P31/P32) | single comment-boundary authority; the phantom class is closed by proven-seed consumption |
-| `detect_open_triple(content, open_delim)` | full-line seeding; parity-blind toggling | seed from `seed_region` AND parity-aware close candidates while a triple is open on the same line | **Extend semantics + call-site input** (signature unchanged; the shipped parity-blind close is a pinned dangerous-direction defect) | A12/A20/A31/A33, P10/P20/P24/P33 |
+| `find_code_region(content, lang, in_block)` | matched-line comment stripping (count) | projection-only wrapper over `_scan_code_regions`; count semantics byte-compatible EXCEPT the pinned shell sq/ANSI/escaped-backtick corrections **and the Python-triple count correction of §4.1.2(a2)** | **Extend internally** (public signature unchanged; exceptions pinned A19/A25/A29 and **A34/A35**, P14/P23/P31/P32 and **P34/P35**; the (a3) shebang rule changes seeding/block-state only and leaves this projection byte-identical to shipped — **A36–A38, P36–P38**) | single comment-boundary authority; **this row closes B-C2 as well as B-C1**: (a3) makes a recognized directive contribute no seed bytes on every shebang-aware route (BASH/PY/HASH plus explicitly shebang-aware JS), while its bytes still count. The B-C1 class is closed by making the ONE scan's retained text FAITHFUL for Python triples — valid triple content (hash and any token after it) stays in both `count_region` and `seed_region`, so `detect_open_triple(seed_region, …)` matches complete-line truth and text-derived seeding is sound; no second lexical lane |
+| `detect_open_triple(content, open_delim)` | full-line seeding; parity-blind toggling | fed `seed_region` (unchanged call shape) and parity-aware close candidates while a triple is open on the same line; its input is now FAITHFUL because `_scan_code_regions` is Python-triple-aware per §4.1.2(a2) (B-C1) | **Extend semantics + call-site input** (signature unchanged; the shipped parity-blind close and the shipped non-triple-aware truncation are pinned dangerous-direction defects) | A12/A20/A31/A33/A34/A35, P10/P20/P24/P33/P34/P35 |
 | `detect_heredoc_open(content)` | single-terminator detection, whitespace-stripped close, `\'` escape | REPLACED by `_scan_heredoc_openers` queue + ambiguity fallback + literal-sq context; exact col-0 / tabs-only terminator match at close | **Diverge (new helper; old name retired at its call sites)** | the shipped close rule accepts a leading-space fake terminator (A26), truncates queues (A32), and cannot express ambiguity (P25–P27); no backtick context consumed (truthful boundary) |
 | shipped issue-187 `rg` invocation | hard-coded `rg -n` | backend-neutral `scan` | **Diverge (rewrite within the same fixture)** | the hard dependency IS the defect (W3); pattern + exit contract preserved |
 
 ## A.5 Self-review
 
+> **OVERALL RESULT: FAILED / HELD.** The rows below record the in-scope
+> authoring checks honestly, but the self-review does **not** pass overall:
+> §5 Q14 is open and blocking, two knowing dangerous residuals remain out of
+> scope (§0.1), and this candidate is PRE-FREEZE FALSIFIED — not CLEAN, not
+> complete, not freezable, and not a review target. No row below should be
+> read as clearing the contract for freeze.
+
 | Item | Result | Evidence |
 |---|---|---|
 | No TBD/placeholder content | yes | direct-run: full-text pass |
-| Implementable without follow-up questions | yes | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (33/33/12) and 5 mutations |
+| Implementable without follow-up questions | **NO — HELD** | The narrow in-scope mechanics are implementable as specified — §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (38/38/12) and 6 mutations with an executable primary+control mutation contract — **but the contract as a whole is NOT implementable without follow-up: §5 Q14 is open and blocking, and no Phase-C work may begin until the maintainer records a disposition** |
 | Both diagrams present, components match prose, error paths shown | yes | §10.1 carries both fixture components, the mutation/validation flow with the sha256 restore step, distinctly labeled `[ext:*]` host dependencies (git, python3, node authoring-time, bash, filesystem, grep, optional rg, shasum), and every error-to-count path; §10.2 carries the AMBIGUOUS_OPEN sink with `_sticky_trigger`, the trigger-line rule, the heredoc queue, ANSI state, and parity closers |
-| Every open question has a recommendation | yes | §5 — Q1–Q13 resolved; no new questions opened |
-| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32/A33 additionally reproduced at the shipped entry point (rc=1) before freezing |
-| Honest risk rating defensible under adversarial review | yes | §8 discloses the overcount trade-offs (R3) with pins; no knowing dangerous residual remains; the target tree carries no stale board-prep artifact (§0 item 8, §3) |
+| Every open question has a recommendation | **NO — HELD** | Q1–Q13 are resolved, but **§5 Q14 intentionally carries NO agent recommendation**: the choice is reserved to maintainer authority, and default-deny HALT is the only transition available to this session |
+| Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32/A33 additionally reproduced at the shipped entry point (rc=1) before freezing; A34 reproduced at the frozen target (py-compile rc=0; shipped code-only rc=0 emitting line 3; complete-line CLOSED vs count-region OPEN; shipped incoming trace F,F,T,T); A35 reproduced at the frozen target (py-compile rc=0; shipped code-only rc=1 with the token lost; legacy rc=0 shows it); A36/A37 reproduced at the frozen target (py-compile rc=0 / bash -n rc=0; shipped code-only rc=1 with the genuine body hit lost; legacy rc=0 shows each; shipped count_region equals the full directive; A36's shipped trace is the poisoned F,T,F,F); A38 verified node --check rc=0 with shipped code-only rc=1 / legacy rc=0 (shipped cause W2, not shebang poisoning)) |
+| Honest risk rating defensible under adversarial review | **NO — self-review FAILED / HELD** | §8 discloses the in-scope overcount trade-offs (R3) with pins, but **two knowing dangerous residuals REMAIN**: the out-of-scope C/C++ preprocessing header-name and SQL client/dialect classes (§0.1), each reproduced first-hand and each suppressing a genuine hit. They falsify the absolute `watch_item` and the no-knowing-dangerous-residual claim. The in-scope design (a2)+(a3) may still be implementable as specified, but **the contract as a whole is NOT freezable and NOT a review target** without the maintainer's §5 Q14 choice |

@@ -43,7 +43,9 @@ direct-run verifiers (Template 15 evidence rule).
 |---|---|---|---|---|---|
 | 0 | orchestrator | complete | `manifests/i150-token.yaml` + this tracker | direct-run: `verify-schema.sh --manifest` OK; `llm-dev verify` 4/4; `verify-grep-gates.sh --manifest` OK (4 gates); `grep-forbidden-symbols.sh --manifest` OK; `llm-dev review-seats` table above; branch re-anchor ancestry check `git merge-base --is-ancestor origin/main HEAD` pass | 2026-07-16 |
 | A | spec-author:claude | complete (v1.5 replacement; v1.0 board-falsified by round 1; v1.1 `2d4675be`, v1.2 `a0f2e2c1`, v1.3 `9b68dba4`, and v1.4 `d6c8558c` each pre-dispatch-falsified with NO round-2 seat run — all preserved immutably) | `docs/specs/i150-token-spec.md` v1.5 | direct-run: v1.0 witnesses W1–W4 stand (reproduced first-hand and independently by the round-1 codex seat); every repro shape host-parser verified; the corrected A24, new A31 (escaped-triple parity), and new A32 (heredoc queue) additionally reproduced at the SHIPPED entry point (parser rc=0, code-only rc=1, legacy control shows each hit) before freezing; recalculated matrix 33 e2e / 33 pins / 12 self-tests / 5 mutations (A33/P33 opener-line triple parity added at v1.4; its shipped rc=1 reproduced before freezing); per-label exact-once guards (A33 label bound); row-level §11 enumeration; spec pattern-family scan clean; shipped issue-187 fixture rc=0 post-authoring; ac-impl-detail scans §2.1 (nonzero) clean; watch-item grep ≥1; kickoff in manifest forbidden_paths; stale v1.1-era prep files removed from the tree (history preserves them); frozen round-2 target = the commit carrying this row; board prep follows AS A SUBSEQUENT STEP in a distinct B.1 r2 row | 2026-07-16 |
+| A (v1.6) | spec-author:claude | **v1.6 candidate PRE-FREEZE FALSIFIED — NOT frozen and NOT committed as a review target; preserved only as a halted candidate in this halt-package commit** | `docs/specs/i150-token-spec.md` v1.6 (+ `manifests/i150-token.yaml`); halt record `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md` | direct-run: the candidate closes its IN-SCOPE criticals — B-C1 via (a2) Python-triple-aware count+seed scanning, B-C2 via (a3) count-full/seed-empty shebang handling across BASH/PY/HASH plus explicitly shebang-aware JS (YAML inert) — with matrix 38 e2e / 38 pins / 12 self-tests / 6 mutations (A34/A35 B-C1; A36 LIVE shipped Python; A37/A38 prospective Bash/JS regressions) and a §6.4 EXECUTABLE mutation contract scored on exactly two assertions per mutation — every named PRIMARY failed and every named NON-DEPENDENT CONTROL stayed green (no "all else green" rule, no predicted total failure vector; additional dependent collateral is expected, recorded verbatim in Phase-C evidence, UNSCORED and not enumerated): M-A primaries A1/A3/A5/P1 plus required overlap A37/P37, controls A7/A17/A23/A25/P23; M-B primaries A7/P2 plus required overlap A38/P38, control A1; M-C primaries A18/A21/A22/A24/A28+P13/P17/P18/P22/P27, controls A1/A7; M-D primaries A19/P19/P14, controls A1/A7/P16; M-E primaries A30/P21+A36/P36+A37/P37+A38/P38, controls A34/A35/P34/P35; M-F primaries A34/A35/P34/P35, controls A30/P21+A36/P36+A37/P37+A38/P38 (M-E/M-F disjoint only in primaries); B-M1/B-M2 carried unfixed. BUT an independent Phase-A audit reproduced TWO further CRITICAL classes OUTSIDE scope — C/C++ preprocessing header-name (`clang -fsyntax-only -std=c11` rc=0; shipped code-only rc=1 hit lost; legacy rc=0; incoming in_block trace [False, True, True]) and SQL client/dialect (`sqlite3` rc=0 printing both; shipped code-only rc=1 hit lost; legacy rc=0; incoming in_block trace [False, True]). Both are PRE-EXISTING shipped defects, not v1.6 regressions, but they falsify the absolute watch_item and the no-knowing-dangerous-residual claim; §5 Q14 is OPEN and BLOCKING and A.5 self-review is FAILED/HELD. No generic ambiguity fallback closes them without breaking preserved C/SQL multiline block behavior; fixes need excluded grammar → scope halt for maintainer authority. Gates green (schema/conformance/grep-gates/forbidden-symbols/scope/ac-impl-detail/diff-check/issue-187/YAML/pattern-clean). No implementation byte, no provider contact, and no target/freeze commit before this halt-package commit | 2026-07-17 |
 | B.1 | orchestrator (dispatcher) | **halted (round 1 incomplete, 2/3 countable)** | `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`; verdict copies `…-B.1-codex-peer.r1.md` (Request changes, watch-item BREACHED, 2 blockers + 1 major) and `…-B.1-gemini-alignment.r1.md` (Approve, CLEAN); full wave evidence under `review-board/i150-token/` | direct-run: preflights green (cli-probe 5/5; codex logged in; NeuralWatt vars present; GLM mutex free; GLM id+prompt secret-scan clean); frozen target `9195a1bd` in intent; glm seat failed `malformed-output` (zero-byte stdout after its two permitted reads; no receipt; no S6a); `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches` (captured at `review-board/i150-token/B.1-r1-require-complete.txt`) | 2026-07-16 |
+| B.1 r4 (authority/prep) | orchestrator (dispatcher) | **NOT OPENED — no packet, no attempt, no dispatch; blocked by the Phase-A scope halt** | (none — no r4 intent or prompts exist) | direct-run: round 4 is AUTHORIZED (`7557989a`, critical-only, ceiling round) but its Phase-A prerequisite is pre-freeze falsified, so no round-4 target exists to bind a packet to. Round-3 truth stands unchanged — one dispatched attempt batch, mechanically INCOMPLETE at 2/3 countable (codex/peer **Reject** on executed critical B-C1 plus two minors; gemini/AGY **Approve**; attested GLM **failed** `malformed-output`, exit 0, zero stdout, no artifact/receipt/S6a, uncountable); no complete board and no canonical verdict exist for round 3; v1.5 target `6fa28e02` FALSIFIED by the countable codex B-C1 (orchestrator-reproduced) plus the incomplete board, not by whole-board rejection. **GLM was NOT retried.** Routes/roles/providers/trust unchanged; all prior evidence immutable | 2026-07-17 |
 | B.3 | meta-consolidator:claude (self_review) | not authored (consolidation halt: missing family verdict) | failed-gate adjudication stands in as the round record | see B.1 row | 2026-07-16 |
 | B.1 r2 (prep) | orchestrator (dispatcher) | **HALTED — round 2 INCOMPLETE, 0/3 countable (orchestrator process-lifetime kill). All audits had CLEARED and every required preflight was green; the one authorized wave WAS dispatched concurrently (round 2, same frozen target), then the hosting tool killed all three background wrapper tasks at the dispatching turn's exit before any seat completed. No result file, no round-2 receipt, no verdict, no S6a. Same-round retry forbidden; B.3/C/D.2/D.3/D.4/D.5 closed for this attempt; maintainer authority required for any future new round. Adjudication: docs/reviews/i150-token-B.1-r2-orchestrator-kill-adjudication.md** | fresh whole packet bound ONLY to the v1.5 replacement target `6fa28e02d1c62cbdaf1c5d042d5f03dd66451bd1`: `review-board/i150-token/B.1.r2-dispatch-intent.yaml` (route/trust/model fields unchanged) + corrected `review-board/i150-token/prompts/B.1-codex-peer.r2.prompt.md`, `…/B.1-gemini-alignment.r2.prompt.md` (self-contained commit-bound static packet), `…/B.1-glm-adversarial.r2.prompt.md` | direct-run, exact chronology: the FIRST prompt correction removed the authored gemini summary in favor of a target-bound `git show` read plan — the second independent audit found that plan INFEASIBLE under the frozen gemini capability row (`shell:false`, `git:false`, static-inspection only; the AGY wrapper transmits only the canonical prompt bytes), so its "ALL corrected / full canonical scaffold" claim was PREMATURE. The SECOND correction (this commit) replaces the read plan with a self-contained static packet embedding the COMPLETE EXACT bytes of the spec, kickoff, and manifest at the target between delimited markers carrying per-path blob ids — mechanically re-proven byte-identical to `git show` (sha256) with marker blob ids matching the target — and no shell/git/tool requirement remains; the invalid halted-status alternative was removed (F35 requires a completed status; an unreadable packet yields a completed artifact with a bare `Request changes`/`Reject` and the stated limitation); the GLM watch-item instruction no longer states the invariant (the reviewer must locate, quote, and adjudicate the manifest's `watch_item` value itself) and the GLM issues scaffold carries the canonical `### Blocking (Critical)` seven-column table plus `### Should-fix (Major)` / `### Minor`. SCAN TRUTH (current packet, per the kickoff's scan scope): the REQUIRED production scans — the exact GLM board/dispatch id and the full final GLM prompt bytes — are CLEAN (and must be rerun immediately before actual transmission); OPTIONAL supplemental scans were also run: codex prompt CLEAN; the full gemini prompt returned ONE high-entropy finding localized entirely to the byte-exact frozen embedded input bytes (spec §11 anchor identifiers; the kickoff's own worktree-path and base-SHA assignment lines; a long manifest assertion name) — adjudicated a benign false-positive and NON-GATING under the frozen kickoff scope (lines 434-454 scope the outbound-prompt scan to GLM; lines 411-419 add no all-family requirement); the scanner is UNCHANGED, no allowance/suppression was added, and the embedded bytes remain exact. `git diff --check` is CLEAN after removing one trailing blank line at gemini-prompt EOF (outside the embedded bytes; extraction equality re-proven afterward). Dispatch remains gated on the standing audit protocol. | 2026-07-16 |
 | B.1 r3 | orchestrator (dispatcher) | **TERMINAL HARD HALT — round 3 incomplete, 2/3 countable; absolute review-round ceiling reached** | `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`; Codex/Gemini verdicts and immutable wave evidence under `review-board/i150-token/` | batch `i150-token-B.1-round-3-20260717T025145Z`; all attempts launched within one second under a persistent foreground supervisor. Codex completed/direct-run and **Reject** with reproduced critical B-C1/watch-item BREACHED; Gemini/AGY completed/static and **Approve**, CLEAN; GLM failed `malformed-output` after one `glm-5.2` attempt (zero-byte stdout; no artifact/receipt/S6a). Exactly 2 r3 receipts. `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches`; no retry/substitution/fallback/round 4. | 2026-07-17 |
@@ -307,3 +309,130 @@ direct-run verifiers (Template 15 evidence rule).
   critical findings, or governed drift still hard-halt. Post-board
   falsification, D.6, Phase E, Ontos session-end, push/PR/GitHub, merge,
   issue closure, tag, release, and Move 4+ remain held.
+
+- 2026-07-17 (Phase-A v1.6 critical-only repair — AUTHORING, uncommitted;
+  prepared for freeze): under the committed round-4 critical-only authority
+  (`7557989a`), this session performed the critical-only Phase-A repair. It
+  edited ONLY `docs/specs/i150-token-spec.md` and
+  `manifests/i150-token.yaml` (plus these append-only records); no
+  implementation byte, no provider contact, no dispatch, no commit.
+  - **Round-3 truth (unchanged, restated exactly).** Round 3 was ONE
+    dispatched attempt batch and a mechanically **INCOMPLETE board: 2/3
+    countable**. codex/peer completed → **Reject** on executed critical
+    **B-C1** (plus two minor findings, B-M1/B-M2); gemini/AGY alignment
+    completed → **Approve** (watch-item CLEAN); attested GLM adversarial
+    **failed** — `malformed-output`, exit 0 with zero stdout bytes, no
+    verdict artifact, no receipt, no S6a — and is **uncountable**. **No
+    complete board and no canonical verdict exist for round 3.** The v1.5
+    target `6fa28e02` is therefore FALSIFIED by the countable codex seat's
+    executed B-C1 (independently reproduced first-hand by this
+    orchestrator) together with the incomplete board — not by any
+    whole-board rejection.
+  - **B-C1 provenance** is preserved board evidence (codex r3 verdict +
+    `review-board/i150-token/B.1-r3-blocker-reproduction.txt` +
+    `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`).
+    **B-C2 provenance is INTERNAL**: an independent pre-freeze audit of the
+    uncommitted draft, orchestrator-reproduced first-hand. **B-C2 is not a
+    board result** and no seat has seen the v1.6 contract.
+  - **Corrections.** (a2) Python-triple-aware count+seed scanning: for
+    `_PY_LIKE` entered from code context, triples are recognized ahead of
+    ordinary quotes, comment/quote leaders are inert inside an open triple,
+    only a parity-valid (odd-backslash-ignored) matching delimiter closes,
+    the scan continues in code context after close, and valid triple content
+    is retained in BOTH channels — so `detect_open_triple(seed_region, …)`
+    is faithful. (a3) shebang correction: for a recognized `#!` directive
+    reached from non-block/code context, `count_region` = the FULL original
+    content, `seed_region` = `""`, `block_open` = False — directives are
+    countable but never a source of triple/quote/heredoc state, generically
+    across shebang-aware routes (YAML-like is inert). The helper signature
+    and both text channels are unchanged; there are now **two named
+    count-vs-seed divergences** (the unterminated-block tail and the shebang
+    directive) and no "sole divergence" claim remains.
+  - **Coverage.** A34/P34 (B-C1 four-line), A35/P35 (B-C1 same-line token loss),
+    A36/P36 (B-C2 Python — LIVE shipped poisoning, trace `[F,T,F,F]`),
+    A37/P37 (B-C2 Bash — shipped-fail W1 control; shipped Bash carries no
+    quote state at all, so A37 is a PROSPECTIVE witness against the
+    regression v1.6's new carried shell quotes would introduce without
+    (a3)), and A38/P38 (B-C2 Node/JS — shipped-fail W2 control and
+    prospective witness; `_JS_LIKE` now sets `shebang_aware: True`
+    explicitly rather than inheriting `_C_LIKE`'s False). Totals are
+    **38 E2E / 38 pins / 12 self-tests / 6 mutations** (A1–A38 / P1–P38 /
+    S1–S12 / M-A–M-F). §6.4 carries an EXECUTABLE mutation contract: each
+    mutation is scored on exactly two assertions — every named PRIMARY
+    TARGET failed, and every named NON-DEPENDENT CONTROL stayed green. There
+    is no global "all else green" rule and no predicted total failure
+    vector; collateral from shared-feature mutations is expected, recorded
+    verbatim in Phase-C evidence, and UNSCORED. Scored sets: **M-A** primaries
+    A1/A3/A5/P1 with required overlap A37/P37 also failing, controls
+    A7/A17/A23/A25/P23; **M-B** primaries A7/P2 with required overlap
+    A38/P38 also failing, control A1; **M-C** primaries
+    A18/A21/A22/A24/A28 + P13/P17/P18/P22/P27, controls A1/A7; **M-D**
+    primaries A19/P19/P14, controls A1/A7/P16; **M-E expanded** primaries
+    A30/P21 + A36/P36 + A37/P37 + A38/P38, controls A34/A35/P34/P35;
+    **M-F stays narrow** (revert (a2) only) primaries A34/A35/P34/P35,
+    controls A30/P21 + A36/P36 + A37/P37 + A38/P38. The M-A/M-B overlaps
+    are disclosed and REQUIRED rather than denied — each removes the carried
+    state those cases depend on — and no total collateral is predicted. **Only M-E and M-F carry the disjointness
+    claim, and only of their primaries**: M-E attacks which text reaches
+    seeding, M-F attacks how the one scan lexes Python triples.
+  - **B-M1 and B-M2 are CARRIED, not fixed** — no claim otherwise is
+    recorded anywhere.
+  - Routes, roles, providers, and trust tiers are UNCHANGED (codex peer,
+    gemini through AGY, attested NeuralWatt/OpenCode `glm-5.2` adversarial);
+    all earlier evidence — rounds 1/2/3, adjudications, reproductions,
+    receipts, prompts, and the falsified targets v1.1–v1.5 — remains
+    immutable.
+  - **B.1 round-4 packet preparation remains a SUBSEQUENT step** after the
+    v1.6 target commit exists; that commit's exact SHA will be recorded in
+    the later round-4 prep row (no SHA is invented or placeholdered here).
+  - All existing holds remain: post-board falsification, D.6, Phase E, Ontos
+    session-end, push/PR/GitHub, merge, issue closure, tag, release, and
+    Move 4+. Issues #150/#207 stay open; strict P3 is not claimed.
+
+- 2026-07-17 (PRE-FREEZE AUTHORITY/SCOPE HALT — supersedes the note above
+  within this same uncommitted diff): the out-of-scope Rust/BOM expansion
+  (`_RUST_LIKE`, A39/P39, the BOM predicate widening, M-G, and all Rust
+  host/reference claims) has been REMOVED from the candidate; the in-scope
+  matrix is restored to **38 E2E / 38 pins / 12 self-tests / 6 mutations
+  (A34–A38 / P34–P38, M-A–M-F)**, with (a3) covering the existing
+  shebang-aware BASH/PY/HASH routes plus explicitly shebang-aware JS. An
+  independent Phase-A audit then reproduced TWO CRITICAL but OUT-OF-SCOPE
+  classes at the frozen target — C/C++ preprocessing header-name
+  (`#if __has_include(<stddef.h/*>)`; clang rc=0; shipped code-only rc=1
+  with the hit lost; legacy rc=0; incoming in_block trace [False, True, True]; also `//`
+  inside angle header names and the `%:` introducer) and SQL client/dialect
+  (`.print /*` + `SELECT 'octokit';`; sqlite3 rc=0 printing both; shipped
+  code-only rc=1 with the hit lost; legacy rc=0; incoming in_block trace [False, True]; psql backslash and
+  MySQL DELIMITER families reinforce it). Both are
+  PRE-EXISTING shipped defects rather than v1.6 regressions, but they
+  falsify the absolute watch_item and the no-knowing-dangerous-residual
+  claim, and no generic ambiguity fallback can close them without breaking
+  preserved C/SQL multiline block behavior. Their fixes need grammar the
+  kickoff excludes. Therefore **v1.6 is marked PRE-FREEZE FALSIFIED / NOT A REVIEW TARGET**,
+  §5 Q14 is OPEN and BLOCKING, A.5 self-review is FAILED/HELD (both the
+  "implementable without follow-up questions" and "every open question has a
+  recommendation" rows are NO/HELD), and §6.4 now carries an EXECUTABLE
+  mutation contract (each mutation scored on exactly two assertions — every
+  named primary target failed and every named non-dependent control stayed
+  green; no global "all else green" rule, no predicted total failure vector,
+  and collateral from shared-feature mutations recorded in Phase-C evidence
+  but unscored), the slice HALTS at Phase A, and the durable record is
+  `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`. **No B.1 round-4 packet, attempt, or provider contact occurred; GLM was
+  NOT retried — because no lifecycle-eligible target or packet exists to
+  retry it against, not because a retry is ruled out; the maintainer's
+  standing instruction to retry the same frozen GLM route stays recorded
+  and is blocked only until a future B.1 round-4 wave is lifecycle-eligible;
+  v1.6 is NOT frozen and NOT committed as a review target —
+  it is preserved only as a halted candidate in this halt-package commit,
+  and no target/freeze commit exists or may be created for it; no
+  authority is inferred and no scope self-expanded.** Maintainer disposition is
+  required. Two NON-EXHAUSTIVE resume paths are identified: (A) explicitly
+  narrow the invariant / backlog these pre-existing defects, or (B)
+  explicitly expand scope with new implementation authority for bounded
+  C/C++ and SQL-client ambiguity handling. These do NOT constrain maintainer
+  authority — defer, terminate, recharter, or any other disposition remain
+  authorized. Default is HALT (default-deny): absent an explicit recorded
+  disposition, no transition occurs, and no recommendation here binds. B-M1/B-M2 remain carried. All holds remain (post-board
+  falsification, D.6, Phase E, Ontos session-end, push/PR/GitHub, merge,
+  issue closure, tag, release, Move 4+); #150/#207 stay open; strict P3 is
+  not claimed.

@@ -83,18 +83,18 @@ scope:
     exclude_pathspecs:
       - review-board/.external/
   cardinality_assertions:
-    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/ANSI/heredoc/JS bodies count; next-line post-close comments drop; comment-seeded state cannot invert, reopen, or leak; ambiguity force-counts its trigger line and sticks through EOF for unsupported JS interpolation, embedded shell substitution/expansion, and unrecognized heredoc introducers; aligned shell single-quote, ANSI-C, and escaped-backtick semantics; python triple close-tail hardening and escaped-delimiter parity on both opener and carried lines; exact heredoc terminators and FIFO queues; count/seed split; YAML keeps hash comments without shell state)"
+    - name: "tokenizer: i150 end-to-end fixture cases all pass (multiline shell/ANSI/heredoc/JS bodies count; next-line post-close comments drop; comment-seeded state cannot invert, reopen, or leak; ambiguity force-counts its trigger line and sticks through EOF for unsupported JS interpolation, embedded shell substitution/expansion, and unrecognized heredoc introducers; aligned shell single-quote, ANSI-C, and escaped-backtick semantics; python triple close-tail hardening, escaped-delimiter parity on both opener and carried lines, and Python-triple-aware count+seed scanning that retains valid triple content so seed-region opener detection is faithful (B-C1); shebang directives counted in full but contributing no seed bytes, so they are never a source of triple/quote/template/heredoc state on any shebang-aware route (BASH/PY/HASH plus explicitly shebang-aware JS) (B-C2); exact heredoc terminators and FIFO queues; both named count-vs-seed divergences (the unterminated-block tail and the shebang directive); YAML keeps hash comments without shell state)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "eq:33"
+      expect: "eq:38"
     - name: "tokenizer: comment-aware fixture fully green (legacy + i150 cases)"
       command: "bash examples/grep-code-only-comment-aware-fixture.sh"
       expect: "exit-0"
     - name: "tokenizer: direct-import invariant fixture green with i150 language-routing pins (shell three delimiters; JS/TS backtick only; YAML-like hash comments without shell state)"
       command: "python3 examples/strip-comments-invariant-fixture.py"
       expect: "exit-0"
-    - name: "tokenizer: invariant fixture carries exactly the i150 routing/escape/seeding/sticky/alignment/heredoc/ANSI/opener-and-carried-parity/unavailable-state pins"
+    - name: "tokenizer: invariant fixture carries exactly the i150 routing/escape/seed-region-seeding/sticky/alignment/heredoc/ANSI/opener-and-carried-parity/triple-awareness/shebang-no-seed-incl-JS/unavailable-state pins"
       command: "python3 examples/strip-comments-invariant-fixture.py 2>&1 | grep -c 'PASS \\[i150\\]'"
-      expect: "eq:33"
+      expect: "eq:38"
     - name: "issue-187 fixture: deterministic self-tests pass and live sweep is clean"
       command: "bash examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh"
       expect: "exit-0"
@@ -226,8 +226,8 @@ regression_guards:
   - name: "Do not count an ordinary comment on the line after a closer: each next-line convenience drop holds exactly once."
     command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] shell comment on the line after the double-quote closer is NOT counted' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] shell comment on the line after the single-quote closer is NOT counted' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] JS comment on the line after the template closer is NOT counted' <<<\"$out\")\" -eq 1"
     owns_deliverable_id: i150-token
-  - name: "Do not seed state from proven comment text: each seeding negative holds exactly once."
-    command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] quote-like text in a real shell comment does not seed state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] quote-like text in a real JS comment does not seed state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] comment-seeded triple fragment cannot invert a later real docstring (counts)' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] heredoc-like text in a real shell comment does not seed heredoc state' <<<\"$out\")\" -eq 1"
+  - name: "Do not seed state from proven comment text or from a retained shebang directive (B-C2): each seeding negative holds exactly once."
+    command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] quote-like text in a real shell comment does not seed state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] quote-like text in a real JS comment does not seed state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] comment-seeded triple fragment cannot invert a later real docstring (counts)' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] heredoc-like text in a real shell comment does not seed heredoc state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] python shebang directive is counted but seeds no triple state; the real docstring body counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] shell shebang directive is counted but seeds no quote state; the real string body counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts' <<<\"$out\")\" -eq 1"
     owns_deliverable_id: i150-token
   - name: "Do not let unsupported grammar suppress: each sticky positive, the unrecognized-heredoc fallback, and the escaped-form negative hold exactly once."
     command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] JS nested template interpolation goes sticky; inner-open body line counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] embedded command substitution in an open double quote goes sticky' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] parameter expansion in an open double quote goes sticky' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] sticky trigger force-counts its own physical line' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] unrecognized heredoc introducer goes sticky' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped sticky-trigger forms do not enter ambiguity' <<<\"$out\")\" -eq 1"
@@ -235,8 +235,8 @@ regression_guards:
   - name: "Do not regress the alignment corrections: the codex single-quote reproduction, ANSI-C escapes, and the same-line escaped backtick each count exactly once."
     command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] aligned shell single-quote semantics: the codex reproduction counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] ANSI-C quoting honors escapes across lines' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped backtick on one line keeps the template open past a slash-comment shape' <<<\"$out\")\" -eq 1"
     owns_deliverable_id: i150-token
-  - name: "Do not regress close-tail, opener-or-carried parity, terminator, or queue discipline: each proof holds exactly once."
-    command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] python triple close-tail comment fragment cannot reopen phantom state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped triple delimiter does not close; the later body hit counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] heredoc terminator requires column-zero exact match' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] dash-heredoc strips leading tabs only' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] queued heredocs close in order; the second body still counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped triple delimiter on the opener line stays open; the body hit counts' <<<\"$out\")\" -eq 1"
+  - name: "Do not regress close-tail, opener-or-carried parity, B-C1 Python-triple-aware count+seed scanning, terminator, or queue discipline: each proof holds exactly once."
+    command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] python triple close-tail comment fragment cannot reopen phantom state' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped triple delimiter does not close; the later body hit counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] heredoc terminator requires column-zero exact match' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] dash-heredoc strips leading tabs only' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] queued heredocs close in order; the second body still counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] escaped triple delimiter on the opener line stays open; the body hit counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] closed same-line triple containing a hash does not seed phantom state; the later real docstring body counts' <<<\"$out\")\" -eq 1 && test \"$(grep -cF 'PASS [i150] same-line triple content holding the token is retained, not truncated at the hash' <<<\"$out\")\" -eq 1"
     owns_deliverable_id: i150-token
   - name: "Do not leak counted-but-unproven text into seeding: the block-tail proof holds exactly once."
     command: "out=$(bash examples/grep-code-only-comment-aware-fixture.sh 2>&1) && test \"$(grep -cF 'PASS [i150] unterminated block tail counts but never seeds' <<<\"$out\")\" -eq 1"
@@ -281,7 +281,7 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-test-2
     category: test
-    description: "Direct-import invariant fixture passes with the i150 language-routing, escape, and code-region-seeding pins."
+    description: "Direct-import invariant fixture passes with the i150 language-routing, escape, seed-region-seeding, Python-triple-aware count+seed (B-C1), shebang-countable-never-state-bearing incl. the JS route (B-C2), sticky, alignment, heredoc, ANSI, parity, and unavailable-state pins."
     verification:
       command: "python3 examples/strip-comments-invariant-fixture.py"
       expect: "exit-0"
