@@ -3,68 +3,134 @@ id: i150-token-spec
 deliverable_id: i150-token
 role: spec-author
 family: claude
-version: 1.6
-status: rejected
-original_status: pre-freeze-falsified-not-a-review-target
+version: 1.7
+status: ready
+original_status: frozen-for-B.1-round-4
 ---
 
-# Spec v1.6 — i150-token
+# Spec v1.7 — i150-token
 
-> **STATUS: PRE-FREEZE FALSIFIED — NOT A REVIEW TARGET. NOT FROZEN. NOT
-> DISPATCHED.** This candidate closes its in-scope criticals (B-C1, B-C2)
-> and its in-scope matrix is preserved intact, but an independent Phase-A
-> audit reproduced **two further CRITICAL classes that lie OUTSIDE this
-> slice's authorized scope** (§0.1). They falsify the absolute `watch_item`
-> and the no-knowing-dangerous-residual claim, and they cannot be closed
-> within the kickoff's governed surface. The slice is therefore HALTED for
-> maintainer authority; see
-> `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`. **No authority
-> is inferred and no scope is self-expanded.**
+> **STATUS: READY — prepared for freeze as the B.1 round-4 Phase-A target;
+> NOT YET DISPATCHED.** Authored under the committed **Q14-B scope
+> authority at `9fb05e9e`**, which resolved §5 Q14 by maintainer selection
+> of path B (bounded scope expansion). This revision closes the two
+> previously in-scope criticals (**B-C1**, **B-C2**) and, under the new
+> bounded allowance, the **two formerly out-of-scope CRITICAL classes**
+> (§0.1): C/C++ preprocessing header-names and SQL client lines. Every
+> claim below is reproduced first-hand on this host.
+>
+> **This candidate becomes a review target only once the commit carrying
+> the final audited v1.7 bytes exists.** No target SHA is stated, invented,
+> or placeholdered here; B.1 round-4 board preparation is a SUBSEQUENT step
+> after that target commit. The scope halt committed at `acad1a45` remains
+> truthful historical evidence of the round-4 Phase-A conflict, and its
+> adjudication is immutable, but it **no longer blocks this bounded
+> revision**. Round 4 remains the absolute ceiling for any B or D review;
+> critical findings block; routes, roles, and trust tiers are unchanged;
+> no cross-round stitching.
 
-## 0.1 Pre-freeze scope halt — two out-of-scope CRITICAL classes
+## 0.1 Q14-B bounded scope expansion — the two classes are now IN SCOPE and CLOSED
 
-Both were reproduced first-hand at the frozen v1.5 target and are
-**pre-existing shipped defects, NOT v1.6 regressions**. Neither is closable
-without unrelated grammar the kickoff excludes.
+Under the Q14-B authority at `9fb05e9e` the maintainer expanded implementation
+scope for **bounded C/C++ header-name handling** and **bounded SQL-client
+handling**. The two classes below were reproduced first-hand at the v1.5
+target `6fa28e02` and re-reproduced first-hand for THIS revision on this host
+(Apple clang 21.0.0; sqlite3 3.51.0). They are **pre-existing shipped
+defects**, never v1.6/v1.7 regressions, and §4.1.2(a4)/(a5) close them.
 
 **(1) C/C++ preprocessing header-name.** Accepted by Clang in C11 mode;
 valid C23/C++17 preprocessing (`__has_include` is standard from C23/C++17
 and a long-standing Clang extension in C11 mode — not claimed as strictly
 ISO C11): `#if __has_include(<stddef.h/*>)` / `#endif` /
 `const char *s = "octokit";` — `clang -fsyntax-only -std=c11` **rc=0**
-(observed);
-shipped code-only **rc=1 with the hit lost** (legacy rc=0 shows
-`c1.c:3:const char *s = "octokit";`); the scanner treats the `/*` inside the header-name as a block opener, so the
-physical-line incoming `in_block` trace is `[False, True, True]`. Inside a preprocessing header-name, `/*` is NOT a comment. The
-same class covers `//` inside angle header names and the `%:` digraph
-introducer. Closing it requires C/C++ preprocessing and header-name grammar
-— unrelated language grammar the kickoff forbids.
+(observed). Shipped code-only **rc=1 with the hit lost**; legacy rc=0 emits
+`a39.c:3:const char *s = "octokit";`; incoming `(in_string_region, in_block)`
+trace `[(F,F), (F,T), (F,T)]` — the `/*` inside the header-name is treated as
+a block opener. Inside a preprocessing header-name, `/*` is NOT a comment.
+The class also covers `//` inside angle header names (A40/A43), the `%:`
+digraph introducer (A41), and the legacy `??=` trigraph introducer (A42).
 
-**(2) SQL client/dialect scripts.** `.print /*` / `SELECT 'octokit';` —
-the SQLite CLI accepts it **rc=0 and prints both lines**; shipped code-only
-**rc=1 with the hit lost** (legacy rc=0 shows `s1.sql:2:SELECT 'octokit';`);
-the physical-line incoming `in_block` trace is `[False, True]`. The `.print`
-dot-command's argument is
-literal client text, not SQL, so its `/*` opens no comment. The psql
-backslash-command and MySQL `DELIMITER` families reinforce the class.
-Closing it requires SQL client/dialect grammar, which the kickoff excludes
-along with raw-SQLite work.
+**(2) SQL client lines.** `.print /*` / `SELECT 'octokit';` — the SQLite CLI
+accepts it **rc=0 and prints both `/*` and `octokit`** (observed). Shipped
+code-only **rc=1 with the hit lost**; legacy rc=0 emits
+`a45.sql:2:SELECT 'octokit';`; incoming trace `[(F,F), (F,T)]`. A `.print`
+dot-command's argument is literal client text, not SQL, so its `/*` opens no
+comment. The psql backslash and MySQL `DELIMITER` families extend the class;
+a **column-zero `#` SQLite client comment** (A48) is the mirror defect —
+shipped counts the comment line AND loses the following genuine `SELECT`.
 
-**Why no generic fallback rescues this.** Treating a `/*` that cannot be
-proven as a comment opener as ambiguous-and-counting would break the
-preserved multiline C/SQL block-comment behavior the contract must keep
-green (A30/P21 and the existing block cases). Both directions cannot hold
-without the excluded grammar. These are therefore neither silently
-backloggable nor fixable inside scope.
+### 0.1.1 Host-evidence findings that CONSTRAIN this design
+
+Three findings from the first-hand reproductions bound §4.1.2(a4)/(a5) and
+are recorded because they falsify simpler designs:
+
+1. **Header-names are recognized only in ACTIVE directive contexts.** Inside
+   a skipped `#if 0` group Clang does NOT form a header-name pp-token, so a
+   `/*` there opens a real comment. Observed: `#if 0` / `#include <a/*>` /
+   `#endif` / `int x;` → `clang -fsyntax-only -std=c11` **rc=1**,
+   `error: unterminated conditional directive`. The same operand under an
+   ACTIVE `#if __has_include(<a/*>)` is **rc=0**. This scanner is not a
+   preprocessor and cannot evaluate `#if` liveness, so (a4) shields
+   recognized operands regardless of conditional liveness. Where that
+   diverges from a skipped-group compiler reading it diverges **toward
+   counting** (an overcount at worst), never toward suppression — the
+   watch-item-safe direction, and consistent with the pre-existing
+   ambiguity rule. **A43 therefore uses a `//` operand, not `/*`**, because
+   `#if 0` + `#include <x/*>` is host-INVALID (rc=1) and cannot serve as a
+   host-valid witness.
+2. **Trigraph mode is exact, and is NOT the compiler default.** `??=if
+   __has_include(<stddef.h/*>)` is **rc=0 under `-std=c11`** (strict-ISO
+   mode enables trigraphs by default; Clang emits
+   `warning: trigraph converted to '#' character [-Wtrigraphs]`) and
+   **rc=1 under `-std=gnu11`** (the default; `warning: trigraph ignored`).
+   `-std=gnu11 -trigraphs` is rc=0. A42 is therefore a **legacy
+   trigraph-mode** case, pinned to the exact mode observed, and is NOT
+   claimed to hold under the default `gnu11` mode.
+3. **psql and MySQL were NOT executed.** `psql` is installed at
+   `/opt/homebrew/bin/psql` but cannot run here — it requires a server and
+   fails at connection (`FATAL: database "jonathanoh" does not exist`).
+   `mysql` is **absent** from this host. A46/A47 are therefore **exact
+   static contract/fixture shapes** with primary-doc grammar rationale
+   (already preserved in the halt record); **no psql or MySQL execution is
+   claimed**. Their SHIPPED behavior *is* executed and observed (both
+   rc=1, hit lost), because that runs this repo's own scanner.
 
 ## 0. Revision record
+
+**v1.7 (THIS revision)** — authored under the committed **Q14-B scope
+authority at `9fb05e9e`**. Q14 is **RESOLVED** by maintainer selection of
+path B (bounded scope expansion), so the Phase-A scope halt committed at
+`acad1a45` no longer blocks this bounded revision; that halt and its
+adjudication remain **truthful, immutable historical evidence** of the
+round-4 Phase-A conflict. v1.7 keeps every v1.6 in-scope closure (B-C1 via
+(a2), B-C2 via (a3)) byte-for-byte in contract terms and ADDS the two
+bounded closures the authority permits: **(a4)** C/C++ preprocessing
+header-name shielding, confined to `.c/.h/.cc/.cpp/.hpp`, and **(a5)** SQL
+client-line classification, confined to `.sql`. Matrix recalculated to
+**49 E2E / 49 pins / 12 self-tests / 8 mutations** (A39–A49, P39–P49, M-G,
+M-H added; A1–A38/P1–P38 and M-A–M-F preserved intact and unchanged).
+**B-M1 and B-M2 remain CARRIED noncritical findings — not fixed.** This
+revision becomes a review target only once the commit carrying its final
+audited bytes exists; no SHA is stated or placeholdered, and board
+preparation is a subsequent step after that target commit.
+
+**v1.6** (never frozen; never a review target; preserved only as the halted
+candidate committed in the `acad1a45` halt package) — closed the in-scope
+criticals B-C1 and B-C2, but was **PRE-FREEZE FALSIFIED** by an independent
+Phase-A audit that reproduced two CRITICAL classes then lying OUTSIDE the
+slice's authorized scope. Its §5 Q14 was OPEN and BLOCKING, its A.5
+self-review was FAILED/HELD, and it carried a no-target/default-deny halt.
+Those facts are **historical only**: Q14-B resolved the question, and v1.7
+closes both classes within the bounded allowance. Durable record of the
+halt: `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`.
+
 
 **v1.5** (`6fa28e02`) — reviewed by B.1 round 3; the codex peer seat returned
 **Reject** with one CRITICAL blocker, **B-C1**, independently
 reproduced (adjudicated in
 `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`; reproduction
 preserved at `review-board/i150-token/B.1-r3-blocker-reproduction.txt`).
-**v1.6 (this revision)** closes the critical **B-C1** — returned by the countable codex peer seat in the mechanically INCOMPLETE round-3 board (2/3) and independently reproduced by this orchestrator — and the
+**v1.6 (SUPERSEDED by v1.7; never frozen, never a review target — historical detail retained below)** closed the critical **B-C1** — returned by the countable codex peer seat in the mechanically INCOMPLETE round-3 board (2/3) and independently reproduced by this orchestrator — and the
 pre-freeze, independently reproduced critical **B-C2** (§0 below), and no
 non-critical finding, under the maintainer's round-4 critical-only authority (round 4 is the absolute ceiling for any B
 or D review; critical findings block, should-fix/major and minor findings
@@ -110,8 +176,9 @@ trace `[False, False, True, True]`, against the defective
 `[False, True, False, False]`), **A35/P35** (the same-line token-loss
 witness), exact-label guards, and mutation **M-F**, which reverts ONLY the
 new Python-triple-aware scan behavior and is killed by A34/P34 and A35/P35.
-Recalculated current counts: **38 end-to-end cases (A1–A38),
-38 direct pins (P1–P38), 12 self-tests (S1–S12), 6 mutations (M-A–M-F)**.
+Counts **as of v1.6** (superseded — see the v1.7 entry above and §6 for the
+current 49/49/12/8): **38 end-to-end cases (A1–A38), 38 direct pins
+(P1–P38), 12 self-tests (S1–S12), 6 mutations (M-A–M-F)**.
 **M-E is expanded** (seed from `count_region` instead of `seed_region` at the
 `precompute_line_states` call sites) so it kills A30/P21 **and** A36/P36 and
 A37/P37, and A38/P38 — every count-vs-seed divergence. **M-F is not expanded**: M-F remains exclusively the Python-triple-aware revert and kills only
@@ -341,9 +408,13 @@ the convenience direction false-fires the release gate).
 One-sentence summary: carry shell-quote, ANSI-C-quote, heredoc-queue, and
 JS-template state across physical lines with proven-code seeding — made
 faithful for Python by the triple-aware count+seed correction of §4.1.2(a2)
-(B-C1) — plus a current-line-and-sticky ambiguity fallback for unsupported
-grammar and a portable, active-doc-complete issue-187 sweep, all proven by
-deterministic fixtures and six mutations.
+(B-C1) and kept free of directive-seeded phantom state by §4.1.2(a3)
+(B-C2) — add the two bounded Q14-B closures, C/C++ preprocessing
+header-name shielding on `.c/.h/.cc/.cpp/.hpp` only (§4.1.2(a4)) and SQL
+client-line classification on `.sql` only (§4.1.2(a5)), each preserving
+ordinary C/SQL block comments — plus a current-line-and-sticky ambiguity
+fallback for unsupported grammar and a portable, active-doc-complete
+issue-187 sweep, all proven by deterministic fixtures and eight mutations.
 
 **Watch item (verbatim invariant; every board lens re-attests it):**
 Comment or prose can never suppress a genuine code-only gate hit: ambiguous
@@ -366,10 +437,14 @@ In scope:
       B-C2 correction); current-line + sticky `AMBIGUOUS_OPEN`; shell single-quote and
       escaped-backtick alignment; triple-close parity; heredoc terminator
       exactness and unsupported-form fallback; unavailable-state
-      force-count; YAML config split.
-- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 38 new
+      force-count; YAML config split; **and the two Q14-B bounded
+      additions — C/C++ preprocessing header-name shielding confined to
+      `.c/.h/.cc/.cpp/.hpp` (§4.1.2(a4)) and SQL client-line classification
+      confined to `.sql` (§4.1.2(a5))**, both integrated into the existing
+      single scan as bounded helpers.
+- [x] `examples/grep-code-only-comment-aware-fixture.sh` — 49 new
       deterministic end-to-end cases (labels `[i150]`, §6.1).
-- [x] `examples/strip-comments-invariant-fixture.py` — 38 new direct-import
+- [x] `examples/strip-comments-invariant-fixture.py` — 49 new direct-import
       pins (labels `[i150]`, §6.2).
 - [x] `examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh`
       — full rewrite: backend selection, deterministic active-doc inventory
@@ -413,12 +488,46 @@ Observable behavior only; each criterion is realized by the named cases:
    a backend-naming diagnostic when the backend or a listed path fails
    (S9, S10) — on any host, with or without ripgrep installed (S6–S8).
 
+6. **(Q14-B, C/C++.)** In a `.c`, `.h`, `.cc`, `.cpp`, or `.hpp` file, a
+   `/*` or `//` appearing inside a recognized preprocessing header-name
+   operand — an include-style directive operand or a header-probe
+   expression operand, reached through one of the recognized preprocessing
+   introducers (`#`, `%:`, or the legacy trigraph form); the exact
+   recognized set is fixed in §4.1.2(a4) — does not introduce a comment:
+   those bytes are still reported when matched, no comment state opens, and
+   a later genuine code hit is still reported (A39, A40, A41, A42, A43).
+   Ordinary comment behavior resumes immediately after the operand's
+   closing `>`, so a real block comment later on that same line still
+   opens, suppresses its own body, and releases at its close (**A44**, the
+   C preservation control). An arbitrary `<…>` outside those recognized
+   contexts behaves exactly as it does today (P40); an operand that never
+   closes on its physical line is reported rather than dropped, and opens
+   no comment state (P41); a line that begins inside an already-open block
+   comment keeps today's behavior, the open comment remaining authoritative
+   until its own close (P42); and `.go`, `.java`, and `.rs` files are
+   unaffected (P39).
+7. **(Q14-B, SQL.)** In a `.sql` file, on a line that does not begin inside
+   an open block comment, a column-zero SQLite dot command, psql backslash
+   meta-command, or MySQL `delimiter` keyword is client text rather than
+   SQL: its literal `/*` or `//` argument is still reported when matched on
+   that line, but it cannot affect any later line, so a following genuine
+   `SELECT` hit is still reported (A45, A46, A47). A column-zero SQLite `#`
+   client comment is treated as the comment it is: its own token is not
+   reported, and it cannot affect the SQL that follows, so the following
+   `SELECT` hit is reported (A48). Ordinary `--` comments and real
+   multiline `/* … */` blocks behave exactly as before (**A49**, the SQL
+   preservation control), and a line that begins inside an open block
+   comment is never treated as client text (P49).
+
 Out of scope (rationale in §9):
 
 - `scripts/grep-code-only.sh` and every read-only verifier/registration
   surface (interface, exit semantics, ERE engine, legacy mode unchanged).
 - Any AST/parser dependency or grammar emulation — unsupported grammar is
-  handled by the ambiguity state, never parsed.
+  handled by the ambiguity state, never parsed. The two Q14-B allowances
+  are bounded RECOGNITION only: they add no evaluation semantics, no `#if`
+  liveness analysis, and no dialect grammar beyond the exact forms named in
+  §4.1.2(a4)/(a5).
 - Rewriting any historical document to make the #207 sweep pass.
 - `scripts/verify-all.sh` (single existing EH-15-A registration retained;
   the fixture self-tests internally).
@@ -472,19 +581,21 @@ Out of scope (rationale in §9):
     **falsified v1.5 target `6fa28e02`** — falsified by the countable codex
     peer seat's executed critical B-C1 (independently reproduced) together
     with the mechanically incomplete 2/3 board, NOT by any whole-board
-    rejection. THIS v1.6 revision was AUTHORED to replace it, but is itself
-    pre-freeze falsified and therefore does **not** replace it as a frozen
-    target — no frozen Phase-A target currently exists.
+    rejection. THIS v1.7 revision replaces it as the Phase-A contract once
+    the commit carrying v1.7's final audited bytes exists; until that commit
+    exists there is no round-4 target to bind.
 - WIP parts bin (read-only): `414d85dc…`, three permitted #150 paths only.
 - Host tools: bash, git, python3, POSIX `grep -E`, optionally `rg`, and
   (authoring-time only) `node --check` for JS repro verification.
-- **Board preparation is HELD — there is no round-4 target.** This v1.6
-  candidate is PRE-FREEZE FALSIFIED and is **not** a review target: **no
-  target SHA exists for it and none may be created.** No B.1 round-4 intent
-  or prompt packet may be generated, and no seat may be dispatched, until
-  the maintainer records an explicit choice under §5 Q14 AND a separately
-  freezable Phase-A target exists as a result of that choice. Any future
-  packet binds to that later target's SHA — never to this candidate.
+- **Board preparation is a SUBSEQUENT step.** §5 Q14 is RESOLVED (Q14-B at
+  `9fb05e9e`), so this contract is preparable for freeze — but it becomes a
+  **review target only once the commit carrying its final audited v1.7 bytes
+  exists**. No target SHA is stated, invented, or placeholdered here. No B.1
+  round-4 intent or prompt packet may be generated, and no seat dispatched,
+  until that target commit exists; the packet then binds to that commit's
+  SHA. Round 4 remains the absolute ceiling for any B or D review, critical
+  findings block, routes/roles/trust tiers are unchanged, and no cross-round
+  stitching is permitted.
 
 ### 3.1 Frozen governed and read-only blobs (unchanged from base)
 
@@ -507,16 +618,17 @@ whole slice):
 | `scripts/verify-all.sh` | `43d246db92bdc51839f71ca7eb596a8ab156b418` |
 | `scripts/verify-fix-summary-regressions.sh` | `780c66c6035efb51d17fddafd0a061f48b8b8b2c` |
 
-All eight blobs remain byte-identical to base `8e3b9e64`. **There is no B.1
-round-4 review target.** This v1.6 candidate is PRE-FREEZE FALSIFIED (§0.1);
-it is not frozen, it is not a review target, and no SHA of it may be bound
-into any packet. The superseded v1.5 target `6fa28e02` is the commit B.1
-round 3 attempted against; that round was mechanically incomplete (2/3
-countable) and the target was FALSIFIED by the countable codex peer seat's
-executed critical B-C1, not by a whole-board rejection. It is preserved
-immutably and is likewise not a review target for round 4. A future review
-target can exist only after the maintainer's §5 Q14 choice makes some
-Phase-A contract separately freezable.
+All eight blobs remain byte-identical to base `8e3b9e64` — this Phase-A
+revision changes **no product byte**. **The B.1 round-4 review target does
+not exist yet**: it is the commit that will carry v1.7's final audited
+bytes, and no SHA of it is stated or placeholdered here. The superseded v1.5
+target `6fa28e02` is the commit B.1 round 3 attempted against; that round was
+mechanically incomplete (2/3 countable) and the target was FALSIFIED by the
+countable codex peer seat's executed critical B-C1, not by a whole-board
+rejection. It is preserved immutably and is not the round-4 target. Phase C
+may change only the four governed paths above; (a4) and (a5) are integrated
+into `scripts/_lib/strip_comments.py` and exercised through the existing
+fixture surfaces — **no new implementation path is added**.
 
 ## 4. Technical Design
 
@@ -555,7 +667,10 @@ close ignores escape parity.
 | `_BASH_LIKE` (`.sh .bash .zsh .ksh`) | `multiline_quotes: {"'", '"', "`"}`; `sq_literal: True`; `ansi_c_quotes: True`; `embedded_sticky: True` | carry `'`, `"`, `` ` ``, and `$'` state across lines; plain single-quote backslash LITERAL in every parser; `$'…'` escape-honoring in every parser; unsupported embedded grammar inside open `"`/`` ` `` goes sticky |
 | `_JS_LIKE` (new; `.js .mjs .cjs .ts .tsx .jsx`) | `{**_C_LIKE, multiline_quotes: {"`"}, template_interpolation_sticky: True, shebang_aware: True}` | carry template state; `${` while a template is open goes sticky; **`shebang_aware` is set explicitly** (it is NOT inherited from `_C_LIKE`, which is False) so (a3) governs Node hashbangs — A38/P38 |
 | `_HASH_LIKE` (new; `.yaml .yml .toml .cfg .ini .conf`) | `line ["#"], block [], shebang_aware True, shell_hash True, heredoc False, multiline_quotes set()` | boundary-aware hash comments retained; NO heredoc, quotes, sq-literal, or ANSI rules |
-| `_PY_LIKE`, `_C_LIKE`, `_SQL_LIKE` | `multiline_quotes: set()` | no carried quote state; `.go .java .rs …` keep `_C_LIKE` |
+| `_CPP_LIKE` (new; **exactly** `.c .h .cc .cpp .hpp`) | `{**_C_LIKE, cpp_header_names: True}` | **split out of `_C_LIKE` by this revision.** ONLY these five extensions enable the §4.1.2(a4) preprocessing header-name capability. Nothing else about `_C_LIKE` changes for them |
+| `_C_LIKE` (`.go .java .rs`) | unchanged; `cpp_header_names` absent/False | `.go/.java/.rs` stay on the existing NON-header-name C-like route — they have no preprocessing header-name grammar, so (a4) must never fire for them (P39 pins the routing split). **No broad grammar is added to any route** |
+| `_SQL_LIKE` (`.sql`) | `sql_client_lines: True` | enables the §4.1.2(a5) bounded SQL client-line classifier. `multiline_quotes: set()` and the ordinary `--` / `/* … */` rules are UNCHANGED |
+| `_PY_LIKE`, `_C_LIKE`, `_SQL_LIKE` | `multiline_quotes: set()` | no carried quote state |
 
 #### 4.1.2 Scanning model
 
@@ -710,6 +825,94 @@ terminator exactly (column zero, no leading or trailing whitespace); for
 `<<-`, leading TABS only are stripped before the exact match (A26/A27,
 P25).
 
+**(a4) C/C++ preprocessing header-name shielding (Q14-B; closes class 1).**
+Active **only** when `lang.cpp_header_names` is True (`_CPP_LIKE`:
+`.c .h .cc .cpp .hpp`) and **only** when the line is entered from
+non-block/code context (`in_block` False). One bounded helper,
+`_scan_cpp_header_name(text, i) -> end_index | None`, is integrated into the
+existing single scan — **no AST, no parser, no second lexical lane**.
+
+*Recognition (exhaustive; nothing else is shielded).* Before ordinary `//`
+and `/*` recognition, the scan lexes an angle operand **only** in these
+contexts:
+
+1. a **direct** `#include`, `#include_next`, or `#embed` directive operand;
+2. an `__has_include`, `__has_include_next`, or `__has_embed` operand
+   appearing in a preprocessing-directive expression;
+3. reached through a recognized preprocessing introducer at the start of the
+   directive: `#`, the `%:` digraph, or the legacy `??=` trigraph form
+   (A41/A42; the trigraph form is legacy — see §0.1.1 finding 2).
+
+*Behavior inside a recognized `<…>` span.* `//` and `/*` are **inert**: they
+introduce nothing. The entire span's bytes remain in **both**
+`count_region` and `seed_region` (A39/A40/A41/A42/A43). Ordinary comment
+scanning **resumes immediately after the closing `>`**, so a real block
+comment later on the same line still opens and carries normally — the
+dedicated C preservation control **A44/P44** pins exactly this.
+
+*Non-recognition.* An arbitrary `<…>` outside those exact directive
+contexts is **never** shielded — a less-than operator, a C++ template
+argument list, or a stray angle pair keeps shipped behavior verbatim
+(P40 pins the negative).
+
+*Unterminated / spliced operands.* If a recognized angle header name does
+not close on the physical line, or is line-spliced beyond the supported
+physical-line grammar, the scan **fails toward counting** via the existing
+`AMBIGUOUS_OPEN` sticky mechanism (`_sticky_trigger`): the row counts, and
+**no phantom block state is opened and no later hit is suppressed**
+(P41 pins this; the sticky sentinel is reused, not re-invented).
+
+*Block authority is unchanged.* Recognition applies only when entering from
+non-block/code context; a genuinely open C block comment stays authoritative
+until its own close (A44 second half; P42).
+
+*Disclosed conservative divergence.* Per §0.1.1 finding 1, a real
+preprocessor forms header-name tokens only in ACTIVE directive contexts,
+while this scanner cannot evaluate `#if` liveness. (a4) therefore shields
+recognized operands regardless of conditional liveness. In a skipped group
+this counts bytes a compiler would treat as a comment — an **overcount**,
+the watch-item-safe direction, never a suppression. This is disclosed here
+and in §12, not hidden.
+
+**(a5) SQL client-line classification (Q14-B; closes class 2).** Active
+**only** when `lang.sql_client_lines` is True (`_SQL_LIKE`: `.sql`) and
+**only** when the physical line is entered with `in_block` **False**. One
+bounded helper, `_classify_sql_client_line(text) -> kind | None`, integrated
+into the same single scan.
+
+*Recognition at column zero only* (nothing indented is a client line):
+
+| Form | Example | Kind |
+|---|---|---|
+| SQLite dot command | `.print /*` | executable |
+| psql backslash meta-command | `\echo /*` | executable |
+| MySQL `delimiter` keyword, ASCII-case-insensitive, followed by whitespace or EOL | `delimiter /*` | executable |
+| SQLite column-zero `#` client comment | `# octokit /*` | client-comment |
+
+The MySQL `\d` command alias is covered by the backslash rule above; no
+other dialect grammar is added.
+
+*Executable client-command lines* return `count_region` = **the full
+original line**, `seed_region` = `""`, `block_open` = **False**. Their
+literal `//` or `/*` arguments therefore **count on that line** but can
+never seed or carry language state (A45/A46/A47, P45–P47).
+
+*SQLite column-zero `#` client comments* return `count_region` = `""`,
+`seed_region` = `""`, `block_open` = **False**: a token inside the client
+comment does **not** count, and its text cannot poison the SQL that follows
+(A48/P48). Host-confirmed: `sqlite3` prints only the `SELECT` output for
+that fixture, so the `#` line is genuinely a comment — dropping it is not a
+suppression of code.
+
+*Block authority is unchanged.* If `in_block` is True the line is **not**
+classified at all; a real open SQL block comment stays authoritative
+(P49 second half).
+
+*Preservation.* Ordinary SQL `--` comments and multiline `/* … */` behavior
+are **exactly** preserved; the dedicated SQL preservation control
+**A49/P49** pins it. **No raw-SQLite work, no client execution or runtime
+integration, and no unrelated dialect grammar** is added (§9).
+
 #### 4.1.3 `precompute_line_states` restructure
 
 Per physical line:
@@ -776,15 +979,20 @@ force-counts (P28–P30). Languages with no carried-state features
 
 ### 4.2 Component 2 — `examples/grep-code-only-comment-aware-fixture.sh` (MODIFY)
 
-Add the 38 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
+Add the 49 `[i150]` end-to-end cases of §6.1 (existing `assert` helper;
 existing cases byte-identical). Every multi-line JS/shell/python input
 shape in §6.1 was verified with `node --check`, `bash -n`, or a Python
-compile at authoring time, and every fails-on-main case was reproduced at
-the shipped entry point (rc=1) before freezing.
+compile at authoring time; the Q14-B C shapes (A39–A44) were verified with
+`clang -fsyntax-only` and the SQL shapes (A45, A48, A49) with `sqlite3`
+(A46/A47 are static contract shapes — psql/mysql are not executable on this
+host, §0.1.1 finding 3). Every fails-on-main case was reproduced at the
+shipped entry point (rc=1, or rc=0 with the wrong rows for A48) before
+freezing; the two preservation controls A44 and A49 already pass on shipped
+and must stay green.
 
 ### 4.3 Component 3 — `examples/strip-comments-invariant-fixture.py` (MODIFY)
 
-Add the 38 `[i150]` direct-import pins of §6.2. The YAML routing pin is
+Add the 49 `[i150]` direct-import pins of §6.2. The YAML routing pin is
 REWRITTEN (the config split invalidates the shared-object assertion by
 design). P28–P30 drive the module as a subprocess over crafted stdin rows.
 Every other existing pin stays byte-identical.
@@ -830,43 +1038,37 @@ the sweep and never spell the pattern family literally.
 
 ## 5. Open Questions
 
-Q1–Q4 resolved at v1.0; Q5–Q8 at v1.1; Q9–Q13 at v1.2 (all preserved in the
-immutable history of those revisions). One question is **OPEN and
-BLOCKING**:
+Q1–Q4 resolved at v1.0; Q5–Q8 at v1.1; Q9–Q13 at v1.2, and **Q14 at v1.7**
+(all preserved in the immutable history of those revisions). **No question
+is open; none is blocking.**
 
-**Q14 (BLOCKING — maintainer authority required; the contract cannot be
-frozen while this is open).** Two CRITICAL classes reproduced first-hand at
-the frozen target lie OUTSIDE this slice's authorized scope (§0.1): the
-C/C++ preprocessing header-name class and the SQL client/dialect class.
-Both are pre-existing shipped defects rather than v1.6 regressions, both
-suppress genuine hits (dangerous direction), and both therefore falsify the
-absolute `watch_item` and the no-knowing-dangerous-residual claim. Neither
-is closable within the kickoff's governed surface, and no generic
-ambiguity fallback closes them without breaking the preserved C/SQL
-multiline block behavior this contract must keep green.
+**Q14 — RESOLVED by Q14-B at `9fb05e9e`.** The question asked whether to
+narrow the invariant/backlog the two reproduced CRITICAL classes (path A) or
+to expand scope with new bounded implementation authority (path B). The
+maintainer explicitly **authorized path B: expand implementation scope for
+bounded C/C++ header-name and SQL-client handling.**
 
-Two paths to resume have been identified:
+Resolution as implemented by this revision:
 
-- **(A) Bounded invariant carve-out / backlog.** Explicitly amend the
-  watch item or record an explicit bounded carve-out acknowledging these
-  pre-existing, out-of-scope classes, and file them as tracked follow-ups.
-- **(B) Scope expansion / new implementation authority.** Explicitly
-  authorize bounded C/C++ and SQL-client ambiguity handling — a new
-  governed surface, grammar allowance, and the corresponding contract,
-  cases, pins, and mutations.
+- The allowance is an **explicit grammar/scope allowance WITHIN the existing
+  four governed implementation paths and their existing fixture surfaces**
+  (§3.1, §9). It does **not** authorize an AST/parser dependency, broad
+  unrelated language grammar, raw-SQLite backlog work, new
+  schema/runtime/provider/receipt behavior, or any new implementation path.
+- Both reproduced dangerous-direction classes are **closed** — §4.1.2(a4)
+  for C/C++ preprocessing header-names, §4.1.2(a5) for SQL client lines —
+  and normal multiline C/SQL block comments are **preserved** and pinned by
+  the dedicated controls A44/P44 (C) and A49/P49 (SQL).
+- The invariant is **not** narrowed: no carve-out was taken, and the
+  absolute `watch_item` stands unamended (§8).
 
-These two are identified paths, **not an exhaustive set and not a
-constraint on maintainer authority**. The maintainer may equally **defer**
-the decision, **terminate** the slice, **recharter** it, or direct any other
-disposition. **Default is HALT (default-deny): absent an explicit recorded
-choice, no transition occurs.** No option is inferred, none is recommended,
-and nothing here binds the maintainer. Until a choice is recorded, this
-contract stays pre-freeze falsified and unfreezable. Durable record:
-`docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`.
+The scope halt at `acad1a45` remains truthful historical evidence of the
+conflict that produced Q14; it does not block this revision. Durable
+record of the halt: `docs/reviews/i150-token-A-r4-scope-halt-adjudication.md`.
 
 ## 6. Test Strategy
 
-### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 38)
+### 6.1 End-to-end cases (comment-aware fixture; PASS label prefix `[i150]`; count 49)
 
 | # | Label (suffix after `[i150] `) | Input shape (host-parser verified) | Expected |
 |---|---|---|---|
@@ -908,6 +1110,17 @@ contract stays pre-freeze falsified and unfreezable. Durable record:
 | A36 | `python shebang directive is counted but seeds no triple state; the real docstring body counts` | `#!/usr/bin/env python """` ⏎ `DOC = """` ⏎ `# octokit genuine docstring body` ⏎ `"""` (py-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced — dangerous direction, hit LOST**: legacy rc=0 shows it; the shipped `count_region` for line 1 is the full directive and the shipped incoming trace is the poisoned `[False, True, False, False]`; with (a3) the directive contributes no seed bytes and the trace is `[False, False, True, True]`) |
 | A37 | `shell shebang directive is counted but seeds no quote state; the real string body counts` | `#!/usr/bin/env bash "` ⏎ `msg="` ⏎ `# octokit genuine string body` ⏎ `"` (bash-checked) | rc0; line 3 emitted (**shipped rc=1 reproduced — dangerous direction, hit LOST**: legacy rc=0 shows it; the shipped `count_region` for line 1 is the full directive; shipped shell carries no quote state so its trace is all-False, but under v1.6 carried shell quotes the retained directive quote would seed the poisoned `[False, True, False, False]`; with (a3) the trace is `[False, False, True, True]`) |
 | A38 | `node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts` | `#!/usr/bin/env node `` ⏎ `const x = `;` ⏎ `// octokit genuine template body` ⏎ ``;` (node --check rc=0) | rc0; line 3 emitted (**shipped rc=1 reproduced; legacy rc=0 shows it — but the shipped cause is W2 (shipped JS carries NO template state at all), NOT live shebang poisoning.** A38 is PROSPECTIVE: shipped `_JS_LIKE` inherits `shebang_aware: False` from `_C_LIKE`, so under v1.6 carried template state WITHOUT (a3) the retained hashbang delimiter would seed phantom template state, line 2 would consume it, and line 3 would drop — poison `[F,T,F,F]` vs correct `[F,F,T,T]`) |
+| A39 | `c header-name /* does not open a phantom block; later genuine hit counts` | `#if __has_include(<stddef.h/*>)` ⏎ `#endif` ⏎ `const char *s = "octokit";` (clang -std=c11 rc=0) | rc0; line 3 emitted (**shipped rc=1, hit LOST**) |
+| A40 | `c header-name // is inert; same-line header-name token is retained and counts` | `#if __has_include(<x//octokit>)` ⏎ `#endif` ⏎ `const char *s = "plain";` (clang -std=c11 rc=0) | rc0; line 1 emitted (**shipped rc=1, hit LOST**) |
+| A41 | `%: preprocessing introducer shields the header name identically` | `%:if __has_include(<stddef.h/*>)` ⏎ `%:endif` ⏎ `const char *s = "octokit";` (clang -std=c11 rc=0) | rc0; line 3 emitted (**shipped rc=1, hit LOST**) |
+| A42 | `legacy ??= trigraph introducer shields the header name identically` | `??=if __has_include(<stddef.h/*>)` ⏎ `??=endif` ⏎ `const char *s = "octokit";` — **legacy trigraph mode only**: `clang -std=c11` rc=0 (strict-ISO enables trigraphs; warns `trigraph converted`), `clang -std=gnu11` rc=1 (`trigraph ignored`) | rc0; line 3 emitted (**shipped rc=1, hit LOST**) |
+| A43 | `direct include-like angle operand is shielded in an inactive group` | `#if 0` ⏎ `#include <x//octokit>` ⏎ `#endif` ⏎ `const char *s = "plain";` (clang -std=c11 rc=0; `//` operand — the `/*` variant is host-INVALID, §0.1.1) | rc0; line 2 emitted (**shipped rc=1, hit LOST**) |
+| A44 | `after a recognized > a real /* opens and carries (C PRESERVATION CONTROL)` | `#if __has_include(<stddef.h>) /* opener` ⏎ `octokit_in_comment` ⏎ `*/` ⏎ `#endif` ⏎ `const char *t = "octokit";` (clang -std=c11 rc=0) | rc0; **line 5 only** — body suppressed, post-close counts (**shipped ALREADY passes; must stay green**) |
+| A45 | `sqlite .print client command cannot poison the following SELECT` | `.print /*` ⏎ `SELECT 'octokit';` (sqlite3 rc=0, prints `/*` and `octokit`) | rc0; line 2 emitted (**shipped rc=1, hit LOST**) |
+| A46 | `psql backslash meta-command cannot poison the following SELECT` | `\echo /*` ⏎ `SELECT 'octokit';` — **static contract shape; no psql execution claimed** (§0.1.1 finding 3) | rc0; line 2 emitted (**shipped rc=1, hit LOST — shipped behavior IS executed**) |
+| A47 | `mysql delimiter client command cannot poison the following SELECT` | `delimiter /*` ⏎ `SELECT 'octokit';` — **static contract shape; no mysql execution claimed** (absent from host) | rc0; line 2 emitted (**shipped rc=1, hit LOST — shipped behavior IS executed**) |
+| A48 | `sqlite column-zero # client comment is dropped and cannot poison the SELECT` | `# octokit /*` ⏎ `SELECT 'octokit';` (sqlite3 rc=0, prints only `octokit`) | rc0; **line 2 only** — line 1 dropped, line 2 counts (**shipped rc=0 emits line 1 ONLY: counts the comment AND loses the SELECT**) |
+| A49 | `ordinary real SQL block comment still suppresses its body (SQL PRESERVATION CONTROL)` | `/* block opens here` ⏎ `octokit_in_body` ⏎ `*/` ⏎ `SELECT 'octokit';` (sqlite3 rc=0, prints only `octokit`) | rc0; **line 4 only** — body suppressed, post-close counts (**shipped ALREADY passes; must stay green**) |
 
 Note (audit clarification): A2/A4/A8 drop a comment on the physical line
 AFTER the closer. A comment-only match on the closing line itself is
@@ -918,7 +1131,7 @@ overcount, not a defect.
 Mutation targets: A1→M-A; A7→M-B; A18+A21+A22+A24+A28→M-C; A19→M-D;
 A30+A36+A37+A38→M-E (primary); A34+P34+A35+P35→M-F (primary). M-A primaries are A1/A3/A5/P1 against controls A7/A17/A23/A25/P23; M-B primaries are A7/P2 against control A1; M-D primaries are A19/P19/P14 against controls A1/A7/P16. A37/P37 is a required disclosed overlap of M-A and A38/P38 of M-B — each MUST also fail. Per §6.4 each mutation is scored on exactly two assertions — every named primary target failed, and every named non-dependent control stayed green — with no global "all else green" expectation and no predicted total failure vector; collateral beyond the named sets is recorded in Phase-C evidence but unscored. **Only M-E and M-F carry a disjointness claim, and they are disjoint in their primaries**: M-E attacks WHICH TEXT reaches seeding (count vs seed) and its primaries are the cases whose channels legitimately differ (A30/P21, A36/P36, A37/P37, A38/P38); M-F attacks HOW the one scan lexes Python triples and its primaries are the cases where both channels agree but retained text would be unfaithful without (a2) (A34/A35/P34/P35). Neither kills the other's primaries. No disjointness is claimed for M-A/M-B: M-A and M-B remove the carried state A37/A38 depend on, so those overlaps are disclosed and required rather than denied.
 
-### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 38)
+### 6.2 Direct-import pins (invariant fixture; PASS label prefix `[i150]`; count 49)
 
 | # | Pin |
 |---|---|
@@ -960,6 +1173,17 @@ A30+A36+A37+A38→M-E (primary); A34+P34+A35+P35→M-F (primary). M-A primaries 
 | P36 | B-C2 python shebang: `_scan_code_regions` on the A36 directive line returns `count_region` EQUAL to the full original directive `#!/usr/bin/env python """` byte-for-byte, `seed_region == ""`, and `block_open` False; `find_code_region`'s projection is byte-identical to shipped; precompute's incoming force-count trace over the A36 file is `[False, False, True, True]` (the shipped/poisoned trace is `[False, True, False, False]`) |
 | P37 | B-C2 shell shebang: `_scan_code_regions` on the A37 directive line returns `count_region` EQUAL to the full original directive `#!/usr/bin/env bash "` byte-for-byte, `seed_region == ""`, and `block_open` False; precompute's incoming force-count trace over the A37 file is `[False, False, True, True]` (seeding from the retained directive would poison it to `[False, True, False, False]`) |
 | P38 | B-C2 node hashbang: `_scan_code_regions` on the A38 directive line returns `count_region` EQUAL to the full original directive byte-for-byte, `seed_region == ""`, `block_open` False; precompute's incoming force-count trace over the A38 file is `[False, False, True, True]` (seeding the retained hashbang delimiter under carried template state would poison it to `[False, True, False, False]`) |
+| P39 | (a4) routing split: `.c/.h/.cc/.cpp/.hpp` resolve to a config with `cpp_header_names` True, while `.go/.java/.rs` resolve to a config where it is absent/False — `_scan_cpp_header_name` never fires for the latter |
+| P40 | (a4) negative: an arbitrary `<…>` OUTSIDE a recognized directive operand (a less-than operator / template argument list) is NOT shielded — `_scan_code_regions` output is byte-identical to shipped for that line |
+| P41 | (a4) unterminated recognized operand on the physical line goes `AMBIGUOUS_OPEN` via `_sticky_trigger`: the row counts, `block_open` is False, and no later hit is suppressed |
+| P42 | (a4) block authority: with `in_block` True on entry, `_scan_cpp_header_name` does not fire and the open C block comment stays authoritative until its own close |
+| P43 | (a4) `_scan_cpp_header_name` recognizes exactly `#include` / `#include_next` / `#embed` direct operands and `__has_include` / `__has_include_next` / `__has_embed` expression operands, reached through the `#`, `%:`, or `??=` introducer, and nothing else |
+| P44 | (a4) resume: after the closing `>` ordinary comment scanning resumes on the SAME line — a following `/*` opens a block and `block_open` is True |
+| P45 | (a5) SQLite dot command at column zero → `count_region` == the full original line, `seed_region` == `""`, `block_open` is False |
+| P46 | (a5) psql backslash meta-command at column zero → same triple as P45 (full line counts, no seed, no block) |
+| P47 | (a5) MySQL `delimiter` keyword, ASCII-case-insensitive, followed by whitespace or EOL, at column zero → same triple as P45; an indented `delimiter` is NOT classified |
+| P48 | (a5) SQLite column-zero `#` client comment → `count_region` == `""`, `seed_region` == `""`, `block_open` is False |
+| P49 | (a5) block authority + preservation: with `in_block` True no client classification occurs, and ordinary `--` / `/* … */` SQL comment behavior is byte-identical to shipped |
 
 ### 6.3 Issue-187 fixture self-tests (label prefix `[i150-187]`; 12 outcome lines on every host)
 
@@ -982,7 +1206,7 @@ Every self-test emits exactly one `PASS [i150-187] …` or `SKIP [i150-187]
 …` line; SKIP occurs only for S6/S7/S10 on rg-less hosts (12 outcome
 lines on every host).
 
-### 6.4 Mutation matrix (Phase C evidence; count 6)
+### 6.4 Mutation matrix (Phase C evidence; count 8)
 
 **Expected-result rule (executable; there is no global "all else green"
 requirement).** Some mutations remove a SHARED carried-state feature, so they
@@ -1005,6 +1229,11 @@ scored on named sets only:
 
 Phase-C evidence per mutation = the observed failure list, checked against
 exactly two assertions: every primary failed, and every control stayed green.
+This oracle governs all EIGHT mutations, including the Q14-B additions M-G
+and M-H. **M-G and M-H are disjoint in their primaries and are each other's
+controls**: (a4) is reachable only from `_CPP_LIKE` and (a5) only from
+`_SQL_LIKE`, so neither can kill the other's cases. No global "all else
+green" claim is made for either.
 
 | Mutation | Applied to | PRIMARY TARGETS (MUST fail) / NON-DEPENDENT CONTROLS (MUST stay green) |
 |---|---|---|
@@ -1014,9 +1243,11 @@ exactly two assertions: every primary failed, and every control stayed green.
 | M-D (one-sided divergence): revert ONLY the `_scan_code_regions` comment-stripper shell single-quote handling to escaped behavior, leaving `detect_open_multiline_quote` and `scan_multiline_quote_close` literal (the public wrapper is a projection and has no branch of its own) | `_scan_code_regions` sq branch | **Primaries (MUST fail):** A19 and pins P19, P14 (P14 pins the literal-backslash comment-strip rule this mutation reverts). **Controls (MUST stay green):** A1, A7, and P16 (heredoc detection keeps the literal single-quote rule — the mutation touches only the comment-stripper branch). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
 | M-E (count-as-seed consumer poisoning; ALL text-seeding divergences): seed from `count_region` instead of `seed_region` at the `precompute_line_states` call sites | seeding call sites | **Primaries (MUST fail):** A30/P21, A36/P36, A37/P37, A38/P38 — the block tail leaks into seeding and each retained directive's triple/quote/template bytes seed phantom state. **Controls (MUST stay green):** A34, A35, P34, P35 (their two channels agree; count-vs-seed is not their divergence). Further collateral recorded, unscored |
 | M-F (revert Python-triple-aware scanning, the B-C1 regression; NOT expanded): disable ONLY the §4.1.2(a2) branch | the (a2) branch only | **Primaries (MUST fail):** A34, A35, P34, P35. **Controls (MUST stay green):** A30/P21, A36/P36, A37/P37, A38/P38 (all fixed by (a3), independent of (a2)). Further collateral recorded, unscored |
+| M-G (Q14-B; C/C++ header-name shielding OFF): disable ONLY `_scan_cpp_header_name` — the (a4) branch — leaving every other rule, including (a5), untouched | the (a4) branch only | **Primaries (MUST fail):** A39, A40, A41, A42, A43 and pins P39, P40, P41, P42, P43. **Controls (MUST stay green):** A44/P44 (the C preservation control — a real `/*` after a recognized `>` is ordinary scanning, not shielding) and the whole SQL set A45–A49/P45–P49 (a different config and a different helper). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
+| M-H (Q14-B; SQL client-line classification OFF): disable ONLY `_classify_sql_client_line` — the (a5) branch — leaving every other rule, including (a4), untouched | the (a5) branch only | **Primaries (MUST fail):** A45, A46, A47, A48 and pins P45, P46, P47, P48. **Controls (MUST stay green):** A49/P49 (the SQL preservation control — ordinary `--` / `/* … */` behavior is untouched by (a5)) and the whole C set A39–A44/P39–P44 (a different config and a different helper). Additional dependent collateral is expected — recorded verbatim in evidence, unscored and not enumerated here |
 
 Restoration protocol (mutations run against the UNCOMMITTED Phase-C tree):
-before the first of the SIX mutations, copy the pristine Phase-C
+before the first of the EIGHT mutations, copy the pristine Phase-C
 `scripts/_lib/strip_comments.py` to a temp location and record its sha256;
 after EACH mutation run, restore byte-for-byte from that copy and verify
 the hash matches; never use a git checkout for restoration. All commands,
@@ -1055,6 +1286,26 @@ full `bash scripts/verify-all.sh`, and the emitted
 - The issue-187 fixture keeps its path, single EH-15-A registration row
   (expected exit 0), pattern family, and three-way exit contract; rg-less
   hosts change from hard exit 127 to a working grep sweep.
+- **(a4) C/C++ header-names (Q14-B) — additive, config-gated.** The
+  capability is reachable only from the new `_CPP_LIKE` config
+  (`.c .h .cc .cpp .hpp`); `.go/.java/.rs` keep the existing `_C_LIKE`
+  route byte-for-byte, and every other language route is untouched. For
+  `_CPP_LIKE` files the ONLY behavior change is inside a recognized
+  header-name operand entered from code context: those bytes are now
+  retained in both channels instead of being read as a comment
+  introducer. Every non-recognized `<…>` is byte-identical to shipped
+  (P40), and ordinary comment scanning after the closing `>` is unchanged
+  (A44/P44). Direction of every change: fail-toward-counting.
+- **(a5) SQL client lines (Q14-B) — additive, config-gated.** Reachable
+  only from `_SQL_LIKE` (`.sql`) and only when `in_block` is False.
+  Ordinary `--` and multiline `/* … */` behavior is byte-identical to
+  shipped (A49/P49). Two intentional, host-backed changes: an executable
+  client line's `/*` no longer seeds block state (a SAFETY change —
+  shipped loses the following genuine hit), and a column-zero SQLite `#`
+  client comment no longer counts (a CORRECTNESS change in the
+  reducing direction, justified because sqlite3 proves the line is a
+  comment: it emits no output for it). No existing `[i150]` case or pin
+  changes meaning; all A1–A38/P1–P38 pass byte-identically.
 - Rollback: revert the four governed paths.
 
 ## 8. Risk Assessment
@@ -1065,6 +1316,9 @@ full `bash scripts/verify-all.sh`, and the emitted
 | R2 | Alignment/seeding changes silently alter existing detection | both | every changed boundary is a pinned deterministic regression (A12, A18–A38, P8–P38); the cases that FAIL on main (A12, A18–A22, A24–A26, A29, A31–A33, **A35, A36, A37, A38**) prove the direction of each fix first-hand; **A34 is a shipped-PASS preservation case** — shipped code-only already emits its body hit (rc=0), so A34 pins that v1.6 does not regress correct behavior, and it is NOT a fails-on-main witness |
 | R2b | Text-derived seeding reads truncated triple content (the B-C1 class) | dangerous | closed by making the ONE scan Python-triple-aware (§4.1.2(a2)) so retained text is faithful; M-F reverts exactly that branch and is killed by A34/P34 and A35/P35 |
 | R2c | Retained non-code prose (shebang directives) seeds phantom state (the B-C2 class) | dangerous | closed by (a3): recognized directives contribute zero seed bytes while counting every byte, across the four shebang-aware routes (BASH/PY/HASH plus explicitly shebang-aware JS). **A36 is the live shipped defect; A37 and A38 are shipped-fail W1/W2 controls and prospective pre-(a3) poison witnesses.** M-E re-introduces count-as-seed and is killed by A36/P36, A37/P37, and A38/P38 |
+| R2d | A recognized C/C++ preprocessing header-name is read as a comment introducer, so a genuine later hit is suppressed (the Q14-B class-1 defect) | dangerous | **CLOSED by §4.1.2(a4)**, host-reproduced first-hand (clang `-std=c11` rc=0 while shipped code-only rc=1 with the hit lost). Pinned by A39–A43/P39–P43; the C preservation control A44/P44 proves real block comments still work; M-G is the dedicated mutation. Recognition is bounded to an exact operand/introducer set and gated to `_CPP_LIKE`; unterminated operands fail toward counting via `AMBIGUOUS_OPEN` (P41) |
+| R2e | A SQL client line is read as SQL, so its literal `/*` seeds phantom block state and the following genuine `SELECT` hit is suppressed (the Q14-B class-2 defect) | dangerous | **CLOSED by §4.1.2(a5)**, host-reproduced first-hand (sqlite3 rc=0 printing both `/*` and `octokit` while shipped code-only rc=1 with the hit lost). Pinned by A45–A48/P45–P48; the SQL preservation control A49/P49 proves ordinary blocks still work; M-H is the dedicated mutation. Classification is column-zero only, `.sql` only, and never applied when `in_block` is True (P49) |
+| R2f | (a4) shields a recognized operand inside a SKIPPED preprocessor group, where a real compiler would see a comment | convenience/overcount (NOT dangerous) | Accepted and disclosed (§0.1.1 finding 1, §12). This scanner cannot evaluate `#if` liveness without the excluded parser dependency; the divergence counts extra bytes rather than suppressing any, which is the watch-item-safe direction and consistent with the pre-existing R3 overcounts. A43 pins the host-valid `//` shape; the `/*` variant is host-INVALID and is therefore not claimed as a witness |
 | R3 | Sticky/force-count overcount (trigger line through EOF; unrecognized heredocs; comment-only closing lines) | convenience (overcount) | deliberate and pinned (P13/P17/P18/P22/P27; §6.1 note); the invariant forbids suppression, not overcounting |
 | R4 | #207 inventory misses a live surface or flags truthful history | convenience/false-fire | explicit reviewable inventory incl. `manifests` and active v2 specs (§4.5); S2–S5, S11, S12 prove both directions |
 | R5 | Backend divergence (rg ignore semantics vs grep -r) | convenience (grep broader) | documented; S6/S7 agreement on controlled trees |
@@ -1076,8 +1330,16 @@ full `bash scripts/verify-all.sh`, and the emitted
 As v1.0–v1.2: no `scripts/grep-code-only.sh` change; no read-only surface
 edits (a reproduced registration defect is a scope-violation halt for
 Meta); never weaken "ambiguity counts"; no AST/parser dependency and no
-grammar emulation (the ambiguity state is the ONLY unsupported-grammar
-mechanism); no historical rewrites; no second registration or ambient
+grammar emulation beyond the two bounded Q14-B allowances, which are
+recognition-only and add NO evaluation semantics (the ambiguity state
+remains the ONLY unsupported-grammar mechanism); **specifically excluded
+under Q14-B: any AST/parser dependency; any broad or unrelated language
+grammar — `.go/.java/.rs` stay on the non-header-name C-like route and no
+dialect grammar beyond the four column-zero SQL client forms of §4.1.2(a5)
+is added; raw-SQLite backlog work; SQL client execution or runtime
+integration; `#if` liveness evaluation (§0.1.1 finding 1); and any new
+implementation path — (a4)/(a5) live inside the existing four governed
+paths and their existing fixture surfaces**; no historical rewrites; no second registration or ambient
 bypass seam; no WIP import beyond re-derived behavior at the three
 permitted paths; no schema/runtime/provider/receipt/redaction/lifecycle/
 strict-p3-core change. The frozen kickoff is mechanically forbidden in
@@ -1110,6 +1372,21 @@ closure/tag/release, and no GitHub contact in this authority envelope.
  |     _scan_code_regions -> count_region + seed_region         |
  |       (Python-triple-aware per 4.1.2(a2): valid triple      |
  |        content retained in BOTH channels — B-C1)            |
+ |       ONE scan, no second lane; two bounded branches taken   |
+ |       BEFORE ordinary // and /* recognition, CODE-entry only |
+ |         [lang.cpp_header_names] .c .h .cc .cpp .hpp only:    |
+ |            _scan_cpp_header_name -> recognized <...> span    |
+ |              // and /* INERT; bytes kept in BOTH channels;   |
+ |              ordinary scanning RESUMES after the closing >;  |
+ |              unterminated -> AMBIGUOUS_OPEN (counts);        |
+ |              in_block True -> branch not taken (4.1.2(a4))   |
+ |         [lang.sql_client_lines] .sql only, column 0 only:    |
+ |            _classify_sql_client_line                         |
+ |              executable  -> count=FULL line, seed="",        |
+ |                             block_open=False                 |
+ |              client-# cmt -> count="", seed="",              |
+ |                             block_open=False                 |
+ |              in_block True -> not classified (4.1.2(a5))     |
  |     openers seeded from seed_region ONLY (empty for a       |
  |       recognized shebang directive — 4.1.2(a3), B-C2)      |
  |     close-tails (quote AND triple) re-enter code context     |
@@ -1129,14 +1406,23 @@ closure/tag/release, and no GitHub contact in this authority envelope.
  +----------------------------------+  +-----------------------------------+
  | comment-aware E2E fixture        |  | direct-import invariant fixture   |
  | throwaway repo via [ext:git];    |  | imports the module [ext:python3]; |
- | 38 [i150] cases (A1-A38) incl.   |  | drives scanners/precompute and a  |
- | every fails-on-main witness and  |  | subprocess for unavailable-state  |
- | the A33 opener-parity case;      |  | rows; 38 [i150] pins (P1-P38      |
- | JS shapes verified at authoring  |  | incl. the P33 opener-parity pin)  |
- | time with [ext:node] --check     |  +-----------------------------------+
+ | 49 [i150] cases (A1-A49) incl.   |  | drives scanners/precompute and a  |
+ | every fails-on-main witness, the |  | subprocess for unavailable-state  |
+ | A33 opener-parity case, and the  |  | rows; 49 [i150] pins (P1-P49      |
+ | Q14-B set A39-A49 (C/C++ header- |  | incl. P33 and the Q14-B pins      |
+ | names A39-A43 + control A44; SQL |  | P39-P49: routing split, negative  |
+ | client lines A45-A48 + control   |  | <...>, ambiguity, block           |
+ | A49); JS shapes verified at      |  | authority, resume-after->, and    |
+ | authoring time with [ext:node]   |  | the two SQL return triples)       |
+ | --check; C shapes with           |  +-----------------------------------+
+ | [ext:clang] -fsyntax-only, SQL   |
+ | shapes with [ext:sqlite3]        |
+ | (psql/mysql NOT run: A46/A47     |
+ | are static contract shapes)      |
  +----------------------------------+       ^
         ^                                   |
-        |  mutations M-A..M-F: pristine copy saved first, byte-restored
+        |  mutations M-A..M-H (incl. Q14-B M-G: (a4) OFF, M-H: (a5) OFF):
+        |  pristine copy saved first, byte-restored
         |  after each run, verified via [ext:shasum] sha256; evidence
         |  committed under review-board/ (never a git checkout restore)
         |
@@ -1162,6 +1448,39 @@ closure/tag/release, and no GitHub contact in this authority envelope.
              | _scan_code_regions -> count_region + seed_region;           |
              | openers seeded from seed_region ONLY (empty for a shebang   |
              |   directive — (a3): countable, never state-bearing — B-C2)  |
+             |                                                             |
+             | bounded CODE-entry branches, taken BEFORE ordinary // and   |
+             | /* recognition; each RETURNS to CODE on the same line —     |
+             | no new state, no second lane:                               |
+             |                                                             |
+             |  (a4) [cpp_header_names: .c .h .cc .cpp .hpp ONLY]          |
+             |    at a recognized include-style / header-probe operand     |
+             |    reached via the #, %:, or ??= introducer:                |
+             |      _scan_cpp_header_name -> end index of the <...> span   |
+             |      inside the span // and /* are INERT; the bytes stay    |
+             |        in BOTH count_region and seed_region                 |
+             |      RETURN to CODE just past the closing > -- a later /*   |
+             |        on the SAME line then opens IN_BLOCK normally (A44)  |
+             |      operand never closes on the line -> AMBIGUOUS_OPEN     |
+             |      any non-recognized <...> -> no branch; shipped bytes   |
+             |    NOT entered when the line begins IN_BLOCK (block         |
+             |      authority is preserved: the open /* runs to its */)    |
+             |                                                             |
+             |  (a5) [sql_client_lines: .sql ONLY, column 0 ONLY]          |
+             |    _classify_sql_client_line ->                             |
+             |      executable (SQLite dot cmd | psql backslash meta-cmd | |
+             |        MySQL delimiter kw + ws/EOL):                        |
+             |          count_region = FULL original line                  |
+             |          seed_region  = ""        block_open = False        |
+             |          -> its literal /* counts here but seeds nothing    |
+             |      client comment (column-zero SQLite #):                 |
+             |          count_region = ""                                  |
+             |          seed_region  = ""        block_open = False        |
+             |          -> token not counted; cannot poison later SQL      |
+             |      None -> ordinary SQL scanning (-- and /* ... */ keep   |
+             |        shipped behavior exactly, A49)                       |
+             |    NOT entered when the line begins IN_BLOCK (a real open   |
+             |      block comment stays authoritative)                     |
              +--+--------+------------+------------+-----------+------+----+
     opener:     |        |            |            |           |      |
     ''' / """   |   <<ID / <<-ID     ' " `        $'         ` (JS)  /* (no close on line)
@@ -1213,6 +1532,22 @@ Configs, constants, helpers, and states:
 | §4.1.1 | `_JS_LIKE.shebang_aware = True` (explicit, not inherited) | `_JS_LIKE["shebang_aware"]` | schema-field |
 | §4.1.1 | `_HASH_LIKE` (no heredoc/quotes/sq/ANSI) | `_HASH_LIKE` dict literal | schema-field |
 | §4.1.1 | `_PY_LIKE/_C_LIKE/_SQL_LIKE.multiline_quotes = set()` | the three dict literals | schema-field |
+| §4.1.1 | `_CPP_LIKE.cpp_header_names = True` on **exactly** the five extensions `.c .h .cc .cpp .hpp` | `_CPP_LIKE["cpp_header_names"]` + the five `_EXT_LANG` entries routing to `_CPP_LIKE` | schema-field |
+| §4.1.1 | `_C_LIKE.cpp_header_names` absent/False — the `.go .java .rs` split: they stay on the NON-header-name C-like route and (a4) never fires for them | `_C_LIKE` dict literal + the `.go/.java/.rs` `_EXT_LANG` entries | schema-field |
+| §4.1.1 | `_SQL_LIKE.sql_client_lines = True` (`.sql` only; `multiline_quotes` and the `--` / `/* */` rules unchanged) | `_SQL_LIKE["sql_client_lines"]` | schema-field |
+| §4.1.2a4 | C/C++ preprocessing header-name shielding branch (Q14-B; closes class 1) | `_scan_code_regions` `cpp_header_names` branch | function |
+| §4.1.2a4 | bounded operand lexer returning the end index of a recognized `<…>` span, else None | `_scan_cpp_header_name(text, i)` | function |
+| §4.1.2a4 | recognized set: direct `#include` / `#include_next` / `#embed` operands and `__has_include` / `__has_include_next` / `__has_embed` expression operands, reached via the `#`, `%:`, or legacy `??=` introducer — and nothing else | `_scan_cpp_header_name` recognition table | function |
+| §4.1.2a4 | inside a recognized span `//` and `/*` are inert; bytes retained in BOTH channels | `_scan_cpp_header_name` span-copy path | function |
+| §4.1.2a4 | resume: ordinary comment scanning continues immediately after the closing `>` (a later `/*` on the same line opens normally) | `_scan_code_regions` resume index after `_scan_cpp_header_name` | function |
+| §4.1.2a4 | unterminated/spliced recognized operand → `AMBIGUOUS_OPEN` (row counts; no phantom block) | `_scan_cpp_header_name` fallback consulting `_sticky_trigger` | function |
+| §4.1.2a4 | block authority: branch not entered when the line begins with `in_block` True | `_scan_code_regions` `cpp_header_names` guard | function |
+| §4.1.2a5 | SQL client-line classification branch (Q14-B; closes class 2) | `_scan_code_regions` `sql_client_lines` branch | function |
+| §4.1.2a5 | bounded column-zero classifier returning `executable` / `client-comment` / None | `_classify_sql_client_line(text)` | function |
+| §4.1.2a5 | recognized forms: SQLite dot command; psql backslash meta-command (covers the MySQL `\d` alias); MySQL `delimiter` keyword, ASCII-case-insensitive, followed by whitespace or EOL; column-zero SQLite `#` client comment — column zero only, nothing else | `_classify_sql_client_line` form table | function |
+| §4.1.2a5 | executable return triple: `count_region` = full original line, `seed_region` = `""`, `block_open` = False | `_scan_code_regions` executable-client path | function |
+| §4.1.2a5 | client-comment return triple: `count_region` = `""`, `seed_region` = `""`, `block_open` = False | `_scan_code_regions` client-comment path | function |
+| §4.1.2a5 | block authority: no classification when the line begins with `in_block` True; ordinary `--` and `/* … */` behavior byte-identical to shipped | `_scan_code_regions` `sql_client_lines` guard | function |
 | §4.1.2a | count region | `_scan_code_regions(...)[0]` | function |
 | §4.1.2a | seed region | `_scan_code_regions(...)[1]` | function |
 | §4.1.2a2 | Python-triple-aware scan branch (B-C1) | `_scan_code_regions` `py_triple` branch | function |
@@ -1312,6 +1647,17 @@ comment-aware fixture's assert with the exact `[i150]` label):
 | A36 | assert `[i150] python shebang directive is counted but seeds no triple state; the real docstring body counts` |
 | A37 | assert `[i150] shell shebang directive is counted but seeds no quote state; the real string body counts` |
 | A38 | assert `[i150] node hashbang ending in a template delimiter is counted but seeds no template state; the real template body counts` |
+| A39 | assert `[i150] c header-name /* does not open a phantom block; later genuine hit counts` |
+| A40 | assert `[i150] c header-name // is inert; same-line header-name token is retained and counts` |
+| A41 | assert `[i150] %: preprocessing introducer shields the header name identically` |
+| A42 | assert `[i150] legacy ??= trigraph introducer shields the header name identically` |
+| A43 | assert `[i150] direct include-like angle operand is shielded in an inactive group` |
+| A44 | assert `[i150] after a recognized > a real /* opens and carries (C PRESERVATION CONTROL)` |
+| A45 | assert `[i150] sqlite .print client command cannot poison the following SELECT` |
+| A46 | assert `[i150] psql backslash meta-command cannot poison the following SELECT` |
+| A47 | assert `[i150] mysql delimiter client command cannot poison the following SELECT` |
+| A48 | assert `[i150] sqlite column-zero # client comment is dropped and cannot poison the SELECT` |
+| A49 | assert `[i150] ordinary real SQL block comment still suppresses its body (SQL PRESERVATION CONTROL)` |
 
 Direct pins (§6.2; anchor type `test`; each anchor is the invariant
 fixture's check with the exact `[i150]` label):
@@ -1356,6 +1702,17 @@ fixture's check with the exact `[i150]` label):
 | P36 | check `[i150] P36 python shebang: count_region==full directive, seed_region empty, trace F,F,T,T` |
 | P37 | check `[i150] P37 shell shebang: count_region==full directive, seed_region empty, trace F,F,T,T` |
 | P38 | check `[i150] P38 node hashbang: count_region==full directive, seed_region empty, trace F,F,T,T` |
+| P39 | check `[i150] P39 (a4) routing split: cpp_header_names True only for .c/.h/.cc/.cpp/.hpp; .go/.java/.rs False` |
+| P40 | check `[i150] P40 (a4) arbitrary <...> outside a recognized operand is NOT shielded (byte-identical to shipped)` |
+| P41 | check `[i150] P41 (a4) unterminated recognized operand goes AMBIGUOUS_OPEN: row counts, block_open False` |
+| P42 | check `[i150] P42 (a4) in_block True on entry: no shielding; open C block stays authoritative` |
+| P43 | check `[i150] P43 (a4) recognized set is exactly include/include_next/embed + __has_include/__has_include_next/__has_embed via #, %:, ??=` |
+| P44 | check `[i150] P44 (a4) after the closing > ordinary scanning resumes: a following /* opens a block` |
+| P45 | check `[i150] P45 (a5) sqlite dot command: count_region==full line, seed_region empty, block_open False` |
+| P46 | check `[i150] P46 (a5) psql backslash meta-command: count_region==full line, seed_region empty, block_open False` |
+| P47 | check `[i150] P47 (a5) mysql delimiter (ASCII-case-insensitive + ws/EOL): same triple; indented delimiter NOT classified` |
+| P48 | check `[i150] P48 (a5) sqlite column-zero # client comment: count_region empty, seed_region empty, block_open False` |
+| P49 | check `[i150] P49 (a5) in_block True: no classification; ordinary -- and /* */ SQL behavior byte-identical to shipped` |
 
 Self-tests (§6.3; anchor type `test`; each anchor is the issue-187
 fixture's self-test emitting the exact `[i150-187]` label):
@@ -1386,6 +1743,8 @@ Mutations (§6.4; anchor type `test`; each anchor is a section of
 | M-D | evidence section "M-D one-sided single-quote divergence" |
 | M-E | evidence section "M-E count-as-seed poisoning" |
 | M-F | evidence section "M-F revert Python-triple-aware scanning (B-C1)" |
+| M-G | evidence section "M-G C/C++ header-name shielding OFF (Q14-B)" |
+| M-H | evidence section "M-H SQL client-line classification OFF (Q14-B)" |
 
 ## 12. Helper-divergence disclosure (v1.3+)
 
@@ -1395,21 +1754,36 @@ Mutations (§6.4; anchor type `test`; each anchor is a section of
 | `detect_open_triple(content, open_delim)` | full-line seeding; parity-blind toggling | fed `seed_region` (unchanged call shape) and parity-aware close candidates while a triple is open on the same line; its input is now FAITHFUL because `_scan_code_regions` is Python-triple-aware per §4.1.2(a2) (B-C1) | **Extend semantics + call-site input** (signature unchanged; the shipped parity-blind close and the shipped non-triple-aware truncation are pinned dangerous-direction defects) | A12/A20/A31/A33/A34/A35, P10/P20/P24/P33/P34/P35 |
 | `detect_heredoc_open(content)` | single-terminator detection, whitespace-stripped close, `\'` escape | REPLACED by `_scan_heredoc_openers` queue + ambiguity fallback + literal-sq context; exact col-0 / tabs-only terminator match at close | **Diverge (new helper; old name retired at its call sites)** | the shipped close rule accepts a leading-space fake terminator (A26), truncates queues (A32), and cannot express ambiguity (P25–P27); no backtick context consumed (truthful boundary) |
 | shipped issue-187 `rg` invocation | hard-coded `rg -n` | backend-neutral `scan` | **Diverge (rewrite within the same fixture)** | the hard dependency IS the defect (W3); pattern + exit contract preserved |
+| `_scan_cpp_header_name(text, i)` (NEW; private) | none — no shipped helper recognizes preprocessing header-names, which IS the class-1 defect | bounded recognition of the exact operand set of §4.1.2(a4), returning the end index of a recognized `<…>` span or None | **New helper (add; no existing name reused or retired)** | Reachable ONLY from `_CPP_LIKE` (`cpp_header_names` True) and ONLY when `in_block` is False. **Disclosed divergence from a real preprocessor:** it shields recognized operands regardless of `#if` liveness, because this scanner cannot evaluate conditionals (§0.1.1 finding 1, host-proven: `#if 0` + `#include <a/*>` is clang rc=1 `unterminated conditional directive`, while the same operand under an active `__has_include` is rc=0). In a skipped group this OVERCOUNTS where a compiler would see a comment — the watch-item-safe direction, never a suppression. Pinned: A39–A44, P39–P44 |
+| `_classify_sql_client_line(text)` (NEW; private) | none — shipped `_SQL_LIKE` treats a client line as SQL, which IS the class-2 defect | bounded column-zero classification into `executable` / `client-comment` / None per §4.1.2(a5) | **New helper (add; no existing name reused or retired)** | Reachable ONLY from `_SQL_LIKE` (`sql_client_lines` True) and ONLY when `in_block` is False, so a real open block comment stays authoritative. Divergence from shipped is intentional and host-backed in both directions: an executable client line's `/*` no longer seeds state (sqlite3 rc=0 prints both `/*` and `octokit`), and a column-zero `#` client comment no longer counts (sqlite3 prints only the SELECT output). Ordinary `--` and `/* … */` behavior is byte-identical to shipped. Pinned: A45–A49, P45–P49 |
 
 ## A.5 Self-review
 
-> **OVERALL RESULT: FAILED / HELD.** The rows below record the in-scope
-> authoring checks honestly, but the self-review does **not** pass overall:
-> §5 Q14 is open and blocking, two knowing dangerous residuals remain out of
-> scope (§0.1), and this candidate is PRE-FREEZE FALSIFIED — not CLEAN, not
-> complete, not freezable, and not a review target. No row below should be
-> read as clearing the contract for freeze.
+> **OVERALL RESULT: PASS — prepared for freeze, subject to the standing
+> limits below.** §5 Q14 is RESOLVED (Q14-B at `9fb05e9e`); both formerly
+> out-of-scope CRITICAL classes are now IN scope and CLOSED by §4.1.2(a4)
+> and (a5), each reproduced first-hand on this host; **no knowing dangerous
+> residual is claimed to remain** (see the qualification below). This is a
+> **self-review by the author family (claude)** and therefore proves
+> nothing about board acceptance: it is not a substitute for B.1 round 4,
+> and it does not certify strict P3.
+>
+> Standing limits recorded honestly rather than waived: **(1)** every
+> fixture, pin, mutation, and cardinality gate in §6 is a **future Phase-C
+> obligation** — none is claimed to pass, because no product byte changes in
+> Phase A; **(2)** **B-M1 and B-M2 remain CARRIED noncritical findings, not
+> fixed**; **(3)** A46/A47 are **static contract shapes** — psql cannot run
+> on this host and mysql is absent (§0.1.1 finding 3); **(4)** (a4)
+> knowingly **overcounts** in skipped preprocessor groups (§0.1.1 finding 1)
+> — disclosed, watch-item-safe, never a suppression; **(5)** this candidate
+> becomes a review target only once the commit carrying its final audited
+> bytes exists.
 
 | Item | Result | Evidence |
 |---|---|---|
 | No TBD/placeholder content | yes | direct-run: full-text pass |
-| Implementable without follow-up questions | **NO — HELD** | The narrow in-scope mechanics are implementable as specified — §4.1 names every constant, predicate, signature, trigger token, queue rule, and region; §6 pins exact counts (38/38/12) and 6 mutations with an executable primary+control mutation contract — **but the contract as a whole is NOT implementable without follow-up: §5 Q14 is open and blocking, and no Phase-C work may begin until the maintainer records a disposition** |
+| Implementable without follow-up questions | **yes** | §4.1 names every constant, predicate, signature, trigger token, queue rule, and region, including the two Q14-B additions: `_scan_cpp_header_name` (recognition set, resume-after-`>` rule, ambiguity fallback, block-authority rule) and `_classify_sql_client_line` (column-zero forms, the two return triples, block-authority rule); §6 pins exact counts (49/49/12) and 8 mutations under the executable primary+control oracle. **§5 Q14 is RESOLVED (Q14-B at `9fb05e9e`), so no question blocks Phase C** |
 | Both diagrams present, components match prose, error paths shown | yes | §10.1 carries both fixture components, the mutation/validation flow with the sha256 restore step, distinctly labeled `[ext:*]` host dependencies (git, python3, node authoring-time, bash, filesystem, grep, optional rg, shasum), and every error-to-count path; §10.2 carries the AMBIGUOUS_OPEN sink with `_sticky_trigger`, the trigger-line rule, the heredoc queue, ANSI state, and parity closers |
-| Every open question has a recommendation | **NO — HELD** | Q1–Q13 are resolved, but **§5 Q14 intentionally carries NO agent recommendation**: the choice is reserved to maintainer authority, and default-deny HALT is the only transition available to this session |
+| Every open question has a recommendation | **yes — vacuously; no question is open** | §5 — Q1–Q13 resolved at v1.0–v1.2; **Q14 RESOLVED at v1.7 by the maintainer's Q14-B selection at `9fb05e9e`** (this session recommended nothing and inferred nothing; it implemented the recorded choice). No new question is opened |
 | Every referenced path exists (or is CREATE) | yes | direct-run: §3.1 paths verified at `8e3b9e64`; every §6.1 multi-line shape host-parser verified; A24/A31/A32/A33 additionally reproduced at the shipped entry point (rc=1) before freezing; A34 reproduced at the frozen target (py-compile rc=0; shipped code-only rc=0 emitting line 3; complete-line CLOSED vs count-region OPEN; shipped incoming trace F,F,T,T); A35 reproduced at the frozen target (py-compile rc=0; shipped code-only rc=1 with the token lost; legacy rc=0 shows it); A36/A37 reproduced at the frozen target (py-compile rc=0 / bash -n rc=0; shipped code-only rc=1 with the genuine body hit lost; legacy rc=0 shows each; shipped count_region equals the full directive; A36's shipped trace is the poisoned F,T,F,F); A38 verified node --check rc=0 with shipped code-only rc=1 / legacy rc=0 (shipped cause W2, not shebang poisoning)) |
-| Honest risk rating defensible under adversarial review | **NO — self-review FAILED / HELD** | §8 discloses the in-scope overcount trade-offs (R3) with pins, but **two knowing dangerous residuals REMAIN**: the out-of-scope C/C++ preprocessing header-name and SQL client/dialect classes (§0.1), each reproduced first-hand and each suppressing a genuine hit. They falsify the absolute `watch_item` and the no-knowing-dangerous-residual claim. The in-scope design (a2)+(a3) may still be implementable as specified, but **the contract as a whole is NOT freezable and NOT a review target** without the maintainer's §5 Q14 choice |
+| Honest risk rating defensible under adversarial review | **yes — with the residual claim scoped to a fresh audit** | §8 discloses the in-scope overcount trade-offs (R3) with pins. The two classes that falsified v1.6's residual claim are now IN scope and CLOSED — (a4) for C/C++ preprocessing header-names (A39–A43/P39–P43), (a5) for SQL client lines (A45–A48/P45–P48) — each reproduced first-hand on this host, with dedicated preservation controls A44/P44 and A49/P49 proving normal C/SQL block comments survive. **Scope of the no-knowing-dangerous-residual claim:** it is asserted **only** for the classes this contract has actually examined and for the fresh targeted audit behind §0.1/§0.1.1 — it is NOT a claim of exhaustive tokenizer safety across all languages, and any newly reproduced dangerous class falsifies it again and blocks under the round-4 critical-only rule. Two disclosed, watch-item-SAFE divergences remain and are not residuals in the dangerous direction: the (a4) skipped-group overcount (§0.1.1 finding 1) and the pre-existing ambiguity/force-count overcounts (R3) |
