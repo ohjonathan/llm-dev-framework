@@ -609,3 +609,27 @@ direct-run verifiers (Template 15 evidence rule).
      action**: no byte of implementation or contract changed, no v1.8 exists
      yet, no packet was built, no seat was dispatched, and no provider was
      contacted. Nothing is staged or committed.
+
+- 2026-07-17 (Phase-A v1.8 CORRECTION authored locally under transition
+  authority `a4c0e716`; prepared for target freeze): all seven Codex
+  round-4 findings are addressed without altering the immutable failed-board
+  record. **B4-CX-01:** all eleven P39-P49 manifest needles now use the
+  satisfiable `PASS [i150] P…` form. **B4-CX-02:** M-G primaries are limited
+  to helper-dependent A39-A43/P41/P43; routing, negative recognition, block
+  authority, resume, and SQL rows are explicit controls. **B4-MJ-01:** the
+  contract names exactly three count/seed divergences and M-E covers the SQL
+  executable-client consumer effects. **B4-MJ-02:** `_PY_LIKE`, `_C_LIKE`,
+  and `_SQL_LIKE.multiline_quotes` have separate §11 anchors.
+  **B4-MJ-03:** `_scan_cpp_header_name` has an exact introducer index and
+  tagged closed/ambiguous/None caller protocol. **B4-MN-01:** E2E failures
+  identify exit, missing-required, and present-forbidden dimensions.
+  **B4-MN-02:** `shasum -a 256` is required for mutation restoration. Matrix
+  remains **49/49/12/8** and the four governed implementation paths are
+  unchanged. Manifest schema and all four adopter conformance checks pass;
+  YAML safe-load and `git diff --check` pass; duplicate P39-P49 prefix count
+  is zero. The external author handoff was unavailable, so the local
+  lifecycle orchestrator applied the bounded reviewer-directed corrections;
+  no external repository content was sent in that failed handoff. No new
+  B.1/B.3, packet, dispatch, provider contact, or product change occurred.
+  The SUBSEQUENT commit carrying these audited bytes is the Phase-C target;
+  certification remains held and D round 4 remains the ceiling.
