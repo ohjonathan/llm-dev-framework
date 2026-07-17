@@ -46,14 +46,16 @@ direct-run verifiers (Template 15 evidence rule).
 | B.1 | orchestrator (dispatcher) | **halted (round 1 incomplete, 2/3 countable)** | `docs/reviews/i150-token-B.1-r1-failed-gate-adjudication.md`; verdict copies `…-B.1-codex-peer.r1.md` (Request changes, watch-item BREACHED, 2 blockers + 1 major) and `…-B.1-gemini-alignment.r1.md` (Approve, CLEAN); full wave evidence under `review-board/i150-token/` | direct-run: preflights green (cli-probe 5/5; codex logged in; NeuralWatt vars present; GLM mutex free; GLM id+prompt secret-scan clean); frozen target `9195a1bd` in intent; glm seat failed `malformed-output` (zero-byte stdout after its two permitted reads; no receipt; no S6a); `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches` (captured at `review-board/i150-token/B.1-r1-require-complete.txt`) | 2026-07-16 |
 | B.3 | meta-consolidator:claude (self_review) | not authored (consolidation halt: missing family verdict) | failed-gate adjudication stands in as the round record | see B.1 row | 2026-07-16 |
 | B.1 r2 (prep) | orchestrator (dispatcher) | **HALTED — round 2 INCOMPLETE, 0/3 countable (orchestrator process-lifetime kill). All audits had CLEARED and every required preflight was green; the one authorized wave WAS dispatched concurrently (round 2, same frozen target), then the hosting tool killed all three background wrapper tasks at the dispatching turn's exit before any seat completed. No result file, no round-2 receipt, no verdict, no S6a. Same-round retry forbidden; B.3/C/D.2/D.3/D.4/D.5 closed for this attempt; maintainer authority required for any future new round. Adjudication: docs/reviews/i150-token-B.1-r2-orchestrator-kill-adjudication.md** | fresh whole packet bound ONLY to the v1.5 replacement target `6fa28e02d1c62cbdaf1c5d042d5f03dd66451bd1`: `review-board/i150-token/B.1.r2-dispatch-intent.yaml` (route/trust/model fields unchanged) + corrected `review-board/i150-token/prompts/B.1-codex-peer.r2.prompt.md`, `…/B.1-gemini-alignment.r2.prompt.md` (self-contained commit-bound static packet), `…/B.1-glm-adversarial.r2.prompt.md` | direct-run, exact chronology: the FIRST prompt correction removed the authored gemini summary in favor of a target-bound `git show` read plan — the second independent audit found that plan INFEASIBLE under the frozen gemini capability row (`shell:false`, `git:false`, static-inspection only; the AGY wrapper transmits only the canonical prompt bytes), so its "ALL corrected / full canonical scaffold" claim was PREMATURE. The SECOND correction (this commit) replaces the read plan with a self-contained static packet embedding the COMPLETE EXACT bytes of the spec, kickoff, and manifest at the target between delimited markers carrying per-path blob ids — mechanically re-proven byte-identical to `git show` (sha256) with marker blob ids matching the target — and no shell/git/tool requirement remains; the invalid halted-status alternative was removed (F35 requires a completed status; an unreadable packet yields a completed artifact with a bare `Request changes`/`Reject` and the stated limitation); the GLM watch-item instruction no longer states the invariant (the reviewer must locate, quote, and adjudicate the manifest's `watch_item` value itself) and the GLM issues scaffold carries the canonical `### Blocking (Critical)` seven-column table plus `### Should-fix (Major)` / `### Minor`. SCAN TRUTH (current packet, per the kickoff's scan scope): the REQUIRED production scans — the exact GLM board/dispatch id and the full final GLM prompt bytes — are CLEAN (and must be rerun immediately before actual transmission); OPTIONAL supplemental scans were also run: codex prompt CLEAN; the full gemini prompt returned ONE high-entropy finding localized entirely to the byte-exact frozen embedded input bytes (spec §11 anchor identifiers; the kickoff's own worktree-path and base-SHA assignment lines; a long manifest assertion name) — adjudicated a benign false-positive and NON-GATING under the frozen kickoff scope (lines 434-454 scope the outbound-prompt scan to GLM; lines 411-419 add no all-family requirement); the scanner is UNCHANGED, no allowance/suppression was added, and the embedded bytes remain exact. `git diff --check` is CLEAN after removing one trailing blank line at gemini-prompt EOF (outside the embedded bytes; extraction equality re-proven afterward). Dispatch remains gated on the standing audit protocol. | 2026-07-16 |
-| C | implementation-author:claude | pending | 4 governed paths | — | — |
-| D.2 | orchestrator (dispatcher) | pending | `docs/reviews/i150-token-D.2-*.md` | — | — |
-| D.3 | meta-consolidator:claude (self_review) | pending | `docs/reviews/i150-token-D.3-canonical-verdict.md` | — | — |
-| D.4 | fix-author:claude | pending (conditional) | `docs/reviews/i150-token-D.4-fix-summary.md` | — | — |
-| D.5 | orchestrator (dispatcher) | pending | `docs/reviews/i150-token-D.5-*-verifier.md` | — | — |
-| post-board falsification | orchestrator | pending | `review-board/i150-token/post-board-falsification-*.md` | — | — |
-| D.6 | final-approval (mechanical) | pending | `docs/reviews/i150-token-final-approval.md` | — | — |
-| E | orchestrator | pending | retro + log + Ontos archive + draft PR | — | — |
+| B.1 r3 | orchestrator (dispatcher) | **TERMINAL HARD HALT — round 3 incomplete, 2/3 countable; absolute review-round ceiling reached** | `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md`; Codex/Gemini verdicts and immutable wave evidence under `review-board/i150-token/` | batch `i150-token-B.1-round-3-20260717T025145Z`; all attempts launched within one second under a persistent foreground supervisor. Codex completed/direct-run and **Reject** with reproduced critical B-C1/watch-item BREACHED; Gemini/AGY completed/static and **Approve**, CLEAN; GLM failed `malformed-output` after one `glm-5.2` attempt (zero-byte stdout; no artifact/receipt/S6a). Exactly 2 r3 receipts. `verify-family-dispatch --require-complete` exit 1 — `FAILED — 1 violation(s) across 3 dispatches`; no retry/substitution/fallback/round 4. | 2026-07-17 |
+| B.3 r3 | meta-consolidator:claude (self_review) | not authored (terminal failed-gate adjudication only; not a canonical B.3 verdict) | `docs/reviews/i150-token-B.1-r3-failed-gate-adjudication.md` | incomplete board plus live blocker; no implementation authority | 2026-07-17 |
+| C | implementation-author:claude | **not reached — closed by B.1 r3 terminal halt** | 4 governed paths remain byte-identical to the effective base | round ceiling reached; Codex B-C1 requires a new Phase-A contract | 2026-07-17 |
+| D.2 | orchestrator (dispatcher) | **not reached — closed by B.1 r3 terminal halt** | none | Phase C never opened | 2026-07-17 |
+| D.3 | meta-consolidator:claude (self_review) | **not reached — closed by B.1 r3 terminal halt** | none | D.2 never opened | 2026-07-17 |
+| D.4 | fix-author:claude | **not reached — closed by B.1 r3 terminal halt** | none | no implementation or certifying board | 2026-07-17 |
+| D.5 | orchestrator (dispatcher) | **not reached — terminal stop occurred at B.1 r3** | none | absolute round ceiling; no certifying wave dispatched | 2026-07-17 |
+| post-board falsification | orchestrator | held / not run | none | maintainer-held; no completed board | 2026-07-17 |
+| D.6 | final-approval (mechanical) | held / not run | none | maintainer-held; strict P3 not certified | 2026-07-17 |
+| E | orchestrator | held / not run | no retro or Ontos session-end | maintainer-held; no push/PR/GitHub action | 2026-07-17 |
 
 ## Working notes (append-only)
 
@@ -248,3 +250,41 @@ direct-run verifiers (Template 15 evidence rule).
   supervisor so no turn boundary can kill them. Held: falsification, D.6,
   Phase E, Ontos session-end, push/PR/GitHub, substitution of any
   family/provider/model/trust tier.
+- 2026-07-17 (B.1 ROUND 3 TERMINAL HARD HALT): after all packet audits,
+  whole-lifecycle feasibility checks, route-specific readiness checks, and
+  required secret scans cleared, the maintainer explicitly approved
+  transmitting the exact packet to OpenAI Codex, Google/AGY Gemini, and
+  NeuralWatt/OpenCode GLM. One persistent foreground supervisor launched
+  all three immutable attempts within one second under shared batch
+  `i150-token-B.1-round-3-20260717T025145Z`; no wrapper was orphaned
+  and all locks were released. Codex completed/direct-run on
+  `gpt-5.6-sol` and returned **Reject**: critical B-C1 proves
+  shipped-compatible `count_region` text can make a closed same-line
+  triple string look open, seed phantom triple state, consume the next
+  genuine opener, and suppress the later genuine body hit. The orchestrator
+  independently reproduced the valid four-line file, shipped emission of
+  line 3, full-line CLOSED versus retained-region OPEN state, and specified
+  seed trace `[False, True, False, False]`; capture:
+  `review-board/i150-token/B.1-r3-blocker-reproduction.txt`.
+  Gemini/AGY completed/static and returned **Approve**, CLEAN. GLM made one
+  literal `glm-5.2` NeuralWatt attempt, read only the permitted
+  spec/manifest, detected no 429, used no fallback, exited provider-side 0,
+  but emitted ZERO stdout bytes and no verdict; the wrapper truthfully
+  recorded `malformed-output`, no artifact/receipt/S6a. Exactly two r3
+  receipts exist. `verify-family-dispatch --require-complete` exited 1:
+  `FAILED — 1 violation(s) across 3 dispatches` (captured at
+  `review-board/i150-token/B.1-r3-require-complete.txt`). Round 3 is
+  the absolute ceiling: no retry, substitution, fallback, evidence upgrade,
+  carryover, or round 4; B.3 was not authored; C/D.2/D.3/D.4/D.5 were not
+  opened and D.5 was not reached. Exact terminal status:
+  `i150-token: halted at B.1 round 3; 2/3 countable; Codex Reject with
+  reproduced B-C1; GLM malformed-output; round ceiling reached; D.5 not
+  reached; strict P3 not certified; #150 and #207 remain open; maintainer
+  authority required.`
+  Closeout validation: schema, manifest conformance 4/4, grep gates,
+  forbidden-symbol scan, review-seat check, 62-path scope check, and the
+  non-raw staged whitespace check all passed. Full
+  `bash scripts/verify-all.sh` **PASSED**; the sole skip was the
+  operator-opt-in NeuralWatt live probe. Whole-index whitespace findings
+  are confined to the immutable, hash-bound Codex raw stderr capture and
+  were not normalized.
