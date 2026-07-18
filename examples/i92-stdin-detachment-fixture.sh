@@ -133,8 +133,10 @@ wait "$holder_pid" 2>/dev/null || true
 # ---------------------------------------------------------------------
 # Lines in the wrapper that invoke the resolved external CLI. We classify
 # each by how it sources stdin and assert each is SAFE: it either delivers
-# the prompt on stdin via the prompt-file redirect, or detaches with
-# `</dev/null`. Anything else is a HANG RISK and fails the guard.
+# the prompt on stdin via the prompt-file redirect, detaches with
+# `</dev/null`, or is routed through the `run_dispatch_command` wrapper
+# (Issue #122), which always supplies the child stdin itself. Anything else
+# is a HANG RISK and fails the guard.
 #
 # We scan two CLASSES of live external-CLI invocation:
 #
@@ -213,7 +215,12 @@ guard_report="$(awk '
 
     # SAFE if the logical command delivers the prompt on stdin (prompt-file
     # redirect) or detaches stdin (</dev/null). Otherwise it is a hang risk.
-    safe = (logical ~ /<"\$canonical_prompt_abs"/ || logical ~ /<"\$prompt_file"/ || logical ~ /<\/dev\/null/)
+    # Issue #122: an invocation routed through the `run_dispatch_command`
+    # wrapper is stdin-safe BY CONSTRUCTION — the wrapper always supplies the
+    # child stdin from its 2nd positional arg (a prompt file, or /dev/null when
+    # empty), so the child never inherits the never-EOF stdin of a
+    # backgrounded runner.
+    safe = (logical ~ /<"\$canonical_prompt_abs"/ || logical ~ /<"\$prompt_file"/ || logical ~ /<\/dev\/null/ || logical ~ /(^|[[:space:]])run_dispatch_command[[:space:]]/)
     printf "%s\t%d\t%s\n", (safe ? "SAFE" : "UNGUARDED"), startln, logical
     logical=""
   }

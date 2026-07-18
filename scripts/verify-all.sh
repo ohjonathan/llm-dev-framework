@@ -2086,6 +2086,15 @@ else
 fi
 echo
 
+# V2-I122 (#122): dispatch-family-review.sh --timeout process-group watchdog.
+echo "::: dispatch-timeout-fixture.sh (V2-I122) :::"
+if bash "$bundle/examples/dispatch-timeout-fixture.sh"; then
+  :
+else
+  failed+=("dispatch-timeout-fixture.sh")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
