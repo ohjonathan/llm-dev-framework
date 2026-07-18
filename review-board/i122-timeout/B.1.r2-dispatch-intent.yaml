@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i122-timeout
+deliverable_id: i122-timeout
+strict_p3_claim: true
+review_target_commit: e1a458569d95c5750bae556de0e9a8953a2155b8
+review_board_classification:
+  mode: i122_timeout_b1_r2_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "i122-timeout B.1 round 2 against the post-fix head e1a458569d95c5750bae556de0e9a8953a2155b8 (PR #235). Round 1 was infeasible (0/3 countable: AGY 1.0.8 < 1.1.1, GLM creds absent, codex F35 extraction failed); its advisory codex review found three reproduced blockers (B1 group-SIGKILL skipped on early leader exit + diagnostic clobber; B2 timed_out inferred from exit 124; B3 empty --timeout silently disabled the watchdog), all now fixed on this head. Round 2 re-reviews the FIXED code. GLM creds are now provisioned; AGY is still 1.0.8 so the gemini seat is expected to halt at the version preflight — this is a maintainer-known 2/3 wave that CANNOT certify (recorded, not upgraded). Counted roster unchanged: codex (peer), gemini via AGY (alignment), attested glm (adversarial); Claude excluded. No cross-round stitching; no same-round retry; fallback_models empty."
+dispatches:
+  - dispatch_id: i122-timeout-b1r2-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-codex-peer.r2.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-codex-peer.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-2 peer review of the i122-timeout tactical dispatch-watchdog half at e1a458569d95c5750bae556de0e9a8953a2155b8, with working repository shell execution. Verify the three Round-1 blocker fixes actually hold — (B1) the whole process group is SIGKILLed after the bounded grace even when the leader exits first, and the process-timeout diagnostic is not clobberable by a surviving descendant; (B2) timed_out is driven by the out-of-band --marker signal, NOT exit_code==124, so a provider's own exit 124 is not mislabelled; (B3) a trailing/empty --timeout fails with exit 64 before provider execution — reproducing each. Then do a fresh independent review for any remaining defect. Confirm the frozen scope (RP-3 semantics, run_event_log, AGY classification, #123 telemetry untouched)."
+    status: pending
+  - dispatch_id: i122-timeout-b1r2-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-gemini-alignment.r2.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-gemini-alignment.r2.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-2 alignment review of the i122-timeout tactical dispatch-watchdog half at e1a458569d95c5750bae556de0e9a8953a2155b8 from the static packet only. Judge scope containment and additive/truthful reporting after the Round-1 fixes. (Expected to halt at the AGY version preflight on this machine.)"
+    status: pending
+  - dispatch_id: i122-timeout-b1r2-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i122-timeout/B.1-glm-adversarial.r2.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-glm-adversarial.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-2 adversarial review of the i122-timeout tactical dispatch-watchdog half at e1a458569d95c5750bae556de0e9a8953a2155b8. ATTACK the three Round-1 fixes: (B1) can a descendant still survive the group kill (SIGTERM-ignoring, double-fork, fast grandchild) or clobber the diagnostic? (B2) can timed_out still be false-positive/negative — a provider exit 124 that is NOT a timeout, or a real timeout whose marker is missed? (B3) can any --timeout value (empty, whitespace, next-is-flag, huge, unicode) bypass validation into unbounded execution? Also re-attack the no-timeout passthrough byte-fidelity and any scope creep. Report only what commit-scoped inspection substantiates."
+    status: pending

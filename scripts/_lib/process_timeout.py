@@ -75,8 +75,12 @@ def terminate_group(proc: subprocess.Popen, grace_seconds: float = GRACE_SECONDS
     # Give the group a bounded chance to exit gracefully on SIGTERM. We wait
     # on the leader as a proxy for progress, but do NOT return early: we must
     # still SIGKILL the group to catch any surviving descendant.
-    deadline = time.time() + grace_seconds
-    while time.time() < deadline and proc.poll() is None:
+    #
+    # B.1 finding B4: use a MONOTONIC clock for the grace deadline — wall-clock
+    # time (time.time()) can jump backward (NTP step, manual set) and prolong
+    # the grace past its bound, delaying the SIGKILL and the durable diagnostic.
+    deadline = time.monotonic() + grace_seconds
+    while time.monotonic() < deadline and proc.poll() is None:
         time.sleep(0.05)
     try:
         os.killpg(pgid, signal.SIGKILL)

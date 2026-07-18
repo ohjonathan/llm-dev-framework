@@ -105,3 +105,40 @@ natural exit 124 does NOT create the marker (not flagged timed_out). The
 strengthened `examples/dispatch-timeout-fixture.sh` passes all four cases
 (A TERM-sensitive kill, B TERM-ignoring kill, C natural-124-not-timeout, D
 trailing-`--timeout`-exit-64). Repository `verify-all` re-run after the fixes.
+
+## Round 2 (2026-07-17) — re-review of the fixes; still HELD
+
+The maintainer provisioned the NeuralWatt/GLM credentials and authorized a
+Round-2 wave against the post-fix head `e1a458569d95c5750bae556de0e9a8953a2155b8`
+(codex peer + gemini alignment + glm adversarial). Outcome — **again 0/3
+countable; strict-P3 remains HELD / not certified**:
+
+- **glm / OpenCode+NeuralWatt:** the attested route now **connects** (creds
+  live) — opencode checked out the target commit, ran the fixture, and began
+  mutation non-vacuity testing. It ended with `opencode_dispatch_failure_class:
+  local-cli-error` and no verdict artifact — a local opencode substrate fault
+  (the external-directory/mutation tool-permission class, matching the i150
+  precedent), which per i205 suppresses retry. The credential blocker is
+  resolved; an opencode-substrate blocker remains.
+- **gemini / AGY:** still halted at the version preflight — AGY is still 1.0.8
+  (< required 1.1.1). Unchanged.
+- **codex:** ran a full direct-run re-review but its stdout was again duplicated,
+  so F35 extraction failed (uncountable). Its advisory content **verified all
+  three Round-1 fixes hold** (B1 group-SIGKILL + intact diagnostic; B2 marker-not-
+  124 `timed_out`; B3 empty-`--timeout` exit 64, each reproduced) and found one
+  new reproduced blocker:
+  - **B4** — `process_timeout.terminate_group` used `time.time()` (wall clock)
+    for the grace deadline; a backward clock step prolongs the bounded grace
+    (reproduced: 102 polls during a 2 s grace under a −100 s step). **Fixed** by
+    switching the deadline + loop to `time.monotonic()`.
+
+An initial Round-2 dispatch of codex/glm rc-64'd at the `prompt-artifact-path-drift`
+preflight (round-2+ prompts must cite the `--artifact-path`) — a kickoff-prompt
+error corrected before any provider call, then re-dispatched; no evidence lost.
+
+Net after Round 2: four reproduced blockers (B1–B4) found across the two rounds
+and **all fixed**; the GLM route is validated as reachable; but certification is
+still **infeasible on this machine** (gemini/AGY version + glm/opencode substrate),
+so **strict-P3 is HELD**. Rounds consumed: 2 of the Round-3 ceiling. No Round 3
+was attempted — it could not change the 3/3 infeasibility (two routes remain
+structurally down), and the mandate forbids cycling a foregone-infeasible board.
