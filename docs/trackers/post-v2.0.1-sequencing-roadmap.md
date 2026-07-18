@@ -31,11 +31,11 @@ stays OPEN**. Move 5 remains closed **only** by its existing maintainer disposit
 (no Move-5 deliverable relabeled complete). **Move 6 remains unauthorized and
 unstarted**, and still begins with `i94-route`. See the Move-4 closeout note below
 and [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md).
-Scope: the 20 open GitHub issues (#66, #87, #94, #121–#126, #129, #138,
+Scope: the 18 open GitHub issues (#66, #87, #94, #123–#126, #129, #138,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
-#216; #205–#207 are the 2026-07-09
+#216, and #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4); #205–#207 are the 2026-07-09
 review findings, #208 is the V2-LCP umbrella, #214 the evidence-relocation
-RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74, V2-I95, EH-12,
+RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74, EH-12,
 EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
@@ -348,10 +348,12 @@ condition through explicit maintainer deferral:
 
 The action table above is retained as the historical Move-5 plan. This closure
 does **not** authorize or begin Move 6 (`i94-route` or any other Move-6
-deliverable); those rows remain `pending`. The closure is recorded even though
-the strict-sequential ruling has Moves execute 0→6 in order and Move 4 has not
-run: it is an explicit maintainer disposition of Move 5 only, not an assertion
-that Move 4 completed.
+deliverable); those rows remain `pending`. The closure was recorded out of strict order: as of this 2026-07-17
+disposition the strict-sequential ruling had Moves execute 0→6 and Move 4 had
+not yet run, so this is an explicit maintainer disposition of Move 5 only — it
+asserts no board result or certification and did not assert that Move 4 had
+completed. **(Update: Move 4 has since completed on 2026-07-18 — see the Move-4
+closeout note above and the register rows.)**
 
 ## Move 6 — remaining implementation
 
