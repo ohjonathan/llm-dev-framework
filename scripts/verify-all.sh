@@ -88,6 +88,7 @@ checks=(
   "verify-capability.sh"
   "verify-goal-card.sh"
   "verify-falsification-loop.sh"
+  "verify-artifact-library.sh"
   "verify-c4-shadow-equivalence.sh"
   "verify-eh15b-must-fire-corpus.sh"
   "verify-fix-summary-regressions.sh"
@@ -2092,6 +2093,17 @@ if bash "$bundle/examples/dispatch-timeout-fixture.sh"; then
   :
 else
   failed+=("dispatch-timeout-fixture.sh")
+fi
+echo
+
+# V2-I95 (#236): Artifact Library verifier mutation battery (fail-closed proof).
+# The positive check runs from the checks=() array above; this asserts the
+# verifier actually fires on missing / mutated / malformed / duplicate templates.
+echo "::: verify-artifact-library.sh --selftest (V2-I95) :::"
+if bash "$here/verify-artifact-library.sh" --selftest; then
+  :
+else
+  failed+=("verify-artifact-library.sh --selftest")
 fi
 echo
 

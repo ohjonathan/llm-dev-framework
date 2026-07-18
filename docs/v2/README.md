@@ -5,6 +5,7 @@ status: active
 depends_on:
   - v2-master-proposal
   - v2-artifact-library-proposal
+  - v2-artifact-library
   - v2-goal-mode-integration-proposal
   - v2-loop-engineering-control-plane-proposal
   - v2-implementation-tracker
@@ -47,6 +48,10 @@ logs.
   `V2-I95`, a non-gating adapter/user-surface slice for reusable artifact
   accelerators such as PR descriptions, review comments, issue intake, and
   changelog entries.
+- [**Artifact Library**](artifact-library.md) — the implemented library index
+  and usage contract for the non-gating artifact accelerators under
+  `templates/artifacts/` (the `V2-I95` GitHub-boundary six), including the
+  metadata contract and the load-bearing `lifecycle_effect: none` boundary.
 - [Goal-Mode Integration proposal](goal-mode-integration-proposal.md) —
   registers `V2-I96`, a non-gating adapter/user-surface slice for generated
   goal cards that a human orchestrator can paste into Codex, Claude Code, AGY,
