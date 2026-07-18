@@ -51,6 +51,10 @@ result_override=""
 host_audit="no"
 adopter_root_override=""
 manifest_override=""
+# V2-I94 (Move 6, W0-L4): OPTIONAL read-only run-state store for resolving a
+# receipt's route_resolution_sha256 binding. Empty => resolution left unchecked
+# (a non-gating warning); never a mandatory dependency for legacy verification.
+run_state_store_override=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -61,12 +65,13 @@ while [[ $# -gt 0 ]]; do
     --host-audit)        host_audit="yes" ;;
     --adopter-root)      shift; adopter_root_override="${1:-}" ;;
     --manifest)          shift; manifest_override="${1:-}" ;;
+    --run-state-store)   shift; run_state_store_override="${1:-}" ;;
     -h|--help)
       cat <<'USAGE'
 usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
                                  [--intent <path>] [--result <path>]
                                  [--host-audit] [--adopter-root <path>]
-                                 [--manifest <path>]
+                                 [--manifest <path>] [--run-state-store <path>]
 
 Cross-verify v1.3+ external family dispatch attestation files. Reads
 review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
@@ -96,6 +101,15 @@ Modes:
                       promoted / agy_transcript_final), not worker_file. FAIL under
                       --require-complete; INFO (non-gating) under
                       --allow-pending. Absent = no cross-check.
+  --run-state-store <p>  (v2 W0-L4 / V2-I94) OPTIONAL read-only run-state
+                      store used to resolve a receipt's route_resolution_
+                      sha256 binding. A well-formed hash that resolves is
+                      silent; one that resolves to no committed record, or
+                      when no store is supplied / the store is unavailable,
+                      emits a NON-GATING warning (dangling / unchecked).
+                      Never mandatory; never mutates run-state; never
+                      changes a strict-P3 verdict. Malformed hashes FAIL
+                      regardless of this flag.
 
 Default discovery verifies EVERY *-dispatch-intent.yaml under review-
 board/ (not just the latest); a bad earlier intent cannot be masked
@@ -174,7 +188,7 @@ for intent_file in "${intent_files[@]}"; do
   # loop continues through all discovered intents and reports the worst
   # outcome via rc_overall.
   rc=0
-  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" "$run_state_store_override" <<'PY' || rc=$?
 import importlib.util
 import json
 import os, sys, yaml, hashlib, subprocess, re, unicodedata
@@ -184,6 +198,11 @@ from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
 manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
+# V2-I94 (Move 6, W0-L4): OPTIONAL run-state store path for read-only
+# resolution of a receipt's route_resolution_sha256 binding. Empty => the
+# resolution is left explicitly unchecked (truthful non-gating warning), never
+# a false "resolved" and never a hard failure.
+run_state_store_path = sys.argv[8] if len(sys.argv) > 8 else ""
 
 # R30-B (v1.13.0): load cli_capability_matrix from the optional manifest
 # for the writes_files_non_interactively ↔ receipt artifact_source
@@ -2986,6 +3005,36 @@ for d in dispatches:
     if res.get("role") != role:
         add_problem(f"result.role {res.get('role')!r} != intent.role {role!r}")
 
+    # V2-I94 (Move 6, W0-L4): OPTIONAL route_resolution_sha256 shape + intent↔
+    # result binding consistency. Absence throughout is accepted (the field is
+    # additive/optional; legacy and grandfathered flows are unaffected). This is
+    # a pure content-linkage check: it has NO effect on strict_p3_core, family/
+    # provider cardinality, evidence trust tier, route-trust derivation,
+    # certification, or capability scoring. The binding is by
+    # route_resolution_sha256 CONTENT only — never via run_id (L4 §4).
+    _intent_rrs = d.get("route_resolution_sha256")
+    if _intent_rrs is not None and not PROBE_HASH_RE.match(str(_intent_rrs)):
+        add_problem(
+            f"route_resolution_sha256 (intent) {_intent_rrs!r} is malformed "
+            f"(must match ^sha256:[0-9a-f]{{64}}$)")
+    if res is not None:
+        _result_rrs = res.get("route_resolution_sha256")
+        if _result_rrs is not None and not PROBE_HASH_RE.match(str(_result_rrs)):
+            add_problem(
+                f"route_resolution_sha256 (result) {_result_rrs!r} is malformed "
+                f"(must match ^sha256:[0-9a-f]{{64}}$)")
+        if _intent_rrs is None and _result_rrs is not None:
+            add_problem(
+                f"route_resolution_sha256: result claims {_result_rrs!r} but the "
+                f"bound intent omits it — result invention is refused (no frozen "
+                f"producer contract authorizes a result-only source)")
+        elif (_intent_rrs is not None and _result_rrs is not None
+              and str(_intent_rrs) != str(_result_rrs)):
+            add_problem(
+                f"route_resolution_sha256: result {_result_rrs!r} != intent "
+                f"{_intent_rrs!r} — the binding must be copied verbatim, never "
+                f"restamped")
+
     # v1.10.0 Slice 2: explicit `family: agy` rejection. AGY is an
     # execution-CLI substrate for Gemini-family work, NOT a separate
     # review family. The intent must declare `family: gemini` even
@@ -4965,6 +5014,35 @@ if receipt_inventory_rel:
         _bundle_dispatch_ids = {
             str(d.get("dispatch_id") or "") for d in dispatches if isinstance(d, dict)
         }
+        # V2-I94 (Move 6, W0-L4): resolve an OPTIONAL read-only run-state store
+        # ONCE for this inventory so a receipt's route_resolution_sha256 binding
+        # can be checked against committed L1 route_resolutions. Strictly
+        # opportunistic: no store (or an unavailable/unopenable one) yields a
+        # truthful NON-GATING "unchecked" warning — never a false "resolved" and
+        # never a hard failure (W0-L4 is additive; legacy verification keeps no
+        # mandatory store dependency). resolution_by_hash is SELECT-only.
+        _rrs_store = None
+        _rrs_store_status = "unavailable"
+        _rrs_store_note = ""
+        if run_state_store_path:
+            try:
+                # The framework's OWN _lib (resolved from the trusted bundle) is
+                # added to sys.path so the run-state modules' bare sibling imports
+                # resolve; the same read surface run_state_posture uses.
+                _lib_dir = str((Path(bundle) / "scripts" / "_lib").resolve())
+                if _lib_dir not in sys.path:
+                    sys.path.insert(0, _lib_dir)
+                import run_state_posture as _rs_posture
+                import run_state_store as _rs_store_mod
+                # Fail-closed preflight: raises on a missing / empty / unopenable
+                # path and NEVER creates the file (read-only URI probe).
+                _rs_posture._assert_openable_store_path(run_state_store_path)
+                _rrs_store = _rs_store_mod.RunStateStore(run_state_store_path)
+                _rrs_store_status = "available"
+            except Exception as _rrs_exc:
+                _rrs_store = None
+                _rrs_store_status = "unavailable"
+                _rrs_store_note = f"{type(_rrs_exc).__name__}: {_rrs_exc}"
         for _index, _receipt in enumerate(_receipts):
             if not isinstance(_receipt, dict):
                 _receipt_problems.append(
@@ -4974,6 +5052,56 @@ if receipt_inventory_rel:
                 continue
             if str(_receipt.get("dispatch_id") or "") not in _bundle_dispatch_ids:
                 continue
+            # V2-I94 (Move 6, W0-L4): OPTIONAL route_resolution_sha256 binding on
+            # THIS receipt. Runs for EVERY bundle receipt (before the OpenCode/XDG
+            # early-continues below) because the binding is family-agnostic.
+            _rid = str(_receipt.get("run_id") or _receipt.get("dispatch_id") or "<receipt>")
+            _did_r = str(_receipt.get("dispatch_id") or "")
+            _receipt_rrs = _receipt.get("route_resolution_sha256")
+            if _receipt_rrs is not None:
+                _receipt_rrs_wellformed = bool(PROBE_HASH_RE.match(str(_receipt_rrs)))
+                if not _receipt_rrs_wellformed:
+                    _receipt_problems.append(
+                        f"receipt {_rid}: route_resolution_sha256 {_receipt_rrs!r} "
+                        f"is malformed (must match ^sha256:[0-9a-f]{{64}}$)")
+                # Consistency: bound by dispatch_id + CONTENT hash, NEVER by
+                # run_id (legacy receipt run_id and v2 run-state run_id are
+                # distinct and are never equated; L4 §4).
+                _res_row = results_by_id.get(_did_r)
+                _res_rrs = _res_row.get("route_resolution_sha256") if isinstance(_res_row, dict) else None
+                _int_row = intent_by_id.get(_did_r)
+                _int_rrs = _int_row.get("route_resolution_sha256") if isinstance(_int_row, dict) else None
+                if _res_rrs is not None and str(_res_rrs) != str(_receipt_rrs):
+                    _receipt_problems.append(
+                        f"receipt {_rid}: route_resolution_sha256 {_receipt_rrs!r} "
+                        f"!= result {_res_rrs!r} (binding must be copied verbatim)")
+                if _int_rrs is None and _res_rrs is None:
+                    _receipt_problems.append(
+                        f"receipt {_rid}: route_resolution_sha256 {_receipt_rrs!r} "
+                        f"is invented — neither the bound intent nor result "
+                        f"declares it (no frozen producer contract authorizes a "
+                        f"receipt-only source)")
+                # W0-L4 resolution disposition (read-only; NON-GATING). Only for a
+                # well-formed hash — a malformed value already FAILed above.
+                if _receipt_rrs_wellformed:
+                    if _rrs_store_status != "available":
+                        _extra = f"; {_rrs_store_note}" if _rrs_store_note else ""
+                        print(
+                            f"WARNING route-resolution-binding-unchecked: receipt "
+                            f"{_rid} route_resolution_sha256={_receipt_rrs} was not "
+                            f"resolved against L1 run-state (no available store"
+                            f"{_extra}). Not a resolution; no strict-P3 verdict "
+                            f"changed.")
+                    else:
+                        _rrs_row = _rrs_store.resolution_by_hash(str(_receipt_rrs))
+                        if _rrs_row is None:
+                            print(
+                                f"WARNING route-resolution-binding-dangling: "
+                                f"receipt {_rid} route_resolution_sha256="
+                                f"{_receipt_rrs} resolves to no committed "
+                                f"route_resolutions row (dangling; receipt not "
+                                f"restamped; no strict-P3 verdict changed).")
+                        # resolved => silent (no warning)
             _env = _receipt.get("command_env_redacted")
             if not isinstance(_env, dict):
                 continue
