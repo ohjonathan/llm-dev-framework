@@ -205,3 +205,21 @@ GLM concur-with-caveats). Per the maintainer's decision, the blocker was fixed a
 **one exceptional re-review** (beyond the normal Round-3 ceiling, on maintainer
 authority) was authorized against the post-fix head. strict-P3 remains HELD
 throughout; no `strict_p3_review_complete` is claimed.
+
+## Exceptional re-review (maintainer-authorized) — 2026-07-17: BOTH CONCUR
+
+Against the post-fix head `4561202e7319e7c8c00a24701f0611219d4a8d93`, the maintainer-authorized
+exceptional two-seat re-review produced two clean, countable, concurring verdicts:
+
+- **Codex (peer): `Approve`** (`status: completed`, receipt appended). Confirmed the Round-3 blocker
+  is resolved — reproduced Case G at the target commit: a timed-out OpenCode/glm dispatch now
+  persists a failed result with `timed_out: true`, `exit_code: 124`, `dispatch_timeout_seconds: 1.0`,
+  wrapper exit 1. Re-confirmed B1–B4 + P1a + P1b hold and scope is unchanged.
+- **GLM (adversarial): `Concur`** (`status: completed`, receipt appended). Canonical-vocab verdict;
+  in-repo static inspection substantiated no residual in-scope blocker.
+
+**Maintainer condition met:** both Codex and GLM concur. This is a **two-family maintainer-authorized
+concurrence**, explicitly NOT strict-P3 three-family certification (gemini/AGY intentionally absent
+per the maintainer's no-AGY-upgrade ruling); `strict_p3_certified` stays false and no
+`strict_p3_review_complete` is emitted. The canonical strict-P3 verifier is NOT claimed to pass.
+Merge remains a distinct maintainer action (merge-authority boundary).

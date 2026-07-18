@@ -34,3 +34,113 @@ receipts:
   promoted_artifact_sha256: 38e6440c20cc369da2e35e9f430561939bad2cf2ac1438bb468be7f2612413c3
   recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
   dispatch_batch_id: auto-i122-timeout-B.1-round-3
+  superseded_by_run_id: i122-timeout-b1r4-codex-peer.r4.c20260718T052645Z.27219.82419d3203946710021eba30b81fc138-peer
+  superseded_at: '2026-07-18T05:35:06Z'
+  supersession_reason: redispatch round 4
+- run_id: i122-timeout-b1r4-glm-adv.r4.c20260718T052649Z.27575.6eb8c6d309f8bc8034e89f95fe7900d5-adversarial
+  dispatch_id: i122-timeout-b1r4-glm-adv
+  capture_id: i122-timeout-b1r4-glm-adv.r4.c20260718T052649Z.27575.6eb8c6d309f8bc8034e89f95fe7900d5
+  deliverable_id: i122-timeout
+  phase: B.1
+  round: 4
+  role: adversarial
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: 3fd63b45933cd8c72c1c73ec02de723c1c704952b919f707a895aac4f39f6795
+  input_artifact_sha256: 3fd63b45933cd8c72c1c73ec02de723c1c704952b919f707a895aac4f39f6795
+  output_artifact_path: review-board/i122-timeout/B.1-glm-adversarial.r4.md
+  output_artifact_sha256: c04691ccde526c9903ae6e0fb30719ded8a6712f081be1158a6a722926b3cfb0
+  transcript_or_log_path: review-board/i122-timeout/.raw/i122-timeout-b1r4-glm-adv.r4.c20260718T052649Z.27575.6eb8c6d309f8bc8034e89f95fe7900d5.raw.txt
+  stderr_path: review-board/i122-timeout/.raw/i122-timeout-b1r4-glm-adv.r4.c20260718T052649Z.27575.6eb8c6d309f8bc8034e89f95fe7900d5.stderr.redacted.txt
+  stderr_sha256: ed8d7fbe7320e975c34feb72bee03f75937aa32b581433379491d56fead83efb
+  started_at: '2026-07-18T05:26:50Z'
+  ended_at: '2026-07-18T05:29:33Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i122-timeout/B.1.r4-dispatch-intent.yaml
+  dispatch_result_path: review-board/i122-timeout/B.1.r4-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:c04691ccde526c9903ae6e0fb30719ded8a6712f081be1158a6a722926b3cfb0
+      artifact_source: worker_file
+      captured_at: '2026-07-18T05:29:33Z'
+      evidence_artifact_path: review-board/i122-timeout/.route-attestation/i122-timeout-b1r4-glm-adv.r4.c20260718T052649Z.27575.6eb8c6d309f8bc8034e89f95fe7900d5.live-probe.yaml
+      evidence_artifact_sha256: sha256:d68ce0a1f304db2d6912fc61495ac5e20b0c553814aa7b7b289e8cfcbfa58f85
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:3fd63b45933cd8c72c1c73ec02de723c1c704952b919f707a895aac4f39f6795
+      schema_version: 1
+      status: passed
+  dispatch_batch_id: auto-i122-timeout-B.1-round-4
+- run_id: i122-timeout-b1r4-codex-peer.r4.c20260718T052645Z.27219.82419d3203946710021eba30b81fc138-peer
+  dispatch_id: i122-timeout-b1r4-codex-peer
+  capture_id: i122-timeout-b1r4-codex-peer.r4.c20260718T052645Z.27219.82419d3203946710021eba30b81fc138
+  deliverable_id: i122-timeout
+  phase: B.1
+  round: 4
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: e2890e776c4cf9bc7f766a1558257ec3a9fd8071e4dc792396450709ab7aa046
+  input_artifact_sha256: e2890e776c4cf9bc7f766a1558257ec3a9fd8071e4dc792396450709ab7aa046
+  output_artifact_path: review-board/i122-timeout/B.1-codex-peer.r4.md
+  output_artifact_sha256: 2108758fcea7066833b392742a22b0ec191adfc8f5bdba0e3376251d42a7afa8
+  transcript_or_log_path: review-board/i122-timeout/.raw/i122-timeout-b1r4-codex-peer.r4.c20260718T052645Z.27219.82419d3203946710021eba30b81fc138.raw.txt
+  stderr_path: review-board/i122-timeout/.raw/i122-timeout-b1r4-codex-peer.r4.c20260718T052645Z.27219.82419d3203946710021eba30b81fc138.stderr.txt
+  stderr_sha256: 0083865d23a9f975ab80cbbda0b04237aa33da25211161fd26651191b386aba6
+  started_at: '2026-07-18T05:26:46Z'
+  ended_at: '2026-07-18T05:35:06Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i122-timeout/B.1.r4-dispatch-intent.yaml
+  dispatch_result_path: review-board/i122-timeout/B.1.r4-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 2108758fcea7066833b392742a22b0ec191adfc8f5bdba0e3376251d42a7afa8
+  promoted_artifact_sha256: 2108758fcea7066833b392742a22b0ec191adfc8f5bdba0e3376251d42a7afa8
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-i122-timeout-B.1-round-4
+  supersedes_run_ids:
+  - i122-timeout-b1r3-codex-peer.r3.c20260718T045633Z.65748.4866519747e3400be5b11f0a332337d5-peer
+  supersession_reason: redispatch round 4
