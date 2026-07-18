@@ -1,0 +1,36 @@
+schema_version: 1
+deliverable_id: i122-timeout
+receipts:
+- run_id: i122-timeout-b1r3-codex-peer.r3.c20260718T045633Z.65748.4866519747e3400be5b11f0a332337d5-peer
+  dispatch_id: i122-timeout-b1r3-codex-peer
+  capture_id: i122-timeout-b1r3-codex-peer.r3.c20260718T045633Z.65748.4866519747e3400be5b11f0a332337d5
+  deliverable_id: i122-timeout
+  phase: B.1
+  round: 3
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 6cf15dc1ae086797d33f9fc22b13947faea8e138b7264ac3ecee50a6eed1060b
+  input_artifact_sha256: 6cf15dc1ae086797d33f9fc22b13947faea8e138b7264ac3ecee50a6eed1060b
+  output_artifact_path: review-board/i122-timeout/B.1-codex-peer.r3.md
+  output_artifact_sha256: 38e6440c20cc369da2e35e9f430561939bad2cf2ac1438bb468be7f2612413c3
+  transcript_or_log_path: review-board/i122-timeout/.raw/i122-timeout-b1r3-codex-peer.r3.c20260718T045633Z.65748.4866519747e3400be5b11f0a332337d5.raw.txt
+  stderr_path: review-board/i122-timeout/.raw/i122-timeout-b1r3-codex-peer.r3.c20260718T045633Z.65748.4866519747e3400be5b11f0a332337d5.stderr.txt
+  stderr_sha256: 873effff0b2a073bc0e489b95cac190d74bb58a45714fcf2d71c92cc61ea2e43
+  started_at: '2026-07-18T04:56:33Z'
+  ended_at: '2026-07-18T05:01:02Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i122-timeout/B.1.r3-dispatch-intent.yaml
+  dispatch_result_path: review-board/i122-timeout/B.1.r3-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  artifact_source: raw_transcript_promoted
+  raw_transcript_sha256: 38e6440c20cc369da2e35e9f430561939bad2cf2ac1438bb468be7f2612413c3
+  promoted_artifact_sha256: 38e6440c20cc369da2e35e9f430561939bad2cf2ac1438bb468be7f2612413c3
+  recovery_caveat: 'raw_transcript_promoted: expected artifact not produced at <expected-artifact>'
+  dispatch_batch_id: auto-i122-timeout-B.1-round-3

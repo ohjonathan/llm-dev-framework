@@ -2667,6 +2667,57 @@ PY
 # and no cleanup. Best-effort residue may remain.
 opencode_fail_closed_if_unstable() {
   [[ "$opencode_capture_failed" == "1" ]] || return 0
+  # Issue #122 (B.1 R3 finding): a capture that failed BECAUSE the wrapper-owned
+  # --timeout deadline fired is a genuine timeout, not an opaque instability, and
+  # its truthful status MUST be reported. The bare fail-closed exit below runs
+  # before result serialization, so without this a timed-out OpenCode/glm
+  # dispatch would leave NO result file and the requested timed_out would be
+  # lost. Persist a truthful timeout result row (exit 124, timed_out: true,
+  # dispatch_timeout_seconds) first, then still fail closed. No capture-derived
+  # bytes are persisted — only the deadline fact and the honest exit status.
+  if [[ "${dispatch_timed_out:-0}" == "1" && -n "${result_file:-}" ]]; then
+    python3 - "$result_file" "$dispatch_id" "${capture_id:-}" "${canonical_family:-$family}" "$family" "$lens" "${expected_cli:-opencode}" "${dispatch_timeout_seconds:-}" "${started_at:-}" "${dispatch_round:-1}" "${test_mode:-0}" <<'PY' || true
+import os, sys, tempfile
+from datetime import datetime, timezone
+
+import yaml
+
+(_s, rf, did, cid, prov, fam, role, ecli, to_s, started, rnd, tm) = sys.argv
+doc = {}
+if os.path.exists(rf):
+    doc = yaml.safe_load(open(rf, encoding="utf-8")) or {}
+rows = [r for r in (doc.get("results") or []) if r.get("dispatch_id") != did]
+entry = {
+    "dispatch_id": did,
+    "capture_id": cid,
+    "round": int(rnd or "1"),
+    "family": fam,
+    "actual_executed_family": fam,
+    "role": role,
+    "execution_provider": prov,
+    "execution_cli": ecli,
+    "exit_code": 124,
+    "started_at": started,
+    "ended_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "status": "failed",
+    "dispatch_method": "external-cli",
+    "test_mode": tm == "1",
+    "fallback_attempts": [],
+    "timed_out": True,
+}
+try:
+    entry["dispatch_timeout_seconds"] = float(to_s)
+except (TypeError, ValueError):
+    pass
+rows.append(entry)
+doc["results"] = rows
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(rf) or ".")
+with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    yaml.safe_dump(doc, fh, sort_keys=False)
+os.replace(tmp, rf)
+PY
+    echo "dispatch-family-review: OpenCode dispatch hit the --timeout deadline; recorded timed_out result at $result_file" >&2
+  fi
   echo "dispatch-family-review: refusing — the OpenCode capture did not reach capture-stable${opencode_signal_latched:+ (latched signal: $opencode_signal_latched)}." >&2
   echo "    No classification, sanitization, or capture-derived persistence occurred. Best-effort residue may remain." >&2
   exit 1

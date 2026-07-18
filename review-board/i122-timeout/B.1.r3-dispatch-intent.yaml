@@ -1,0 +1,61 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i122-timeout
+deliverable_id: i122-timeout
+strict_p3_claim: false
+review_target_commit: 2ac53441f261df4ce80838cf596ce14b17297a83
+review_board_classification:
+  mode: i122_timeout_b1_r3_maintainer_two_family_concurrence
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_authorized_two_family_concurrence
+  rationale: "i122-timeout B.1 round 3 against post-fix head 2ac53441f261df4ce80838cf596ce14b17297a83 (PR #235). Rounds 1-2 were strict-P3 INFEASIBLE (gemini/AGY 1.0.8 < 1.1.1; GLM creds then opencode substrate; codex fence/extraction). The maintainer ruled 2026-07-17: DO NOT upgrade AGY; move forward provided BOTH codex and GLM concur. This is therefore an EXPLICIT TWO-FAMILY maintainer-authorized concurrence gate, NOT strict-P3 certification (the framework requires three non-author families; gemini is absent). strict_p3_certified stays false and no strict_p3_review_complete is claimed. Counted-for-this-gate seats: codex (peer, direct-run) and attested glm (adversarial, via OpenCode/NeuralWatt). Note glm evidence_cap is static-inspection here: the OpenCode sandbox auto-rejects external-directory (/tmp,/var) access, so glm cannot run the mktemp-based fixtures — it reviews by in-repo inspection + reasoning. Claude is the author family and excluded. No same-round retry; this is the terminal round (Round-3 ceiling; Round 4 forbidden)."
+dispatches:
+  - dispatch_id: i122-timeout-b1r3-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-codex-peer.r3.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-codex-peer.r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-3 (terminal) peer review of the i122-timeout tactical dispatch-watchdog half at 2ac53441f261df4ce80838cf596ce14b17297a83, with in-repo shell execution. Confirm every prior finding is resolved: B1 (unconditional group SIGKILL + durable diagnostic), B2 (out-of-band --marker timed_out, not exit-124), B3 (empty --timeout exit 64), B4 (monotonic grace), P1a (HUP/INT/TERM reap the helper's child group), P1b (--timeout wired into the OpenCode supervisor + truthful timed_out). Reproduce what you can in-repo (the fixture uses mktemp; if your sandbox blocks that, say so and fall back to inspection honestly). Emit the verdict as a BARE `## Verdict` word (Approve/Concur/Request changes/Reject) — NOT fenced."
+    status: pending
+  - dispatch_id: i122-timeout-b1r3-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i122-timeout/B.1-glm-adversarial.r3.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-glm-adversarial.r3.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-3 (terminal) adversarial review of the i122-timeout tactical dispatch-watchdog half at 2ac53441f261df4ce80838cf596ce14b17297a83, by IN-REPO static inspection only (the OpenCode sandbox auto-rejects external-directory /tmp,/var access, so do NOT attempt mktemp-based reproduction or copying the tree out — read the code and the fixture SOURCE with git show / grep within the working directory and reason). Attack the fixes B1-B4 + P1a/P1b for residual holes (process-group escape, diagnostic clobber, exit-124 vs marker, --timeout validation bypass, opencode-deadline wiring, no-timeout passthrough byte-fidelity, scope creep). Label evidence static-inspection. Emit the verdict as a BARE `## Verdict` word (Approve/Concur/Request changes/Reject) — NOT fenced."
+    status: pending

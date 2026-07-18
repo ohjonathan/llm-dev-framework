@@ -18,6 +18,9 @@
 #      isolated child group rather than orphaning it (B.1 finding P1a).
 #   F. The OpenCode/glm capture supervisor honors the wrapper-owned --timeout
 #      deadline (not its 3600s default) and records it (B.1 finding P1b).
+#   G. A timed-out OpenCode/glm dispatch through the FULL wrapper persists a
+#      truthful timed_out + exit-124 result row rather than failing closed with
+#      no result file (B.1 R3 finding — the gap Case F alone missed).
 
 set -uo pipefail
 
@@ -206,6 +209,77 @@ if [[ -n "$root_f" ]]; then
   fi
 else
   echo "  SKIP F could not create an OpenCode runtime root"
+fi
+
+# ---- Case G (B.1 R3 finding): a timed-out OpenCode/glm dispatch persists a result ----
+# Full-wrapper path (Case F tested the supervisor helper directly and missed
+# this): a wedged advisory-glm/opencode dispatch under --timeout must WRITE a
+# result row with timed_out: true + exit 124, not fail closed with no result.
+repoG="$tmp/G"
+mkdir -p "$repoG/review-board/.prompts" "$tmp/Gbin"
+printf 'Review.\n' > "$repoG/review-board/.prompts/p.md"
+cat > "$repoG/review-board/g-dispatch-intent.yaml" <<'YAML'
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+dispatches:
+  - dispatch_id: g-glm-peer
+    family: glm
+    role: peer
+    review_mode: focused-adversarial
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/g-glm-peer.md
+    prompt_path: review-board/.prompts/p.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    advisory_only: true
+    advisory_mode: route
+    advisory_reason: fixture pins opencode timeout result persistence
+    serving_provider: zai
+    wire_protocol: openai-compatible
+    evidence_trust_tier: self-asserted-router
+    opencode_provider_id: zai
+    opencode_model_ref: zai/glm-5.2
+    opencode_base_url_env: OPENCODE_BASE_URL
+    opencode_api_key_env: OPENCODE_API_KEY
+    endpoint_origin_label: zai
+    status: pending
+YAML
+cat > "$tmp/Gbin/opencode" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "opencode 1.18.3"; exit 0 ;;
+esac
+sleep 60
+SH
+chmod +x "$tmp/Gbin/opencode"
+set +e
+( cd "$repoG" && OPENCODE_BASE_URL="https://example.invalid" OPENCODE_API_KEY="dummy" \
+  bash "$script" \
+    --family glm --lens peer --phase B.1 --round 1 \
+    --prompt-file "$repoG/review-board/.prompts/p.md" --model glm-5.2 \
+    --dispatch-id g-glm-peer --artifact-path review-board/g-glm-peer.md \
+    --intent-file "$repoG/review-board/g-dispatch-intent.yaml" \
+    --result-file "$repoG/review-board/g-dispatch-result.yaml" \
+    --artifact-root review-board --adopter-root "$repoG" \
+    --expected-cli opencode --cli-binary "$tmp/Gbin/opencode" --test-mode \
+    --timeout 1s ) > "$tmp/G.out" 2>&1
+set -e
+if [[ -f "$repoG/review-board/g-dispatch-result.yaml" ]] && python3 - "$repoG/review-board/g-dispatch-result.yaml" <<'PY'
+import sys, yaml
+rows = (yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}).get("results", [])
+r = next((x for x in rows if x.get("dispatch_id") == "g-glm-peer"), {})
+sys.exit(0 if (r.get("timed_out") is True and r.get("exit_code") == 124
+               and r.get("dispatch_timeout_seconds") == 1.0) else 1)
+PY
+then
+  echo "  PASS G timed-out OpenCode/glm dispatch persists timed_out + exit 124 result"
+else
+  echo "  FAIL G opencode timeout did not persist a truthful timed_out result"; tail -4 "$tmp/G.out" 2>/dev/null; failures=$((failures+1))
 fi
 
 if [[ "$failures" -ne 0 ]]; then

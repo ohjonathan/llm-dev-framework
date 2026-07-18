@@ -170,3 +170,38 @@ raised three blocker-grade gaps; all are fixed on the follow-up commit:
 These were maintainer-review findings, not countable board-seat verdicts; strict-P3
 remains HELD. The remaining Round 3 should run only after AGY ≥ 1.1.1 and a working
 OpenCode/GLM substrate make all three routes viable.
+
+## Round 3 (terminal) + maintainer two-family ruling — 2026-07-17
+
+The maintainer ruled: **do not upgrade AGY; move forward provided BOTH Codex and
+GLM concur.** This is an EXPLICIT two-family maintainer-authorized concurrence
+gate, NOT strict-P3 (three non-author families) — `strict_p3_certified` stays
+false. A Round-3 two-seat wave (codex peer + glm adversarial) ran against
+`2ac5344`, with two prompt fixes: the verdict word must be a BARE `## Verdict`
+line (the R1/R2 codex fence made it shape_invalid), and GLM must inspect in-repo
+only (opencode auto-rejects external-dir `/tmp`/`mktemp`, which had caused its
+`local-cli-error`).
+
+- **GLM (adversarial):** produced a thorough in-repo review verifying B1–B4 +
+  P1a/P1b resolved, no scope creep, 2 non-blocking nits — verdict **`Approve with
+  nits`** (a concurrence). Formally flagged `shape_invalid` (the non-canonical
+  word "Approve with nits" is outside the accepted vocab `Approve|Concur|Request
+  changes|Reject`) and a content-triggered `local-cli-error`.
+- **Codex (peer):** clean, countable verdict this time (bare-verdict fix worked);
+  verified B1–B4 + P1a hold, but returned **`Request changes`** on one new
+  reproduced blocker:
+  - **R3-blocker** — the GLM/OpenCode `--timeout` *bounds* the wedged child
+    (P1b's deadline works), but a timed-out capture is classified *unstable*, so
+    `opencode_fail_closed_if_unstable` exits BEFORE result serialization → NO
+    dispatch-result file → the truthful `timed_out` is never persisted. Codex
+    reproduced it end-to-end; fixture Case F had tested `opencode_capture.py`
+    directly and missed the wrapper path. **Fixed:** `opencode_fail_closed_if_unstable`
+    now persists a truthful result row (exit 124, `timed_out: true`,
+    `dispatch_timeout_seconds`) before failing closed; fixture **Case G** exercises
+    the full wrapper path and proves it.
+
+So the maintainer's "both concur" was NOT met at Round 3 (codex `Request changes`;
+GLM concur-with-caveats). Per the maintainer's decision, the blocker was fixed and
+**one exceptional re-review** (beyond the normal Round-3 ceiling, on maintainer
+authority) was authorized against the post-fix head. strict-P3 remains HELD
+throughout; no `strict_p3_review_complete` is claimed.
