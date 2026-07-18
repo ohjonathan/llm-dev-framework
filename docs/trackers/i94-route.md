@@ -19,9 +19,9 @@ created: 2026-07-18
 | A (spec) | complete — [`docs/specs/i94-route-spec.md`](../specs/i94-route-spec.md) |
 | C (implementation) | complete — production paths + fixture + registration |
 | verification (local) | green — dedicated fixture (15/15 acceptance points) + scope gate + `git diff --check` + aggregate `verify-all.sh` |
-| B.1 / D.2 / D.5 (Board-C) | **prepared; HELD at the external-transmission boundary** (awaiting combined reviewer-dispatch authorization for Codex/OpenAI, Gemini/Google-via-AGY, GLM/NeuralWatt-via-OpenCode) |
-| D.6 / certification | **held** — recorded only if the canonical verifier emits it |
-| merge | **held** — draft PR; #94 stays OPEN |
+| B.1 / D.2 / D.5 (Board-C) | **HELD — certifying board cannot be assembled.** External transmission was authorized (2026-07-18, all three families); the mandatory pre-board feasibility gate found the **Gemini/AGY certifying seat INFEASIBLE** (`agy 1.0.8` < required `1.1.1+`; direct Gemini retired; no legal substitute), so a 3-family strict-P3 board cannot form. No family/provider/tier/board-composition substituted; no advisory evidence upgraded. Evidence: [`review-board/i94-route/B.1-feasibility-halt.md`](../../review-board/i94-route/B.1-feasibility-halt.md). **Rounds consumed: 0.** |
+| D.6 / certification | **held** — recorded only if the canonical verifier emits it (infeasible now; see remediation in the feasibility-halt record) |
+| merge | **held** — draft PR #239; #94 stays OPEN |
 
 ## Frozen scope
 
@@ -45,7 +45,12 @@ Hard ceiling 3 rounds. 0 consumed (review not yet dispatched — held at transmi
 
 ## Outcome (truthful)
 
-Outcome (2): **implementation verified; certification held.** Draft PR with explicit held
-status; awaiting (a) external-transmission authorization for the Board-C dispatch and
-(b) explicit maintainer merge authority. No silent fallback; no route/capability score
-treated as certification evidence.
+Outcome (2): **implementation verified; certification held.** External transmission was
+authorized (2026-07-18) and Board-C was attempted, but the mandatory pre-board feasibility
+gate found the Gemini/AGY certifying seat infeasible (`agy 1.0.8` < `1.1.1+`), so a 3-family
+strict-P3 board cannot be assembled on this host. Certification is held with the evidence
+preserved ([`review-board/i94-route/B.1-feasibility-halt.md`](../../review-board/i94-route/B.1-feasibility-halt.md));
+0 rounds consumed. Remediation: upgrade AGY ≥1.1.1 and/or wire the OpenCode attested GLM route,
+then re-run the board. No silent fallback; no family/provider/tier substituted; no route or
+capability score treated as certification evidence. Draft PR #239 stands; awaiting maintainer
+merge/override authority (and, if desired, a re-run once routes are feasible).
