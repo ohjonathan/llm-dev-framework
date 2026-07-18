@@ -152,6 +152,38 @@ fail_closed_case a5 '{ this is not valid json'
 fail_closed_case a6 '{"permissions": "not-an-object"}'
 fail_closed_case a7 '{"permissions": {"allow": [1, 2, 3]}}'
 
+# --- A10: .claude is a symlink to an outside dir => reject; write nothing out -
+repo="$(make_repo a10)"
+outside="$tmproot/a10-outside"
+mkdir -p "$outside"
+ln -s "$outside" "$repo/.claude"
+if "$repo/scripts/llm-dev" init-permissions >/dev/null 2>&1; then
+  note_fail "A10 symlinked .claude dir should fail closed but exited 0"
+elif [[ -e "$outside/settings.json" ]]; then
+  note_fail "A10 wrote settings.json outside the repo via .claude symlink"
+else
+  note_ok "A10 symlinked .claude dir rejected; nothing written outside repo"
+fi
+
+# --- A11: .claude/settings.json is a symlink to an outside file => reject ------
+repo="$(make_repo a11)"
+mkdir -p "$repo/.claude"
+outside="$tmproot/a11-outside"
+mkdir -p "$outside"
+printf '{"permissions":{"allow":["Bash(global-only:*)"]}}\n' >"$outside/global-settings.json"
+before="$(sha "$outside/global-settings.json")"
+ln -s "$outside/global-settings.json" "$repo/.claude/settings.json"
+if "$repo/scripts/llm-dev" init-permissions >/dev/null 2>&1; then
+  note_fail "A11 symlinked settings.json should fail closed but exited 0"
+else
+  after="$(sha "$outside/global-settings.json")"
+  if [[ "$before" == "$after" ]]; then
+    note_ok "A11 symlinked settings.json rejected; external target byte-unchanged"
+  else
+    note_fail "A11 modified external target via settings.json symlink"
+  fi
+fi
+
 echo "-----------------------------------------------------------------"
 if [[ "$fails" -gt 0 ]]; then
   echo "init-permissions-fixture: FAIL ($fails case(s))"

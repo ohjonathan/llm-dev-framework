@@ -1,11 +1,21 @@
 {
   "permissions": {
     "allow": [
-      "Bash(bash scripts/verify-*.sh:*)",
+      "Bash(bash scripts/verify-all.sh:*)",
+      "Bash(bash scripts/verify-adopter.sh:*)",
+      "Bash(bash scripts/verify-lifecycle.sh:*)",
+      "Bash(bash scripts/verify-family-dispatch.sh:*)",
+      "Bash(bash scripts/verify-d6-gate.sh:*)",
+      "Bash(bash scripts/verify-changed-path-scope.sh:*)",
       "Bash(bash scripts/check-handoff.sh:*)",
       "Bash(bash scripts/check-meta-orchestrator-handoff.sh:*)",
       "Bash(bash scripts/dispatch-family-review.sh:*)",
-      "Bash(bash .llm-dev/framework/scripts/verify-*.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-all.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-adopter.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-lifecycle.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-family-dispatch.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-d6-gate.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-changed-path-scope.sh:*)",
       "Bash(bash .llm-dev/framework/scripts/check-handoff.sh:*)",
       "Bash(bash .llm-dev/framework/scripts/check-meta-orchestrator-handoff.sh:*)",
       "Bash(bash .llm-dev/framework/scripts/dispatch-family-review.sh:*)",

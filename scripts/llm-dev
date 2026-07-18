@@ -617,13 +617,13 @@ cmd_init_permissions() {
   command -v python3 >/dev/null 2>&1 || die "init-permissions requires python3"
 
   settings="$repo_root/.claude/settings.json"
-  python3 - "$settings" "$template" <<'PY'
+  python3 - "$settings" "$template" "$repo_root" <<'PY'
 import json
 import os
 import sys
 import tempfile
 
-settings_path, template_path = sys.argv[1:3]
+settings_path, template_path, repo_root = sys.argv[1:4]
 # Display as repo-relative regardless of cwd: dirname(dirname()) == repo root.
 display = os.path.relpath(
     settings_path, start=os.path.dirname(os.path.dirname(settings_path)))
@@ -633,6 +633,24 @@ def fail(msg):
     sys.stderr.write("init-permissions: %s\n" % msg)
     raise SystemExit(1)
 
+
+# --- containment: never follow a symlink out of the repository ---
+# A symlinked .claude or .claude/settings.json could point at ~/.claude or any
+# path outside the repo; writing through it would modify global/foreign config.
+claude_dir = os.path.dirname(settings_path)
+if os.path.islink(claude_dir):
+    fail(".claude is a symlink; refusing to follow it out of the repository")
+if os.path.islink(settings_path):
+    fail("%s is a symlink; refusing to follow it out of the repository" % display)
+# The resolved directory that will hold settings.json must stay inside the repo.
+repo_real = os.path.realpath(repo_root)
+probe = settings_path
+while not os.path.exists(probe):
+    probe = os.path.dirname(probe)
+real_anchor = os.path.realpath(probe)
+if real_anchor != repo_real and not real_anchor.startswith(repo_real + os.sep):
+    fail("resolved settings path escapes the repository (%s); refusing to modify"
+         % real_anchor)
 
 # --- template (framework-controlled) ---
 with open(template_path, encoding="utf-8") as fh:

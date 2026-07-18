@@ -3,11 +3,11 @@ id: i121-perms-spec
 deliverable_id: i121-perms
 role: spec-author
 family: claude
-version: 1.0
+version: 1.1
 status: ready
 ---
 
-# Spec v1.0 — `i121-perms`
+# Spec v1.1 — `i121-perms`
 
 > **Move 4 / row 1 — Light lifecycle.** Re-derived on fresh `origin/main`
 > (`93db56bc5be7e7a32ca5e386456e48cf53fe832a`). The preserved parts-bin branch
@@ -15,6 +15,16 @@ status: ready
 > never merged. No strict-P3 board, no external transmission, no capability
 > scores, no release/destructive authority. Closes the implementation half of
 > issue #121; issue closure is a maintainer decision.
+>
+> **v1.1 (R1 review corrections).** (P1) `init-permissions` now rejects a
+> symlinked `.claude`/`settings.json` and verifies the resolved settings
+> directory stays inside the repository, so a link cannot redirect the write
+> outside the repo (e.g. to `~/.claude`); fixtures A10/A11 added. (P2) the
+> permission template now enumerates the exact operator-facing verify scripts
+> instead of an internal `verify-*.sh` glob, and the match fixture models
+> Claude's documented Bash allow-rule semantics (trailing `*` matches spaces
+> and multiple arguments; compound commands are split and every segment must
+> match) with adversarial cases, so the exclusion proof is authoritative.
 
 ## 0. Problem (from issue #121)
 
@@ -50,8 +60,16 @@ permission-policy redesign, command parser, or command-safety engine.
 Exclusion of release/destructive/unsafe commands is achieved **by omission**, not
 by a classifier or denylist. The template MUST contain only:
 
-- Framework `verify-*` scripts, in both **self-checkout** (`bash scripts/verify-*.sh`)
-  and **installed-adopter** (`bash .llm-dev/framework/scripts/verify-*.sh`) forms.
+- The exact operator-facing framework verify scripts — `verify-all.sh`,
+  `verify-adopter.sh`, `verify-lifecycle.sh`, `verify-family-dispatch.sh`,
+  `verify-d6-gate.sh`, `verify-changed-path-scope.sh` — in both **self-checkout**
+  (`bash scripts/<name>`) and **installed-adopter**
+  (`bash .llm-dev/framework/scripts/<name>`) forms. These are the scripts an
+  operator invokes directly (the strict-P3 canonical-command set emitted by
+  `emit-strict-p3-commands.sh`, plus the aggregate self-check and the R30 scope
+  gate); internal verifiers spawned *by* `verify-all.sh` run inside an
+  already-approved process and need no rule. **No internal `verify-*.sh` glob** —
+  enumerating exact scripts avoids auto-trusting arbitrary future `verify-*.sh`.
 - The two required framework `check-*` handoff validators
   (`check-handoff.sh`, `check-meta-orchestrator-handoff.sh`), both path forms —
   demonstrated by the positive fixture.
@@ -63,8 +81,10 @@ by a classifier or denylist. The template MUST contain only:
   `lint-artifact`, `strict-p3-commands`.
 
 The template MUST NOT contain: `Bash(*)`, `Bash(scripts/llm-dev *)`, unrestricted
-`.llm-dev/framework/scripts/*` or `scripts/*`, compound-shell (`&&`, `;`, `|`) or
-environment-prefixed (`VAR=… cmd`) rules, or any `deny`/`ask` rule. Release and
+`.llm-dev/framework/scripts/*` or `scripts/*`, internal globs such as
+`verify-*.sh`, compound-shell (`&&`, `;`, `|`) or environment-prefixed
+(`VAR=… cmd`) rules, or any `deny`/`ask` rule. Every entry carries **exactly one
+wildcard — the trailing `:*`**. Release and
 destructive commands (`scripts/llm-dev update`, `git tag`, `git push`,
 `gh pr merge`, `gh issue …`, release scripts, `rm -rf`, arbitrary `Bash`) are
 excluded by not being enumerated; existing user/managed `deny` rules remain
@@ -75,6 +95,10 @@ untouched and continue to win.
 Target: `.claude/settings.json` under the discovered repo root only. The command
 MUST NOT read, write, copy, merge, normalize, or delete `.claude/settings.local.json`.
 
+- **Reject symlinks / stay in-repo:** if `.claude` or `.claude/settings.json` is
+  a symlink, fail closed; verify the resolved settings directory is inside the
+  repository. Never follow a link out of the repo (e.g. a `.claude` → `~/.claude`
+  link that would modify global settings).
 - **Absent** target → create a minimal JSON object carrying the framework
   `permissions.allow` rules.
 - **Present** target → require valid JSON with an **object root**; otherwise fail
@@ -105,10 +129,12 @@ command is exercised against **temporary adopter repositories** in fixtures.
 | A5 | Invalid JSON target | non-zero exit, diagnostic, file byte-unchanged |
 | A6 | `permissions` present-but-not-object | non-zero exit, diagnostic, file byte-unchanged |
 | A7 | `permissions.allow` present-but-not-string-array | non-zero exit, diagnostic, file byte-unchanged |
-| A8 | Exclusion (non-match) | merged allow-rules match representative safe commands; match **none** of `scripts/llm-dev update --to …`, `git tag`, `git push`, `gh pr merge`, `gh issue …`, a release script, `rm -rf …`, arbitrary `Bash` |
-| A9 | Template audit | every template entry is one of the enumerated safe families; no broad/compound/env/deny/ask rule present |
+| A8 | Exclusion (non-match), documented semantics | modeling Claude's `*`-matches-spaces-and-args semantics with compound-splitting: safe commands (incl. multi-arg) are allowed; **none** of `scripts/llm-dev update`, `git tag/push`, `gh pr merge`, `gh issue …`, release scripts, `rm -rf …`, arbitrary `Bash`, adversarial compounds (`… && rm -rf /`, `… ; git push`, `… | curl …`) or lookalike suffixes (`verify-all.sh.evil`, `verify-alligator.sh`) are allowed |
+| A9 | Template audit | every entry is one of the enumerated safe families and carries **exactly one wildcard (trailing `:*`)** — no internal globs; no broad/compound/env/deny/ask rule |
+| A10 | `.claude` is a symlink (dir outside the repo) | non-zero exit + diagnostic; **nothing written outside the repo** |
+| A11 | `.claude/settings.json` is a symlink (file outside the repo) | non-zero exit + diagnostic; **external target byte-unchanged** |
 
-A1–A8 are proven by `examples/init-permissions-fixture.sh`; A8–A9 by
+A1–A7 and A10–A11 are proven by `examples/init-permissions-fixture.sh`; A8–A9 by
 `examples/init-permissions-match-fixture.py`. Both are registered in
 `scripts/verify-all.sh`.
 
