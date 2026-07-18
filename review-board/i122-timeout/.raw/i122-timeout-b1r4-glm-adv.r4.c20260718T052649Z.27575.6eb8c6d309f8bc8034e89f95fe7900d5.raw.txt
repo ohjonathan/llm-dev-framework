@@ -1,0 +1,16 @@
+I'll start by verifying the target commit and inspecting the relevant files.
+Let me inspect the key source files at the target commit.
+Now let me inspect `opencode_capture.py`, `dispatch-family-review.sh`, and the fixture.
+Let me locate the specific watchdog functions and the R3 fix area in the dispatch script.
+Let me read the three watchdog functions and the timeout validation block in detail.
+Now let me read `run_dispatch_command` and the passthrough region.
+Let me inspect the `--timeout` flag parsing and the OpenCode route call sites.
+Let me check where `--timeout` is consumed from argv and the `opencode_signal_latched` variable.
+Let me examine the `--timeout` arg handler and the OpenCode signal-latch handler in detail.
+Let me see the main argument loop structure to verify the `--timeout` shift handling.
+Let me verify the fixture and the OpenCode probe path, plus check the receipt writer for timeout-key leakage.
+Let me verify where `capture_id` is assigned relative to the version probe, to check the R3 row's integrity at probe-time.
+Let me verify the timeout-detection substring is unique to the genuine deadline path (no false positives), and check the `run_supervised` kill-grace monotonic handling.
+I have enough evidence. Let me verify the review-board directory and check that the receipt writer doesn't leak timeout keys, then write the artifact.
+The receipt writer has no timeout references, confirming RP-3 is untouched. Now I'll write the review artifact.
+Verdict emitted above (stdout + `review-board/i122-timeout/B.1-glm-adversarial.r4.md`). No reproduced in-scope blocker across B1–B4, P1a/P1b, the R3 truthful-row fix, or passthrough/RP-3 scope; only non-blocking nits, so the verdict is `Concur`.

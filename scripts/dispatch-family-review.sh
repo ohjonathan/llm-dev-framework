@@ -149,6 +149,17 @@
 #                             MUST resolve the CLI binary via the
 #                             PATH allowlist (codex|gemini|claude
 #                             stem allowlist; see F1).
+#   --timeout <duration>      (Issue #122) bound each provider-CLI attempt
+#                             with a wrapper-owned process-group watchdog.
+#                             Accepts seconds or an s/m/h suffix (e.g. 90s,
+#                             3m, 1.5h). On the deadline the whole spawned
+#                             process group gets SIGTERM, a bounded grace
+#                             period, then SIGKILL; the attempt records
+#                             exit_code 124 and timed_out: true. Omit to
+#                             preserve prior (unbounded) behavior. Covers
+#                             the direct-exec families (codex, gemini,
+#                             claude, gpt); the OpenCode/glm path keeps its
+#                             own process-group supervisor.
 #   --test-mode               opt-in test-fixture mode. Required
 #                             when --cli-binary is used. Records
 #                             test_mode: true in the dispatch-result
@@ -201,6 +212,18 @@ orchestrator_family=""
 artifact_root_arg=""
 adopter_root_arg=""
 test_mode=0
+# Issue #122: wrapper-owned --timeout watchdog. dispatch_timeout holds the
+# raw operator value (e.g. 90s / 3m); dispatch_timeout_seconds holds the
+# validated numeric seconds. Both empty = no watchdog (prior behavior).
+dispatch_timeout=""
+dispatch_timeout_seconds=""
+# Whether --timeout was supplied at all, so a trailing/empty --timeout is a
+# usage error rather than a silent no-watchdog (Issue #122, B.1 finding B3).
+timeout_seen=0
+# Set by run_dispatch_command from the process_timeout marker: 1 iff the last
+# attempt was killed by the watchdog deadline (Issue #122, B.1 finding B2 —
+# out-of-band, not exit-code-124 inference).
+dispatch_timed_out=0
 
 # Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
 # set, the wrapper appends one receipt entry to the named inventory
@@ -290,6 +313,7 @@ while [[ $# -gt 0 ]]; do
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
+    --timeout)             timeout_seen=1; shift; dispatch_timeout="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
     --test-mode)           test_mode=1 ;;
@@ -1369,6 +1393,44 @@ fi
 if ! python3 -c "import yaml" >/dev/null 2>&1; then
   echo "dispatch-family-review: python3 pyyaml missing" >&2
   exit 2
+fi
+
+# Issue #122: validate/normalize the wrapper-owned --timeout watchdog
+# duration BEFORE any provider execution. Accepts a bare number of
+# seconds or an s/m/h suffix; anything else (or a value <= 0) is a usage
+# error (exit 64), so a bad --timeout fails fast rather than during a
+# dispatch attempt.
+#
+# B.1 finding B3: a supplied-but-empty --timeout (a trailing `--timeout`
+# with no value, or `--timeout ''`) must ALSO be a usage error — otherwise
+# the watchdog would silently disable and the provider would run unbounded,
+# defeating the flag's entire purpose. Distinguish "not supplied" from
+# "supplied empty" via timeout_seen.
+if [[ "$timeout_seen" == "1" && -z "$dispatch_timeout" ]]; then
+  echo "dispatch-family-review: --timeout requires a duration argument (seconds or an s/m/h suffix, e.g. 90s, 3m); refusing to run unbounded" >&2
+  exit 64
+fi
+if [[ -n "$dispatch_timeout" ]]; then
+  dispatch_timeout_seconds="$(python3 - "$dispatch_timeout" <<'PY'
+import re
+import sys
+
+raw = sys.argv[1].strip().lower()
+m = re.fullmatch(r"([0-9]+(?:\.[0-9]+)?)([smh]?)", raw)
+if not m:
+    raise SystemExit(64)
+value = float(m.group(1))
+unit = m.group(2) or "s"
+factor = {"s": 1, "m": 60, "h": 3600}[unit]
+seconds = value * factor
+if seconds <= 0:
+    raise SystemExit(64)
+print(("%f" % seconds).rstrip("0").rstrip("."))
+PY
+)" || {
+    echo "dispatch-family-review: invalid --timeout duration '$dispatch_timeout' (use seconds or an s/m/h suffix, e.g. 90s, 3m)" >&2
+    exit 64
+  }
 fi
 
 # ---- CLI binary resolution ------------------------------------------
@@ -2522,6 +2584,10 @@ opencode_supervised_capture() {
   opencode_capture_stable=0
   opencode_attempt_local_class=""
   opencode_capture_child_exit=0
+  # Issue #122 (B.1 finding P1b): the OpenCode/glm route honors the wrapper-owned
+  # --timeout via the capture supervisor's own deadline; reset the shared
+  # timed_out signal so it reflects THIS attempt.
+  dispatch_timed_out=0
 
   nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
   status_file="$(mktemp -t opencode-capture-status)"
@@ -2540,6 +2606,13 @@ opencode_supervised_capture() {
   )
   if [[ -n "${opencode_config_content:-}" ]]; then
     supervisor_args+=(--env "OPENCODE_CONFIG_CONTENT=$opencode_config_content")
+  fi
+  # Issue #122 (B.1 finding P1b): wire the requested --timeout deadline into the
+  # capture supervisor instead of leaving it at the 3600s default, so --timeout
+  # actually bounds the OpenCode/glm route. Omitted (supervisor default) when
+  # --timeout was not supplied.
+  if [[ -n "$dispatch_timeout_seconds" ]]; then
+    supervisor_args+=(--timeout "$dispatch_timeout_seconds")
   fi
 
   set +e
@@ -2564,6 +2637,14 @@ PY
   persisted="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("persisted") else "0")' "$status_file" 2>/dev/null || printf '0')"
   opencode_capture_child_exit="$(python3 -c 'import json,sys; print(int((json.load(open(sys.argv[1])) or {}).get("exit_code", -1)))' "$status_file" 2>/dev/null || printf -- '-1')"
   opencode_attempt_local_class="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("local_failure_class",""))' "$status_file" 2>/dev/null || true)"
+  # Issue #122 (B.1 finding P1b): if the capture supervisor hit its deadline, the
+  # status carries the deadline diagnostic. Record a truthful timeout so the
+  # result's timed_out reflects a genuine --timeout kill (not a silent 3600s or a
+  # generic capture failure).
+  if [[ -n "$dispatch_timeout_seconds" ]] \
+     && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])) or {}; sys.exit(0 if any("before the deadline" in str(x) for x in (d.get("diagnostics") or [])) else 1)' "$status_file" 2>/dev/null; then
+    dispatch_timed_out=1
+  fi
   rm -f "$status_file"
 
   if [[ -n "$opencode_signal_latched" \
@@ -2586,6 +2667,57 @@ PY
 # and no cleanup. Best-effort residue may remain.
 opencode_fail_closed_if_unstable() {
   [[ "$opencode_capture_failed" == "1" ]] || return 0
+  # Issue #122 (B.1 R3 finding): a capture that failed BECAUSE the wrapper-owned
+  # --timeout deadline fired is a genuine timeout, not an opaque instability, and
+  # its truthful status MUST be reported. The bare fail-closed exit below runs
+  # before result serialization, so without this a timed-out OpenCode/glm
+  # dispatch would leave NO result file and the requested timed_out would be
+  # lost. Persist a truthful timeout result row (exit 124, timed_out: true,
+  # dispatch_timeout_seconds) first, then still fail closed. No capture-derived
+  # bytes are persisted — only the deadline fact and the honest exit status.
+  if [[ "${dispatch_timed_out:-0}" == "1" && -n "${result_file:-}" ]]; then
+    python3 - "$result_file" "$dispatch_id" "${capture_id:-}" "${canonical_family:-$family}" "$family" "$lens" "${expected_cli:-opencode}" "${dispatch_timeout_seconds:-}" "${started_at:-}" "${dispatch_round:-1}" "${test_mode:-0}" <<'PY' || true
+import os, sys, tempfile
+from datetime import datetime, timezone
+
+import yaml
+
+(_s, rf, did, cid, prov, fam, role, ecli, to_s, started, rnd, tm) = sys.argv
+doc = {}
+if os.path.exists(rf):
+    doc = yaml.safe_load(open(rf, encoding="utf-8")) or {}
+rows = [r for r in (doc.get("results") or []) if r.get("dispatch_id") != did]
+entry = {
+    "dispatch_id": did,
+    "capture_id": cid,
+    "round": int(rnd or "1"),
+    "family": fam,
+    "actual_executed_family": fam,
+    "role": role,
+    "execution_provider": prov,
+    "execution_cli": ecli,
+    "exit_code": 124,
+    "started_at": started,
+    "ended_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+    "status": "failed",
+    "dispatch_method": "external-cli",
+    "test_mode": tm == "1",
+    "fallback_attempts": [],
+    "timed_out": True,
+}
+try:
+    entry["dispatch_timeout_seconds"] = float(to_s)
+except (TypeError, ValueError):
+    pass
+rows.append(entry)
+doc["results"] = rows
+fd, tmp = tempfile.mkstemp(dir=os.path.dirname(rf) or ".")
+with os.fdopen(fd, "w", encoding="utf-8") as fh:
+    yaml.safe_dump(doc, fh, sort_keys=False)
+os.replace(tmp, rf)
+PY
+    echo "dispatch-family-review: OpenCode dispatch hit the --timeout deadline; recorded timed_out result at $result_file" >&2
+  fi
   echo "dispatch-family-review: refusing — the OpenCode capture did not reach capture-stable${opencode_signal_latched:+ (latched signal: $opencode_signal_latched)}." >&2
   echo "    No classification, sanitization, or capture-derived persistence occurred. Best-effort residue may remain." >&2
   exit 1
@@ -3209,6 +3341,54 @@ is_promotable_raw_verdict_output() {
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
+# Issue #122 (tactical half): route one provider-CLI attempt either
+# through the process-group timeout watchdog (when --timeout was given)
+# or, by default, exactly as before. scripts/_lib/process_timeout.py
+# launches the child in its own process group (start_new_session=True)
+# and, on the deadline, SIGTERMs the whole group, waits a bounded grace
+# period, then SIGKILLs any survivor, returning 124. With no --timeout
+# the call is a byte-for-byte passthrough of the prior cwd/stdin/stdout/
+# stderr redirection, so existing dispatch behavior is unchanged. Used by
+# the direct-exec families (codex, gemini, claude, gpt); the OpenCode/glm
+# path keeps its own supervisor (opencode_supervised_capture).
+#
+# Usage: run_dispatch_command <cwd-or-empty> <stdin-or-empty> <stdout> <stderr> <cmd> [args...]
+run_dispatch_command() {
+  local run_cwd="$1" stdin_path="$2" stdout_path="$3" stderr_path="$4"
+  shift 4
+  local stdin_arg="${stdin_path:-/dev/null}"
+  # Reset the per-attempt timeout signal; only a genuine deadline kill sets it.
+  dispatch_timed_out=0
+  if [[ -n "$dispatch_timeout_seconds" ]]; then
+    # B.1 finding B2: signal a watchdog timeout out-of-band via a marker file
+    # (a path the child never receives a descriptor to), so `timed_out` keys on
+    # a genuine deadline kill rather than the ambiguous exit code 124 — which a
+    # provider may legitimately return on its own. Sidecar the stderr path.
+    local timeout_marker="${stderr_path}.timedout"
+    rm -f "$timeout_marker"
+    local -a runner_args=(
+      "$here/_lib/process_timeout.py"
+      --timeout-seconds "$dispatch_timeout_seconds"
+      --stdout "$stdout_path"
+      --stderr "$stderr_path"
+      --stdin "$stdin_arg"
+      --marker "$timeout_marker"
+    )
+    if [[ -n "$run_cwd" ]]; then
+      runner_args+=(--cwd "$run_cwd")
+    fi
+    runner_args+=(-- "$@")
+    python3 "${runner_args[@]}"
+    local _rdc_rc=$?
+    [[ -f "$timeout_marker" ]] && dispatch_timed_out=1
+    return "$_rdc_rc"
+  elif [[ -n "$run_cwd" ]]; then
+    ( cd "$run_cwd" && "$@" >"$stdout_path" 2>"$stderr_path" <"$stdin_arg" )
+  else
+    "$@" >"$stdout_path" 2>"$stderr_path" <"$stdin_arg"
+  fi
+}
+
 # Invoke the CLI once with the given model + raw path pair. Per-family
 # argv branching identical to v1.3 behavior. Returns CLI exit code;
 # does NOT inspect stderr for 429 (caller's responsibility).
@@ -3238,19 +3418,19 @@ invoke_cli_attempt() {
       # byte-compatible with v1.3-v1.5 receipts; gpt-family dispatch (PR #12)
       # opts into --output-last-message because that family is new.
       if [[ -n "$model_to_use" ]]; then
-        "$resolved_realpath" exec \
+        run_dispatch_command "" "$canonical_prompt_abs" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" exec \
           --dangerously-bypass-approvals-and-sandbox \
           --sandbox workspace-write \
           --skip-git-repo-check \
-          --model "$model_to_use" - \
-          <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
+          --model "$model_to_use" -
       else
-        "$resolved_realpath" exec \
+        run_dispatch_command "" "$canonical_prompt_abs" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" exec \
           --dangerously-bypass-approvals-and-sandbox \
           --sandbox workspace-write \
           --skip-git-repo-check \
-          - \
-          <"$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path"
+          -
       fi
       ;;
     gemini)
@@ -3274,9 +3454,11 @@ invoke_cli_attempt() {
       # retired; a non-AGY path here is an internal routing defect.
       if [[ "$gemini_via_agy_substrate" == "1" ]]; then
         if [[ "$agy_log_file_supported" == "1" ]]; then
-          (cd "$repo_root" && "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path" </dev/null)
+          run_dispatch_command "$repo_root" "" "$stdout_path" "$stderr_path" \
+            "$resolved_realpath" --log-file "$agy_dispatch_log_path_abs" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs"
         else
-          (cd "$repo_root" && "$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs" >"$stdout_path" 2>"$stderr_path" </dev/null)
+          run_dispatch_command "$repo_root" "" "$stdout_path" "$stderr_path" \
+            "$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs"
         fi
       else
         echo "dispatch-family-review: internal error — retired direct Gemini CLI route reached" >&2
@@ -3291,9 +3473,11 @@ invoke_cli_attempt() {
       # to avoid inheriting/blocking on the runner's stdin under a
       # backgrounded/CI launch. Receipt fields are unchanged (stdin_path="").
       if [[ -n "$model_to_use" ]]; then
-        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model_to_use" >"$stdout_path" 2>"$stderr_path" </dev/null
+        run_dispatch_command "" "" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" --model "$model_to_use"
       else
-        "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+        run_dispatch_command "" "" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" --permission-mode bypassPermissions --add-dir "$bundle/.." -p "$prompt_body"
       fi
       ;;
     gpt)
@@ -3315,22 +3499,24 @@ invoke_cli_attempt() {
       # inheriting/blocking on the runner's stdin under a backgrounded/CI
       # launch. Receipt fields are unchanged (stdin_path="").
       if [[ "$gpt_code_mode_host_available" == "1" ]]; then
-        "$resolved_realpath" exec \
+        run_dispatch_command "" "" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" exec \
           --disable code_mode_host \
           --dangerously-bypass-approvals-and-sandbox \
           --sandbox workspace-write \
           --skip-git-repo-check \
           --output-last-message "$resolved_artifact" \
           --model "$model_to_use" \
-        "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+          "$prompt_body"
       else
-        "$resolved_realpath" exec \
+        run_dispatch_command "" "" "$stdout_path" "$stderr_path" \
+          "$resolved_realpath" exec \
           --dangerously-bypass-approvals-and-sandbox \
           --sandbox workspace-write \
           --skip-git-repo-check \
           --output-last-message "$resolved_artifact" \
           --model "$model_to_use" \
-        "$prompt_body" >"$stdout_path" 2>"$stderr_path" </dev/null
+          "$prompt_body"
       fi
       ;;
     glm|qwen)
@@ -5126,6 +5312,8 @@ python3 - \
   "$opencode_promoted_artifact_path" "$opencode_promoted_artifact_sha256" \
   "$route_attestation_profile_id" \
   "$route_attestation_evidence_json" \
+  "$dispatch_timeout_seconds" \
+  "$dispatch_timed_out" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -5174,7 +5362,8 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_endpoint_label, opencode_command_env_redacted_json,
  opencode_provider_config_redacted_json,
  opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
- route_attestation_profile_id, route_attestation_evidence_json) = sys.argv
+ route_attestation_profile_id, route_attestation_evidence_json,
+ dispatch_timeout_seconds_arg, dispatch_timed_out_arg) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -5226,6 +5415,22 @@ entry = {
     "artifact_write_conflict": artifact_write_conflict_str == "true",
     "artifact_prewrite_sha256": artifact_prewrite_sha256 or None,
 }
+
+# Issue #122 — wrapper-owned --timeout watchdog provenance. Emitted only
+# when --timeout was set (dispatch_timeout_seconds_arg non-empty). Keys are
+# absent otherwise, so result shapes without --timeout stay byte-compatible
+# for legacy verifier consumers.
+#
+# B.1 finding B2: `timed_out` keys on the process_timeout marker signal
+# (dispatch_timed_out_arg == "1"), set ONLY on a genuine deadline kill — NOT
+# on exit_code == 124, which a provider may legitimately return on its own.
+if dispatch_timeout_seconds_arg:
+    try:
+        entry["dispatch_timeout_seconds"] = float(dispatch_timeout_seconds_arg)
+    except ValueError:
+        pass
+    if dispatch_timed_out_arg == "1":
+        entry["timed_out"] = True
 
 # F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
 # gating provenance. Emitted only when the corresponding recovery

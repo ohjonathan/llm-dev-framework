@@ -23,3 +23,20 @@ review-board/.prompts/* text=auto
 # the same way as .raw/ and .prompts/.
 review-board/*-transcripts/* -whitespace
 review-board/*-transcripts/* text=auto
+# Per-deliverable board subdirectories (review-board/<deliverable>/.raw/,
+# .prompts/, verdict *.md, intent/result *.yaml) carry the same
+# wrapper-attested + reviewer-written evidence as the top-level paths above,
+# but the patterns above are anchored one level under review-board/ and do
+# not reach a nested deliverable directory. Extend the same exemption
+# recursively so `git diff --check` does not flag legitimate captured
+# trailing whitespace in each slice's raw transcripts and diff-bearing prompts.
+review-board/**/.raw/* -whitespace
+review-board/**/.raw/* text=auto
+review-board/**/.prompts/* -whitespace
+review-board/**/.prompts/* text=auto
+review-board/**/*.md -whitespace
+review-board/**/*.md text=auto
+review-board/**/*.yaml -whitespace
+review-board/**/*.yaml text=auto
+review-board/**/*-transcripts/* -whitespace
+review-board/**/*-transcripts/* text=auto

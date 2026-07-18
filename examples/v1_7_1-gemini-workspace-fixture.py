@@ -8,17 +8,25 @@ still run with workspace cwd pinned to the adopter root, otherwise the
 prompt body's tool-use blocks (file edits, glob queries) anchor under
 the submodule.
 
-This fixture pins the wrapper source so a future edit that removes the
-`cd "$repo_root"` wrapping fails closed at conformance time:
+This fixture pins the wrapper source so a future edit that drops the
+adopter-root cwd anchoring for Gemini fails closed at conformance time.
 
-  1. The gemini branch of the dispatch case-statement wraps AGY
-     prompt-file-reference execution in `(cd "$repo_root" && ...)`.
+Issue #122 moved the per-attempt exec through the shared
+`run_dispatch_command <cwd> <stdin> <stdout> <stderr> -- cmd...` helper
+(so the optional `--timeout` process-group watchdog can wrap it). The
+cwd anchoring is now expressed by that helper's FIRST argument rather
+than a literal `(cd "$repo_root" && ...)` subshell, but the behavioral
+invariant is unchanged:
+
+  1. The gemini branch anchors AGY at the adopter root — it calls
+     `run_dispatch_command "$repo_root" ...` with the AGY argv.
   2. Retired Gemini-direct invocation variants are not live routes.
-  3. The other family branches (codex, claude, gpt) DO NOT have a
-     wrapping `cd "$repo_root"` — preserving their v1.7.0 behavior
-     (codex passes the prompt via stdin and reads the workspace from
-     its own sandbox flags; claude uses --add-dir; gpt routes through
-     codex). Confirms the change is scoped to Gemini.
+  3. The other family branches (codex, claude, gpt) DO NOT anchor at
+     `$repo_root` — they pass an empty cwd (`run_dispatch_command ""
+     ...`) and carry no `(cd "$repo_root" ...)` — preserving their
+     v1.7.0 behavior (codex passes the prompt via stdin and reads the
+     workspace from its own sandbox flags; claude uses --add-dir; gpt
+     routes through codex). Confirms the anchoring is scoped to Gemini.
   4. The Workstream A containment helper `v171_containment_check` is
      defined and called for --artifact-path and --result-file BEFORE
      F19/F23.
@@ -58,14 +66,18 @@ def main() -> int:
             print(f"  FAIL {label}", file=sys.stderr)
             failed.append(label)
 
-    # ------- (1) gemini branch has the AGY `(cd "$repo_root" && ...)` wrap -------
+    # ------- (1) gemini branch anchors AGY cwd at $repo_root via run_dispatch_command -------
+    # `run_dispatch_command "$repo_root"` appears ONLY in the gemini exec
+    # branch (every other family passes an empty cwd), so an in-source match
+    # unambiguously pins Gemini's adopter-root anchoring alongside the AGY argv.
     check(
-        "(1) gemini branch wraps AGY invocation in `(cd \"$repo_root\" && ...)`",
-        '(cd "$repo_root" && "$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs"' in source
+        "(1) gemini branch anchors AGY cwd at `$repo_root` via run_dispatch_command",
+        'run_dispatch_command "$repo_root"' in source
+        and '"$resolved_realpath" --sandbox --print-timeout "$agy_print_timeout" --print "@$canonical_prompt_abs"' in source
         and "retired direct Gemini CLI argv route reached" in source,
     )
 
-    # ------- (2) codex branch is NOT wrapped (preserves v1.7.0 stdin-driven semantics) -------
+    # ------- (2) codex branch does NOT anchor at $repo_root (preserves v1.7.0 stdin-driven semantics) -------
     codex_match = re.search(
         r'codex\)\s*\n((?:(?!\;\;).)*?);;',
         source,
@@ -73,12 +85,12 @@ def main() -> int:
     )
     codex_branch = codex_match.group(1) if codex_match else ""
     check(
-        "(2) codex branch is not wrapped in `(cd \"$repo_root\" && ...)`",
-        'cd "$repo_root" && "$resolved_realpath" exec' not in codex_branch
-        and '(cd "$repo_root"' not in codex_branch,
+        "(2) codex branch does not anchor cwd at `$repo_root`",
+        '(cd "$repo_root"' not in codex_branch
+        and 'run_dispatch_command "$repo_root"' not in codex_branch,
     )
 
-    # ------- (3) claude branch is NOT wrapped (preserves --add-dir semantics) -------
+    # ------- (3) claude branch does NOT anchor at $repo_root (preserves --add-dir semantics) -------
     claude_match = re.search(
         r'claude\)\s*\n((?:(?!\;\;).)*?);;',
         source,
@@ -86,11 +98,12 @@ def main() -> int:
     )
     claude_branch = claude_match.group(1) if claude_match else ""
     check(
-        "(3) claude branch is not wrapped in `(cd \"$repo_root\" && ...)`",
-        '(cd "$repo_root"' not in claude_branch,
+        "(3) claude branch does not anchor cwd at `$repo_root`",
+        '(cd "$repo_root"' not in claude_branch
+        and 'run_dispatch_command "$repo_root"' not in claude_branch,
     )
 
-    # ------- (4) gpt branch is NOT wrapped (routes through codex substrate) -------
+    # ------- (4) gpt branch does NOT anchor at $repo_root (routes through codex substrate) -------
     gpt_match = re.search(
         r'gpt\)\s*\n((?:(?!\;\;).)*?);;',
         source,
@@ -98,8 +111,9 @@ def main() -> int:
     )
     gpt_branch = gpt_match.group(1) if gpt_match else ""
     check(
-        "(4) gpt branch is not wrapped in `(cd \"$repo_root\" && ...)`",
-        '(cd "$repo_root"' not in gpt_branch,
+        "(4) gpt branch does not anchor cwd at `$repo_root`",
+        '(cd "$repo_root"' not in gpt_branch
+        and 'run_dispatch_command "$repo_root"' not in gpt_branch,
     )
 
     # ------- (5) v1.7.1 Workstream A containment helper is defined -------

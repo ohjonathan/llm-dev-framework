@@ -1,0 +1,187 @@
+results:
+- dispatch_id: i122-timeout-b1r2-glm-adv
+  capture_id: i122-timeout-b1r2-glm-adv.r2.c20260718T035134Z.93810.9cd5e4a308de6073d61658554fbc0414
+  round: 2
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /opt/homebrew/bin/opencode
+  resolved_executable_realpath: /opt/homebrew/lib/node_modules/opencode-ai/bin/opencode.exe
+  cli_version: 1.18.3
+  provider_probe_hash: sha256:040a0c2f71e6c4eb2cf106fa1f059b8a2f2f4e30db79fba2047878a019a0fbc7
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i122-timeout/.prompts/i122-timeout-b1r2-glm-adv.r2.c20260718T035134Z.93810.9cd5e4a308de6073d61658554fbc0414.md
+  prompt_sha256: sha256:f85b11f67af61649e1194e6271ff1a49ca2667edc24175d3011559ec546b4ad1
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-18T03:51:35Z'
+  ended_at: '2026-07-18T03:53:30Z'
+  raw_output_path: review-board/i122-timeout/.raw/i122-timeout-b1r2-glm-adv.r2.c20260718T035134Z.93810.9cd5e4a308de6073d61658554fbc0414.raw.txt
+  raw_output_hash: sha256:2d1cbda3667da51a7343ce68679310d8356c61d6019b2f2ce8b4bdbb4eaf8433
+  stderr_path: review-board/i122-timeout/.raw/i122-timeout-b1r2-glm-adv.r2.c20260718T035134Z.93810.9cd5e4a308de6073d61658554fbc0414.stderr.redacted.txt
+  stderr_hash: sha256:3463cb8af32d3412757f8e858239ab9082650a3cf08766ff780d254036fa37bf
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i122-timeout/B.1-glm-adversarial.r2.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-18T03:51:35Z'
+    ended_at: '2026-07-18T03:53:30Z'
+    detected_429: false
+    stderr_tail_200: "'s/T=//') && echo \"WORKDIR=$T/repo\" && echo \"--- Mutation\
+      \ 1: disable unconditional SIGKILL (revert B1 fix) ---\" failed\n\e[91m\e[1mError:\
+      \ \e[0mThe user rejected permission to use this specific tool call."
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 1200.0
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: local-cli-error
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+- dispatch_id: i122-timeout-b1r2-codex-peer
+  capture_id: i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.5/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.5
+  provider_probe_hash: sha256:6f163788124ab265ea39570116fa4f27b25a6e35e3a8c8487cf2bf6041ea61d7
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i122-timeout/.prompts/i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3.md
+  prompt_sha256: sha256:0a824d1a5a9bcb60521c102835ea61c23170c1aa7b00a110e04c6282670b72e0
+  stdin_path: review-board/i122-timeout/.prompts/i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3.md
+  stdin_sha256: sha256:0a824d1a5a9bcb60521c102835ea61c23170c1aa7b00a110e04c6282670b72e0
+  exit_code: 0
+  started_at: '2026-07-18T03:51:30Z'
+  ended_at: '2026-07-18T04:04:55Z'
+  raw_output_path: review-board/i122-timeout/.raw/i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3.raw.txt
+  raw_output_hash: sha256:1b4e5735ec8b8f35d63176353b53d7bc63f5f35cbb8ae46cf87d5b49d10bdfde
+  stderr_path: review-board/i122-timeout/.raw/i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3.stderr.txt
+  stderr_hash: sha256:7279e35f727e8fa875589e9ca972357c5875e5759b1c52c9932bb7c7bdfa65fa
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i122-timeout/B.1-codex-peer.r2.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-18T03:51:30Z'
+    ended_at: '2026-07-18T04:04:55Z'
+    detected_429: false
+    stderr_tail_200: 'xamples/dispatch-timeout-fixture.sh` passed all cases. `bash
+      scripts/verify-all.sh` passed, with only its reported shellcheck and opt-in
+      live-probe skips.
+
+
+      ```
+
+      Request changes
+
+      ```
+
+      tokens used
+
+      164,008'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 1200.0
+  raw_stdout_normalized_path: review-board/i122-timeout/.raw/i122-timeout-b1r2-codex-peer.r2.c20260718T035130Z.93495.f37a43258447615a288938a5b1e28ad3.raw.normalized.txt
+  raw_stdout_normalized_sha256: sha256:be92d669c02e6648c01e0495451052bba280933d1b7f744bb62516393541b4f5
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

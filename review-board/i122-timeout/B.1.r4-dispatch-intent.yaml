@@ -1,0 +1,61 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i122-timeout
+deliverable_id: i122-timeout
+strict_p3_claim: false
+review_target_commit: 4561202e7319e7c8c00a24701f0611219d4a8d93
+review_board_classification:
+  mode: i122_timeout_b1r4_exceptional_maintainer_authorized_two_family
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_authorized_two_family_concurrence
+  rationale: "i122-timeout B.1 EXCEPTIONAL re-review against post-fix head 4561202e7319e7c8c00a24701f0611219d4a8d93 (PR #235). Round 3 (terminal) had codex Request-changes on one reproduced blocker (OpenCode/glm --timeout bounded but never persisted a timed_out result) and GLM Approve-with-nits (concur, but shape_invalid vocab). The maintainer explicitly authorized ONE exceptional re-review beyond the Round-3 ceiling against this head, after fixing that blocker (opencode_fail_closed_if_unstable now persists exit 124 + timed_out + dispatch_timeout_seconds; fixture Case G proves it). This is still an explicit TWO-FAMILY maintainer-authorized concurrence gate, NOT strict-P3 (three non-author families) — strict_p3_certified stays false; no strict_p3_review_complete is claimed. gemini/AGY remains 1.0.8 and is intentionally absent per the maintainer ruling. Claude is the author family and excluded. Terminal: no further rounds after this."
+dispatches:
+  - dispatch_id: i122-timeout-b1r4-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-codex-peer.r4.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-codex-peer.r4.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Exceptional re-review of i122-timeout at 4561202e7319e7c8c00a24701f0611219d4a8d93. Your Round-3 blocker was: a timed-out OpenCode/glm dispatch never persisted a timed_out result (opencode_fail_closed_if_unstable exited before serialization). CONFIRM this is fixed at this head — opencode_fail_closed_if_unstable now writes a truthful result row (exit 124, timed_out: true, dispatch_timeout_seconds) before failing closed; reproduce it (a fake opencode advisory-glm dispatch that wedges under --timeout, as in fixture Case G). Re-confirm B1-B4 + P1a + P1b still hold and scope is unchanged. Emit a BARE `## Verdict` word (Approve/Concur if resolved) — NOT fenced."
+    status: pending
+  - dispatch_id: i122-timeout-b1r4-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i122-timeout/B.1-glm-adversarial.r4.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-glm-adversarial.r4.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Exceptional re-review of i122-timeout at 4561202e7319e7c8c00a24701f0611219d4a8d93 by IN-REPO static inspection only (opencode sandbox rejects external-dir /tmp,/var; do NOT run mktemp-based fixtures). Re-attack B1-B4 + P1a/P1b, and specifically the R3 fix: opencode_fail_closed_if_unstable now persists a truthful timed_out result. Your verdict MUST be exactly one of the four canonical words Approve | Concur | Request changes | Reject (NOT 'Approve with nits' or any variant) as a BARE `## Verdict` line."
+    status: pending
