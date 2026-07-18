@@ -1,0 +1,78 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/i122-timeout
+deliverable_id: i122-timeout
+strict_p3_claim: true
+review_target_commit: c4e07790280dc2ea4e543e5b6b9e3b128c0ff337
+review_board_classification:
+  mode: i122_timeout_b1_r1_strict_p3
+  strict_p3_capable_evidence: true
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "i122-timeout B.1 round 1 is one fresh coordinated three-seat strict board (Board C, dispatch behavior) against the implemented diff pinned at c4e07790280dc2ea4e543e5b6b9e3b128c0ff337 (PR #235 head; base origin/main@70db7bfc60df292c8dabdcc7e5b6d59604ceb25d). Scope: only issue #122's tactical dispatch-watchdog half — the wrapper-owned --timeout process-group kill in dispatch-family-review.sh plus the salvaged scripts/_lib/process_timeout.py primitive and its portable fixture. The counted roster is exactly codex (peer, OpenAI Codex CLI), gemini (alignment, through AGY, static-inspection cap), and attested glm (adversarial, OpenCode/NeuralWatt, literal glm-5.2, profile neuralwatt-opencode-glm-5-2-v1). Claude is the deliverable author family and implementation-orchestrator and is absent from every counted seat; the same-family B.3 consolidation carries self_review: true. NO cross-round, cross-target, cross-phase, or cross-family stitching; NO same-round retry — a failed seat preserves its evidence and halts the round for a maintainer ruling; provider-limited fallback is NOT authorized and fallback_models is empty for every seat."
+dispatches:
+  - dispatch_id: i122-timeout-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-codex-peer.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-codex-peer.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-1 peer review of the i122-timeout tactical dispatch-watchdog half at c4e07790280dc2ea4e543e5b6b9e3b128c0ff337, conducted with working repository shell execution against that exact commit. Judge quality, completeness, and correctness of: the salvaged scripts/_lib/process_timeout.py primitive (process-group launch via start_new_session, SIGTERM -> bounded grace -> SIGKILL, exit 124, diagnostic durability); the wrapper-owned --timeout flag + duration validation + the run_dispatch_command helper routing the four direct-exec families; the truthful timed_out/dispatch_timeout_seconds reporting; and the deterministic examples/dispatch-timeout-fixture.sh. Reproduce the acceptance behaviors yourself at the target commit (omit --timeout preserves behavior; invalid --timeout fails before exec with exit 64; a deadline yields exit_code 124 + timed_out + process-group kill of descendants with no orphaned grandchild; macOS-safe without GNU timeout(1)). Confirm the frozen scope is respected (RP-3 timeout-state semantics, run_event_log, AGY --print-timeout classification, and #123 wall-clock telemetry are NOT touched). Static reasoning over the dispatch text is NOT a substitute for commit-scoped repository inspection."
+    status: pending
+  - dispatch_id: i122-timeout-b1-gemini-align
+    family: gemini
+    role: alignment
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: gemini
+    expected_cli: agy
+    expected_model: auto
+    expected_artifact: review-board/i122-timeout/B.1-gemini-alignment.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-gemini-alignment.r1.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "Round-1 alignment review of the i122-timeout tactical dispatch-watchdog half at c4e07790280dc2ea4e543e5b6b9e3b128c0ff337 against issue #122 and the frozen roadmap scope, from the supplied static packet only. Judge whether the change stays strictly inside the tactical half: does it add ONLY the wrapper-owned --timeout process-group kill + process_timeout.py + fixtures, without reopening the shipped RP-3 estimated_duration/timeout-state semantics, changing run_event_log transitions/schemas, altering the AGY --print-timeout / is_agy_timeout classification, or implementing the separate #123 wall-clock telemetry (duration_seconds)? Is the timed_out/dispatch_timeout_seconds result reporting additive and truthful (legacy result shapes preserved)? Are family/provider/trust-tier/evidence-class/board composition unchanged? Are the two touched sibling fixtures (v1_7_1-gemini-workspace, i92-stdin-detachment) updated to preserve their invariants rather than weakened? Static-inspection only."
+    status: pending
+  - dispatch_id: i122-timeout-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i122-timeout/B.1-glm-adversarial.md
+    prompt_path: review-board/i122-timeout/prompts/B.1-glm-adversarial.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-1 adversarial review of the i122-timeout tactical dispatch-watchdog half at c4e07790280dc2ea4e543e5b6b9e3b128c0ff337. Attack the watchdog: can a wedged child or a descendant survive the deadline (process-group escape, double-fork, setsid re-parenting, the 2s grace window, a child that ignores SIGTERM)? Can the run_dispatch_command passthrough (no --timeout) ever diverge byte-for-byte from the prior cwd/stdin/stdout/stderr redirection for codex/gemini/claude/gpt? Can the timeout diagnostic be lost or clobbered, or exit_code 124 be misattributed? Can an invalid --timeout slip past validation into provider execution? Is the duration parser exploitable? Does the change silently perturb the OpenCode/glm supervised-capture path, RP-3 semantics, run_event_log, or AGY classification? Report only what commit-scoped inspection of the two permitted change surfaces substantiates."
+    status: pending

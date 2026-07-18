@@ -1,18 +1,27 @@
 #!/usr/bin/env bash
 # Fixture for dispatch-family-review.sh --timeout (Issue #122, tactical half).
 #
-# Proves the wrapper-owned watchdog: a wedged provider CLI (and its
-# descendants) is process-group-killed on the deadline, the attempt records
-# the conventional exit_code 124 + timed_out: true + dispatch_timeout_seconds,
-# the process-timeout diagnostic survives in the captured stderr, and no
-# orphaned grandchild is left behind. Deterministic and local — no live
-# model/provider call.
+# Proves the wrapper-owned watchdog end-to-end, deterministically and locally
+# (no live model/provider call):
+#   A. A wedged CLI with a SIGTERM-SENSITIVE descendant is process-group-killed;
+#      the attempt records exit_code 124 + timed_out + dispatch_timeout_seconds,
+#      the process-timeout diagnostic survives, no orphaned grandchild remains.
+#   B. A wedged CLI with a SIGTERM-IGNORING descendant is STILL killed (the group
+#      SIGKILL reaps it) and the diagnostic is NOT clobbered — the failure class
+#      the earlier TERM-only fixture missed (B.1 finding B1).
+#   C. A CLI that NATURALLY exits 124 (no wedge) is NOT falsely reported as timed
+#      out — timed_out keys on the out-of-band watchdog marker, not exit code 124
+#      (B.1 finding B2).
+#   D. A supplied-but-empty --timeout (trailing flag) is rejected with exit 64
+#      before any provider execution, never a silent unbounded run (B.1 finding B3).
 
-set -euo pipefail
+set -uo pipefail
 
 bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+script="$bundle/scripts/dispatch-family-review.sh"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
+failures=0
 
 if ! command -v python3 >/dev/null 2>&1; then
   echo "dispatch-timeout-fixture: SKIP (python3 missing)"
@@ -23,135 +32,122 @@ if ! python3 -c "import yaml" >/dev/null 2>&1; then
   exit 0
 fi
 
-repo="$tmp/repo"
-mkdir -p "$repo/review-board/.prompts" "$tmp/bin"
-prompt="$repo/review-board/.prompts/timeout-fixture.prompt.md"
-artifact_rel="review-board/timeout-fixture-claude-peer.md"
-intent="$repo/review-board/timeout-fixture-dispatch-intent.yaml"
-result="$repo/review-board/timeout-fixture-dispatch-result.yaml"
-marker="$tmp/grandchild-marker.txt"
-fake="$tmp/bin/claude"
-dispatch_out="$tmp/dispatch.out"
-
-cat >"$prompt" <<'EOF'
-Write a timeout fixture verdict.
-EOF
-
-cat >"$intent" <<'YAML'
+# Build a throwaway adopter repo (intent + prompt + a fake `claude` whose real
+# dispatch body is $1). The probe surfaces (--version/--help) always return fast
+# so the wrapper resolves version + model normally.
+make_repo() {
+  local repo="$1" body="$2"
+  mkdir -p "$repo/review-board/.prompts" "$repo/bin"
+  printf 'Write a timeout fixture verdict.\n' > "$repo/review-board/.prompts/p.md"
+  cat > "$repo/review-board/to-dispatch-intent.yaml" <<'YAML'
 authoring_session_family: codex
 artifact_root: review-board
 dispatches:
-  - dispatch_id: timeout-fixture-claude-peer
+  - dispatch_id: to-claude-peer
     family: claude
     role: peer
     review_mode: phase-b-spec-review
     expected_provider: claude
     expected_cli: claude
     expected_model: auto
-    expected_artifact: review-board/timeout-fixture-claude-peer.md
-    prompt_path: review-board/.prompts/timeout-fixture.prompt.md
+    expected_artifact: review-board/to-claude-peer.md
+    prompt_path: review-board/.prompts/p.md
     evidence_cap: static-inspection
     dispatch_method: external-cli
     scope: Timeout fixture.
     status: pending
 YAML
+  {
+    printf '%s\n' '#!/usr/bin/env bash'
+    printf '%s\n' 'case "${1:-}" in'
+    printf '%s\n' '  --version) echo "claude fake 1.0"; exit 0 ;;'
+    printf '%s\n' "  --help) echo \"'opus'\"; echo \"'sonnet'\"; exit 0 ;;"
+    printf '%s\n' 'esac'
+    printf '%s\n' "$body"
+  } > "$repo/bin/claude"
+  chmod +x "$repo/bin/claude"
+}
 
-# Fake `claude` CLI. The probe surfaces (--version / --help) return fast so
-# the wrapper resolves version + model normally; every real dispatch invocation
-# instead spawns a grandchild (which would write the marker only if it outlives
-# the deadline) and then wedges. The watchdog must terminate the whole group
-# before the grandchild's sleep elapses.
-cat >"$fake" <<'SH'
-#!/usr/bin/env bash
-case "${1:-}" in
-  --version)
-    echo "claude fake 1.0"
-    exit 0
-    ;;
-  --help)
-    echo "'opus'"
-    echo "'sonnet'"
-    exit 0
-    ;;
-esac
-(
-  sleep 3
-  printf 'grandchild survived\n' >> "$LLM_DEV_TIMEOUT_MARKER"
-) &
-sleep 30
-SH
-chmod +x "$fake"
+# Run one dispatch against the fake CLI. Extra args (e.g. --timeout 1s) follow.
+run_dispatch() {
+  local repo="$1" marker="$2"; shift 2
+  ( cd "$repo" && LLM_DEV_TIMEOUT_MARKER="$marker" bash "$script" \
+      --family claude --lens peer --prompt-file "$repo/review-board/.prompts/p.md" \
+      --model auto --dispatch-id to-claude-peer \
+      --artifact-path review-board/to-claude-peer.md \
+      --intent-file "$repo/review-board/to-dispatch-intent.yaml" \
+      --result-file "$repo/review-board/to-dispatch-result.yaml" \
+      --artifact-root review-board --adopter-root "$repo" \
+      --cli-binary "$repo/bin/claude" --test-mode "$@" )
+}
 
-set +e
-(
-  cd "$repo" && \
-  LLM_DEV_TIMEOUT_MARKER="$marker" bash "$bundle/scripts/dispatch-family-review.sh" \
-    --family claude \
-    --lens peer \
-    --prompt-file "$prompt" \
-    --model auto \
-    --dispatch-id timeout-fixture-claude-peer \
-    --artifact-path "$artifact_rel" \
-    --intent-file "$intent" \
-    --result-file "$result" \
-    --artifact-root review-board \
-    --adopter-root "$repo" \
-    --cli-binary "$fake" \
-    --test-mode \
-    --timeout 1s
-) >"$dispatch_out" 2>&1
-rc=$?
-set -e
-
-# A timed-out dispatch is a FAILED dispatch: the wrapper's own process exit is
-# its conventional failure status 1 (the 124 rides on the recorded attempt).
-if [[ "$rc" -ne 1 ]]; then
-  echo "dispatch-timeout-fixture: FAIL expected wrapper rc=1 after timed-out failed dispatch, got $rc"
-  cat "$dispatch_out"
-  exit 1
-fi
-
-# No orphaned grandchild: the whole process group was killed before the
-# grandchild's 3s sleep completed, so the marker must never appear.
+# ---- Case A: SIGTERM-sensitive descendant — killed; truthful timeout report ----
+repoA="$tmp/A"
+make_repo "$repoA" '( sleep 3; printf "grandchild survived\n" >> "$LLM_DEV_TIMEOUT_MARKER" ) &
+sleep 30'
+markerA="$tmp/A.marker"
+set +e; run_dispatch "$repoA" "$markerA" --timeout 1s > "$tmp/A.out" 2>&1; rcA=$?; set -e
 sleep 4
-if [[ -e "$marker" ]]; then
-  echo "dispatch-timeout-fixture: FAIL grandchild process survived timeout kill"
-  cat "$marker"
-  exit 1
+if [[ "$rcA" -eq 1 ]]; then echo "  PASS A wrapper rc=1 on timed-out failed dispatch"; else echo "  FAIL A wrapper rc=$rcA (want 1)"; cat "$tmp/A.out"; failures=$((failures+1)); fi
+if [[ ! -e "$markerA" ]]; then echo "  PASS A no orphaned grandchild (process group killed)"; else echo "  FAIL A grandchild survived"; failures=$((failures+1)); fi
+if python3 - "$repoA/review-board/to-dispatch-result.yaml" <<'PY'
+import sys, yaml
+r=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[{}])[0]
+import pathlib
+ok = r.get("exit_code")==124 and r.get("timed_out") is True and r.get("dispatch_timeout_seconds")==1.0
+sp=r.get("stderr_path")
+diag = sp and "process-timeout" in (pathlib.Path(sys.argv[1]).parent.parent/sp).read_text(errors="replace")
+sys.exit(0 if (ok and diag) else 1)
+PY
+then echo "  PASS A exit_code 124 + timed_out + dispatch_timeout_seconds + surviving diagnostic"; else echo "  FAIL A result/diagnostic assertions"; failures=$((failures+1)); fi
+
+# ---- Case B (B.1 finding B1): SIGTERM-IGNORING descendant — still SIGKILLed ----
+repoB="$tmp/B"
+make_repo "$repoB" '( trap "" TERM; sleep 6; printf "grandchild survived\n" >> "$LLM_DEV_TIMEOUT_MARKER"; printf "CLOBBER\n" >&2 ) &
+sleep 30'
+markerB="$tmp/B.marker"
+set +e; run_dispatch "$repoB" "$markerB" --timeout 1s > "$tmp/B.out" 2>&1; rcB=$?; set -e
+sleep 7
+if [[ ! -e "$markerB" ]]; then echo "  PASS B SIGTERM-ignoring descendant was SIGKILLed (no survival)"; else echo "  FAIL B SIGTERM-ignoring descendant survived the group kill"; failures=$((failures+1)); fi
+if python3 - "$repoB/review-board/to-dispatch-result.yaml" <<'PY'
+import sys, yaml, pathlib
+r=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[{}])[0]
+sp=r.get("stderr_path")
+txt=(pathlib.Path(sys.argv[1]).parent.parent/sp).read_text(errors="replace") if sp else ""
+sys.exit(0 if (r.get("timed_out") is True and "process-timeout" in txt and "CLOBBER" not in txt) else 1)
+PY
+then echo "  PASS B timed_out true + diagnostic intact (not clobbered)"; else echo "  FAIL B timed_out/diagnostic-clobber assertions"; failures=$((failures+1)); fi
+
+# ---- Case C (B.1 finding B2): natural exit 124 is NOT a timeout ----
+repoC="$tmp/C"
+make_repo "$repoC" 'exit 124'
+markerC="$tmp/C.marker"
+set +e; run_dispatch "$repoC" "$markerC" --timeout 30s > "$tmp/C.out" 2>&1; rcC=$?; set -e
+if python3 - "$repoC/review-board/to-dispatch-result.yaml" <<'PY'
+import sys, yaml, pathlib
+r=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[{}])[0]
+sp=r.get("stderr_path")
+txt=(pathlib.Path(sys.argv[1]).parent.parent/sp).read_text(errors="replace") if sp and (pathlib.Path(sys.argv[1]).parent.parent/sp).exists() else ""
+# exit_code is the provider's own 124; but this was NOT a watchdog timeout:
+ok = r.get("exit_code")==124 and r.get("timed_out") is not True and "process-timeout" not in txt \
+     and r.get("dispatch_timeout_seconds")==30.0
+sys.exit(0 if ok else 1)
+PY
+then echo "  PASS C provider exit 124 recorded but NOT falsely marked timed_out"; else echo "  FAIL C natural exit 124 misreported as timeout"; failures=$((failures+1)); fi
+
+# ---- Case D (B.1 finding B3): supplied-but-empty --timeout is exit 64 ----
+repoD="$tmp/D"
+make_repo "$repoD" 'exit 0'
+markerD="$tmp/D.marker"
+set +e; run_dispatch "$repoD" "$markerD" --timeout > "$tmp/D.out" 2>&1; rcD=$?; set -e
+if [[ "$rcD" -eq 64 ]] && grep -q 'requires a duration' "$tmp/D.out"; then
+  echo "  PASS D trailing --timeout without a value fails fast with exit 64"
+else
+  echo "  FAIL D trailing --timeout gave rc=$rcD (want 64) / missing diagnostic"; cat "$tmp/D.out"; failures=$((failures+1))
 fi
 
-python3 - "$result" "$repo" <<'PY'
-import sys
-from pathlib import Path
-
-import yaml
-
-result_path = Path(sys.argv[1])
-repo = Path(sys.argv[2])
-doc = yaml.safe_load(open(result_path, encoding="utf-8")) or {}
-rows = doc.get("results") or []
-row = None
-try:
-    assert len(rows) == 1, f"expected exactly 1 result row, got {len(rows)}"
-    row = rows[0]
-    assert row["exit_code"] == 124, f"top-level exit_code={row.get('exit_code')} (want 124)"
-    assert row.get("timed_out") is True, f"timed_out={row.get('timed_out')!r} (want True)"
-    assert row.get("dispatch_timeout_seconds") == 1.0, \
-        f"dispatch_timeout_seconds={row.get('dispatch_timeout_seconds')!r} (want 1.0)"
-    attempt = row["fallback_attempts"][0]
-    assert attempt["exit_code"] == 124, f"attempt exit_code={attempt.get('exit_code')} (want 124)"
-    stderr_path = repo / row["stderr_path"]
-    stderr_text = stderr_path.read_text(encoding="utf-8", errors="replace") if stderr_path.exists() else ""
-    assert "process-timeout" in stderr_text, (
-        f"'process-timeout' diagnostic missing from {row['stderr_path']} "
-        f"(exists={stderr_path.exists()}, size="
-        f"{stderr_path.stat().st_size if stderr_path.exists() else 'NA'}); "
-        f"content={stderr_text!r}"
-    )
-except AssertionError as exc:
-    print(f"dispatch-timeout-fixture: {exc}", file=sys.stderr)
-    print(f"  result row = {row if row is not None else rows}", file=sys.stderr)
-    raise
-PY
-
+if [[ "$failures" -ne 0 ]]; then
+  echo "dispatch-timeout-fixture: FAIL ($failures assertion(s) failed)"
+  exit 1
+fi
 echo "dispatch-timeout-fixture: PASS"

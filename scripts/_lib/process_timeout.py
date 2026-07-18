@@ -6,13 +6,19 @@ wrapper's `--timeout` watchdog. macOS ships no GNU `timeout(1)`, so we
 implement the bound ourselves: launch the command in its own process
 group (`start_new_session=True`), wait up to `--timeout-seconds`, and on
 the deadline terminate the WHOLE group with SIGTERM, wait a bounded grace
-period, then SIGKILL any survivor. Returns the child exit status, or 124
-(the conventional timeout status) when the deadline fired.
+period, then **unconditionally SIGKILL the whole group** — reaping any
+descendant that ignored SIGTERM or outlived the leader. Returns the child
+exit status, or 124 (the conventional timeout status) when the deadline
+fired.
 
-The timeout diagnostic is appended to the captured stderr file only AFTER
-the child-facing stderr handle is closed and the process group has been
-terminated, through a fresh append handle — so no lingering descriptor
-can truncate or clobber it.
+Timeout is signalled out-of-band via `--marker`: on (and only on) a
+deadline kill, an empty marker file is created at that path. The marker
+lives at a path the child never receives a descriptor to, so — unlike the
+exit code (a child may legitimately exit 124) or the stderr diagnostic (a
+surviving/escaped descendant may clobber it) — it is an unambiguous,
+tamper-resistant timeout signal for the caller to key `timed_out` on. The
+human-readable diagnostic is still appended to the captured stderr AFTER
+the group has been killed and the leader reaped, best-effort.
 
 Pure POSIX (`os.killpg` / `signal` / `subprocess`); works on macOS and on
 supported Linux hosts without relying on any external timeout binary.
@@ -37,6 +43,7 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
     parser.add_argument("--stdin", default="")
     parser.add_argument("--stdout", required=True)
     parser.add_argument("--stderr", required=True)
+    parser.add_argument("--marker", default="")
     parser.add_argument("cmd", nargs=argparse.REMAINDER)
     ns = parser.parse_args(argv)
     if ns.cmd and ns.cmd[0] == "--":
@@ -51,8 +58,11 @@ def parse_args(argv: list[str]) -> argparse.Namespace:
 def terminate_group(proc: subprocess.Popen, grace_seconds: float = GRACE_SECONDS) -> int | None:
     """TERM the child's process group, wait a bounded grace, then KILL.
 
-    Returns the process-group id that was signalled (for diagnostics), or
-    None if the group had already gone away.
+    SIGKILL is sent UNCONDITIONALLY after the grace window — not only when
+    the group leader is still alive — so a descendant that ignored SIGTERM
+    (or outlived the leader) is still reaped and can no longer run or write.
+    Returns the signalled process-group id (for diagnostics), or None if the
+    group had already gone away before we could signal it.
     """
     try:
         pgid = os.getpgid(proc.pid)
@@ -62,10 +72,11 @@ def terminate_group(proc: subprocess.Popen, grace_seconds: float = GRACE_SECONDS
         os.killpg(pgid, signal.SIGTERM)
     except ProcessLookupError:
         return pgid
+    # Give the group a bounded chance to exit gracefully on SIGTERM. We wait
+    # on the leader as a proxy for progress, but do NOT return early: we must
+    # still SIGKILL the group to catch any surviving descendant.
     deadline = time.time() + grace_seconds
-    while time.time() < deadline:
-        if proc.poll() is not None:
-            return pgid
+    while time.time() < deadline and proc.poll() is None:
         time.sleep(0.05)
     try:
         os.killpg(pgid, signal.SIGKILL)
@@ -76,6 +87,13 @@ def terminate_group(proc: subprocess.Popen, grace_seconds: float = GRACE_SECONDS
 
 def main(argv: list[str]) -> int:
     ns = parse_args(argv)
+    # A stale marker from a previous run must never be read as this run's
+    # timeout, so clear it up front.
+    if ns.marker:
+        try:
+            os.unlink(ns.marker)
+        except FileNotFoundError:
+            pass
     stdin_fh = open(ns.stdin or os.devnull, "rb")
     stdout_fh = open(ns.stdout, "wb")
     stderr_fh = open(ns.stderr, "wb")
@@ -105,6 +123,17 @@ def main(argv: list[str]) -> int:
         stdout_fh.close()
         stderr_fh.close()
         if timed_out:
+            # Out-of-band, tamper-resistant timeout signal: written only on a
+            # deadline kill, to a path the child never held a descriptor to.
+            if ns.marker:
+                try:
+                    with open(ns.marker, "w", encoding="utf-8") as m:
+                        m.write("timeout\n")
+                except OSError:
+                    pass
+            # Human diagnostic, appended AFTER the group is killed + leader
+            # reaped (no live group member can clobber it), through a fresh
+            # handle. Best-effort — the marker above is the authoritative signal.
             group = f" (process group {killed_pgid})" if killed_pgid is not None else ""
             try:
                 with open(ns.stderr, "a", encoding="utf-8", errors="replace") as err:

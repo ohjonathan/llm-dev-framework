@@ -1,0 +1,107 @@
+---
+id: log_20260717_i122-timeout-board-c-b1
+type: log
+status: complete
+event_type: review
+source: claude
+branch: claude/i122-timeout
+created: 2026-07-17
+---
+
+# i122-timeout-board-c-b1
+
+## Context
+
+Board C (dispatch behavior), strict-P3 phase B.1 round 1, for `i122-timeout`
+(#122). Maintainer authorized the first external transmission; the review
+target was PR #235 head `c4e07790280dc2ea4e543e5b6b9e3b128c0ff337`. The counted
+roster is the three non-author families: codex (peer), gemini via AGY
+(alignment), attested GLM via OpenCode/NeuralWatt (adversarial). Claude is the
+author family and holds no counted seat.
+
+## Goal
+
+Dispatch a fresh coordinated three-seat B.1 wave against the implemented diff and
+drive the permitted lifecycle. Record the true outcome; never fabricate,
+substitute a route, or upgrade incomplete evidence.
+
+## Decision
+
+**B.1 round 1 is INFEASIBLE on this machine — strict-P3 is HELD / NOT certified.**
+Two of the three certifying routes are unavailable here, so no 3/3 countable wave
+(and therefore no valid path to D.2/D.5) is reachable. The advisory codex review
+that did complete surfaced three reproduced blocker-grade defects, which the
+author has FIXED (see the implementation log and the follow-up commit).
+
+## Rationale
+
+All three seats were dispatched (each bounded by the new `--timeout` watchdog,
+dogfooding #122). Immutable per-seat outcomes:
+
+- **gemini / AGY (alignment):** halted at the AGY-version preflight —
+  `agy-version-incompatible`: receipt-bearing `--print @<file>` dispatch requires
+  AGY 1.1.1+, but the installed `agy` is **1.0.8**; the retired direct-Gemini
+  fallback is not a route. No provider call was made; no result row written.
+- **glm / OpenCode+NeuralWatt (adversarial):** `status: failed`, exit 1,
+  `opencode_dispatch_failure_class: malformed-output` — the attested GLM route
+  requires `NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY`, which are **absent** on
+  this machine (no `.llm-dev/neuralwatt.env`, env var, or keychain entry).
+- **codex (peer):** the CLI ran (`Logged in using ChatGPT`) and emitted a
+  well-formed `Request changes` review, but its stdout was duplicated, so F35
+  verdict extraction failed and the seat recorded `status: failed` — it does not
+  count. Its content is preserved as advisory evidence in
+  `review-board/i122-timeout/B.1-codex-peer.advisory.md`.
+
+Net: **0/3 countable.** This matches the environment's established pattern (the
+i150/i198/grandfather precedents all ended `maintainer_deferred` on the same
+class of route infeasibility).
+
+## Key Decisions
+
+- **No route substitution, no evidence upgrade, no fabrication.** The wave is
+  recorded incomplete/infeasible; strict-P3 completion is not claimed.
+- The maintainer chose to provision GLM creds for a full 3/3 wave; the creds did
+  not materialize in this session, and AGY 1.0.8 independently blocks the gemini
+  seat. Both are machine-level prerequisites the maintainer controls.
+- **The advisory codex findings are reproduced, in-scope, blocker-grade, so they
+  were prioritized and fixed** (fix-author = claude, the D.4 role), rather than
+  shipping known-defective code behind an infeasible board:
+  - **B1** — `process_timeout.terminate_group` returned as soon as the group
+    LEADER exited after SIGTERM, so it never SIGKILLed surviving group members; a
+    SIGTERM-ignoring descendant survived AND clobbered the stderr diagnostic. Fix:
+    the grace wait no longer returns early — SIGKILL is sent to the whole group
+    unconditionally after the bounded grace, reaping any survivor; the diagnostic
+    is written only after the group is killed + leader reaped.
+  - **B2** — `timed_out` was inferred purely from `exit_code == 124`, so a
+    provider that natively exits 124 was falsely reported as timed out. Fix: an
+    out-of-band marker file (`--marker`, a path the child never holds a descriptor
+    to) is written ONLY on a real deadline kill; `timed_out` keys on the marker.
+  - **B3** — a trailing/empty `--timeout` silently disabled the watchdog. Fix: a
+    supplied-but-empty `--timeout` now fails fast with `exit 64` before any
+    provider execution.
+- The fixture was strengthened to prove all three fixes non-vacuously (a
+  SIGTERM-ignoring descendant, a natural exit 124, and the trailing-flag case) —
+  addressing codex's observation that the original fixture tested only a
+  TERM-sensitive grandchild.
+
+## Impacts
+
+- Board-C B.1: **infeasible / HELD**; strict-P3 NOT certified; 1 round consumed.
+- Certification requires a maintainer-provisioned re-run on a machine with: AGY
+  ≥ 1.1.1, `NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` for the attested GLM route,
+  and codex authenticated — pinned to the post-fix head.
+- Known limitation (documented, out of the reproduced finding): a descendant that
+  escapes its process group via `setsid` cannot be reached by `os.killpg`; the
+  marker-based `timed_out` signal remains truthful in that case, but such an
+  escaped descendant is not killed. Providers do not do this; noted for a future
+  hardening slice.
+- Round-3 ceiling not reached; no Round 2/3 attempted (infeasible base).
+
+## Testing
+
+`process_timeout.py` unit checks: a wedged leader with a SIGTERM-ignoring
+descendant is SIGKILLed (no survival, diagnostic intact, marker present); a
+natural exit 124 does NOT create the marker (not flagged timed_out). The
+strengthened `examples/dispatch-timeout-fixture.sh` passes all four cases
+(A TERM-sensitive kill, B TERM-ignoring kill, C natural-124-not-timeout, D
+trailing-`--timeout`-exit-64). Repository `verify-all` re-run after the fixes.

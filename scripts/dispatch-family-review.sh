@@ -217,6 +217,13 @@ test_mode=0
 # validated numeric seconds. Both empty = no watchdog (prior behavior).
 dispatch_timeout=""
 dispatch_timeout_seconds=""
+# Whether --timeout was supplied at all, so a trailing/empty --timeout is a
+# usage error rather than a silent no-watchdog (Issue #122, B.1 finding B3).
+timeout_seen=0
+# Set by run_dispatch_command from the process_timeout marker: 1 iff the last
+# attempt was killed by the watchdog deadline (Issue #122, B.1 finding B2 —
+# out-of-band, not exit-code-124 inference).
+dispatch_timed_out=0
 
 # Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
 # set, the wrapper appends one receipt entry to the named inventory
@@ -306,7 +313,7 @@ while [[ $# -gt 0 ]]; do
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
-    --timeout)             shift; dispatch_timeout="${1:-}" ;;
+    --timeout)             timeout_seen=1; shift; dispatch_timeout="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
     --test-mode)           test_mode=1 ;;
@@ -1393,6 +1400,16 @@ fi
 # seconds or an s/m/h suffix; anything else (or a value <= 0) is a usage
 # error (exit 64), so a bad --timeout fails fast rather than during a
 # dispatch attempt.
+#
+# B.1 finding B3: a supplied-but-empty --timeout (a trailing `--timeout`
+# with no value, or `--timeout ''`) must ALSO be a usage error — otherwise
+# the watchdog would silently disable and the provider would run unbounded,
+# defeating the flag's entire purpose. Distinguish "not supplied" from
+# "supplied empty" via timeout_seen.
+if [[ "$timeout_seen" == "1" && -z "$dispatch_timeout" ]]; then
+  echo "dispatch-family-review: --timeout requires a duration argument (seconds or an s/m/h suffix, e.g. 90s, 3m); refusing to run unbounded" >&2
+  exit 64
+fi
 if [[ -n "$dispatch_timeout" ]]; then
   dispatch_timeout_seconds="$(python3 - "$dispatch_timeout" <<'PY'
 import re
@@ -3270,19 +3287,31 @@ run_dispatch_command() {
   local run_cwd="$1" stdin_path="$2" stdout_path="$3" stderr_path="$4"
   shift 4
   local stdin_arg="${stdin_path:-/dev/null}"
+  # Reset the per-attempt timeout signal; only a genuine deadline kill sets it.
+  dispatch_timed_out=0
   if [[ -n "$dispatch_timeout_seconds" ]]; then
+    # B.1 finding B2: signal a watchdog timeout out-of-band via a marker file
+    # (a path the child never receives a descriptor to), so `timed_out` keys on
+    # a genuine deadline kill rather than the ambiguous exit code 124 — which a
+    # provider may legitimately return on its own. Sidecar the stderr path.
+    local timeout_marker="${stderr_path}.timedout"
+    rm -f "$timeout_marker"
     local -a runner_args=(
       "$here/_lib/process_timeout.py"
       --timeout-seconds "$dispatch_timeout_seconds"
       --stdout "$stdout_path"
       --stderr "$stderr_path"
       --stdin "$stdin_arg"
+      --marker "$timeout_marker"
     )
     if [[ -n "$run_cwd" ]]; then
       runner_args+=(--cwd "$run_cwd")
     fi
     runner_args+=(-- "$@")
     python3 "${runner_args[@]}"
+    local _rdc_rc=$?
+    [[ -f "$timeout_marker" ]] && dispatch_timed_out=1
+    return "$_rdc_rc"
   elif [[ -n "$run_cwd" ]]; then
     ( cd "$run_cwd" && "$@" >"$stdout_path" 2>"$stderr_path" <"$stdin_arg" )
   else
@@ -5214,6 +5243,7 @@ python3 - \
   "$route_attestation_profile_id" \
   "$route_attestation_evidence_json" \
   "$dispatch_timeout_seconds" \
+  "$dispatch_timed_out" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -5263,7 +5293,7 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_provider_config_redacted_json,
  opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
  route_attestation_profile_id, route_attestation_evidence_json,
- dispatch_timeout_seconds_arg) = sys.argv
+ dispatch_timeout_seconds_arg, dispatch_timed_out_arg) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -5317,16 +5347,19 @@ entry = {
 }
 
 # Issue #122 — wrapper-owned --timeout watchdog provenance. Emitted only
-# when --timeout was set (dispatch_timeout_seconds_arg non-empty); a 124
-# exit means the watchdog fired and process-group-killed the wedged
-# child. Keys are absent otherwise, so result shapes without --timeout
-# stay byte-compatible for legacy verifier consumers.
+# when --timeout was set (dispatch_timeout_seconds_arg non-empty). Keys are
+# absent otherwise, so result shapes without --timeout stay byte-compatible
+# for legacy verifier consumers.
+#
+# B.1 finding B2: `timed_out` keys on the process_timeout marker signal
+# (dispatch_timed_out_arg == "1"), set ONLY on a genuine deadline kill — NOT
+# on exit_code == 124, which a provider may legitimately return on its own.
 if dispatch_timeout_seconds_arg:
     try:
         entry["dispatch_timeout_seconds"] = float(dispatch_timeout_seconds_arg)
     except ValueError:
         pass
-    if int(exit_code_str) == 124:
+    if dispatch_timed_out_arg == "1":
         entry["timed_out"] = True
 
 # F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
