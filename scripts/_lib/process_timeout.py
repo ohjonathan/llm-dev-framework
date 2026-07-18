@@ -89,8 +89,37 @@ def terminate_group(proc: subprocess.Popen, grace_seconds: float = GRACE_SECONDS
     return pgid
 
 
+_child_proc: "subprocess.Popen | None" = None
+
+
+def _forward_signal_and_die(signum: int, _frame: object) -> None:
+    """If the helper ITSELF is signalled (HUP/INT/TERM), do not orphan the child.
+
+    The child runs in its own session (`start_new_session=True`), so a signal
+    delivered to the helper is NOT delivered to the child. Without this handler
+    the helper would exit and leave the child (and its whole group) running —
+    exactly the wedged-orphan class Issue #122 exists to prevent. So on any of
+    these signals we terminate + reap the child's process group first, then exit
+    with the conventional 128+signum status.
+    """
+    proc = _child_proc
+    if proc is not None and proc.poll() is None:
+        terminate_group(proc)
+        try:
+            proc.wait(timeout=GRACE_SECONDS)
+        except Exception:
+            pass
+    raise SystemExit(128 + signum)
+
+
 def main(argv: list[str]) -> int:
+    global _child_proc
     ns = parse_args(argv)
+    # Reap the child group if the helper is itself HUP/INT/TERM'd, so the
+    # isolated child can never be orphaned (installed before the child exists;
+    # harmless if a signal arrives first — there is nothing to reap yet).
+    for _sig in (signal.SIGHUP, signal.SIGINT, signal.SIGTERM):
+        signal.signal(_sig, _forward_signal_and_die)
     # A stale marker from a previous run must never be read as this run's
     # timeout, so clear it up front.
     if ns.marker:
@@ -112,6 +141,7 @@ def main(argv: list[str]) -> int:
             stderr=stderr_fh,
             start_new_session=True,
         )
+        _child_proc = proc
         try:
             return proc.wait(timeout=ns.timeout_seconds)
         except subprocess.TimeoutExpired:

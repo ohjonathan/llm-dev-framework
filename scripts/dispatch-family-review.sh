@@ -2584,6 +2584,10 @@ opencode_supervised_capture() {
   opencode_capture_stable=0
   opencode_attempt_local_class=""
   opencode_capture_child_exit=0
+  # Issue #122 (B.1 finding P1b): the OpenCode/glm route honors the wrapper-owned
+  # --timeout via the capture supervisor's own deadline; reset the shared
+  # timed_out signal so it reflects THIS attempt.
+  dispatch_timed_out=0
 
   nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
   status_file="$(mktemp -t opencode-capture-status)"
@@ -2602,6 +2606,13 @@ opencode_supervised_capture() {
   )
   if [[ -n "${opencode_config_content:-}" ]]; then
     supervisor_args+=(--env "OPENCODE_CONFIG_CONTENT=$opencode_config_content")
+  fi
+  # Issue #122 (B.1 finding P1b): wire the requested --timeout deadline into the
+  # capture supervisor instead of leaving it at the 3600s default, so --timeout
+  # actually bounds the OpenCode/glm route. Omitted (supervisor default) when
+  # --timeout was not supplied.
+  if [[ -n "$dispatch_timeout_seconds" ]]; then
+    supervisor_args+=(--timeout "$dispatch_timeout_seconds")
   fi
 
   set +e
@@ -2626,6 +2637,14 @@ PY
   persisted="$(python3 -c 'import json,sys; print("1" if (json.load(open(sys.argv[1])) or {}).get("persisted") else "0")' "$status_file" 2>/dev/null || printf '0')"
   opencode_capture_child_exit="$(python3 -c 'import json,sys; print(int((json.load(open(sys.argv[1])) or {}).get("exit_code", -1)))' "$status_file" 2>/dev/null || printf -- '-1')"
   opencode_attempt_local_class="$(python3 -c 'import json,sys; print((json.load(open(sys.argv[1])) or {}).get("local_failure_class",""))' "$status_file" 2>/dev/null || true)"
+  # Issue #122 (B.1 finding P1b): if the capture supervisor hit its deadline, the
+  # status carries the deadline diagnostic. Record a truthful timeout so the
+  # result's timed_out reflects a genuine --timeout kill (not a silent 3600s or a
+  # generic capture failure).
+  if [[ -n "$dispatch_timeout_seconds" ]] \
+     && python3 -c 'import json,sys; d=json.load(open(sys.argv[1])) or {}; sys.exit(0 if any("before the deadline" in str(x) for x in (d.get("diagnostics") or [])) else 1)' "$status_file" 2>/dev/null; then
+    dispatch_timed_out=1
+  fi
   rm -f "$status_file"
 
   if [[ -n "$opencode_signal_latched" \

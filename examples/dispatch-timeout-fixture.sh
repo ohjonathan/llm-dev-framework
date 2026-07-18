@@ -14,6 +14,10 @@
 #      (B.1 finding B2).
 #   D. A supplied-but-empty --timeout (trailing flag) is rejected with exit 64
 #      before any provider execution, never a silent unbounded run (B.1 finding B3).
+#   E. Signalling the helper (process_timeout.py) itself with SIGTERM reaps its
+#      isolated child group rather than orphaning it (B.1 finding P1a).
+#   F. The OpenCode/glm capture supervisor honors the wrapper-owned --timeout
+#      deadline (not its 3600s default) and records it (B.1 finding P1b).
 
 set -uo pipefail
 
@@ -144,6 +148,64 @@ if [[ "$rcD" -eq 64 ]] && grep -q 'requires a duration' "$tmp/D.out"; then
   echo "  PASS D trailing --timeout without a value fails fast with exit 64"
 else
   echo "  FAIL D trailing --timeout gave rc=$rcD (want 64) / missing diagnostic"; cat "$tmp/D.out"; failures=$((failures+1))
+fi
+
+# ---- Case E (B.1 finding P1a): signalling the helper reaps its child group ----
+# Sending SIGTERM to process_timeout.py must not orphan the isolated child: the
+# helper terminates + reaps the child's process group, then exits 128+SIGTERM.
+pt="$bundle/scripts/_lib/process_timeout.py"
+surv_e="$tmp/E.surv"
+mk_e="$tmp/E.marker"
+cat >"$tmp/E.child.sh" <<SH
+#!/usr/bin/env bash
+( sleep 6; echo survived > "$surv_e" ) &
+sleep 60
+SH
+chmod +x "$tmp/E.child.sh"
+# Long deadline so the DEADLINE never fires — this exercises helper-signal reaping.
+# `set +e`: the helper is killed by a signal, so `wait` returns 143 by design;
+# under the errexit left on by the earlier cases that would abort the fixture.
+set +e
+python3 "$pt" --timeout-seconds 120 --stdout "$tmp/E.out" --stderr "$tmp/E.err" --marker "$mk_e" -- "$tmp/E.child.sh" &
+pt_pid=$!
+sleep 1
+kill -TERM "$pt_pid" 2>/dev/null
+wait "$pt_pid" 2>/dev/null; rcE=$?
+set -e
+sleep 7
+if [[ "$rcE" -eq 143 && ! -e "$surv_e" && ! -e "$mk_e" ]]; then
+  echo "  PASS E helper SIGTERM reaps the child group (no orphan; no false timeout marker)"
+else
+  echo "  FAIL E helper-signal: rc=$rcE (want 143) survivor=$([ -e "$surv_e" ] && echo YES || echo no) marker=$([ -e "$mk_e" ] && echo YES || echo no)"
+  failures=$((failures+1))
+fi
+
+# ---- Case F (B.1 finding P1b): OpenCode capture supervisor honors --timeout ----
+# The OpenCode/glm route bounds a wedged child via the capture supervisor's own
+# deadline. Exercise it directly: a --timeout 2 run against a 30s wedge must end
+# in ~grace, not 3600s, and record the deadline diagnostic the wrapper keys
+# timed_out on.
+cap="$bundle/scripts/_lib/opencode_capture.py"
+cr="$(python3 "$cap" create-root 2>/dev/null)"
+root_f="$(printf '%s' "$cr" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("root",""))' 2>/dev/null)"
+sentinel_f="$(printf '%s' "$cr" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sentinel",""))' 2>/dev/null)"
+nonce_f="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
+if [[ -n "$root_f" ]]; then
+  # `set +e`: the wedged capture is killed at the deadline, so `run` exits
+  # non-zero by design — do not let the earlier cases' errexit abort here.
+  set +e
+  python3 "$cap" run --root "$root_f" --sentinel "$sentinel_f" --nonce "$nonce_f" \
+    --cwd "$tmp" --stdout-dest "$tmp/F.out" --stderr-dest "$tmp/F.err" \
+    --timeout 2 -- /bin/sh -c 'sleep 30' > "$tmp/F.status" 2>/dev/null
+  python3 "$cap" cleanup --root "$root_f" >/dev/null 2>&1
+  set -e
+  if python3 -c 'import json,sys; d=json.load(open(sys.argv[1])) or {}; sys.exit(0 if any("before the deadline" in str(x) for x in (d.get("diagnostics") or [])) else 1)' "$tmp/F.status" 2>/dev/null; then
+    echo "  PASS F OpenCode capture supervisor enforces --timeout (deadline diagnostic recorded)"
+  else
+    echo "  FAIL F OpenCode capture supervisor did not record a --timeout deadline"; cat "$tmp/F.status" 2>/dev/null | head -3; failures=$((failures+1))
+  fi
+else
+  echo "  SKIP F could not create an OpenCode runtime root"
 fi
 
 if [[ "$failures" -ne 0 ]]; then

@@ -142,3 +142,31 @@ still **infeasible on this machine** (gemini/AGY version + glm/opencode substrat
 so **strict-P3 is HELD**. Rounds consumed: 2 of the Round-3 ceiling. No Round 3
 was attempted — it could not change the 3/3 infeasibility (two routes remain
 structurally down), and the mandate forbids cycling a foregone-infeasible board.
+
+## Maintainer review (post-Round-2) — 2 functional + 1 hygiene finding, all fixed
+
+The maintainer reviewed the PR directly (the strict board being infeasible) and
+raised three blocker-grade gaps; all are fixed on the follow-up commit:
+
+- **P1 / P1a — signalling the helper orphaned its child.** `process_timeout.py`
+  ran the child in its own session but handled no signals to ITSELF; a TERM to
+  the helper left the isolated child running (reproduced). Fix: HUP/INT/TERM
+  handlers that terminate + reap the child's process group, then exit 128+signum.
+  Fixture Case E proves it (helper TERM → child reaped, no orphan, no false
+  timeout marker).
+- **P1 / P1b — `--timeout` ignored by the GLM/Qwen route.** The OpenCode capture
+  supervisor kept its 3600s default while the result still recorded the requested
+  `dispatch_timeout_seconds` (misleading). Fix: the requested deadline is wired
+  into the supervisor (`--timeout`), and a supervisor deadline is detected and
+  reported as a truthful `timed_out`. Fixture Case F proves the supervisor
+  enforces the requested `--timeout` (not 3600s) and records the deadline.
+- **P2 — `git diff --check` failed on committed board whitespace.** The prior
+  "clean" claim was the working-tree diff, not `origin/main...HEAD`; the
+  `.gitattributes` whitespace exemption for review-board evidence was anchored at
+  the top level and did not reach the per-deliverable `review-board/i122-timeout/`
+  subdirectory. Fix: recursive `review-board/**/...` exemptions;
+  `git diff --check origin/main...HEAD` is now clean.
+
+These were maintainer-review findings, not countable board-seat verdicts; strict-P3
+remains HELD. The remaining Round 3 should run only after AGY ≥ 1.1.1 and a working
+OpenCode/GLM substrate make all three routes viable.
