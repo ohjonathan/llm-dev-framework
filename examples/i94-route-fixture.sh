@@ -1,0 +1,476 @@
+#!/usr/bin/env bash
+# Fixture for V2-I94 route-resolution binding carryover (Move 6, W0-L4).
+#
+# Proves, deterministically and provider-free, through the REAL production
+# entrypoints (scripts/dispatch-family-review.sh + scripts/verify-family-
+# dispatch.sh) and the REAL read-only run-state store, that an OPTIONAL
+# route_resolution_sha256 content-address binding is:
+#
+#   A. read verbatim from the dispatch intent and validated BEFORE any provider
+#      invocation (present-but-malformed fails closed; absent stays legacy);
+#   B. copied verbatim into the dispatch-result row (ordinary completion AND the
+#      timeout/failure writer) and into an appended lifecycle receipt;
+#   C. cross-checked by the verifier (malformed / intent<->result / result<->
+#      receipt / invention are hard failures);
+#   D. resolved read-only against L1 run-state under W0-L4 (resolved is silent;
+#      dangling / unavailable are NON-GATING warnings; malformed still FAILs);
+#   E. bound by CONTENT hash only — never via run_id (legacy receipt run_id and
+#      v2 run-state run_id are never equated);
+#
+# and that the propagation assertion is NON-VACUOUS (a mutated production writer
+# is caught).
+#
+# Acceptance points (prompt §6) are annotated inline as [P1]..[P15].
+
+set -uo pipefail
+
+bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+DISPATCH="$bundle/scripts/dispatch-family-review.sh"
+VERIFY="$bundle/scripts/verify-family-dispatch.sh"
+LIB="$bundle/scripts/_lib"
+tmp="$(mktemp -d)"
+# The mutation test ([P15]) needs a copy of the wrapper that still resolves its
+# OWN bundle (dispatch-family-review.sh derives `bundle` from its own path), so
+# the mutant lives transiently inside the real scripts/ dir and is cleaned up.
+MUT="$bundle/scripts/.i94-route-mutant.$$.sh"
+trap 'rm -rf "$tmp"; rm -f "$MUT"' EXIT
+failures=0
+
+pass() { echo "  PASS $*"; }
+fail() { echo "  FAIL $*"; failures=$((failures+1)); }
+
+if ! command -v python3 >/dev/null 2>&1; then echo "i94-route-fixture: SKIP (python3 missing)"; exit 0; fi
+if ! python3 -c "import yaml" >/dev/null 2>&1; then echo "i94-route-fixture: SKIP (pyyaml missing)"; exit 0; fi
+if ! python3 -c "import sqlite3" >/dev/null 2>&1; then echo "i94-route-fixture: SKIP (sqlite3 missing)"; exit 0; fi
+
+VALID_A="sha256:$(printf 'a%.0s' $(seq 1 64))"   # well-formed, not in the store
+VALID_B="sha256:$(printf 'b%.0s' $(seq 1 64))"   # well-formed, not in the store (forged/dangling)
+
+# ---------------------------------------------------------------------------
+# Seed a real run-state store with one committed route_resolution and capture
+# its content-addressed hash (the ONLY hash that will "resolve").
+# ---------------------------------------------------------------------------
+STORE="$tmp/run-state.sqlite"
+RESOLVED_HASH="$(python3 - "$LIB" "$STORE" <<'PY'
+import sys, os
+sys.path.insert(0, sys.argv[1])
+from run_state_store import RunStateStore, compute_route_resolution_sha256
+res = {
+    "route_resolution_id": "rr.i94", "run_id": "run.i94",
+    "dispatch_id": "disp.i94", "attempt_id": "att.i94",
+    "plan_digest": "sha256:" + ("a" * 64), "policy_digest": "sha256:" + ("b" * 64),
+    "catalog_snapshot_hash": "sha256:" + ("c" * 64), "resolver_version": "resolver.v1",
+    "requested_model_id": "claude-opus", "selected_catalog_model_id": "claude-opus-4",
+    "provider_returned_model_id": "claude-opus-4",
+    "execution_policy": {"workspace_access": "read-only", "network_access": "provider-egress",
+                          "shell_permissions": "none", "secret_path_access": "env-refs-only",
+                          "sandbox_policy": "local-sandbox"},
+}
+res["route_resolution_sha256"] = compute_route_resolution_sha256(res)
+with RunStateStore(sys.argv[2]) as s:
+    s.init_run("run.i94", "2026-07-18T00:00:00Z")
+    s.add_dispatch("disp.i94", "run.i94", "2026-07-18T00:00:00Z")
+    s.add_attempt("att.i94", "disp.i94", "run.i94", "2026-07-18T00:00:00Z")
+    s.put_route_resolution(res)
+print(res["route_resolution_sha256"])
+PY
+)"
+if [[ -z "$RESOLVED_HASH" || ! -s "$STORE" ]]; then
+  echo "i94-route-fixture: SKIP (could not seed run-state store)"; exit 0
+fi
+
+# ---------------------------------------------------------------------------
+# Build a throwaway adopter repo whose fake `claude` writes a verdict artifact.
+# $2 is the RAW YAML for the route_resolution field line (empty => field absent).
+# ---------------------------------------------------------------------------
+make_repo() {
+  local repo="$1" field_line="$2"
+  rm -rf "$repo"; mkdir -p "$repo/review-board/.prompts" "$repo/bin"
+  printf 'Review please.\n' > "$repo/review-board/.prompts/p.md"
+  {
+    printf '%s\n' 'manifest_version: "1.13.0"'
+    printf '%s\n' 'authoring_session_family: codex'
+    printf '%s\n' 'meta_orchestrator_family: codex'
+    printf '%s\n' 'deliverable_author_family: codex'
+    printf '%s\n' 'artifact_root: review-board'
+    printf '%s\n' 'deliverable_id: i94route'
+    printf '%s\n' 'lifecycle_receipt_inventory_path: review-board/receipts.yaml'
+    printf '%s\n' 'dispatches:'
+    printf '%s\n' '  - dispatch_id: i94route-B.1-peer'
+    printf '%s\n' '    family: claude'
+    printf '%s\n' '    role: peer'
+    printf '%s\n' '    review_mode: phase-b-spec-review'
+    printf '%s\n' '    expected_provider: claude'
+    printf '%s\n' '    expected_cli: claude'
+    printf '%s\n' '    expected_model: auto'
+    printf '%s\n' '    expected_artifact: review-board/i94route-B.1-peer.md'
+    printf '%s\n' '    prompt_path: review-board/.prompts/p.md'
+    printf '%s\n' '    evidence_cap: static-inspection'
+    printf '%s\n' '    dispatch_method: external-cli'
+    [[ -n "$field_line" ]] && printf '    %s\n' "$field_line"
+    printf '%s\n' '    status: pending'
+  } > "$repo/review-board/i94route-dispatch-intent.yaml"
+  cat > "$repo/bin/claude" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "claude fake 1.0"; exit 0 ;;
+  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+esac
+cat > "$FIXTURE_ARTIFACT_ABS" <<'ART'
+---
+phase: B.1
+role: peer
+family: claude
+deliverable_id: i94route
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# i94-route fixture verdict
+
+## Verdict
+
+Approve
+
+Static fixture verdict for route_resolution_sha256 propagation.
+ART
+exit 0
+SH
+  chmod +x "$repo/bin/claude"
+}
+
+# Run one completed claude dispatch through the real wrapper (+ append-receipt).
+run_dispatch() {
+  local repo="$1"; shift
+  ( cd "$repo" && FIXTURE_ARTIFACT_ABS="$repo/review-board/i94route-B.1-peer.md" \
+    bash "$DISPATCH" \
+      --family claude --lens peer --phase B.1 --round 1 \
+      --template-id 04-review-lens --template-version 1.0.0 \
+      --prompt-file "$repo/review-board/.prompts/p.md" --model auto \
+      --dispatch-id i94route-B.1-peer \
+      --artifact-path review-board/i94route-B.1-peer.md \
+      --intent-file "$repo/review-board/i94route-dispatch-intent.yaml" \
+      --result-file "$repo/review-board/i94route-dispatch-result.yaml" \
+      --append-receipt "$repo/review-board/receipts.yaml" \
+      --artifact-root review-board --adopter-root "$repo" \
+      --cli-binary "$repo/bin/claude" --test-mode "$@" )
+}
+
+# Run the real verifier over a repo's intent/result/receipt set.
+run_verify() {
+  local repo="$1"; shift
+  bash "$VERIFY" \
+    --intent "$repo/review-board/i94route-dispatch-intent.yaml" \
+    --result "$repo/review-board/i94route-dispatch-result.yaml" \
+    --manifest "$repo/review-board/i94route-dispatch-intent.yaml" \
+    --adopter-root "$repo" "$@"
+}
+
+# result/receipt field extraction helpers.
+result_field() { python3 -c 'import sys,yaml; rows=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[]); print(next((r.get("route_resolution_sha256","<ABSENT>") for r in rows if r.get("dispatch_id")==sys.argv[2]),"<NOROW>"))' "$1" "$2"; }
+receipt_field() { python3 -c 'import sys,yaml,os; recs=(yaml.safe_load(open(sys.argv[1]))or{}).get("receipts",[]) if os.path.exists(sys.argv[1]) else []; print(next((r.get("route_resolution_sha256","<ABSENT>") for r in recs),"<NORECEIPT>"))' "$1"; }
+
+echo "i94-route-fixture: resolved-hash=$RESOLVED_HASH"
+
+# ===========================================================================
+# [P2][P14-completed] valid field: exact intent -> result -> receipt propagation
+# Uses the store-resolvable hash so [P7] can resolve it later.
+# ===========================================================================
+G="$tmp/good"
+make_repo "$G" "route_resolution_sha256: \"$RESOLVED_HASH\""
+run_dispatch "$G" > "$G/out" 2>&1; rc=$?
+if [[ $rc -eq 0 ]]; then pass "[P2] valid completed dispatch rc=0"; else fail "[P2] completed dispatch rc=$rc"; tail -4 "$G/out"; fi
+rf="$(result_field "$G/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
+[[ "$rf" == "$RESOLVED_HASH" ]] && pass "[P2] result row carries the hash verbatim (prefix preserved)" || fail "[P2] result field=$rf"
+cf="$(receipt_field "$G/review-board/receipts.yaml")"
+[[ "$cf" == "$RESOLVED_HASH" ]] && pass "[P2] receipt carries the hash verbatim" || fail "[P2] receipt field=$cf"
+
+# ===========================================================================
+# [P1][P12-accepted] field absent: legacy intent -> result -> receipt accepted
+# ===========================================================================
+A="$tmp/absent"
+make_repo "$A" ""
+run_dispatch "$A" > "$A/out" 2>&1; rc=$?
+[[ $rc -eq 0 ]] && pass "[P1] absent-field completed dispatch rc=0" || { fail "[P1] rc=$rc"; tail -4 "$A/out"; }
+rf="$(result_field "$A/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
+[[ "$rf" == "<ABSENT>" ]] && pass "[P1] result row omits the field (legacy byte-compatible)" || fail "[P1] result field present: $rf"
+cf="$(receipt_field "$A/review-board/receipts.yaml")"
+[[ "$cf" == "<ABSENT>" ]] && pass "[P1] receipt omits the field" || fail "[P1] receipt field present: $cf"
+run_verify "$A" > "$A/verify.out" 2>&1 && pass "[P1] verifier accepts absent-throughout" || { fail "[P1] verifier rejected absent"; tail -4 "$A/verify.out"; }
+
+# ===========================================================================
+# [P3] malformed values are rejected BEFORE provider execution (exit 64, no result)
+# ===========================================================================
+malformed_case() {
+  local label="$1" field_line="$2"
+  local d="$tmp/mal_${label}"
+  make_repo "$d" "$field_line"
+  run_dispatch "$d" > "$d/out" 2>&1; local rc=$?
+  local no_result="no"; [[ ! -f "$d/review-board/i94route-dispatch-result.yaml" ]] && no_result="yes"
+  if [[ $rc -eq 64 && "$no_result" == "yes" ]] && grep -q "route_resolution_sha256 is malformed" "$d/out"; then
+    pass "[P3] malformed ($label) fails closed (exit 64, no result row written)"
+  else
+    fail "[P3] malformed ($label) rc=$rc no_result=$no_result"; tail -3 "$d/out"
+  fi
+}
+malformed_case uppercase   "route_resolution_sha256: \"sha256:$(printf 'A%.0s' $(seq 1 64))\""
+malformed_case no-prefix   "route_resolution_sha256: \"$(printf 'a%.0s' $(seq 1 64))\""
+malformed_case short       "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $(seq 1 63))\""
+malformed_case long        "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $(seq 1 65))\""
+malformed_case whitespace  "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $(seq 1 64)) \""
+malformed_case yaml-int    "route_resolution_sha256: 1234567890"
+malformed_case yaml-list   'route_resolution_sha256: ["a", "b"]'
+
+# ===========================================================================
+# Verifier negative cases — mutate ONE field of the clean golden set so only the
+# route_resolution_sha256 rule fires (baseline is otherwise verifier-clean).
+# ===========================================================================
+mutate_yaml() { # file  py-expr-mutating-`doc`
+  python3 - "$1" "$2" <<'PY'
+import sys, yaml
+p, expr = sys.argv[1], sys.argv[2]
+doc = yaml.safe_load(open(p)) or {}
+exec(expr)
+yaml.safe_dump(doc, open(p, "w"), sort_keys=False)
+PY
+}
+
+# [P4] intent/result mismatch -> hard failure
+M4="$tmp/mismatch_ir"; cp -R "$G" "$M4"
+mutate_yaml "$M4/review-board/i94route-dispatch-result.yaml" "doc['results'][0]['route_resolution_sha256']='$VALID_A'"
+run_verify "$M4" > "$M4/v" 2>&1 && { fail "[P4] intent/result mismatch not caught"; } || \
+  { grep -q "!= intent" "$M4/v" && pass "[P4] intent/result mismatch -> hard fail" || { fail "[P4] wrong diagnostic"; tail -3 "$M4/v"; }; }
+
+# [P5] result/receipt mismatch -> hard failure (receipt exists)
+M5="$tmp/mismatch_rr"; cp -R "$G" "$M5"
+mutate_yaml "$M5/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_A'"
+run_verify "$M5" > "$M5/v" 2>&1 && { fail "[P5] result/receipt mismatch not caught"; } || \
+  { grep -q "!= result" "$M5/v" && pass "[P5] result/receipt mismatch -> hard fail" || { fail "[P5] wrong diagnostic"; tail -3 "$M5/v"; }; }
+
+# [P6a] result invents the field when the bound intent omits it
+M6="$tmp/invent_result"; cp -R "$G" "$M6"
+mutate_yaml "$M6/review-board/i94route-dispatch-intent.yaml" "doc['dispatches'][0].pop('route_resolution_sha256',None)"
+run_verify "$M6" > "$M6/v" 2>&1 && { fail "[P6a] result invention not caught"; } || \
+  { grep -q "result invention is refused" "$M6/v" && pass "[P6a] result-invention (intent omits) -> hard fail" || { fail "[P6a] wrong diagnostic"; tail -3 "$M6/v"; }; }
+
+# [P6b] receipt invents the field when neither intent nor result declares it
+M6b="$tmp/invent_receipt"; cp -R "$G" "$M6b"
+mutate_yaml "$M6b/review-board/i94route-dispatch-intent.yaml" "doc['dispatches'][0].pop('route_resolution_sha256',None)"
+mutate_yaml "$M6b/review-board/i94route-dispatch-result.yaml" "doc['results'][0].pop('route_resolution_sha256',None)"
+run_verify "$M6b" > "$M6b/v" 2>&1 && { fail "[P6b] receipt invention not caught"; } || \
+  { grep -q "is invented" "$M6b/v" && pass "[P6b] receipt-invention (intent+result omit) -> hard fail" || { fail "[P6b] wrong diagnostic"; tail -3 "$M6b/v"; }; }
+
+# [P3-verifier] a malformed hash surviving into a committed result is still a hard fail
+M3v="$tmp/mal_result"; cp -R "$G" "$M3v"
+mutate_yaml "$M3v/review-board/i94route-dispatch-result.yaml" "doc['results'][0]['route_resolution_sha256']='sha256:NOTHEX'"
+run_verify "$M3v" > "$M3v/v" 2>&1 && { fail "[P3v] malformed result hash not caught"; } || \
+  { grep -q "malformed" "$M3v/v" && pass "[P3] verifier rejects a malformed committed result hash" || { fail "[P3v] wrong diagnostic"; tail -3 "$M3v/v"; }; }
+
+# ===========================================================================
+# [P7] matching store record resolves (silent — no dangling/unchecked warning)
+# [P10] a resolved/dangling/forged binding NEVER changes the verdict (exit 0)
+# ===========================================================================
+run_verify "$G" --run-state-store "$STORE" > "$G/v7" 2>&1; rc=$?
+if [[ $rc -eq 0 ]] && ! grep -q "route-resolution-binding" "$G/v7"; then
+  pass "[P7] matching store record resolves (no warning, exit 0)"
+else
+  fail "[P7] resolve rc=$rc / unexpected warning"; grep "route-resolution-binding" "$G/v7" || true
+fi
+
+# ===========================================================================
+# [P8] available store with NO matching record -> dangling warning, non-gating
+# [P10] dangling does not alter the verdict
+# ===========================================================================
+D8="$tmp/dangling"; cp -R "$G" "$D8"
+mutate_yaml "$D8/review-board/i94route-dispatch-intent.yaml" "doc['dispatches'][0]['route_resolution_sha256']='$VALID_B'"
+mutate_yaml "$D8/review-board/i94route-dispatch-result.yaml" "doc['results'][0]['route_resolution_sha256']='$VALID_B'"
+mutate_yaml "$D8/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_B'"
+run_verify "$D8" --run-state-store "$STORE" > "$D8/v" 2>&1; rc=$?
+if [[ $rc -eq 0 ]] && grep -q "route-resolution-binding-dangling" "$D8/v"; then
+  pass "[P8][P10] available store, no record -> dangling warning, exit 0 (verdict unchanged)"
+else
+  fail "[P8] rc=$rc / missing dangling warning"; tail -4 "$D8/v"
+fi
+
+# ===========================================================================
+# [P9] unavailable / out-of-band store -> truthful unchecked warning (never resolved)
+# ===========================================================================
+# (a) no --run-state-store supplied
+run_verify "$G" > "$G/v9a" 2>&1; rc=$?
+if [[ $rc -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$G/v9a"; then
+  pass "[P9] no store supplied -> unchecked warning (not a false 'resolved')"
+else
+  fail "[P9a] rc=$rc / missing unchecked warning"; tail -4 "$G/v9a"
+fi
+# (b) a supplied-but-missing store path is reported truthfully, never resolved, never fatal
+run_verify "$G" --run-state-store "$tmp/does-not-exist.sqlite" > "$G/v9b" 2>&1; rc=$?
+if [[ $rc -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$G/v9b"; then
+  pass "[P9] missing store path -> unchecked warning, exit 0 (never mandatory)"
+else
+  fail "[P9b] rc=$rc / missing unchecked warning"; tail -4 "$G/v9b"
+fi
+
+# ===========================================================================
+# [P11] the verifier never modifies a historical receipt (read-only)
+# ===========================================================================
+pre="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$G/review-board/receipts.yaml")"
+run_verify "$G" --run-state-store "$STORE" > /dev/null 2>&1 || true
+post="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$G/review-board/receipts.yaml")"
+[[ "$pre" == "$post" ]] && pass "[P11] verifier left the receipt inventory byte-identical" || fail "[P11] receipt inventory mutated by the verifier"
+
+# ===========================================================================
+# [P12] no receipt is emitted on an existing receipt-withholding path
+# A FAILED dispatch (unshaped artifact) that still declares the hash must NOT
+# gain a receipt — the append gate is unchanged; presence never forces a receipt.
+# ===========================================================================
+W="$tmp/withhold"
+make_repo "$W" "route_resolution_sha256: \"$VALID_A\""
+# make the fake CLI produce an UNSHAPED artifact so status stays failed
+cat > "$W/bin/claude" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "claude fake 1.0"; exit 0 ;;
+  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+esac
+printf 'not a verdict-shaped artifact\n' > "$FIXTURE_ARTIFACT_ABS"
+exit 0
+SH
+chmod +x "$W/bin/claude"
+run_dispatch "$W" > "$W/out" 2>&1 || true
+rf="$(result_field "$W/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
+recs_missing="no"; [[ ! -f "$W/review-board/receipts.yaml" ]] && recs_missing="yes"
+if [[ "$recs_missing" == "yes" ]]; then
+  pass "[P12] withholding path emits NO receipt even though the hash is present"
+else
+  # a receipts file may pre-exist only if a prior append succeeded — here none should
+  n="$(python3 -c 'import sys,yaml,os;print(len((yaml.safe_load(open(sys.argv[1]))or{}).get("receipts",[])) if os.path.exists(sys.argv[1]) else 0)' "$W/review-board/receipts.yaml")"
+  [[ "$n" == "0" ]] && pass "[P12] withholding path emits no receipt (empty inventory)" || fail "[P12] a receipt was emitted on a withholding path (n=$n)"
+fi
+# and the failed result still carries the binding verbatim (never a status flip)
+[[ "$rf" == "$VALID_A" ]] && pass "[P12] failed result still carries the binding (no status flip)" || fail "[P12] failed result field=$rf"
+
+# ===========================================================================
+# [P13] legacy receipt run_id is neither required nor used as the binding
+# ===========================================================================
+# (a) a mismatching run_id does NOT invalidate a valid content-hash binding
+R13="$tmp/runid_mismatch"; cp -R "$G" "$R13"
+mutate_yaml "$R13/review-board/receipts.yaml" "doc['receipts'][0]['run_id']='totally-unrelated-run-id-2026'"
+run_verify "$R13" --run-state-store "$STORE" > "$R13/v" 2>&1 && \
+  pass "[P13] a mismatching receipt run_id does not invalidate a valid content-hash binding" || \
+  { fail "[P13a] run_id mismatch wrongly failed"; tail -3 "$R13/v"; }
+# (b) a matching-looking run_id does NOT substitute for the hash: a wrong hash
+#     still fails even when run_id lines up.
+R13b="$tmp/runid_substitute"; cp -R "$G" "$R13b"
+rid="$(python3 -c 'import sys,yaml;print((yaml.safe_load(open(sys.argv[1]))or{})["receipts"][0]["run_id"])' "$R13b/review-board/receipts.yaml")"
+mutate_yaml "$R13b/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_A'"
+run_verify "$R13b" --run-state-store "$STORE" > "$R13b/v" 2>&1 && \
+  { fail "[P13b] a matching run_id wrongly substituted for the content hash"; } || \
+  { grep -q "!= result" "$R13b/v" && pass "[P13] run_id never substitutes for the content-hash binding" || { fail "[P13b] wrong diagnostic"; tail -3 "$R13b/v"; }; }
+
+# ===========================================================================
+# [P14] the timeout/failure result writer ALSO preserves the field verbatim.
+# A wedged OpenCode/glm advisory dispatch under --timeout persists a truthful
+# timed_out result via the SEPARATE (duplicated) failure writer; that writer
+# must carry the intent's route_resolution_sha256 (sibling-writer coverage).
+# ===========================================================================
+T="$tmp/timeout"; mkdir -p "$T/review-board/.prompts" "$T/bin"
+printf 'Review.\n' > "$T/review-board/.prompts/p.md"
+cat > "$T/review-board/i94route-dispatch-intent.yaml" <<YAML
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+dispatches:
+  - dispatch_id: i94route-glm-peer
+    family: glm
+    role: peer
+    review_mode: focused-adversarial
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/i94route-glm-peer.md
+    prompt_path: review-board/.prompts/p.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    advisory_only: true
+    advisory_mode: route
+    advisory_reason: fixture pins opencode timeout result field carry
+    serving_provider: zai
+    wire_protocol: openai-compatible
+    evidence_trust_tier: self-asserted-router
+    opencode_provider_id: zai
+    opencode_model_ref: zai/glm-5.2
+    opencode_base_url_env: OPENCODE_BASE_URL
+    opencode_api_key_env: OPENCODE_API_KEY
+    endpoint_origin_label: zai
+    route_resolution_sha256: "$VALID_A"
+    status: pending
+YAML
+cat > "$T/bin/opencode" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "opencode 1.18.3"; exit 0 ;;
+esac
+sleep 60
+SH
+chmod +x "$T/bin/opencode"
+( cd "$T" && OPENCODE_BASE_URL="https://example.invalid" OPENCODE_API_KEY="dummy" \
+  bash "$DISPATCH" \
+    --family glm --lens peer --phase B.1 --round 1 \
+    --prompt-file "$T/review-board/.prompts/p.md" --model glm-5.2 \
+    --dispatch-id i94route-glm-peer --artifact-path review-board/i94route-glm-peer.md \
+    --intent-file "$T/review-board/i94route-dispatch-intent.yaml" \
+    --result-file "$T/review-board/i94route-dispatch-result.yaml" \
+    --artifact-root review-board --adopter-root "$T" \
+    --expected-cli opencode --cli-binary "$T/bin/opencode" --test-mode \
+    --timeout 1s ) > "$T/out" 2>&1 || true
+trf="$(result_field "$T/review-board/i94route-dispatch-result.yaml" i94route-glm-peer)"
+tto="$(python3 -c 'import sys,yaml,os;rows=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[]) if os.path.exists(sys.argv[1]) else [];print(next((str(r.get("timed_out")) for r in rows if r.get("dispatch_id")==sys.argv[2]),"<none>"))' "$T/review-board/i94route-dispatch-result.yaml" i94route-glm-peer)"
+if [[ "$trf" == "$VALID_A" && "$tto" == "True" ]]; then
+  pass "[P14] timeout/failure writer carries the field verbatim on a timed_out result"
+else
+  fail "[P14] timeout result field=$trf timed_out=$tto"; tail -4 "$T/out"
+fi
+
+# ===========================================================================
+# [P15] mutation test: removing propagation from the production result writer is
+# caught (non-vacuous). A pristine copy MUST still propagate; the mutant MUST NOT.
+# ===========================================================================
+python3 - "$DISPATCH" "$MUT" <<'PY'
+import sys
+src = open(sys.argv[1]).read()
+needle = '    entry["route_resolution_sha256"] = route_resolution_sha256_arg\n'
+# remove ONLY the first (main result-writer) occurrence.
+i = src.index(needle)
+mut = src[:i] + '    pass  # MUTATION: propagation removed\n' + src[i+len(needle):]
+assert mut != src, "mutation needle not found"
+open(sys.argv[2], "w").write(mut)
+PY
+MG="$tmp/mut_good"
+make_repo "$MG" "route_resolution_sha256: \"$VALID_A\""
+( cd "$MG" && FIXTURE_ARTIFACT_ABS="$MG/review-board/i94route-B.1-peer.md" \
+  bash "$MUT" \
+    --family claude --lens peer --phase B.1 --round 1 \
+    --template-id 04-review-lens --template-version 1.0.0 \
+    --prompt-file "$MG/review-board/.prompts/p.md" --model auto \
+    --dispatch-id i94route-B.1-peer \
+    --artifact-path review-board/i94route-B.1-peer.md \
+    --intent-file "$MG/review-board/i94route-dispatch-intent.yaml" \
+    --result-file "$MG/review-board/i94route-dispatch-result.yaml" \
+    --artifact-root review-board --adopter-root "$MG" \
+    --cli-binary "$MG/bin/claude" --test-mode ) > "$MG/out" 2>&1 || true
+mrf="$(result_field "$MG/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
+if [[ "$mrf" == "<ABSENT>" ]]; then
+  pass "[P15] mutation (propagation removed) IS caught — mutant drops the field (test is non-vacuous)"
+else
+  fail "[P15] mutant still propagated ($mrf) — test would be vacuous"
+fi
+
+# ---------------------------------------------------------------------------
+if [[ "$failures" -ne 0 ]]; then
+  echo "i94-route-fixture: FAIL ($failures assertion(s) failed)"
+  exit 1
+fi
+echo "i94-route-fixture: PASS"
