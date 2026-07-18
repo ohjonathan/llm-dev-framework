@@ -65,9 +65,56 @@ semantics, or release authority.
 prohibition `tag authority`). Real library still passes (10 templates); selftest
 rejects all mutations; `verify-all` PASSED.
 
-## Round 2 — target = the fixed head
+## Round 2 — target `claude/i95-artifacts@7c14e313…` (hardened head)
 
-Re-dispatch codex + glm on the hardened head to confirm resolution and obtain the
-GLM seat. Outcome recorded on completion. Rounds 1–3 only; Round 4 forbidden. This
-review certifies nothing; merge, #236/#122 closure, tagging, and release remain
-maintainer actions.
+Both maintainer-authorized families reviewed the hardened head via the wrapper
+(advisory route; `--timeout 540`; no strict-P3 receipts).
+
+- **codex (peer)** — model `gpt-5.6-sol`, exit 0. Wrote `docs-review-codex.r2.md`
+  (preserved advisory; the F35 verdict shape was not requested, so the seat is
+  recorded `status: shape_invalid`). **No in-scope BLOCKER.** Independently
+  mutation-tested both R1 fixes (deleting `evidence_effect`/`strict_p3_evidence`
+  rejected; all 11 boundary-six token removals rejected; the four falsification
+  accelerators still pass under the universal core) and confirmed missing-`python3`
+  and missing-PyYAML both hard-fail and `git diff --check` is clean.
+- **glm (adversarial)** — self-asserted advisory OpenCode/NeuralWatt route, model
+  `glm-5.2`, exit 0. Wrote `docs-review-glm.r2.md` (advisory; `status:
+  shape_invalid`; the dispatch also carried an `opencode … timeout` marker, but the
+  full review was written). **No in-scope BLOCKER.** Independently reproduced the
+  R1-fix rejections (including dropping `evidence creation`, a boundary-six token
+  the built-in selftest does not cover) and confirmed the neutrality/scope boundary
+  (`git diff --name-only` filtered for `00`–`24`/manifest/receipt/verdict/D.6/
+  certification returned empty; the only governed edit is the `verify-all`
+  registration).
+
+GLM's config required pre-provider corrections (result-file naming; P14
+literal-model; S6a attested-vs-advisory; `advisory_mode: route` +
+`self-asserted-router` trust tier) — all exit-64 setup rejections **before any
+provider call**, so none consumed a review round; the GLM seat then produced its
+review on the corrected advisory route.
+
+### Non-blocking findings (→ follow-ups; no Round 3)
+
+Both families returned **no blocker**, so Round 3 is not justified (the ceiling
+rule permits a further round only for a reproduced, in-scope blocker). Three
+non-blocking notes:
+
+1. (codex + glm) `verify-artifact-library.sh` requires the nine keys but does not
+   reject unknown additional top-level keys (an added `artifact_type` passes).
+   Explicitly "not a defect" — the proposal frames the contract as a minimum.
+   Recorded as a **follow-up** (close the schema only if the dialect is later made
+   closed); not changed here.
+2. (glm) The index documented only the four universal `must_not_claim` tokens, not
+   the enforced eleven-token boundary-six set. **Fixed** post-review as a
+   doc-accuracy addition to `docs/v2/artifact-library.md` (no behavior change).
+3. (glm) Scope observation: the additive `#122`/PR #235 source-head note is a
+   tracker-doc edit, not a governed gate; the "only governed edit = `verify-all`
+   registration" claim holds. GLM: "no change required." Acknowledged.
+
+## Status
+
+Advisory docs/template review **complete after 2 of 3 permitted rounds**: R1 codex
+found two verifier blockers (both fixed); R2 codex + glm both clean, both
+independently confirming the fixes by mutation. **No blocker outstanding; this is
+NOT strict-P3 and NOT certified.** Merge, #236/#122 closure, tagging, and release
+remain maintainer actions.

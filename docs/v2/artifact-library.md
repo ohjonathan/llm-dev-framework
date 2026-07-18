@@ -78,7 +78,13 @@ must_not_claim: []
   templates already carry, kept here so the library speaks one dialect.)
 - `must_not_claim` names the prohibited claims for that accelerator. Every
   accelerator declares, at minimum, that it makes no `review certification`,
-  `strict-P3 evidence`, `merge readiness`, or `release authority` claim.
+  `strict-P3 evidence`, `merge readiness`, or `release authority` claim. The six
+  V2-I95 GitHub-boundary accelerators additionally declare the full boundary set —
+  `evidence creation`, `evidence upgrade`, `review certification`,
+  `strict-P3 evidence`, `strict-P3 certification`, `D.6 approval`,
+  `merge readiness`, `merge authority`, `issue closure authority`, `tag authority`,
+  and `release authority` — which `scripts/verify-artifact-library.sh` enforces for
+  those six filenames.
 
 The contract is enforced mechanically by
 [`scripts/verify-artifact-library.sh`](../../scripts/verify-artifact-library.sh),
