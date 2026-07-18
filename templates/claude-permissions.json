@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(bash scripts/verify-*.sh:*)",
+      "Bash(bash scripts/check-handoff.sh:*)",
+      "Bash(bash scripts/check-meta-orchestrator-handoff.sh:*)",
+      "Bash(bash scripts/dispatch-family-review.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/verify-*.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/check-handoff.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/check-meta-orchestrator-handoff.sh:*)",
+      "Bash(bash .llm-dev/framework/scripts/dispatch-family-review.sh:*)",
+      "Bash(scripts/llm-dev doctor:*)",
+      "Bash(scripts/llm-dev verify:*)",
+      "Bash(scripts/llm-dev verify-lifecycle:*)",
+      "Bash(scripts/llm-dev verify-staging:*)",
+      "Bash(scripts/llm-dev review-seats:*)",
+      "Bash(scripts/llm-dev gate-preflight:*)",
+      "Bash(scripts/llm-dev lint-artifact:*)",
+      "Bash(scripts/llm-dev strict-p3-commands:*)"
+    ]
+  }
+}

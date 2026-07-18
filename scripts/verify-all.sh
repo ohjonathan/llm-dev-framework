@@ -2069,6 +2069,23 @@ else
 fi
 echo
 
+# V2-I121 (#121): permission-allowlist template + `llm-dev init-permissions`.
+echo "::: init-permissions-fixture.sh (V2-I121) :::"
+if bash "$bundle/examples/init-permissions-fixture.sh"; then
+  :
+else
+  failed+=("init-permissions-fixture.sh")
+fi
+echo
+
+echo "::: init-permissions-match-fixture.py (V2-I121) :::"
+if python3 "$bundle/examples/init-permissions-match-fixture.py"; then
+  :
+else
+  failed+=("init-permissions-match-fixture.py")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"
