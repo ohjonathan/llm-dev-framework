@@ -76,7 +76,7 @@ Non-gating: `lifecycle_effect: none` mechanically enforced. No evidence, receipt
 verdict, certification, strict-P3, D.6, merge-authority, or release-authority
 semantics changed. This log records an implementation activity, not a review
 certification. Claude is the implementation author, not an independent reviewer.
-Draft PR pending; **NOT merged, NOT certified**; #236 and #122 remain open.
+Draft PR [#237](https://github.com/ohjonathan/llm-dev-framework/pull/237); **NOT merged, NOT certified**; #236 and #122 remain open.
 
 ## Control history (bounded additive)
 
