@@ -118,6 +118,24 @@ CORE_MUST_NOT_CLAIM = {
     "merge readiness",
     "release authority",
 }
+# The six V2-I95 GitHub-boundary accelerators must ALSO declare the full
+# prohibition set the slice mandates — enforced only for those six filenames so
+# the four already-shipped falsification accelerators (which carry a smaller
+# must_not_claim) still validate under the universal core above (advisory review
+# finding, Round 1).
+BOUNDARY_SIX_MUST_NOT_CLAIM = {
+    "evidence creation",
+    "evidence upgrade",
+    "review certification",
+    "strict-P3 evidence",
+    "strict-P3 certification",
+    "D.6 approval",
+    "merge readiness",
+    "merge authority",
+    "issue closure authority",
+    "tag authority",
+    "release authority",
+}
 SEMVER = re.compile(r"^\d+\.\d+\.\d+$")
 
 errors = []
@@ -162,7 +180,7 @@ for fn in md_files:
         err(f"{fn}: malformed frontmatter (not a mapping)")
         continue
 
-    for field in ("id", "version", "category", "lifecycle_effect"):
+    for field in ("id", "version", "category", "lifecycle_effect", "evidence_effect", "strict_p3_evidence"):
         if field not in meta:
             err(f"{fn}: missing required field '{field}'")
     for field in ("required_inputs", "may_reference", "must_not_claim"):
@@ -191,12 +209,16 @@ for fn in md_files:
     if meta.get("lifecycle_effect") != "none":
         err(f"{fn}: 'lifecycle_effect' must be exactly 'none' (got {meta.get('lifecycle_effect')!r})")
 
-    # Additive shipped-dialect fields: pinned when present, not required so a
-    # future proposal-minimal (7-field) accelerator still validates.
+    # Shipped 9-key dialect: evidence_effect and strict_p3_evidence are part of
+    # the CURRENT contract — every shipped accelerator carries them and
+    # docs/v2/artifact-library.md documents them — so they are required (checked
+    # in the scalar loop above) AND value-pinned here. Treating them as
+    # optional-when-present would admit a second, weaker 7-key dialect
+    # (advisory review finding, Round 1).
     if "evidence_effect" in meta and meta["evidence_effect"] != "none":
-        err(f"{fn}: 'evidence_effect' must be exactly 'none' when present (got {meta['evidence_effect']!r})")
+        err(f"{fn}: 'evidence_effect' must be exactly 'none' (got {meta.get('evidence_effect')!r})")
     if "strict_p3_evidence" in meta and meta["strict_p3_evidence"] is not False:
-        err(f"{fn}: 'strict_p3_evidence' must be boolean false when present (got {meta['strict_p3_evidence']!r})")
+        err(f"{fn}: 'strict_p3_evidence' must be boolean false (got {meta.get('strict_p3_evidence')!r})")
 
     if isinstance(meta.get("must_not_claim"), list):
         mnc = meta["must_not_claim"]
@@ -207,6 +229,10 @@ for fn in md_files:
             missing = CORE_MUST_NOT_CLAIM - declared
             if missing:
                 err(f"{fn}: 'must_not_claim' missing required prohibited-claim declaration(s): {sorted(missing)}")
+            if fn in REQUIRED_FILES:
+                missing_six = BOUNDARY_SIX_MUST_NOT_CLAIM - declared
+                if missing_six:
+                    err(f"{fn}: boundary-six 'must_not_claim' missing required declaration(s): {sorted(missing_six)}")
 
 if errors:
     print("verify-artifact-library: FAILED", file=sys.stderr)
@@ -307,7 +333,19 @@ selftest() {
 
   d="$(mut must-not-claim-core-removed)"
   _replace "$d/pr-description.md" $'  - review certification\n' ''
-  expect_fail "prohibited-claim declaration removed" "$d" "missing required prohibited-claim declaration"
+  expect_fail "core prohibited-claim declaration removed" "$d" "missing required prohibited-claim declaration"
+
+  d="$(mut boundary-six-claim-removed)"
+  _replace "$d/pr-description.md" $'  - tag authority\n' ''
+  expect_fail "boundary-six prohibited-claim removed" "$d" "boundary-six 'must_not_claim' missing required declaration"
+
+  d="$(mut evidence-effect-dropped)"
+  _replace "$d/pr-review-comment.md" $'evidence_effect: none\n' ''
+  expect_fail "required evidence_effect dropped" "$d" "missing required field 'evidence_effect'"
+
+  d="$(mut strict-p3-evidence-true)"
+  _replace "$d/issue-intake.md" "strict_p3_evidence: false" "strict_p3_evidence: true"
+  expect_fail "strict_p3_evidence not false" "$d" "'strict_p3_evidence' must be boolean false"
 
   d="$(mut empty-library)"
   rm "$d"/*.md
