@@ -1,0 +1,20 @@
+eh9-eh12 lifecycle board — Gemini/Google family route blockage evidence
+========================================================================
+Observed (UTC): 2026-07-19T07:31:08Z (probe host: MacBook, git 2.50.1 Apple Git-155)
+Probe: scripts/cli-probe.sh
+
+Finding: the Google/Gemini family is not dispatchable on this review host.
+  - Installed AGY: agy 1.0.8 (path: ~/.local/bin/agy).
+  - Framework requirement: stable AGY >= 1.1.1 for the `--print @file` receipt
+    contract; AGY 1.0.8 is refused as version-incompatible.
+  - Direct Gemini CLI dispatch is RETIRED after the 2026-06-18 consumer cutoff;
+    no legacy fallback is attempted.
+  - Kill switch LLM_DEV_AGY_DISABLE: unset.
+
+cli-probe terminal classification:
+  cli-probe: HALT google-family-agy-unavailable (agy_status=version_incompatible)
+
+Consequence: the Gemini seat (B.1 alignment, D.2 peer, D.5 verifier) cannot be
+dispatched. Per maintainer authorization it is declared harness-blocked under a
+provider-limited-fallback composition and queued for re-adjudication once AGY is
+repaired to >= 1.1.1.
