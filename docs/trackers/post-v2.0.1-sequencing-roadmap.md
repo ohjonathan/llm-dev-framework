@@ -33,16 +33,23 @@ stays OPEN**. Move 5 remains closed **only** by its existing maintainer disposit
 implementation-slice level** — PR #239 squash `662b7566`, merged under explicit maintainer
 authority with Board-C certification **HELD** (0 rounds, not certified). Issue
 [#94](https://github.com/ohjonathan/llm-dev-framework/issues/94) is **CLOSED as completed**
-(both halves landed: template via PR #146, route-state carryover via PR #239). The next
-sequential slice, `eh9-eh12` (slice 2 of 7), is **in progress** — implemented on branch `claude/eh9-eh12` (base `origin/main` `d0119453`), draft-PR handoff pending; #138 stays OPEN and EH-12 is not marked complete until merge; `i123-tele` and all later Move-6 slices remain **unstarted**. See the Move-4 closeout note below,
+(both halves landed: template via PR #146, route-state carryover via PR #239). Slice 2 of 7,
+`eh9-eh12`, is **MERGED and complete at the implementation-slice level** — PR #241 squash
+`664998a6`, merged 2026-07-19 under an **explicit maintainer squash-merge override**; issue
+#138 is **CLOSED as completed** and **EH-12 is complete**. Certification remained **HELD** — the
+provider-limited lifecycle verifier remained **INCOMPLETE** (exit 1, 11 issues), no strict-P3 or
+D.5 completion was claimed, and positive reviewer artifacts remained advisory/non-certifying; no
+historical evidence was upgraded or altered. **Two of seven Move 6 slices are complete.** The next
+sequential slice, `i123-tele`, remains **unstarted**. See the Move-4 closeout note below,
 [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md),
-[`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md), and
-[`docs/logs/2026-07-18_i94-route-94-closeout.md`](../logs/2026-07-18_i94-route-94-closeout.md).
-Scope: the 17 open GitHub issues (#66, #87, #123–#126, #129, #138,
+[`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md),
+[`docs/logs/2026-07-18_i94-route-94-closeout.md`](../logs/2026-07-18_i94-route-94-closeout.md), and
+[`docs/logs/2026-07-19_close-eh9-eh12-move6-slice2.md`](../logs/2026-07-19_close-eh9-eh12-move6-slice2.md).
+Scope: the 16 open GitHub issues (#66, #87, #123–#126, #129,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
-#216, #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4), and #94 closed 2026-07-18 as completed via PR #239 (Move 6 slice 1); #205–#207 are the 2026-07-09
+#216, #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4), #94 closed 2026-07-18 as completed via PR #239 (Move 6 slice 1), and #138 closed 2026-07-19 as completed via PR #241 (Move 6 slice 2); #205–#207 are the 2026-07-09
 review findings, #208 is the V2-LCP umbrella, #214 the evidence-relocation
-RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74, EH-12,
+RFC) plus the non-issue backlog (V2-FSM-GOV draft PR #74,
 EH-15-C, the V2-I127 board debt) and the in-flight uncommitted workstreams.
 Companion: [`ROADMAP.md § Next`](../../ROADMAP.md); live v2 slice status stays
 in [`docs/v2/trackers/implementation.md`](../v2/trackers/implementation.md).
@@ -103,8 +110,8 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #66 | 5 / decision record | design complete | `maintainer_deferred`; remain open; §P9 unchanged | **Move 5 closed by maintainer disposition 2026-07-17**, matching this row's planned action: explicit maintainer deferral. Design is complete, §P9 is unchanged, and no CI/crypto path was invented. #66 **remains OPEN** (deferred). | maintainer_deferred |
 | #214 | 5 / `i214-rfc` | open | RFC merged; close design-complete | **Move 5 closed by maintainer disposition 2026-07-17.** The evidence-relocation RFC was **not** merged; the terminal condition is unmet. #214 **remains OPEN** (design-only); #129 remains orthogonal. | maintainer_deferred |
 | #94 | 6 / `i94-route` | template half merged (PR #146) | route-state carryover merged (PR #239 squash `662b7566`); #94 CLOSED completed | — | done — cert HELD (0 rounds) |
-| #138 | 6 / `eh9-eh12` | open — draft PR #241 OPEN (`claude/eh9-eh12`) | Lifecycle fixture merged; close (#138 OPEN until merge) | `examples/eh9-first-party-round-trip-fixture.py`; verify-lifecycle provider-limited-fallback accept round-trip + negative control + guard; ZERO-EDIT | awaiting merge |
-| EH-12 | 6 / `eh9-eh12` | open — draft PR #241 OPEN (`claude/eh9-eh12`) | Table-driven runner merged; mark complete (NOT before merge) | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | awaiting merge (not complete pre-merge) |
+| #138 | 6 / `eh9-eh12` | lifecycle fixture merged (PR #241 squash `664998a6`); #138 CLOSED completed | Lifecycle fixture merged; #138 CLOSED completed | `examples/eh9-first-party-round-trip-fixture.py`; verify-lifecycle provider-limited-fallback accept round-trip + negative control + guard; ZERO-EDIT | merged — cert HELD (provider-limited INCOMPLETE) |
+| EH-12 | 6 / `eh9-eh12` | table-driven runner merged (PR #241 squash `664998a6`); complete | Table-driven runner merged; EH-12 complete | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | done — complete; cert HELD |
 | #123 | 6 / `i123-tele` | open | Advisory telemetry merged; close | — | pending |
 | #124 | 6 / `i124-fb` | state semantics shipped | Board-C residual merged; close | Operator recipe and per-phase/round/seat state remain | pending |
 | #129 | 6 / `i129-capture` | open | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC | pending |
@@ -378,18 +385,23 @@ closeout note above and the register rows.)**
 (0 rounds consumed, no certification emitted; the strict-P3 board was not run — the Gemini/AGY
 seat was infeasible on the review host). Issue
 [#94](https://github.com/ohjonathan/llm-dev-framework/issues/94) is **CLOSED as completed**.
-The next sequential slice, `eh9-eh12` (slice 2 of 7), is **in progress** — implemented
-on branch `claude/eh9-eh12` (base `origin/main` `d0119453`), draft-PR handoff pending
-(#138 OPEN until merge; EH-12 awaiting merge, NOT complete before merge). `i123-tele`
-and no later Move-6 slice has begun. The combined slice's controlling review tier is a
-**lifecycle board** (driven by EH-12), not strict-P3 certification.
+Slice 2 of 7, `eh9-eh12`, is **MERGED and complete at the implementation-slice level** —
+PR #241 squash `664998a6`, merged 2026-07-19 under an **explicit maintainer squash-merge
+override**; issue [#138](https://github.com/ohjonathan/llm-dev-framework/issues/138) is
+**CLOSED as completed** and **EH-12 is complete**. The combined slice's controlling review
+tier was a **lifecycle board** (driven by EH-12), not strict-P3 certification: the
+provider-limited lifecycle verifier remained **INCOMPLETE** (exit 1, 11 issues), certification
+remained **HELD**, no strict-P3 or D.5 completion was claimed, and positive reviewer artifacts
+remained advisory/non-certifying; no historical evidence was upgraded or altered. **Two of
+seven Move 6 slices are complete.** The next sequential slice, `i123-tele` (slice 3 of 7),
+remains **unstarted**; no later Move-6 slice has begun.
 
 Rows run one at a time in tracker order under the strict sequential ruling.
 
 | deliverable | decision-complete action |
 |---|---|
 | `i94-route` | Carry optional `route_resolution_sha256` from intent through result and receipt, validate shape, and warn on unresolved stores per W0-L4. Do not equate legacy receipt `run_id` with v2 IDs. Board C; close #94. _(2026-07-18: MERGED — PR #239 squash `662b7566`; #94 CLOSED completed; Board-C cert HELD, 0 rounds, not certified.)_ |
-| `eh9-eh12` | Add the first-party CLI→receipt→lifecycle fixture and convert Python fixture registration in `verify-all.sh` to an ordered table-driven runner, still sequential. Lifecycle board; close #138 and complete EH-12. |
+| `eh9-eh12` | Add the first-party CLI→receipt→lifecycle fixture and convert Python fixture registration in `verify-all.sh` to an ordered table-driven runner, still sequential. Lifecycle board; close #138 and complete EH-12. _(2026-07-19: MERGED — PR #241 squash `664998a6`; #138 CLOSED completed; EH-12 complete; explicit maintainer squash-merge override; certification HELD, provider-limited lifecycle verification INCOMPLETE, not strict-P3.)_ |
 | `i123-tele` | Add advisory `dispatch-telemetry` over existing timestamps, grouped by phase/role/family with count, median, p90, max, and separate failed/wedged counts. No evidence/trust fields. |
 | `i124-fb` | Add the operator recipe and derive provider state per phase/round/seat. Preserve last-good as explicitly not covering HEAD; record failure/recovery transitions; forbid a slice-wide boolean. Board C. |
 | `i129-capture` | Add opt-in deterministic head/tail truncation, explicit marker/byte counts, then optional gzip. Hash final committed bytes and record metadata without changing historical receipts. Full receipt/verifier board. |
