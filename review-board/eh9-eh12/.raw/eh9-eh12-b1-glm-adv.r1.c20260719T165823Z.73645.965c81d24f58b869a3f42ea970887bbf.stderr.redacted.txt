@@ -1,0 +1,209 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -10
+8749970 eh9-eh12: author B.1 dispatch inputs (codex peer + glm adversarial prompts + intent)
+7151d4f eh9-eh12: add authorized provider-limited-fallback composition (Gemini harness-blocked)
+bc55d03 eh9-eh12: correct GLM route status (creds present via env); Gemini remains sole floor-blocker
+9b76c49 eh9-eh12: record probed route feasibility; lifecycle board HELD (Gemini route infeasible)
+07e6aef eh9-eh12: fix non-reproducible packet fingerprint (review scaffolding only)
+7972efa eh9-eh12: repair manifest to schema; correct feasibility wording + SHA bookkeeping; re-freeze packet
+0929398 eh9-eh12: record draft PR #241 in trackers + log (handoff state)
+cbeb3e0 eh9-eh12: lifecycle-board route-feasibility record + review HELD note
+cf3dc6e eh9-eh12: slice manifest + tracker reconciliation + implementation log
+95dec7f eh9-eh12: EH-12 ordered table-driven python-fixture runner in verify-all.sh
+[0m
+[0m$ [0mgit diff --name-only d0119453c30a8a395d7ea26e89d8e6581c2f2165
+<redacted:secret>
+docs/specs/eh9-eh12-spec.md
+docs/trackers/eh9-eh12.md
+docs/trackers/engineering-health.md
+<redacted:secret>
+examples/eh12-runner-order-fixture.sh
+<redacted:secret>
+manifests/eh9-eh12.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+scripts/verify-all.sh
+[0m
+[0m$ [0mgit status
+On branch claude/eh9-eh12
+Your branch is up to date with 'origin/claude/eh9-eh12'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	review-board/eh9-eh12/.prompts/
+	review-board/eh9-eh12/.raw/
+	review-board/eh9-eh12/B.1-codex-peer.md
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead examples/eh12-runner-order-fixture.sh
+[0m→ [0mRead docs/specs/eh9-eh12-spec.md
+[0m→ [0mRead manifests/eh9-eh12.yaml
+[0m
+[0m$ [0mbash examples/eh12-runner-order-fixture.sh; echo "EXIT=$?"
+PASS ordered python_fixtures=() array exists
+  PASS migrated EH-1/2/5/6/7 + EH-9 rows retain exact declared order and labels
+  PASS runner maps exit 2 = honest skip
+  PASS runner loop is sequential (no background jobs / concurrency)
+  PASS loop emits headings in declared array order (sequential)
+  PASS exit 0 -> pass (not recorded in failed[]/skipped[])
+  PASS exit 2 -> honest skip (recorded in skipped[])
+  PASS exit 5 -> failure (recorded in failed[])
+eh12-runner-order-fixture: PASS
+EXIT=0
+[0m
+[0m$ [0mbash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165; echo "EXIT=$?"
+verify-changed-path-scope: OK (22 changed path(s) within scope)
+EXIT=0
+[0m
+[0m$ [0mgit diff --check d0119453c30a8a395d7ea26e89d8e6581c2f2165; echo "EXIT=$?"
+EXIT=0
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "EXIT=$?"
+PASS producer dispatch rc=0 (--cli-binary + --test-mode + --append-receipt)
+  PASS appended receipt is a first-party B.1/peer/claude fallback receipt
+  PASS receipt carries no attested-third-party/router route metadata (plain first-party)
+  PASS artifact/result/receipt are mutually bound (output + prompt sha256, result path)
+  PASS verify-lifecycle accepts the appended receipt (provider-limited-fallback)
+  PASS negative control A: removing the appended receipt makes verification FAIL
+  PASS negative control B: corrupting the receipt's bound artifact hash makes verification FAIL
+  PASS production guard intact: --skip-dispatch-verification refused without LLM_DEV_TEST_FIXTURE=1
+eh9-first-party-round-trip-fixture: PASS
+EXIT=0
+[0m
+[0m✱ [0mGrep "python_fixtures=\("[90m in scripts/verify-all.sh · 1 match[0m
+[0m
+[0m$ [0mgrep -n 'python_fixtures=\|for entry in\|skip-dispatch-verification\|LLM_DEV_TEST_FIXTURE' scripts/verify-all.sh | head -40
+173:# LLM_DEV_TEST_FIXTURE=1 for the repository's existing dispatch-bypass
+183:if LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+184:    --strict-p3 --skip-dispatch-verification \
+197:LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+198:  --strict-p3 --skip-dispatch-verification \
+201:LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+202:  --strict-p3 --skip-dispatch-verification \
+258:for entry in "${lifecycle_fixtures[@]}"; do
+341:for entry in "${mo_handoff_fixtures[@]}"; do
+373:# output-artifact target. `--skip-dispatch-verification` bypasses the
+382:# --skip-dispatch-verification is gated behind LLM_DEV_TEST_FIXTURE=1
+422:for entry in "${lifecycle_receipt_fixtures[@]}"; do
+425:  LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+428:    --skip-dispatch-verification \
+441:# Negative test: --skip-dispatch-verification without LLM_DEV_TEST_FIXTURE=1
+447:  --mode strict-p3 --skip-dispatch-verification >/dev/null 2>&1 || got=$?
+457:sup_out="$(LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+459:  --mode strict-p3 --skip-dispatch-verification 2>&1 || true)"
+514:  for entry in "${v18_fallback_fixtures[@]}"; do
+517:    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-lifecycle.sh" \
+520:      --skip-dispatch-verification \
+561:# fixtures exercised end-to-end WITHOUT --skip-dispatch-verification.
+566:echo "::: v1.9.x fallback fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
+605:  for entry in "${v1_9x_fallback_fixtures[@]}"; do
+631:# fallback mode, no --skip-dispatch-verification). Each fixture
+647:echo "::: v1.9.5 self-receipting fixtures (provider-limited-fallback mode, no --skip-dispatch-verification) :::"
+673:  for entry in "${v1_9_5_self_receipting_fixtures[@]}"; do
+721:  for entry in "${v1_9_6_self_receipting_fixtures[@]}"; do
+1299:  for entry in "${re_adj_fixtures[@]}"; do
+1329:  "examples/d6-strict-fixture-passing.md|--strict-p3 --skip-dispatch-verification --manifest <redacted:secret>|0"
+1336:for entry in "${d6_strict_fixtures[@]}"; do
+1340:    LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" $flags "$bundle/$fixture" >/dev/null 2>&1 || got=$?
+1357:# fixture loop above (which uses --skip-dispatch-verification under
+1358:# the LLM_DEV_TEST_FIXTURE=1 env-guard to exercise receipt-validation
+1372:  echo "  PASS issue-5-lifecycle-receipts strict_p3_review_complete (no --skip-dispatch-verification)"
+1701:python_fixtures=(
+1715:for entry in "${python_fixtures[@]}"; do
+1769:for entry in "${eh15a_regression_fixtures[@]}"; do
+1780:      LLM_DEV_TEST_FIXTURE=1 bash "$here/verify-d6-gate.sh" \
+1782:        --skip-dispatch-verification \
+[0m
+[0m→ [0mRead scripts/verify-all.sh[90m [offset=1690, limit=90][0m
+[0m✱ [0mGrep "LLM_DEV_TEST_FIXTURE|skip-dispatch-verification|requires LLM_DEV_TEST_FIXTURE"[90m in scripts/verify-lifecycle.sh · 39 matches[0m
+[0m✱ [0mGrep "test-mode|cli-binary|append-receipt|strict_p3_candidate|provider_limited_fallback"[90m in scripts/dispatch-family-review.sh · 99 matches[0m
+[0m
+[0m$ [0mgit diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh <redacted:secret> manifest/deliverable-manifest.schema.yaml manifest/route-profile.schema.yaml manifest/run-state.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py scripts/_lib/route_redaction.py && echo "ALL FROZEN UNCHANGED" || echo "SOMETHING CHANGED"
+ALL FROZEN UNCHANGED
+[0m
+[0m$ [0mgit diff --stat d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/ templates/ manifest/ .github/ CHANGELOG.md 2>&1 | head -30
+scripts/verify-all.sh | 103 +++++++++++++++++++++++++++-----------------------
+ 1 file changed, 56 insertions(+), 47 deletions(-)
+[0m
+[0m$ [0mgit diff d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/verify-lifecycle.sh | head -30
+(no output)
+[0m
+[93m[1m! [0mpermission requested: external_directory (/tmp/*); auto-rejecting
+[0m✗ [0mcd /tmp && rm -rf eh9-attack && mkdir -p eh9-attack/repo/review-board/.prompts eh9-attack/repo/review-board/artifacts eh9-attack/repo/bin && cd eh9-attack/repo
+cat > review-board/.prompts/p.md <<'EOF'
+Review the spec please.
+EOF
+cat > bin/claude <<'EOF'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "claude fake 1.0"; exit 0 ;;
+  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+esac
+cat > "$FIXTURE_ARTIFACT_ABS" <<'ART'
+---
+phase: B.1
+role: peer
+family: claude
+deliverable_id: eh9fp
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# EH-9 first-party fixture verdict
+
+## Verdict
+
+Approve
+
+Static first-party fixture verdict for the plain producer round-trip.
+ART
+exit 0
+EOF
+chmod +x bin/claude
+FIXTURE_ARTIFACT_ABS="$<redacted:secret>" bash /<redacted:secret> \
+  --family claude --lens peer --phase B.1 --round 1 \
+  --template-id 04-review-lens --template-version 1.0.0 \
+  --prompt-file review-board/.prompts/p.md \
+  --model auto \
+  --dispatch-id eh9fp-B.1-peer \
+  --artifact-path <redacted:secret> \
+  --intent-file /dev/stdin \
+  --result-file <redacted:secret> \
+  --append-receipt review-board/receipts.yaml \
+  --artifact-root review-board --adopter-root "$PWD" \
+  --cli-binary "$PWD/bin/claude" --test-mode <<'INTENT'
+manifest_version: "1.13.0"
+authoring_session_family: codex
+meta_orchestrator_family: codex
+deliverable_author_family: codex
+artifact_root: review-board
+deliverable_id: eh9fp
+lifecycle_receipt_inventory_path: review-board/receipts.yaml
+dispatches:
+  - dispatch_id: eh9fp-B.1-peer
+    family: claude
+    role: peer
+    review_mode: phase-b-spec-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: auto
+    expected_artifact: <redacted:secret>
+    prompt_path: review-board/.prompts/p.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    status: pending
+INTENT
+echo "DISPATCH_RC=$?"
+ls -la review-board/receipts.yaml <redacted:secret> <redacted:secret> failed
+[91m[1mError: [0mThe user rejected permission to use this specific tool call.

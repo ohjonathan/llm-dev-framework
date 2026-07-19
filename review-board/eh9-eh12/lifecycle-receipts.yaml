@@ -1,0 +1,32 @@
+schema_version: 1
+deliverable_id: eh9-eh12
+receipts:
+- run_id: eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6-peer
+  dispatch_id: eh9-eh12-b1-codex-peer
+  capture_id: eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6
+  deliverable_id: eh9-eh12
+  phase: B.1
+  round: 1
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+  input_artifact_sha256: 36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+  output_artifact_path: review-board/eh9-eh12/B.1-codex-peer.md
+  output_artifact_sha256: e7cd2c2e7ab2ac77ae184019a22e5141d5c96c44912aedcb1910d97619128fa2
+  transcript_or_log_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.raw.txt
+  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.stderr.txt
+  stderr_sha256: 0cd80d6daa5dcc8a47e408d6d3e39eab414155d634cf567d2764ce4d33a19a09
+  started_at: '2026-07-19T16:49:19Z'
+  ended_at: '2026-07-19T16:56:15Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/eh9-eh12/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/eh9-eh12/B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  dispatch_batch_id: auto-eh9-eh12-B.1-round-1
