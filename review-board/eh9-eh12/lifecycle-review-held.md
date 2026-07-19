@@ -52,12 +52,28 @@ implementation target.
   - `docs/trackers/engineering-health.md` — `6678eec4941aa3f4f9971cd8d662bbcfab7cf3da`
   - `docs/trackers/post-v2.0.1-sequencing-roadmap.md` — `a263ba9265f874a4f17becee344b90852cb640f1`
   - `docs/logs/2026-07-18_eh9-eh12.md` — `36100c0455c90c948c8368d9a731e29611475b3a`
-- **Complete diff hash (sha256 of `git diff <base> -- <the 9 reviewed paths>`):**
-  `608e85d732c9fe1f499d818fb06854252449fad414263bd2c04ad4108a332a0d`.
-  (Recomputed after the manifest schema repair; supersedes the pre-repair
-  `87feee61…` fingerprint.) The review-board records themselves
-  (`route-feasibility.md`, this file) are review scaffolding, not the reviewed
-  deliverable, and are excluded from the reviewed-path set.
+- **Reviewed-content fingerprints (deterministic / environment-independent).**
+  The earlier plain `git diff <base> -- <9 paths>` fingerprint was NOT
+  reproducible across clones: `git diff` prints ABBREVIATED blob SHAs in its
+  `index abc..def` lines, and the abbreviation length depends on the clone's
+  object count — so the diff *text* (and its sha256) differs between
+  environments even though every full blob ID is identical (author host:
+  `608e85d7…`; maintainer fresh clone: `881915…`; both superseding the
+  pre-repair `87feee61…`). Two reproducible fingerprints replace it:
+    - **Canonical diff (abbreviation-independent):** sha256 of
+      `git --no-pager diff --no-color --full-index d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- <the 9 reviewed paths, in the order listed above>`
+      = `fb6661a047fd24924fb22ab6445c4928969739347116b6d61824345cc63e64ad`.
+      `--full-index` emits full 40-hex blob SHAs (removing the abbreviation
+      divergence); `--no-color`/`--no-pager` remove tty-dependent bytes.
+    - **Content-only (fully portable):** sha256 of the newline-terminated,
+      `LC_ALL=C`-sorted `"<blob-object-id>  <path>"` lines for the 9 reviewed
+      paths = `f1a83909ff70de705be252764d510a186508dbd6cdafd702611eea0c7c53ace7`.
+      This depends only on the nine content-addressed blob IDs listed above
+      (independently confirmed), not on any git diff / git-version formatting,
+      and is the primary integrity anchor.
+  The review-board records themselves (`route-feasibility.md`, this file) are
+  review scaffolding, not the reviewed deliverable, and are excluded from the
+  reviewed-path set.
 - **Data transmitted (if authorized):** the `main..<reviewed-tip>` diff of the 9
   reviewed paths above. No credentials, secrets, provider keys, or run-state
   stores are included.
