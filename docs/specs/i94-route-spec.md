@@ -34,11 +34,16 @@ lifecycle-governance, or schema-redesign work. The W0-L4 schemas and hash recipe
 ## Behavior
 
 **A. Intent intake** (`scripts/dispatch-family-review.sh`). A dispatch-intent row may
-optionally carry `route_resolution_sha256`. When present it must match
-`^sha256:[0-9a-f]{64}$` exactly; a malformed value **fails closed (exit 64) before any
-provider invocation** and never reaches the provider. Absence preserves legacy behavior
-byte-for-byte. The value is **never** derived from `run_id`, model strings, provider
-identity, capability data, or worker output — it is read verbatim from the intent row.
+optionally carry `route_resolution_sha256`. Validation is by **explicit key presence**,
+not truthiness: the **key absent** is accepted legacy behavior; a **present** key must be
+a string matching `^sha256:[0-9a-f]{64}$` (propagated verbatim); a present key with
+**anything else** — including a falsey/non-string YAML value (`false`, `0`, `null`, `""`,
+`[]`, `{}`), an integer, a list, or a wrong-shaped string (uppercase / missing-prefix /
+short / long / whitespace) — **fails closed (exit 64) before any provider invocation** and
+produces no provider call, result row, receipt, or review artifact. A present-but-falsey
+value must never collapse to "absent". The value is **never** normalized, stripped,
+stringified, or derived from `run_id`, model strings, provider identity, capability data,
+or worker output — it is read verbatim from the intent row.
 
 **B. Result propagation.** The validated value is copied **verbatim** into the
 dispatch-result row by *every* production writer that persists a row: the main writer
@@ -55,23 +60,32 @@ through `strip_sha_prefix()`. No append predicate is loosened; no receipt is cre
 because the hash exists; historical receipts are never edited, restamped, re-tiered, or
 backfilled. Missing hashes stay valid (grandfathered + new legacy-compatible flows).
 
-**D. Verification & consistency** (`scripts/verify-family-dispatch.sh`). Hard failures:
-malformed hash (intent or result); intent/result mismatch; result/receipt mismatch when a
-receipt exists; result or receipt inventing the field when the bound intent omitted it.
-Accepted: absent throughout; identical valid value through intent/result/receipt. The
-field has **no effect** on `strict_p3_core`, family/provider cardinality, evidence trust
-tier, route-trust derivation, certification, capability scoring, or merge/release authority.
+**D. Verification & consistency** (`scripts/verify-family-dispatch.sh`). Presence is checked
+**explicitly** (a helper classifies each object's field as absent / valid / malformed by key
+presence, never inferred from a `.get()` value). Hard failures: a present-but-invalid value
+(malformed or falsey non-string) on intent, result, or receipt; **incomplete propagation** —
+if the intent declares a valid hash, every persisted result **must** carry the exact same
+hash, and when a lifecycle receipt exists it **must** too (omission fails); intent/result and
+result/receipt mismatch; result-only or receipt-only invention when the bound intent omits
+the field. Accepted: **absent throughout** (legacy/grandfathered); the identical valid value
+present through intent → result → receipt. The field has **no effect** on `strict_p3_core`,
+family/provider cardinality, evidence trust tier, route-trust derivation, certification,
+capability scoring, or merge/release authority.
 
-**E. W0-L4 resolution warning** (read-only). Reuses `run_state_posture.
-_assert_openable_store_path` (fail-closed preflight, never creates a store) +
-`RunStateStore.resolution_by_hash` (SELECT-only) via an **optional** `--run-state-store`
-flag. Dispositions: matching committed record → **resolved** (silent); well-formed hash
-with no matching record in an available store → `route-resolution-binding-dangling`
-warning; hash present but store absent/unavailable → `route-resolution-binding-unchecked`
-warning (never a false "resolved"); malformed hash → hard failure (from D). Warnings are
-**non-gating**; a dangling / forged / unavailable binding can never change a strict-P3
-verdict, and the verifier never rewrites or drops the receipt field. Legacy verification
-retains **no mandatory store dependency**.
+**E. W0-L4 resolution warning** (genuinely read-only). Via an **optional**
+`--run-state-store` flag, the verifier opens the store through a read-only SQLite URI
+(`mode=ro`, stdlib `sqlite3`) and runs exactly one narrow `SELECT` on `route_resolutions`
+by `route_resolution_sha256`, closing the handle deterministically. It **never** constructs
+`RunStateStore` (whose constructor opens writable and re-applies triggers), applies
+DDL/triggers, commits, repairs, initializes, migrates, or creates the database or any
+sidecar (`-wal`/`-shm`/`-journal`) file, and it does not touch the frozen run-state
+writer/engine. Dispositions: matching committed record → **resolved** (silent); well-formed
+hash with no matching record in an available store → `route-resolution-binding-dangling`
+warning; hash present but store absent/unavailable/unopenable → `route-resolution-binding-
+unchecked` warning (never a false "resolved", no file created); malformed hash → hard
+failure (from D). Warnings are **non-gating**; a dangling / forged / unavailable binding can
+never change a strict-P3 verdict, and the verifier never rewrites or drops the receipt
+field. Legacy verification retains **no mandatory store dependency**.
 
 **F. Identifier separation.** The canonical binding is by `route_resolution_sha256`
 **content only**. Legacy receipt `run_id` and v2 run-state `run_id` are never compared for
@@ -81,9 +95,16 @@ equality; a matching-looking `run_id` never substitutes for the hash; a mismatch
 ## Verification
 
 `examples/i94-route-fixture.sh` drives the real dispatch + verify entrypoints and a real
-run-state store across all 15 acceptance points (prompt §6), including a non-vacuous
-mutation test that removes propagation from a production writer and is caught. Registered
-in `scripts/verify-all.sh`.
+run-state store across acceptance points [P1]–[P16] (**41 assertions**), registered in
+`scripts/verify-all.sh`. Coverage added by the PR #239 correction: present-but-falsey
+intent values (`false`/`0`/`null`/`""`/`[]`/`{}`) rejected pre-provider with no side
+effects [P3]; a present falsey value in a committed result rejected [P3f]; **complete
+propagation** enforced — intent-valid + result-omits [PB1] and intent+result-valid +
+receipt-omits [PB2] both hard-fail; the mutation test is caught **by the verifier**
+(intent declares a hash, mutant result omits it → verification fails), not merely observed
+as an absent output field [P15b]; and a genuinely read-only store proof [P16] that removes
+a trigger from a copy and confirms verification leaves the DB byte-identical, the trigger
+count unchanged (not restored), and no new database/sidecar file created.
 
 ## Frozen / out of scope
 

@@ -18,7 +18,8 @@ created: 2026-07-18
 |---|---|
 | A (spec) | complete — [`docs/specs/i94-route-spec.md`](../specs/i94-route-spec.md) |
 | C (implementation) | complete — production paths + fixture + registration |
-| verification (local) | green — dedicated fixture (15/15 acceptance points) + scope gate + `git diff --check` + aggregate `verify-all.sh` |
+| verification (local) | green — dedicated fixture (**41 assertions across [P1]–[P16]**) + scope gate + `git diff --check` + aggregate `verify-all.sh` |
+| correction (PR #239) | applied — three reproduced blockers fixed: (A) presence-aware intent validation rejects present-but-falsey values pre-provider; (B) verifier enforces complete intent→result→receipt propagation via explicit key presence, and the mutation test is caught by the verifier; (C) store resolution is genuinely read-only (`mode=ro` SELECT; no `RunStateStore`, no writes/sidecar). No Board-C round consumed. |
 | B.1 / D.2 / D.5 (Board-C) | **HELD — certifying board cannot be assembled.** External transmission was authorized (2026-07-18, all three families); the mandatory pre-board feasibility gate found the **Gemini/AGY certifying seat INFEASIBLE** (`agy 1.0.8` < required `1.1.1+`; direct Gemini retired; no legal substitute), so a 3-family strict-P3 board cannot form. No family/provider/tier/board-composition substituted; no advisory evidence upgraded. Evidence: [`review-board/i94-route/B.1-feasibility-halt.md`](../../review-board/i94-route/B.1-feasibility-halt.md). **Rounds consumed: 0.** |
 | D.6 / certification | **held** — recorded only if the canonical verifier emits it (infeasible now; see remediation in the feasibility-halt record) |
 | merge | **held** — draft PR #239; #94 stays OPEN |
