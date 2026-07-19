@@ -33,12 +33,18 @@ route-ready:
    Gemini CLI is retired post the 2026-06-18 consumer cutoff with no fallback.
    cli-probe terminal: `HALT google-family-agy-unavailable
    (agy_status=version_incompatible)`; `LLM_DEV_AGY_DISABLE` unset.
-2. **GLM seat not yet countable.** OpenCode 1.18.3 substrate is healthy, but the
-   attested serving-provider account/attestation is not established on this host.
+2. **GLM seat route-credentialed (corrected).** OpenCode 1.18.3 substrate is
+   healthy and NeuralWatt serving-provider creds ARE present in env
+   (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY`; my earlier file-based "not
+   established" was a FALSE NEGATIVE — the framework reads env vars, not the
+   gitignored per-repo file). A live verdict + route-attestation remain to
+   confirm at dispatch, but the seat is credentialed.
 3. **Floor unmeetable without a change.** The lifecycle-board floor needs ≥3
-   non-author families on B.1/D.2/D.5; only Codex is binary-healthy. Reaching the
-   floor requires a family/provider substitution or a board-composition change,
-   which is **default-deny** without explicit maintainer authorization.
+   non-author families on B.1/D.2/D.5; only Codex + GLM are route-ready (**2 of
+   3**) — Gemini is down. Reaching the floor requires repairing the Gemini route
+   (AGY ≥1.1.1) or an explicitly authorized composition change (substitution, or
+   a provider-limited-fallback board with Gemini harness-blocked), both
+   **default-deny** without explicit maintainer authorization.
 
 Author-family exclusion is **satisfied**, not an infeasibility: author `claude`
 holds only author/orchestrator seats (A/C/D.6); the counted seats are the
