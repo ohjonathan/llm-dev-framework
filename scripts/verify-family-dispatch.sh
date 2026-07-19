@@ -484,23 +484,30 @@ def _rrs_store_lookup(store_path, rrs_hash):
     RunStateStore construction, which would open writable and re-apply triggers).
 
     An immutable read is only safe when the main file holds all committed data.
-    A PRE-EXISTING `-wal` / `-shm` sidecar signals possible un-checkpointed WAL
-    frames an immutable read would MISS (a stale read); such a store is reported
-    'unavailable' (unchecked) rather than read — and is never touched, so no
-    sidecar is created or removed. A missing / empty / invalid store is likewise
-    'unavailable'."""
+    A PRE-EXISTING `-wal` / `-shm` (WAL) or `-journal` (hot rollback journal)
+    sidecar signals possible un-committed/un-checkpointed state an immutable read
+    would MISS (a stale read); such a store is reported 'unavailable' (unchecked)
+    rather than read — and is never touched, so no sidecar is created or removed.
+    Sidecars are checked beside BOTH the lexical path AND the symlink-RESOLVED
+    real target, because a symlinked store path hides sidecars that sit beside its
+    target. A missing / empty / invalid store is likewise 'unavailable'."""
     if not store_path or store_path == ":memory:":
         return ("unavailable", False, "no durable store path supplied")
     _abs = os.path.abspath(store_path)
-    for _sfx in ("-wal", "-shm"):
-        if os.path.exists(_abs + _sfx):
-            return ("unavailable", False,
-                    f"pre-existing {os.path.basename(_abs) + _sfx} (possible "
-                    f"un-checkpointed WAL state; not read, to avoid a stale read "
-                    f"or sidecar creation)")
+    _real = os.path.realpath(store_path)
+    _sidecars = []
+    for _base in dict.fromkeys((_abs, _real)):  # dedupe when not a symlink
+        for _sfx in ("-wal", "-shm", "-journal"):
+            if os.path.exists(_base + _sfx):
+                _sidecars.append(os.path.basename(_base) + _sfx)
+    if _sidecars:
+        return ("unavailable", False,
+                f"pre-existing sidecar(s) {sorted(set(_sidecars))} (possible "
+                f"un-checkpointed WAL / hot rollback journal; not read, to avoid "
+                f"a stale read or sidecar creation)")
     con = None
     try:
-        uri = Path(_abs).as_uri() + "?immutable=1"
+        uri = Path(_real).as_uri() + "?immutable=1"
         con = sqlite3.connect(uri, uri=True)
         row = con.execute(
             "SELECT 1 FROM route_resolutions "

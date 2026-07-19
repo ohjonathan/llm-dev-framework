@@ -25,8 +25,10 @@
 # complete intent→result→receipt propagation is enforced [PB1][PB2]; the mutation
 # test is caught by the VERIFIER, not merely observed [P15b]; the store path is
 # proven genuinely read-only under DELETE-journal mode (byte-identical, no trigger
-# restore/sidecar) [P16]; AND under WAL-journal mode the immutable read creates NO
-# -wal/-shm sidecar and a pre-existing WAL sidecar is treated unavailable [P17].
+# restore/sidecar) [P16]; under WAL-journal mode the immutable read creates NO
+# -wal/-shm sidecar and a pre-existing WAL sidecar is treated unavailable [P17];
+# a pre-existing rollback -journal is unavailable [P18]; and a symlinked store
+# path resolves target-side sidecars (no stale-read bypass) [P19].
 
 set -uo pipefail
 
@@ -620,6 +622,44 @@ if [[ "$w2rc" -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$tmp/p17
   pass "[P17b] pre-existing WAL sidecar -> unavailable/unchecked (non-gating); store + sidecar untouched, no new file"
 else
   fail "[P17b] pre-existing WAL handling: w2rc=$w2rc files[$files2_before]->[$files2_after] wal($wal_hash_before->$wal_hash_after)"; tail -4 "$tmp/p17b-verify.out"
+fi
+
+# ===========================================================================
+# [P18] a pre-existing rollback `-journal` beside the store is treated as
+# unavailable/unchecked (a hot journal an immutable read would ignore -> stale).
+# ===========================================================================
+JDIR="$tmp/store-journal"; mkdir -p "$JDIR"
+JSTORE="$JDIR/run-state.sqlite"
+cp "$STORE" "$JSTORE"
+: > "$JSTORE-journal"
+jfiles_before="$(ls -1A "$JDIR" | sort | tr '\n' ',')"
+jhash_before="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$JSTORE-journal")"
+run_verify "$G" --run-state-store "$JSTORE" > "$tmp/p18-verify.out" 2>&1; jrc=$?
+jfiles_after="$(ls -1A "$JDIR" | sort | tr '\n' ',')"
+jhash_after="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$JSTORE-journal")"
+if [[ "$jrc" -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$tmp/p18-verify.out" \
+   && [[ "$jfiles_before" == "$jfiles_after" && "$jhash_before" == "$jhash_after" ]]; then
+  pass "[P18] pre-existing -journal -> unavailable/unchecked (non-gating); store + journal untouched, no new file"
+else
+  fail "[P18] hot-journal handling: jrc=$jrc files[$jfiles_before]->[$jfiles_after] journal($jhash_before->$jhash_after)"; tail -4 "$tmp/p18-verify.out"
+fi
+
+# ===========================================================================
+# [P19] a SYMLINK store path must not hide sidecars beside the real target: the
+# guard resolves the link and finds target's -wal -> unavailable/unchecked.
+# ===========================================================================
+LDIR="$tmp/store-symlink"; mkdir -p "$LDIR"
+cp "$STORE" "$LDIR/target.sqlite"
+: > "$LDIR/target.sqlite-wal"
+( cd "$LDIR" && ln -s target.sqlite link.sqlite )
+lfiles_before="$(ls -1A "$LDIR" | sort | tr '\n' ',')"
+run_verify "$G" --run-state-store "$LDIR/link.sqlite" > "$tmp/p19-verify.out" 2>&1; lrc=$?
+lfiles_after="$(ls -1A "$LDIR" | sort | tr '\n' ',')"
+if [[ "$lrc" -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$tmp/p19-verify.out" \
+   && [[ "$lfiles_before" == "$lfiles_after" ]]; then
+  pass "[P19] symlinked store resolves target sidecars -> unavailable/unchecked; nothing created/touched"
+else
+  fail "[P19] symlink sidecar handling: lrc=$lrc files[$lfiles_before]->[$lfiles_after]"; tail -4 "$tmp/p19-verify.out"
 fi
 
 # ---------------------------------------------------------------------------
