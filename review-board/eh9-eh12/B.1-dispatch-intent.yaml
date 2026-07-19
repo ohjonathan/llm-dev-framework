@@ -99,7 +99,7 @@ dispatches:
     scope: "Round-2 adversarial review (hardened prompt; no nested dispatch) of eh9-eh12 at target d61fcae."
     status: pending
   - dispatch_id: eh9-eh12-b1-claude-align
-    family: claude
+    family: claude-sonnet
     role: alignment
     review_mode: spec-review
     expected_provider: claude
@@ -114,4 +114,20 @@ dispatches:
     template_id: 04-review-board-alignment
     template_version: 1.0.0
     scope: "ADVISORY author-family (claude-sonnet) covering fallback for the harness-blocked Gemini alignment seat; warning-only, non-countable, re-adjudicated when AGY >=1.1.1."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-codex-peer-r3
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/eh9-eh12/B.1-codex-peer.r3.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-codex-peer.r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-3 (final) re-review confirming finding #1 fully resolved at target 0a4b9f6."
     status: pending

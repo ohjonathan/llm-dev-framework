@@ -1,0 +1,11 @@
+I'll start by reading the key files and running the allowed commands in parallel.
+Now let me run the two fixtures and read the helper script + verify-all.sh's python_fixtures block in parallel.
+Both fixtures pass. Now let me find `_fixture_lib.py` and read the verify-all.sh `python_fixtures=()` block.
+Both fixtures PASS. Let me verify the helper library, the manifest scope, and the harness internals to ensure the controls are genuinely loaded (not stubbed).
+Let me verify the production scripts genuinely enforce the guard, the test-mode tagging, and the SHA256 binding — adversarial check that the fixture isn't self-certifying.
+I have everything I need. The wiring is real (production scripts genuinely enforce `--cli-binary requires --test-mode`, `LLM_DEV_TEST_FIXTURE=1` for `--skip-dispatch-verification` at exit 64, sha256 binding, fallback receipt tagging). Let me verify the verdict target dir exists and check who else ran round-1 for parity.
+Let me peek at the existing codex-peer verdict style for parity, then write the verdict.
+Let me peek at codex-peer r3 to know if finding-1 about lifecycle metadata is now resolved.
+I have everything needed. The frozen-surface claim is corroborated via `git diff --name-only` (no forbidden path appears); production wiring (`exit 64` guard, `--cli-binary requires --test-mode`, sha256 binding, fallback receipt tagging) is grep-confirmed in the real scripts. Now writing the verdict artifact.
+File written. Echoing the same to stdout as the final action.
+Verdict written to `review-board/eh9-eh12/B.1-glm-adversarial.md` and echoed to stdout above. Final verdict line: **Approve**. All four allowed-runs reproduced green; every EH-9 / EH-12 / scope-honesty falsification attempt failed to falsify (negative controls genuinely fire rc=1 / rc=64; sha256 binding enforced by the production verifier not the fixture; EH-12 exercises the real awk-extracted loop body; no frozen path touched; provider-limited-fallback labeled warning-only, not strict-P3).
