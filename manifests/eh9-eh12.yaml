@@ -27,10 +27,12 @@ lifecycle_mode: "framework lifecycle"
 #   * Per-seat route-feasibility record (per exact account/provider/family/
 #     model/connector; default-deny on substitution). Routes probed 2026-07-19.
 #     -> review-board/eh9-eh12/route-feasibility.md.
-#   * External review transmission was AUTHORIZED (maintainer, 2026-07-19); the
-#     provider-limited-fallback board is RUNNING (codex + glm real; Gemini
-#     harness-blocked, covered by claude-sonnet ADVISORY). merge_authority.mode
-#     below is `recommendation_only` (no merge authority asserted; draft PR only).
+#   * External review transmission was AUTHORIZED (maintainer, 2026-07-19). The
+#     provider-limited-fallback board terminated **provider-limited INCOMPLETE,
+#     certification HELD** (codex + glm real; Gemini harness-blocked and UNCOVERED
+#     — the claude-sonnet reviews are advisory, non-countable, and do not discharge
+#     the seats). merge_authority.mode below is `recommendation_only` (no merge
+#     authority asserted; draft PR only).
 #     -> review-board/eh9-eh12/lifecycle-review-held.md, docs/trackers/eh9-eh12.md.
 # ---------------------------------------------------------------------------
 merge_authority:
@@ -116,8 +118,9 @@ authorship:
 # meta-consolidator). Each non-author seat is countable ONLY when its exact
 # route + attestation satisfies the current verifier at dispatch time — see
 # review-board/eh9-eh12/route-feasibility.md (routes probed 2026-07-19: codex
-# route-ready, glm route-credentialed, Gemini harness-blocked → claude-sonnet
-# advisory coverage; external transmission authorized; board running to D.5).
+# route-ready, glm route-credentialed, Gemini harness-blocked and UNCOVERED —
+# claude-sonnet advisory is non-countable and does not discharge the seats; the
+# board terminated provider-limited INCOMPLETE, certification HELD).
 model_assignments:
   - phase: "A"
     assignments:
