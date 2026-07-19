@@ -4,18 +4,25 @@ deliverable_id: eh9-eh12
 phase: B.1
 role: meta-consolidator
 consolidation_mode: fast-path
-status: completed
+status: superseded
 ---
 
 # B.1 Canonical Verdict (fast-path) — eh9-eh12
 
+> **STATUS SUPERSEDED — board outcome is provider-limited INCOMPLETE.** The
+> reviewer verdicts below are real, but the board's lifecycle evidence does NOT
+> pass `verify-lifecycle.sh --mode provider-limited-fallback` (exit 1, 11 issues),
+> so no phase is certified/closed for certification purposes. Authoritative
+> outcome: [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md).
+
 ## Consolidated verdict
 
-**Approve** — provider-limited-fallback lifecycle board, warning-only, NOT
-strict-P3 certification.
+**Reviewers positive; lifecycle evidence INCOMPLETE** — provider-limited-fallback
+board, warning-only, NOT strict-P3 and NOT certified.
 
-The B.1 round is unanimous-positive across the two counted non-author families
-plus the advisory Gemini-coverage seat, with no cross-lens blocker conflict.
+The B.1 seats returned positive verdicts, but the Gemini seat has no covering
+fallback receipt and the dispatch bundles fail P14, so the round is not a
+certifying closure. See held.md.
 
 ## Verdict set consumed (reviewed target `0a4b9f6`)
 
@@ -67,9 +74,12 @@ composition. This board is therefore warning-only and never a strict-P3 claim.
    consolidation of a warning-only fallback board; it certifies nothing and grants
    no merge/release authority.
 
-## Disposition
+## Disposition (SUPERSEDED)
 
-B.1 CLOSED (fast-path, warning-only). Proceed to D.2 (implementation review) on
-the same provider-limited-fallback composition (codex + glm counted; claude-sonnet
-advisory covering the blocked Gemini peer seat). Gemini seats remain queued for
-re-adjudication (`re_adjudication_queue[].id: ra-gemini-eh9-eh12`).
+B.1 seats returned positive verdicts, but the round is **not** a certifying
+closure: the Gemini alignment seat has no covering `provider_limited_fallback`
+receipt (the claude-sonnet receipt is strict, author-family advisory) and the
+dispatch bundle fails `p14-model-pin-mixed-bundle`. Board outcome is
+**provider-limited INCOMPLETE, certification HELD** (see held.md). Gemini seats
+remain queued for re-adjudication (`re_adjudication_queue[].id:
+ra-gemini-eh9-eh12`) when AGY ≥1.1.1.

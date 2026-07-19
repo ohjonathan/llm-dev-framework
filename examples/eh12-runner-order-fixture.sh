@@ -85,9 +85,11 @@ if [[ -n "$loop_body" ]]; then
   printf 'import sys; print("z-fail ran"); sys.exit(5)\n' > "$tmp/examples/z-fail.py"
 
   # The variables the extracted loop references, set for a synthetic run.
+  # shellcheck disable=SC2034  # consumed inside the eval'd $loop_body (extracted from verify-all.sh); use is not statically visible to shellcheck.
   bundle="$tmp"
   failed=()
   skipped=()
+  # shellcheck disable=SC2034  # consumed inside the eval'd $loop_body (extracted from verify-all.sh); use is not statically visible to shellcheck.
   python_fixtures=(
     "z-pass.py|S1"
     "z-skip.py|S2"

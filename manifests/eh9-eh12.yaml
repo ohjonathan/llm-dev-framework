@@ -206,9 +206,16 @@ sibling_deliverable_ids: []
 # Gemini retired) — hash-bound evidence below + route-feasibility.md. The board
 # runs with the two route-ready non-author families (codex + glm); the Gemini
 # seats are harness-blocked and queued for re-adjudication. Warning-only —
-# NEVER a strict-P3 claim. NOTE: full verify-lifecycle discharge of the blocked
-# seats (a covering fallback receipt per blocked phase/role) is a D.6 concern;
-# this board is driven only to D.5.
+# NEVER a strict-P3 claim.
+# STATUS (corrected): full verify-lifecycle discharge of the blocked seats (a
+# covering `provider_limited_fallback` receipt per blocked phase/role) is REQUIRED
+# for `--mode provider-limited-fallback` to pass, and is NOT satisfied here — the
+# claude-sonnet advisory dispatches were executed as strict receipts
+# (strict_p3_candidate: true), so they do not cover the Gemini seats. As a result
+# `verify-lifecycle.sh --mode provider-limited-fallback` FAILS (exit 1) and the
+# board outcome is provider-limited INCOMPLETE / certification HELD. This
+# exception block is DECLARED but NOT DISCHARGED by current evidence. See
+# review-board/eh9-eh12/lifecycle-review-held.md.
 # ---------------------------------------------------------------------------
 fallback_evidence_mode: provider_limited_fallback
 
@@ -223,7 +230,7 @@ harness_blocked_families:
     blockage_evidence_sha256: 62a4b2639f051d76a81bfad3531d23716772946442b9d15f48d1a46776871cfa
     first_observed: "2026-07-19T07:31:08Z"
     retry_policy: "re-probe after AGY repaired to >=1.1.1; cli-probe HALT google-family-agy-unavailable (agy 1.0.8 version-incompatible)"
-    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
+    fallback_route: "claude-sonnet ADVISORY (warning-only, author-family, non-countable), authorized in-session via AskUserQuestion 'Authorize claude advisory coverage' (2026-07-19) — NOT the original kickoff, which authorized only codex + glm. NOTE: the executed claude-sonnet receipts are strict (strict_p3_candidate: true), so they do NOT function as covering provider_limited_fallback receipts; the Gemini seats remain undischarged and are queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored"
     re_adjudication_owner: "Jonathan Oh"
     re_adjudication_ref: ra-gemini-eh9-eh12
 
@@ -233,8 +240,8 @@ provider_limited_review_exception:
   fallback_roles_used: [alignment, peer, verifier]
   evidence_type: framework_fallback_evidence
   strict_p3_certified: false
-  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
-  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
+  authorization_ref: "Board dispatch to codex + glm authorized by the original kickoff. claude-sonnet ADVISORY coverage authorized separately in-session via AskUserQuestion 'Authorize claude advisory coverage' (2026-07-19). Both recorded in review-board/eh9-eh12/lifecycle-review-held.md. If an in-session AskUserQuestion selection is deemed insufficient authorization, the claude-sonnet artifacts are to be treated as unsolicited advisory evidence (non-countable either way)."
+  caveat_text: "NOT DISCHARGED / NOT CERTIFIED. verify-lifecycle.sh --mode provider-limited-fallback exits 1: the Gemini seats declared here have no covering provider_limited_fallback receipt (the claude-sonnet receipts are strict_p3_candidate: true, not fallback receipts) and the dispatch bundles fail p14-model-pin-mixed-bundle. Board outcome: provider-limited INCOMPLETE, certification HELD. The Gemini seats remain harness-blocked (AGY < 1.1.1) and uncovered; the claude-sonnet reviews are author-family, warning-only, NON-COUNTABLE advisory that do not satisfy fallback coverage; queued for re-adjudication to real Gemini when AGY >=1.1.1. Never market as strict closure or as completed fallback verification."
 
 re_adjudication_queue:
   - id: ra-gemini-eh9-eh12
