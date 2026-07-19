@@ -13,7 +13,7 @@ created: '2026-07-18'
 ## Summary
 
 Move 6 slice 1 of 7, **`i94-route`**, merged to `main` on **2026-07-18** via squash
-commit `662b7561` (base `1186e116`, PR **#239**). This is the **route-state carryover**
+commit `662b7566` (base `1186e116`, PR **#239**). This is the **route-state carryover**
 half of #94 — the W0-L4 optional, content-addressed `route_resolution_sha256` binding
 carried from dispatch intent → dispatch result → lifecycle receipt, with a read-only
 verifier resolution check. The Wave-2 template-only half (PR #146 `0c40e0c0`) was **not**
@@ -31,7 +31,7 @@ treated as certification evidence.
 
 ## Changes Made
 
-PR #239 landed (squash `662b7561`):
+PR #239 landed (squash `662b7566`):
 
 - `scripts/dispatch-family-review.sh` — presence-aware intake + fail-closed shape validation
   of `route_resolution_sha256` **before** provider invocation (present-but-falsey rejected;
@@ -58,13 +58,15 @@ symlink stale-read guards). Aggregate `scripts/verify-all.sh` PASSED on a clean 
 
 ## Status / next
 
-- `main` at squash `662b7561`; local `main` fast-forwarded; PR #239 **MERGED**, remote
+- `main` at squash `662b7566`; local `main` fast-forwarded; PR #239 **MERGED**, remote
   branch `claude/i94-route` deleted, worktree `../wt-i94-route` removed.
-- **#94 remains OPEN.** It was briefly auto-closed on merge by a GitHub closing-keyword
+- **#94 is CLOSED as completed** (2026-07-18, under explicit maintainer authority via the docs
+  closeout). History: on merge #94 was briefly auto-closed by a GitHub closing-keyword
   false-positive (the PR body's "do not close #94" caveat matched the `close #94` substring;
-  GitHub ignores negation); it was reopened immediately. The roadmap's slice action names
-  "close #94" — **whether to close #94 now is left to the maintainer** (not done here,
-  honoring the standing "do not close #94" instruction).
+  GitHub ignores negation), reopened immediately, then — once the maintainer authorized closure
+  (superseding the earlier temporary hold) — closed as completed. Closeout comment:
+  <https://github.com/ohjonathan/llm-dev-framework/issues/94#issuecomment-5014004248>. See
+  [`2026-07-18_i94-route-94-closeout.md`](2026-07-18_i94-route-94-closeout.md).
 - Board-C **held at 0 rounds** (not certified). Re-running the board requires AGY ≥1.1.1
   (and/or a wired OpenCode attested GLM route) on the review host.
 - **No later Move-6 slice (`eh9-eh12` onward) has begun.** Frozen W0-L4 schemas/templates,
