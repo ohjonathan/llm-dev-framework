@@ -1,0 +1,3 @@
+**Approve** (advisory-only, non-countable — stands in for the blocked Gemini D.2 peer seat).
+
+Both fixtures run clean end-to-end: EH-9's 8 assertions pass (real dispatch/verify entrypoints, mutual sha256 binding, both negative controls, bypass-guard check), and EH-12's 8 assertions pass (real array order/labels, verbatim-extracted loop body, correct 0/2/other exit routing). Frozen surfaces (`dispatch-family-review.sh`, `verify-lifecycle.sh`, `verify-family-dispatch.sh`, `_lib/route_*.py`) show zero diff against main; `verify-all.sh` changes are confined to one contiguous hunk matching the spec's before/after proof. No blocking issues. Verdict written to `review-board/eh9-eh12/D.2-claude-peer.md`.
