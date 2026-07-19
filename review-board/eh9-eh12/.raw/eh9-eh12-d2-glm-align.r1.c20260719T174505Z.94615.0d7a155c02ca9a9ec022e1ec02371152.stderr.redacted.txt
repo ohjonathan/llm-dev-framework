@@ -1,0 +1,449 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la examples/ scripts/ manifests/ 2>/dev/null
+examples/:
+total 4720
+drwxr-xr-x@   4 Jonathan_Oh  staff     128 Jul 19 09:50 __pycache__
+-rw-r--r--@   1 Jonathan_Oh  staff    1734 Jul 18 22:13 _fixture_lib.py
+drwxr-xr-x@ 177 Jonathan_Oh  staff    5664 Jul 19 09:54 .
+drwxr-xr-x@  22 Jonathan_Oh  staff     704 Jul 19 09:51 ..
+-rwxr-xr-x@   1 Jonathan_Oh  staff    5546 Jul 18 22:13 adopter-root-anchoring-bash-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   10172 Jul 18 22:13 adopter-root-anchoring-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    5741 Jul 18 22:13 append-supplemental-smoke-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff     448 Jul 18 22:13 cb-fixture-missing-field.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff     585 Jul 18 22:13 cb-fixture-new-ids.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff     685 Jul 18 22:13 cb-fixture-same-ids.yaml
+-rwxr-xr-x@   1 Jonathan_Oh  staff    6424 Jul 18 22:13 clean-tree-scoped-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    2520 Jul 18 22:13 coverage-drift-manifest.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff     986 Jul 18 22:13 d6-gate-fixture-failed.md
+-rw-r--r--@   1 Jonathan_Oh  staff    3555 Jul 18 22:13 d6-gate-fixture.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5856 Jul 18 22:13 d6-strict-fixture-coverage-drift.md
+-rw-r--r--@   1 Jonathan_Oh  staff     940 Jul 18 22:13 d6-strict-fixture-missing-row.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1033 Jul 18 22:13 d6-strict-fixture-passing.md
+-rwxr-xr-x@   1 Jonathan_Oh  staff    3743 Jul 18 22:13 day-one.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   13929 Jul 18 22:13 dispatch-timeout-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    5318 Jul 18 22:45 eh12-runner-order-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   21795 Jul 18 22:13 eh14-adversarial-slot-asymmetry-fixture.py
+drwxr-xr-x@   6 Jonathan_Oh  staff     192 Jul 18 22:37 eh15b-must-fire-corpus
+-rw-r--r--@   1 Jonathan_Oh  staff   14547 Jul 18 22:20 eh9-first-party-round-trip-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    9515 Jul 18 22:13 embedded-python-adopter-root-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    5245 Jul 18 22:13 explain-recovery-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   16169 Jul 18 22:13 f36-wrapper-integration-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    3377 Jul 18 22:13 fallback-enum-drift-fixture.py
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 18 22:13 falsification-loop
+drwxr-xr-x@  17 Jonathan_Oh  staff     544 Jul 18 22:13 fix-summary-regression-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff    4343 Jul 18 22:13 gate-commands-strict-fixture.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff    7076 Jul 18 22:13 gate-env-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff  136603 Jul 18 22:13 gemini-wrapper-maintenance-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   14131 Jul 18 22:13 goal-card-fixture.sh
+drwxr-xr-x@   3 Jonathan_Oh  staff      96 Jul 18 22:13 goal-cards
+-rw-r--r--@   1 Jonathan_Oh  staff    8641 Jul 18 22:13 gpt-codex-code-mode-host-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    5976 Jul 18 22:13 gpt-via-codex-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   32471 Jul 18 22:13 grep-code-only-comment-aware-fixture.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff    4878 Jul 18 22:13 grep-forbidden-symbols-fixture.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff   11279 Jul 18 22:13 i92-stdin-detachment-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   38430 Jul 18 22:13 i94-route-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    7081 Jul 18 22:13 init-permissions-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    6889 Jul 18 22:13 init-permissions-match-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   22042 Jul 18 22:13 install-adopter-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    5399 Jul 18 22:13 lib-common-helpers-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    4355 Jul 18 22:13 lib-import-guard-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    3798 Jul 18 22:13 lib-primitives-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    1194 Jul 18 22:13 lifecycle-claim-author-family-bypass.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1612 Jul 18 22:13 lifecycle-claim-code-first-happy.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1624 Jul 18 22:13 lifecycle-claim-code-first-missing-gate.md
+drwxr-xr-x@  20 Jonathan_Oh  staff     640 Jul 18 22:13 lifecycle-claim-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff    1232 Jul 18 22:13 lifecycle-claim-happy-path.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1159 Jul 18 22:13 lifecycle-claim-hollow-artifact.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1307 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff     858 Jul 18 22:13 lifecycle-claim-label-bypass.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1135 Jul 18 22:13 lifecycle-claim-missing-artifact.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1243 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    1210 Jul 18 22:13 lifecycle-claim-missing-role.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1160 Jul 18 22:13 lifecycle-claim-outside-framework.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1409 Jul 18 22:13 lifecycle-claim-product-cardinality.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1237 Jul 18 22:13 lifecycle-claim-same-provider-adversarial.md
+-rw-r--r--@   1 Jonathan_Oh  staff    1489 Jul 18 22:13 lifecycle-claim-user-facing.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5255 Jul 18 22:13 lifecycle-hollow-phase-fixture.sh
+drwxr-xr-x@  56 Jonathan_Oh  staff    1792 Jul 18 22:13 lifecycle-receipt-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   12579 Jul 18 22:13 live-docs-version-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    2157 Jul 18 22:13 llm-dev-config.example.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   18977 Jul 18 22:13 m5-fallback-chain-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   15536 Jul 18 22:13 m8-artifact-root-fixture.py
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 18 22:13 meta-orchestrator-handoff
+-rwxr-xr-x@   1 Jonathan_Oh  staff  164477 Jul 18 22:13 model-capability-assess-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   18662 Jul 18 22:13 model-routing-claude-code-router-fixture.py
+drwxr-xr-x@   3 Jonathan_Oh  staff      96 Jul 18 22:13 model-routing-claude-code-router-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff    2987 Jul 18 22:13 model-routing-claude-code-router-live-probe.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   23946 Jul 18 22:13 model-routing-contract-gates-fixture.py
+drwxr-xr-x@   9 Jonathan_Oh  staff     288 Jul 18 22:13 model-routing-contract-gates-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff     869 Jul 18 22:13 model-routing-live-probe-gate-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   19612 Jul 18 22:13 model-routing-neuralwatt-opencode-live-probe.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff  164222 Jul 18 22:13 model-routing-opencode-fixture.py
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 18 22:13 model-routing-opencode-fixtures
+-rwxr-xr-x@   1 Jonathan_Oh  staff   50286 Jul 18 22:13 model-routing-redaction-fixture.py
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 18 22:13 model-routing-redaction-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   30060 Jul 18 22:13 model-routing-strict-p3-attestation-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    8313 Jul 18 22:13 p3-substitute-equivalence-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    9228 Jul 18 22:13 <redacted:secret>
+drwxr-xr-x@   7 Jonathan_Oh  staff     224 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    3958 Jul 18 22:13 pre-a-schema-gating-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   11454 Jul 18 22:13 provider-limited-exception-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   14087 Jul 18 22:13 r13-blind-review-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    5817 Jul 18 22:13 r24-unicode-label-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   10744 Jul 18 22:13 r25-self-review-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    4878 Jul 18 22:13 r26-relative-path-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   66983 Jul 18 22:13 r27-version-signature-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   10849 Jul 18 22:13 r30-allowed-path-patterns-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    8355 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff    7606 Jul 18 22:13 r30-sibling-reciprocity-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   13277 Jul 18 22:13 r30-writes-noninteractive-fixture.py
+drwxr-xr-x@  10 Jonathan_Oh  staff     320 Jul 18 22:13 re-adjudication-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   19056 Jul 18 22:13 redispatch-evidence-repair-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   10757 Jul 18 22:13 retro-shape-predicate-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    8048 Jul 18 22:13 review-seats-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   21401 Jul 18 22:13 route-attestation-profile-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    6634 Jul 18 22:13 route-profile-fixture.py
+drwxr-xr-x@  25 Jonathan_Oh  staff     800 Jul 18 22:13 route-profile-fixtures
+-rwxr-xr-x@   1 Jonathan_Oh  staff   11000 Jul 18 22:13 route-profile-hygiene-fixture.py
+drwxr-xr-x@  15 Jonathan_Oh  staff     480 Jul 18 22:13 route-profile-hygiene-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   45434 Jul 18 22:13 route-resolver-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    8738 Jul 18 22:13 route-trust-derivation-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   11641 Jul 18 22:13 rp1b-setup-fixture.py
+drwxr-xr-x@   3 Jonathan_Oh  staff      96 Jul 18 22:13 rp1b-setup-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   30190 Jul 18 22:13 runtime-overlay-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    7719 Jul 18 22:13 s8-anchor-parity-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   19488 Jul 18 22:13 strip-comments-invariant-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    4520 Jul 18 22:13 tag-parity-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    1527 Jul 18 22:13 tracker-rebase-fixture.md
+drwxr-xr-x@  30 Jonathan_Oh  staff     960 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   92142 Jul 18 22:13 v1_10_0-agy-substrate-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff   24576 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   10692 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    5917 Jul 18 22:13 v1_7_1-gemini-workspace-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   12781 Jul 18 22:13 v1_7_1-hygiene-exemption-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    6382 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff    4286 Jul 18 22:13 v1_7_1-verify-staging-fixture.sh
+drwxr-xr-x@  82 Jonathan_Oh  staff    2624 Jul 18 22:13 v1_8-fallback-fixtures
+drwxr-xr-x@ 180 Jonathan_Oh  staff    5760 Jul 18 22:13 v1_9_5-self-receipting-fixtures
+drwxr-xr-x@  57 Jonathan_Oh  staff    1824 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   17717 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff   20282 Jul 18 22:13 v2-c2-coverage-blocker-regressions.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff   11638 Jul 18 22:13 v2-c2-coverage-gate-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff    1344 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    2546 Jul 18 22:13 v2-c2-coverage-manifest-drift.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff    2225 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff   13742 Jul 18 22:13 v2-c2-coverage-schema-validation-regression.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff   16545 Jul 18 22:13 v2-c2-coverage-scope-shrink-regression.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff    8088 Jul 18 22:13 v2-c2-falsifier-b-strict-core-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   10961 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff    9217 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    5575 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff   10414 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   10416 Jul 18 22:13 v2-wave0-no-restamp-tamper-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    7739 Jul 18 22:13 v2-wave0-run-state-redaction-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   55807 Jul 18 22:13 v2-wave1-c1-run-state-store-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    7473 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    8232 Jul 18 22:13 v2-wave1-rp2-identity-lookup-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff     499 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff     473 Jul 18 22:13 <redacted:secret>
+-rwxr-xr-x@   1 Jonathan_Oh  staff    2595 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff     872 Jul 18 22:13 v2-wave2-i94-compliant-handoff.md
+-rw-r--r--@   1 Jonathan_Oh  staff     796 Jul 18 22:13 v2-wave2-i94-noncompliant-handoff.md
+-rw-r--r--@   1 Jonathan_Oh  staff   10074 Jul 18 22:13 v2-wave2-rp2-cache-expiry-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    7559 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    9646 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    5879 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    6997 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    9298 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    6917 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    7975 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   10762 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   12076 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    5115 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    9756 Jul 18 22:13 v2-wave2-rp4-eh3-depth-audit-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   35575 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff   11673 Jul 18 22:13 v2-wave3-c3-recovery-posture-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   14469 Jul 18 22:13 <redacted:secret>
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 18 22:37 v2-wave4-c4-shadow-equivalence-fixtures
+-rw-r--r--@   1 Jonathan_Oh  staff   52981 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    8302 Jul 18 22:13 verdict-shape-predicate-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   16200 Jul 18 22:13 verify-advisory-stress-test-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    8814 Jul 18 22:13 verify-dispatch-shape-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    4709 Jul 18 22:13 verify-family-dispatch-audit-failure-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff    3459 Jul 18 22:13 verify-family-dispatch-exec-path-fixture.py
+-rwxr-xr-x@   1 Jonathan_Oh  staff    2293 Jul 18 22:13 verify-handoff-base-fixture.sh
+-rwxr-xr-x@   1 Jonathan_Oh  staff    2841 Jul 18 22:13 verify-post-d6-scope-fixture.sh
+-rw-r--r--@   1 Jonathan_Oh  staff   10106 Jul 18 22:13 verify-self-review-caveat-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   11629 Jul 18 22:13 verify-watch-item-fixture.py
+-rw-r--r--@   1 Jonathan_Oh  staff   11480 Jul 18 22:13 walkthrough-mini-deliverable.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5823 Jul 18 22:13 walkthrough-triage.md
+-rw-r--r--@   1 Jonathan_Oh  staff   14125 Jul 18 22:13 walkthrough-user-facing.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5585 Jul 18 22:13 walkthrough-validation-run.md
+
+manifests/:
+total 280
+drwxr-xr-x@ 10 Jonathan_Oh  staff    320 Jul 19 10:30 .
+drwxr-xr-x@ 22 Jonathan_Oh  staff    704 Jul 19 09:51 ..
+-rw-r--r--   1 Jonathan_Oh  staff  13494 Jul 19 10:30 eh9-eh12.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  29642 Jul 18 22:13 i150-token.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  12737 Jul 18 22:13 i198-readj.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  19768 Jul 18 22:13 i205-sboxfs.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  13419 Jul 18 22:13 i94-route.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  10937 Jul 18 22:13 <redacted:secret>
+-rw-r--r--@  1 Jonathan_Oh  staff  10729 Jul 18 22:13 issue-191-attested-route-deliverable-id-redaction.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  12869 Jul 18 22:13 <redacted:secret>
+
+scripts/:
+total 3856
+drwxr-xr-x@  4 Jonathan_Oh  staff     128 Jul 18 22:37 __pycache__
+drwxr-xr-x@ 29 Jonathan_Oh  staff     928 Jul 18 22:15 _lib
+drwxr-xr-x@ 74 Jonathan_Oh  staff    2368 Jul 18 23:40 .
+drwxr-xr-x@ 22 Jonathan_Oh  staff     704 Jul 19 09:51 ..
+-rwxr-xr-x@  1 Jonathan_Oh  staff   24780 Jul 18 22:13 append-supplemental-review.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   21291 Jul 18 22:13 check-handoff.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   17202 Jul 18 22:13 check-meta-orchestrator-handoff.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5698 Jul 18 22:13 clean-tree-scoped.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   53273 Jul 18 22:13 cli-probe.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff  280390 Jul 18 22:13 dispatch-family-review.sh
+-rw-r--r--@  1 Jonathan_Oh  staff    7318 Jul 18 22:13 emit-falsification-artifact.py
+-rw-r--r--@  1 Jonathan_Oh  staff   16124 Jul 18 22:13 emit-goal-card.py
+-rwxr-xr-x@  1 Jonathan_Oh  staff    3857 Jul 18 22:13 emit-strict-p3-commands.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   36472 Jul 18 22:13 generate-overlays.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5947 Jul 18 22:13 grep-code-only.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    7107 Jul 18 22:13 grep-forbidden-symbols.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   23426 Jul 18 22:13 install-adopter.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff  115000 Jul 18 22:13 llm-dev
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5440 Jul 18 22:13 model-availability-probe.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff  137789 Jul 18 22:13 model-capability-assess.py
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5694 Jul 18 22:13 post-rebase-tracker-restamp.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   14999 Jul 18 22:13 review-seats.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5361 Jul 18 22:13 setup-neuralwatt-creds.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    3012 Jul 18 22:13 verify-adopter.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   11105 Jul 18 22:13 verify-advisory-stress-test.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   81725 Jul 18 22:45 verify-all.sh
+-rw-r--r--@  1 Jonathan_Oh  staff   13087 Jul 18 22:13 verify-artifact-library.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    3864 Jul 18 22:13 verify-artifact-paths.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    9020 Jul 18 22:13 verify-authoring-constraints.py
+-rwxr-xr-x@  1 Jonathan_Oh  staff   14617 Jul 18 22:13 verify-blind-review.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    4542 Jul 18 22:13 verify-c4-shadow-equivalence.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   16399 Jul 18 22:13 verify-capability.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    6162 Jul 18 22:13 verify-changed-path-scope.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5623 Jul 18 22:13 verify-circuit-breaker.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5305 Jul 18 22:13 verify-cleanliness-scope.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    6080 Jul 18 22:13 verify-coverage.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5696 Jul 18 22:13 verify-cross-repo-dependencies.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   68771 Jul 18 22:13 verify-d6-gate.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    8877 Jul 18 22:13 verify-dispatch-shape.sh
+-rw-r--r--@  1 Jonathan_Oh  staff    1192 Jul 18 22:13 verify-eh15b-must-fire-corpus.sh
+-rw-r--r--@  1 Jonathan_Oh  staff   23192 Jul 18 22:13 verify-falsification-loop.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff  267895 Jul 18 22:13 verify-family-dispatch.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   16532 Jul 18 22:13 verify-fix-summary-regressions.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2087 Jul 18 22:13 verify-frontmatter.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    1501 Jul 18 22:13 verify-gate-categories.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   14941 Jul 18 22:13 verify-gate-commands.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    7604 Jul 18 22:13 verify-gate-environment.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   11388 Jul 18 22:13 verify-goal-card.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   15223 Jul 18 22:13 verify-grep-gates.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2207 Jul 18 22:13 verify-handoff-base.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    3382 Jul 18 22:13 verify-historical-receipt-gaps.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   12323 Jul 18 22:13 verify-hygiene-exemptions.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   38055 Jul 18 22:13 verify-lifecycle-claim.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff  194327 Jul 18 22:13 verify-lifecycle.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    3430 Jul 18 22:13 verify-merge-authority.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   48607 Jul 18 22:13 verify-p3.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    1981 Jul 18 22:13 verify-portability.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2570 Jul 18 22:13 verify-post-d6-scope.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    4237 Jul 18 22:13 verify-pre-a.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    8913 Jul 18 22:13 verify-re-adjudication.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2867 Jul 18 22:13 verify-route-profile-hygiene.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   12371 Jul 18 22:13 verify-route-profile.py
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2068 Jul 18 22:13 verify-route-profile.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    4795 Jul 18 22:13 verify-route-resolver.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    7418 Jul 18 22:13 verify-run-state.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5155 Jul 18 22:13 verify-schema.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    9407 Jul 18 22:13 verify-self-review-caveat.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2228 Jul 18 22:13 verify-shellcheck.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff   12783 Jul 18 22:13 verify-staging.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    7338 Jul 18 22:13 verify-tokens.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    5157 Jul 18 22:13 verify-v1-9-metadata.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    9595 Jul 18 22:13 verify-version-bump.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    8110 Jul 18 22:13 verify-watch-item.sh
+-rwxr-xr-x@  1 Jonathan_Oh  staff    2405 Jul 18 22:13 verify-wave0-deterministic.sh
+[0m
+[0m$ [0mgit status && git branch --show-current
+On branch claude/eh9-eh12
+Your branch is up to date with 'origin/claude/eh9-eh12'.
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+claude/eh9-eh12
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead manifests/eh9-eh12.yaml
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead examples/eh12-runner-order-fixture.sh
+[0m→ [0mRead scripts/verify-changed-path-scope.sh
+[0m
+[0m$ [0mgrep -n 'python_fixtures\|eh9-first-party-round-trip' scripts/verify-all.sh | head -50
+1701:python_fixtures=(
+1713:  "eh9-first-party-round-trip-fixture.py|EH-9"
+1715:for entry in "${python_fixtures[@]}"; do
+[0m
+[0m→ [0mRead scripts/verify-all.sh[90m [offset=1690, limit=90][0m
+[0m
+[0m$ [0mgit diff --stat d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh <redacted:secret> manifest/deliverable-manifest.schema.yaml manifest/route-profile.schema.yaml manifest/run-state.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py scripts/_lib/route_redaction.py templates/ CHANGELOG.md .github/ 2>&1; echo "---rc=$?---"
+---rc=0---
+[0m
+[0m$ [0mgit diff --name-only d0119453c30a8a395d7ea26e89d8e6581c2f2165 2>&1; echo "---untracked---"; git ls-files --others --exclude-standard 2>&1
+<redacted:secret>
+<redacted:secret>
+docs/specs/eh9-eh12-spec.md
+docs/trackers/eh9-eh12.md
+docs/trackers/engineering-health.md
+<redacted:secret>
+examples/eh12-runner-order-fixture.sh
+<redacted:secret>
+manifests/eh9-eh12.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+review-board/eh9-eh12/B.1-codex-peer.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+scripts/verify-all.sh
+---untracked---
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mbash examples/eh12-runner-order-fixture.sh; echo "===RC=$?==="
+PASS ordered python_fixtures=() array exists
+  PASS migrated EH-1/2/5/6/7 + EH-9 rows retain exact declared order and labels
+  PASS runner maps exit 2 = honest skip
+  PASS runner loop is sequential (no background jobs / concurrency)
+  PASS loop emits headings in declared array order (sequential)
+  PASS exit 0 -> pass (not recorded in failed[]/skipped[])
+  PASS exit 2 -> honest skip (recorded in skipped[])
+  PASS exit 5 -> failure (recorded in failed[])
+eh12-runner-order-fixture: PASS
+===RC=0===
+[0m
+[0m$ [0mbash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165; echo "===RC=$?==="
+verify-changed-path-scope: OK (58 changed path(s) within scope)
+===RC=0===
+[0m
+[0m$ [0mpython3 <redacted:secret>; echo "===RC=$?==="
+PASS producer dispatch rc=0 (--cli-binary + --test-mode + --append-receipt)
+  PASS appended receipt is a first-party B.1/peer/claude fallback receipt
+  PASS receipt carries no attested-third-party/router route metadata (plain first-party)
+  PASS artifact/result/receipt are mutually bound (output + prompt sha256, result path)
+  PASS verify-lifecycle accepts the appended receipt (provider-limited-fallback)
+  PASS negative control A: removing the appended receipt makes verification FAIL
+  PASS negative control B: corrupting the receipt's bound artifact hash makes verification FAIL
+  PASS production guard intact: --skip-dispatch-verification refused without LLM_DEV_TEST_FIXTURE=1
+eh9-first-party-round-trip-fixture: PASS
+===RC=0===
+[0m
+[0m$ [0mgrep -n -E 'python_fixtures|eh9-first-party|eh12-runner|exit.?2|sequential|ordered|bypass|LLM_DEV_TEST|--cli-binary|--test-mode|provider-limited-fallback|negative control' docs/specs/eh9-eh12-spec.md | head -60
+14:sequential deliverable:
+19:  designed `--cli-binary`/`--test-mode` test path already exposes everything the
+23:  `scripts/verify-all.sh` into an ordered, sequential, table-driven runner in
+35:Allowed: `<redacted:secret>`,
+36:`examples/eh12-runner-order-fixture.sh`, `scripts/verify-all.sh`,
+48:`--cli-binary <stub>` REQUIRES `--test-mode` (R-8 guard). `--test-mode` tags the
+53:it only in **`--mode provider-limited-fallback`** (strict-p3 mode rejects a
+62:| 2 | Synthetic/local only — no live provider/credential/network | local synthetic `claude` stub via `--cli-binary`; `--test-mode` | PASS |
+63:| 3 | Exercise the designed `--cli-binary`/`--test-mode` path | dispatch run with both flags + `--append-receipt` | PASS (rc=0) |
+66:| 6 | Appended receipt actually consumed by lifecycle verification | `verify-lifecycle --mode provider-limited-fallback` → rc=0, `<redacted:secret>` | PASS |
+67:| 7 | Non-vacuous negative control (remove or corrupt) | (A) remove appended receipt → rc=1 `review_pending`; (B) corrupt `output_artifact_sha256` → rc=1 `hash-mismatch` | PASS |
+68:| 8 | Preserve the fixture-bypass production guard | `--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` → rc=64 (refused) | PASS |
+70:Command: `python3 <redacted:secret>` → exit 0.
+74:A single ordered `python_fixtures=()` array + sequential loop replaces the
+82:| Simple ordered array, `lifecycle_fixtures=()` style | `python_fixtures=()` pipe-delimited `name\|label` rows, `IFS='\|' read` loop |
+91:| Register the new EH-9 fixture via the new mechanism | `eh9-first-party-round-trip-fixture.py\|EH-9` row |
+93:Command: `bash examples/eh12-runner-order-fixture.sh` → exit 0 (8 assertions).
+99:| Fixture | Label | Prior exit-2 path? |
+106:| eh9-first-party-round-trip-fixture.py | EH-9 | yes (skip on missing pyyaml) — NEW |
+109:exit-2 fixtures (`provider-limited-exception`, `redispatch-evidence-repair`),
+122:`python_fixtures=()` array the loop iterates):
+131:                                                     ::: eh9-first-party-round-trip-fixture.py (EH-9) :::  <- NEW
+140:regression (`::: eh12-runner-order-fixture.sh :::`) immediately after the loop.
+142:Exit-2 semantics: the migrated EH-1/2/5/6/7 fixtures never emit exit 2 (verified
+[0m
+[0m$ [0mgrep -c -E '^  "eh9-first-party-round-trip-fixture\.py\|EH-9"$' scripts/verify-all.sh; echo "---py spec mentions of matrix/before-after---"; grep -n -iE 'acceptance matri|before/after|before.*after.*order|order proof' docs/specs/eh9-eh12-spec.md | head -20
+1
+---py spec mentions of matrix/before-after---
+57:### EH-9 acceptance matrix
+78:### EH-12 acceptance matrix
+118:### Mechanical before/after order-preservation proof
+[0m
+[0m→ [0mRead docs/specs/eh9-eh12-spec.md[90m [offset=55, limit=140][0m
+[0m
+[0m$ [0mls -d review-board/eh9-eh12/ 2>&1; echo "---existing verdict siblings---"; ls review-board/eh9-eh12/B.1-*.md review-board/eh9-eh12/D.2-*.md 2>&1
+review-board/eh9-eh12/
+---existing verdict siblings---
+<redacted:secret>
+review-board/eh9-eh12/B.1-codex-peer.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m

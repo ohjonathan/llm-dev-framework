@@ -16,10 +16,10 @@ only"); fold-in items ride the owning v2 slice's scope-lock.
 | EH-6 duplication drift-pins | drift-extraction fixture + registration | fixture review | NOW | reviewed 2026-07-03 at register tier | PR #142; issue #136; `review-board/eh-6-fallback-enum-drift-pins-light-review.md`; `review-board/eh-6-fallback-enum-drift-pins-final-approval.md` |
 | EH-7 common.sh + frontmatter.py | additive `_lib` helpers + own fixture + doctrine | docs/schema + fixture review | NOW (creation) | reviewed 2026-07-03 at register tier | PR #142; issue #137; `review-board/eh-7-lib-common-frontmatter-helpers-light-review.md`; `review-board/eh-7-lib-common-frontmatter-helpers-final-approval.md` |
 | EH-8 _lib I/O hardening | exceptions-not-exits; I/O try/except | lifecycle board | fold-in → RP-3 + Wave-2 T1 | canonical status: v2 tracker **`V2-RP-3` + Wave-2 T1 rows** — no status kept here | — |
-| EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | fixture review (no wrapper hook needed) | gap-analysis then one small fixture | **spike done — ZERO-EDIT-FEASIBLE; see below** | spike 2026-07-01; issue #138 |
+| EH-9 dispatch producer-path fixture | fake-CLI end-to-end receipt-append fixture | fixture review (no wrapper hook needed) | gap-analysis then one small fixture | **implemented in slice `eh9-eh12` (Move 6 slice 2); draft-PR handoff pending; #138 OPEN until merge** | spike 2026-07-01; issue #138; `examples/eh9-first-party-round-trip-fixture.py`; `manifests/eh9-eh12.yaml`; `docs/specs/eh9-eh12-spec.md` |
 | EH-10 God-file decomposition | one extraction per touching slice | rides RP-3/C3 boards | opportunistic | standing checklist on Wave-3 rows | — |
 | EH-11 capability-assess split | I/O-vs-scoring module split | rides owning slice | conditional fold-in | deferred | — |
-| EH-12 verify-all registration ergonomics | table-driven fixture-runner array | lifecycle board | wave boundary 2→3 | deferred | — |
+| EH-12 verify-all registration ergonomics | table-driven fixture-runner array | lifecycle board | wave boundary 2→3 | **implemented in slice `eh9-eh12` — awaiting merge (NOT complete before merge)** | `scripts/verify-all.sh` `python_fixtures=()` runner; `examples/eh12-runner-order-fixture.sh`; `docs/specs/eh9-eh12-spec.md` |
 | EH-13 arg-parse/dir-anchor migration | under EH-7 doctrine only | per touched verifier | opportunistic; never standalone | deferred | — |
 | EH-14 adversarial-slot asymmetry | Template 05 (adversarial) drops the substantive-facts slot and bakes a fixed falsification stance + standing bug-class hunt-list + repro-required-per-finding; operational-only preflight; codex-adversarial rewrite. Forward-only (new boards). | strict-P3-capable board (shared review-harness change) | design-first; post-spine; after EH-15-A | implemented — board pending; spec `docs/v2/specs/v2-eh14-adversarial-slot-asymmetry-spec.md`; implementation manifest `manifest/eh14-advslot.yaml` | motivating incident: C4 board + pre-board pass both missed the `recovery_states={}` fail-closed bypass caught by PR #168; RP-3 Falsifier-B precedent |
 | EH-15 review-catch → regression loop | (A) Template-14 mandatory Regression Coverage field + a `verify-*` and `verify-d6-gate` strict-mode conjunct so a D.4 fix-summary must name a present fixture the suite runs; (B) shared must-fire negative-controls corpus scoped by guard-class touched (same-source / before==after / empty-falsy / reimplemented-unit) plus folded-in C4 type/orderability fail-closed guards; (C) selective anti-pattern lints (V2-I125 precedent). Reproducible-input defects ship a regression; non-code findings documented. | strict-P3-capable board (A: light gate change; B/C: additive) | design-first; A first (post-spine), then B, then C selectively | A implemented; B implemented + strict-P3 reviewed; C proposed | A evidence: `templates/14-fix-summary.md`, `scripts/verify-fix-summary-regressions.sh`, `scripts/verify-d6-gate.sh`, `examples/fix-summary-regression-fixtures/`, `scripts/verify-all.sh`; B evidence: `scripts/verify-eh15b-must-fire-corpus.sh`, `examples/eh15b-must-fire-corpus/`, `scripts/_lib/shadow_equivalence.py`, `manifest/eh15b-corpus.yaml`, `review-board/eh15b-corpus-final-approval.md`; closes the loop the C4 `{}` fix opened by hand; generalizes V2-I125 |
@@ -55,3 +55,15 @@ original 2026-07-02 board halted on EH2-B1-STOP-001 and remains historical
 evidence under `eh-2-route-attestation-pins`; after PR #148 fixed #143, the
 separate `eh-2-route-attestation-pins-reratification` board reached
 `strict_p3_review_complete`.
+
+EH-9 + EH-12 are implemented together in Move 6 slice 2 `eh9-eh12` (base
+`origin/main` `d0119453`; branch `claude/eh9-eh12`). EH-9 confirms the spike's
+ZERO-EDIT-FEASIBLE verdict — no production dispatch/verifier/schema/trust
+surface is edited; the fixture exercises the designed `--cli-binary`/`--test-mode`
+path and proves `verify-lifecycle --mode provider-limited-fallback` accepts the
+appended first-party receipt (warning-only; **never** a strict-P3 claim). The
+combined slice's controlling review tier is a **lifecycle board** (driven by
+EH-12), not strict-P3 certification. Author family is `claude` (excluded from
+every certifying seat; any Claude self-review is advisory-only). Both items are
+implemented/awaiting merge — EH-12 is NOT marked complete before merge, and
+issue #138 stays OPEN until merge.

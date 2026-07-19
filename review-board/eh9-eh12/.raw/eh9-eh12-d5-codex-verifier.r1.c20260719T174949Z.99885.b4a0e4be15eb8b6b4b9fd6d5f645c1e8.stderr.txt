@@ -1,0 +1,578 @@
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: high
+reasoning summaries: none
+session id: 019f7b7f-a364-7842-8ada-2d48e9ad967a
+--------
+user
+You are the Codex verifier for `eh9-eh12` at phase D.5 (verification).
+
+Output only one verdict-shaped Markdown artifact to
+`review-board/eh9-eh12/D.5-codex-verifier.md` (stdout may mirror it). Do NOT run
+or construct nested `dispatch-family-review.sh` invocations or spawn agents. Your
+FINAL action MUST be to write the verdict.
+
+Required frontmatter:
+---
+id: eh9-eh12-D.5-codex-verifier
+deliverable_id: eh9-eh12
+phase: D.5
+role: verifier
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# D.5 Codex Verification
+
+Verify (by DIRECT RUN — countable evidence) that the eh9-eh12 acceptance gates
+pass at HEAD on branch `claude/eh9-eh12`. Run each and record the exit status /
+key output:
+- `python3 examples/eh9-first-party-round-trip-fixture.py`  (expect exit 0; 8 asserts)
+- `bash examples/eh12-runner-order-fixture.sh`  (expect exit 0; 8 asserts)
+- `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py`  (expect 0)
+- `bash -n scripts/verify-all.sh`  (expect 0)
+- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`  (expect 0)
+- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`  (expect 0)
+- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`  (expect 0)
+- `git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py`  (frozen surfaces unchanged; expect 0)
+
+Confirm each gate result, that the EH-9 negative controls + guard genuinely fire,
+and that no frozen surface changed. This is a provider-limited-fallback board
+(warning-only, NOT strict-P3) — do not represent it as strict closure.
+
+Use sections:
+## Gates Run (command → result)
+## Verification Findings
+## Verdict
+
+Under `## Verdict`, the first nonblank line must be exactly one of: `Approve`,
+`Request changes`, `Reject`, or `Concur`.
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll run the eight acceptance gates directly at the checked-out HEAD, inspect the negative-control evidence in the fixtures, and make the verdict file my final filesystem action.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git branch --show-current && git rev-parse HEAD && git status --short' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+claude/eh9-eh12
+05770d3dcc46138adff1062685d866525233a2f1
+?? review-board/eh9-eh12/.prompts/eh9-eh12-d5-codex-verifier.r1.c20260719T174949Z.99885.b4a0e4be15eb8b6b4b9fd6d5f645c1e8.md
+?? review-board/eh9-eh12/.prompts/eh9-eh12-d5-glm-verifier.r1.c20260719T174952Z.464.f9d8538e0b0e7e6304077c7bde1f172e.md
+?? review-board/eh9-eh12/.raw/eh9-eh12-d5-codex-verifier.r1.c20260719T174949Z.99885.b4a0e4be15eb8b6b4b9fd6d5f645c1e8.raw.txt
+?? review-board/eh9-eh12/.raw/eh9-eh12-d5-codex-verifier.r1.c20260719T174949Z.99885.b4a0e4be15eb8b6b4b9fd6d5f645c1e8.stderr.txt
+?? review-board/eh9-eh12/D.5-dispatch-intent.yaml
+?? review-board/eh9-eh12/prompts/D.5-claude-verifier.r1.prompt.md
+?? review-board/eh9-eh12/prompts/D.5-codex-verifier.r1.prompt.md
+?? review-board/eh9-eh12/prompts/D.5-glm-verifier.r1.prompt.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'python3 examples/eh9-first-party-round-trip-fixture.py' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+ succeeded in 2259ms:
+  PASS producer dispatch rc=0 (--cli-binary + --test-mode + --append-receipt)
+  PASS appended receipt is a first-party B.1/peer/claude fallback receipt
+  PASS receipt carries no attested-third-party/router route metadata (plain first-party)
+  PASS artifact/result/receipt are mutually bound (output + prompt sha256, result path)
+  PASS verify-lifecycle accepts the appended receipt (provider-limited-fallback)
+  PASS negative control A: removing the appended receipt makes verification FAIL
+  PASS negative control B: corrupting the receipt's bound artifact hash makes verification FAIL
+  PASS production guard intact: --skip-dispatch-verification refused without LLM_DEV_TEST_FIXTURE=1
+eh9-first-party-round-trip-fixture: PASS
+
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash examples/eh12-runner-order-fixture.sh' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+  PASS ordered python_fixtures=() array exists
+  PASS migrated EH-1/2/5/6/7 + EH-9 rows retain exact declared order and labels
+  PASS runner maps exit 2 = honest skip
+  PASS runner loop is sequential (no background jobs / concurrency)
+  PASS loop emits headings in declared array order (sequential)
+  PASS exit 0 -> pass (not recorded in failed[]/skipped[])
+  PASS exit 2 -> honest skip (recorded in skipped[])
+  PASS exit 5 -> failure (recorded in failed[])
+eh12-runner-order-fixture: PASS
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash -n scripts/verify-all.sh' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The two fixtures passed all 16 assertions. The EH-9 run explicitly demonstrated both negative controls and the production guard failing as intended; syntax and Python compilation checks also passed.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+ succeeded in 212ms:
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+verify-changed-path-scope: OK (77 changed path(s) within scope)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "rg -n \"provider-limited|strict|fallback|warning\" manifests/eh9-eh12.yaml review-board/eh9-eh12 -g '*.md' -g '*.yaml' | head -n 120" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+manifests/eh9-eh12.yaml:9:  receipt → scripts/verify-lifecycle.sh --mode provider-limited-fallback
+manifests/eh9-eh12.yaml:22:#   * Controlling review tier = LIFECYCLE BOARD (driven by EH-12), NOT strict-P3
+manifests/eh9-eh12.yaml:23:#     certification. EH-9 alone is fixture-review/no-board. No strict-P3 claim.
+manifests/eh9-eh12.yaml:31:#     provider-limited-fallback board is RUNNING (codex + glm real; Gemini
+manifests/eh9-eh12.yaml:203:# Provider-limited-fallback composition (maintainer-authorized 2026-07-19:
+manifests/eh9-eh12.yaml:204:# "run the fallback board (Gemini harness-blocked)"). The Google/Gemini family
+manifests/eh9-eh12.yaml:209:# NEVER a strict-P3 claim. NOTE: full verify-lifecycle discharge of the blocked
+manifests/eh9-eh12.yaml:210:# seats (a covering fallback receipt per blocked phase/role) is a D.6 concern;
+manifests/eh9-eh12.yaml:213:fallback_evidence_mode: provider_limited_fallback
+manifests/eh9-eh12.yaml:226:    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
+manifests/eh9-eh12.yaml:231:  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
+manifests/eh9-eh12.yaml:232:  strict_p3_roles_unsatisfied: [alignment, peer, verifier]
+manifests/eh9-eh12.yaml:233:  fallback_roles_used: [alignment, peer, verifier]
+manifests/eh9-eh12.yaml:234:  evidence_type: framework_fallback_evidence
+manifests/eh9-eh12.yaml:235:  strict_p3_certified: false
+manifests/eh9-eh12.yaml:236:  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
+manifests/eh9-eh12.yaml:237:  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
+manifests/eh9-eh12.yaml:257:  provider-limited-fallback labeling is warning-only and must NEVER be claimed
+manifests/eh9-eh12.yaml:258:  as strict-P3 closure. EH-12 must never become a test-runner redesign, must
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:9:strict_p3_claim: false
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:11:  mode: eh9_eh12_d5_provider_limited_fallback
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:12:  strict_p3_capable_evidence: false
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:13:  strict_p3_certified: false
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:15:  rationale: "eh9-eh12 D.5 verification lifecycle board (NOT strict-P3). Counted non-author verifiers: codex + attested GLM (both direct-run / countable). The Gemini verifier seat is harness-blocked (AGY 1.0.8 < 1.1.1) and covered by claude-sonnet ADVISORY (warning-only, non-countable). Author family claude holds no counted seat."
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:28:    fallback_models: []
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:54:    fallback_models: []
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:71:    fallback_models: []
+review-board/eh9-eh12/D.5-dispatch-intent.yaml:74:    scope: "ADVISORY author-family (claude-sonnet) covering fallback for the harness-blocked Gemini D.5 verifier seat; warning-only, non-countable."
+review-board/eh9-eh12/B.1-dispatch-result.yaml:51:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:52:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:69:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:75:  intent_model_restrictions:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:129:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:130:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:142:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:148:  intent_model_restrictions:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:230:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:231:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:248:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:254:  intent_model_restrictions:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:309:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:310:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:338:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:344:  intent_model_restrictions:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:399:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:400:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:408:    stderr_tail_200: "); and\nprovider-limited-fallback is consistently labeled warning-only\
+review-board/eh9-eh12/B.1-dispatch-result.yaml:409:      \ / not-strict-P3\nin both the production manifest and the fixture's internal\
+review-board/eh9-eh12/B.1-dispatch-result.yaml:412:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:418:  intent_model_restrictions:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:515:  fallback_candidate_chain: []
+review-board/eh9-eh12/B.1-dispatch-result.yaml:516:  fallback_attempts:
+review-board/eh9-eh12/B.1-dispatch-result.yaml:526:  fallback_reason: none
+review-board/eh9-eh12/B.1-dispatch-result.yaml:532:  intent_model_restrictions:
+review-board/eh9-eh12/route-feasibility.md:19:**Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
+review-board/eh9-eh12/route-feasibility.md:36:| B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
+review-board/eh9-eh12/route-feasibility.md:40:## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+review-board/eh9-eh12/route-feasibility.md:42:The strict ≥3-non-author-family floor cannot be met (Gemini down). The maintainer
+review-board/eh9-eh12/route-feasibility.md:43:authorized (2026-07-19) a **provider-limited-fallback** board:
+review-board/eh9-eh12/route-feasibility.md:51:  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
+review-board/eh9-eh12/route-feasibility.md:52:  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
+review-board/eh9-eh12/route-feasibility.md:56:author-family covering fallback for the blocked Gemini seat, driven to **D.5**.
+review-board/eh9-eh12/route-feasibility.md:57:This is warning-only and NEVER a strict-P3 claim; full D.6 certification would
+review-board/eh9-eh12/D.2-glm-alignment.md:14:(provider-limited fallback), NOT strict-P3.
+review-board/eh9-eh12/D.2-glm-alignment.md:27:- `PASS appended receipt is a first-party B.1/peer/claude fallback receipt`
+review-board/eh9-eh12/D.2-glm-alignment.md:30:- `PASS verify-lifecycle accepts the appended receipt (provider-limited-fallback)`
+review-board/eh9-eh12/D.2-glm-alignment.md:54:   `verify-lifecycle --mode provider-limited-fallback` accepts (rc=0) and reports
+review-board/eh9-eh12/D.2-glm-alignment.md:55:   `status=provider_limited_fallback_complete` (lines 290–299).
+review-board/eh9-eh12/D.2-glm-alignment.md:63:Declares `strict_p3_candidate: false` / `provider_limited_fallback: true` and
+review-board/eh9-eh12/D.2-glm-alignment.md:64:accepts via `--mode provider-limited-fallback` (not strict-p3) — warning-only, no
+review-board/eh9-eh12/D.2-glm-alignment.md:65:certification claim, matching the manifest's `fallback_evidence_mode` and
+review-board/eh9-eh12/D.2-glm-alignment.md:136:This is a provider-limited-fallback lifecycle board (per manifest
+review-board/eh9-eh12/D.2-glm-alignment.md:137:`fallback_evidence_mode: provider_limited_fallback`,
+review-board/eh9-eh12/D.2-glm-alignment.md:138:`provider_limited_review_exception.strict_p3_certified: false`,
+review-board/eh9-eh12/D.2-glm-alignment.md:139:`merge_authority.mode: recommendation_only`), NOT strict-P3. The Gemini seats are
+review-board/eh9-eh12/D.2-glm-alignment.md:141:(non-author). This review asserts alignment only — no strict-P3 certification,
+review-board/eh9-eh12/D.2-glm-alignment.md:160:by `verify-lifecycle --mode provider-limited-fallback`), EH-12 ordered/sequential
+review-board/eh9-eh12/D.2-glm-alignment.md:164:fallback, warning-only, non-strict-P3 — no merge authority asserted.
+review-board/eh9-eh12/B.1-codex-peer.md:16:- `python3 examples/eh9-first-party-round-trip-fixture.py` passed all eight assertions. It invokes the real `scripts/dispatch-family-review.sh` with `--cli-binary`, `--test-mode`, and `--append-receipt`, then invokes the real `scripts/verify-lifecycle.sh --mode provider-limited-fallback`. The produced receipt is plain first-party, its artifact hash matches both the actual artifact and dispatch result, the positive lifecycle verdict is `provider_limited_fallback_complete`, removing the receipt flips verification to exit 1, corrupting its artifact hash flips verification to exit 1 with `hash-mismatch`, and the fixture-only bypass remains guarded by exit 64 without `LLM_DEV_TEST_FIXTURE=1`.
+review-board/eh9-eh12/B.1-codex-peer.md:23:1. The provider-limited board state is not internally consistent. `manifests/eh9-eh12.yaml` says the Gemini-harness-blocked composition was maintainer-authorized on 2026-07-19 and cites `review-board/eh9-eh12/lifecycle-review-held.md`, but that cited record still says the composition change is unauthorized, no reviewer was dispatched, and the board remains held. `docs/trackers/eh9-eh12.md`, `docs/logs/2026-07-18_eh9-eh12.md`, and `review-board/eh9-eh12/route-feasibility.md` repeat the obsolete held/unauthorized state. The held packet also pins the manifest blob as `73ab70ef...`, while the reviewed HEAD manifest is `23d79659...` after the fallback-composition commit. Reconcile these records and refresh the content anchor so the authorization reference actually supports the current warning-only board.
+review-board/eh9-eh12/B.1-codex-peer.md:24:2. The blocked-seat metadata is not phase/role accurate. The manifest assigns Gemini `alignment` at B.1, `peer` at D.2, and `verifier` at D.5, but its single `harness_blocked_families[]` entry labels all three phases with `affected_role: alignment`. In addition, `provider_limited_review_exception.fallback_roles_used` claims alignment/peer/verifier were actually used even though `fallback_route` says the Gemini seats are left uncovered pending re-adjudication and no such fallback artifacts exist yet. Split or omit the misleading singular role and describe only fallback roles actually supplied; keep the uncovered seats explicitly warning-only.
+review-board/eh9-eh12/lifecycle-review-held.md:9:# eh9-eh12 — lifecycle-board status (AUTHORIZED + RUNNING; provider-limited fallback)
+review-board/eh9-eh12/lifecycle-review-held.md:12:> maintainer authorized external transmission and the provider-limited-fallback
+review-board/eh9-eh12/lifecycle-review-held.md:14:> ADVISORY covering fallbacks for the blocked Gemini seats. This record and the
+review-board/eh9-eh12/lifecycle-review-held.md:22:- **Board composition: provider-limited fallback**, maintainer-authorized —
+review-board/eh9-eh12/lifecycle-review-held.md:26:  in the manifest) and COVERED by **claude-sonnet ADVISORY** fallback receipts —
+review-board/eh9-eh12/lifecycle-review-held.md:27:  author-family, warning-only, NON-COUNTABLE — per explicit maintainer
+review-board/eh9-eh12/lifecycle-review-held.md:29:- **Tier: lifecycle board, NOT strict-P3 certification.** No strict-P3 claim.
+review-board/eh9-eh12/lifecycle-review-held.md:39:the fallback composition landed — codex B.1 finding #1); the authoritative
+review-board/eh9-eh12/lifecycle-review-held.md:53:  covering fallback.
+review-board/eh9-eh12/lifecycle-review-held.md:59:The Gemini seats are covered by advisory (author-family, non-countable) fallbacks
+review-board/eh9-eh12/lifecycle-review-held.md:70:scores are never review/certification evidence. provider-limited fallback is
+review-board/eh9-eh12/lifecycle-review-held.md:71:warning-only and is never marketed as strict-P3 closure.
+review-board/eh9-eh12/B.1-glm-adversarial.md:33:   / trust) outside the declared scope; no provider-limited-fallback labeling
+review-board/eh9-eh12/B.1-glm-adversarial.md:34:   overstated as strict-P3.
+review-board/eh9-eh12/B.1-glm-adversarial.md:43:  fallback receipt (`strict_p3_candidate=False`, `provider_limited_fallback=True`);
+review-board/eh9-eh12/B.1-glm-adversarial.md:45:  positive verify-lifecycle rc=0 + `provider_limited_fallback_complete`;
+review-board/eh9-eh12/B.1-glm-adversarial.md:66:  `verify-lifecycle --mode provider-limited-fallback --skip-dispatch-verification`
+review-board/eh9-eh12/B.1-glm-adversarial.md:88:  tagged `strict_p3_candidate: false` / `provider_limited_fallback: true` at
+review-board/eh9-eh12/B.1-glm-adversarial.md:125:- *Provider-limited-fallback overstatement*: `manifests/eh9-eh12.yaml` sets
+review-board/eh9-eh12/B.1-glm-adversarial.md:126:  `fallback_evidence_mode: provider_limited_fallback`,
+review-board/eh9-eh12/B.1-glm-adversarial.md:127:  `provider_limited_review_exception.strict_p3_certified: false`, an explicit
+review-board/eh9-eh12/B.1-glm-adversarial.md:128:  `caveat_text` ("Strict P3 is NOT certified … must never be marketed as strict
+review-board/eh9-eh12/B.1-glm-adversarial.md:130:  `LIFECYCLE_MANIFEST` carries the same `strict_p3_certified: false` + caveat +
+review-board/eh9-eh12/B.1-glm-adversarial.md:131:  watch_item. No strict-P3 claim is made anywhere in either document. Honest.
+review-board/eh9-eh12/B.1-glm-adversarial.md:153:provider-limited-fallback is consistently labeled warning-only / not-strict-P3
+review-board/eh9-eh12/B.1-codex-peer.r3.md:15:1. **Resolved.** At target commit `0a4b9f6`, the manifest header, lifecycle-board assignment commentary, and G-verdict-1 description are consistent with the maintainer-authorized, running, provider-limited-fallback board. `route-feasibility.md` now uses per-round dispatch-result and lifecycle-receipt anchors, records the Codex and GLM routes as dispatched, and contains no current no-dispatch assertion. The tracker handoff row likewise uses per-round receipt anchoring while preserving the pre-board fingerprints as historical git evidence. The implementation log clearly marks the earlier HELD section and its post-handoff correction as superseded by the later AUTHORIZED + RUNNING section. The reviewed files therefore have no remaining current-state contradiction or dangling current content-anchor reference.
+review-board/eh9-eh12/B.1-codex-peer.r3.md:17:2. **Remains closed.** The Gemini blockage metadata continues to omit the misleading singular `affected_role`, lists the affected B.1/D.2/D.5 phases, and consistently characterizes claude-sonnet advisory coverage as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
+review-board/eh9-eh12/lifecycle-receipts.yaml:26:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:27:  provider_limited_fallback: false
+review-board/eh9-eh12/lifecycle-receipts.yaml:58:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:59:  provider_limited_fallback: false
+review-board/eh9-eh12/lifecycle-receipts.yaml:92:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:93:  provider_limited_fallback: false
+review-board/eh9-eh12/lifecycle-receipts.yaml:124:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:125:  provider_limited_fallback: false
+review-board/eh9-eh12/lifecycle-receipts.yaml:195:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:196:  provider_limited_fallback: false
+review-board/eh9-eh12/lifecycle-receipts.yaml:224:  strict_p3_candidate: true
+review-board/eh9-eh12/lifecycle-receipts.yaml:225:  provider_limited_fallback: false
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+All remaining gates passed, including schema, P3-script compatibility, changed-path scope, and the frozen-surface diff. I’m preserving the explicit distinction that a successful `verify-p3.sh` compatibility check does not convert this warning-only provider-limited-fallback board into strict-P3 closure.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "if test -e review-board/eh9-eh12/D.5-codex-verifier.md; then sed -n '1,240p' review-board/eh9-eh12/D.5-codex-verifier.md; else echo 'TARGET_DOES_NOT_EXIST'; fi" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+hook: PostToolUse
+hook: PostToolUse Completed
+ succeeded in 105ms:
+TARGET_DOES_NOT_EXIST
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'rg -n -C 5 "negative control|production guard|returncode|skip-dispatch-verification" examples/eh9-first-party-round-trip-fixture.py' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+25-  * POSITIVE: the appended receipt is actually CONSUMED by lifecycle
+26-    verification (accept → exit 0, status=provider_limited_fallback_complete).
+27-  * NEGATIVE-A: removing the appended receipt makes verification FAIL.
+28-  * NEGATIVE-B: materially corrupting the appended receipt's bound artifact
+29-    hash makes verification FAIL (hash-mismatch).
+30:  * GUARD: the `--skip-dispatch-verification` fixture bypass stays refused
+31:    (exit 64) unless `LLM_DEV_TEST_FIXTURE=1` — proving the production guard
+32-    that prevents fixture-only dispatch bypass is intact.
+33-
+34-Exit convention for scripts/verify-all.sh: 0 = pass, 2 = honest skip
+35-(python3/pyyaml unavailable), any other = failure.
+36-"""
+--
+204-
+205-
+206-def vlife_cmd(repo: Path):
+207-    return [
+208-        "bash", str(VLIFE), str(repo / "eh9-lifecycle-manifest.yaml"),
+209:        "--mode", "provider-limited-fallback", "--skip-dispatch-verification",
+210-    ]
+211-
+212-
+213-def main() -> int:
+214-    failures: list[str] = []
+--
+217-        repo = workdir / "repo"
+218-        artifact_abs = build_repo(repo)
+219-
+220-        # --- STEP 1: producer path (real dispatch entrypoint) ---
+221-        proc = run_producer(repo, artifact_abs)
+222:        if proc.returncode == 0:
+223-            print("  PASS producer dispatch rc=0 (--cli-binary + --test-mode + --append-receipt)")
+224-        else:
+225-            print(
+226:                f"  FAIL producer dispatch (rc={proc.returncode})\n"
+227-                f"    stdout: {proc.stdout[:400]}\n    stderr: {proc.stderr[:400]}"
+228-            )
+229-            failures.append("producer-dispatch")
+230-            # Nothing downstream is meaningful without a produced receipt.
+231-            print("eh9-first-party-round-trip-fixture: FAIL")
+--
+305-        inv_a = yaml.safe_load(inv_a_path.read_text(encoding="utf-8")) or {}
+306-        inv_a["receipts"] = []
+307-        inv_a_path.write_text(yaml.safe_dump(inv_a, sort_keys=False), encoding="utf-8")
+308-        run_expect(
+309-            vlife_cmd(neg_a), 1,
+310:            "negative control A: removing the appended receipt makes verification FAIL",
+311-            failures, env=env_fixture,
+312-        )
+313-
+314-        # --- NEGATIVE-B: corrupt the receipt's bound artifact hash -> FAILS ---
+315-        neg_b = workdir / "neg-b"
+--
+318-        inv_b = yaml.safe_load(inv_b_path.read_text(encoding="utf-8")) or {}
+319-        inv_b["receipts"][0]["output_artifact_sha256"] = "deadbeef" * 8
+320-        inv_b_path.write_text(yaml.safe_dump(inv_b, sort_keys=False), encoding="utf-8")
+321-        neg_b_proc = run_expect(
+322-            vlife_cmd(neg_b), 1,
+323:            "negative control B: corrupting the receipt's bound artifact hash makes verification FAIL",
+324-            failures, env=env_fixture,
+325-        )
+326-        if "hash-mismatch" not in (neg_b_proc.stdout + neg_b_proc.stderr):
+327:            print("  FAIL negative control B did not report hash-mismatch")
+328-            failures.append("negative-b-diagnostic")
+329-
+330-        # --- GUARD: fixture bypass stays refused (exit 64) without the env guard ---
+331-        env_no_guard = {k: v for k, v in os.environ.items() if k != "LLM_DEV_TEST_FIXTURE"}
+332-        guard = run_expect(
+333-            vlife_cmd(repo), 64,
+334:            "production guard intact: --skip-dispatch-verification refused without LLM_DEV_TEST_FIXTURE=1",
+335-            failures, env=env_no_guard,
+336-        )
+337-        if "requires LLM_DEV_TEST_FIXTURE=1" not in (guard.stdout + guard.stderr):
+338-            print("  FAIL guard refusal did not cite LLM_DEV_TEST_FIXTURE=1")
+339-            failures.append("guard-diagnostic")
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-eh9-eh12/review-board/eh9-eh12/D.5-codex-verifier.md
+diff --git a/review-board/eh9-eh12/D.5-codex-verifier.md b/review-board/eh9-eh12/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cecf30b97a4f42f95c30344fee8f469a0148416
+--- /dev/null
++++ b/review-board/eh9-eh12/D.5-codex-verifier.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-D.5-codex-verifier
++deliverable_id: eh9-eh12
++phase: D.5
++role: verifier
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# D.5 Codex Verification
++
++Verified by direct run at HEAD `05770d3dcc46138adff1062685d866525233a2f1` on branch `claude/eh9-eh12`.
++
++## Gates Run (command → result)
++
++| Command | Exit | Key output |
++|---|---:|---|
++| `python3 examples/eh9-first-party-round-trip-fixture.py` | 0 | Eight assertions passed; final line: `eh9-first-party-round-trip-fixture: PASS`. |
++| `bash examples/eh12-runner-order-fixture.sh` | 0 | Eight assertions passed; final line: `eh12-runner-order-fixture: PASS`. |
++| `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` | 0 | No output; compilation succeeded. |
++| `bash -n scripts/verify-all.sh` | 0 | No output; shell syntax check succeeded. |
++| `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml` | 0 | `ok -- validation done`; `verify-schema: OK (1 manifests validated)`. |
++| `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml` | 0 | `verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)`. This is the gate's generic compatibility output, not a strict-P3 closure claim for this board. |
++| `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165` | 0 | `verify-changed-path-scope: OK (77 changed path(s) within scope)`. |
++| `git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py` | 0 | No output; all enumerated frozen surfaces are unchanged from the base. |
++
++## Verification Findings
++
++- All eight requested gates passed at the stated HEAD.
++- EH-9 passed all eight assertions. Its negative controls genuinely fired: removing the appended receipt produced expected exit 1; corrupting the bound artifact hash produced expected exit 1 and `hash-mismatch`; and the production guard refused `--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` with expected exit 64 and the required guard diagnostic.
++- EH-12 passed all eight assertions, covering declared ordering, sequential execution, and exit-code classification for pass, honest skip, and failure.
++- The frozen-surface diff returned exit 0, so none of the six enumerated frozen files changed relative to `d0119453c30a8a395d7ea26e89d8e6581c2f2165`.
++- This approval is for the provider-limited-fallback lifecycle board only. The board remains warning-only and is not strict-P3 certification or strict closure; the Gemini verifier seat is harness-blocked and its Claude advisory coverage is non-countable.
++
++## Verdict
++
++Approve
++
++The implementation satisfies the requested D.5 acceptance gates with direct-run evidence, subject to the provider-limited-fallback caveat above.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/eh9-eh12/D.5-codex-verifier.md b/review-board/eh9-eh12/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cecf30b97a4f42f95c30344fee8f469a0148416
+--- /dev/null
++++ b/review-board/eh9-eh12/D.5-codex-verifier.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-D.5-codex-verifier
++deliverable_id: eh9-eh12
++phase: D.5
++role: verifier
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# D.5 Codex Verification
++
++Verified by direct run at HEAD `05770d3dcc46138adff1062685d866525233a2f1` on branch `claude/eh9-eh12`.
++
++## Gates Run (command → result)
++
++| Command | Exit | Key output |
++|---|---:|---|
++| `python3 examples/eh9-first-party-round-trip-fixture.py` | 0 | Eight assertions passed; final line: `eh9-first-party-round-trip-fixture: PASS`. |
++| `bash examples/eh12-runner-order-fixture.sh` | 0 | Eight assertions passed; final line: `eh12-runner-order-fixture: PASS`. |
++| `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` | 0 | No output; compilation succeeded. |
++| `bash -n scripts/verify-all.sh` | 0 | No output; shell syntax check succeeded. |
++| `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml` | 0 | `ok -- validation done`; `verify-schema: OK (1 manifests validated)`. |
++| `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml` | 0 | `verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)`. This is the gate's generic compatibility output, not a strict-P3 closure claim for this board. |
++| `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165` | 0 | `verify-changed-path-scope: OK (77 changed path(s) within scope)`. |
++| `git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py` | 0 | No output; all enumerated frozen surfaces are unchanged from the base. |
++
++## Verification Findings
++
++- All eight requested gates passed at the stated HEAD.
++- EH-9 passed all eight assertions. Its negative controls genuinely fired: removing the appended receipt produced expected exit 1; corrupting the bound artifact hash produced expected exit 1 and `hash-mismatch`; and the production guard refused `--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` with expected exit 64 and the required guard diagnostic.
++- EH-12 passed all eight assertions, covering declared ordering, sequential execution, and exit-code classification for pass, honest skip, and failure.
++- The frozen-surface diff returned exit 0, so none of the six enumerated frozen files changed relative to `d0119453c30a8a395d7ea26e89d8e6581c2f2165`.
++- This approval is for the provider-limited-fallback lifecycle board only. The board remains warning-only and is not strict-P3 certification or strict closure; the Gemini verifier seat is harness-blocked and its Claude advisory coverage is non-countable.
++
++## Verdict
++
++Approve
++
++The implementation satisfies the requested D.5 acceptance gates with direct-run evidence, subject to the provider-limited-fallback caveat above.
+
+codex
+---
+id: eh9-eh12-D.5-codex-verifier
+deliverable_id: eh9-eh12
+phase: D.5
+role: verifier
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# D.5 Codex Verification
+
+Verified by direct run at HEAD `05770d3dcc46138adff1062685d866525233a2f1` on branch `claude/eh9-eh12`.
+
+## Gates Run (command → result)
+
+| Command | Exit | Key output |
+|---|---:|---|
+| `python3 examples/eh9-first-party-round-trip-fixture.py` | 0 | Eight assertions passed; final line: `eh9-first-party-round-trip-fixture: PASS`. |
+| `bash examples/eh12-runner-order-fixture.sh` | 0 | Eight assertions passed; final line: `eh12-runner-order-fixture: PASS`. |
+| `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` | 0 | No output; compilation succeeded. |
+| `bash -n scripts/verify-all.sh` | 0 | No output; shell syntax check succeeded. |
+| `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml` | 0 | `ok -- validation done`; `verify-schema: OK (1 manifests validated)`. |
+| `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml` | 0 | `verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)`. This is the gate's generic compatibility output, not a strict-P3 closure claim for this board. |
+| `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165` | 0 | `verify-changed-path-scope: OK (77 changed path(s) within scope)`. |
+| `git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py` | 0 | No output; all enumerated frozen surfaces are unchanged from the base. |
+
+## Verification Findings
+
+- All eight requested gates passed at the stated HEAD.
+- EH-9 passed all eight assertions. Its negative controls genuinely fired: removing the appended receipt produced expected exit 1; corrupting the bound artifact hash produced expected exit 1 and `hash-mismatch`; and the production guard refused `--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` with expected exit 64 and the required guard diagnostic.
+- EH-12 passed all eight assertions, covering declared ordering, sequential execution, and exit-code classification for pass, honest skip, and failure.
+- The frozen-surface diff returned exit 0, so none of the six enumerated frozen files changed relative to `d0119453c30a8a395d7ea26e89d8e6581c2f2165`.
+- This approval is for the provider-limited-fallback lifecycle board only. The board remains warning-only and is not strict-P3 certification or strict closure; the Gemini verifier seat is harness-blocked and its Claude advisory coverage is non-countable.
+
+## Verdict
+
+Approve
+
+The implementation satisfies the requested D.5 acceptance gates with direct-run evidence, subject to the provider-limited-fallback caveat above.
+diff --git a/review-board/eh9-eh12/D.5-codex-verifier.md b/review-board/eh9-eh12/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..5cecf30b97a4f42f95c30344fee8f469a0148416
+--- /dev/null
++++ b/review-board/eh9-eh12/D.5-codex-verifier.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-D.5-codex-verifier
++deliverable_id: eh9-eh12
++phase: D.5
++role: verifier
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# D.5 Codex Verification
++
++Verified by direct run at HEAD `05770d3dcc46138adff1062685d866525233a2f1` on branch `claude/eh9-eh12`.
++
++## Gates Run (command → result)
++
++| Command | Exit | Key output |
++|---|---:|---|
++| `python3 examples/eh9-first-party-round-trip-fixture.py` | 0 | Eight assertions passed; final line: `eh9-first-party-round-trip-fixture: PASS`. |
++| `bash examples/eh12-runner-order-fixture.sh` | 0 | Eight assertions passed; final line: `eh12-runner-order-fixture: PASS`. |
++| `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` | 0 | No output; compilation succeeded. |
++| `bash -n scripts/verify-all.sh` | 0 | No output; shell syntax check succeeded. |
++| `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml` | 0 | `ok -- validation done`; `verify-schema: OK (1 manifests validated)`. |
++| `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml` | 0 | `verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)`. This is the gate's generic compatibility output, not a strict-P3 closure claim for this board. |
++| `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165` | 0 | `verify-changed-path-scope: OK (77 changed path(s) within scope)`. |
++| `git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py` | 0 | No output; all enumerated frozen surfaces are unchanged from the base. |
++
++## Verification Findings
++
++- All eight requested gates passed at the stated HEAD.
++- EH-9 passed all eight assertions. Its negative controls genuinely fired: removing the appended receipt produced expected exit 1; corrupting the bound artifact hash produced expected exit 1 and `hash-mismatch`; and the production guard refused `--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` with expected exit 64 and the required guard diagnostic.
++- EH-12 passed all eight assertions, covering declared ordering, sequential execution, and exit-code classification for pass, honest skip, and failure.
++- The frozen-surface diff returned exit 0, so none of the six enumerated frozen files changed relative to `d0119453c30a8a395d7ea26e89d8e6581c2f2165`.
++- This approval is for the provider-limited-fallback lifecycle board only. The board remains warning-only and is not strict-P3 certification or strict closure; the Gemini verifier seat is harness-blocked and its Claude advisory coverage is non-countable.
++
++## Verdict
++
++Approve
++
++The implementation satisfies the requested D.5 acceptance gates with direct-run evidence, subject to the provider-limited-fallback caveat above.
+
+tokens used
+26,460

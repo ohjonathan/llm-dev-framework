@@ -1679,56 +1679,65 @@ else
 fi
 echo
 
-# engineering-health EH-1: positive strict-P3 eligibility-derivation pins
-# for route_trust.py (previously only the negative boundary was pinned).
-echo "::: route-trust-derivation-fixture.py (EH-1) :::"
-if python3 "$bundle/examples/route-trust-derivation-fixture.py"; then
-  :
-else
-  failed+=("route-trust-derivation-fixture.py")
-fi
-echo
+# engineering-health EH-12: ordered, sequential, table-driven python-fixture
+# runner. Converts the previously hand-unrolled standalone
+# `python3 examples/<fixture>.py` registrations for the contiguous EH-1/EH-2/
+# EH-5/EH-6/EH-7 block into a single ordered array in the lifecycle_fixtures=()
+# style, so a compatible always-pass python fixture registers in ONE
+# declarative line. Entries run STRICTLY sequentially in array order (no
+# background jobs / concurrency / batching / output reordering); each keeps its
+# original operator-visible heading `::: <fixture> (<label>) :::` and prints its
+# own output verbatim. Exit handling is preserved and made explicit: 0 = pass,
+# 2 = honest skip, any other = recorded failure, with per-fixture names rolled
+# into the shared failed()/skipped() ledgers exactly as before. (The 2 = skip
+# branch is dormant for the migrated EH-1/2/5/6/7 fixtures, which never emit 2;
+# it correctly honest-skips the newly registered EH-9 fixture when python3/pyyaml
+# is unavailable.) Registration order is byte-identical to the pre-EH-12
+# top-to-bottom order. Only homogeneous standalone `python3 examples/<fixture>`
+# invocations are migrated; specialized python blocks (custom args/env,
+# expected-failure, live-probe, absent-file skip, or custom postconditions) are
+# intentionally left in place. EH-9 (issue #138) registers below via this
+# one-line mechanism.
+python_fixtures=(
+  # EH-1: positive strict-P3 eligibility-derivation pins for route_trust.py.
+  "route-trust-derivation-fixture.py|EH-1"
+  # EH-2: direct pins for route_attestation.py (attested third-party promotion).
+  "route-attestation-profile-fixture.py|EH-2"
+  # EH-5: strip_comments.py fail-toward-firing invariant + grep -E parity.
+  "strip-comments-invariant-fixture.py|EH-5"
+  # EH-6: fallback reason-code enum drift (dispatch vs verify-family-dispatch).
+  "fallback-enum-drift-fixture.py|EH-6"
+  # EH-7: shared-helper contracts (_lib/common.sh 0-1-2; _lib/frontmatter.py).
+  "lib-common-helpers-fixture.py|EH-7"
+  # EH-9 (#138): plain first-party producer round-trip (registered via EH-12).
+  "eh9-first-party-round-trip-fixture.py|EH-9"
+)
+for entry in "${python_fixtures[@]}"; do
+  IFS='|' read -r py_fixture py_label <<<"$entry"
+  echo "::: $py_fixture ($py_label) :::"
+  py_rc=0
+  python3 "$bundle/examples/$py_fixture" || py_rc=$?
+  if [[ "$py_rc" -eq 0 ]]; then
+    :
+  elif [[ "$py_rc" -eq 2 ]]; then
+    skipped+=("$py_fixture")
+  else
+    failed+=("$py_fixture")
+  fi
+  echo
+done
 
-# engineering-health EH-2: direct pins for route_attestation.py — the
-# strict-P3 promotion path for attested third-party routes (previously
-# zero direct-import coverage).
-echo "::: route-attestation-profile-fixture.py (EH-2) :::"
-if python3 "$bundle/examples/route-attestation-profile-fixture.py"; then
+# EH-12 focused regression for the ordered python-fixture runner above: proves
+# it is ordered, sequential, and maps exit codes 0=pass / 2=skip / other=fail.
+# It is
+# non-vacuous — it asserts the real array's order/labels and the exit-2 skip
+# branch, and executes the loop body extracted verbatim from this file over
+# synthetic fixtures with known exit codes.
+echo "::: eh12-runner-order-fixture.sh :::"
+if bash "$bundle/examples/eh12-runner-order-fixture.sh"; then
   :
 else
-  failed+=("route-attestation-profile-fixture.py")
-fi
-echo
-
-# engineering-health EH-5: direct pins for strip_comments.py — the
-# Board-F fail-toward-firing invariant + grep -E engine parity.
-echo "::: strip-comments-invariant-fixture.py (EH-5) :::"
-if python3 "$bundle/examples/strip-comments-invariant-fixture.py"; then
-  :
-else
-  failed+=("strip-comments-invariant-fixture.py")
-fi
-echo
-
-# engineering-health EH-6: cross-file drift pin — the fallback
-# reason-code enum in dispatch-family-review.sh must equal the copy in
-# verify-family-dispatch.sh (the PROVIDER_EQUIVALENCE drift class).
-echo "::: fallback-enum-drift-fixture.py (EH-6) :::"
-if python3 "$bundle/examples/fallback-enum-drift-fixture.py"; then
-  :
-else
-  failed+=("fallback-enum-drift-fixture.py")
-fi
-echo
-
-# engineering-health EH-7: contracts of the shared helpers NEW scripts
-# must use (_lib/common.sh 0-1-2 exit convention; _lib/frontmatter.py
-# fail-closed frontmatter parse).
-echo "::: lib-common-helpers-fixture.py (EH-7) :::"
-if python3 "$bundle/examples/lib-common-helpers-fixture.py"; then
-  :
-else
-  failed+=("lib-common-helpers-fixture.py")
+  failed+=("eh12-runner-order-fixture.sh")
 fi
 echo
 

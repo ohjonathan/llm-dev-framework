@@ -1,0 +1,133 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/eh9-eh12
+deliverable_id: eh9-eh12
+strict_p3_claim: false
+review_board_classification:
+  mode: eh9_eh12_b1_provider_limited_fallback
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: recommendation_only
+  rationale: "eh9-eh12 B.1 lifecycle board (NOT strict-P3). Two route-ready non-author families are counted: codex (peer) and attested GLM (adversarial). The Gemini alignment seat is harness-blocked (AGY 1.0.8 < required 1.1.1) and queued for re-adjudication. The Claude author family holds no counted seat."
+dispatches:
+  - dispatch_id: eh9-eh12-b1-codex-peer
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/eh9-eh12/B.1-codex-peer.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-codex-peer.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Peer review of the eh9-eh12 spec, manifest, EH-9 fixture, and EH-12 verify-all runner + regression before merge: correctness, completeness, implementability, and whether the frozen-scope claims hold."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-glm-adv
+    family: glm
+    role: adversarial
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/eh9-eh12/B.1-glm-adversarial.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-glm-adversarial.r1.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Adversarial review of eh9-eh12: attack the EH-9 fixture's non-vacuity (do the negative control + guard truly fire?), the EH-12 runner's order/heading/exit-2 preservation and whether its regression actually exercises the real loop, and any silent scope creep or fabricated-review risk."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-codex-peer-r2
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/eh9-eh12/B.1-codex-peer.r2.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-codex-peer.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-2 re-review confirming the round-1 metadata findings are resolved at target d61fcae."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-glm-adv-r2
+    family: glm
+    role: adversarial
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/eh9-eh12/B.1-glm-adversarial.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-glm-adversarial.r2.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Round-2 adversarial review (hardened prompt; no nested dispatch) of eh9-eh12 at target d61fcae."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-claude-align
+    family: claude-sonnet
+    role: alignment
+    review_mode: spec-review
+    expected_provider: claude
+    expected_cli: claude
+    expected_model: sonnet
+    expected_artifact: review-board/eh9-eh12/B.1-claude-alignment.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-claude-alignment.r2.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    advisory_only: true
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "ADVISORY author-family (claude-sonnet) covering fallback for the harness-blocked Gemini alignment seat; warning-only, non-countable, re-adjudicated when AGY >=1.1.1."
+    status: pending
+  - dispatch_id: eh9-eh12-b1-codex-peer-r3
+    family: codex
+    role: peer
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/eh9-eh12/B.1-codex-peer.r3.md
+    prompt_path: review-board/eh9-eh12/prompts/B.1-codex-peer.r3.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Round-3 (final) re-review confirming finding #1 fully resolved at target 0a4b9f6."
+    status: pending
