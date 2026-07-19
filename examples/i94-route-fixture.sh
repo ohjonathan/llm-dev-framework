@@ -20,7 +20,11 @@
 # and that the propagation assertion is NON-VACUOUS (a mutated production writer
 # is caught).
 #
-# Acceptance points (prompt §6) are annotated inline as [P1]..[P15].
+# Acceptance points (prompt §6) are annotated inline as [P1]..[P16], hardened per
+# the PR #239 correction: present-but-falsey intent values are rejected [P3];
+# complete intent→result→receipt propagation is enforced [PB1][PB2]; the mutation
+# test is caught by the VERIFIER, not merely observed [P15b]; and the store path
+# is proven genuinely read-only (byte-identical, no trigger restore/sidecar) [P16].
 
 set -uo pipefail
 
@@ -157,13 +161,24 @@ run_dispatch() {
       --cli-binary "$repo/bin/claude" --test-mode "$@" )
 }
 
-# Run the real verifier over a repo's intent/result/receipt set.
+# Run the real verifier over a repo's intent/result/receipt set (--manifest
+# declares the receipt inventory so the receipt-consistency block runs).
 run_verify() {
   local repo="$1"; shift
   bash "$VERIFY" \
     --intent "$repo/review-board/i94route-dispatch-intent.yaml" \
     --result "$repo/review-board/i94route-dispatch-result.yaml" \
     --manifest "$repo/review-board/i94route-dispatch-intent.yaml" \
+    --adopter-root "$repo" "$@"
+}
+
+# Verifier over ONLY intent + result (no --manifest, so the fail-closed
+# receipt-inventory block is skipped) — for repos with no receipts.yaml.
+run_verify_core() {
+  local repo="$1"; shift
+  bash "$VERIFY" \
+    --intent "$repo/review-board/i94route-dispatch-intent.yaml" \
+    --result "$repo/review-board/i94route-dispatch-result.yaml" \
     --adopter-root "$repo" "$@"
 }
 
@@ -202,18 +217,24 @@ run_verify "$A" > "$A/verify.out" 2>&1 && pass "[P1] verifier accepts absent-thr
 # ===========================================================================
 # [P3] malformed values are rejected BEFORE provider execution (exit 64, no result)
 # ===========================================================================
+# A rejected value must produce NO provider invocation (fake CLI never writes the
+# artifact), NO result row, and NO receipt — and fail closed with exit 64.
 malformed_case() {
   local label="$1" field_line="$2"
   local d="$tmp/mal_${label}"
   make_repo "$d" "$field_line"
   run_dispatch "$d" > "$d/out" 2>&1; local rc=$?
-  local no_result="no"; [[ ! -f "$d/review-board/i94route-dispatch-result.yaml" ]] && no_result="yes"
-  if [[ $rc -eq 64 && "$no_result" == "yes" ]] && grep -q "route_resolution_sha256 is malformed" "$d/out"; then
-    pass "[P3] malformed ($label) fails closed (exit 64, no result row written)"
+  local no_result=yes;   [[ -f "$d/review-board/i94route-dispatch-result.yaml" ]] && no_result=no
+  local no_artifact=yes; [[ -f "$d/review-board/i94route-B.1-peer.md" ]]         && no_artifact=no
+  local no_receipt=yes;  [[ -f "$d/review-board/receipts.yaml" ]]                && no_receipt=no
+  if [[ $rc -eq 64 && "$no_result" == yes && "$no_artifact" == yes && "$no_receipt" == yes ]] \
+     && grep -q "not a valid content address" "$d/out"; then
+    pass "[P3] malformed ($label) fails closed (exit 64; no provider call / result / receipt / artifact)"
   else
-    fail "[P3] malformed ($label) rc=$rc no_result=$no_result"; tail -3 "$d/out"
+    fail "[P3] malformed ($label) rc=$rc no_result=$no_result no_artifact=$no_artifact no_receipt=$no_receipt"; tail -3 "$d/out"
   fi
 }
+# Present-but-invalid string shapes.
 malformed_case uppercase   "route_resolution_sha256: \"sha256:$(printf 'A%.0s' $(seq 1 64))\""
 malformed_case no-prefix   "route_resolution_sha256: \"$(printf 'a%.0s' $(seq 1 64))\""
 malformed_case short       "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $(seq 1 63))\""
@@ -221,6 +242,14 @@ malformed_case long        "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $
 malformed_case whitespace  "route_resolution_sha256: \"sha256:$(printf 'a%.0s' $(seq 1 64)) \""
 malformed_case yaml-int    "route_resolution_sha256: 1234567890"
 malformed_case yaml-list   'route_resolution_sha256: ["a", "b"]'
+# Present-but-FALSEY / non-string values — must NOT collapse to "absent" (the
+# earlier `or ""` bug); each is a present key with an invalid value -> exit 64.
+malformed_case yaml-false    "route_resolution_sha256: false"
+malformed_case yaml-zero     "route_resolution_sha256: 0"
+malformed_case yaml-null     "route_resolution_sha256: null"
+malformed_case empty-string  'route_resolution_sha256: ""'
+malformed_case empty-list    "route_resolution_sha256: []"
+malformed_case empty-mapping "route_resolution_sha256: {}"
 
 # ===========================================================================
 # Verifier negative cases — mutate ONE field of the clean golden set so only the
@@ -246,13 +275,13 @@ run_verify "$M4" > "$M4/v" 2>&1 && { fail "[P4] intent/result mismatch not caugh
 M5="$tmp/mismatch_rr"; cp -R "$G" "$M5"
 mutate_yaml "$M5/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_A'"
 run_verify "$M5" > "$M5/v" 2>&1 && { fail "[P5] result/receipt mismatch not caught"; } || \
-  { grep -q "!= result" "$M5/v" && pass "[P5] result/receipt mismatch -> hard fail" || { fail "[P5] wrong diagnostic"; tail -3 "$M5/v"; }; }
+  { grep -q "!= intent" "$M5/v" && pass "[P5] result/receipt mismatch -> hard fail" || { fail "[P5] wrong diagnostic"; tail -3 "$M5/v"; }; }
 
 # [P6a] result invents the field when the bound intent omits it
 M6="$tmp/invent_result"; cp -R "$G" "$M6"
 mutate_yaml "$M6/review-board/i94route-dispatch-intent.yaml" "doc['dispatches'][0].pop('route_resolution_sha256',None)"
 run_verify "$M6" > "$M6/v" 2>&1 && { fail "[P6a] result invention not caught"; } || \
-  { grep -q "result invention is refused" "$M6/v" && pass "[P6a] result-invention (intent omits) -> hard fail" || { fail "[P6a] wrong diagnostic"; tail -3 "$M6/v"; }; }
+  { grep -q "invention is refused" "$M6/v" && pass "[P6a] result-invention (intent omits) -> hard fail" || { fail "[P6a] wrong diagnostic"; tail -3 "$M6/v"; }; }
 
 # [P6b] receipt invents the field when neither intent nor result declares it
 M6b="$tmp/invent_receipt"; cp -R "$G" "$M6b"
@@ -261,11 +290,32 @@ mutate_yaml "$M6b/review-board/i94route-dispatch-result.yaml" "doc['results'][0]
 run_verify "$M6b" > "$M6b/v" 2>&1 && { fail "[P6b] receipt invention not caught"; } || \
   { grep -q "is invented" "$M6b/v" && pass "[P6b] receipt-invention (intent+result omit) -> hard fail" || { fail "[P6b] wrong diagnostic"; tail -3 "$M6b/v"; }; }
 
-# [P3-verifier] a malformed hash surviving into a committed result is still a hard fail
+# [P3-verifier] a malformed hash surviving into a committed result is a hard fail
 M3v="$tmp/mal_result"; cp -R "$G" "$M3v"
 mutate_yaml "$M3v/review-board/i94route-dispatch-result.yaml" "doc['results'][0]['route_resolution_sha256']='sha256:NOTHEX'"
 run_verify "$M3v" > "$M3v/v" 2>&1 && { fail "[P3v] malformed result hash not caught"; } || \
-  { grep -q "malformed" "$M3v/v" && pass "[P3] verifier rejects a malformed committed result hash" || { fail "[P3v] wrong diagnostic"; tail -3 "$M3v/v"; }; }
+  { grep -q "not a valid content address" "$M3v/v" && pass "[P3] verifier rejects a malformed committed result hash" || { fail "[P3v] wrong diagnostic"; tail -3 "$M3v/v"; }; }
+
+# [P3f] a present FALSEY (non-string) value in the result is a hard fail — proves
+# the verifier uses explicit KEY PRESENCE, not `.get()`-truthiness.
+MF="$tmp/falsey_result"; cp -R "$G" "$MF"
+mutate_yaml "$MF/review-board/i94route-dispatch-result.yaml" "doc['results'][0]['route_resolution_sha256']=False"
+run_verify "$MF" > "$MF/v" 2>&1 && { fail "[P3f] present falsey result value not caught"; } || \
+  { grep -q "not a valid content address" "$MF/v" && pass "[P3f] verifier rejects a present falsey (non-string) result value" || { fail "[P3f] wrong diagnostic"; tail -3 "$MF/v"; }; }
+
+# [PB1] intent declares a valid hash but the RESULT omits it -> incomplete
+# propagation -> hard fail (previously accepted; now required — blocker B).
+MB1="$tmp/result_omits"; cp -R "$G" "$MB1"
+mutate_yaml "$MB1/review-board/i94route-dispatch-result.yaml" "doc['results'][0].pop('route_resolution_sha256', None)"
+run_verify "$MB1" > "$MB1/v" 2>&1 && { fail "[PB1] intent-valid + result-omits not caught"; } || \
+  { grep -q "result OMITS it" "$MB1/v" && pass "[PB1] intent-valid + result-omits -> hard fail (complete propagation)" || { fail "[PB1] wrong diagnostic"; tail -3 "$MB1/v"; }; }
+
+# [PB2] intent + result carry the hash but the existing RECEIPT omits it ->
+# incomplete propagation -> hard fail (blocker B).
+MB2="$tmp/receipt_omits"; cp -R "$G" "$MB2"
+mutate_yaml "$MB2/review-board/receipts.yaml" "doc['receipts'][0].pop('route_resolution_sha256', None)"
+run_verify "$MB2" > "$MB2/v" 2>&1 && { fail "[PB2] intent+result-valid + receipt-omits not caught"; } || \
+  { grep -q "receipt OMITS it" "$MB2/v" && pass "[PB2] receipt-omits (intent+result valid) -> hard fail (complete propagation)" || { fail "[PB2] wrong diagnostic"; tail -3 "$MB2/v"; }; }
 
 # ===========================================================================
 # [P7] matching store record resolves (silent — no dangling/unchecked warning)
@@ -366,7 +416,7 @@ rid="$(python3 -c 'import sys,yaml;print((yaml.safe_load(open(sys.argv[1]))or{})
 mutate_yaml "$R13b/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_A'"
 run_verify "$R13b" --run-state-store "$STORE" > "$R13b/v" 2>&1 && \
   { fail "[P13b] a matching run_id wrongly substituted for the content hash"; } || \
-  { grep -q "!= result" "$R13b/v" && pass "[P13] run_id never substitutes for the content-hash binding" || { fail "[P13b] wrong diagnostic"; tail -3 "$R13b/v"; }; }
+  { grep -q "!= intent" "$R13b/v" && pass "[P13] run_id never substitutes for the content-hash binding" || { fail "[P13b] wrong diagnostic"; tail -3 "$R13b/v"; }; }
 
 # ===========================================================================
 # [P14] the timeout/failure result writer ALSO preserves the field verbatim.
@@ -463,9 +513,56 @@ make_repo "$MG" "route_resolution_sha256: \"$VALID_A\""
     --cli-binary "$MG/bin/claude" --test-mode ) > "$MG/out" 2>&1 || true
 mrf="$(result_field "$MG/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
 if [[ "$mrf" == "<ABSENT>" ]]; then
-  pass "[P15] mutation (propagation removed) IS caught — mutant drops the field (test is non-vacuous)"
+  pass "[P15a] mutant production writer drops the field (mutation is active)"
 else
-  fail "[P15] mutant still propagated ($mrf) — test would be vacuous"
+  fail "[P15a] mutant still propagated ($mrf) — mutation not active"
+fi
+# Strengthened: the VERIFIER (not mere output observation) must CATCH the broken
+# propagation — the mutant intent declares VALID_A but its result omits the hash.
+if run_verify_core "$MG" > "$MG/verify.out" 2>&1; then
+  fail "[P15b] verifier did NOT catch removed production propagation (VACUOUS)"
+else
+  grep -q "result OMITS it" "$MG/verify.out" \
+    && pass "[P15b] verifier CATCHES removed production propagation (non-vacuous mutation)" \
+    || { fail "[P15b] verifier failed for the wrong reason"; tail -4 "$MG/verify.out"; }
+fi
+
+# ===========================================================================
+# [P16] the store-resolution path is genuinely READ-ONLY. Verifying against a
+# --run-state-store must NOT restore a removed trigger, must leave the DB
+# byte-identical, must not change the trigger count, and must create no new
+# database/sidecar file.
+# ===========================================================================
+SDIR="$tmp/store-ro"; mkdir -p "$SDIR"
+SCOPY="$SDIR/run-state.sqlite"
+cp "$STORE" "$SCOPY"
+# TEST SETUP (a writable connection — NOT the verifier): drop one trigger and
+# report the resulting trigger count.
+trig_before="$(python3 - "$SCOPY" <<'PY'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+trigs = [r[0] for r in con.execute("SELECT name FROM sqlite_master WHERE type='trigger'").fetchall()]
+if trigs:
+    con.execute('DROP TRIGGER "%s"' % trigs[0])
+    con.commit()
+print(con.execute("SELECT count(*) FROM sqlite_master WHERE type='trigger'").fetchone()[0])
+con.close()
+PY
+)"
+hash_before="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$SCOPY")"
+files_before="$(ls -1 "$SDIR" | sort | tr '\n' ',')"
+# Exercise the read-only resolution path (golden receipt resolves RESOLVED_HASH,
+# which is present in the copy) against the trigger-mutated store copy.
+# NB: capture verifier output OUTSIDE $SDIR so the listing detects only files the
+# verifier itself might create under the store dir (sidecars), not our redirect.
+run_verify "$G" --run-state-store "$SCOPY" > "$tmp/p16-verify.out" 2>&1; vrc=$?
+trig_after="$(python3 -c 'import sqlite3,sys;con=sqlite3.connect("file:%s?mode=ro"%sys.argv[1],uri=True);print(con.execute("SELECT count(*) FROM sqlite_master WHERE type=\"trigger\"").fetchone()[0]);con.close()' "$SCOPY")"
+hash_after="$(python3 -c 'import hashlib,sys;print(hashlib.sha256(open(sys.argv[1],"rb").read()).hexdigest())' "$SCOPY")"
+files_after="$(ls -1 "$SDIR" | sort | tr '\n' ',')"
+if [[ "$vrc" -eq 0 && "$hash_before" == "$hash_after" && "$trig_before" == "$trig_after" && "$files_before" == "$files_after" ]]; then
+  pass "[P16] store resolution is read-only (byte-identical; trigger count $trig_after unchanged & not restored; no new db/sidecar file)"
+else
+  fail "[P16] store mutated by verifier: vrc=$vrc hash($hash_before->$hash_after) trig($trig_before->$trig_after) files[$files_before]->[$files_after]"; tail -4 "$tmp/p16-verify.out"
 fi
 
 # ---------------------------------------------------------------------------

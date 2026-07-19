@@ -617,7 +617,6 @@ try:
                 "opencode_api_key_env": api_key_env,
                 "opencode_provider_id": provider_id,
                 "route_attestation_profile_id": d.get("route_attestation_profile_id") or "",
-                "route_resolution_sha256": d.get("route_resolution_sha256") or "",
             }))
             sys.exit(0)
     print(json.dumps({"manifest_version": intent.get("manifest_version") or "", "expected_cli": "", "advisory_mode": "", "advisory_only": False, "legacy_execution_cli_override_reason": "", "fallback_policy": {}}))
@@ -640,27 +639,52 @@ PY
     opencode_api_key_env="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_api_key_env") or "")' 2>/dev/null || true)"
     opencode_provider_id="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("opencode_provider_id") or "")' 2>/dev/null || true)"
     route_attestation_profile_id="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("route_attestation_profile_id") or "")' 2>/dev/null || true)"
-    intent_route_resolution_sha256="$(printf '%s' "$_intent_lookup_out" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("route_resolution_sha256") or "")' 2>/dev/null || true)"
   fi
   if [[ -z "$intent_fallback_policy_json" ]]; then
     intent_fallback_policy_json='{}'
   fi
 fi
 
-# V2-I94 (Move 6, W0-L4): validate the OPTIONAL route_resolution_sha256
-# content-address binding read from the dispatch intent BEFORE any provider
-# invocation. A present-but-malformed value fails closed here (exit 64) and
-# never reaches the provider; absence preserves legacy behavior byte-for-byte.
-# The value is NEVER derived from run_id / model / provider / capability /
-# worker output — it is read verbatim from the intent row and, when valid,
-# carried unchanged into the dispatch-result row and (only on the existing
-# receipt-append path) the lifecycle receipt. The digest is validated but the
-# value is NOT normalized/stripped (whitespace, uppercase hex, missing prefix,
-# short/long digests, and YAML non-strings all fail closed).
-if [[ -n "$intent_route_resolution_sha256" ]]; then
-  if ! printf '%s' "$intent_route_resolution_sha256" \
-      | python3 -c 'import re,sys; sys.exit(0 if re.fullmatch(r"sha256:[0-9a-f]{64}", sys.stdin.read()) else 1)'; then
-    echo "dispatch-family-review: refusing — intent route_resolution_sha256 is malformed (must match ^sha256:[0-9a-f]{64}\$); it must not reach the provider (W0-L4 V2-I94)." >&2
+# V2-I94 (Move 6, W0-L4): read + validate the OPTIONAL route_resolution_sha256
+# binding from the dispatch-intent row with EXPLICIT key-presence semantics,
+# BEFORE any provider invocation:
+#   * key ABSENT            -> accepted legacy behavior (stays "");
+#   * key present + VALID   -> propagated verbatim (a string matching
+#                              ^sha256:[0-9a-f]{64}$);
+#   * key present + ANYTHING else (false / 0 / null / "" / [] / {} / int / list /
+#     non-string / wrong-shape) -> exit 64 BEFORE the provider runs.
+# A present-but-falsey value MUST NOT collapse to "absent" (the earlier `or ""`
+# bug). The value is NEVER normalized / stripped / stringified / derived; it is
+# read straight from the intent row and, when valid, carried unchanged into the
+# dispatch-result row and (only on the existing receipt-append path) the receipt.
+intent_route_resolution_sha256=""
+if [[ -f "$intent_file" ]]; then
+  _rrs_validation_rc=0
+  intent_route_resolution_sha256="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import re, sys, yaml
+try:
+    intent = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
+except Exception:
+    sys.exit(0)  # an unparseable intent is caught by other gates; no binding here
+row = None
+for d in (intent.get("dispatches") or []):
+    if isinstance(d, dict) and d.get("dispatch_id") == sys.argv[2]:
+        row = d
+        break
+if not isinstance(row, dict) or "route_resolution_sha256" not in row:
+    sys.exit(0)  # key ABSENT -> legacy (emit nothing)
+val = row["route_resolution_sha256"]
+if isinstance(val, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", val):
+    sys.stdout.write(val)  # present + VALID -> propagate verbatim
+    sys.exit(0)
+sys.exit(3)  # present but MALFORMED (incl. falsey / non-string) -> fail closed
+PY
+)" || _rrs_validation_rc=$?
+  if [[ "$_rrs_validation_rc" -eq 3 ]]; then
+    echo "dispatch-family-review: refusing — intent route_resolution_sha256 is present but not a valid content address (must be a string matching ^sha256:[0-9a-f]{64}\$); it must not reach the provider (W0-L4 V2-I94)." >&2
+    exit 64
+  elif [[ "$_rrs_validation_rc" -ne 0 ]]; then
+    echo "dispatch-family-review: refusing — route_resolution_sha256 validation error (rc=$_rrs_validation_rc, W0-L4 V2-I94)." >&2
     exit 64
   fi
 fi
