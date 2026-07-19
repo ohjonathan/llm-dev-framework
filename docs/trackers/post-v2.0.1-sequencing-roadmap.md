@@ -34,7 +34,7 @@ implementation-slice level** — PR #239 squash `662b7566`, merged under explici
 authority with Board-C certification **HELD** (0 rounds, not certified). Issue
 [#94](https://github.com/ohjonathan/llm-dev-framework/issues/94) is **CLOSED as completed**
 (both halves landed: template via PR #146, route-state carryover via PR #239). The next
-sequential slice, `eh9-eh12`, remains **unstarted**. See the Move-4 closeout note below,
+sequential slice, `eh9-eh12` (slice 2 of 7), is **in progress** — implemented on branch `claude/eh9-eh12` (base `origin/main` `d0119453`), draft-PR handoff pending; #138 stays OPEN and EH-12 is not marked complete until merge; `i123-tele` and all later Move-6 slices remain **unstarted**. See the Move-4 closeout note below,
 [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md),
 [`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md), and
 [`docs/logs/2026-07-18_i94-route-94-closeout.md`](../logs/2026-07-18_i94-route-94-closeout.md).
@@ -103,8 +103,8 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #66 | 5 / decision record | design complete | `maintainer_deferred`; remain open; §P9 unchanged | **Move 5 closed by maintainer disposition 2026-07-17**, matching this row's planned action: explicit maintainer deferral. Design is complete, §P9 is unchanged, and no CI/crypto path was invented. #66 **remains OPEN** (deferred). | maintainer_deferred |
 | #214 | 5 / `i214-rfc` | open | RFC merged; close design-complete | **Move 5 closed by maintainer disposition 2026-07-17.** The evidence-relocation RFC was **not** merged; the terminal condition is unmet. #214 **remains OPEN** (design-only); #129 remains orthogonal. | maintainer_deferred |
 | #94 | 6 / `i94-route` | template half merged (PR #146) | route-state carryover merged (PR #239 squash `662b7566`); #94 CLOSED completed | — | done — cert HELD (0 rounds) |
-| #138 | 6 / `eh9-eh12` | open | Lifecycle fixture merged; close | — | pending |
-| EH-12 | 6 / `eh9-eh12` | open | Table-driven runner merged; mark complete | Shares one sequential slice with #138 | pending |
+| #138 | 6 / `eh9-eh12` | open — implemented on `claude/eh9-eh12`; draft-PR pending | Lifecycle fixture merged; close (#138 OPEN until merge) | `examples/eh9-first-party-round-trip-fixture.py`; verify-lifecycle provider-limited-fallback accept round-trip + negative control + guard; ZERO-EDIT | awaiting merge |
+| EH-12 | 6 / `eh9-eh12` | open — implemented on `claude/eh9-eh12`; draft-PR pending | Table-driven runner merged; mark complete (NOT before merge) | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | awaiting merge (not complete pre-merge) |
 | #123 | 6 / `i123-tele` | open | Advisory telemetry merged; close | — | pending |
 | #124 | 6 / `i124-fb` | state semantics shipped | Board-C residual merged; close | Operator recipe and per-phase/round/seat state remain | pending |
 | #129 | 6 / `i129-capture` | open | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC | pending |
@@ -378,7 +378,11 @@ closeout note above and the register rows.)**
 (0 rounds consumed, no certification emitted; the strict-P3 board was not run — the Gemini/AGY
 seat was infeasible on the review host). Issue
 [#94](https://github.com/ohjonathan/llm-dev-framework/issues/94) is **CLOSED as completed**.
-The next sequential slice, `eh9-eh12`, is **unstarted**; no later Move-6 slice has begun.
+The next sequential slice, `eh9-eh12` (slice 2 of 7), is **in progress** — implemented
+on branch `claude/eh9-eh12` (base `origin/main` `d0119453`), draft-PR handoff pending
+(#138 OPEN until merge; EH-12 awaiting merge, NOT complete before merge). `i123-tele`
+and no later Move-6 slice has begun. The combined slice's controlling review tier is a
+**lifecycle board** (driven by EH-12), not strict-P3 certification.
 
 Rows run one at a time in tracker order under the strict sequential ruling.
 

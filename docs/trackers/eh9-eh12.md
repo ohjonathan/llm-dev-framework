@@ -1,0 +1,51 @@
+---
+id: eh9-eh12-tracker
+type: tracker
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 tracker (Move 6, slice 2 of 7)
+
+**Items:** EH-9 (issue #138) + EH-12.
+**Review tier:** **lifecycle board** (driven by EH-12) — NOT strict-P3 certification.
+EH-9 alone is fixture-review/no-board (spike = ZERO-EDIT-FEASIBLE).
+**Author family:** Claude/Anthropic (excluded from every certifying seat; any
+Claude self-review is advisory-only).
+**Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12`.
+**Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240 merge
+`8a19ceab`; post-merge Ontos log at HEAD `d011945`).
+**Manifest:** [`manifests/eh9-eh12.yaml`](../../manifests/eh9-eh12.yaml).
+**Spec:** [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md).
+
+## Status
+
+| Phase | State |
+|---|---|
+| A (spec) | complete — [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md) (acceptance matrices + migration inventory + order-preservation proof) |
+| C (implementation) | complete — EH-9 fixture + EH-12 runner + focused regression, all registered and green locally |
+| Verification | complete locally — see [`docs/logs/2026-07-18_eh9-eh12.md`](../logs/2026-07-18_eh9-eh12.md) |
+| Lifecycle review | **HELD** — external transmission unauthorized by the kickoff; author family (Claude) cannot supply a countable non-author seat; awaiting explicit maintainer authorization + route feasibility |
+| Merge | pending maintainer authority — draft PR only |
+
+## Deliverables
+
+- EH-9: [`examples/eh9-first-party-round-trip-fixture.py`](../../examples/eh9-first-party-round-trip-fixture.py)
+  — synthetic first-party `claude` CLI → `dispatch-family-review.sh`
+  (`--cli-binary` + `--test-mode` + `--append-receipt`) → `verify-lifecycle.sh
+  --mode provider-limited-fallback` ACCEPTS the appended receipt; artifact/result/
+  receipt mutual binding; negative controls (remove + corrupt) fail; fixture-bypass
+  guard (exit 64 without `LLM_DEV_TEST_FIXTURE=1`) preserved. ZERO-EDIT.
+- EH-12: `python_fixtures=()` ordered, sequential, table-driven runner in
+  [`scripts/verify-all.sh`](../../scripts/verify-all.sh) (migrated EH-1/2/5/6/7 in
+  place + registered EH-9 in one line); focused regression
+  [`examples/eh12-runner-order-fixture.sh`](../../examples/eh12-runner-order-fixture.sh).
+
+## Guardrails
+
+- No production dispatch/verifier/schema/trust/certification surface is edited.
+- provider-limited-fallback is warning-only — **never** a strict-P3 claim.
+- #138 stays OPEN until merge; EH-12 is NOT marked complete before merge.
+- `i123-tele` and all later Move-6 slices remain unstarted.
+- Review budget hard ceiling: 3 rounds; never a Round 4.

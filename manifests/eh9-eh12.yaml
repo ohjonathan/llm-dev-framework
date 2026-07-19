@@ -1,0 +1,239 @@
+manifest_version: "2.1.0"
+id: eh9-eh12
+slug: eh9-eh12
+summary: >-
+  Move 6 slice 2 of 7. Combined engineering-health slice welding two objects:
+  (EH-9, issue #138) a new plain FIRST-PARTY producer round-trip fixture —
+  synthetic first-party `claude` CLI → scripts/dispatch-family-review.sh
+  (--cli-binary + --test-mode + --append-receipt) → one appended lifecycle
+  receipt → scripts/verify-lifecycle.sh --mode provider-limited-fallback
+  ACCEPTS it, with a non-vacuous negative control and a preserved fixture-bypass
+  guard; and (EH-12) converting the contiguous EH-1/EH-2/EH-5/EH-6/EH-7 standalone
+  Python-fixture registrations in scripts/verify-all.sh into a single ordered,
+  sequential, table-driven runner in the existing lifecycle_fixtures=() style,
+  through which the new EH-9 fixture registers in one declarative line. No
+  production dispatch/verifier/schema/trust/certification surface is modified.
+lifecycle_mode: "framework lifecycle"
+
+merge_authority:
+  mode: held
+  pr_number: null
+  authorized_action: >-
+    Draft PR only. NOT authorized to mark ready, merge, close #138, tag/release,
+    or start i123-tele or any later Move 6 slice. Halt at the maintainer
+    merge-authority boundary.
+  note: >-
+    Implementation verified locally. Lifecycle-board review is HELD pending
+    (a) explicit maintainer authorization for external review transmission and
+    (b) a countable non-author family/provider composition — the deliverable
+    author family is Claude/Anthropic, which cannot supply a countable
+    non-author certifying seat. Any Claude self-review is advisory-only.
+
+owners:
+  - "Jonathan Oh"
+
+# ---------------------------------------------------------------------------
+# Review tier: LIFECYCLE BOARD, not strict-P3 certification.
+#   * EH-9 alone is fixture-review / no-board (issue #138; spike 2026-07-01 =
+#     ZERO-EDIT-FEASIBLE, no wrapper hook → no strict-P3 board bandwidth).
+#   * EH-12 is verify-all gate infrastructure and therefore requires the
+#     roadmap's lifecycle board. The combined slice inherits the higher tier.
+#   * This slice NEVER claims strict-P3 certification.
+# ---------------------------------------------------------------------------
+review_tier: "lifecycle-board"
+board: lifecycle
+
+scope:
+  allowed_paths:
+    - examples/eh9-first-party-round-trip-fixture.py
+    - examples/eh12-runner-order-fixture.sh
+    - scripts/verify-all.sh
+    - manifests/eh9-eh12.yaml
+    - docs/specs/eh9-eh12-spec.md
+    - docs/trackers/eh9-eh12.md
+    - docs/trackers/engineering-health.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - docs/v2/trackers/implementation.md
+    - docs/logs/2026-07-18_eh9-eh12.md
+    - review-board/eh9-eh12/
+  allowed_path_patterns:
+    - review-board/eh9-eh12/**
+    - docs/reviews/eh9-eh12-*.md
+  # FROZEN inputs / out-of-scope surfaces — hard-forbidden by this slice
+  # (prompt §3). forbidden hard-wins over any allowed match.
+  forbidden_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-family-dispatch.sh
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/route-profile.schema.yaml
+    - manifest/run-state.schema.yaml
+    - scripts/_lib/route_trust.py
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/route_redaction.py
+    - templates/
+    - CHANGELOG.md
+    - .github/
+  cardinality_assertions:
+    - name: "EH-9 first-party producer round-trip fixture (positive + negative control + guard)"
+      command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+    - name: "EH-12 table-driven / sequential runner focused regression"
+      command: "bash examples/eh12-runner-order-fixture.sh"
+      expect: "exit-0"
+    - name: "verify-all.sh is syntactically valid after the EH-12 edit"
+      command: "bash -n scripts/verify-all.sh"
+      expect: "exit-0"
+    - name: "EH-9 fixture is syntactically valid Python"
+      command: "python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+    - name: "frozen dispatch/verifier/schema/trust surfaces are byte-unchanged vs main"
+      command: "git diff --quiet main -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py"
+      expect: "exit-0"
+    - name: "the new EH-9 fixture is registered exactly once via the table-driven runner"
+      command: "grep -c 'eh9-first-party-round-trip-fixture.py' scripts/verify-all.sh"
+      expect: "eq:1"
+    - name: "the new ordered python-fixture table array exists"
+      command: "grep -c 'python_fixtures=(' scripts/verify-all.sh"
+      expect: "gte:1"
+    - name: "eh9-eh12 changed-path scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base main"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/eh9-eh12-spec.md"
+  family_verdict: "docs/reviews/eh9-eh12-<phase>-<family>-<role>.md"
+  final_approval: "docs/reviews/eh9-eh12-D.6-final-approval.md"
+
+# Lifecycle-review round records (created only AFTER the reviewed target SHA is
+# frozen). Absent until/unless a board round is dispatched.
+lifecycle_receipt_inventory_path: "review-board/eh9-eh12/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+# ---------------------------------------------------------------------------
+# Proposed lifecycle-board composition. Author family (claude) is EXCLUDED from
+# every certifying seat. Each non-author seat is countable ONLY when its exact
+# route + attestation satisfies the current verifier at dispatch time — never a
+# slice-wide availability boolean, never a silent family/provider/tier
+# substitution. External review transmission is NOT authorized by the kickoff;
+# this roster is a PLAN pending an explicit one-time maintainer authorization.
+# ---------------------------------------------------------------------------
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+reviewer_route_feasibility:
+  codex: "route + attestation to be probed at dispatch time (per exact account/provider/family/model/connector); not yet probed; external transmission unauthorized"
+  gemini: "via approved AGY route — verify at dispatch time; not yet probed; external transmission unauthorized"
+  glm: "via OpenCode + serving provider — countable only when route + attestation satisfy the current verifier; not yet probed; external transmission unauthorized"
+  note: >-
+    Evaluate author-family exclusion and the required family/provider
+    composition BEFORE author selection and again BEFORE any certifying board.
+    Record reason, observation time, and retry/expiry per seat. Treat any
+    substitution outside a pre-authorized envelope as default-deny. Capability
+    scores are NEVER review or certification evidence.
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "EH-9 first-party round-trip fixture"
+        command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+        expect: "exit-0"
+      - name: "EH-12 runner regression"
+        command: "bash examples/eh12-runner-order-fixture.sh"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: eh9-fixture-green
+    category: correctness
+    description: >-
+      The EH-9 fixture drives the REAL dispatch + lifecycle-verifier entrypoints
+      through the designed --cli-binary/--test-mode path, proves artifact/result/
+      receipt mutual binding, proves verify-lifecycle CONSUMES and ACCEPTS the
+      appended receipt (provider-limited-fallback), and is non-vacuous: removing
+      OR corrupting the appended receipt makes verification FAIL, and the
+      LLM_DEV_TEST_FIXTURE=1 bypass guard stays refused (exit 64) without it.
+    verification:
+      command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+  - id: eh12-runner-regression-green
+    category: correctness
+    description: >-
+      The focused EH-12 regression proves the table-driven runner executes rows
+      sequentially in declared order and maps exit codes 0=pass / 2=skip /
+      other=fail, making the ordered/sequential behavior non-vacuous.
+    verification:
+      command: "bash examples/eh12-runner-order-fixture.sh"
+      expect: "exit-0"
+  - id: eh12-order-preserved
+    category: regression
+    description: >-
+      The migrated EH-1/EH-2/EH-5/EH-6/EH-7 fixtures retain identical relative
+      order and operator-visible headings; no non-migrated / specialized block
+      is reordered. Captured mechanically in docs/specs/eh9-eh12-spec.md.
+    verification:
+      command: "bash -n scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: frozen-surfaces-untouched
+    category: scope
+    description: "Production dispatch/verifier/schema/trust/certification surfaces are byte-unchanged vs main."
+    verification:
+      command: "git diff --quiet main -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py"
+      expect: "exit-0"
+  - id: aggregate-verify
+    category: regression
+    description: "The full verify-all suite (with the EH-9 fixture registered via the new runner) is green modulo unchanged-main baseline / environment limits."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+
+sibling_deliverable_ids: []
+self_review_caveats:
+  - "Author family (Claude/Anthropic) is excluded from all certifying seats; a Claude self-review is ADVISORY-ONLY and is labeled as such — it certifies nothing and grants no merge/release authority."
+  - "This slice is a lifecycle board, NOT strict-P3 certification. No strict-P3 claim is made for either EH-9 or EH-12."
+# fast-path consolidation (author-direct, no dispatched meta-consolidator at
+# B.3/D.3) — matches the prior Move-6 slice i94-route; appropriate for a small
+# two-object infra slice under a lifecycle board.
+consolidation_mode: fast-path
+review_budget:
+  hard_ceiling_rounds: 3
+
+tracker:
+  path: "docs/trackers/eh9-eh12.md"
+
+branch_map:
+  worktree: "../wt-eh9-eh12"
+  branch: "claude/eh9-eh12"
+
+watch_item: >-
+  provider-limited-fallback labeling is warning-only and must NEVER be claimed
+  as strict-P3 closure. EH-12 must never become a test-runner redesign, must
+  never parallelize/reorder fixture output, and must preserve exit handling
+  (0=pass / 2=honest-skip / other=failure) and the final verify-all result.
