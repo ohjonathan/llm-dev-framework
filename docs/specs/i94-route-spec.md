@@ -82,10 +82,12 @@ exactly one narrow `SELECT` on `route_resolutions` by `route_resolution_sha256` 
 the handle deterministically. It **never** constructs `RunStateStore` (whose constructor
 opens writable and re-applies triggers), applies DDL/triggers, commits, repairs,
 initializes, migrates, or creates the database or any file, and it does not touch the frozen
-run-state writer/engine. Because an immutable read only sees data already checkpointed into
-the main file, a **pre-existing `-wal`/`-shm` sidecar** (possible un-checkpointed frames) is
-treated as **unavailable/unchecked** — the store is not read (avoiding a stale read) and is
-never touched. Dispositions: matching committed record → **resolved** (silent); well-formed
+run-state writer/engine. Because an immutable read only sees data already
+committed to the main file, a **pre-existing `-wal`/`-shm` (WAL) or `-journal` (hot rollback
+journal) sidecar** — checked beside **both** the lexical path **and** the symlink-resolved
+real target (a symlinked store path otherwise hides sidecars beside its target) — is treated
+as **unavailable/unchecked**: the store is not read (avoiding a stale read) and is never
+touched. Dispositions: matching committed record → **resolved** (silent); well-formed
 hash with no matching record in an available store → `route-resolution-binding-dangling`
 warning; hash present but store absent/unavailable/unopenable/live-WAL →
 `route-resolution-binding-unchecked` warning (never a false "resolved", no file created);
@@ -101,7 +103,7 @@ equality; a matching-looking `run_id` never substitutes for the hash; a mismatch
 ## Verification
 
 `examples/i94-route-fixture.sh` drives the real dispatch + verify entrypoints and a real
-run-state store across acceptance points [P1]–[P17] (**43 assertions**), registered in
+run-state store across acceptance points [P1]–[P19] (**45 assertions**), registered in
 `scripts/verify-all.sh`. Coverage added by the PR #239 correction rounds: present-but-falsey
 intent values (`false`/`0`/`null`/`""`/`[]`/`{}`) rejected pre-provider with no side
 effects [P3]; a present falsey value in a committed result rejected [P3f]; **complete
@@ -112,8 +114,11 @@ as an absent output field [P15b]; a genuinely read-only store proof under DELETE
 mode [P16] (removes a trigger from a copy; verification leaves the DB byte-identical, the
 trigger count unchanged/not restored, and no new file); and a **WAL-journal** proof [P17]
 that the immutable read resolves silently while creating **no `-wal`/`-shm`/`-journal`
-sidecar**, plus [P17b] that a pre-existing WAL sidecar is treated unavailable/unchecked and
-left untouched.
+sidecar**, [P17b] that a pre-existing WAL sidecar is treated unavailable/unchecked and left
+untouched, [P18] that a pre-existing rollback `-journal` is likewise unavailable/unchecked,
+and [P19] that a **symlinked** store path resolves target-side sidecars (no stale-read
+bypass). Confirmed non-vacuous: a bare immutable read silently resolves the `-journal` and
+symlink-hidden-WAL stores that the guard now reports unavailable.
 
 ## Frozen / out of scope
 
