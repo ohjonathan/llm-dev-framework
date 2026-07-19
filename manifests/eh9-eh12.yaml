@@ -235,7 +235,7 @@ harness_blocked_families:
     re_adjudication_ref: ra-gemini-eh9-eh12
 
 provider_limited_review_exception:
-  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
+  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats. The blocked Gemini seats are NOT covered: the claude-sonnet reviews are author-family ADVISORY only (warning-only, non-countable) and were executed as strict receipts, so they do not discharge the fallback seats. This exception is DECLARED but NOT DISCHARGED — the Gemini seats remain uncovered (see caveat_text and lifecycle-review-held.md)."
   strict_p3_roles_unsatisfied: [alignment, peer, verifier]
   fallback_roles_used: [alignment, peer, verifier]
   evidence_type: framework_fallback_evidence

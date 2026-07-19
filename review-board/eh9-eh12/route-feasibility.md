@@ -14,8 +14,9 @@ PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
 lifecycle-receipt records under `review-board/eh9-eh12/` (each receipt carries
 input/output_artifact_sha256 + prompt_sha256), not by a mutable head SHA.
 **Routes PROBED (UTC):** 2026-07-19T07:31:08Z; external transmission AUTHORIZED
-(maintainer, 2026-07-19) and the board is RUNNING — real codex + glm dispatches
-have executed (see the outcome section + the review-board round records).
+(maintainer, 2026-07-19); real codex + glm dispatches executed through D.5. **Board
+outcome: provider-limited INCOMPLETE / certification HELD** — reviewers positive
+but the lifecycle verifier fails (see the outcome section + `lifecycle-review-held.md`).
 **Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
 
 ## Author-family exclusion — SATISFIED (not an infeasibility)
@@ -37,26 +38,35 @@ provider-wide/slice-wide availability boolean; no silent substitution.
 | B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (attested-third-party) | neuralwatt/glm-5.2 | OpenCode `opencode 1.18.3` + NeuralWatt env creds (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY`) | **route-credentialed; DISPATCHED** | real dispatch executed — B.1 r1 ran but opencode refused a nested-dispatch tool call so no verdict was written; retried r2 with a hardened prompt (no nested dispatch; always emit verdict) | 2026-07-19 (dispatched) | monitor opencode tool-permission behavior |
 | author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
 
-## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+## Feasibility outcome — provider-limited INCOMPLETE / certification HELD
 
-The strict ≥3-non-author-family floor cannot be met (Gemini down). The maintainer
-authorized (2026-07-19) a **provider-limited-fallback** board:
+> **TERMINAL (2026-07-19).** Supersedes the earlier "AUTHORIZED + RUNNING /
+> driven to D.5" wording. The board was dispatched and every reviewer returned a
+> positive verdict, but `verify-lifecycle.sh --mode provider-limited-fallback`
+> FAILS (exit 1, 11 issues), so verification is **NOT** complete. Authoritative
+> outcome record: [`lifecycle-review-held.md`](lifecycle-review-held.md).
 
-- **Codex seat: route-ready** (`codex-cli 0.144.5`) — real dispatches (verified:
-  B.1 codex peer produced a genuine verdict).
-- **GLM seat: route-credentialed** — NeuralWatt creds present in env; real
-  dispatch (glm's B.1 attempt hit an opencode nested-dispatch permission refusal;
-  retried with a hardened prompt).
-- **Gemini seat: HARD-BLOCKED** (AGY 1.0.8 < 1.1.1; direct Gemini retired) →
-  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
-  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
-  for re-adjudication to a real Gemini review when AGY ≥1.1.1 is restored.
+The strict ≥3-non-author-family floor cannot be met (Gemini down):
 
-So the board runs with two real non-author reviews (codex + glm) plus an advisory
-author-family covering fallback for the blocked Gemini seat, driven to **D.5**.
-This is warning-only and NEVER a strict-P3 claim; full D.6 certification would
-require the Gemini re-adjudication (AGY repair) or a maintainer certification
-decision — out of scope for this D.5-bounded run.
+- **Codex seat: route-ready, dispatched** (`codex-cli 0.144.5`) — real B.1/D.2/D.5
+  verdicts (codex-peer reached the r3 ceiling, then Approve).
+- **GLM seat: route-credentialed, dispatched** — NeuralWatt creds in env; real
+  B.1/D.2/D.5 verdicts (B.1 r1 hit an opencode nested-dispatch refusal; hardened
+  r2 produced a full Approve).
+- **Gemini seat: HARD-BLOCKED and UNCOVERED** (AGY 1.0.8 < 1.1.1; direct Gemini
+  retired). The claude-sonnet advisory dispatches were executed as **strict
+  receipts** (`strict_p3_candidate: true`), so they do **NOT** function as covering
+  `provider_limited_fallback` receipts — the blocked Gemini seats (B.1 alignment,
+  D.2 peer, D.5 verifier) remain **undischarged** (`fallback-receipt-missing` ×3).
+  Queued for re-adjudication to a real Gemini review when AGY ≥1.1.1 is restored.
+
+So the board carries two real non-author reviews (codex + glm) plus **advisory-only**
+author-family reviews that do not cover the Gemini seats. **Board outcome:
+provider-limited INCOMPLETE, certification HELD.** Warning-only and NEVER a
+strict-P3 claim; the run did **not** complete provider-limited verification and did
+**not** close D.5. Moving forward requires either Gemini re-adjudication (AGY
+repair + a fresh board round) or a maintainer merge-override with certification
+explicitly held — both maintainer decisions.
 
 ## Rules honored
 
