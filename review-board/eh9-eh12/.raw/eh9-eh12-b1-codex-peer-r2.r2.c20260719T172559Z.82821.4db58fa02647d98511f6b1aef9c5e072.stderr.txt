@@ -1,0 +1,2357 @@
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: high
+reasoning summaries: none
+session id: 019f7b69-d1fe-72d1-8469-3c1fdb34b3f2
+--------
+user
+You are the Codex peer reviewer for `eh9-eh12` at phase B.1, ROUND 2.
+
+Output only one verdict-shaped Markdown artifact. Do not wrap it in a code
+fence. Write exactly to `review-board/eh9-eh12/B.1-codex-peer.r2.md`; stdout may
+contain the same artifact.
+
+Required frontmatter:
+---
+id: eh9-eh12-B.1-codex-peer-r2
+deliverable_id: eh9-eh12
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 Codex Peer Review (Round 2)
+
+Context: In round 1 you returned "Request changes" with two findings — the
+implementation itself was approved (focused, non-vacuous, green, no frozen-surface
+scope creep), but the lifecycle metadata was inconsistent:
+  1. held/tracker/log/route-feasibility records still said "held/unauthorized"
+     while the board is authorized+running, and the content anchor was stale
+     (pinned manifest blob 73ab70e vs the reviewed HEAD).
+  2. harness_blocked_families.affected_role mislabeled all phases as "alignment",
+     and provider_limited_review_exception.fallback_roles_used overstated coverage
+     of seats that were then uncovered.
+
+These were addressed in commit `d61fcae` (this is the round-2 reviewed target):
+  - The records are reconciled to the AUTHORIZED + RUNNING provider-limited-fallback
+    state (maintainer authorized transmission + the fallback board + claude-sonnet
+    ADVISORY coverage of the Gemini seats, 2026-07-19). The stale pinned anchor was
+    dropped; content is now anchored per-round via the receipts.
+  - harness_blocked_families.affected_role is omitted; provider_limited_review_exception
+    now reflects the authorized claude-sonnet advisory coverage (warning-only,
+    non-countable), with fallback_route + caveat reconciled.
+
+Task: verify these findings are resolved and nothing regressed. Re-inspect
+`manifests/eh9-eh12.yaml`, `review-board/eh9-eh12/lifecycle-review-held.md`,
+`review-board/eh9-eh12/route-feasibility.md`, `docs/trackers/eh9-eh12.md`,
+`docs/logs/2026-07-18_eh9-eh12.md`, and re-confirm the implementation is still
+green:
+- `python3 examples/eh9-first-party-round-trip-fixture.py`
+- `bash examples/eh12-runner-order-fixture.sh`
+- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
+
+Do NOT construct or run any nested `dispatch-family-review.sh` invocations or
+spawn any other agents; inspect files and run only the read/verify commands above.
+
+Use sections:
+## Round-1 Findings Disposition
+## Any New Issues
+## Verdict
+
+Under `## Verdict`, the first nonblank line must be exactly one of: `Approve`,
+`Request changes`, `Reject`, or `Concur`.
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,260p' manifests/eh9-eh12.yaml
+sed -n '1,260p' review-board/eh9-eh12/lifecycle-review-held.md
+sed -n '1,260p' review-board/eh9-eh12/route-feasibility.md
+sed -n '1,260p' docs/trackers/eh9-eh12.md
+sed -n '1,320p' docs/logs/2026-07-18_eh9-eh12.md
+git status --short
+git rev-parse HEAD
+git show --stat --oneline --decorate --no-renames d61fcae
+git diff --no-ext-diff --unified=80 d61fcae"'^ d61fcae -- manifests/eh9-eh12.yaml review-board/eh9-eh12/lifecycle-review-held.md review-board/eh9-eh12/route-feasibility.md docs/trackers/eh9-eh12.md docs/logs/2026-07-18_eh9-eh12.md' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+manifest_version: "2.1.0"
+id: eh9-eh12
+slug: eh9-eh12
+summary: >-
+  Move 6 slice 2 of 7. Combined engineering-health slice welding two objects:
+  (EH-9, issue #138) a new plain FIRST-PARTY producer round-trip fixture —
+  synthetic first-party `claude` CLI → scripts/dispatch-family-review.sh
+  (--cli-binary + --test-mode + --append-receipt) → one appended lifecycle
+  receipt → scripts/verify-lifecycle.sh --mode provider-limited-fallback
+  ACCEPTS it, with a non-vacuous negative control and a preserved fixture-bypass
+  guard; and (EH-12) converting the contiguous EH-1/EH-2/EH-5/EH-6/EH-7 standalone
+  Python-fixture registrations in scripts/verify-all.sh into a single ordered,
+  sequential, table-driven runner in the existing lifecycle_fixtures=() style,
+  through which the new EH-9 fixture registers in one declarative line. No
+  production dispatch/verifier/schema/trust/certification surface is modified.
+lifecycle_mode: "framework lifecycle"
+
+# ---------------------------------------------------------------------------
+# Review tier / budget / route feasibility / held authority — NOT manifest
+# root fields (the deliverable-manifest schema forbids them). They are kept
+# truthfully in the tracker + spec + review records:
+#   * Controlling review tier = LIFECYCLE BOARD (driven by EH-12), NOT strict-P3
+#     certification. EH-9 alone is fixture-review/no-board. No strict-P3 claim.
+#     -> docs/trackers/eh9-eh12.md, docs/specs/eh9-eh12-spec.md.
+#   * Hard review-round ceiling = 3; never a Round 4.
+#     -> docs/trackers/eh9-eh12.md, review-board/eh9-eh12/lifecycle-review-held.md.
+#   * Per-seat route-feasibility record (per exact account/provider/family/
+#     model/connector; default-deny on substitution).
+#     -> review-board/eh9-eh12/route-feasibility.md.
+#   * Merge/lifecycle authority is HELD (draft PR only; external transmission
+#     unauthorized). merge_authority.mode below is `recommendation_only` (the
+#     schema-valid encoding of "no merge authority asserted by this manifest").
+#     -> review-board/eh9-eh12/lifecycle-review-held.md, docs/trackers/eh9-eh12.md.
+# ---------------------------------------------------------------------------
+merge_authority:
+  mode: recommendation_only
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - examples/eh9-first-party-round-trip-fixture.py
+    - examples/eh12-runner-order-fixture.sh
+    - scripts/verify-all.sh
+    - manifests/eh9-eh12.yaml
+    - docs/specs/eh9-eh12-spec.md
+    - docs/trackers/eh9-eh12.md
+    - docs/trackers/engineering-health.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - docs/logs/2026-07-18_eh9-eh12.md
+    - review-board/eh9-eh12/
+  allowed_path_patterns:
+    - review-board/eh9-eh12/**
+    - docs/reviews/eh9-eh12-*.md
+  forbidden_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-lifecycle.sh
+    - scripts/verify-family-dispatch.sh
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/route-profile.schema.yaml
+    - manifest/run-state.schema.yaml
+    - scripts/_lib/route_trust.py
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/route_redaction.py
+    - templates/
+    - CHANGELOG.md
+    - .github/
+  cardinality_assertions:
+    - name: "EH-9 first-party producer round-trip fixture (positive + negative control + guard)"
+      command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+    - name: "EH-12 table-driven / sequential runner focused regression"
+      command: "bash examples/eh12-runner-order-fixture.sh"
+      expect: "exit-0"
+    - name: "verify-all.sh is syntactically valid after the EH-12 edit"
+      command: "bash -n scripts/verify-all.sh"
+      expect: "exit-0"
+    - name: "EH-9 fixture is syntactically valid Python"
+      command: "python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+    - name: "frozen dispatch/verifier/schema/trust surfaces are byte-unchanged vs the exact base"
+      command: "git diff --quiet d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- scripts/dispatch-family-review.sh scripts/verify-lifecycle.sh scripts/verify-family-dispatch.sh manifest/lifecycle-receipt-inventory.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_attestation.py"
+      expect: "exit-0"
+    - name: "the new EH-9 fixture is registered exactly once via the table-driven runner"
+      command: "grep -c 'eh9-first-party-round-trip-fixture.py' scripts/verify-all.sh"
+      expect: "eq:1"
+    - name: "the new ordered python-fixture table array exists"
+      command: "grep -c '^python_fixtures=(' scripts/verify-all.sh"
+      expect: "eq:1"
+    - name: "eh9-eh12 changed-path scope gate against the exact base"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/eh9-eh12-spec.md"
+  family_verdict: "docs/reviews/eh9-eh12-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/eh9-eh12-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/eh9-eh12-D.4-fix-summary.md"
+  verification: "docs/reviews/eh9-eh12-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/eh9-eh12-final-approval.md"
+  retro: "docs/retros/eh9-eh12-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/eh9-eh12/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+# Lifecycle-board composition. Author family (claude) is EXCLUDED from every
+# certifying seat; author-family exclusion is SATISFIED by the non-author
+# Codex/Gemini/GLM seats below. `fast-path` consolidation (no dispatched B.3/D.3
+# meta-consolidator). Each non-author seat is countable ONLY when its exact
+# route + attestation satisfies the current verifier at dispatch time — see
+# review-board/eh9-eh12/route-feasibility.md (all seats currently
+# unresolved/not-probed; external transmission unauthorized).
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "EH-9 first-party round-trip fixture"
+        command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+        expect: "exit-0"
+      - name: "EH-12 runner regression"
+        command: "bash examples/eh12-runner-order-fixture.sh"
+        expect: "exit-0"
+      - name: "verify-all.sh syntax"
+        command: "bash -n scripts/verify-all.sh"
+        expect: "exit-0"
+
+consolidation_mode: fast-path
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "The EH-9 fixture and the EH-12 runner regression both pass, exercising the real dispatch + lifecycle-verifier entrypoints and the table-driven runner."
+    verification:
+      command: "python3 examples/eh9-first-party-round-trip-fixture.py && bash examples/eh12-runner-order-fixture.sh"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed path since the exact base d0119453 escapes the eh9-eh12 scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "The lifecycle-board seat plan has no gaps: three non-author families (codex/gemini/glm) hold B.1/D.2/D.5 seats and the author family (claude) is excluded from every counted seat."
+    verification:
+      command: "bash scripts/review-seats.sh --check manifests/eh9-eh12.yaml"
+      expect: "exit-0"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "At D.6 the canonical B.1/D.2 verdicts and the final approval exist. (Forward D.6 gate: unmet while the lifecycle board is HELD; see review-board/eh9-eh12/lifecycle-review-held.md.)"
+    verification:
+      command: "test -f docs/reviews/eh9-eh12-B.1-canonical-verdict.md && test -f docs/reviews/eh9-eh12-D.2-canonical-verdict.md && test -f docs/reviews/eh9-eh12-final-approval.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "The EH-9 non-vacuity controls fire (removing/corrupting the appended receipt makes verification FAIL and the LLM_DEV_TEST_FIXTURE=1 bypass guard stays refused), so no silently-no-op'd control can mask a blocker."
+    verification:
+      command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The changed set on the slice branch carries no whitespace/conflict damage and stays within the declared scope."
+    verification:
+      command: "git diff --check d0119453c30a8a395d7ea26e89d8e6581c2f2165"
+      expect: "exit-0"
+
+sibling_deliverable_ids: []
+
+# ---------------------------------------------------------------------------
+# Provider-limited-fallback composition (maintainer-authorized 2026-07-19:
+# "run the fallback board (Gemini harness-blocked)"). The Google/Gemini family
+# route is unreachable on the review host (AGY 1.0.8 < required 1.1.1; direct
+# Gemini retired) — hash-bound evidence below + route-feasibility.md. The board
+# runs with the two route-ready non-author families (codex + glm); the Gemini
+# seats are harness-blocked and queued for re-adjudication. Warning-only —
+# NEVER a strict-P3 claim. NOTE: full verify-lifecycle discharge of the blocked
+# seats (a covering fallback receipt per blocked phase/role) is a D.6 concern;
+# this board is driven only to D.5.
+# ---------------------------------------------------------------------------
+fallback_evidence_mode: provider_limited_fallback
+
+harness_blocked_families:
+  - family: gemini
+    provider: google
+    # Gemini holds a different role per phase (B.1 alignment, D.2 peer, D.5
+    # verifier); affected_role is omitted rather than mislabel all three as one.
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: cli_unavailable
+    blockage_evidence_path: review-board/eh9-eh12/blockage-evidence/agy-version-incompatible.txt
+    blockage_evidence_sha256: 62a4b2639f051d76a81bfad3531d23716772946442b9d15f48d1a46776871cfa
+    first_observed: "2026-07-19T07:31:08Z"
+    retry_policy: "re-probe after AGY repaired to >=1.1.1; cli-probe HALT google-family-agy-unavailable (agy 1.0.8 version-incompatible)"
+    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-gemini-eh9-eh12
+
+provider_limited_review_exception:
+  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
+  strict_p3_roles_unsatisfied: [alignment, peer, verifier]
+  fallback_roles_used: [alignment, peer, verifier]
+  evidence_type: framework_fallback_evidence
+  strict_p3_certified: false
+  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
+  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
+
+re_adjudication_queue:
+  - id: ra-gemini-eh9-eh12
+    artifact_under_judgment: review-board/eh9-eh12/route-feasibility.md
+    blocked_family_ref: gemini
+    reason: "Gemini alignment/peer/verifier seats unreachable (AGY 1.0.8 < required 1.1.1; direct Gemini retired). Board run with codex + glm; Gemini seats re-adjudicated when AGY is repaired."
+    rerun_trigger: "AGY upgraded to >=1.1.1 on the review host and re-probed"
+    owner: "Jonathan Oh"
+    priority: normal
+    status: pending
+
+tracker:
+  path: "docs/trackers/eh9-eh12.md"
+  columns: [phase, owner, status, artifact, evidence, timestamp]
+
+branch_map:
+  default: main
+
+watch_item: >-
+  provider-limited-fallback labeling is warning-only and must NEVER be claimed
+  as strict-P3 closure. EH-12 must never become a test-runner redesign, must
+  never parallelize/reorder fixture output, and must preserve exit handling
+  (0=pass / 2=honest-skip / other=failure) and the final verify-all result.
+---
+id: eh9-eh12-lifecycle-review-held
+type: review
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 — lifecycle-board status (AUTHORIZED + RUNNING; provider-limited fallback)
+
+> Supersedes the earlier "HELD / external transmission unauthorized" state. The
+> maintainer authorized external transmission and the provider-limited-fallback
+> board (Gemini harness-blocked), then explicitly authorized claude-sonnet
+> ADVISORY covering fallbacks for the blocked Gemini seats. This record and the
+> other slice records (`route-feasibility.md`, `docs/trackers/eh9-eh12.md`,
+> `docs/logs/2026-07-18_eh9-eh12.md`) are reconciled to that running state
+> (addresses the codex B.1 finding #1 record-inconsistency).
+
+## Authorization + tier
+
+- **External review transmission: AUTHORIZED** by the maintainer (2026-07-19).
+- **Board composition: provider-limited fallback**, maintainer-authorized —
+  codex + glm hold the two route-ready non-author seats; the Gemini seats
+  (B.1 alignment, D.2 peer, D.5 verifier) are harness-blocked (AGY 1.0.8 <
+  required 1.1.1; see `blockage-evidence/agy-version-incompatible.txt`, hash-bound
+  in the manifest) and COVERED by **claude-sonnet ADVISORY** fallback receipts —
+  author-family, warning-only, NON-COUNTABLE — per explicit maintainer
+  authorization 2026-07-19.
+- **Tier: lifecycle board, NOT strict-P3 certification.** No strict-P3 claim.
+  Hard review-round ceiling = 3; never a Round 4. Driven to **D.5** (D.6 /
+  certification is out of scope for this run).
+
+## Reviewed target (content-addressed; no stale pinned anchor)
+
+The reviewed target is the eh9-eh12 deliverable on the live PR
+[#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
+(`claude/eh9-eh12`) at each round's immutable commit. This record intentionally
+does NOT pin a fixed manifest blob (the earlier pinned `73ab70e…` went stale when
+the fallback composition landed — codex B.1 finding #1); the authoritative
+per-round content anchors are the dispatch-result + lifecycle-receipt records
+under `review-board/eh9-eh12/` (each receipt carries `input/output_artifact_sha256`
+and `prompt_sha256`). The nine implementation/doc reviewed-path blob IDs and the
+canonical diff/content fingerprints for the pre-board deliverable remain recorded
+in git history (commit `07e6aef`: `--full-index` diff `fb6661a0…`; content-only
+`f1a83909…`).
+
+## Board progress
+
+- **B.1 round 1:** codex peer → COMPLETED, verdict "Request changes" (approved the
+  implementation; flagged metadata reconciliation — now addressed). glm
+  adversarial → operational failure (opencode rejected a nested-dispatch tool
+  call; retried with a hardened prompt). Gemini alignment → claude-sonnet advisory
+  covering fallback.
+- Subsequent rounds/phases (B.1 r2, D.2, D.5) recorded as they run.
+- **Review rounds CLOSED so far: 0** (B.1 not yet consolidated clean).
+
+## Re-adjudication
+
+The Gemini seats are covered by advisory (author-family, non-countable) fallbacks
+only; they are queued for re-adjudication to a real Gemini review when AGY is
+repaired to ≥1.1.1 (`re_adjudication_queue[].id: ra-gemini-eh9-eh12`). Full
+verify-lifecycle (D.6) certification would require either that real Gemini
+re-adjudication or a maintainer certification decision — out of scope for this
+D.5-bounded run.
+
+## Guardrails
+
+No provider-wide availability boolean; no silent substitution beyond the
+explicitly-authorized claude-advisory coverage; no evidence upgrade; capability
+scores are never review/certification evidence. provider-limited fallback is
+warning-only and is never marketed as strict-P3 closure.
+---
+id: eh9-eh12-route-feasibility
+type: review
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 — lifecycle-board route-feasibility record
+
+**Reviewed implementation target:** the eh9-eh12 deliverable content on the live
+PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
+(`claude/eh9-eh12`), identified by the reviewed-path blob + diff hashes recorded
+in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
+**Routes PROBED (UTC):** 2026-07-19T07:31:08Z (external transmission was
+authorized by the maintainer; route probing performed; no reviewer dispatched —
+see outcome).
+**Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
+
+## Author-family exclusion — SATISFIED (not an infeasibility)
+
+Deliverable author family `claude` (declared in
+`manifests/eh9-eh12.yaml`) is excluded from every certifying seat; exclusion is
+satisfied by the planned non-author Codex/Gemini/GLM bench. A Claude self-review,
+if produced, is advisory-only and never counted.
+
+## Per-seat route readiness (PROBED via scripts/cli-probe.sh @ 2026-07-19T07:31:08Z)
+
+Recorded per exact **account / provider / family / model / connector**. No
+provider-wide/slice-wide availability boolean; no silent substitution.
+
+| phase/role(s) | family | account | provider | model | connector (observed) | readiness | reason | observed (UTC) | retry/expiry |
+|---|---|---|---|---|---|---|---|---|---|
+| B.1 peer, D.2 adversarial, D.5 verifier | codex | not resolved | openai | not resolved | codex CLI `codex-cli 0.144.5` (binary healthy) | **binary healthy; dispatch/auth not completed** | board halted on the Gemini seat before any dispatch; account/auth not confirmed | 2026-07-19T07:31:08Z | re-probe + auth-confirm at dispatch under maintainer authority |
+| B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
+| B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (serving provider; attested-third-party) | not resolved (`opencode run --model <provider/model>` at dispatch) | OpenCode `opencode 1.18.3` substrate healthy + NeuralWatt creds PRESENT in env (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set; values not printed) | **route-credentialed; live verdict not yet probed** | CORRECTION: creds are provisioned via env (global `~/.config/llm-dev/neuralwatt.env`); my earlier file-based "not established" was a FALSE NEGATIVE. A live opencode→NeuralWatt verdict + route-attestation remain to confirm at dispatch. | creds re-checked 2026-07-19T14:20:49Z | live-probe + attest at dispatch |
+| author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
+
+## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+
+The strict ≥3-non-author-family floor cannot be met (Gemini down). The maintainer
+authorized (2026-07-19) a **provider-limited-fallback** board:
+
+- **Codex seat: route-ready** (`codex-cli 0.144.5`) — real dispatches (verified:
+  B.1 codex peer produced a genuine verdict).
+- **GLM seat: route-credentialed** — NeuralWatt creds present in env; real
+  dispatch (glm's B.1 attempt hit an opencode nested-dispatch permission refusal;
+  retried with a hardened prompt).
+- **Gemini seat: HARD-BLOCKED** (AGY 1.0.8 < 1.1.1; direct Gemini retired) →
+  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
+  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
+  for re-adjudication to a real Gemini review when AGY ≥1.1.1 is restored.
+
+So the board runs with two real non-author reviews (codex + glm) plus an advisory
+author-family covering fallback for the blocked Gemini seat, driven to **D.5**.
+This is warning-only and NEVER a strict-P3 claim; full D.6 certification would
+require the Gemini re-adjudication (AGY repair) or a maintainer certification
+decision — out of scope for this D.5-bounded run.
+
+## Rules honored
+
+- No provider-wide or slice-wide availability boolean; each seat carries its own
+  exact observed state.
+- No silent substitution of family/provider/trust-tier/board-composition —
+  default-deny pending explicit maintainer authorization.
+- No evidence upgrade; capability scores are NEVER review or certification
+  evidence.
+- Before any transmission each countable seat must carry an exact
+  account/provider/family/model/connector + observation time + retry/expiry.
+
+## Failed routes
+
+- **gemini / google / AGY** — `agy_status=version_incompatible` (`agy 1.0.8` <
+  required `≥1.1.1`); `HALT google-family-agy-unavailable`; observed
+  2026-07-19T07:31:08Z; retry after AGY repair to ≥1.1.1.
+---
+id: eh9-eh12-tracker
+type: tracker
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 tracker (Move 6, slice 2 of 7)
+
+**Items:** EH-9 (issue #138) + EH-12.
+**Review tier:** **lifecycle board** (driven by EH-12) — NOT strict-P3 certification.
+EH-9 alone is fixture-review/no-board (spike = ZERO-EDIT-FEASIBLE).
+**Author family:** Claude/Anthropic (excluded from every certifying seat; any
+Claude self-review is advisory-only).
+**Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12`.
+**Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240 merge
+`8a19ceab`; post-merge Ontos log at HEAD `d011945`).
+**Manifest:** [`manifests/eh9-eh12.yaml`](../../manifests/eh9-eh12.yaml).
+**Spec:** [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md).
+
+## Status
+
+| Phase | State |
+|---|---|
+| A (spec) | complete — [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md) (acceptance matrices + migration inventory + order-preservation proof) |
+| C (implementation) | complete — EH-9 fixture + EH-12 runner + focused regression, all registered and green locally |
+| Verification | complete locally — see [`docs/logs/2026-07-18_eh9-eh12.md`](../logs/2026-07-18_eh9-eh12.md) |
+| Lifecycle review | **RUNNING (provider-limited fallback)** — maintainer-authorized 2026-07-19 (external transmission + fallback board + claude-sonnet ADVISORY coverage of the harness-blocked Gemini seats). Real dispatches: codex + glm (route-ready non-author); Gemini covered by advisory author-family fallback (warning-only, non-countable), re-adjudicated when AGY ≥1.1.1. Driven to D.5; NOT strict-P3; ≤3 rounds. See `review-board/eh9-eh12/`. |
+| Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main`; current head = the live `claude/eh9-eh12` branch tip (a mutable pointer — see the PR/`git`, not a literal SHA restated here). The reviewed implementation content is content-addressed by the blob + diff hashes in [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md), distinct from later docs/review bookkeeping. `Closes #138` (takes effect on merge only) |
+| Merge | pending maintainer authority — draft PR only; not marked ready, not merged |
+
+## Deliverables
+
+- EH-9: [`examples/eh9-first-party-round-trip-fixture.py`](../../examples/eh9-first-party-round-trip-fixture.py)
+  — synthetic first-party `claude` CLI → `dispatch-family-review.sh`
+  (`--cli-binary` + `--test-mode` + `--append-receipt`) → `verify-lifecycle.sh
+  --mode provider-limited-fallback` ACCEPTS the appended receipt; artifact/result/
+  receipt mutual binding; negative controls (remove + corrupt) fail; fixture-bypass
+  guard (exit 64 without `LLM_DEV_TEST_FIXTURE=1`) preserved. ZERO-EDIT.
+- EH-12: `python_fixtures=()` ordered, sequential, table-driven runner in
+  [`scripts/verify-all.sh`](../../scripts/verify-all.sh) (migrated EH-1/2/5/6/7 in
+  place + registered EH-9 in one line); focused regression
+  [`examples/eh12-runner-order-fixture.sh`](../../examples/eh12-runner-order-fixture.sh).
+
+## Guardrails
+
+- No production dispatch/verifier/schema/trust/certification surface is edited.
+- provider-limited-fallback is warning-only — **never** a strict-P3 claim.
+- #138 stays OPEN until merge; EH-12 is NOT marked complete before merge.
+- `i123-tele` and all later Move-6 slices remain unstarted.
+- Review budget hard ceiling: 3 rounds; never a Round 4.
+---
+id: log_20260718_eh9-eh12
+type: log
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# Implementation log — Move 6 slice 2 `eh9-eh12` (EH-9 + EH-12)
+
+## Context
+
+Move 6 slice 2 of 7. Combined engineering-health slice: EH-9 (issue #138, the
+plain first-party producer round-trip fixture) + EH-12 (table-driven
+python-fixture runner in `verify-all.sh`). Maintainer-authorized for
+implementation; drive through implementation → verification → bounded lifecycle
+review → draft-PR handoff only. Do not begin any later Move 6 slice.
+
+- **Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240
+  merge `8a19ceab` is an ancestor; post-merge Ontos log at HEAD `d011945`).
+  Verified live: PR #240 MERGED, issue #138 OPEN.
+- **Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12` (fresh; the
+  stale `wt-i122-timeout` worktree was NOT reused; no preservation branch merged).
+- **Author family:** Claude/Anthropic (excluded from every certifying seat).
+- **Controlling review tier:** lifecycle board (driven by EH-12) — NOT strict-P3
+  certification. EH-9's fixture-review/no-board floor is subsumed. No strict-P3
+  claim is made.
+
+## Decisions (maintainer-confirmed in plan)
+
+1. **EH-9 = fallback-mode (literal contract).** Use the designed
+   `--cli-binary`/`--test-mode` path exactly. Because `--test-mode` forces a
+   non-strict / `provider_limited_fallback: true` receipt, `verify-lifecycle`
+   accepts it in `--mode provider-limited-fallback` (with a small
+   fixture-authored `provider_limited_review_exception` manifest) — not strict-p3.
+   Both production scripts stay unedited (ZERO-EDIT-FEASIBLE reproduced).
+2. **EH-12 = conservative contiguous migration.** Migrate only the contiguous
+   EH-1/EH-2/EH-5/EH-6/EH-7 block into one ordered `python_fixtures=()` runner in
+   place, register EH-9 there. Zero global reordering; specialized/interleaved
+   blocks untouched. Not a runner redesign.
+
+## Implemented
+
+- `examples/eh9-first-party-round-trip-fixture.py` (commit `9133b97`) — synthetic
+  first-party `claude` CLI → `dispatch-family-review.sh --cli-binary <stub>
+  --test-mode --append-receipt` → `verify-lifecycle.sh --mode
+  provider-limited-fallback` accepts the appended receipt. 8 assertions.
+- `scripts/verify-all.sh` `python_fixtures=()` ordered runner + registered EH-9 +
+  registered `eh12-runner-order-fixture.sh` standalone block (commit `95dec7f`).
+- `examples/eh12-runner-order-fixture.sh` — focused non-vacuous runner regression.
+- `docs/specs/eh9-eh12-spec.md`, `manifests/eh9-eh12.yaml`,
+  `docs/trackers/eh9-eh12.md`, tracker reconciliations, this log.
+
+## Verification results
+
+Focused:
+
+- EH-9 fixture (`python3 examples/eh9-first-party-round-trip-fixture.py`) →
+  **exit 0**, 8/8 PASS: producer dispatch rc=0; first-party B.1/peer/claude
+  fallback receipt; no router/attestation metadata; artifact/result/receipt
+  mutual binding; positive accept (`status=provider_limited_fallback_complete`);
+  negative control A (remove receipt → rc=1 `review_pending`); negative control B
+  (corrupt `output_artifact_sha256` → rc=1 `hash-mismatch`); guard intact
+  (`--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` → rc=64).
+- EH-12 runner regression (`bash examples/eh12-runner-order-fixture.sh`) →
+  **exit 0**, 8/8 PASS (array order/labels, exit-2 skip branch, sequential/no
+  concurrency, ordered headings, and 0/2/other → pass/skip/fail ledger routing
+  via the real extracted loop body).
+- EH-9 negative controls: both flip exit 0 → 1 (see above); not disabled by
+  `--skip-dispatch-verification`.
+- Before/after order + heading comparison: 5 migrated headings byte-identical and
+  in order; EH-9 the only new fixture heading; single contiguous diff hunk
+  (`@@ -1679,56 +1679,65 @@`). See spec.
+- `bash -n scripts/verify-all.sh` → OK. `bash -n examples/eh12-runner-order-fixture.sh`
+  → OK. `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` → OK.
+- `bash scripts/verify-frontmatter.sh` → OK. `bash scripts/verify-portability.sh` → OK.
+- `git diff --check` → clean.
+- Changed-path scope gate (`verify-changed-path-scope.sh --manifest
+  manifests/eh9-eh12.yaml --base main`) → OK (all changed paths in scope).
+- Frozen surfaces byte-unchanged: `dispatch-family-review.sh`,
+  `verify-lifecycle.sh`, `verify-family-dispatch.sh`, receipt schema,
+  `route_trust.py`, `route_attestation.py` (git diff --quiet vs main).
+
+Aggregate:
+
+- `bash scripts/verify-all.sh` → **exit 0, `verify-all: PASSED`** (skipped:
+  `verify-shellcheck.sh`, `model-routing-neuralwatt-opencode-live-probe.py`).
+  The EH runner ran all six fixtures in order (EH-1, EH-2, EH-5, EH-6, EH-7,
+  EH-9) followed by the registered `eh12-runner-order-fixture.sh` block;
+  `eh9-first-party-round-trip-fixture: PASS` and `eh12-runner-order-fixture:
+  PASS` both green within the full suite. No failures.
+
+Environment skips / honest notes:
+
+- **ShellCheck NOT installed** on the host → the optional ShellCheck pass is
+  skipped honestly (no branch-introduced vs baseline distinction possible here).
+- No credentialed live provider probe was run (not required); the EH-9 fixture is
+  fully synthetic/local.
+- `docs/v2/trackers/implementation.md` reviewed — **no change required**: EH-9 and
+  EH-12 are governed by `docs/trackers/engineering-health.md`; there is no
+  `V2-I*` row corresponding to them.
+
+## Lifecycle review
+
+Combined slice requires a **lifecycle board** (not strict-P3). Proposed
+composition (manifest `model_assignments`): B.1/D.2 peer+alignment+adversarial
+and D.5 ≥3 verifier families using codex/gemini/glm; author family `claude`
+excluded from all certifying seats; `fast-path` consolidation. Offline seat-plan
+(`review-seats.sh --check`) shows no gaps.
+
+**Outcome: lifecycle review HELD** — for two reasons, neither being
+author-family exclusion: (1) external review transmission is NOT authorized by
+the kickoff; and (2) exact per-seat route readiness has not yet been evaluated
+(probing not authorized/performed; no credentialed live probe is required for
+the implementation itself). Author-family exclusion is **satisfied** by the
+planned Codex/Gemini/GLM non-author seats (author `claude` holds only
+author/orchestrator seats); the board is not asserted infeasible. Per-seat route
+rows are `unresolved — not probed` with an account column and must be filled with
+exact account/provider/family/model/connector/observation-time/retry-expiry
+before any transmission. A frozen packet + per-seat route-feasibility record are
+prepared under `review-board/eh9-eh12/`; maintainer authorization is requested
+once. No board round was dispatched (0 rounds consumed; hard ceiling 3; never a
+Round 4). Any Claude self-review would be advisory-only.
+
+## Handoff
+
+`origin/main` re-synced: unchanged at exact base `d0119453` (ancestor of every
+slice commit — no rebase, no conflict). Branch `claude/eh9-eh12` pushed; **draft
+PR #241** opened against `main` (`Closes #138`, effective on merge only). The PR
+head is the **live branch tip** (a mutable pointer — see the PR/`git`); this log
+does not restate a literal head SHA (a commit cannot embed its own resulting
+SHA, and the tip advances with later docs/review bookkeeping). The **reviewed
+implementation target** is content-addressed by the blob + diff hashes in
+`review-board/eh9-eh12/lifecycle-review-held.md`, distinct from later
+docs/review bookkeeping commits. Not marked ready; not merged; #138 not closed
+manually; no tag/release; `i123-tele` not started.
+
+Post-handoff correction (per maintainer): the slice manifest was repaired to
+conform to `manifest/deliverable-manifest.schema.yaml`
+(`verify-schema.sh` + `verify-p3.sh` now exit 0); feasibility wording corrected
+(held because transmission is unauthorized and exact routes are not yet
+evaluated — not because of author-family exclusion, which is satisfied by the
+Codex/Gemini/GLM non-author seats); route rows gained an account column with
+explicit `unresolved — not probed` values; and the held packet was re-frozen to
+the corrected reviewed content. Review rounds consumed remain 0; external
+transmission remains unauthorized.
+
+## Lifecycle board — AUTHORIZED + RUNNING (2026-07-19; supersedes the HELD state above)
+
+The maintainer subsequently authorized external transmission, the
+provider-limited-fallback board (Gemini harness-blocked), and — because the
+schema requires the blocked seats to be covered — claude-sonnet ADVISORY
+(author-family, warning-only, NON-COUNTABLE) covering fallbacks for the Gemini
+seats. The board is being dispatched to D.5 (NOT strict-P3; ≤3 rounds):
+
+- Route probe (`cli-probe.sh` 2026-07-19T07:31:08Z): codex route-ready
+  (`codex-cli 0.144.5`); glm route-credentialed (NeuralWatt env creds; opencode
+  1.18.3); Gemini HARD-BLOCKED (`agy 1.0.8` < 1.1.1) → claude-sonnet advisory
+  covering fallback + re-adjudication queued.
+- Bash allow-rule for `dispatch-family-review.sh` was added by the maintainer and
+  activated on session restart (the auto-mode classifier had blocked the external
+  agents until then).
+- B.1 round 1: codex peer → "Request changes" (approved implementation; flagged
+  metadata reconciliation — addressed in this batch); glm adversarial →
+  operational failure (opencode nested-dispatch refusal), retried with a hardened
+  prompt. Round records + receipts under `review-board/eh9-eh12/`.
+
+Superseded claims: "external transmission unauthorized" and "0 dispatches" above
+reflect the pre-authorization state only. Current: transmission authorized;
+real dispatches executed; rounds CLOSED still 0 (B.1 not yet consolidated clean).
+
+## Guardrails held
+
+- No production dispatch/verifier/schema/trust/certification surface edited.
+- provider-limited-fallback is warning-only — never a strict-P3 claim.
+- #138 stays OPEN until merge; EH-12 recorded implemented/awaiting-merge, NOT
+  complete before merge.
+- `i123-tele` and all later Move-6 slices remain unstarted.
+ M review-board/eh9-eh12/B.1-dispatch-intent.yaml
+?? review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.md
+?? review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.raw.txt
+?? review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.stderr.txt
+?? review-board/eh9-eh12/prompts/B.1-codex-peer.r2.prompt.md
+d61fcae2e5df464f04e6254dcab61f3113aceaed
+d61fcae (HEAD -> claude/eh9-eh12, origin/claude/eh9-eh12) eh9-eh12: address B.1 codex findings — reconcile records + fix fallback metadata (B.1 r2 target)
+ docs/logs/2026-07-18_eh9-eh12.md               |  24 ++++
+ docs/trackers/eh9-eh12.md                      |   2 +-
+ manifests/eh9-eh12.yaml                        |  11 +-
+ review-board/eh9-eh12/lifecycle-review-held.md | 161 ++++++++-----------------
+ review-board/eh9-eh12/route-feasibility.md     |  35 +++---
+ 5 files changed, 100 insertions(+), 133 deletions(-)
+diff --git a/docs/logs/2026-07-18_eh9-eh12.md b/docs/logs/2026-07-18_eh9-eh12.md
+index 36100c0..2b08e4c 100644
+--- a/docs/logs/2026-07-18_eh9-eh12.md
++++ b/docs/logs/2026-07-18_eh9-eh12.md
+@@ -68,87 +68,111 @@ Focused:
+   via the real extracted loop body).
+ - EH-9 negative controls: both flip exit 0 → 1 (see above); not disabled by
+   `--skip-dispatch-verification`.
+ - Before/after order + heading comparison: 5 migrated headings byte-identical and
+   in order; EH-9 the only new fixture heading; single contiguous diff hunk
+   (`@@ -1679,56 +1679,65 @@`). See spec.
+ - `bash -n scripts/verify-all.sh` → OK. `bash -n examples/eh12-runner-order-fixture.sh`
+   → OK. `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` → OK.
+ - `bash scripts/verify-frontmatter.sh` → OK. `bash scripts/verify-portability.sh` → OK.
+ - `git diff --check` → clean.
+ - Changed-path scope gate (`verify-changed-path-scope.sh --manifest
+   manifests/eh9-eh12.yaml --base main`) → OK (all changed paths in scope).
+ - Frozen surfaces byte-unchanged: `dispatch-family-review.sh`,
+   `verify-lifecycle.sh`, `verify-family-dispatch.sh`, receipt schema,
+   `route_trust.py`, `route_attestation.py` (git diff --quiet vs main).
+ 
+ Aggregate:
+ 
+ - `bash scripts/verify-all.sh` → **exit 0, `verify-all: PASSED`** (skipped:
+   `verify-shellcheck.sh`, `model-routing-neuralwatt-opencode-live-probe.py`).
+   The EH runner ran all six fixtures in order (EH-1, EH-2, EH-5, EH-6, EH-7,
+   EH-9) followed by the registered `eh12-runner-order-fixture.sh` block;
+   `eh9-first-party-round-trip-fixture: PASS` and `eh12-runner-order-fixture:
+   PASS` both green within the full suite. No failures.
+ 
+ Environment skips / honest notes:
+ 
+ - **ShellCheck NOT installed** on the host → the optional ShellCheck pass is
+   skipped honestly (no branch-introduced vs baseline distinction possible here).
+ - No credentialed live provider probe was run (not required); the EH-9 fixture is
+   fully synthetic/local.
+ - `docs/v2/trackers/implementation.md` reviewed — **no change required**: EH-9 and
+   EH-12 are governed by `docs/trackers/engineering-health.md`; there is no
+   `V2-I*` row corresponding to them.
+ 
+ ## Lifecycle review
+ 
+ Combined slice requires a **lifecycle board** (not strict-P3). Proposed
+ composition (manifest `model_assignments`): B.1/D.2 peer+alignment+adversarial
+ and D.5 ≥3 verifier families using codex/gemini/glm; author family `claude`
+ excluded from all certifying seats; `fast-path` consolidation. Offline seat-plan
+ (`review-seats.sh --check`) shows no gaps.
+ 
+ **Outcome: lifecycle review HELD** — for two reasons, neither being
+ author-family exclusion: (1) external review transmission is NOT authorized by
+ the kickoff; and (2) exact per-seat route readiness has not yet been evaluated
+ (probing not authorized/performed; no credentialed live probe is required for
+ the implementation itself). Author-family exclusion is **satisfied** by the
+ planned Codex/Gemini/GLM non-author seats (author `claude` holds only
+ author/orchestrator seats); the board is not asserted infeasible. Per-seat route
+ rows are `unresolved — not probed` with an account column and must be filled with
+ exact account/provider/family/model/connector/observation-time/retry-expiry
+ before any transmission. A frozen packet + per-seat route-feasibility record are
+ prepared under `review-board/eh9-eh12/`; maintainer authorization is requested
+ once. No board round was dispatched (0 rounds consumed; hard ceiling 3; never a
+ Round 4). Any Claude self-review would be advisory-only.
+ 
+ ## Handoff
+ 
+ `origin/main` re-synced: unchanged at exact base `d0119453` (ancestor of every
+ slice commit — no rebase, no conflict). Branch `claude/eh9-eh12` pushed; **draft
+ PR #241** opened against `main` (`Closes #138`, effective on merge only). The PR
+ head is the **live branch tip** (a mutable pointer — see the PR/`git`); this log
+ does not restate a literal head SHA (a commit cannot embed its own resulting
+ SHA, and the tip advances with later docs/review bookkeeping). The **reviewed
+ implementation target** is content-addressed by the blob + diff hashes in
+ `review-board/eh9-eh12/lifecycle-review-held.md`, distinct from later
+ docs/review bookkeeping commits. Not marked ready; not merged; #138 not closed
+ manually; no tag/release; `i123-tele` not started.
+ 
+ Post-handoff correction (per maintainer): the slice manifest was repaired to
+ conform to `manifest/deliverable-manifest.schema.yaml`
+ (`verify-schema.sh` + `verify-p3.sh` now exit 0); feasibility wording corrected
+ (held because transmission is unauthorized and exact routes are not yet
+ evaluated — not because of author-family exclusion, which is satisfied by the
+ Codex/Gemini/GLM non-author seats); route rows gained an account column with
+ explicit `unresolved — not probed` values; and the held packet was re-frozen to
+ the corrected reviewed content. Review rounds consumed remain 0; external
+ transmission remains unauthorized.
+ 
++## Lifecycle board — AUTHORIZED + RUNNING (2026-07-19; supersedes the HELD state above)
++
++The maintainer subsequently authorized external transmission, the
++provider-limited-fallback board (Gemini harness-blocked), and — because the
++schema requires the blocked seats to be covered — claude-sonnet ADVISORY
++(author-family, warning-only, NON-COUNTABLE) covering fallbacks for the Gemini
++seats. The board is being dispatched to D.5 (NOT strict-P3; ≤3 rounds):
++
++- Route probe (`cli-probe.sh` 2026-07-19T07:31:08Z): codex route-ready
++  (`codex-cli 0.144.5`); glm route-credentialed (NeuralWatt env creds; opencode
++  1.18.3); Gemini HARD-BLOCKED (`agy 1.0.8` < 1.1.1) → claude-sonnet advisory
++  covering fallback + re-adjudication queued.
++- Bash allow-rule for `dispatch-family-review.sh` was added by the maintainer and
++  activated on session restart (the auto-mode classifier had blocked the external
++  agents until then).
++- B.1 round 1: codex peer → "Request changes" (approved implementation; flagged
++  metadata reconciliation — addressed in this batch); glm adversarial →
++  operational failure (opencode nested-dispatch refusal), retried with a hardened
++  prompt. Round records + receipts under `review-board/eh9-eh12/`.
++
++Superseded claims: "external transmission unauthorized" and "0 dispatches" above
++reflect the pre-authorization state only. Current: transmission authorized;
++real dispatches executed; rounds CLOSED still 0 (B.1 not yet consolidated clean).
++
+ ## Guardrails held
+ 
+ - No production dispatch/verifier/schema/trust/certification surface edited.
+ - provider-limited-fallback is warning-only — never a strict-P3 claim.
+ - #138 stays OPEN until merge; EH-12 recorded implemented/awaiting-merge, NOT
+   complete before merge.
+ - `i123-tele` and all later Move-6 slices remain unstarted.
+diff --git a/docs/trackers/eh9-eh12.md b/docs/trackers/eh9-eh12.md
+index 9cf0898..eec2ba1 100644
+--- a/docs/trackers/eh9-eh12.md
++++ b/docs/trackers/eh9-eh12.md
+@@ -1,52 +1,52 @@
+ ---
+ id: eh9-eh12-tracker
+ type: tracker
+ status: in_progress
+ source: claude
+ created: 2026-07-18
+ ---
+ 
+ # eh9-eh12 tracker (Move 6, slice 2 of 7)
+ 
+ **Items:** EH-9 (issue #138) + EH-12.
+ **Review tier:** **lifecycle board** (driven by EH-12) — NOT strict-P3 certification.
+ EH-9 alone is fixture-review/no-board (spike = ZERO-EDIT-FEASIBLE).
+ **Author family:** Claude/Anthropic (excluded from every certifying seat; any
+ Claude self-review is advisory-only).
+ **Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12`.
+ **Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240 merge
+ `8a19ceab`; post-merge Ontos log at HEAD `d011945`).
+ **Manifest:** [`manifests/eh9-eh12.yaml`](../../manifests/eh9-eh12.yaml).
+ **Spec:** [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md).
+ 
+ ## Status
+ 
+ | Phase | State |
+ |---|---|
+ | A (spec) | complete — [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md) (acceptance matrices + migration inventory + order-preservation proof) |
+ | C (implementation) | complete — EH-9 fixture + EH-12 runner + focused regression, all registered and green locally |
+ | Verification | complete locally — see [`docs/logs/2026-07-18_eh9-eh12.md`](../logs/2026-07-18_eh9-eh12.md) |
+-| Lifecycle review | **HELD** — external transmission unauthorized by the kickoff; author family (Claude) cannot supply a countable non-author seat; awaiting explicit maintainer authorization + route feasibility |
++| Lifecycle review | **RUNNING (provider-limited fallback)** — maintainer-authorized 2026-07-19 (external transmission + fallback board + claude-sonnet ADVISORY coverage of the harness-blocked Gemini seats). Real dispatches: codex + glm (route-ready non-author); Gemini covered by advisory author-family fallback (warning-only, non-countable), re-adjudicated when AGY ≥1.1.1. Driven to D.5; NOT strict-P3; ≤3 rounds. See `review-board/eh9-eh12/`. |
+ | Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main`; current head = the live `claude/eh9-eh12` branch tip (a mutable pointer — see the PR/`git`, not a literal SHA restated here). The reviewed implementation content is content-addressed by the blob + diff hashes in [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md), distinct from later docs/review bookkeeping. `Closes #138` (takes effect on merge only) |
+ | Merge | pending maintainer authority — draft PR only; not marked ready, not merged |
+ 
+ ## Deliverables
+ 
+ - EH-9: [`examples/eh9-first-party-round-trip-fixture.py`](../../examples/eh9-first-party-round-trip-fixture.py)
+   — synthetic first-party `claude` CLI → `dispatch-family-review.sh`
+   (`--cli-binary` + `--test-mode` + `--append-receipt`) → `verify-lifecycle.sh
+   --mode provider-limited-fallback` ACCEPTS the appended receipt; artifact/result/
+   receipt mutual binding; negative controls (remove + corrupt) fail; fixture-bypass
+   guard (exit 64 without `LLM_DEV_TEST_FIXTURE=1`) preserved. ZERO-EDIT.
+ - EH-12: `python_fixtures=()` ordered, sequential, table-driven runner in
+   [`scripts/verify-all.sh`](../../scripts/verify-all.sh) (migrated EH-1/2/5/6/7 in
+   place + registered EH-9 in one line); focused regression
+   [`examples/eh12-runner-order-fixture.sh`](../../examples/eh12-runner-order-fixture.sh).
+ 
+ ## Guardrails
+ 
+ - No production dispatch/verifier/schema/trust/certification surface is edited.
+ - provider-limited-fallback is warning-only — **never** a strict-P3 claim.
+ - #138 stays OPEN until merge; EH-12 is NOT marked complete before merge.
+ - `i123-tele` and all later Move-6 slices remain unstarted.
+ - Review budget hard ceiling: 3 rounds; never a Round 4.
+diff --git a/manifests/eh9-eh12.yaml b/manifests/eh9-eh12.yaml
+index 23d7965..8ac097d 100644
+--- a/manifests/eh9-eh12.yaml
++++ b/manifests/eh9-eh12.yaml
+@@ -136,122 +136,123 @@ model_assignments:
+   - phase: "D.5"
+     assignments:
+       codex: verifier
+       gemini: verifier
+       glm: verifier
+   - phase: "D.6"
+     assignments:
+       claude: final-approval
+ 
+ smoke_checks:
+   - phase: "C"
+     checks:
+       - name: "EH-9 first-party round-trip fixture"
+         command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+         expect: "exit-0"
+       - name: "EH-12 runner regression"
+         command: "bash examples/eh12-runner-order-fixture.sh"
+         expect: "exit-0"
+       - name: "verify-all.sh syntax"
+         command: "bash -n scripts/verify-all.sh"
+         expect: "exit-0"
+ 
+ consolidation_mode: fast-path
+ 
+ gate_prerequisites:
+   - id: G-test-1
+     category: test
+     description: "The EH-9 fixture and the EH-12 runner regression both pass, exercising the real dispatch + lifecycle-verifier entrypoints and the table-driven runner."
+     verification:
+       command: "python3 examples/eh9-first-party-round-trip-fixture.py && bash examples/eh12-runner-order-fixture.sh"
+       expect: "exit-0"
+   - id: G-scope-1
+     category: scope
+     description: "No changed path since the exact base d0119453 escapes the eh9-eh12 scope lock."
+     verification:
+       command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165"
+       expect: "exit-0"
+   - id: G-cardinality-1
+     category: cardinality
+     description: "The lifecycle-board seat plan has no gaps: three non-author families (codex/gemini/glm) hold B.1/D.2/D.5 seats and the author family (claude) is excluded from every counted seat."
+     verification:
+       command: "bash scripts/review-seats.sh --check manifests/eh9-eh12.yaml"
+       expect: "exit-0"
+   - id: G-verdict-1
+     category: verdict-presence
+     description: "At D.6 the canonical B.1/D.2 verdicts and the final approval exist. (Forward D.6 gate: unmet while the lifecycle board is HELD; see review-board/eh9-eh12/lifecycle-review-held.md.)"
+     verification:
+       command: "test -f docs/reviews/eh9-eh12-B.1-canonical-verdict.md && test -f docs/reviews/eh9-eh12-D.2-canonical-verdict.md && test -f docs/reviews/eh9-eh12-final-approval.md"
+       expect: "exit-0"
+   - id: G-blocker-1
+     category: blocker-closure
+     description: "The EH-9 non-vacuity controls fire (removing/corrupting the appended receipt makes verification FAIL and the LLM_DEV_TEST_FIXTURE=1 bypass guard stays refused), so no silently-no-op'd control can mask a blocker."
+     verification:
+       command: "python3 examples/eh9-first-party-round-trip-fixture.py"
+       expect: "exit-0"
+   - id: G-branch-1
+     category: branch
+     description: "The changed set on the slice branch carries no whitespace/conflict damage and stays within the declared scope."
+     verification:
+       command: "git diff --check d0119453c30a8a395d7ea26e89d8e6581c2f2165"
+       expect: "exit-0"
+ 
+ sibling_deliverable_ids: []
+ 
+ # ---------------------------------------------------------------------------
+ # Provider-limited-fallback composition (maintainer-authorized 2026-07-19:
+ # "run the fallback board (Gemini harness-blocked)"). The Google/Gemini family
+ # route is unreachable on the review host (AGY 1.0.8 < required 1.1.1; direct
+ # Gemini retired) — hash-bound evidence below + route-feasibility.md. The board
+ # runs with the two route-ready non-author families (codex + glm); the Gemini
+ # seats are harness-blocked and queued for re-adjudication. Warning-only —
+ # NEVER a strict-P3 claim. NOTE: full verify-lifecycle discharge of the blocked
+ # seats (a covering fallback receipt per blocked phase/role) is a D.6 concern;
+ # this board is driven only to D.5.
+ # ---------------------------------------------------------------------------
+ fallback_evidence_mode: provider_limited_fallback
+ 
+ harness_blocked_families:
+   - family: gemini
+     provider: google
++    # Gemini holds a different role per phase (B.1 alignment, D.2 peer, D.5
++    # verifier); affected_role is omitted rather than mislabel all three as one.
+     affected_phases: [B.1, D.2, D.5]
+-    affected_role: alignment
+     blockage_category: cli_unavailable
+     blockage_evidence_path: review-board/eh9-eh12/blockage-evidence/agy-version-incompatible.txt
+     blockage_evidence_sha256: 62a4b2639f051d76a81bfad3531d23716772946442b9d15f48d1a46776871cfa
+     first_observed: "2026-07-19T07:31:08Z"
+     retry_policy: "re-probe after AGY repaired to >=1.1.1; cli-probe HALT google-family-agy-unavailable (agy 1.0.8 version-incompatible)"
+-    fallback_route: "seat left uncovered pending re-adjudication; NOT substituted by the author family"
++    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
+     re_adjudication_owner: "Jonathan Oh"
+     re_adjudication_ref: ra-gemini-eh9-eh12
+ 
+ provider_limited_review_exception:
+-  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host; the board runs with codex + glm only."
++  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
+   strict_p3_roles_unsatisfied: [alignment, peer, verifier]
+   fallback_roles_used: [alignment, peer, verifier]
+   evidence_type: framework_fallback_evidence
+   strict_p3_certified: false
+-  authorization_ref: "maintainer authorization 2026-07-19 ('run the fallback board (Gemini harness-blocked)'); review-board/eh9-eh12/lifecycle-review-held.md"
+-  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1) and queued for re-adjudication; provider-limited fallback is warning-only and must never be marketed as strict closure."
++  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
++  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
+ 
+ re_adjudication_queue:
+   - id: ra-gemini-eh9-eh12
+     artifact_under_judgment: review-board/eh9-eh12/route-feasibility.md
+     blocked_family_ref: gemini
+     reason: "Gemini alignment/peer/verifier seats unreachable (AGY 1.0.8 < required 1.1.1; direct Gemini retired). Board run with codex + glm; Gemini seats re-adjudicated when AGY is repaired."
+     rerun_trigger: "AGY upgraded to >=1.1.1 on the review host and re-probed"
+     owner: "Jonathan Oh"
+     priority: normal
+     status: pending
+ 
+ tracker:
+   path: "docs/trackers/eh9-eh12.md"
+   columns: [phase, owner, status, artifact, evidence, timestamp]
+ 
+ branch_map:
+   default: main
+ 
+ watch_item: >-
+   provider-limited-fallback labeling is warning-only and must NEVER be claimed
+   as strict-P3 closure. EH-12 must never become a test-runner redesign, must
+   never parallelize/reorder fixture output, and must preserve exit handling
+   (0=pass / 2=honest-skip / other=failure) and the final verify-all result.
+diff --git a/review-board/eh9-eh12/lifecycle-review-held.md b/review-board/eh9-eh12/lifecycle-review-held.md
+index b2a3f4a..d9c4634 100644
+--- a/review-board/eh9-eh12/lifecycle-review-held.md
++++ b/review-board/eh9-eh12/lifecycle-review-held.md
+@@ -1,128 +1,71 @@
+ ---
+ id: eh9-eh12-lifecycle-review-held
+ type: review
+ status: in_progress
+ source: claude
+ created: 2026-07-18
+ ---
+ 
+-# eh9-eh12 — lifecycle review HELD; frozen external-transmission packet
++# eh9-eh12 — lifecycle-board status (AUTHORIZED + RUNNING; provider-limited fallback)
+ 
+-## Outcome
++> Supersedes the earlier "HELD / external transmission unauthorized" state. The
++> maintainer authorized external transmission and the provider-limited-fallback
++> board (Gemini harness-blocked), then explicitly authorized claude-sonnet
++> ADVISORY covering fallbacks for the blocked Gemini seats. This record and the
++> other slice records (`route-feasibility.md`, `docs/trackers/eh9-eh12.md`,
++> `docs/logs/2026-07-18_eh9-eh12.md`) are reconciled to that running state
++> (addresses the codex B.1 finding #1 record-inconsistency).
+ 
+-**Lifecycle review HELD.** External transmission was authorized (2026-07-19) and
+-per-seat routes were probed (2026-07-19T07:31:08Z), but the board **cannot be
+-dispatched as composed** — the required non-author bench is not route-ready (the
+-Gemini seat is hard-blocked; see below). **0 review rounds consumed** — no
+-reviewer was dispatched and **no review material was transmitted** (the route
+-probe halted before any dispatch). Hard ceiling: 3 rounds; a Round 4 is never
+-created. Controlling tier = lifecycle board (driven by EH-12), NOT strict-P3
+-certification; no strict-P3 certification is claimed. This is truthful terminal
+-outcome #3: halt awaiting maintainer authority because the route / board
+-composition would need to change.
++## Authorization + tier
+ 
+-## Why held (post-probe; author-family exclusion is NOT the reason)
++- **External review transmission: AUTHORIZED** by the maintainer (2026-07-19).
++- **Board composition: provider-limited fallback**, maintainer-authorized —
++  codex + glm hold the two route-ready non-author seats; the Gemini seats
++  (B.1 alignment, D.2 peer, D.5 verifier) are harness-blocked (AGY 1.0.8 <
++  required 1.1.1; see `blockage-evidence/agy-version-incompatible.txt`, hash-bound
++  in the manifest) and COVERED by **claude-sonnet ADVISORY** fallback receipts —
++  author-family, warning-only, NON-COUNTABLE — per explicit maintainer
++  authorization 2026-07-19.
++- **Tier: lifecycle board, NOT strict-P3 certification.** No strict-P3 claim.
++  Hard review-round ceiling = 3; never a Round 4. Driven to **D.5** (D.6 /
++  certification is out of scope for this run).
+ 
+-External transmission is now authorized, and routes were probed at
+-2026-07-19T07:31:08Z (`scripts/cli-probe.sh`; see `route-feasibility.md`). The
+-board is held because the required family/provider composition is not
+-route-ready:
++## Reviewed target (content-addressed; no stale pinned anchor)
+ 
+-1. **Gemini seat hard-blocked.** `agy 1.0.8` is version-incompatible (framework
+-   requires stable AGY ≥1.1.1 for the `--print @file` receipt contract); direct
+-   Gemini CLI is retired post the 2026-06-18 consumer cutoff with no fallback.
+-   cli-probe terminal: `HALT google-family-agy-unavailable
+-   (agy_status=version_incompatible)`; `LLM_DEV_AGY_DISABLE` unset.
+-2. **GLM seat route-credentialed (corrected).** OpenCode 1.18.3 substrate is
+-   healthy and NeuralWatt serving-provider creds ARE present in env
+-   (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY`; my earlier file-based "not
+-   established" was a FALSE NEGATIVE — the framework reads env vars, not the
+-   gitignored per-repo file). A live verdict + route-attestation remain to
+-   confirm at dispatch, but the seat is credentialed.
+-3. **Floor unmeetable without a change.** The lifecycle-board floor needs ≥3
+-   non-author families on B.1/D.2/D.5; only Codex + GLM are route-ready (**2 of
+-   3**) — Gemini is down. Reaching the floor requires repairing the Gemini route
+-   (AGY ≥1.1.1) or an explicitly authorized composition change (substitution, or
+-   a provider-limited-fallback board with Gemini harness-blocked), both
+-   **default-deny** without explicit maintainer authorization.
++The reviewed target is the eh9-eh12 deliverable on the live PR
++[#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
++(`claude/eh9-eh12`) at each round's immutable commit. This record intentionally
++does NOT pin a fixed manifest blob (the earlier pinned `73ab70e…` went stale when
++the fallback composition landed — codex B.1 finding #1); the authoritative
++per-round content anchors are the dispatch-result + lifecycle-receipt records
++under `review-board/eh9-eh12/` (each receipt carries `input/output_artifact_sha256`
++and `prompt_sha256`). The nine implementation/doc reviewed-path blob IDs and the
++canonical diff/content fingerprints for the pre-board deliverable remain recorded
++in git history (commit `07e6aef`: `--full-index` diff `fb6661a0…`; content-only
++`f1a83909…`).
+ 
+-Author-family exclusion is **satisfied**, not an infeasibility: author `claude`
+-holds only author/orchestrator seats (A/C/D.6); the counted seats are the
+-non-author bench. No reviewer was dispatched and no review material was
+-transmitted — D.5 cannot be reached without a route/composition change.
++## Board progress
+ 
+-## Frozen external-transmission packet (prepared, not transmitted)
++- **B.1 round 1:** codex peer → COMPLETED, verdict "Request changes" (approved the
++  implementation; flagged metadata reconciliation — now addressed). glm
++  adversarial → operational failure (opencode rejected a nested-dispatch tool
++  call; retried with a hardened prompt). Gemini alignment → claude-sonnet advisory
++  covering fallback.
++- Subsequent rounds/phases (B.1 r2, D.2, D.5) recorded as they run.
++- **Review rounds CLOSED so far: 0** (B.1 not yet consolidated clean).
+ 
+-**Reviewed target — content-addressed.** A commit cannot embed its own resulting
+-SHA and the PR branch tip is mutable, so the reviewed implementation target is
+-pinned here by content hashes, not by a literal head SHA. The exact reviewed
+-commit is the PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241)
+-branch tip whose reviewed paths hash to the values below (reported live in the
+-handoff); later docs/review bookkeeping commits are explicitly NOT the reviewed
+-implementation target.
++## Re-adjudication
+ 
+-- **Base (immutable):** `d0119453c30a8a395d7ea26e89d8e6581c2f2165`.
+-- **Reviewed paths (9) + blob object IDs (git content-addresses):**
+-  - `examples/eh9-first-party-round-trip-fixture.py` — `8a38ecbb456cc0514d556e324ecb8ca7f5d52a7c`
+-  - `examples/eh12-runner-order-fixture.sh` — `ce3711eaa86f93b70bb06a1a00bb9c34f46fb8c1`
+-  - `scripts/verify-all.sh` — `46203a77ccdc5b8e69a4dea98d74d5647164c2b4`
+-  - `manifests/eh9-eh12.yaml` — `73ab70ef2cf4db037429b5c54b4c24b400f95f4c`  ← re-frozen after schema repair
+-  - `docs/specs/eh9-eh12-spec.md` — `1ce055c1a5949cb1e6925915d475f31e526d4731`
+-  - `docs/trackers/eh9-eh12.md` — `9cf08983c7e3eb6c9784814291260d5852b7490d`
+-  - `docs/trackers/engineering-health.md` — `6678eec4941aa3f4f9971cd8d662bbcfab7cf3da`
+-  - `docs/trackers/post-v2.0.1-sequencing-roadmap.md` — `a263ba9265f874a4f17becee344b90852cb640f1`
+-  - `docs/logs/2026-07-18_eh9-eh12.md` — `36100c0455c90c948c8368d9a731e29611475b3a`
+-- **Reviewed-content fingerprints (deterministic / environment-independent).**
+-  The earlier plain `git diff <base> -- <9 paths>` fingerprint was NOT
+-  reproducible across clones: `git diff` prints ABBREVIATED blob SHAs in its
+-  `index abc..def` lines, and the abbreviation length depends on the clone's
+-  object count — so the diff *text* (and its sha256) differs between
+-  environments even though every full blob ID is identical (author host:
+-  `608e85d7…`; maintainer fresh clone: `881915…`; both superseding the
+-  pre-repair `87feee61…`). Two reproducible fingerprints replace it:
+-    - **Canonical diff (abbreviation-independent):** sha256 of
+-      `git --no-pager diff --no-color --full-index d0119453c30a8a395d7ea26e89d8e6581c2f2165 -- <the 9 reviewed paths, in the order listed above>`
+-      = `fb6661a047fd24924fb22ab6445c4928969739347116b6d61824345cc63e64ad`.
+-      `--full-index` emits full 40-hex blob SHAs (removing the abbreviation
+-      divergence); `--no-color`/`--no-pager` remove tty-dependent bytes.
+-    - **Content-only (fully portable):** sha256 of the newline-terminated,
+-      `LC_ALL=C`-sorted `"<blob-object-id>  <path>"` lines for the 9 reviewed
+-      paths = `f1a83909ff70de705be252764d510a186508dbd6cdafd702611eea0c7c53ace7`.
+-      This depends only on the nine content-addressed blob IDs listed above
+-      (independently confirmed), not on any git diff / git-version formatting,
+-      and is the primary integrity anchor.
+-  The review-board records themselves (`route-feasibility.md`, this file) are
+-  review scaffolding, not the reviewed deliverable, and are excluded from the
+-  reviewed-path set.
+-- **Data transmitted (if authorized):** the `main..<reviewed-tip>` diff of the 9
+-  reviewed paths above. No credentials, secrets, provider keys, or run-state
+-  stores are included.
+-- **Proposed family/provider/model/connector routes:** see the per-seat table in
+-  `route-feasibility.md` — all currently `unresolved — not probed` with an
+-  account column; each must be filled with an exact
+-  account/provider/family/model/connector + observation time + retry/expiry
+-  before any transmission.
+-- **Prompt/packet hashes:** no review prompt has been generated (no round
+-  dispatched). Review prompts would be generated from the governed review
+-  templates at dispatch time, under maintainer authorization, and hashed then.
++The Gemini seats are covered by advisory (author-family, non-countable) fallbacks
++only; they are queued for re-adjudication to a real Gemini review when AGY is
++repaired to ≥1.1.1 (`re_adjudication_queue[].id: ra-gemini-eh9-eh12`). Full
++verify-lifecycle (D.6) certification would require either that real Gemini
++re-adjudication or a maintainer certification decision — out of scope for this
++D.5-bounded run.
+ 
+-## Maintainer / operator action required to proceed
++## Guardrails
+ 
+-External transmission is authorized; the blocker is now route/composition
+-readiness, which requires an action this orchestrator will not take unilaterally
+-(upgrading substrate software or changing the board composition are both outside
+-the default-deny envelope):
+-
+-- **Repair the Gemini route** — upgrade AGY to ≥1.1.1 on the review host (and
+-  establish + attest the GLM serving-provider route), then re-probe. When ≥3
+-  non-author families are route-ready, dispatch the board within the 3-round
+-  ceiling, recording each round against a new immutable target SHA with the prior
+-  finding's disposition; and/or
+-- **Authorize a composition change** — e.g., a declared provider-limited-fallback
+-  board with a `harness_blocked_families[]` entry for the blocked Gemini seat + a
+-  `re_adjudication_queue[]` item, or an explicit substitute family/provider. Any
+-  such change is default-deny until explicitly authorized.
+-
+-Until one of the above, the review remains HELD, 0 rounds consumed, and this
+-evidence is preserved. No provider-wide availability boolean, silent
+-substitution, evidence upgrade, or capability-score evidence is used.
++No provider-wide availability boolean; no silent substitution beyond the
++explicitly-authorized claude-advisory coverage; no evidence upgrade; capability
++scores are never review/certification evidence. provider-limited fallback is
++warning-only and is never marketed as strict-P3 closure.
+diff --git a/review-board/eh9-eh12/route-feasibility.md b/review-board/eh9-eh12/route-feasibility.md
+index 248bef8..74c28f2 100644
+--- a/review-board/eh9-eh12/route-feasibility.md
++++ b/review-board/eh9-eh12/route-feasibility.md
+@@ -1,76 +1,75 @@
+ ---
+ id: eh9-eh12-route-feasibility
+ type: review
+ status: in_progress
+ source: claude
+ created: 2026-07-18
+ ---
+ 
+ # eh9-eh12 — lifecycle-board route-feasibility record
+ 
+ **Reviewed implementation target:** the eh9-eh12 deliverable content on the live
+ PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
+ (`claude/eh9-eh12`), identified by the reviewed-path blob + diff hashes recorded
+ in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
+ **Routes PROBED (UTC):** 2026-07-19T07:31:08Z (external transmission was
+ authorized by the maintainer; route probing performed; no reviewer dispatched —
+ see outcome).
+ **Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
+ 
+ ## Author-family exclusion — SATISFIED (not an infeasibility)
+ 
+ Deliverable author family `claude` (declared in
+ `manifests/eh9-eh12.yaml`) is excluded from every certifying seat; exclusion is
+ satisfied by the planned non-author Codex/Gemini/GLM bench. A Claude self-review,
+ if produced, is advisory-only and never counted.
+ 
+ ## Per-seat route readiness (PROBED via scripts/cli-probe.sh @ 2026-07-19T07:31:08Z)
+ 
+ Recorded per exact **account / provider / family / model / connector**. No
+ provider-wide/slice-wide availability boolean; no silent substitution.
+ 
+ | phase/role(s) | family | account | provider | model | connector (observed) | readiness | reason | observed (UTC) | retry/expiry |
+ |---|---|---|---|---|---|---|---|---|---|
+ | B.1 peer, D.2 adversarial, D.5 verifier | codex | not resolved | openai | not resolved | codex CLI `codex-cli 0.144.5` (binary healthy) | **binary healthy; dispatch/auth not completed** | board halted on the Gemini seat before any dispatch; account/auth not confirmed | 2026-07-19T07:31:08Z | re-probe + auth-confirm at dispatch under maintainer authority |
+ | B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
+ | B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (serving provider; attested-third-party) | not resolved (`opencode run --model <provider/model>` at dispatch) | OpenCode `opencode 1.18.3` substrate healthy + NeuralWatt creds PRESENT in env (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set; values not printed) | **route-credentialed; live verdict not yet probed** | CORRECTION: creds are provisioned via env (global `~/.config/llm-dev/neuralwatt.env`); my earlier file-based "not established" was a FALSE NEGATIVE. A live opencode→NeuralWatt verdict + route-attestation remain to confirm at dispatch. | creds re-checked 2026-07-19T14:20:49Z | live-probe + attest at dispatch |
+ | author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
+ 
+-## Feasibility outcome — board INFEASIBLE as composed
++## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+ 
+-The lifecycle-board floor requires **≥3 non-author families** on B.1 / D.2 and
+-**≥3 verifier families** on D.5. As probed, the countable non-author bench
+-reaches only two:
++The strict ≥3-non-author-family floor cannot be met (Gemini down). The maintainer
++authorized (2026-07-19) a **provider-limited-fallback** board:
+ 
+-- **Codex seat: binary healthy** (`codex-cli 0.144.5`).
+-- **GLM seat: route-credentialed** — NeuralWatt creds present in env (live verdict
+-  still to confirm at dispatch). *(Corrected from the earlier false negative.)*
+-- **Gemini seat: HARD-BLOCKED** — AGY 1.0.8 is version-incompatible (needs
+-  ≥1.1.1); direct Gemini retired; no fallback. This is the sole remaining floor
+-  blocker.
++- **Codex seat: route-ready** (`codex-cli 0.144.5`) — real dispatches (verified:
++  B.1 codex peer produced a genuine verdict).
++- **GLM seat: route-credentialed** — NeuralWatt creds present in env; real
++  dispatch (glm's B.1 attempt hit an opencode nested-dispatch permission refusal;
++  retried with a hardened prompt).
++- **Gemini seat: HARD-BLOCKED** (AGY 1.0.8 < 1.1.1; direct Gemini retired) →
++  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
++  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
++  for re-adjudication to a real Gemini review when AGY ≥1.1.1 is restored.
+ 
+-So **2 of the 3** required non-author families are route-ready; the third
+-(Gemini) is down. Reaching the ≥3 floor requires either **repairing the Gemini
+-route (AGY ≥1.1.1)** or an explicitly **authorized composition change**
+-(family/provider substitution, or a declared provider-limited-fallback board
+-with Gemini harness-blocked). Both are **default-deny** without explicit
+-maintainer authorization. Therefore the board cannot be dispatched as composed,
+-and D.5 cannot be reached without repairing Gemini or authorizing a composition
+-change.
++So the board runs with two real non-author reviews (codex + glm) plus an advisory
++author-family covering fallback for the blocked Gemini seat, driven to **D.5**.
++This is warning-only and NEVER a strict-P3 claim; full D.6 certification would
++require the Gemini re-adjudication (AGY repair) or a maintainer certification
++decision — out of scope for this D.5-bounded run.
+ 
+ ## Rules honored
+ 
+ - No provider-wide or slice-wide availability boolean; each seat carries its own
+   exact observed state.
+ - No silent substitution of family/provider/trust-tier/board-composition —
+   default-deny pending explicit maintainer authorization.
+ - No evidence upgrade; capability scores are NEVER review or certification
+   evidence.
+ - Before any transmission each countable seat must carry an exact
+   account/provider/family/model/connector + observation time + retry/expiry.
+ 
+ ## Failed routes
+ 
+ - **gemini / google / AGY** — `agy_status=version_incompatible` (`agy 1.0.8` <
+   required `≥1.1.1`); `HALT google-family-agy-unavailable`; observed
+   2026-07-19T07:31:08Z; retry after AGY repair to ≥1.1.1.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'set -e
+python3 examples/eh9-first-party-round-trip-fixture.py
+bash examples/eh12-runner-order-fixture.sh
+bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml
+bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml
+bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+hook: PostToolUse
+hook: PostToolUse Completed
+ succeeded in 3901ms:
+  PASS producer dispatch rc=0 (--cli-binary + --test-mode + --append-receipt)
+  PASS appended receipt is a first-party B.1/peer/claude fallback receipt
+  PASS receipt carries no attested-third-party/router route metadata (plain first-party)
+  PASS artifact/result/receipt are mutually bound (output + prompt sha256, result path)
+  PASS verify-lifecycle accepts the appended receipt (provider-limited-fallback)
+  PASS negative control A: removing the appended receipt makes verification FAIL
+  PASS negative control B: corrupting the receipt's bound artifact hash makes verification FAIL
+  PASS production guard intact: --skip-dispatch-verification refused without LLM_DEV_TEST_FIXTURE=1
+eh9-first-party-round-trip-fixture: PASS
+  PASS ordered python_fixtures=() array exists
+  PASS migrated EH-1/2/5/6/7 + EH-9 rows retain exact declared order and labels
+  PASS runner maps exit 2 = honest skip
+  PASS runner loop is sequential (no background jobs / concurrency)
+  PASS loop emits headings in declared array order (sequential)
+  PASS exit 0 -> pass (not recorded in failed[]/skipped[])
+  PASS exit 2 -> honest skip (recorded in skipped[])
+  PASS exit 5 -> failure (recorded in failed[])
+eh12-runner-order-fixture: PASS
+verify-schema: validating manifests/eh9-eh12.yaml against /Users/Jonathan_Oh/Developer/wt-eh9-eh12/manifest/deliverable-manifest.schema.yaml
+ok -- validation done
+verify-schema: OK (1 manifests validated)
+verify-p3: OK — all manifests satisfy strict P3 (user-facing extension checked on 0 of 1 manifests)
+verify-changed-path-scope: OK (28 changed path(s) within scope)
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "git status --short
+git rev-parse HEAD
+rg -n -i \"held|unauthor|authorized|running|73ab70e|anchor|fallback_roles_used|affected_role|advisory|non-countable|countable|harness.block|provider.limited|round 1|round 2|B\\.1\" manifests/eh9-eh12.yaml review-board/eh9-eh12/lifecycle-review-held.md review-board/eh9-eh12/route-feasibility.md docs/trackers/eh9-eh12.md docs/logs/2026-07-18_eh9-eh12.md" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+ M review-board/eh9-eh12/B.1-dispatch-intent.yaml
+?? review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.md
+?? review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.raw.txt
+?? review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.stderr.txt
+?? review-board/eh9-eh12/prompts/B.1-codex-peer.r2.prompt.md
+d61fcae2e5df464f04e6254dcab61f3113aceaed
+manifests/eh9-eh12.yaml:9:  receipt → scripts/verify-lifecycle.sh --mode provider-limited-fallback
+manifests/eh9-eh12.yaml:19:# Review tier / budget / route feasibility / held authority — NOT manifest
+manifests/eh9-eh12.yaml:26:#     -> docs/trackers/eh9-eh12.md, review-board/eh9-eh12/lifecycle-review-held.md.
+manifests/eh9-eh12.yaml:30:#   * Merge/lifecycle authority is HELD (draft PR only; external transmission
+manifests/eh9-eh12.yaml:31:#     unauthorized). merge_authority.mode below is `recommendation_only` (the
+manifests/eh9-eh12.yaml:33:#     -> review-board/eh9-eh12/lifecycle-review-held.md, docs/trackers/eh9-eh12.md.
+manifests/eh9-eh12.yaml:115:# meta-consolidator). Each non-author seat is countable ONLY when its exact
+manifests/eh9-eh12.yaml:118:# unresolved/not-probed; external transmission unauthorized).
+manifests/eh9-eh12.yaml:123:  - phase: "B.1"
+manifests/eh9-eh12.yaml:175:    description: "The lifecycle-board seat plan has no gaps: three non-author families (codex/gemini/glm) hold B.1/D.2/D.5 seats and the author family (claude) is excluded from every counted seat."
+manifests/eh9-eh12.yaml:181:    description: "At D.6 the canonical B.1/D.2 verdicts and the final approval exist. (Forward D.6 gate: unmet while the lifecycle board is HELD; see review-board/eh9-eh12/lifecycle-review-held.md.)"
+manifests/eh9-eh12.yaml:183:      command: "test -f docs/reviews/eh9-eh12-B.1-canonical-verdict.md && test -f docs/reviews/eh9-eh12-D.2-canonical-verdict.md && test -f docs/reviews/eh9-eh12-final-approval.md"
+manifests/eh9-eh12.yaml:201:# Provider-limited-fallback composition (maintainer-authorized 2026-07-19:
+manifests/eh9-eh12.yaml:202:# "run the fallback board (Gemini harness-blocked)"). The Google/Gemini family
+manifests/eh9-eh12.yaml:206:# seats are harness-blocked and queued for re-adjudication. Warning-only —
+manifests/eh9-eh12.yaml:211:fallback_evidence_mode: provider_limited_fallback
+manifests/eh9-eh12.yaml:213:harness_blocked_families:
+manifests/eh9-eh12.yaml:216:    # Gemini holds a different role per phase (B.1 alignment, D.2 peer, D.5
+manifests/eh9-eh12.yaml:217:    # verifier); affected_role is omitted rather than mislabel all three as one.
+manifests/eh9-eh12.yaml:218:    affected_phases: [B.1, D.2, D.5]
+manifests/eh9-eh12.yaml:224:    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
+manifests/eh9-eh12.yaml:228:provider_limited_review_exception:
+manifests/eh9-eh12.yaml:229:  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
+manifests/eh9-eh12.yaml:231:  fallback_roles_used: [alignment, peer, verifier]
+manifests/eh9-eh12.yaml:234:  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
+manifests/eh9-eh12.yaml:235:  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
+manifests/eh9-eh12.yaml:255:  provider-limited-fallback labeling is warning-only and must NEVER be claimed
+docs/logs/2026-07-18_eh9-eh12.md:15:python-fixture runner in `verify-all.sh`). Maintainer-authorized for
+docs/logs/2026-07-18_eh9-eh12.md:33:   non-strict / `provider_limited_fallback: true` receipt, `verify-lifecycle`
+docs/logs/2026-07-18_eh9-eh12.md:34:   accepts it in `--mode provider-limited-fallback` (with a small
+docs/logs/2026-07-18_eh9-eh12.md:35:   fixture-authored `provider_limited_review_exception` manifest) — not strict-p3.
+docs/logs/2026-07-18_eh9-eh12.md:47:  provider-limited-fallback` accepts the appended receipt. 8 assertions.
+docs/logs/2026-07-18_eh9-eh12.md:59:  **exit 0**, 8/8 PASS: producer dispatch rc=0; first-party B.1/peer/claude
+docs/logs/2026-07-18_eh9-eh12.md:61:  mutual binding; positive accept (`status=provider_limited_fallback_complete`);
+docs/logs/2026-07-18_eh9-eh12.md:106:composition (manifest `model_assignments`): B.1/D.2 peer+alignment+adversarial
+docs/logs/2026-07-18_eh9-eh12.md:111:**Outcome: lifecycle review HELD** — for two reasons, neither being
+docs/logs/2026-07-18_eh9-eh12.md:112:author-family exclusion: (1) external review transmission is NOT authorized by
+docs/logs/2026-07-18_eh9-eh12.md:114:(probing not authorized/performed; no credentialed live probe is required for
+docs/logs/2026-07-18_eh9-eh12.md:123:Round 4). Any Claude self-review would be advisory-only.
+docs/logs/2026-07-18_eh9-eh12.md:134:`review-board/eh9-eh12/lifecycle-review-held.md`, distinct from later
+docs/logs/2026-07-18_eh9-eh12.md:141:(held because transmission is unauthorized and exact routes are not yet
+docs/logs/2026-07-18_eh9-eh12.md:144:explicit `unresolved — not probed` values; and the held packet was re-frozen to
+docs/logs/2026-07-18_eh9-eh12.md:146:transmission remains unauthorized.
+docs/logs/2026-07-18_eh9-eh12.md:148:## Lifecycle board — AUTHORIZED + RUNNING (2026-07-19; supersedes the HELD state above)
+docs/logs/2026-07-18_eh9-eh12.md:150:The maintainer subsequently authorized external transmission, the
+docs/logs/2026-07-18_eh9-eh12.md:151:provider-limited-fallback board (Gemini harness-blocked), and — because the
+docs/logs/2026-07-18_eh9-eh12.md:152:schema requires the blocked seats to be covered — claude-sonnet ADVISORY
+docs/logs/2026-07-18_eh9-eh12.md:153:(author-family, warning-only, NON-COUNTABLE) covering fallbacks for the Gemini
+docs/logs/2026-07-18_eh9-eh12.md:158:  1.18.3); Gemini HARD-BLOCKED (`agy 1.0.8` < 1.1.1) → claude-sonnet advisory
+docs/logs/2026-07-18_eh9-eh12.md:163:- B.1 round 1: codex peer → "Request changes" (approved implementation; flagged
+docs/logs/2026-07-18_eh9-eh12.md:168:Superseded claims: "external transmission unauthorized" and "0 dispatches" above
+docs/logs/2026-07-18_eh9-eh12.md:169:reflect the pre-authorization state only. Current: transmission authorized;
+docs/logs/2026-07-18_eh9-eh12.md:170:real dispatches executed; rounds CLOSED still 0 (B.1 not yet consolidated clean).
+docs/logs/2026-07-18_eh9-eh12.md:172:## Guardrails held
+docs/logs/2026-07-18_eh9-eh12.md:175:- provider-limited-fallback is warning-only — never a strict-P3 claim.
+review-board/eh9-eh12/route-feasibility.md:14:in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
+review-board/eh9-eh12/route-feasibility.md:16:authorized by the maintainer; route probing performed; no reviewer dispatched —
+review-board/eh9-eh12/route-feasibility.md:25:if produced, is advisory-only and never counted.
+review-board/eh9-eh12/route-feasibility.md:34:| B.1 peer, D.2 adversarial, D.5 verifier | codex | not resolved | openai | not resolved | codex CLI `codex-cli 0.144.5` (binary healthy) | **binary healthy; dispatch/auth not completed** | board halted on the Gemini seat before any dispatch; account/auth not confirmed | 2026-07-19T07:31:08Z | re-probe + auth-confirm at dispatch under maintainer authority |
+review-board/eh9-eh12/route-feasibility.md:35:| B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
+review-board/eh9-eh12/route-feasibility.md:36:| B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (serving provider; attested-third-party) | not resolved (`opencode run --model <provider/model>` at dispatch) | OpenCode `opencode 1.18.3` substrate healthy + NeuralWatt creds PRESENT in env (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set; values not printed) | **route-credentialed; live verdict not yet probed** | CORRECTION: creds are provisioned via env (global `~/.config/llm-dev/neuralwatt.env`); my earlier file-based "not established" was a FALSE NEGATIVE. A live opencode→NeuralWatt verdict + route-attestation remain to confirm at dispatch. | creds re-checked 2026-07-19T14:20:49Z | live-probe + attest at dispatch |
+review-board/eh9-eh12/route-feasibility.md:37:| author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
+review-board/eh9-eh12/route-feasibility.md:39:## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+review-board/eh9-eh12/route-feasibility.md:42:authorized (2026-07-19) a **provider-limited-fallback** board:
+review-board/eh9-eh12/route-feasibility.md:45:  B.1 codex peer produced a genuine verdict).
+review-board/eh9-eh12/route-feasibility.md:47:  dispatch (glm's B.1 attempt hit an opencode nested-dispatch permission refusal;
+review-board/eh9-eh12/route-feasibility.md:50:  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
+review-board/eh9-eh12/route-feasibility.md:51:  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
+review-board/eh9-eh12/route-feasibility.md:54:So the board runs with two real non-author reviews (codex + glm) plus an advisory
+review-board/eh9-eh12/route-feasibility.md:68:- Before any transmission each countable seat must carry an exact
+review-board/eh9-eh12/lifecycle-review-held.md:2:id: eh9-eh12-lifecycle-review-held
+review-board/eh9-eh12/lifecycle-review-held.md:9:# eh9-eh12 — lifecycle-board status (AUTHORIZED + RUNNING; provider-limited fallback)
+review-board/eh9-eh12/lifecycle-review-held.md:11:> Supersedes the earlier "HELD / external transmission unauthorized" state. The
+review-board/eh9-eh12/lifecycle-review-held.md:12:> maintainer authorized external transmission and the provider-limited-fallback
+review-board/eh9-eh12/lifecycle-review-held.md:13:> board (Gemini harness-blocked), then explicitly authorized claude-sonnet
+review-board/eh9-eh12/lifecycle-review-held.md:14:> ADVISORY covering fallbacks for the blocked Gemini seats. This record and the
+review-board/eh9-eh12/lifecycle-review-held.md:16:> `docs/logs/2026-07-18_eh9-eh12.md`) are reconciled to that running state
+review-board/eh9-eh12/lifecycle-review-held.md:17:> (addresses the codex B.1 finding #1 record-inconsistency).
+review-board/eh9-eh12/lifecycle-review-held.md:21:- **External review transmission: AUTHORIZED** by the maintainer (2026-07-19).
+review-board/eh9-eh12/lifecycle-review-held.md:22:- **Board composition: provider-limited fallback**, maintainer-authorized —
+review-board/eh9-eh12/lifecycle-review-held.md:24:  (B.1 alignment, D.2 peer, D.5 verifier) are harness-blocked (AGY 1.0.8 <
+review-board/eh9-eh12/lifecycle-review-held.md:26:  in the manifest) and COVERED by **claude-sonnet ADVISORY** fallback receipts —
+review-board/eh9-eh12/lifecycle-review-held.md:27:  author-family, warning-only, NON-COUNTABLE — per explicit maintainer
+review-board/eh9-eh12/lifecycle-review-held.md:33:## Reviewed target (content-addressed; no stale pinned anchor)
+review-board/eh9-eh12/lifecycle-review-held.md:38:does NOT pin a fixed manifest blob (the earlier pinned `73ab70e…` went stale when
+review-board/eh9-eh12/lifecycle-review-held.md:39:the fallback composition landed — codex B.1 finding #1); the authoritative
+review-board/eh9-eh12/lifecycle-review-held.md:40:per-round content anchors are the dispatch-result + lifecycle-receipt records
+review-board/eh9-eh12/lifecycle-review-held.md:49:- **B.1 round 1:** codex peer → COMPLETED, verdict "Request changes" (approved the
+review-board/eh9-eh12/lifecycle-review-held.md:52:  call; retried with a hardened prompt). Gemini alignment → claude-sonnet advisory
+review-board/eh9-eh12/lifecycle-review-held.md:54:- Subsequent rounds/phases (B.1 r2, D.2, D.5) recorded as they run.
+review-board/eh9-eh12/lifecycle-review-held.md:55:- **Review rounds CLOSED so far: 0** (B.1 not yet consolidated clean).
+review-board/eh9-eh12/lifecycle-review-held.md:59:The Gemini seats are covered by advisory (author-family, non-countable) fallbacks
+review-board/eh9-eh12/lifecycle-review-held.md:69:explicitly-authorized claude-advisory coverage; no evidence upgrade; capability
+review-board/eh9-eh12/lifecycle-review-held.md:70:scores are never review/certification evidence. provider-limited fallback is
+docs/trackers/eh9-eh12.md:15:Claude self-review is advisory-only).
+docs/trackers/eh9-eh12.md:29:| Lifecycle review | **RUNNING (provider-limited fallback)** — maintainer-authorized 2026-07-19 (external transmission + fallback board + claude-sonnet ADVISORY coverage of the harness-blocked Gemini seats). Real dispatches: codex + glm (route-ready non-author); Gemini covered by advisory author-family fallback (warning-only, non-countable), re-adjudicated when AGY ≥1.1.1. Driven to D.5; NOT strict-P3; ≤3 rounds. See `review-board/eh9-eh12/`. |
+docs/trackers/eh9-eh12.md:30:| Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main`; current head = the live `claude/eh9-eh12` branch tip (a mutable pointer — see the PR/`git`, not a literal SHA restated here). The reviewed implementation content is content-addressed by the blob + diff hashes in [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md), distinct from later docs/review bookkeeping. `Closes #138` (takes effect on merge only) |
+docs/trackers/eh9-eh12.md:38:  --mode provider-limited-fallback` ACCEPTS the appended receipt; artifact/result/
+docs/trackers/eh9-eh12.md:49:- provider-limited-fallback is warning-only — **never** a strict-P3 claim.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,240p' review-board/eh9-eh12/B.1-codex-peer.r1.md
+sed -n '1,220p' docs/trackers/eh9-eh12.md
+sed -n '1,230p' docs/logs/2026-07-18_eh9-eh12.md
+sed -n '1,140p' review-board/eh9-eh12/route-feasibility.md" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+sed: review-board/eh9-eh12/B.1-codex-peer.r1.md: No such file or directory
+---
+id: eh9-eh12-tracker
+type: tracker
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 tracker (Move 6, slice 2 of 7)
+
+**Items:** EH-9 (issue #138) + EH-12.
+**Review tier:** **lifecycle board** (driven by EH-12) — NOT strict-P3 certification.
+EH-9 alone is fixture-review/no-board (spike = ZERO-EDIT-FEASIBLE).
+**Author family:** Claude/Anthropic (excluded from every certifying seat; any
+Claude self-review is advisory-only).
+**Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12`.
+**Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240 merge
+`8a19ceab`; post-merge Ontos log at HEAD `d011945`).
+**Manifest:** [`manifests/eh9-eh12.yaml`](../../manifests/eh9-eh12.yaml).
+**Spec:** [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md).
+
+## Status
+
+| Phase | State |
+|---|---|
+| A (spec) | complete — [`docs/specs/eh9-eh12-spec.md`](../specs/eh9-eh12-spec.md) (acceptance matrices + migration inventory + order-preservation proof) |
+| C (implementation) | complete — EH-9 fixture + EH-12 runner + focused regression, all registered and green locally |
+| Verification | complete locally — see [`docs/logs/2026-07-18_eh9-eh12.md`](../logs/2026-07-18_eh9-eh12.md) |
+| Lifecycle review | **RUNNING (provider-limited fallback)** — maintainer-authorized 2026-07-19 (external transmission + fallback board + claude-sonnet ADVISORY coverage of the harness-blocked Gemini seats). Real dispatches: codex + glm (route-ready non-author); Gemini covered by advisory author-family fallback (warning-only, non-countable), re-adjudicated when AGY ≥1.1.1. Driven to D.5; NOT strict-P3; ≤3 rounds. See `review-board/eh9-eh12/`. |
+| Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main`; current head = the live `claude/eh9-eh12` branch tip (a mutable pointer — see the PR/`git`, not a literal SHA restated here). The reviewed implementation content is content-addressed by the blob + diff hashes in [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md), distinct from later docs/review bookkeeping. `Closes #138` (takes effect on merge only) |
+| Merge | pending maintainer authority — draft PR only; not marked ready, not merged |
+
+## Deliverables
+
+- EH-9: [`examples/eh9-first-party-round-trip-fixture.py`](../../examples/eh9-first-party-round-trip-fixture.py)
+  — synthetic first-party `claude` CLI → `dispatch-family-review.sh`
+  (`--cli-binary` + `--test-mode` + `--append-receipt`) → `verify-lifecycle.sh
+  --mode provider-limited-fallback` ACCEPTS the appended receipt; artifact/result/
+  receipt mutual binding; negative controls (remove + corrupt) fail; fixture-bypass
+  guard (exit 64 without `LLM_DEV_TEST_FIXTURE=1`) preserved. ZERO-EDIT.
+- EH-12: `python_fixtures=()` ordered, sequential, table-driven runner in
+  [`scripts/verify-all.sh`](../../scripts/verify-all.sh) (migrated EH-1/2/5/6/7 in
+  place + registered EH-9 in one line); focused regression
+  [`examples/eh12-runner-order-fixture.sh`](../../examples/eh12-runner-order-fixture.sh).
+
+## Guardrails
+
+- No production dispatch/verifier/schema/trust/certification surface is edited.
+- provider-limited-fallback is warning-only — **never** a strict-P3 claim.
+- #138 stays OPEN until merge; EH-12 is NOT marked complete before merge.
+- `i123-tele` and all later Move-6 slices remain unstarted.
+- Review budget hard ceiling: 3 rounds; never a Round 4.
+---
+id: log_20260718_eh9-eh12
+type: log
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# Implementation log — Move 6 slice 2 `eh9-eh12` (EH-9 + EH-12)
+
+## Context
+
+Move 6 slice 2 of 7. Combined engineering-health slice: EH-9 (issue #138, the
+plain first-party producer round-trip fixture) + EH-12 (table-driven
+python-fixture runner in `verify-all.sh`). Maintainer-authorized for
+implementation; drive through implementation → verification → bounded lifecycle
+review → draft-PR handoff only. Do not begin any later Move 6 slice.
+
+- **Base:** `origin/main` `d0119453c30a8a395d7ea26e89d8e6581c2f2165` (PR #240
+  merge `8a19ceab` is an ancestor; post-merge Ontos log at HEAD `d011945`).
+  Verified live: PR #240 MERGED, issue #138 OPEN.
+- **Branch:** `claude/eh9-eh12`. **Worktree:** `../wt-eh9-eh12` (fresh; the
+  stale `wt-i122-timeout` worktree was NOT reused; no preservation branch merged).
+- **Author family:** Claude/Anthropic (excluded from every certifying seat).
+- **Controlling review tier:** lifecycle board (driven by EH-12) — NOT strict-P3
+  certification. EH-9's fixture-review/no-board floor is subsumed. No strict-P3
+  claim is made.
+
+## Decisions (maintainer-confirmed in plan)
+
+1. **EH-9 = fallback-mode (literal contract).** Use the designed
+   `--cli-binary`/`--test-mode` path exactly. Because `--test-mode` forces a
+   non-strict / `provider_limited_fallback: true` receipt, `verify-lifecycle`
+   accepts it in `--mode provider-limited-fallback` (with a small
+   fixture-authored `provider_limited_review_exception` manifest) — not strict-p3.
+   Both production scripts stay unedited (ZERO-EDIT-FEASIBLE reproduced).
+2. **EH-12 = conservative contiguous migration.** Migrate only the contiguous
+   EH-1/EH-2/EH-5/EH-6/EH-7 block into one ordered `python_fixtures=()` runner in
+   place, register EH-9 there. Zero global reordering; specialized/interleaved
+   blocks untouched. Not a runner redesign.
+
+## Implemented
+
+- `examples/eh9-first-party-round-trip-fixture.py` (commit `9133b97`) — synthetic
+  first-party `claude` CLI → `dispatch-family-review.sh --cli-binary <stub>
+  --test-mode --append-receipt` → `verify-lifecycle.sh --mode
+  provider-limited-fallback` accepts the appended receipt. 8 assertions.
+- `scripts/verify-all.sh` `python_fixtures=()` ordered runner + registered EH-9 +
+  registered `eh12-runner-order-fixture.sh` standalone block (commit `95dec7f`).
+- `examples/eh12-runner-order-fixture.sh` — focused non-vacuous runner regression.
+- `docs/specs/eh9-eh12-spec.md`, `manifests/eh9-eh12.yaml`,
+  `docs/trackers/eh9-eh12.md`, tracker reconciliations, this log.
+
+## Verification results
+
+Focused:
+
+- EH-9 fixture (`python3 examples/eh9-first-party-round-trip-fixture.py`) →
+  **exit 0**, 8/8 PASS: producer dispatch rc=0; first-party B.1/peer/claude
+  fallback receipt; no router/attestation metadata; artifact/result/receipt
+  mutual binding; positive accept (`status=provider_limited_fallback_complete`);
+  negative control A (remove receipt → rc=1 `review_pending`); negative control B
+  (corrupt `output_artifact_sha256` → rc=1 `hash-mismatch`); guard intact
+  (`--skip-dispatch-verification` without `LLM_DEV_TEST_FIXTURE=1` → rc=64).
+- EH-12 runner regression (`bash examples/eh12-runner-order-fixture.sh`) →
+  **exit 0**, 8/8 PASS (array order/labels, exit-2 skip branch, sequential/no
+  concurrency, ordered headings, and 0/2/other → pass/skip/fail ledger routing
+  via the real extracted loop body).
+- EH-9 negative controls: both flip exit 0 → 1 (see above); not disabled by
+  `--skip-dispatch-verification`.
+- Before/after order + heading comparison: 5 migrated headings byte-identical and
+  in order; EH-9 the only new fixture heading; single contiguous diff hunk
+  (`@@ -1679,56 +1679,65 @@`). See spec.
+- `bash -n scripts/verify-all.sh` → OK. `bash -n examples/eh12-runner-order-fixture.sh`
+  → OK. `python3 -m py_compile examples/eh9-first-party-round-trip-fixture.py` → OK.
+- `bash scripts/verify-frontmatter.sh` → OK. `bash scripts/verify-portability.sh` → OK.
+- `git diff --check` → clean.
+- Changed-path scope gate (`verify-changed-path-scope.sh --manifest
+  manifests/eh9-eh12.yaml --base main`) → OK (all changed paths in scope).
+- Frozen surfaces byte-unchanged: `dispatch-family-review.sh`,
+  `verify-lifecycle.sh`, `verify-family-dispatch.sh`, receipt schema,
+  `route_trust.py`, `route_attestation.py` (git diff --quiet vs main).
+
+Aggregate:
+
+- `bash scripts/verify-all.sh` → **exit 0, `verify-all: PASSED`** (skipped:
+  `verify-shellcheck.sh`, `model-routing-neuralwatt-opencode-live-probe.py`).
+  The EH runner ran all six fixtures in order (EH-1, EH-2, EH-5, EH-6, EH-7,
+  EH-9) followed by the registered `eh12-runner-order-fixture.sh` block;
+  `eh9-first-party-round-trip-fixture: PASS` and `eh12-runner-order-fixture:
+  PASS` both green within the full suite. No failures.
+
+Environment skips / honest notes:
+
+- **ShellCheck NOT installed** on the host → the optional ShellCheck pass is
+  skipped honestly (no branch-introduced vs baseline distinction possible here).
+- No credentialed live provider probe was run (not required); the EH-9 fixture is
+  fully synthetic/local.
+- `docs/v2/trackers/implementation.md` reviewed — **no change required**: EH-9 and
+  EH-12 are governed by `docs/trackers/engineering-health.md`; there is no
+  `V2-I*` row corresponding to them.
+
+## Lifecycle review
+
+Combined slice requires a **lifecycle board** (not strict-P3). Proposed
+composition (manifest `model_assignments`): B.1/D.2 peer+alignment+adversarial
+and D.5 ≥3 verifier families using codex/gemini/glm; author family `claude`
+excluded from all certifying seats; `fast-path` consolidation. Offline seat-plan
+(`review-seats.sh --check`) shows no gaps.
+
+**Outcome: lifecycle review HELD** — for two reasons, neither being
+author-family exclusion: (1) external review transmission is NOT authorized by
+the kickoff; and (2) exact per-seat route readiness has not yet been evaluated
+(probing not authorized/performed; no credentialed live probe is required for
+the implementation itself). Author-family exclusion is **satisfied** by the
+planned Codex/Gemini/GLM non-author seats (author `claude` holds only
+author/orchestrator seats); the board is not asserted infeasible. Per-seat route
+rows are `unresolved — not probed` with an account column and must be filled with
+exact account/provider/family/model/connector/observation-time/retry-expiry
+before any transmission. A frozen packet + per-seat route-feasibility record are
+prepared under `review-board/eh9-eh12/`; maintainer authorization is requested
+once. No board round was dispatched (0 rounds consumed; hard ceiling 3; never a
+Round 4). Any Claude self-review would be advisory-only.
+
+## Handoff
+
+`origin/main` re-synced: unchanged at exact base `d0119453` (ancestor of every
+slice commit — no rebase, no conflict). Branch `claude/eh9-eh12` pushed; **draft
+PR #241** opened against `main` (`Closes #138`, effective on merge only). The PR
+head is the **live branch tip** (a mutable pointer — see the PR/`git`); this log
+does not restate a literal head SHA (a commit cannot embed its own resulting
+SHA, and the tip advances with later docs/review bookkeeping). The **reviewed
+implementation target** is content-addressed by the blob + diff hashes in
+`review-board/eh9-eh12/lifecycle-review-held.md`, distinct from later
+docs/review bookkeeping commits. Not marked ready; not merged; #138 not closed
+manually; no tag/release; `i123-tele` not started.
+
+Post-handoff correction (per maintainer): the slice manifest was repaired to
+conform to `manifest/deliverable-manifest.schema.yaml`
+(`verify-schema.sh` + `verify-p3.sh` now exit 0); feasibility wording corrected
+(held because transmission is unauthorized and exact routes are not yet
+evaluated — not because of author-family exclusion, which is satisfied by the
+Codex/Gemini/GLM non-author seats); route rows gained an account column with
+explicit `unresolved — not probed` values; and the held packet was re-frozen to
+the corrected reviewed content. Review rounds consumed remain 0; external
+transmission remains unauthorized.
+
+## Lifecycle board — AUTHORIZED + RUNNING (2026-07-19; supersedes the HELD state above)
+
+The maintainer subsequently authorized external transmission, the
+provider-limited-fallback board (Gemini harness-blocked), and — because the
+schema requires the blocked seats to be covered — claude-sonnet ADVISORY
+(author-family, warning-only, NON-COUNTABLE) covering fallbacks for the Gemini
+seats. The board is being dispatched to D.5 (NOT strict-P3; ≤3 rounds):
+
+- Route probe (`cli-probe.sh` 2026-07-19T07:31:08Z): codex route-ready
+  (`codex-cli 0.144.5`); glm route-credentialed (NeuralWatt env creds; opencode
+  1.18.3); Gemini HARD-BLOCKED (`agy 1.0.8` < 1.1.1) → claude-sonnet advisory
+  covering fallback + re-adjudication queued.
+- Bash allow-rule for `dispatch-family-review.sh` was added by the maintainer and
+  activated on session restart (the auto-mode classifier had blocked the external
+  agents until then).
+- B.1 round 1: codex peer → "Request changes" (approved implementation; flagged
+  metadata reconciliation — addressed in this batch); glm adversarial →
+  operational failure (opencode nested-dispatch refusal), retried with a hardened
+  prompt. Round records + receipts under `review-board/eh9-eh12/`.
+
+Superseded claims: "external transmission unauthorized" and "0 dispatches" above
+reflect the pre-authorization state only. Current: transmission authorized;
+real dispatches executed; rounds CLOSED still 0 (B.1 not yet consolidated clean).
+
+## Guardrails held
+
+- No production dispatch/verifier/schema/trust/certification surface edited.
+- provider-limited-fallback is warning-only — never a strict-P3 claim.
+- #138 stays OPEN until merge; EH-12 recorded implemented/awaiting-merge, NOT
+  complete before merge.
+- `i123-tele` and all later Move-6 slices remain unstarted.
+---
+id: eh9-eh12-route-feasibility
+type: review
+status: in_progress
+source: claude
+created: 2026-07-18
+---
+
+# eh9-eh12 — lifecycle-board route-feasibility record
+
+**Reviewed implementation target:** the eh9-eh12 deliverable content on the live
+PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
+(`claude/eh9-eh12`), identified by the reviewed-path blob + diff hashes recorded
+in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
+**Routes PROBED (UTC):** 2026-07-19T07:31:08Z (external transmission was
+authorized by the maintainer; route probing performed; no reviewer dispatched —
+see outcome).
+**Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
+
+## Author-family exclusion — SATISFIED (not an infeasibility)
+
+Deliverable author family `claude` (declared in
+`manifests/eh9-eh12.yaml`) is excluded from every certifying seat; exclusion is
+satisfied by the planned non-author Codex/Gemini/GLM bench. A Claude self-review,
+if produced, is advisory-only and never counted.
+
+## Per-seat route readiness (PROBED via scripts/cli-probe.sh @ 2026-07-19T07:31:08Z)
+
+Recorded per exact **account / provider / family / model / connector**. No
+provider-wide/slice-wide availability boolean; no silent substitution.
+
+| phase/role(s) | family | account | provider | model | connector (observed) | readiness | reason | observed (UTC) | retry/expiry |
+|---|---|---|---|---|---|---|---|---|---|
+| B.1 peer, D.2 adversarial, D.5 verifier | codex | not resolved | openai | not resolved | codex CLI `codex-cli 0.144.5` (binary healthy) | **binary healthy; dispatch/auth not completed** | board halted on the Gemini seat before any dispatch; account/auth not confirmed | 2026-07-19T07:31:08Z | re-probe + auth-confirm at dispatch under maintainer authority |
+| B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
+| B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (serving provider; attested-third-party) | not resolved (`opencode run --model <provider/model>` at dispatch) | OpenCode `opencode 1.18.3` substrate healthy + NeuralWatt creds PRESENT in env (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set; values not printed) | **route-credentialed; live verdict not yet probed** | CORRECTION: creds are provisioned via env (global `~/.config/llm-dev/neuralwatt.env`); my earlier file-based "not established" was a FALSE NEGATIVE. A live opencode→NeuralWatt verdict + route-attestation remain to confirm at dispatch. | creds re-checked 2026-07-19T14:20:49Z | live-probe + attest at dispatch |
+| author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
+
+## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING
+
+The strict ≥3-non-author-family floor cannot be met (Gemini down). The maintainer
+authorized (2026-07-19) a **provider-limited-fallback** board:
+
+- **Codex seat: route-ready** (`codex-cli 0.144.5`) — real dispatches (verified:
+  B.1 codex peer produced a genuine verdict).
+- **GLM seat: route-credentialed** — NeuralWatt creds present in env; real
+  dispatch (glm's B.1 attempt hit an opencode nested-dispatch permission refusal;
+  retried with a hardened prompt).
+- **Gemini seat: HARD-BLOCKED** (AGY 1.0.8 < 1.1.1; direct Gemini retired) →
+  **covered by claude-sonnet ADVISORY** fallback receipts (author-family,
+  warning-only, NON-COUNTABLE) per explicit maintainer authorization, and queued
+  for re-adjudication to a real Gemini review when AGY ≥1.1.1 is restored.
+
+So the board runs with two real non-author reviews (codex + glm) plus an advisory
+author-family covering fallback for the blocked Gemini seat, driven to **D.5**.
+This is warning-only and NEVER a strict-P3 claim; full D.6 certification would
+require the Gemini re-adjudication (AGY repair) or a maintainer certification
+decision — out of scope for this D.5-bounded run.
+
+## Rules honored
+
+- No provider-wide or slice-wide availability boolean; each seat carries its own
+  exact observed state.
+- No silent substitution of family/provider/trust-tier/board-composition —
+  default-deny pending explicit maintainer authorization.
+- No evidence upgrade; capability scores are NEVER review or certification
+  evidence.
+- Before any transmission each countable seat must carry an exact
+  account/provider/family/model/connector + observation time + retry/expiry.
+
+## Failed routes
+
+- **gemini / google / AGY** — `agy_status=version_incompatible` (`agy 1.0.8` <
+  required `≥1.1.1`); `HALT google-family-agy-unavailable`; observed
+  2026-07-19T07:31:08Z; retry after AGY repair to ≥1.1.1.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "rg --files review-board/eh9-eh12 | sort | rg 'codex-peer|receipt|dispatch-result'" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+review-board/eh9-eh12/B.1-codex-peer.md
+review-board/eh9-eh12/B.1-dispatch-result.yaml
+review-board/eh9-eh12/lifecycle-receipts.yaml
+review-board/eh9-eh12/prompts/B.1-codex-peer.r1.prompt.md
+review-board/eh9-eh12/prompts/B.1-codex-peer.r2.prompt.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,220p' review-board/eh9-eh12/B.1-codex-peer.md
+sed -n '1,240p' review-board/eh9-eh12/B.1-dispatch-result.yaml
+rg -n -A35 -B8 \"codex-peer-r2|codex.*peer|round: 2|round: 1\" review-board/eh9-eh12/lifecycle-receipts.yaml" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+---
+id: eh9-eh12-B.1-codex-peer
+deliverable_id: eh9-eh12
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 Codex Peer Review
+
+## Scope Checked
+
+- Inspected the EH-9/EH-12 spec acceptance matrices and before/after proof, the deliverable manifest and gate prerequisites, both focused fixtures, the real `python_fixtures=()` block in `scripts/verify-all.sh`, the slice tracker, and issue #138.
+- `python3 examples/eh9-first-party-round-trip-fixture.py` passed all eight assertions. It invokes the real `scripts/dispatch-family-review.sh` with `--cli-binary`, `--test-mode`, and `--append-receipt`, then invokes the real `scripts/verify-lifecycle.sh --mode provider-limited-fallback`. The produced receipt is plain first-party, its artifact hash matches both the actual artifact and dispatch result, the positive lifecycle verdict is `provider_limited_fallback_complete`, removing the receipt flips verification to exit 1, corrupting its artifact hash flips verification to exit 1 with `hash-mismatch`, and the fixture-only bypass remains guarded by exit 64 without `LLM_DEV_TEST_FIXTURE=1`.
+- `bash examples/eh12-runner-order-fixture.sh` passed all eight assertions. The production loop retains the prior EH-1, EH-2, EH-5, EH-6, and EH-7 order and byte-identical headings, appends only EH-9, runs serially, and maps exit 0 to pass, exit 2 to `skipped[]`, and every other exit to `failed[]`. The regression extracts and executes the real loop body rather than maintaining a copy.
+- Manifest schema validation and the exact-base changed-path scope gate both passed. The diff against `d0119453c30a8a395d7ea26e89d8e6581c2f2165` stays within declared allowed paths; dispatch, lifecycle/family verifiers, receipt and deliverable schemas, route trust/attestation/redaction helpers, templates, certification surfaces, and release surfaces are byte-unchanged. Shell/Python syntax checks and the seat-plan check also passed.
+- The working tree has no tracked modifications; only review-local `.prompts/` and `.raw/` directories are untracked under the allowed `review-board/eh9-eh12/**` scope.
+
+## Issues Found
+
+1. The provider-limited board state is not internally consistent. `manifests/eh9-eh12.yaml` says the Gemini-harness-blocked composition was maintainer-authorized on 2026-07-19 and cites `review-board/eh9-eh12/lifecycle-review-held.md`, but that cited record still says the composition change is unauthorized, no reviewer was dispatched, and the board remains held. `docs/trackers/eh9-eh12.md`, `docs/logs/2026-07-18_eh9-eh12.md`, and `review-board/eh9-eh12/route-feasibility.md` repeat the obsolete held/unauthorized state. The held packet also pins the manifest blob as `73ab70ef...`, while the reviewed HEAD manifest is `23d79659...` after the fallback-composition commit. Reconcile these records and refresh the content anchor so the authorization reference actually supports the current warning-only board.
+2. The blocked-seat metadata is not phase/role accurate. The manifest assigns Gemini `alignment` at B.1, `peer` at D.2, and `verifier` at D.5, but its single `harness_blocked_families[]` entry labels all three phases with `affected_role: alignment`. In addition, `provider_limited_review_exception.fallback_roles_used` claims alignment/peer/verifier were actually used even though `fallback_route` says the Gemini seats are left uncovered pending re-adjudication and no such fallback artifacts exist yet. Split or omit the misleading singular role and describe only fallback roles actually supplied; keep the uncovered seats explicitly warning-only.
+
+## Verdict
+
+Request changes
+
+The EH-9 and EH-12 implementation itself is focused, mechanically non-vacuous, and green, with no frozen-surface scope creep. The lifecycle metadata must be reconciled before approval because its current authorization, role-coverage, and content-address claims contradict the board being run.
+results:
+- dispatch_id: eh9-eh12-b1-codex-peer
+  capture_id: eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.md
+  prompt_sha256: sha256:36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+  stdin_path: review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.md
+  stdin_sha256: sha256:36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+  exit_code: 0
+  started_at: '2026-07-19T16:49:19Z'
+  ended_at: '2026-07-19T16:56:15Z'
+  raw_output_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.raw.txt
+  raw_output_hash: sha256:e7cd2c2e7ab2ac77ae184019a22e5141d5c96c44912aedcb1910d97619128fa2
+  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.stderr.txt
+  stderr_hash: sha256:0cd80d6daa5dcc8a47e408d6d3e39eab414155d634cf567d2764ce4d33a19a09
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh9-eh12/B.1-codex-peer.md
+  artifact_sha256: sha256:e7cd2c2e7ab2ac77ae184019a22e5141d5c96c44912aedcb1910d97619128fa2
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-19T16:49:19Z'
+    ended_at: '2026-07-19T16:56:15Z'
+    detected_429: false
+    stderr_tail_200: 'cope creep. The lifecycle metadata must be reconciled before
+      approval because its current authorization, role-coverage, and content-address
+      claims contradict the board being run.
+
+
+      tokens used
+
+      149,680'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+- dispatch_id: eh9-eh12-b1-glm-adv
+  capture_id: eh9-eh12-b1-glm-adv.r1.c20260719T165823Z.73645.965c81d24f58b869a3f42ea970887bbf
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: adversarial
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /opt/homebrew/bin/opencode
+  resolved_executable_realpath: /opt/homebrew/lib/node_modules/opencode-ai/bin/opencode.exe
+  cli_version: 1.18.3
+  provider_probe_hash: sha256:040a0c2f71e6c4eb2cf106fa1f059b8a2f2f4e30db79fba2047878a019a0fbc7
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/eh9-eh12/.prompts/eh9-eh12-b1-glm-adv.r1.c20260719T165823Z.73645.965c81d24f58b869a3f42ea970887bbf.md
+  prompt_sha256: sha256:c9493a047d89ece95f2ef49d390a50b12359753d0cff0628bd4d9e4168fdf418
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-19T16:58:25Z'
+  ended_at: '2026-07-19T16:59:29Z'
+  raw_output_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-glm-adv.r1.c20260719T165823Z.73645.965c81d24f58b869a3f42ea970887bbf.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-glm-adv.r1.c20260719T165823Z.73645.965c81d24f58b869a3f42ea970887bbf.stderr.redacted.txt
+  stderr_hash: sha256:821fac698384c853fd85b2cdc45e007dee12b5ca5b83d1a9f6243b1e4588ed33
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh9-eh12/B.1-glm-adversarial.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-19T16:58:25Z'
+    ended_at: '2026-07-19T16:59:29Z'
+    detected_429: false
+    stderr_tail_200: "s -la review-board/receipts.yaml <redacted:secret> <redacted:secret>\
+      \ failed\n\e[91m\e[1mError: \e[0mThe user rejected permission to use this specific\
+      \ tool call."
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: malformed-output
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+1-schema_version: 1
+2-deliverable_id: eh9-eh12
+3-receipts:
+4:- run_id: eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6-peer
+5:  dispatch_id: eh9-eh12-b1-codex-peer
+6:  capture_id: eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6
+7-  deliverable_id: eh9-eh12
+8-  phase: B.1
+9:  round: 1
+10-  role: peer
+11-  family: codex
+12-  actual_executed_family: codex
+13-  provider: codex
+14-  template_id: 03-review-board-peer
+15-  template_version: 1.0.0
+16-  prompt_sha256: 36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+17-  input_artifact_sha256: 36a7709f8bc85fe937f5a0885ccfe89e1d59fbfdd40531ced1a26715f7ce0a3d
+18:  output_artifact_path: review-board/eh9-eh12/B.1-codex-peer.md
+19-  output_artifact_sha256: e7cd2c2e7ab2ac77ae184019a22e5141d5c96c44912aedcb1910d97619128fa2
+20:  transcript_or_log_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.raw.txt
+21:  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6.stderr.txt
+22-  stderr_sha256: 0cd80d6daa5dcc8a47e408d6d3e39eab414155d634cf567d2764ce4d33a19a09
+23-  started_at: '2026-07-19T16:49:19Z'
+24-  ended_at: '2026-07-19T16:56:15Z'
+25-  exit_code: 0
+26-  strict_p3_candidate: true
+27-  provider_limited_fallback: false
+28-  dispatch_intent_path: review-board/eh9-eh12/B.1-dispatch-intent.yaml
+29-  dispatch_result_path: review-board/eh9-eh12/B.1-dispatch-result.yaml
+30-  meta_orchestrator_family: claude
+31-  deliverable_author_family: claude
+32-  dispatch_batch_id: auto-eh9-eh12-B.1-round-1
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "test -e review-board/eh9-eh12/B.1-codex-peer.r2.md; printf '%s\\n' "'$?' in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+1
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-eh9-eh12/review-board/eh9-eh12/B.1-codex-peer.r2.md
+diff --git a/review-board/eh9-eh12/B.1-codex-peer.r2.md b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..260ddb4f7143f15ba628277e39d5ce63324a7e24
+--- /dev/null
++++ b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-B.1-codex-peer-r2
++deliverable_id: eh9-eh12
++phase: B.1
++role: peer
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# B.1 Codex Peer Review (Round 2)
++
++## Round-1 Findings Disposition
++
++1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
++   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
++   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
++   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
++
++   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
++
++2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
++
++## Any New Issues
++
++No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
++
++- `python3 examples/eh9-first-party-round-trip-fixture.py`
++- `bash examples/eh12-runner-order-fixture.sh`
++- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
++
++The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
++
++## Verdict
++
++Request changes
++
++Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/eh9-eh12/B.1-codex-peer.r2.md b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..260ddb4f7143f15ba628277e39d5ce63324a7e24
+--- /dev/null
++++ b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-B.1-codex-peer-r2
++deliverable_id: eh9-eh12
++phase: B.1
++role: peer
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# B.1 Codex Peer Review (Round 2)
++
++## Round-1 Findings Disposition
++
++1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
++   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
++   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
++   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
++
++   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
++
++2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
++
++## Any New Issues
++
++No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
++
++- `python3 examples/eh9-first-party-round-trip-fixture.py`
++- `bash examples/eh12-runner-order-fixture.sh`
++- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
++
++The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
++
++## Verdict
++
++Request changes
++
++Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1,260p' review-board/eh9-eh12/B.1-codex-peer.r2.md" in /Users/Jonathan_Oh/Developer/wt-eh9-eh12
+ succeeded in 0ms:
+---
+id: eh9-eh12-B.1-codex-peer-r2
+deliverable_id: eh9-eh12
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 Codex Peer Review (Round 2)
+
+## Round-1 Findings Disposition
+
+1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
+   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
+   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
+   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
+
+   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
+
+2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
+
+## Any New Issues
+
+No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
+
+- `python3 examples/eh9-first-party-round-trip-fixture.py`
+- `bash examples/eh12-runner-order-fixture.sh`
+- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
+
+The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
+
+## Verdict
+
+Request changes
+
+Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/eh9-eh12/B.1-codex-peer.r2.md b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..260ddb4f7143f15ba628277e39d5ce63324a7e24
+--- /dev/null
++++ b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-B.1-codex-peer-r2
++deliverable_id: eh9-eh12
++phase: B.1
++role: peer
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# B.1 Codex Peer Review (Round 2)
++
++## Round-1 Findings Disposition
++
++1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
++   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
++   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
++   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
++
++   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
++
++2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
++
++## Any New Issues
++
++No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
++
++- `python3 examples/eh9-first-party-round-trip-fixture.py`
++- `bash examples/eh12-runner-order-fixture.sh`
++- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
++
++The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
++
++## Verdict
++
++Request changes
++
++Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+
+codex
+---
+id: eh9-eh12-B.1-codex-peer-r2
+deliverable_id: eh9-eh12
+phase: B.1
+role: peer
+family: codex
+evidence_labels_used: [direct-run]
+status: completed
+---
+
+# B.1 Codex Peer Review (Round 2)
+
+## Round-1 Findings Disposition
+
+1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
+   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
+   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
+   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
+
+   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
+
+2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
+
+## Any New Issues
+
+No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
+
+- `python3 examples/eh9-first-party-round-trip-fixture.py`
+- `bash examples/eh12-runner-order-fixture.sh`
+- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
+- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
+
+The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
+
+## Verdict
+
+Request changes
+
+Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+diff --git a/review-board/eh9-eh12/B.1-codex-peer.r2.md b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..260ddb4f7143f15ba628277e39d5ce63324a7e24
+--- /dev/null
++++ b/review-board/eh9-eh12/B.1-codex-peer.r2.md
+@@ -0,0 +1,40 @@
++---
++id: eh9-eh12-B.1-codex-peer-r2
++deliverable_id: eh9-eh12
++phase: B.1
++role: peer
++family: codex
++evidence_labels_used: [direct-run]
++status: completed
++---
++
++# B.1 Codex Peer Review (Round 2)
++
++## Round-1 Findings Disposition
++
++1. **Partially resolved.** The primary lifecycle-status record, tracker status row, and superseding log section now state `AUTHORIZED + RUNNING`; the obsolete `73ab70e…` manifest pin was removed in favor of per-round receipt anchors. However, the reconciled state is still contradicted inside the reviewed files:
++   - `manifests/eh9-eh12.yaml:30-31` still says merge/lifecycle authority is held and external transmission unauthorized; lines 115-118 still say every review route is unresolved/not probed and transmission unauthorized; and line 181 still describes the lifecycle board as held.
++   - `review-board/eh9-eh12/route-feasibility.md:15-17` still says no reviewer was dispatched. Its Codex row says dispatch/auth was not completed and the board halted before any dispatch, while its GLM row says a live verdict was not yet probed. Those statements contradict the same file's running-state outcome and its later descriptions of real Codex and GLM dispatches.
++   - `review-board/eh9-eh12/route-feasibility.md:12-14` and `docs/trackers/eh9-eh12.md:30` say reviewed-path blob/diff hashes are recorded in `lifecycle-review-held.md`, but that file now removes those hashes and designates per-round dispatch/receipt records as authoritative.
++
++   Round-1 finding 1 therefore remains open: the lifecycle metadata and content-anchor references are not yet internally consistent.
++
++2. **Resolved.** `harness_blocked_families` omits the misleading singular `affected_role` and accurately lists the affected phases. `provider_limited_review_exception`, `fallback_roles_used`, `fallback_route`, and `caveat_text` consistently describe the maintainer-authorized claude-sonnet advisory coverage for the Gemini alignment/peer/verifier seats as author-family, warning-only, non-countable, and pending real-Gemini re-adjudication.
++
++## Any New Issues
++
++No new implementation or scope issue was found. At reviewed target `d61fcae2e5df464f04e6254dcab61f3113aceaed`, all requested direct runs passed:
++
++- `python3 examples/eh9-first-party-round-trip-fixture.py`
++- `bash examples/eh12-runner-order-fixture.sh`
++- `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-p3.sh --manifest manifests/eh9-eh12.yaml`
++- `bash scripts/verify-changed-path-scope.sh --manifest manifests/eh9-eh12.yaml --base d0119453c30a8a395d7ea26e89d8e6581c2f2165`
++
++The implementation remains focused, non-vacuous, green, and within the declared changed-path scope.
++
++## Verdict
++
++Request changes
++
++Finding 2 is closed and the implementation remains approved, but finding 1 is only partially resolved. Reconcile the remaining stale held/no-dispatch statements and the obsolete blob/diff-hash references with the authorized, running, per-round-receipt-anchored state.
+
+tokens used
+48,461

@@ -178,3 +178,82 @@ results:
     provider_id: neuralwatt
   opencode_dispatch_failure_class: malformed-output
   route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+- dispatch_id: eh9-eh12-b1-codex-peer-r2
+  capture_id: eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072
+  round: 2
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.md
+  prompt_sha256: sha256:7d00994c5bae25c94042f2e3cc5eb6ad60d8717e3a5d916081a0f0beda21f1ea
+  stdin_path: review-board/eh9-eh12/.prompts/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.md
+  stdin_sha256: sha256:7d00994c5bae25c94042f2e3cc5eb6ad60d8717e3a5d916081a0f0beda21f1ea
+  exit_code: 0
+  started_at: '2026-07-19T17:25:59Z'
+  ended_at: '2026-07-19T17:27:34Z'
+  raw_output_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.raw.txt
+  raw_output_hash: sha256:e4c10bb35352e165fb059fb79df2a280e9a76d0e65c8c629077e85a0e04073fd
+  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.stderr.txt
+  stderr_hash: sha256:4371f383e1d330211629058a8fbba03fcf27f10de286392ac4b568925b5bda00
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/eh9-eh12/B.1-codex-peer.r2.md
+  artifact_sha256: sha256:e4c10bb35352e165fb059fb79df2a280e9a76d0e65c8c629077e85a0e04073fd
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-19T17:25:59Z'
+    ended_at: '2026-07-19T17:27:34Z'
+    detected_429: false
+    stderr_tail_200: 'ally resolved. Reconcile the remaining stale held/no-dispatch
+      statements and the obsolete blob/diff-hash references with the authorized, running,
+      per-round-receipt-anchored state.
+
+
+      tokens used
+
+      48,461'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

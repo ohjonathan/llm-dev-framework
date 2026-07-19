@@ -10,11 +10,12 @@ created: 2026-07-18
 
 **Reviewed implementation target:** the eh9-eh12 deliverable content on the live
 PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
-(`claude/eh9-eh12`), identified by the reviewed-path blob + diff hashes recorded
-in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
-**Routes PROBED (UTC):** 2026-07-19T07:31:08Z (external transmission was
-authorized by the maintainer; route probing performed; no reviewer dispatched —
-see outcome).
+(`claude/eh9-eh12`), content-addressed per-round via the dispatch-result +
+lifecycle-receipt records under `review-board/eh9-eh12/` (each receipt carries
+input/output_artifact_sha256 + prompt_sha256), not by a mutable head SHA.
+**Routes PROBED (UTC):** 2026-07-19T07:31:08Z; external transmission AUTHORIZED
+(maintainer, 2026-07-19) and the board is RUNNING — real codex + glm dispatches
+have executed (see the outcome section + the review-board round records).
 **Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
 
 ## Author-family exclusion — SATISFIED (not an infeasibility)
@@ -31,9 +32,9 @@ provider-wide/slice-wide availability boolean; no silent substitution.
 
 | phase/role(s) | family | account | provider | model | connector (observed) | readiness | reason | observed (UTC) | retry/expiry |
 |---|---|---|---|---|---|---|---|---|---|
-| B.1 peer, D.2 adversarial, D.5 verifier | codex | not resolved | openai | not resolved | codex CLI `codex-cli 0.144.5` (binary healthy) | **binary healthy; dispatch/auth not completed** | board halted on the Gemini seat before any dispatch; account/auth not confirmed | 2026-07-19T07:31:08Z | re-probe + auth-confirm at dispatch under maintainer authority |
+| B.1 peer, D.2 adversarial, D.5 verifier | codex | ChatGPT auth (live) | openai | codex CLI default (--model auto) | codex CLI `codex-cli 0.144.5` | **route-ready; DISPATCHED** | real B.1 peer dispatches completed (r1 + r2), verdicts + receipts appended; auth + egress confirmed live | 2026-07-19 (dispatched) | re-verify per round |
 | B.1 alignment, D.2 peer, D.5 verifier | gemini | not resolved | google | not resolved | AGY `agy 1.0.8` | **INFEASIBLE** | `agy 1.0.8` is **version-incompatible** — the framework requires stable AGY ≥1.1.1 for the `--print @file` receipt contract; direct Gemini CLI dispatch is RETIRED post 2026-06-18 consumer cutoff with NO legacy fallback. cli-probe terminal: `HALT google-family-agy-unavailable (agy_status=version_incompatible)`. `LLM_DEV_AGY_DISABLE` unset. | 2026-07-19T07:31:08Z | **operator action required:** repair/upgrade AGY to ≥1.1.1, then re-probe |
-| B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (serving provider; attested-third-party) | not resolved (`opencode run --model <provider/model>` at dispatch) | OpenCode `opencode 1.18.3` substrate healthy + NeuralWatt creds PRESENT in env (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY` set; values not printed) | **route-credentialed; live verdict not yet probed** | CORRECTION: creds are provisioned via env (global `~/.config/llm-dev/neuralwatt.env`); my earlier file-based "not established" was a FALSE NEGATIVE. A live opencode→NeuralWatt verdict + route-attestation remain to confirm at dispatch. | creds re-checked 2026-07-19T14:20:49Z | live-probe + attest at dispatch |
+| B.1 adversarial, D.2 alignment, D.5 verifier | glm | NeuralWatt (env-provisioned) | neuralwatt (attested-third-party) | neuralwatt/glm-5.2 | OpenCode `opencode 1.18.3` + NeuralWatt env creds (`NEURALWATT_BASE_URL`/`NEURALWATT_API_KEY`) | **route-credentialed; DISPATCHED** | real dispatch executed — B.1 r1 ran but opencode refused a nested-dispatch tool call so no verdict was written; retried r2 with a hardened prompt (no nested dispatch; always emit verdict) | 2026-07-19 (dispatched) | monitor opencode tool-permission behavior |
 | author seat (A/C/D.6) | claude | n/a | anthropic | n/a | Claude Code `2.1.215` | excluded from certifying seats | author family — advisory-only if ever self-reviewing | 2026-07-19T07:31:08Z | n/a |
 
 ## Feasibility outcome — provider-limited fallback board, AUTHORIZED + RUNNING

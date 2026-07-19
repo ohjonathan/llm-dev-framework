@@ -30,3 +30,38 @@ receipts:
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   dispatch_batch_id: auto-eh9-eh12-B.1-round-1
+  superseded_by_run_id: eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072-peer
+  superseded_at: '2026-07-19T17:27:34Z'
+  supersession_reason: redispatch round 2
+- run_id: eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072-peer
+  dispatch_id: eh9-eh12-b1-codex-peer-r2
+  capture_id: eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072
+  deliverable_id: eh9-eh12
+  phase: B.1
+  round: 2
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 7d00994c5bae25c94042f2e3cc5eb6ad60d8717e3a5d916081a0f0beda21f1ea
+  input_artifact_sha256: 7d00994c5bae25c94042f2e3cc5eb6ad60d8717e3a5d916081a0f0beda21f1ea
+  output_artifact_path: review-board/eh9-eh12/B.1-codex-peer.r2.md
+  output_artifact_sha256: e4c10bb35352e165fb059fb79df2a280e9a76d0e65c8c629077e85a0e04073fd
+  transcript_or_log_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.raw.txt
+  stderr_path: review-board/eh9-eh12/.raw/eh9-eh12-b1-codex-peer-r2.r2.c20260719T172559Z.82821.4db58fa02647d98511f6b1aef9c5e072.stderr.txt
+  stderr_sha256: 4371f383e1d330211629058a8fbba03fcf27f10de286392ac4b568925b5bda00
+  started_at: '2026-07-19T17:25:59Z'
+  ended_at: '2026-07-19T17:27:34Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/eh9-eh12/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/eh9-eh12/B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  dispatch_batch_id: auto-eh9-eh12-B.1-round-2
+  supersedes_run_ids:
+  - eh9-eh12-b1-codex-peer.r1.c20260719T164918Z.47533.5fc5af7b17f61af7870082c4b72154f6-peer
+  supersession_reason: redispatch round 2

@@ -25,11 +25,12 @@ lifecycle_mode: "framework lifecycle"
 #   * Hard review-round ceiling = 3; never a Round 4.
 #     -> docs/trackers/eh9-eh12.md, review-board/eh9-eh12/lifecycle-review-held.md.
 #   * Per-seat route-feasibility record (per exact account/provider/family/
-#     model/connector; default-deny on substitution).
+#     model/connector; default-deny on substitution). Routes probed 2026-07-19.
 #     -> review-board/eh9-eh12/route-feasibility.md.
-#   * Merge/lifecycle authority is HELD (draft PR only; external transmission
-#     unauthorized). merge_authority.mode below is `recommendation_only` (the
-#     schema-valid encoding of "no merge authority asserted by this manifest").
+#   * External review transmission was AUTHORIZED (maintainer, 2026-07-19); the
+#     provider-limited-fallback board is RUNNING (codex + glm real; Gemini
+#     harness-blocked, covered by claude-sonnet ADVISORY). merge_authority.mode
+#     below is `recommendation_only` (no merge authority asserted; draft PR only).
 #     -> review-board/eh9-eh12/lifecycle-review-held.md, docs/trackers/eh9-eh12.md.
 # ---------------------------------------------------------------------------
 merge_authority:
@@ -114,8 +115,9 @@ authorship:
 # Codex/Gemini/GLM seats below. `fast-path` consolidation (no dispatched B.3/D.3
 # meta-consolidator). Each non-author seat is countable ONLY when its exact
 # route + attestation satisfies the current verifier at dispatch time — see
-# review-board/eh9-eh12/route-feasibility.md (all seats currently
-# unresolved/not-probed; external transmission unauthorized).
+# review-board/eh9-eh12/route-feasibility.md (routes probed 2026-07-19: codex
+# route-ready, glm route-credentialed, Gemini harness-blocked → claude-sonnet
+# advisory coverage; external transmission authorized; board running to D.5).
 model_assignments:
   - phase: "A"
     assignments:
@@ -178,7 +180,7 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence
-    description: "At D.6 the canonical B.1/D.2 verdicts and the final approval exist. (Forward D.6 gate: unmet while the lifecycle board is HELD; see review-board/eh9-eh12/lifecycle-review-held.md.)"
+    description: "At D.6 the canonical B.1/D.2 verdicts and the final approval exist. (Forward D.6 gate: this run is D.5-bounded, so D.6/certification is out of scope and this gate is not yet satisfied; see review-board/eh9-eh12/lifecycle-review-held.md.)"
     verification:
       command: "test -f docs/reviews/eh9-eh12-B.1-canonical-verdict.md && test -f docs/reviews/eh9-eh12-D.2-canonical-verdict.md && test -f docs/reviews/eh9-eh12-final-approval.md"
       expect: "exit-0"
