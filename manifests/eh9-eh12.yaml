@@ -213,25 +213,26 @@ fallback_evidence_mode: provider_limited_fallback
 harness_blocked_families:
   - family: gemini
     provider: google
+    # Gemini holds a different role per phase (B.1 alignment, D.2 peer, D.5
+    # verifier); affected_role is omitted rather than mislabel all three as one.
     affected_phases: [B.1, D.2, D.5]
-    affected_role: alignment
     blockage_category: cli_unavailable
     blockage_evidence_path: review-board/eh9-eh12/blockage-evidence/agy-version-incompatible.txt
     blockage_evidence_sha256: 62a4b2639f051d76a81bfad3531d23716772946442b9d15f48d1a46776871cfa
     first_observed: "2026-07-19T07:31:08Z"
     retry_policy: "re-probe after AGY repaired to >=1.1.1; cli-probe HALT google-family-agy-unavailable (agy 1.0.8 version-incompatible)"
-    fallback_route: "seat left uncovered pending re-adjudication; NOT substituted by the author family"
+    fallback_route: "claude-sonnet ADVISORY covering fallback (warning-only, author-family, non-countable) per maintainer authorization 2026-07-19; re-adjudicated to real Gemini when AGY >=1.1.1 is restored"
     re_adjudication_owner: "Jonathan Oh"
     re_adjudication_ref: ra-gemini-eh9-eh12
 
 provider_limited_review_exception:
-  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host; the board runs with codex + glm only."
+  scope: "Gemini-family seats (B.1 alignment, D.2 peer, D.5 verifier) are unreachable on the review host (AGY 1.0.8 < 1.1.1). The two route-ready non-author families (codex + glm) hold their seats; the blocked Gemini seats are covered by claude-sonnet ADVISORY (warning-only, author-family, non-countable) fallback receipts."
   strict_p3_roles_unsatisfied: [alignment, peer, verifier]
   fallback_roles_used: [alignment, peer, verifier]
   evidence_type: framework_fallback_evidence
   strict_p3_certified: false
-  authorization_ref: "maintainer authorization 2026-07-19 ('run the fallback board (Gemini harness-blocked)'); review-board/eh9-eh12/lifecycle-review-held.md"
-  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1) and queued for re-adjudication; provider-limited fallback is warning-only and must never be marketed as strict closure."
+  authorization_ref: "maintainer authorization 2026-07-19: 'run the fallback board (Gemini harness-blocked)' + explicit authorization of claude-sonnet ADVISORY covering fallbacks for the Gemini seats; recorded in review-board/eh9-eh12/lifecycle-review-held.md"
+  caveat_text: "Strict P3 is NOT certified. The Gemini seats are harness-blocked (AGY < 1.1.1); they are covered by claude-sonnet ADVISORY fallback receipts that are author-family, warning-only, and NON-COUNTABLE, and queued for re-adjudication to real Gemini when AGY >=1.1.1 is restored. Provider-limited fallback is warning-only and must never be marketed as strict closure."
 
 re_adjudication_queue:
   - id: ra-gemini-eh9-eh12
