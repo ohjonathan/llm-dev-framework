@@ -472,26 +472,42 @@ def _rrs_store_lookup(store_path, rrs_hash):
     route_resolution_sha256 against an L1 run-state store. Returns
     (status, found, note) with status in {'available', 'unavailable'}.
 
-    Opens SQLite through a read-only URI (`mode=ro`): it NEVER creates the
-    database, applies DDL/triggers, commits, repairs, initializes, or migrates;
-    runs exactly ONE narrow SELECT keyed by route_resolution_sha256; and closes
-    the handle deterministically. A missing / empty / invalid / locked store is
-    reported as 'unavailable' — no database or sidecar (-wal/-shm/-journal) file
-    is ever created. Uses stdlib sqlite3 only and does NOT touch the frozen
-    run-state writer/engine (no RunStateStore construction, which would open
-    writable and re-apply triggers)."""
+    Opens SQLite through an IMMUTABLE read-only URI (`immutable=1`): SQLite reads
+    the main database file directly and bypasses locking and the WAL/-shm
+    mechanism entirely, so it NEVER creates or consults a `-wal` / `-shm` /
+    rollback-journal sidecar — even for a WAL-journal-mode database (a plain
+    `mode=ro` open of a WAL database DOES create `-shm`/`-wal`, which this avoids).
+    It never creates the database, applies DDL/triggers, commits, repairs,
+    initializes, or migrates; runs exactly ONE narrow SELECT keyed by
+    route_resolution_sha256; and closes the handle deterministically. Uses stdlib
+    sqlite3 only and does NOT touch the frozen run-state writer/engine (no
+    RunStateStore construction, which would open writable and re-apply triggers).
+
+    An immutable read is only safe when the main file holds all committed data.
+    A PRE-EXISTING `-wal` / `-shm` sidecar signals possible un-checkpointed WAL
+    frames an immutable read would MISS (a stale read); such a store is reported
+    'unavailable' (unchecked) rather than read — and is never touched, so no
+    sidecar is created or removed. A missing / empty / invalid store is likewise
+    'unavailable'."""
     if not store_path or store_path == ":memory:":
         return ("unavailable", False, "no durable store path supplied")
+    _abs = os.path.abspath(store_path)
+    for _sfx in ("-wal", "-shm"):
+        if os.path.exists(_abs + _sfx):
+            return ("unavailable", False,
+                    f"pre-existing {os.path.basename(_abs) + _sfx} (possible "
+                    f"un-checkpointed WAL state; not read, to avoid a stale read "
+                    f"or sidecar creation)")
     con = None
     try:
-        uri = Path(store_path).resolve().as_uri() + "?mode=ro"
+        uri = Path(_abs).as_uri() + "?immutable=1"
         con = sqlite3.connect(uri, uri=True)
         row = con.execute(
             "SELECT 1 FROM route_resolutions "
             "WHERE route_resolution_sha256 = ? LIMIT 1",
             (rrs_hash,)).fetchone()
         return ("available", row is not None, "")
-    except Exception as _exc:  # missing/invalid/locked store -> unavailable
+    except Exception as _exc:  # missing/invalid store -> unavailable
         return ("unavailable", False, f"{type(_exc).__name__}: {_exc}")
     finally:
         if con is not None:

@@ -20,11 +20,13 @@
 # and that the propagation assertion is NON-VACUOUS (a mutated production writer
 # is caught).
 #
-# Acceptance points (prompt §6) are annotated inline as [P1]..[P16], hardened per
-# the PR #239 correction: present-but-falsey intent values are rejected [P3];
+# Acceptance points (prompt §6) are annotated inline as [P1]..[P17], hardened per
+# the PR #239 correction rounds: present-but-falsey intent values are rejected [P3];
 # complete intent→result→receipt propagation is enforced [PB1][PB2]; the mutation
-# test is caught by the VERIFIER, not merely observed [P15b]; and the store path
-# is proven genuinely read-only (byte-identical, no trigger restore/sidecar) [P16].
+# test is caught by the VERIFIER, not merely observed [P15b]; the store path is
+# proven genuinely read-only under DELETE-journal mode (byte-identical, no trigger
+# restore/sidecar) [P16]; AND under WAL-journal mode the immutable read creates NO
+# -wal/-shm sidecar and a pre-existing WAL sidecar is treated unavailable [P17].
 
 set -uo pipefail
 
@@ -563,6 +565,61 @@ if [[ "$vrc" -eq 0 && "$hash_before" == "$hash_after" && "$trig_before" == "$tri
   pass "[P16] store resolution is read-only (byte-identical; trigger count $trig_after unchanged & not restored; no new db/sidecar file)"
 else
   fail "[P16] store mutated by verifier: vrc=$vrc hash($hash_before->$hash_after) trig($trig_before->$trig_after) files[$files_before]->[$files_after]"; tail -4 "$tmp/p16-verify.out"
+fi
+
+# ===========================================================================
+# [P17] read-only store must create NO sidecar even for a WAL-JOURNAL store — a
+# plain `mode=ro` open of a WAL database creates -shm/-wal; `immutable=1` must
+# not. [P16] only exercised the default DELETE journal mode and missed this.
+# ===========================================================================
+WDIR="$tmp/store-wal"; mkdir -p "$WDIR"
+WSTORE="$WDIR/run-state.sqlite"
+cp "$STORE" "$WSTORE"
+# TEST SETUP (writable, NOT the verifier): convert the copy to WAL journal mode
+# and checkpoint all data into the main file, then remove the transient sidecars
+# so at rest only the .sqlite exists (header still WAL — exactly the store whose
+# mode=ro open would recreate -shm/-wal).
+jm="$(python3 - "$WSTORE" <<'PY'
+import sqlite3, sys
+con = sqlite3.connect(sys.argv[1])
+con.execute("PRAGMA journal_mode=WAL")
+con.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+con.commit()
+mode = con.execute("PRAGMA journal_mode").fetchone()[0]
+con.close()
+print(mode)
+PY
+)"
+rm -f "$WSTORE-wal" "$WSTORE-shm"
+files_wal_before="$(ls -1 "$WDIR" | sort | tr '\n' ',')"
+run_verify "$G" --run-state-store "$WSTORE" > "$tmp/p17a-verify.out" 2>&1; wrc=$?
+files_wal_after="$(ls -1 "$WDIR" | sort | tr '\n' ',')"
+no_sidecar=yes
+{ [[ -f "$WSTORE-wal" ]] || [[ -f "$WSTORE-shm" ]] || [[ -f "$WSTORE-journal" ]]; } && no_sidecar=no
+if [[ "$jm" == "wal" && "$wrc" -eq 0 && "$no_sidecar" == yes && "$files_wal_before" == "$files_wal_after" ]] \
+   && ! grep -q "route-resolution-binding" "$tmp/p17a-verify.out"; then
+  pass "[P17] WAL-journal store: immutable read resolves silently and creates NO -wal/-shm/-journal sidecar (exit 0)"
+else
+  fail "[P17] WAL sidecar leak: jm=$jm wrc=$wrc no_sidecar=$no_sidecar files[$files_wal_before]->[$files_wal_after]"; tail -4 "$tmp/p17a-verify.out"; ls -la "$WDIR"
+fi
+
+# [P17b] a store with a PRE-EXISTING -wal sidecar (possible un-checkpointed
+# frames) is treated as unavailable/unchecked (NON-GATING) — never read, and the
+# sidecar/store is left untouched (no read, restore, removal, or new file).
+WDIR2="$tmp/store-wal-live"; mkdir -p "$WDIR2"
+WSTORE2="$WDIR2/run-state.sqlite"
+cp "$STORE" "$WSTORE2"
+: > "$WSTORE2-wal"
+wal_hash_before="$(python3 -c 'import hashlib,sys,os;p=sys.argv[1];print(hashlib.sha256(open(p,"rb").read()).hexdigest() if os.path.exists(p) else "MISSING")' "$WSTORE2-wal")"
+files2_before="$(ls -1 "$WDIR2" | sort | tr '\n' ',')"
+run_verify "$G" --run-state-store "$WSTORE2" > "$tmp/p17b-verify.out" 2>&1; w2rc=$?
+files2_after="$(ls -1 "$WDIR2" | sort | tr '\n' ',')"
+wal_hash_after="$(python3 -c 'import hashlib,sys,os;p=sys.argv[1];print(hashlib.sha256(open(p,"rb").read()).hexdigest() if os.path.exists(p) else "MISSING")' "$WSTORE2-wal")"
+if [[ "$w2rc" -eq 0 ]] && grep -q "route-resolution-binding-unchecked" "$tmp/p17b-verify.out" \
+   && [[ "$files2_before" == "$files2_after" && "$wal_hash_before" == "$wal_hash_after" ]]; then
+  pass "[P17b] pre-existing WAL sidecar -> unavailable/unchecked (non-gating); store + sidecar untouched, no new file"
+else
+  fail "[P17b] pre-existing WAL handling: w2rc=$w2rc files[$files2_before]->[$files2_after] wal($wal_hash_before->$wal_hash_after)"; tail -4 "$tmp/p17b-verify.out"
 fi
 
 # ---------------------------------------------------------------------------
