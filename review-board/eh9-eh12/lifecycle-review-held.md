@@ -10,26 +10,40 @@ created: 2026-07-18
 
 ## Outcome
 
-**Lifecycle review HELD** (truthful terminal outcome: implementation verified;
-the lifecycle board is not yet run). **0 review rounds consumed.** Hard ceiling:
-3 rounds; a Round 4 is never created. Controlling tier = lifecycle board (driven
-by EH-12), NOT strict-P3 certification; no strict-P3 certification is claimed.
+**Lifecycle review HELD.** External transmission was authorized (2026-07-19) and
+per-seat routes were probed (2026-07-19T07:31:08Z), but the board **cannot be
+dispatched as composed** — the required non-author bench is not route-ready (the
+Gemini seat is hard-blocked; see below). **0 review rounds consumed** — no
+reviewer was dispatched and **no review material was transmitted** (the route
+probe halted before any dispatch). Hard ceiling: 3 rounds; a Round 4 is never
+created. Controlling tier = lifecycle board (driven by EH-12), NOT strict-P3
+certification; no strict-P3 certification is claimed. This is truthful terminal
+outcome #3: halt awaiting maintainer authority because the route / board
+composition would need to change.
 
-## Why held (neither reason is author-family exclusion)
+## Why held (post-probe; author-family exclusion is NOT the reason)
 
-1. **External review transmission is NOT authorized** by the kickoff. Preparing
-   this packet is not itself authorization; explicit maintainer authorization is
-   requested once (below) before any first transmission.
-2. **Exact per-seat route readiness has not yet been evaluated.** Route probing
-   is not authorized/performed (no credentialed live probe is required for the
-   implementation itself). Every seat is `unresolved — not probed` — see
-   `route-feasibility.md`.
+External transmission is now authorized, and routes were probed at
+2026-07-19T07:31:08Z (`scripts/cli-probe.sh`; see `route-feasibility.md`). The
+board is held because the required family/provider composition is not
+route-ready:
 
-Author-family exclusion is **satisfied**, not an infeasibility: the planned
-non-author Codex/Gemini/GLM seats cover every counted B.1/D.2/D.5 role, while
-author `claude` holds only author/orchestrator seats (A/C/D.6). A Claude
-self-review, if produced, is advisory-only and never counted. The board is not
-asserted infeasible; it is held pending authorization + route evaluation.
+1. **Gemini seat hard-blocked.** `agy 1.0.8` is version-incompatible (framework
+   requires stable AGY ≥1.1.1 for the `--print @file` receipt contract); direct
+   Gemini CLI is retired post the 2026-06-18 consumer cutoff with no fallback.
+   cli-probe terminal: `HALT google-family-agy-unavailable
+   (agy_status=version_incompatible)`; `LLM_DEV_AGY_DISABLE` unset.
+2. **GLM seat not yet countable.** OpenCode 1.18.3 substrate is healthy, but the
+   attested serving-provider account/attestation is not established on this host.
+3. **Floor unmeetable without a change.** The lifecycle-board floor needs ≥3
+   non-author families on B.1/D.2/D.5; only Codex is binary-healthy. Reaching the
+   floor requires a family/provider substitution or a board-composition change,
+   which is **default-deny** without explicit maintainer authorization.
+
+Author-family exclusion is **satisfied**, not an infeasibility: author `claude`
+holds only author/orchestrator seats (A/C/D.6); the counted seats are the
+non-author bench. No reviewer was dispatched and no review material was
+transmitted — D.5 cannot be reached without a route/composition change.
 
 ## Frozen external-transmission packet (prepared, not transmitted)
 
@@ -86,14 +100,23 @@ implementation target.
   dispatched). Review prompts would be generated from the governed review
   templates at dispatch time, under maintainer authorization, and hashed then.
 
-## Maintainer authorization requested (once)
+## Maintainer / operator action required to proceed
 
-To proceed past this checkpoint, the maintainer must explicitly authorize
-external review transmission for the packet above. On authorization, drive
-continuously through the normal lifecycle checkpoints: (a) evaluate exact
-per-seat route readiness at dispatch time and fill every `unresolved — not
-probed` field; (b) run the lifecycle board within the 3-round ceiling; (c)
-record each round against a new immutable target SHA with the prior finding's
-disposition. Absent that authorization, the review remains HELD and this evidence
-is preserved. No provider-wide availability boolean, silent substitution,
-evidence upgrade, or capability-score evidence is used.
+External transmission is authorized; the blocker is now route/composition
+readiness, which requires an action this orchestrator will not take unilaterally
+(upgrading substrate software or changing the board composition are both outside
+the default-deny envelope):
+
+- **Repair the Gemini route** — upgrade AGY to ≥1.1.1 on the review host (and
+  establish + attest the GLM serving-provider route), then re-probe. When ≥3
+  non-author families are route-ready, dispatch the board within the 3-round
+  ceiling, recording each round against a new immutable target SHA with the prior
+  finding's disposition; and/or
+- **Authorize a composition change** — e.g., a declared provider-limited-fallback
+  board with a `harness_blocked_families[]` entry for the blocked Gemini seat + a
+  `re_adjudication_queue[]` item, or an explicit substitute family/provider. Any
+  such change is default-deny until explicitly authorized.
+
+Until one of the above, the review remains HELD, 0 rounds consumed, and this
+evidence is preserved. No provider-wide availability boolean, silent
+substitution, evidence upgrade, or capability-score evidence is used.
