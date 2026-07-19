@@ -28,9 +28,13 @@ certified**. The #125 Move-4 scope ruling is recorded (narrow to the mechanical
 raw-`sqlite3.connect` guard + defense-in-isolation convention; docs-only
 insufficient; implementation deferred to Move 6 `i125-eh15c` + EH-15-C); **#125
 stays OPEN**. Move 5 remains closed **only** by its existing maintainer disposition
-(no Move-5 deliverable relabeled complete). **Move 6 remains unauthorized and
-unstarted**, and still begins with `i94-route`. See the Move-4 closeout note below
-and [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md).
+(no Move-5 deliverable relabeled complete). **Move 6 is now maintainer-authorized
+(2026-07-18) and OPEN**, beginning with `i94-route` — IN PROGRESS: implementation
+verified, Board-C certification **held** at the external-transmission boundary, draft
+PR ([#94](https://github.com/ohjonathan/llm-dev-framework/issues/94) stays OPEN); no
+later Move-6 slice is started. See the Move-4 closeout note below,
+[`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md), and
+[`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md).
 Scope: the 18 open GitHub issues (#66, #87, #94, #123–#126, #129, #138,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
 #216, and #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4); #205–#207 are the 2026-07-09
@@ -314,9 +318,11 @@ historical review artifacts, receipts, board results, or certification state.
   verifier board.
 
 Move 5 remains closed **only** by its existing maintainer disposition (below); no
-Move-5 deliverable is relabeled complete. **Move 6 remains unauthorized and
-unstarted** and still begins with `i94-route`. Closeout log:
-[`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md).
+Move-5 deliverable is relabeled complete. **Move 6 is now maintainer-authorized
+(2026-07-18) and OPEN**, beginning with `i94-route` (in progress — draft PR,
+certification held). Closeout log:
+[`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md);
+i94-route log: [`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md).
 
 ## Move 5 — design and governance freeze
 
@@ -348,7 +354,10 @@ condition through explicit maintainer deferral:
 
 The action table above is retained as the historical Move-5 plan. This closure
 does **not** authorize or begin Move 6 (`i94-route` or any other Move-6
-deliverable); those rows remain `pending`. The closure was recorded out of strict order: as of this 2026-07-17
+deliverable); those rows remain `pending`. **(Update 2026-07-18: Move 6 was
+subsequently maintainer-authorized as a SEPARATE action from this Move-5 closure,
+beginning with `i94-route` — now in progress as a draft PR with certification held;
+see the Move 6 section and [`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md).)** The closure was recorded out of strict order: as of this 2026-07-17
 disposition the strict-sequential ruling had Moves execute 0→6 and Move 4 had
 not yet run, so this is an explicit maintainer disposition of Move 5 only — it
 asserts no board result or certification and did not assert that Move 4 had
@@ -357,11 +366,17 @@ closeout note above and the register rows.)**
 
 ## Move 6 — remaining implementation
 
+**Status (2026-07-18):** Move 6 is maintainer-authorized and OPEN. Slice 1 of 7,
+`i94-route`, is IN PROGRESS — implementation verified and locally green; Board-C
+review is prepared and **held at the external-transmission boundary**; certification
+is **held**; delivered as a draft PR with [#94](https://github.com/ohjonathan/llm-dev-framework/issues/94)
+still OPEN. No later Move-6 slice (`eh9-eh12` onward) has begun.
+
 Rows run one at a time in tracker order under the strict sequential ruling.
 
 | deliverable | decision-complete action |
 |---|---|
-| `i94-route` | Carry optional `route_resolution_sha256` from intent through result and receipt, validate shape, and warn on unresolved stores per W0-L4. Do not equate legacy receipt `run_id` with v2 IDs. Board C; close #94. |
+| `i94-route` | Carry optional `route_resolution_sha256` from intent through result and receipt, validate shape, and warn on unresolved stores per W0-L4. Do not equate legacy receipt `run_id` with v2 IDs. Board C; close #94. _(2026-07-18: in progress — draft PR, cert held.)_ |
 | `eh9-eh12` | Add the first-party CLI→receipt→lifecycle fixture and convert Python fixture registration in `verify-all.sh` to an ordered table-driven runner, still sequential. Lifecycle board; close #138 and complete EH-12. |
 | `i123-tele` | Add advisory `dispatch-telemetry` over existing timestamps, grouped by phase/role/family with count, median, p90, max, and separate failed/wedged counts. No evidence/trust fields. |
 | `i124-fb` | Add the operator recipe and derive provider state per phase/round/seat. Preserve last-good as explicitly not covering HEAD; record failure/recovery transitions; forbid a slice-wide boolean. Board C. |

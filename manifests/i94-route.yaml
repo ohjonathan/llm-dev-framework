@@ -1,0 +1,207 @@
+manifest_version: "2.1.0"
+id: i94-route
+slug: i94-route
+summary: "Carry the OPTIONAL route_resolution_sha256 content-address binding from dispatch intent -> dispatch result (ordinary completion AND the timeout/failure writer) -> lifecycle receipt; validate its shape fail-closed before provider invocation; enforce intent/result/receipt binding consistency in the verifier; and add a read-only W0-L4 resolution warning (resolved silent / dangling / unchecked) that can never change a strict-P3 verdict. Never equate legacy receipt run_id with a v2 run-state identifier. The Wave-2 template-only #94 work (PR #146) is NOT reopened."
+lifecycle_mode: "framework lifecycle"
+
+merge_authority:
+  mode: held
+  pr_number: null
+  authorized_action: "draft PR only; NOT authorized to mark ready, merge, close #94, tag, or start any later Move 6 slice"
+  note: "Implementation verified; strict-P3/Board-C certification held pending non-author family review + explicit maintainer merge authority."
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - scripts/verify-all.sh
+    - examples/i94-route-fixture.sh
+    - manifests/i94-route.yaml
+    - docs/specs/i94-route-spec.md
+    - docs/trackers/i94-route.md
+    - docs/logs/2026-07-18_i94-route.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - docs/v2/trackers/implementation.md
+    - review-board/i94-route/
+  allowed_path_patterns:
+    - review-board/i94-route/**
+    - docs/reviews/i94-route-*.md
+  # FROZEN inputs / completed work — hard-forbidden by this slice.
+  forbidden_paths:
+    - .github/
+    - templates/02-phase-dispatch-handoff.md
+    - templates/24-meta-orchestrator-kickoff.md
+    - manifest/run-state.schema.yaml
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/v2-wave2-I94.yaml
+    - examples/v2-wave2-i94-check-handoff-fixture.sh
+    - examples/v2-wave2-i94-compliant-handoff.md
+    - examples/v2-wave2-i94-noncompliant-handoff.md
+    - scripts/_lib/strict_p3_core.py
+    - scripts/_lib/route_trust.py
+    - scripts/_lib/route_resolver.py
+    - scripts/_lib/run_state_store.py
+    - scripts/_lib/run_state_retrieval.py
+    - scripts/_lib/run_state_posture.py
+  cardinality_assertions:
+    - name: "I94 route-resolution binding fixture (15 acceptance points + mutation)"
+      command: "bash examples/i94-route-fixture.sh"
+      expect: "exit-0"
+    - name: "touched production scripts are syntactically valid"
+      command: "bash -n scripts/dispatch-family-review.sh && bash -n scripts/verify-family-dispatch.sh && bash -n scripts/verify-all.sh"
+      expect: "exit-0"
+    - name: "receipt writer copies the binding VERBATIM (never routed through strip_sha_prefix)"
+      command: "grep -c 'entry\\[\"route_resolution_sha256\"\\] = route_resolution_sha256_arg' scripts/dispatch-family-review.sh"
+      expect: "gte:1"
+    - name: "the binding is never derived from strip_sha_prefix (prefix preserved)"
+      command: "grep -c 'strip_sha_prefix(route_resolution' scripts/dispatch-family-review.sh"
+      expect: "eq:0"
+    - name: "no legacy<->v2 run_id string-equality is introduced"
+      command: "grep -cE 'run_id[^=]*==[^=]*run_id' scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh || true"
+      expect: "eq:0"
+    - name: "i94-route changed-path scope gate"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i94-route.yaml --base main"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/i94-route-spec.md"
+  handoff: "review-board/i94-route/B.1-dispatch-handoff.md"
+  family_verdict: "docs/reviews/i94-route-<phase>-<family>-<role>.md"
+  final_approval: "docs/reviews/i94-route-D.6-final-approval.md"
+
+lifecycle_receipt_inventory_path: "review-board/i94-route/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+# Board-C runtime/verifier lifecycle: B.1 + D.2 + D.5, author family (claude)
+# EXCLUDED from every certifying seat. Countability of each non-author seat is
+# gated on its route + attestation satisfying the current verifier at dispatch
+# time (never silently substituted).
+board: C
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+reviewer_route_feasibility:
+  gemini: "via approved AGY route (verify at dispatch time)"
+  glm: "via OpenCode + NeuralWatt; countable only when route + attestation satisfy the current verifier"
+  note: "Run scripts/review-seats.sh + route feasibility probes before author selection and before each certifying board; preserve truthful route failures."
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "route-resolution binding fixture"
+        command: "bash examples/i94-route-fixture.sh"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: fixture-green
+    category: correctness
+    description: "The dedicated I94 fixture exercises the real dispatch + verify entrypoints and a real run-state store across all 15 acceptance points, including a non-vacuous mutation test."
+    verification:
+      command: "bash examples/i94-route-fixture.sh"
+      expect: "exit-0"
+  - id: aggregate-verify
+    category: regression
+    description: "The full verify-all suite (with the new I94 fixture registered) is green modulo unchanged-main baseline / environment limits."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: frozen-schemas-untouched
+    category: scope
+    description: "The frozen W0-L4 schemas and completed Wave-2 #94 fixture/manifest are byte-unchanged."
+    verification:
+      command: "git diff --quiet main -- manifest/run-state.schema.yaml manifest/lifecycle-receipt-inventory.schema.yaml manifest/v2-wave2-I94.yaml examples/v2-wave2-i94-check-handoff-fixture.sh templates/02-phase-dispatch-handoff.md"
+      expect: "exit-0"
+
+sibling_deliverable_ids: []
+self_review_caveats:
+  - "Author family (Claude/Anthropic) is excluded from all certifying seats; certification is recorded only if the canonical verifier emits it."
+consolidation_mode: fast-path
+review_budget:
+  hard_ceiling_rounds: 3
+
+# ---------------------------------------------------------------------------
+# Sibling-object hardening register (V2-I94 handoff contract, Template 02 §).
+# Every PRODUCTION verb/path that writes each governed object this slice touches,
+# with the hardening obligation carried across the handoff. "handled elsewhere"
+# is insufficient — each sibling writer is enumerated and dispositioned.
+# ---------------------------------------------------------------------------
+sibling_object_hardening_register:
+  - governed_object: "dispatch-result row route_resolution_sha256"
+    this_slice_verb: "main result writer — scripts/dispatch-family-review.sh (entry dict, ordinary completion + all in-band failure/fallback/supersession layering)"
+    sibling_verbs:
+      - "timeout/unstable failure writer inside opencode_fail_closed_if_unstable() — the SEPARATE minimal-row writer reached before the main writer on an OpenCode/glm --timeout deadline"
+    obligation: "COVERED in this slice — both writers copy the validated intent value verbatim; proven by fixture [P2] (main/completed) and [P14] (timeout writer)."
+  - governed_object: "lifecycle receipt row route_resolution_sha256"
+    this_slice_verb: "receipt writer — scripts/dispatch-family-review.sh (append-receipt entry dict, gated completed + exit_code==0, prefix preserved / NOT via strip_sha_prefix)"
+    sibling_verbs:
+      - "scripts/append-supplemental-review.sh writes the inventory's supplemental_reviews[] array — a DIFFERENT governed object (NEVER a strict-P3 receipt; the L4 field lives only on receipts[])"
+    obligation: "COVERED for receipts[]; the supplemental_reviews[] writer is out of the frozen L4 shape (the binding field is receipt-only) — documented carry-forward, NOT a silent omission. No change to append-supplemental-review.sh in this slice."
+  - governed_object: "dispatch-intent state"
+    this_slice_verb: "read-only (this slice reads route_resolution_sha256 from the intent; it never writes intent rows)"
+    sibling_verbs: []
+    obligation: "none — sole reader (intent is authored upstream; scope-lock proves this slice writes no intent)."
+  - governed_object: "resolution-warning / verifier consistency output"
+    this_slice_verb: "scripts/verify-family-dispatch.sh (per-dispatch consistency + receipt-block consistency + read-only W0-L4 resolution warning)"
+    sibling_verbs: []
+    obligation: "none — sole writer of this output."
+
+# ---------------------------------------------------------------------------
+# Phase-C refinement section (V2-I94 handoff contract, Template 02 §).
+# Mid-build architectural pivots relative to the plan, so a downstream reviewer /
+# continuation slice inherits the CURRENT design.
+# ---------------------------------------------------------------------------
+phase_c_refinements:
+  - refinement: "run-state store input for the read-only W0-L4 resolution warning"
+    pre_pivot: "plan left the store-location source open (manifest-declared and/or a new flag)"
+    post_pivot: "added an OPTIONAL --run-state-store <path> flag to verify-family-dispatch.sh (sys.argv[8]); when absent or unopenable the resolution is reported as a truthful NON-GATING 'unchecked' warning."
+    why: "keeps legacy verification free of any mandatory store dependency (W0-L4 is additive) while making containment / missing-file / read-only behavior explicit and fixture-backed."
+    downstream_impact: "verify-all runs WITHOUT the flag (no behavior change); the resolution warning is opportunistic and never gates."
+  - refinement: "PR #239 correction — store lookup made GENUINELY read-only (blocker C)"
+    pre_pivot: "resolution opened the store via RunStateStore(path).resolution_by_hash (guarded by run_state_posture._assert_openable_store_path), adding scripts/_lib to sys.path — the RunStateStore constructor opens SQLite WRITABLE, re-applies triggers, and commits."
+    post_pivot: "replaced with a direct read-only lookup using stdlib sqlite3 (RunStateStore / run_state_posture and the sys.path insertion removed): open an IMMUTABLE read-only URI `file:<abspath>?immutable=1`, run ONE SELECT on route_resolutions, close deterministically. immutable=1 reads the main DB file directly and bypasses the WAL/-shm mechanism, so NO -wal/-shm/-journal sidecar is created or consulted even for a WAL-journal database (a plain mode=ro open of a WAL DB DOES create -shm/-wal — the second follow-up correction). A pre-existing -wal/-shm (WAL) or -journal (hot rollback journal) sidecar — checked beside BOTH the lexical path AND the symlink-resolved real target (a symlinked store path otherwise hides sidecars beside its target) — is treated as unavailable/unchecked (not read, never touched) to avoid a stale read."
+    why: "the read-only contract (spec §E) requires no writes/side-effects OR sidecar creation, and must not silently resolve a stale store; the frozen run-state writer/engine is untouched and this does NOT enter the deferred #125 raw-SQLite-guard slice."
+    downstream_impact: "identical dispositions (resolved/dangling/unchecked/malformed); [P16] proves it under DELETE-journal mode, [P17]/[P17b] under WAL mode, [P18] for a hot -journal, and [P19] for a symlinked store path. Confirmed non-vacuous: mode=ro creates -shm/-wal on a WAL store (immutable=1 creates none), and a bare immutable read silently resolves the -journal and symlink-hidden-WAL stores the guard now reports unavailable."
+  - refinement: "PR #239 correction — explicit KEY-PRESENCE semantics (blockers A & B)"
+    pre_pivot: "the dispatch extractor used `d.get(...) or \"\"` and the verifier used `.get()` values, collapsing present-but-falsey (false/0/null/''/[]/{}) to 'absent'; and intent-valid + result/receipt-omits was accepted"
+    post_pivot: "dispatch reads the intent row directly and distinguishes key-absent / present-valid / present-anything-else (exit 64 pre-provider, no side effects); the verifier classifies each object by explicit key presence and enforces COMPLETE propagation (intent-valid => every result and any existing receipt must carry the exact hash)."
+    why: "reproduced blockers: a present-but-falsey value must never masquerade as legacy absence, and propagation must be complete, not merely non-contradictory."
+    downstream_impact: "new negatives [P3 falsey set], [P3f], [PB1], [PB2]; the mutation test is now caught by the verifier [P15b]. Fixture is 45 assertions across [P1]-[P19]."
+
+tracker:
+  path: "docs/trackers/i94-route.md"
+
+branch_map:
+  worktree: "../wt-i94-route"
+  branch: "claude/i94-route"
+
+watch_item: "route_resolution_sha256 is configuration / content-addressed linkage — NEVER certification evidence. It must have no effect on strict_p3_core, family/provider cardinality, evidence trust tier, route-trust derivation, certification, capability scoring, or merge/release authority."

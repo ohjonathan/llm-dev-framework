@@ -556,6 +556,9 @@ opencode_base_url_env=""
 opencode_api_key_env=""
 opencode_provider_id=""
 route_attestation_profile_id=""
+# V2-I94 (Move 6, W0-L4): optional content-addressed route-resolution binding
+# read verbatim from the dispatch-intent row (empty => absent/legacy).
+intent_route_resolution_sha256=""
 if [[ -f "$intent_file" ]]; then
   _intent_lookup_out="$(python3 - "$intent_file" "$dispatch_id" 2>/dev/null <<'PY'
 import sys, yaml, json
@@ -639,6 +642,50 @@ PY
   fi
   if [[ -z "$intent_fallback_policy_json" ]]; then
     intent_fallback_policy_json='{}'
+  fi
+fi
+
+# V2-I94 (Move 6, W0-L4): read + validate the OPTIONAL route_resolution_sha256
+# binding from the dispatch-intent row with EXPLICIT key-presence semantics,
+# BEFORE any provider invocation:
+#   * key ABSENT            -> accepted legacy behavior (stays "");
+#   * key present + VALID   -> propagated verbatim (a string matching
+#                              ^sha256:[0-9a-f]{64}$);
+#   * key present + ANYTHING else (false / 0 / null / "" / [] / {} / int / list /
+#     non-string / wrong-shape) -> exit 64 BEFORE the provider runs.
+# A present-but-falsey value MUST NOT collapse to "absent" (the earlier `or ""`
+# bug). The value is NEVER normalized / stripped / stringified / derived; it is
+# read straight from the intent row and, when valid, carried unchanged into the
+# dispatch-result row and (only on the existing receipt-append path) the receipt.
+intent_route_resolution_sha256=""
+if [[ -f "$intent_file" ]]; then
+  _rrs_validation_rc=0
+  intent_route_resolution_sha256="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import re, sys, yaml
+try:
+    intent = yaml.safe_load(open(sys.argv[1], encoding="utf-8")) or {}
+except Exception:
+    sys.exit(0)  # an unparseable intent is caught by other gates; no binding here
+row = None
+for d in (intent.get("dispatches") or []):
+    if isinstance(d, dict) and d.get("dispatch_id") == sys.argv[2]:
+        row = d
+        break
+if not isinstance(row, dict) or "route_resolution_sha256" not in row:
+    sys.exit(0)  # key ABSENT -> legacy (emit nothing)
+val = row["route_resolution_sha256"]
+if isinstance(val, str) and re.fullmatch(r"sha256:[0-9a-f]{64}", val):
+    sys.stdout.write(val)  # present + VALID -> propagate verbatim
+    sys.exit(0)
+sys.exit(3)  # present but MALFORMED (incl. falsey / non-string) -> fail closed
+PY
+)" || _rrs_validation_rc=$?
+  if [[ "$_rrs_validation_rc" -eq 3 ]]; then
+    echo "dispatch-family-review: refusing — intent route_resolution_sha256 is present but not a valid content address (must be a string matching ^sha256:[0-9a-f]{64}\$); it must not reach the provider (W0-L4 V2-I94)." >&2
+    exit 64
+  elif [[ "$_rrs_validation_rc" -ne 0 ]]; then
+    echo "dispatch-family-review: refusing — route_resolution_sha256 validation error (rc=$_rrs_validation_rc, W0-L4 V2-I94)." >&2
+    exit 64
   fi
 fi
 
@@ -2676,13 +2723,13 @@ opencode_fail_closed_if_unstable() {
   # dispatch_timeout_seconds) first, then still fail closed. No capture-derived
   # bytes are persisted — only the deadline fact and the honest exit status.
   if [[ "${dispatch_timed_out:-0}" == "1" && -n "${result_file:-}" ]]; then
-    python3 - "$result_file" "$dispatch_id" "${capture_id:-}" "${canonical_family:-$family}" "$family" "$lens" "${expected_cli:-opencode}" "${dispatch_timeout_seconds:-}" "${started_at:-}" "${dispatch_round:-1}" "${test_mode:-0}" <<'PY' || true
+    python3 - "$result_file" "$dispatch_id" "${capture_id:-}" "${canonical_family:-$family}" "$family" "$lens" "${expected_cli:-opencode}" "${dispatch_timeout_seconds:-}" "${started_at:-}" "${dispatch_round:-1}" "${test_mode:-0}" "${intent_route_resolution_sha256:-}" <<'PY' || true
 import os, sys, tempfile
 from datetime import datetime, timezone
 
 import yaml
 
-(_s, rf, did, cid, prov, fam, role, ecli, to_s, started, rnd, tm) = sys.argv
+(_s, rf, did, cid, prov, fam, role, ecli, to_s, started, rnd, tm, rrs) = sys.argv
 doc = {}
 if os.path.exists(rf):
     doc = yaml.safe_load(open(rf, encoding="utf-8")) or {}
@@ -2709,6 +2756,13 @@ try:
     entry["dispatch_timeout_seconds"] = float(to_s)
 except (TypeError, ValueError):
     pass
+# V2-I94 (Move 6, W0-L4): a persisted timeout/failure result row must still
+# carry the intent's route_resolution_sha256 binding VERBATIM when present, so
+# a failed/timed-out row never silently drops or contradicts the binding its
+# sibling completion path would record. Presence never turns this failed row
+# (exit 124, status=failed) into a success.
+if rrs:
+    entry["route_resolution_sha256"] = rrs
 rows.append(entry)
 doc["results"] = rows
 fd, tmp = tempfile.mkstemp(dir=os.path.dirname(rf) or ".")
@@ -5314,6 +5368,7 @@ python3 - \
   "$route_attestation_evidence_json" \
   "$dispatch_timeout_seconds" \
   "$dispatch_timed_out" \
+  "${intent_route_resolution_sha256:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -5363,7 +5418,8 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_provider_config_redacted_json,
  opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
  route_attestation_profile_id, route_attestation_evidence_json,
- dispatch_timeout_seconds_arg, dispatch_timed_out_arg) = sys.argv
+ dispatch_timeout_seconds_arg, dispatch_timed_out_arg,
+ route_resolution_sha256_arg) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -5431,6 +5487,14 @@ if dispatch_timeout_seconds_arg:
         pass
     if dispatch_timed_out_arg == "1":
         entry["timed_out"] = True
+
+# V2-I94 (Move 6, W0-L4): carry the OPTIONAL route_resolution_sha256 binding
+# VERBATIM from the validated intent into the dispatch-result row. Emitted only
+# when present so legacy result shapes stay byte-compatible; never recomputed,
+# normalized, truncated, or sourced from a worker-supplied replacement. Its
+# presence never changes exit_code/status (a failed dispatch stays failed).
+if route_resolution_sha256_arg:
+    entry["route_resolution_sha256"] = route_resolution_sha256_arg
 
 # F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
 # gating provenance. Emitted only when the corresponding recovery
@@ -5827,6 +5891,7 @@ PY
     "$opencode_provider_config_redacted_json" \
     "$route_attestation_profile_id" \
     "$route_attestation_evidence_json" \
+    "${intent_route_resolution_sha256:-}" \
 <<'PY'
 import json
 import os, sys, yaml
@@ -5852,7 +5917,8 @@ import os, sys, yaml
  opencode_evidence_trust_tier, opencode_endpoint_hash,
  opencode_endpoint_label, opencode_command_env_redacted_json,
  opencode_provider_config_redacted_json,
- route_attestation_profile_id, route_attestation_evidence_json) = sys.argv
+ route_attestation_profile_id, route_attestation_evidence_json,
+ route_resolution_sha256_arg) = sys.argv
 
 def strip_sha_prefix(s):
     s = (s or "").strip()
@@ -5914,6 +5980,17 @@ entry = {
     "dispatch_intent_path": dispatch_intent_path,
     "dispatch_result_path": dispatch_result_path,
 }
+
+# V2-I94 (Move 6, W0-L4): copy the OPTIONAL route_resolution_sha256 binding
+# VERBATIM from the validated intent/result chain onto this receipt, only when
+# present. This does NOT loosen any receipt-append predicate and does NOT
+# create a receipt merely because the hash exists (the append gate — completed
+# + exit_code == 0 — is unchanged; this only adds a key to an already-permitted
+# receipt). The `sha256:` prefix is preserved: this is the frozen L4 content
+# address, NOT a legacy digest field, so it is deliberately NOT routed through
+# strip_sha_prefix(). Bound by content hash only; never derived from run_id.
+if route_resolution_sha256_arg:
+    entry["route_resolution_sha256"] = route_resolution_sha256_arg
 
 # F34 (v1.7.0, Issue #18) — identity-split receipt fields. Optional;
 # emitted only when the intent declares them.

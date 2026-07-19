@@ -2096,6 +2096,18 @@ else
 fi
 echo
 
+# V2-I94 (#94, Move 6): route_resolution_sha256 intent->result->receipt carryover,
+# shape validation, verifier consistency, and read-only W0-L4 resolution warning.
+# Drives the real dispatch + verify entrypoints and a real run-state store; the
+# last assertion is a non-vacuous mutation test of a production writer.
+echo "::: i94-route-fixture.sh (V2-I94) :::"
+if bash "$bundle/examples/i94-route-fixture.sh"; then
+  :
+else
+  failed+=("i94-route-fixture.sh")
+fi
+echo
+
 # V2-I95 (#236): Artifact Library verifier mutation battery (fail-closed proof).
 # The positive check runs from the checks=() array above; this asserts the
 # verifier actually fires on missing / mutated / malformed / duplicate templates.

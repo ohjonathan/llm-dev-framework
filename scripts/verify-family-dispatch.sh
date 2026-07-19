@@ -51,6 +51,10 @@ result_override=""
 host_audit="no"
 adopter_root_override=""
 manifest_override=""
+# V2-I94 (Move 6, W0-L4): OPTIONAL read-only run-state store for resolving a
+# receipt's route_resolution_sha256 binding. Empty => resolution left unchecked
+# (a non-gating warning); never a mandatory dependency for legacy verification.
+run_state_store_override=""
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -61,12 +65,13 @@ while [[ $# -gt 0 ]]; do
     --host-audit)        host_audit="yes" ;;
     --adopter-root)      shift; adopter_root_override="${1:-}" ;;
     --manifest)          shift; manifest_override="${1:-}" ;;
+    --run-state-store)   shift; run_state_store_override="${1:-}" ;;
     -h|--help)
       cat <<'USAGE'
 usage: verify-family-dispatch.sh [--allow-pending|--require-complete]
                                  [--intent <path>] [--result <path>]
                                  [--host-audit] [--adopter-root <path>]
-                                 [--manifest <path>]
+                                 [--manifest <path>] [--run-state-store <path>]
 
 Cross-verify v1.3+ external family dispatch attestation files. Reads
 review-board/<ver>-dispatch-intent.yaml and review-board/<ver>-dispatch-
@@ -96,6 +101,15 @@ Modes:
                       promoted / agy_transcript_final), not worker_file. FAIL under
                       --require-complete; INFO (non-gating) under
                       --allow-pending. Absent = no cross-check.
+  --run-state-store <p>  (v2 W0-L4 / V2-I94) OPTIONAL read-only run-state
+                      store used to resolve a receipt's route_resolution_
+                      sha256 binding. A well-formed hash that resolves is
+                      silent; one that resolves to no committed record, or
+                      when no store is supplied / the store is unavailable,
+                      emits a NON-GATING warning (dangling / unchecked).
+                      Never mandatory; never mutates run-state; never
+                      changes a strict-P3 verdict. Malformed hashes FAIL
+                      regardless of this flag.
 
 Default discovery verifies EVERY *-dispatch-intent.yaml under review-
 board/ (not just the latest); a bad earlier intent cannot be masked
@@ -174,16 +188,21 @@ for intent_file in "${intent_files[@]}"; do
   # loop continues through all discovered intents and reports the worst
   # outcome via rc_overall.
   rc=0
-  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" <<'PY' || rc=$?
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" "$run_state_store_override" <<'PY' || rc=$?
 import importlib.util
 import json
-import os, sys, yaml, hashlib, subprocess, re, unicodedata
+import os, sys, yaml, hashlib, subprocess, re, sqlite3, unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 from urllib.parse import urlparse
 
 intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
 manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
+# V2-I94 (Move 6, W0-L4): OPTIONAL run-state store path for read-only
+# resolution of a receipt's route_resolution_sha256 binding. Empty => the
+# resolution is left explicitly unchecked (truthful non-gating warning), never
+# a false "resolved" and never a hard failure.
+run_state_store_path = sys.argv[8] if len(sys.argv) > 8 else ""
 
 # R30-B (v1.13.0): load cli_capability_matrix from the optional manifest
 # for the writes_files_non_interactively ↔ receipt artifact_source
@@ -430,6 +449,76 @@ def opencode_xdg_marker_problems(command_env_redacted, where):
             )
     return problems
 PROBE_HASH_RE = re.compile(r"^sha256:[a-f0-9]{64}$")
+
+
+def _rrs_state(obj):
+    """V2-I94 (W0-L4): explicit KEY-PRESENCE classification of
+    route_resolution_sha256 on a mapping — never inferred from a `.get()` value.
+    Returns ('absent', None) | ('valid', <str>) | ('malformed', <value>). A
+    present key whose value is falsey / non-string / wrong-shape (false, 0,
+    null, '', [], {}, ints, lists, uppercase / missing-prefix / short / long /
+    whitespace) is 'malformed', NOT 'absent' — a present-but-falsey value can
+    never masquerade as legacy absence."""
+    if not isinstance(obj, dict) or "route_resolution_sha256" not in obj:
+        return ("absent", None)
+    v = obj["route_resolution_sha256"]
+    if isinstance(v, str) and PROBE_HASH_RE.fullmatch(v):
+        return ("valid", v)
+    return ("malformed", v)
+
+
+def _rrs_store_lookup(store_path, rrs_hash):
+    """V2-I94 (W0-L4): genuinely READ-ONLY resolution of a
+    route_resolution_sha256 against an L1 run-state store. Returns
+    (status, found, note) with status in {'available', 'unavailable'}.
+
+    Opens SQLite through an IMMUTABLE read-only URI (`immutable=1`): SQLite reads
+    the main database file directly and bypasses locking and the WAL/-shm
+    mechanism entirely, so it NEVER creates or consults a `-wal` / `-shm` /
+    rollback-journal sidecar — even for a WAL-journal-mode database (a plain
+    `mode=ro` open of a WAL database DOES create `-shm`/`-wal`, which this avoids).
+    It never creates the database, applies DDL/triggers, commits, repairs,
+    initializes, or migrates; runs exactly ONE narrow SELECT keyed by
+    route_resolution_sha256; and closes the handle deterministically. Uses stdlib
+    sqlite3 only and does NOT touch the frozen run-state writer/engine (no
+    RunStateStore construction, which would open writable and re-apply triggers).
+
+    An immutable read is only safe when the main file holds all committed data.
+    A PRE-EXISTING `-wal` / `-shm` (WAL) or `-journal` (hot rollback journal)
+    sidecar signals possible un-committed/un-checkpointed state an immutable read
+    would MISS (a stale read); such a store is reported 'unavailable' (unchecked)
+    rather than read — and is never touched, so no sidecar is created or removed.
+    Sidecars are checked beside BOTH the lexical path AND the symlink-RESOLVED
+    real target, because a symlinked store path hides sidecars that sit beside its
+    target. A missing / empty / invalid store is likewise 'unavailable'."""
+    if not store_path or store_path == ":memory:":
+        return ("unavailable", False, "no durable store path supplied")
+    _abs = os.path.abspath(store_path)
+    _real = os.path.realpath(store_path)
+    _sidecars = []
+    for _base in dict.fromkeys((_abs, _real)):  # dedupe when not a symlink
+        for _sfx in ("-wal", "-shm", "-journal"):
+            if os.path.exists(_base + _sfx):
+                _sidecars.append(os.path.basename(_base) + _sfx)
+    if _sidecars:
+        return ("unavailable", False,
+                f"pre-existing sidecar(s) {sorted(set(_sidecars))} (possible "
+                f"un-checkpointed WAL / hot rollback journal; not read, to avoid "
+                f"a stale read or sidecar creation)")
+    con = None
+    try:
+        uri = Path(_real).as_uri() + "?immutable=1"
+        con = sqlite3.connect(uri, uri=True)
+        row = con.execute(
+            "SELECT 1 FROM route_resolutions "
+            "WHERE route_resolution_sha256 = ? LIMIT 1",
+            (rrs_hash,)).fetchone()
+        return ("available", row is not None, "")
+    except Exception as _exc:  # missing/invalid store -> unavailable
+        return ("unavailable", False, f"{type(_exc).__name__}: {_exc}")
+    finally:
+        if con is not None:
+            con.close()
 # Computed once from the active bundle plus the historical v1 bundle
 # prefix so extracted checkouts and old dispatch records both resolve.
 BUNDLE_PREFIXES = tuple(dict.fromkeys((f"frameworks/{bundle.name}/", "frameworks/llm-dev-v1/")))
@@ -2986,6 +3075,46 @@ for d in dispatches:
     if res.get("role") != role:
         add_problem(f"result.role {res.get('role')!r} != intent.role {role!r}")
 
+    # V2-I94 (Move 6, W0-L4): explicit-KEY-PRESENCE route_resolution_sha256
+    # consistency (absent / valid / malformed distinguished by PRESENCE, never
+    # inferred from a `.get()` value). Absence throughout is accepted (additive/
+    # optional; legacy + grandfathered flows unaffected). A pure content-linkage
+    # check: NO effect on strict_p3_core, family/provider cardinality, evidence
+    # trust tier, route-trust derivation, certification, or capability scoring.
+    # Bound by route_resolution_sha256 CONTENT only — never via run_id (L4 §4).
+    _int_state = _rrs_state(d)
+    if _int_state[0] == "malformed":
+        add_problem(
+            f"route_resolution_sha256 (intent) {_int_state[1]!r} is present but "
+            f"not a valid content address (must be a string matching "
+            f"^sha256:[0-9a-f]{{64}}$)")
+    if res is not None:
+        _res_state = _rrs_state(res)
+        if _res_state[0] == "malformed":
+            add_problem(
+                f"route_resolution_sha256 (result) {_res_state[1]!r} is present "
+                f"but not a valid content address (must be a string matching "
+                f"^sha256:[0-9a-f]{{64}}$)")
+        if _int_state[0] == "absent":
+            # intent omits -> result MUST omit; any present value is invention
+            if _res_state[0] != "absent":
+                add_problem(
+                    f"route_resolution_sha256: result declares {_res_state[1]!r} "
+                    f"but the bound intent OMITS the field — result-only invention "
+                    f"is refused (no frozen producer contract authorizes it)")
+        elif _int_state[0] == "valid":
+            # intent declares a valid hash -> result MUST carry the exact hash
+            if _res_state[0] == "absent":
+                add_problem(
+                    f"route_resolution_sha256: intent declares {_int_state[1]!r} "
+                    f"but the result OMITS it — propagation must be complete "
+                    f"(exact verbatim copy)")
+            elif _res_state[0] == "valid" and _res_state[1] != _int_state[1]:
+                add_problem(
+                    f"route_resolution_sha256: result {_res_state[1]!r} != intent "
+                    f"{_int_state[1]!r} — the binding must be copied verbatim, "
+                    f"never restamped")
+
     # v1.10.0 Slice 2: explicit `family: agy` rejection. AGY is an
     # execution-CLI substrate for Gemini-family work, NOT a separate
     # review family. The intent must declare `family: gemini` even
@@ -4974,6 +5103,65 @@ if receipt_inventory_rel:
                 continue
             if str(_receipt.get("dispatch_id") or "") not in _bundle_dispatch_ids:
                 continue
+            # V2-I94 (Move 6, W0-L4): explicit-KEY-PRESENCE route_resolution_sha256
+            # binding on THIS receipt (runs for EVERY bundle receipt, before the
+            # OpenCode/XDG early-continues). Bound by dispatch_id + CONTENT hash,
+            # NEVER by run_id (legacy receipt run_id and v2 run-state run_id are
+            # distinct and never equated; L4 §4).
+            _rid = str(_receipt.get("run_id") or _receipt.get("dispatch_id") or "<receipt>")
+            _did_r = str(_receipt.get("dispatch_id") or "")
+            _rcpt_state = _rrs_state(_receipt)
+            _r_int_state = _rrs_state(intent_by_id.get(_did_r))
+            _r_res_state = _rrs_state(results_by_id.get(_did_r))
+            if _rcpt_state[0] == "malformed":
+                _receipt_problems.append(
+                    f"receipt {_rid}: route_resolution_sha256 {_rcpt_state[1]!r} is "
+                    f"present but not a valid content address (must be a string "
+                    f"matching ^sha256:[0-9a-f]{{64}}$)")
+            if _r_int_state[0] == "valid":
+                # complete propagation: an existing receipt MUST carry the exact hash
+                if _rcpt_state[0] == "absent":
+                    _receipt_problems.append(
+                        f"receipt {_rid}: intent declares route_resolution_sha256 "
+                        f"{_r_int_state[1]!r} but this receipt OMITS it — propagation "
+                        f"must be complete (exact verbatim copy)")
+                elif _rcpt_state[0] == "valid" and _rcpt_state[1] != _r_int_state[1]:
+                    _receipt_problems.append(
+                        f"receipt {_rid}: route_resolution_sha256 {_rcpt_state[1]!r} "
+                        f"!= intent {_r_int_state[1]!r} (binding must be copied verbatim)")
+            elif (_r_int_state[0] == "absent" and _r_res_state[0] == "absent"
+                  and _rcpt_state[0] == "valid"):
+                _receipt_problems.append(
+                    f"receipt {_rid}: route_resolution_sha256 {_rcpt_state[1]!r} is "
+                    f"invented — neither the bound intent nor result declares it "
+                    f"(no frozen producer contract authorizes a receipt-only source)")
+            # W0-L4 resolution disposition (genuinely READ-ONLY; NON-GATING) — only
+            # for a well-formed receipt hash (malformed already FAILed above).
+            if _rcpt_state[0] == "valid":
+                if not run_state_store_path:
+                    print(
+                        f"WARNING route-resolution-binding-unchecked: receipt {_rid} "
+                        f"route_resolution_sha256={_rcpt_state[1]} not resolved against "
+                        f"L1 run-state (no store supplied). Not a resolution; no "
+                        f"strict-P3 verdict changed.")
+                else:
+                    _rs_status, _rs_found, _rs_note = _rrs_store_lookup(
+                        run_state_store_path, _rcpt_state[1])
+                    if _rs_status != "available":
+                        _extra = f"; {_rs_note}" if _rs_note else ""
+                        print(
+                            f"WARNING route-resolution-binding-unchecked: receipt "
+                            f"{_rid} route_resolution_sha256={_rcpt_state[1]} not "
+                            f"resolved against L1 run-state (store unavailable"
+                            f"{_extra}). Not a resolution; no strict-P3 verdict "
+                            f"changed.")
+                    elif not _rs_found:
+                        print(
+                            f"WARNING route-resolution-binding-dangling: receipt "
+                            f"{_rid} route_resolution_sha256={_rcpt_state[1]} resolves "
+                            f"to no committed route_resolutions row (dangling; receipt "
+                            f"not restamped; no strict-P3 verdict changed).")
+                    # resolved => silent (no warning)
             _env = _receipt.get("command_env_redacted")
             if not isinstance(_env, dict):
                 continue
