@@ -76,28 +76,31 @@ Changed paths (docs / control-history only):
   terminal-outcome record preserved; superseding markers added to the pre-merge Handoff and
   Guardrails-held sections + an authoritative post-merge closeout section appended.
 - `docs/logs/2026-07-19_close-eh9-eh12-move6-slice2.md` — this log.
+- `docs/specs/eh9-eh12-spec.md` — **status-only** correction of the EH-9 issue-state parenthetical
+  (`#138, OPEN` → `#138, CLOSED/COMPLETED via PR #241`), explicitly authorized by the maintainer as
+  part of this closeout; the technical acceptance contract is unchanged (not a spec/evidence/receipt/
+  certification/board mutation).
 
 `docs/v2/trackers/implementation.md` — audited, **unchanged** (no EH-9/EH-12/#138 row exists).
 
 **Move 6 remains OPEN; two of seven slices are complete.** This closeout does **not** authorize or
 begin the next sequential slice **`i123-tele`** (issue #123 OPEN, unstarted); all later Move-6
 slices remain unstarted. No reviewer was dispatched and no review round was consumed. Delivered as
-a **docs-only draft PR**, halting at the maintainer merge-authority boundary. A pre-existing stale
-"(issue #138, OPEN)" parenthetical remains in the frozen `docs/specs/eh9-eh12-spec.md` (a
-do-not-edit deliverable, out of closeout scope) — flagged, not touched.
+a **docs-only draft PR**, halting at the maintainer merge-authority boundary.
 
 ## Testing
 
 Run in the fresh worktree at `origin/main@664998a6`:
 
 - `git diff --check` → **clean**.
-- Changed-path proof (`git diff --name-only origin/main` + `git status`) → only the five
-  docs/control-history files above (4 modified + 1 new log). Nothing under `scripts/`, `examples/`,
-  `manifests/`, `schemas/`, `templates/`, `review-board/`, `docs/reviews/`, `docs/specs/`, receipts,
-  or route-attestation data.
-- Repo-wide sweep → **no active statement** describes PR #241 as draft/open, #138 as open, EH-12 as
-  awaiting merge, or `eh9-eh12` as in progress; the only residual hits are preserved-historical text
-  under SUPERSEDED markers in the implementation log and the out-of-scope frozen spec.
+- Changed-path proof (`git diff --name-only origin/main` + `git status`) → only the six
+  docs/control-history files above (5 modified + 1 new log), including the maintainer-authorized
+  status-only parenthetical in `docs/specs/eh9-eh12-spec.md`. Nothing under `scripts/`, `examples/`,
+  `manifests/`, `schemas/`, `templates/`, `review-board/`, `docs/reviews/`, receipts, or
+  route-attestation data; no technical-spec/acceptance-contract, evidence, or certification content changed.
+- Repo-wide sweep → **no active stale statement remains anywhere**: no doc describes PR #241 as
+  draft/open, #138 as open, EH-12 as awaiting merge, or `eh9-eh12` as in progress. The only residual
+  matches are preserved-historical text under SUPERSEDED markers in the implementation log (intended).
 - `python3 examples/eh9-first-party-round-trip-fixture.py` → **exit 0** (`eh9-first-party-round-trip-fixture: PASS`; negative controls + production guard intact).
 - `bash examples/eh12-runner-order-fixture.sh` → **exit 0** (`eh12-runner-order-fixture: PASS`).
 - `bash scripts/verify-schema.sh --manifest manifests/eh9-eh12.yaml` → **exit 0** (OK).

@@ -13,7 +13,7 @@ created: 2026-07-18
 Move 6 slice 2 of 7. This slice welds two engineering-health items into one
 sequential deliverable:
 
-- **EH-9** (issue #138, OPEN): the plain **first-party** producer round-trip is
+- **EH-9** (issue #138, CLOSED/COMPLETED via PR #241): the plain **first-party** producer round-trip is
   not separately pinned. Its spike (2026-07-01, recorded in
   `docs/trackers/engineering-health.md`) concluded **ZERO-EDIT-FEASIBLE** — the
   designed `--cli-binary`/`--test-mode` test path already exposes everything the
