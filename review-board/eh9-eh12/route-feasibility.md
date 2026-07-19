@@ -8,56 +8,69 @@ created: 2026-07-18
 
 # eh9-eh12 — lifecycle-board route-feasibility record
 
-**Reviewed target SHA:** `cf3dc6eb8877f7e3c23ad5d7f4d9a2a48cdcb5ab` (branch
-`claude/eh9-eh12`, 3 commits ahead of `origin/main` `d0119453`).
-**Observation time (UTC):** 2026-07-19T05:59:48Z.
+**Reviewed implementation target:** the eh9-eh12 deliverable content on the live
+PR [#241](https://github.com/ohjonathan/llm-dev-framework/pull/241) branch
+(`claude/eh9-eh12`), identified by the reviewed-path blob + diff hashes recorded
+in `lifecycle-review-held.md` (content-addressed; not by a mutable head SHA).
+**Record written (UTC):** 2026-07-19T05:59:48Z (route probing not yet performed).
 **Review tier:** lifecycle board (driven by EH-12) — NOT strict-P3 certification.
 
-## Author-family exclusion (evaluated before author selection and required again
-## before any certifying board)
+## Author-family exclusion — SATISFIED (not an infeasibility)
 
-- Deliverable author family: **claude** (Claude/Anthropic). Declared in
+- Deliverable author family: **claude** (Claude/Anthropic), declared in
   `manifests/eh9-eh12.yaml` `authorship.deliverable_author_families: [claude]`.
-- Claude is **excluded from every certifying seat**. Claude/Anthropic therefore
-  **cannot supply a countable non-author certifying seat** on this board. A
-  Claude self-review would be **advisory-only** and is labeled as such; it
-  certifies nothing and grants no merge/release authority.
+- Author-family exclusion is **SATISFIED** by the planned non-author seats:
+  Codex / Gemini / GLM hold every counted B.1 / D.2 / D.5 seat; claude holds
+  only author/orchestrator seats (A spec-author, C implementation-author, D.6
+  final-approval) and no counted review seat. Claude's exclusion from certifying
+  seats is **not** itself a reason the board is infeasible — the non-author
+  bench covers the counted roles.
 - Offline seat-plan (`scripts/review-seats.sh --check manifests/eh9-eh12.yaml`):
-  no GAP lines — B.1/D.2 peer+alignment+adversarial and D.5 ≥3 verifier families
-  are populated by non-author families; `fast-path` consolidation (no B.3/D.3
-  meta-consolidator seat required).
+  no GAP lines; `fast-path` consolidation (no B.3/D.3 meta-consolidator seat).
+- A Claude self-review, if ever produced, is advisory-only and never counted.
 
-## Required family/provider composition (proposed) and per-seat route readiness
+## Why the lifecycle review is HELD
 
-Route readiness is recorded per **exact account / provider / family / model /
-connector** — never a provider-wide or slice-wide availability boolean. All seats
-below are **UNPROBED**: external review transmission is **not authorized** by the
-kickoff, and no credentialed live probe is required or was run. Substitutions
-outside a pre-authorized envelope are **default-deny**.
+The board is held for two reasons, neither of which is "the board is
+infeasible" and neither of which is author-family exclusion:
 
-| phase | role | family | provider (class) | model | connector | readiness | reason | observed (UTC) | retry/expiry |
+1. **External review transmission is not authorized** by the kickoff.
+2. **Exact per-seat route readiness has not yet been evaluated** (probing is not
+   authorized/performed; no credentialed live probe is required for the
+   implementation itself).
+
+## Per-seat route readiness (planned seats; not yet probed)
+
+Recorded per exact **account / provider / family / model / connector**. Until
+route probing is authorized, exact-route fields are explicit
+`unresolved — not probed`, never a guessed exact route and never a
+provider-wide availability boolean.
+
+| phase | role | family (planned) | account | provider | model | connector | observation time | retry/expiry | readiness |
 |---|---|---|---|---|---|---|---|---|---|
-| B.1 | peer | codex | openai | (resolve at dispatch) | codex CLI (PATH stem allowlist) | UNPROBED | external transmission unauthorized; no credentialed probe run/required | 2026-07-19T05:59:48Z | re-probe at dispatch under maintainer authorization |
-| B.1 | alignment | gemini | google | (resolve at dispatch) | approved AGY route | UNPROBED | external transmission unauthorized; no credentialed probe run/required | 2026-07-19T05:59:48Z | re-probe at dispatch under maintainer authorization |
-| B.1 | adversarial | glm | (serving provider) | (resolve at dispatch) | OpenCode + serving provider (attestation required to be countable) | UNPROBED | external transmission unauthorized; no credentialed probe run/required | 2026-07-19T05:59:48Z | re-probe at dispatch; countable only if route+attestation satisfy the current verifier |
-| D.2 | adversarial | codex | openai | (resolve at dispatch) | codex CLI | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
-| D.2 | peer | gemini | google | (resolve at dispatch) | approved AGY route | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
-| D.2 | alignment | glm | (serving provider) | (resolve at dispatch) | OpenCode + serving provider | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
-| D.5 | verifier | codex | openai | (resolve at dispatch) | codex CLI | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
-| D.5 | verifier | gemini | google | (resolve at dispatch) | approved AGY route | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
-| D.5 | verifier | glm | (serving provider) | (resolve at dispatch) | OpenCode + serving provider | UNPROBED | as above | 2026-07-19T05:59:48Z | re-probe at dispatch |
+| B.1 | peer | codex | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| B.1 | alignment | gemini | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| B.1 | adversarial | glm | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.2 | adversarial | codex | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.2 | peer | gemini | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.2 | alignment | glm | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.5 | verifier | codex | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.5 | verifier | gemini | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
+| D.5 | verifier | glm | unresolved — not probed | unresolved — not probed | unresolved — not probed | unresolved — not probed | not yet observed | probe at dispatch under maintainer authorization | not probed |
 
 ## Rules honored
 
-- No provider-wide or slice-wide availability boolean is used; each seat carries
-  its own exact route line.
-- No family/provider/trust-tier/board-composition substitution is made; any such
-  substitution is default-deny pending explicit maintainer authorization.
-- Capability scores are **never** treated as review or certification evidence.
-- The route readiness above must be re-evaluated (re-probed) at dispatch time —
-  before author selection and again before any certifying board round.
+- **Before any transmission, every seat must be updated** with an exact
+  `account`, `provider`, `family`, `model`, `connector`, `observation time`, and
+  `retry/expiry disposition`. This record must not be treated as route-ready
+  until those exact values replace every `unresolved — not probed`.
+- No provider-wide or slice-wide availability boolean.
+- No silent substitution of family / provider / trust tier / board composition —
+  any substitution outside a pre-authorized envelope is default-deny.
+- No evidence upgrade; capability scores are **never** review or certification
+  evidence.
 
 ## Failed routes
 
-None recorded — no route was probed or dispatched (external transmission
-unauthorized; see `lifecycle-review-held.md`).
+None — no route has been probed or dispatched (external transmission
+unauthorized; probing not yet performed).

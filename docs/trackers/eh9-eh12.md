@@ -27,7 +27,7 @@ Claude self-review is advisory-only).
 | C (implementation) | complete — EH-9 fixture + EH-12 runner + focused regression, all registered and green locally |
 | Verification | complete locally — see [`docs/logs/2026-07-18_eh9-eh12.md`](../logs/2026-07-18_eh9-eh12.md) |
 | Lifecycle review | **HELD** — external transmission unauthorized by the kickoff; author family (Claude) cannot supply a countable non-author seat; awaiting explicit maintainer authorization + route feasibility |
-| Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main` (head `claude/eh9-eh12` `cbeb3e0`); `Closes #138` (takes effect on merge only) |
+| Handoff | **draft [PR #241](https://github.com/ohjonathan/llm-dev-framework/pull/241) OPEN** against `main`; current head = the live `claude/eh9-eh12` branch tip (a mutable pointer — see the PR/`git`, not a literal SHA restated here). The reviewed implementation content is content-addressed by the blob + diff hashes in [`review-board/eh9-eh12/lifecycle-review-held.md`](../../review-board/eh9-eh12/lifecycle-review-held.md), distinct from later docs/review bookkeeping. `Closes #138` (takes effect on merge only) |
 | Merge | pending maintainer authority — draft PR only; not marked ready, not merged |
 
 ## Deliverables
