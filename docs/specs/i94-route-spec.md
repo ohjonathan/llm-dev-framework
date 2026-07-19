@@ -73,19 +73,25 @@ family/provider cardinality, evidence trust tier, route-trust derivation, certif
 capability scoring, or merge/release authority.
 
 **E. W0-L4 resolution warning** (genuinely read-only). Via an **optional**
-`--run-state-store` flag, the verifier opens the store through a read-only SQLite URI
-(`mode=ro`, stdlib `sqlite3`) and runs exactly one narrow `SELECT` on `route_resolutions`
-by `route_resolution_sha256`, closing the handle deterministically. It **never** constructs
-`RunStateStore` (whose constructor opens writable and re-applies triggers), applies
-DDL/triggers, commits, repairs, initializes, migrates, or creates the database or any
-sidecar (`-wal`/`-shm`/`-journal`) file, and it does not touch the frozen run-state
-writer/engine. Dispositions: matching committed record → **resolved** (silent); well-formed
+`--run-state-store` flag, the verifier opens the store through an **immutable** read-only
+SQLite URI (`immutable=1`, stdlib `sqlite3`): SQLite reads the main database file directly
+and bypasses locking and the WAL/`-shm` mechanism, so **no `-wal`/`-shm`/`-journal` sidecar
+is ever created or consulted — even for a WAL-journal-mode database** (a plain `mode=ro`
+open of a WAL database *does* create `-shm`/`-wal`, which this deliberately avoids). It runs
+exactly one narrow `SELECT` on `route_resolutions` by `route_resolution_sha256` and closes
+the handle deterministically. It **never** constructs `RunStateStore` (whose constructor
+opens writable and re-applies triggers), applies DDL/triggers, commits, repairs,
+initializes, migrates, or creates the database or any file, and it does not touch the frozen
+run-state writer/engine. Because an immutable read only sees data already checkpointed into
+the main file, a **pre-existing `-wal`/`-shm` sidecar** (possible un-checkpointed frames) is
+treated as **unavailable/unchecked** — the store is not read (avoiding a stale read) and is
+never touched. Dispositions: matching committed record → **resolved** (silent); well-formed
 hash with no matching record in an available store → `route-resolution-binding-dangling`
-warning; hash present but store absent/unavailable/unopenable → `route-resolution-binding-
-unchecked` warning (never a false "resolved", no file created); malformed hash → hard
-failure (from D). Warnings are **non-gating**; a dangling / forged / unavailable binding can
-never change a strict-P3 verdict, and the verifier never rewrites or drops the receipt
-field. Legacy verification retains **no mandatory store dependency**.
+warning; hash present but store absent/unavailable/unopenable/live-WAL →
+`route-resolution-binding-unchecked` warning (never a false "resolved", no file created);
+malformed hash → hard failure (from D). Warnings are **non-gating**; a dangling / forged /
+unavailable binding can never change a strict-P3 verdict, and the verifier never rewrites or
+drops the receipt field. Legacy verification retains **no mandatory store dependency**.
 
 **F. Identifier separation.** The canonical binding is by `route_resolution_sha256`
 **content only**. Legacy receipt `run_id` and v2 run-state `run_id` are never compared for
@@ -95,16 +101,19 @@ equality; a matching-looking `run_id` never substitutes for the hash; a mismatch
 ## Verification
 
 `examples/i94-route-fixture.sh` drives the real dispatch + verify entrypoints and a real
-run-state store across acceptance points [P1]–[P16] (**41 assertions**), registered in
-`scripts/verify-all.sh`. Coverage added by the PR #239 correction: present-but-falsey
+run-state store across acceptance points [P1]–[P17] (**43 assertions**), registered in
+`scripts/verify-all.sh`. Coverage added by the PR #239 correction rounds: present-but-falsey
 intent values (`false`/`0`/`null`/`""`/`[]`/`{}`) rejected pre-provider with no side
 effects [P3]; a present falsey value in a committed result rejected [P3f]; **complete
 propagation** enforced — intent-valid + result-omits [PB1] and intent+result-valid +
 receipt-omits [PB2] both hard-fail; the mutation test is caught **by the verifier**
 (intent declares a hash, mutant result omits it → verification fails), not merely observed
-as an absent output field [P15b]; and a genuinely read-only store proof [P16] that removes
-a trigger from a copy and confirms verification leaves the DB byte-identical, the trigger
-count unchanged (not restored), and no new database/sidecar file created.
+as an absent output field [P15b]; a genuinely read-only store proof under DELETE-journal
+mode [P16] (removes a trigger from a copy; verification leaves the DB byte-identical, the
+trigger count unchanged/not restored, and no new file); and a **WAL-journal** proof [P17]
+that the immutable read resolves silently while creating **no `-wal`/`-shm`/`-journal`
+sidecar**, plus [P17b] that a pre-existing WAL sidecar is treated unavailable/unchecked and
+left untouched.
 
 ## Frozen / out of scope
 
