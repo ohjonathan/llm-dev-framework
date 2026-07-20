@@ -1711,6 +1711,8 @@ python_fixtures=(
   "lib-common-helpers-fixture.py|EH-7"
   # EH-9 (#138): plain first-party producer round-trip (registered via EH-12).
   "eh9-first-party-round-trip-fixture.py|EH-9"
+  # I123 (#123): advisory dispatch-telemetry roll-up (read-only; never evidence).
+  "i123-dispatch-telemetry-fixture.py|I123"
 )
 for entry in "${python_fixtures[@]}"; do
   IFS='|' read -r py_fixture py_label <<<"$entry"

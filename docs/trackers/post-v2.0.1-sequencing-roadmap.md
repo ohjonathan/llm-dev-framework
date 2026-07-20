@@ -40,7 +40,13 @@ authority with Board-C certification **HELD** (0 rounds, not certified). Issue
 provider-limited lifecycle verifier remained **INCOMPLETE** (exit 1, 11 issues), no strict-P3 or
 D.5 completion was claimed, and positive reviewer artifacts remained advisory/non-certifying; no
 historical evidence was upgraded or altered. **Two of seven Move 6 slices are complete.** The next
-sequential slice, `i123-tele`, remains **unstarted**. See the Move-4 closeout note below,
+sequential slice, `i123-tele` (slice 3 of 7), is **in flight — implementation drafted 2026-07-19** on
+`claude/i123-tele` (base `origin/main` `0dd73428`): a read-only, advisory `scripts/llm-dev
+dispatch-telemetry` roll-up + 18-point deterministic fixture. It is a **light slice — no strict-P3
+board dispatched, 0 review rounds, not certified, telemetry never evidence**; a **draft PR** against
+`main` is pending explicit maintainer merge authority and **#123 stays OPEN** until merge (still 2 of 7
+merged/complete; nothing new merged). `i124-fb` and all later Move-6 slices remain **unstarted**. See
+the Move-4 closeout note below,
 [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md),
 [`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md),
 [`docs/logs/2026-07-18_i94-route-94-closeout.md`](../logs/2026-07-18_i94-route-94-closeout.md), and
@@ -112,7 +118,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #94 | 6 / `i94-route` | template half merged (PR #146) | route-state carryover merged (PR #239 squash `662b7566`); #94 CLOSED completed | — | done — cert HELD (0 rounds) |
 | #138 | 6 / `eh9-eh12` | lifecycle fixture merged (PR #241 squash `664998a6`); #138 CLOSED completed | Lifecycle fixture merged; #138 CLOSED completed | `examples/eh9-first-party-round-trip-fixture.py`; verify-lifecycle provider-limited-fallback accept round-trip + negative control + guard; ZERO-EDIT | merged — cert HELD (provider-limited INCOMPLETE) |
 | EH-12 | 6 / `eh9-eh12` | table-driven runner merged (PR #241 squash `664998a6`); complete | Table-driven runner merged; EH-12 complete | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | done — complete; cert HELD |
-| #123 | 6 / `i123-tele` | open | Advisory telemetry merged; close | — | pending |
+| #123 | 6 / `i123-tele` | implementation drafted 2026-07-19 (draft PR pending) | Advisory telemetry merged; close | `scripts/dispatch-telemetry.py` + `llm-dev` wiring; `examples/i123-dispatch-telemetry-fixture.py` (18 points) registered via EH-12 | draft PR pending — light/advisory, 0 rounds, not certified; #123 OPEN |
 | #124 | 6 / `i124-fb` | state semantics shipped | Board-C residual merged; close | Operator recipe and per-phase/round/seat state remain | pending |
 | #129 | 6 / `i129-capture` | open | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC | pending |
 | #87 | 6 / `i87-lean` | open | Board-C prompt-mode slice merged; close | Explicit implementation target | pending |
@@ -393,8 +399,12 @@ tier was a **lifecycle board** (driven by EH-12), not strict-P3 certification: t
 provider-limited lifecycle verifier remained **INCOMPLETE** (exit 1, 11 issues), certification
 remained **HELD**, no strict-P3 or D.5 completion was claimed, and positive reviewer artifacts
 remained advisory/non-certifying; no historical evidence was upgraded or altered. **Two of
-seven Move 6 slices are complete.** The next sequential slice, `i123-tele` (slice 3 of 7),
-remains **unstarted**; no later Move-6 slice has begun.
+seven Move 6 slices are complete.** The next sequential slice, `i123-tele` (slice 3 of 7), is
+**in flight — implementation drafted 2026-07-19** (read-only advisory `dispatch-telemetry` roll-up
++ 18-point fixture on `claude/i123-tele`, base `0dd73428`); it is a **light slice — no strict-P3
+board dispatched, 0 rounds, not certified, telemetry never evidence**, with a **draft PR** pending
+explicit maintainer merge authority and **#123 OPEN** until merge (still 2 of 7 merged). `i124-fb`
+and no later Move-6 slice has begun.
 
 Rows run one at a time in tracker order under the strict sequential ruling.
 
@@ -402,7 +412,7 @@ Rows run one at a time in tracker order under the strict sequential ruling.
 |---|---|
 | `i94-route` | Carry optional `route_resolution_sha256` from intent through result and receipt, validate shape, and warn on unresolved stores per W0-L4. Do not equate legacy receipt `run_id` with v2 IDs. Board C; close #94. _(2026-07-18: MERGED — PR #239 squash `662b7566`; #94 CLOSED completed; Board-C cert HELD, 0 rounds, not certified.)_ |
 | `eh9-eh12` | Add the first-party CLI→receipt→lifecycle fixture and convert Python fixture registration in `verify-all.sh` to an ordered table-driven runner, still sequential. Lifecycle board; close #138 and complete EH-12. _(2026-07-19: MERGED — PR #241 squash `664998a6`; #138 CLOSED completed; EH-12 complete; explicit maintainer squash-merge override; certification HELD, provider-limited lifecycle verification INCOMPLETE, not strict-P3.)_ |
-| `i123-tele` | Add advisory `dispatch-telemetry` over existing timestamps, grouped by phase/role/family with count, median, p90, max, and separate failed/wedged counts. No evidence/trust fields. |
+| `i123-tele` | Add advisory `dispatch-telemetry` over existing timestamps, grouped by phase/role/family with count, median, p90, max, and separate failed/wedged counts. No evidence/trust fields. _(2026-07-19: implementation drafted on `claude/i123-tele`, base `origin/main` `0dd73428` — read-only `scripts/llm-dev dispatch-telemetry` command + 18-point deterministic fixture. Light slice: no strict-P3 board dispatched, 0 review rounds, not certified, telemetry never evidence. Draft PR against `main` pending explicit maintainer merge authority; #123 stays OPEN.)_ |
 | `i124-fb` | Add the operator recipe and derive provider state per phase/round/seat. Preserve last-good as explicitly not covering HEAD; record failure/recovery transitions; forbid a slice-wide boolean. Board C. |
 | `i129-capture` | Add opt-in deterministic head/tail truncation, explicit marker/byte counts, then optional gzip. Hash final committed bytes and record metadata without changing historical receipts. Full receipt/verifier board. |
 | `i87-lean` | Implement `prompt_mode: auto\|full\|agentic-lean`; auto selects lean for Gemini/AGY static-inspection seats, allows override, and records `prompt_mode_applied`. Board C. |

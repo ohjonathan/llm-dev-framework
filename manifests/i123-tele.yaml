@@ -1,0 +1,211 @@
+manifest_version: "2.1.0"
+id: i123-tele
+slug: i123-tele
+summary: >-
+  Move 6 slice 3 of 7 (V2-I123 / issue #123). Add a deterministic, read-only,
+  ADVISORY `scripts/llm-dev dispatch-telemetry` command that rolls up existing
+  dispatch-result wall-clock timestamps grouped by lifecycle phase, review role,
+  and executed model family, reporting per-group successful count, median, p90
+  (nearest-rank), max, an advisory p90 `estimated_duration_seed_seconds`, and
+  separate failed/wedged counts. The command writes nothing, normalizes no source
+  file, and changes nothing about dispatch execution, timeout behavior, scheduling
+  authority, lifecycle decisions, certification, trust, evidence, receipts, or
+  run-state. The #122 timeout invariant is preserved (a wedge is ONLY an explicit
+  `timed_out: true`). Telemetry is advisory-only and is NEVER certification
+  evidence.
+lifecycle_mode: "framework lifecycle"
+
+# ---------------------------------------------------------------------------
+# Review tier / round ceiling / advisory posture — NOT manifest root fields
+# (the deliverable-manifest schema is additionalProperties:false and forbids
+# custom root fields). Recorded truthfully in the tracker + spec + log:
+#   * This is the REGISTERED INDEPENDENT LIGHT SLICE. No strict-P3 board is
+#     required and no certification claim is permitted. External review
+#     transmission is NOT authorized by the kickoff; no Codex/Gemini/GLM/Claude
+#     reviewer was dispatched. Review rounds consumed = 0.
+#       -> docs/trackers/i123-tele.md, docs/specs/i123-tele-spec.md.
+#   * The model_assignments board below is DECLARED for schema + verify-p3.sh
+#     conformance (verify-p3 unconditionally requires >=3 non-author families on
+#     B.1/D.2/D.5); it was NOT dispatched. Local self-review + the deterministic
+#     fixture are the evidence; they manufacture no lifecycle receipt.
+#   * Hard review-round ceiling = 3 across the slice; never a Round 4.
+#       -> docs/specs/i123-tele-spec.md, docs/trackers/i123-tele.md.
+#   * Branch `claude/i123-tele`; worktree ../wt-i123-tele; base origin/main
+#     0dd73428c2b0fba0dd1da0c2afaec5a20f3b3aa4 (branch_map schema allows only
+#     default/overrides, so branch/worktree are recorded here + in the tracker).
+# ---------------------------------------------------------------------------
+merge_authority:
+  mode: recommendation_only
+
+owners:
+  - "Jonathan Oh"
+
+scope:
+  allowed_paths:
+    - scripts/dispatch-telemetry.py
+    - scripts/llm-dev
+    - examples/i123-dispatch-telemetry-fixture.py
+    - examples/eh12-runner-order-fixture.sh
+    - scripts/verify-all.sh
+    - manifests/i123-tele.yaml
+    - docs/specs/i123-tele-spec.md
+    - docs/trackers/i123-tele.md
+    - docs/logs/2026-07-19_i123-tele-implementation.md
+    - docs/v2/trackers/implementation.md
+    - docs/trackers/post-v2.0.1-sequencing-roadmap.md
+    - review-board/i123-tele/
+  allowed_path_patterns:
+    - review-board/i123-tele/**
+    - docs/reviews/i123-tele-*.md
+  # FROZEN surfaces — hard-forbidden by this observational slice.
+  forbidden_paths:
+    - scripts/dispatch-family-review.sh
+    - scripts/verify-family-dispatch.sh
+    - scripts/verify-lifecycle.sh
+    - manifest/deliverable-manifest.schema.yaml
+    - manifest/lifecycle-receipt-inventory.schema.yaml
+    - manifest/run-state.schema.yaml
+    - manifest/route-profile.schema.yaml
+    - scripts/_lib/route_resolver.py
+    - scripts/_lib/route_trust.py
+    - scripts/_lib/route_attestation.py
+    - scripts/_lib/route_redaction.py
+    - scripts/_lib/run_state_store.py
+    - .github/
+    - templates/
+    - CHANGELOG.md
+  cardinality_assertions:
+    - name: "I123 dispatch-telemetry fixture (18 coverage points + mutation control)"
+      command: "python3 examples/i123-dispatch-telemetry-fixture.py"
+      expect: "exit-0"
+    - name: "EH-12 table-driven runner order regression stays green after the new row"
+      command: "bash examples/eh12-runner-order-fixture.sh"
+      expect: "exit-0"
+    - name: "new + touched shell/python surfaces are syntactically valid"
+      command: "bash -n scripts/llm-dev && bash -n scripts/verify-all.sh && python3 -m py_compile scripts/dispatch-telemetry.py examples/i123-dispatch-telemetry-fixture.py"
+      expect: "exit-0"
+    - name: "the fixture is registered exactly once via the EH-12 python_fixtures array"
+      command: "grep -c 'i123-dispatch-telemetry-fixture.py' scripts/verify-all.sh"
+      expect: "eq:1"
+    - name: "telemetry is read-only: frozen dispatch/verifier/schema/route/run-state surfaces are byte-unchanged vs the exact base"
+      command: "git diff --quiet 0dd73428c2b0fba0dd1da0c2afaec5a20f3b3aa4 -- scripts/dispatch-family-review.sh scripts/verify-family-dispatch.sh scripts/verify-lifecycle.sh manifest/run-state.schema.yaml manifest/lifecycle-receipt-inventory.schema.yaml manifest/deliverable-manifest.schema.yaml scripts/_lib/route_trust.py scripts/_lib/route_resolver.py scripts/_lib/route_attestation.py scripts/_lib/run_state_store.py"
+      expect: "exit-0"
+    - name: "i123-tele changed-path scope gate against the exact base"
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i123-tele.yaml --base 0dd73428c2b0fba0dd1da0c2afaec5a20f3b3aa4"
+      expect: "exit-0"
+
+artifacts:
+  spec: "docs/specs/i123-tele-spec.md"
+  family_verdict: "docs/reviews/i123-tele-<phase>-<family>-<role>.md"
+  canonical_verdict: "docs/reviews/i123-tele-<phase>-canonical-verdict.md"
+  fix_summary: "docs/reviews/i123-tele-D.4-fix-summary.md"
+  verification: "docs/reviews/i123-tele-D.5-<family>-verifier.md"
+  final_approval: "docs/reviews/i123-tele-final-approval.md"
+  retro: "docs/retros/i123-tele-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/i123-tele/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+
+# Board composition is DECLARED for schema + verify-p3.sh conformance only (see
+# the comment block above). Author family (claude) is EXCLUDED from every
+# non-author reviewing seat. This LIGHT slice dispatched NO board and consumed 0
+# review rounds; there is no certification claim.
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: spec-author
+  - phase: "B.1"
+    assignments:
+      codex: peer
+      gemini: alignment
+      glm: adversarial
+  - phase: "C"
+    assignments:
+      claude: implementation-author
+  - phase: "D.2"
+    assignments:
+      codex: adversarial
+      gemini: peer
+      glm: alignment
+  - phase: "D.5"
+    assignments:
+      codex: verifier
+      gemini: verifier
+      glm: verifier
+  - phase: "D.6"
+    assignments:
+      claude: final-approval
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "I123 dispatch-telemetry fixture"
+        command: "python3 examples/i123-dispatch-telemetry-fixture.py"
+        expect: "exit-0"
+      - name: "EH-12 runner order regression"
+        command: "bash examples/eh12-runner-order-fixture.sh"
+        expect: "exit-0"
+      - name: "dispatcher + telemetry syntax"
+        command: "bash -n scripts/llm-dev && python3 -m py_compile scripts/dispatch-telemetry.py"
+        expect: "exit-0"
+
+consolidation_mode: fast-path
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "The dedicated I123 fixture exercises the real scripts/llm-dev dispatch-telemetry entrypoint across all 18 coverage points, plus a mutation/non-vacuity control."
+    verification:
+      command: "python3 examples/i123-dispatch-telemetry-fixture.py"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "No changed path since the exact base 0dd73428 escapes the i123-tele scope lock."
+    verification:
+      command: "bash scripts/verify-changed-path-scope.sh --manifest manifests/i123-tele.yaml --base 0dd73428c2b0fba0dd1da0c2afaec5a20f3b3aa4"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "The fixture is registered exactly once through the EH-12 table-driven python_fixtures array."
+    verification:
+      command: "grep -c 'i123-dispatch-telemetry-fixture.py' scripts/verify-all.sh"
+      expect: "eq:1"
+  - id: G-verdict-1
+    category: verdict-presence
+    description: "Light advisory slice: no dispatched board and no canonical verdict. The recorded 'verdict' is the spec (with its self-review + advisory-only posture) and the tracker; 0 review rounds consumed. This gate confirms both exist."
+    verification:
+      command: "test -f docs/specs/i123-tele-spec.md && test -f docs/trackers/i123-tele.md"
+      expect: "exit-0"
+  - id: G-blocker-1
+    category: blocker-closure
+    description: "The fixture's mutation/negative controls fire (identical-duplicate collapse, conflicting-capture_id + invalid-timestamp strict-fail, wedged-vs-failed classification, leakage canary, and the median mutation control), so no silently-no-op'd control can mask a blocker."
+    verification:
+      command: "python3 examples/i123-dispatch-telemetry-fixture.py"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The changed set on the slice branch carries no whitespace/conflict damage since the exact base."
+    verification:
+      command: "git diff --check 0dd73428c2b0fba0dd1da0c2afaec5a20f3b3aa4"
+      expect: "exit-0"
+
+sibling_deliverable_ids: []
+
+tracker:
+  path: "docs/trackers/i123-tele.md"
+  columns: [phase, state]
+
+branch_map:
+  default: main
+
+watch_item: >-
+  dispatch-telemetry is advisory-only and READ-ONLY. Its p90
+  `estimated_duration_seed_seconds` is a seed suggestion, NEVER certification
+  evidence, and must never auto-update `estimated_duration`, alter timeout /
+  retry / fallback / scheduling behavior, or feed trust / evidence / capability /
+  certification. A wedge is ONLY an explicit `timed_out: true` (#122 invariant);
+  a natural exit 124 is a failure, not a wedge.

@@ -1,0 +1,87 @@
+---
+id: log_20260719_i123-tele
+type: log
+status: in_progress
+event_type: feature
+source: claude
+branch: claude/i123-tele
+created: 2026-07-19
+---
+
+# i123-tele implementation — advisory dispatch-duration telemetry (V2-I123 / #123)
+
+## Goal
+
+Move 6 slice 3 of 7. Add a deterministic, read-only, **advisory**
+`scripts/llm-dev dispatch-telemetry` command that rolls up existing
+dispatch-result wall-clock timestamps grouped by phase / review role / executed
+family, reporting count, median, p90 (nearest-rank), max, an advisory p90
+`estimated_duration_seed_seconds`, and separate failed/wedged counts. Registered
+independent **light** slice: no strict-P3 board, no certification, advisory-only,
+**never evidence**. Base `origin/main` `0dd73428`.
+
+## Key decisions
+
+- **Single self-contained `scripts/dispatch-telemetry.py`** (modeled on
+  `scripts/emit-goal-card.py` / `model-capability-assess.py`), delegated to by a
+  thin `cmd_dispatch_telemetry()` in `scripts/llm-dev` (mirrors `cmd_capability`,
+  passing `--repo-root "$repo_root"`). Analytics stay out of the shell dispatcher.
+- **Exit codes:** `0` ok, `2` PyYAML-missing skip, `64` usage (argparse `error()`
+  overridden to `EX_USAGE`, since argparse defaults to 2), `65` (`EX_DATAERR`)
+  for `--strict` data violations.
+- **P90 nearest-rank uses exact integer arithmetic** `ceil(9n/10) = (9n+9)//10`
+  — `math.ceil(0.9*n)` is unsafe (`0.9*10` floats to `9.0000000000000018` →
+  would pick index 10 instead of 9).
+- **#122 timeout invariant preserved:** a wedge is ONLY an explicit
+  `timed_out: true`; a natural exit 124 is a failure, not a wedge.
+- **Identity/dedup on the immutable row's content signature** (not path-derived
+  phase), so `_baselines/`/`_invalidated/` mirrors sharing a `capture_id` with
+  identical content collapse to one count; a differing signature is a conflict
+  (diagnosed + `--strict` fail).
+- **Result discovery** includes both `*-dispatch-result.yaml` and the
+  round-suffixed `*-dispatch-result.rN.yaml` variant (both carry real per-round
+  attempts); no directory is excluded.
+- **Manifest modeled on `eh9-eh12.yaml`, not `i94-route.yaml`** — the schema is
+  `additionalProperties: false`; `i94-route.yaml` fails `check-jsonschema` (uses
+  `board`/`review_budget`/etc.). The full B.1/D.2/D.5 board is declared purely
+  for `verify-p3.sh` conformance (it unconditionally requires ≥3 non-author
+  families on those phases) and was **not dispatched**. Light-track classification
+  and the 3-round ceiling live in the spec/tracker/log + a manifest comment,
+  since no legal manifest root field exists for them.
+
+## Impacts
+
+Changed paths:
+- `scripts/dispatch-telemetry.py` (new) — advisory roll-up.
+- `scripts/llm-dev` — subcommand handler + dispatch arm + usage/Note.
+- `examples/i123-dispatch-telemetry-fixture.py` (new) — 18-point + mutation fixture.
+- `scripts/verify-all.sh` — one row in the EH-12 `python_fixtures=()` array.
+- `examples/eh12-runner-order-fixture.sh` — identical row in the `expected_order` mirror.
+- `manifests/i123-tele.yaml` (new) — schema-clean light-slice manifest.
+- `docs/specs/i123-tele-spec.md`, `docs/trackers/i123-tele.md`, this log (new).
+- `docs/v2/trackers/implementation.md`, `docs/trackers/post-v2.0.1-sequencing-roadmap.md` — truthful reconciliation.
+- `review-board/i123-tele/local-self-review.md` (new) — local self-review note.
+
+Frozen (byte-identical vs base): dispatch/verify/lifecycle scripts, run-state &
+route-resolution libs, receipt/run-state schemas.
+
+## Testing
+
+(Results recorded at implementation time on branch `claude/i123-tele`,
+base `0dd73428`.)
+
+- `bash -n scripts/llm-dev` → OK; `bash -n scripts/verify-all.sh` → OK.
+- `python3 -m py_compile scripts/dispatch-telemetry.py examples/i123-dispatch-telemetry-fixture.py` → OK.
+- `python3 examples/i123-dispatch-telemetry-fixture.py` → **PASS** (all 18 coverage points + mutation control; exit 0).
+- `bash examples/eh12-runner-order-fixture.sh` → PASS (order regression green after the new row; exit 0).
+- CLI smoke on live `review-board/`: `--format json` and `--format table` → exit 0; 138 files, 722 rows, 447 successful / 121 failed / 0 wedged / 0 invalid / 0 excluded_test; 54 groups; 1 diagnostic (154 identical duplicates collapsed, 0 conflicts).
+- Determinism: two JSON runs over unchanged input → byte-identical.
+- Exit-code paths: bad `--format`, unknown flag, missing root → 64; empty root → stable no-data report, exit 0; `--strict` over conflict+invalid input → 65.
+- `bash scripts/verify-schema.sh --manifest manifests/i123-tele.yaml` → OK.
+- `bash scripts/verify-p3.sh --manifest manifests/i123-tele.yaml` → OK.
+- `bash scripts/verify-changed-path-scope.sh --manifest manifests/i123-tele.yaml --base 0dd73428…`, frozen-surface `git diff --quiet`, `git diff --check`, `verify-frontmatter.sh`, `verify-portability.sh`, full `verify-all.sh`, and Ontos `activate`/`link-check` — recorded in the final report (Ontos baseline: `usable_with_warnings`, 10 validation_errors, `link-check` exit 1, all pre-existing).
+
+## Review rounds
+
+**0.** Local self-review + deterministic tests only; no external reviewer
+dispatched, no lifecycle receipt or certification manufactured.
