@@ -1,7 +1,7 @@
 ---
 id: i123-tele-tracker
 type: tracker
-status: active
+status: complete
 source: claude
 created: 2026-07-19
 ---
@@ -20,12 +20,12 @@ created: 2026-07-19
 |---|---|
 | A (spec) | complete — [`docs/specs/i123-tele-spec.md`](../specs/i123-tele-spec.md) |
 | C (implementation) | complete — `scripts/dispatch-telemetry.py` + `scripts/llm-dev` wiring + fixture + EH-12 registration |
-| verification (local) | green — dedicated fixture (**18 coverage points + mutation control + R1 regressions [P1a]/[P1b]/[P2]**), `verify-schema --manifest`, `verify-p3 --manifest`, changed-path scope gate, frozen-surface byte-equality, `git diff --check`, aggregate `verify-all.sh` |
+| verification (local) | green — dedicated fixture (**47 assertions**: 18 coverage points + mutation control + R1/R2 regressions [P1a]/[P1b]/[P2]/[R2]/[R2b]), `verify-schema --manifest`, `verify-p3 --manifest`, changed-path scope gate, frozen-surface byte-equality, `git diff --check`, aggregate `verify-all.sh` |
 | correction (R1, maintainer review of PR #243) | applied — (P1a) two-pass conflict exclusion (ALL occurrences of a conflicting `capture_id` excluded, not just the later one); (P1b) genuine-integer `exit_code` guard so `false`/`0.0` cannot fabricate a success (→ `malformed_field`, `--strict` fail); (P2) conflict diagnostic cites source locations only, never the raw `capture_id`. **0 external review rounds consumed** (maintainer-directed local correction). |
 | correction (R2, maintainer follow-up) | applied — presence-preserving, phase-binding signature: an absent field ≠ explicit `null` and `0`/`false`/`0.0`/`"0"` stay distinct, and the resolved grouping dims (phase/role/family) are part of the signature so the same `capture_id` under different phases is a conflict, not a silent collapse. Regressions [R2]/[R2b] added; fixture now 47 assertions. **0 external review rounds consumed.** |
 | B.1 / D.2 / D.5 (board) | **not dispatched** — light advisory slice; no strict-P3 board required, none run. Rounds consumed: **0**. |
 | D.6 / certification | **n/a** — no certification is claimed or permitted for this light slice; telemetry is never evidence |
-| merge | **draft PR only** — awaiting explicit maintainer merge authority; #123 stays OPEN until the implementation PR merges |
+| merge | **MERGED 2026-07-20** — PR [#243](https://github.com/ohjonathan/llm-dev-framework/pull/243) squash `a5bb81f8` under **explicit maintainer merge authority**; **#123 CLOSED/COMPLETED** (auto-closed by the merged PR). Light/advisory, **0 external review rounds**, not strict-P3 certified. Ontos merge archive: `docs/logs/2026-07-19_archive-i123-tele-move6-slice3-pr243-merge.md`; closeout: `docs/logs/2026-07-19_close-i123-tele-move6-slice3.md`. |
 
 ## Command
 
