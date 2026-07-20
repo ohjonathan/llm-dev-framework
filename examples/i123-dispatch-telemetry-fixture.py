@@ -51,6 +51,11 @@ T0 = dt.datetime(2026, 7, 3, 0, 0, 0, tzinfo=dt.timezone.utc)
 # this string would leak. [16]
 CANARY = "LEAKCANARY"
 
+# A canary embedded in a CONFLICTING capture_id. A capture_id may be
+# attacker-controlled or accidentally secret-bearing, so the conflict diagnostic
+# must cite source locations only and never echo the raw capture_id [P2].
+CAPID_CANARY = "CAPTUREIDCANARY"
+
 
 def ts(offset_seconds: int) -> str:
     return (T0 + dt.timedelta(seconds=offset_seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -146,14 +151,26 @@ def build_main_root(base: Path) -> Path:
     write_results(root / "probe" / "B.1-adv-dispatch-result.yaml", g3)
 
     # D.5 file: a CONFLICTING duplicate capture_id (same id, different content
-    # -> diagnosed + strict-fail [6]); one test_mode row (excluded + counted
-    # [10]); and four INVALID-timestamp rows (missing/malformed/naive/reversed
-    # [11]). The first conflict row is successful (group D.5/verifier/glm); the
-    # second is dropped from all stats.
-    conflict_a = ok_row("dup-conflict", "glm", "verifier", 40)
-    conflict_b = ok_row("dup-conflict", "glm", "verifier", 41)  # same id, diff ended_at
+    # -> diagnosed + strict-fail [6]); ALL of its occurrences are excluded from
+    # every statistic, not just the later one [P1a]. The capture_id embeds a
+    # canary that must not leak into the diagnostic [P2]. Plus one test_mode row
+    # (excluded + counted [10]); four INVALID-timestamp rows [11]; and two
+    # MALFORMED exit_code rows (`false`, `0.0`) that must NOT fabricate a success
+    # [P1b].
+    conflict_a = ok_row(f"dup-conflict-{CAPID_CANARY}", "glm", "verifier", 40)
+    conflict_b = ok_row(f"dup-conflict-{CAPID_CANARY}", "glm", "verifier", 41)  # same id, diff ended_at
     test_row = ok_row("d5-testmode", "codex", "verifier", 25)
     test_row["test_mode"] = True
+    malformed_rows = [
+        # exit_code: false -> Python False == 0, but must be rejected, not a success
+        {"capture_id": "malformed-exit-false", "family": "codex", "role": "verifier",
+         "status": "completed", "exit_code": False, "test_mode": False,
+         "started_at": ts(0), "ended_at": ts(50)},
+        # exit_code: 0.0 (float) -> 0.0 == 0, but must be rejected, not a success
+        {"capture_id": "malformed-exit-float", "family": "codex", "role": "verifier",
+         "status": "completed", "exit_code": 0.0, "test_mode": False,
+         "started_at": ts(0), "ended_at": ts(50)},
+    ]
     invalid_rows = [
         # missing started_at
         {"capture_id": "inv-missing", "family": "codex", "role": "verifier",
@@ -173,7 +190,7 @@ def build_main_root(base: Path) -> Path:
     ]
     write_results(
         root / "probe" / "D.5-dispatch-result.yaml",
-        [conflict_a, conflict_b, test_row] + invalid_rows,
+        [conflict_a, conflict_b, test_row] + invalid_rows + malformed_rows,
     )
 
     # G4 = unknown phase: filename carries NO canonical token -> phase 'unknown'
@@ -245,13 +262,15 @@ def main() -> int:
         report = json.loads(proc.stdout)
 
         s = report["summary"]
-        # [summary tallies]
+        # [summary tallies] — the conflicting capture_id contributes 0 successful
+        # samples (BOTH occurrences excluded [P1a]); the two malformed exit_code
+        # rows land in invalid, not successful [P1b].
         check(s["files_scanned"] == 7, f"files_scanned == 7 (got {s['files_scanned']})")
-        check(s["rows_seen"] == 28, f"rows_seen == 28 (got {s['rows_seen']})")
-        check(s["successful_count"] == 18, f"successful_count == 18 (got {s['successful_count']})")
+        check(s["rows_seen"] == 30, f"rows_seen == 30 (got {s['rows_seen']})")
+        check(s["successful_count"] == 17, f"successful_count == 17 (got {s['successful_count']})")
         check(s["failed_count"] == 2, f"failed_count == 2 (got {s['failed_count']})")
         check(s["wedged_count"] == 1, f"wedged_count == 1 (got {s['wedged_count']})")
-        check(s["invalid_count"] == 4, f"invalid_count == 4 (got {s['invalid_count']})")
+        check(s["invalid_count"] == 6, f"invalid_count == 6 (4 timestamp + 2 malformed exit_code) (got {s['invalid_count']})")
         check(s["excluded_test_count"] == 1, f"excluded_test_count == 1 (got {s['excluded_test_count']})")
 
         # [1] odd-count median/p90/max/seed (G2) + [1] p90-distinct-from-max (G1)
@@ -290,6 +309,17 @@ def main() -> int:
         # [6] conflicting capture_id diagnosed
         check("conflicting_capture_id" in codes, "[6] conflicting_capture_id diagnostic present")
 
+        # [P1a] ALL occurrences of a conflicting capture_id are excluded — not
+        # just the later one. The conflict rows are the only D.5/verifier/glm
+        # rows, so that group must NOT exist and successful_count (17) reflects
+        # BOTH being dropped (an 18 here would mean the first row still counted).
+        check(gget(report, "D.5", "verifier", "glm") is None, "[P1a] conflicting capture_id creates NO group (all occurrences excluded)")
+
+        # [P1b] malformed exit_code (`false`, `0.0`) is diagnosed + excluded,
+        # never a fabricated success. The malformed rows are D.5/verifier/codex;
+        # if wrongly counted they would form that group (see [10] below).
+        check("malformed_field" in codes, "[P1b] malformed_field diagnostic present for exit_code false/0.0")
+
         # [11] invalid-timestamp diagnostics
         check("invalid_timestamp" in codes, "[11] invalid_timestamp diagnostic present")
 
@@ -300,17 +330,20 @@ def main() -> int:
         check(g5 is not None and g5["count"] == 1, "[12] unknown role+family bucketed explicitly")
         check("unknown_role" in codes and "unknown_family" in codes, "[12] unknown_role + unknown_family diagnostics present")
 
-        # [10] test_mode excluded from every group. The only D.5/verifier/codex
-        # source rows are the test_mode row + the invalid-timestamp rows; none
-        # are successful, so no such populated group may exist.
-        check(gget(report, "D.5", "verifier", "codex") is None, "[10] test_mode + invalid rows create no D.5/verifier/codex group")
+        # [10/P1b] test_mode + invalid + malformed rows excluded from every
+        # group. The only D.5/verifier/codex source rows are the test_mode row,
+        # the four invalid-timestamp rows, and the two malformed exit_code rows;
+        # none are successful, so no such populated group may exist.
+        check(gget(report, "D.5", "verifier", "codex") is None, "[10/P1b] test_mode + invalid + malformed rows create no D.5/verifier/codex group")
 
-        # [6/11] --strict returns nonzero (65) on malformed/ambiguous input
+        # [6/11/P1b] --strict returns nonzero (65) on malformed/ambiguous input
         proc_strict = run_cli(root, "json", strict=True)
-        check(proc_strict.returncode == 65, f"[6/11] --strict exits 65 on conflict+invalid (got {proc_strict.returncode})")
+        check(proc_strict.returncode == 65, f"[6/11/P1b] --strict exits 65 on conflict+invalid+malformed (got {proc_strict.returncode})")
         # non-strict over the SAME root exits 0 (already checked above)
 
-        # [16] no evidence/trust/credential/endpoint/model/prompt/artifact/raw-row leakage
+        # [16] no evidence/trust/credential/endpoint/model/prompt/artifact/raw-row
+        # leakage; [P2] a conflicting capture_id (with an embedded canary) is
+        # never echoed — the diagnostic cites source locations only.
         table = run_cli(root, "table", strict=False).stdout
         leak_terms = [
             CANARY, "evidence_trust_tier", "serving_provider", "prompt_path",
@@ -321,6 +354,8 @@ def main() -> int:
         table_leaks = [t for t in leak_terms if t in table]
         check(not json_leaks, f"[16] no forbidden field/content leaks in JSON (found: {json_leaks})")
         check(not table_leaks, f"[16] no forbidden field/content leaks in table (found: {table_leaks})")
+        check(CAPID_CANARY not in proc.stdout and CAPID_CANARY not in table,
+              "[P2] conflicting capture_id (canary) is NOT echoed in JSON or table output")
 
         # [15] JSON byte-identical across two unchanged runs
         run_a = run_cli(root, "json").stdout

@@ -81,7 +81,34 @@ base `0dd73428`.)
 - `bash scripts/verify-p3.sh --manifest manifests/i123-tele.yaml` → OK.
 - `bash scripts/verify-changed-path-scope.sh --manifest manifests/i123-tele.yaml --base 0dd73428…`, frozen-surface `git diff --quiet`, `git diff --check`, `verify-frontmatter.sh`, `verify-portability.sh`, full `verify-all.sh`, and Ontos `activate`/`link-check` — recorded in the final report (Ontos baseline: `usable_with_warnings`, 10 validation_errors, `link-check` exit 1, all pre-existing).
 
+## Correction round (R1) — maintainer review of draft PR #243
+
+Maintainer review of PR #243 at head `789a769` returned three actionable items;
+all fixed on branch (no external reviewer dispatched — this is a
+maintainer-directed local correction, so the light-slice external review count
+stays **0/3**):
+
+- **P1a — conflicting attempts still affected statistics.** The old single-pass
+  code aggregated the first occurrence and only dropped the later conflicting
+  row. Fixed with **two-pass** identity resolution in `build_report`: resolve
+  every identity first, then exclude **all** occurrences of any `capture_id`
+  with more than one distinct signature. Regression: fixture now expects
+  `successful_count == 17` (was 18) and asserts the conflict creates no group.
+- **P1b — YAML type confusion could fabricate a success.** `exit_code: false`
+  and `0.0` satisfied `exit_code == 0` (Python `False == 0`, `0.0 == 0`). Added a
+  genuine-integer guard (`_valid_int`, excludes bool) in `_classify`; such rows
+  are now `invalid` (`malformed_field`) + `--strict` fail. Regression: two
+  malformed rows asserted excluded (`invalid_count == 6`).
+- **P2 — conflict diagnostic disclosed the raw `capture_id`.** The diagnostic
+  now cites source locations (`<path>#<index>`) only. Regression: a conflicting
+  `capture_id` carrying a canary is asserted absent from JSON and table output.
+
+Focused fixture after fixes: **PASS** (44 assertions; adds [P1a]/[P1b]/[P2]).
+Re-ran the aggregate + governed gates (below) — all green; live-data output
+unchanged (byte-identical; 447 successful / 138 files).
+
 ## Review rounds
 
-**0.** Local self-review + deterministic tests only; no external reviewer
-dispatched, no lifecycle receipt or certification manufactured.
+**0 external.** Local self-review + deterministic tests only; the R1 correction
+was maintainer-directed and dispatched no external reviewer, so no lifecycle
+receipt or certification was manufactured.

@@ -257,21 +257,38 @@ def discover(root: Path) -> list[Path]:
     )
 
 
-def _classify(row: dict, phase: str, role: str, family: str):
-    """Return (bucket, elapsed) where bucket is one of
-    excluded_test / wedged / failed / successful / invalid."""
+def _valid_int(value) -> bool:
+    """A genuine integer, EXCLUDING bool (Python's True/False are ints)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _classify(row: dict):
+    """Return (bucket, payload):
+      excluded_test / wedged / failed  -> payload is None
+      successful                       -> payload is the elapsed seconds
+      invalid                          -> payload is the reason
+                                          ('exit_code' | 'timestamp')
+
+    Scalar-type guard: a present `exit_code` that is not a genuine int
+    (bool/float/str/…) cannot be trusted to classify — Python evaluates
+    `False == 0` and `0.0 == 0`, which would let `exit_code: false` / `0.0`
+    fabricate a successful timing sample. Such a row is diagnosed and excluded,
+    never counted.
+    """
     if row.get("test_mode") is True:
         return "excluded_test", None
     # #122 invariant: a wedge is ONLY an explicit `timed_out: true`. A natural
     # provider exit 124 without it is a failure, never a wedge.
     if row.get("timed_out") is True:
         return "wedged", None
-    status = row.get("status")
     exit_code = row.get("exit_code")
-    if status == "completed" and exit_code == 0:
+    if "exit_code" in row and not _valid_int(exit_code):
+        return "invalid", "exit_code"
+    # `exit_code` is now absent or a genuine int, so `exit_code == 0` is exact.
+    if row.get("status") == "completed" and exit_code == 0:
         elapsed = _elapsed_seconds(row.get("started_at"), row.get("ended_at"))
         if elapsed is None:
-            return "invalid", None
+            return "invalid", "timestamp"
         return "successful", elapsed
     # Everything else that is not a clean successful sample is a failure
     # (nonzero exit, non-`completed` status, or an indeterminate row). Excluded
@@ -280,7 +297,16 @@ def _classify(row: dict, phase: str, role: str, family: str):
 
 
 def build_report(root: Path) -> tuple[dict, bool]:
-    """Compute the telemetry report. Returns (report_dict, strict_violation)."""
+    """Compute the telemetry report. Returns (report_dict, strict_violation).
+
+    Two passes: PASS 1 resolves every attempt's identity (a non-empty
+    `capture_id`, else a deterministic `<relative-path>#<index>`) across all
+    files, gathering each occurrence's content signature + source location.
+    PASS 2 classifies each identity. An identity carrying more than one distinct
+    signature is a conflict — malformed/ambiguous — and ALL of its occurrences
+    are excluded from every statistic (never just the later one). Identical
+    repeats collapse to a single counted attempt.
+    """
     diagnostics: list[dict] = []
     strict_violation = False
 
@@ -288,16 +314,8 @@ def build_report(root: Path) -> tuple[dict, bool]:
     files_scanned = len(files)
     rows_seen = 0
 
-    seen: dict[str, str] = {}  # identity key -> content signature
-    duplicates_collapsed = 0
-
-    groups: dict[tuple, dict] = {}
-    successful_count = 0
-    failed_count = 0
-    wedged_count = 0
-    invalid_count = 0
-    excluded_test_count = 0
-
+    # --- PASS 1: resolve identities -> {signatures, occurrences}. ---
+    identities: dict[str, dict] = {}
     for path in files:
         rel = str(path.relative_to(root))
         try:
@@ -315,7 +333,6 @@ def build_report(root: Path) -> tuple[dict, bool]:
                 {"code": "malformed_file", "message": f"{rel}: no top-level results[] list"}
             )
             continue
-
         for index, row in enumerate(results):
             rows_seen += 1
             if not isinstance(row, dict):
@@ -324,42 +341,70 @@ def build_report(root: Path) -> tuple[dict, bool]:
                     {"code": "malformed_row", "message": f"{rel}#{index}: row is not a mapping"}
                 )
                 continue
-
             capture_id = row.get("capture_id")
             if isinstance(capture_id, str) and capture_id.strip():
                 identity = capture_id.strip()
             else:
                 identity = f"{rel}#{index}"
+            entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
+            entry["sigs"].add(_signature(row))
+            entry["occ"].append((rel, index, row))
 
-            signature = _signature(row)
-            if identity in seen:
-                if seen[identity] == signature:
-                    duplicates_collapsed += 1
-                    continue  # identical repeat: count once
-                strict_violation = True
+    # --- PASS 2: classify each resolved identity. ---
+    groups: dict[tuple, dict] = {}
+    successful_count = 0
+    failed_count = 0
+    wedged_count = 0
+    invalid_count = 0
+    excluded_test_count = 0
+    duplicates_collapsed = 0
+
+    for identity in sorted(identities):
+        entry = identities[identity]
+        occ = sorted(entry["occ"], key=lambda t: (t[0], t[1]))
+        # Conflict: same capture_id, differing content -> ALL occurrences
+        # excluded (P1a). The diagnostic cites source locations only, never the
+        # raw capture_id (P2) — a capture_id may be attacker-controlled or
+        # accidentally secret-bearing.
+        if len(entry["sigs"]) > 1:
+            strict_violation = True
+            locs = ", ".join(f"{rel}#{i}" for rel, i, _ in occ)
+            diagnostics.append(
+                {
+                    "code": "conflicting_capture_id",
+                    "message": (
+                        f"{len(occ)} rows share one capture_id with conflicting "
+                        f"content ({locs}); all excluded"
+                    ),
+                }
+            )
+            continue
+        if len(occ) > 1:
+            duplicates_collapsed += len(occ) - 1  # identical repeats: count once
+
+        rel, index, row = occ[0]
+        phase = _derive_phase(rel, row, diagnostics)
+        role = _derive_role(rel, index, row, diagnostics)
+        family = _derive_family(rel, index, row, diagnostics)
+        bucket, payload = _classify(row)
+
+        if bucket == "excluded_test":
+            excluded_test_count += 1
+            continue
+        if bucket == "invalid":
+            invalid_count += 1
+            strict_violation = True
+            if payload == "exit_code":
                 diagnostics.append(
                     {
-                        "code": "conflicting_capture_id",
+                        "code": "malformed_field",
                         "message": (
-                            f"capture_id '{identity}' has conflicting rows "
-                            f"(one at {rel}#{index}); malformed/ambiguous"
+                            f"{rel}#{index}: malformed 'exit_code' (not a genuine "
+                            f"integer); excluded from timing"
                         ),
                     }
                 )
-                continue  # drop the conflicting occurrence from all statistics
-            seen[identity] = signature
-
-            phase = _derive_phase(rel, row, diagnostics)
-            role = _derive_role(rel, index, row, diagnostics)
-            family = _derive_family(rel, index, row, diagnostics)
-            bucket, elapsed = _classify(row, phase, role, family)
-
-            if bucket == "excluded_test":
-                excluded_test_count += 1
-                continue
-            if bucket == "invalid":
-                invalid_count += 1
-                strict_violation = True
+            else:
                 bad = "started_at" if _to_datetime(row.get("started_at")) is None else "ended_at"
                 diagnostics.append(
                     {
@@ -370,21 +415,21 @@ def build_report(root: Path) -> tuple[dict, bool]:
                         ),
                     }
                 )
-                continue
+            continue
 
-            key = (phase, role, family)
-            grp = groups.setdefault(
-                key, {"durations": [], "failed_count": 0, "wedged_count": 0}
-            )
-            if bucket == "successful":
-                grp["durations"].append(elapsed)
-                successful_count += 1
-            elif bucket == "failed":
-                grp["failed_count"] += 1
-                failed_count += 1
-            elif bucket == "wedged":
-                grp["wedged_count"] += 1
-                wedged_count += 1
+        key = (phase, role, family)
+        grp = groups.setdefault(
+            key, {"durations": [], "failed_count": 0, "wedged_count": 0}
+        )
+        if bucket == "successful":
+            grp["durations"].append(payload)
+            successful_count += 1
+        elif bucket == "failed":
+            grp["failed_count"] += 1
+            failed_count += 1
+        elif bucket == "wedged":
+            grp["wedged_count"] += 1
+            wedged_count += 1
 
     if duplicates_collapsed:
         diagnostics.append(

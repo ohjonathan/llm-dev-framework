@@ -64,9 +64,10 @@ scripts/llm-dev dispatch-telemetry [--root <path>] [--format table|json] [--stri
 | `64` | invalid arguments / usage error (`EX_USAGE`) |
 | `65` | `--strict` **and** malformed/ambiguous input rows were encountered (`EX_DATAERR`) |
 
-`--strict` violations are: invalid-timestamp rows, conflicting-`capture_id` rows,
-and structurally malformed files/rows. Unknown phase/role/family buckets and an
-ambiguous-phase filename are truthful diagnostics, **not** strict violations.
+`--strict` violations are: invalid-timestamp rows, malformed-scalar rows
+(e.g. a non-integer `exit_code`), conflicting-`capture_id` rows, and structurally
+malformed files/rows. Unknown phase/role/family buckets and an ambiguous-phase
+filename are truthful diagnostics, **not** strict violations.
 
 ## Input & identity rules
 
@@ -78,8 +79,13 @@ Each `results[]` row is an immutable attempt. Identity is a non-empty
   ended_at/test_mode) are counted **once** (`duplicate_capture_id_collapsed`
   diagnostic).
 - Conflicting rows sharing a `capture_id` (differing signature) are
-  malformed/ambiguous: diagnosed (`conflicting_capture_id`), dropped from all
-  statistics, and fail under `--strict`.
+  malformed/ambiguous. Identity resolution is **two-pass**: every occurrence is
+  gathered first, then any `capture_id` carrying more than one distinct
+  signature has **all** of its occurrences excluded from every statistic — never
+  just the later one. The `conflicting_capture_id` diagnostic cites source
+  locations only; it never echoes the raw `capture_id` (which may be
+  attacker-controlled or accidentally secret-bearing). Conflicts fail under
+  `--strict`.
 - Distinct attempts from every round — including superseded attempts — are all
   included; a lifecycle is never collapsed to its latest round.
 - `test_mode: true` rows are excluded from operational statistics and counted as
@@ -109,12 +115,17 @@ in this order:
    exit 124 without `timed_out` is a *failure*. Wedged attempts increment
    `wedged_count` and are excluded from median/p90/max/seed.
 2. **successful** — `status: completed` **and** `exit_code: 0` **and** valid
-   `started_at`/`ended_at` **and** nonnegative elapsed. Only successful samples
-   feed `count`, median, p90, max, and the seed.
-3. **invalid** — a would-be successful row (completed + exit 0) whose timestamps
-   are missing, malformed, timezone-naive, or reversed. Not coerced; reported via
-   `invalid_count` + a stable diagnostic (no raw row), excluded from all timing
-   distributions, and a `--strict` violation.
+   `started_at`/`ended_at` **and** nonnegative elapsed. `exit_code` must be a
+   **genuine integer** — a bool or float (`false`, `0.0`) is rejected, since
+   Python evaluates `False == 0` and `0.0 == 0` and would otherwise let a
+   malformed row fabricate a success. Only successful samples feed `count`,
+   median, p90, max, and the seed.
+3. **invalid** — reported via `invalid_count` + a stable diagnostic (source
+   location only, never a raw row), excluded from all timing distributions, and a
+   `--strict` violation. Two cases: (a) a would-be successful row whose
+   timestamps are missing/malformed/timezone-naive/reversed (`invalid_timestamp`);
+   and (b) a row whose `exit_code` is present but not a genuine integer — e.g. a
+   bool or float (`malformed_field`). Not coerced.
 4. **failed** — everything else (nonzero exit, non-`completed` status, or an
    indeterminate row). Increments `failed_count`; excluded from successful-duration
    statistics.

@@ -20,7 +20,8 @@ created: 2026-07-19
 |---|---|
 | A (spec) | complete — [`docs/specs/i123-tele-spec.md`](../specs/i123-tele-spec.md) |
 | C (implementation) | complete — `scripts/dispatch-telemetry.py` + `scripts/llm-dev` wiring + fixture + EH-12 registration |
-| verification (local) | green — dedicated fixture (**18 coverage points + mutation control**), `verify-schema --manifest`, `verify-p3 --manifest`, changed-path scope gate, frozen-surface byte-equality, `git diff --check`, aggregate `verify-all.sh` |
+| verification (local) | green — dedicated fixture (**18 coverage points + mutation control + R1 regressions [P1a]/[P1b]/[P2]**), `verify-schema --manifest`, `verify-p3 --manifest`, changed-path scope gate, frozen-surface byte-equality, `git diff --check`, aggregate `verify-all.sh` |
+| correction (R1, maintainer review of PR #243) | applied — (P1a) two-pass conflict exclusion (ALL occurrences of a conflicting `capture_id` excluded, not just the later one); (P1b) genuine-integer `exit_code` guard so `false`/`0.0` cannot fabricate a success (→ `malformed_field`, `--strict` fail); (P2) conflict diagnostic cites source locations only, never the raw `capture_id`. **0 external review rounds consumed** (maintainer-directed local correction). |
 | B.1 / D.2 / D.5 (board) | **not dispatched** — light advisory slice; no strict-P3 board required, none run. Rounds consumed: **0**. |
 | D.6 / certification | **n/a** — no certification is claimed or permitted for this light slice; telemetry is never evidence |
 | merge | **draft PR only** — awaiting explicit maintainer merge authority; #123 stays OPEN until the implementation PR merges |
