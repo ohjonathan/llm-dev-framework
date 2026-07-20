@@ -74,8 +74,10 @@ _PHASE_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])([A-D]\.[0-9]+)(?![0-9])")
 
 # Row identity/content fields that make two rows sharing a `capture_id` either
 # a benign duplicate (identical -> counted once) or a conflict (different ->
-# malformed/ambiguous). Path-derived phase is deliberately excluded: identity is
-# a property of the immutable row, not of which file mirrored it.
+# malformed/ambiguous). `_signature` records each field's PRESENCE (absent vs
+# explicit null are distinct) and JSON-native type, and additionally binds the
+# resolved grouping dimensions (phase/role/family) so the same `capture_id`
+# under different phases is a conflict, not a silent collapse.
 _SIGNATURE_FIELDS = (
     "family",
     "actual_executed_family",
@@ -184,7 +186,11 @@ def _elapsed_seconds(started: Any, ended: Any):
 # --------------------------------------------------------------------------
 # Dimension derivation.
 # --------------------------------------------------------------------------
-def _derive_phase(rel_path: str, row: dict, diagnostics: list) -> str:
+# Each `_derive_*` resolves one grouping dimension. `diagnostics` is optional:
+# PASS 1 calls them purely (diagnostics=None) to build the identity signature;
+# PASS 2 calls them with the ledger to emit a diagnostic once, for the single
+# counted occurrence of a non-conflicting identity.
+def _derive_phase(rel_path: str, row: dict, diagnostics: list | None = None) -> str:
     """Phase from the narrowest truthful source: an explicit valid row `phase`
     field, else the single distinct canonical token in the relative path."""
     explicit = row.get("phase")
@@ -193,7 +199,7 @@ def _derive_phase(rel_path: str, row: dict, diagnostics: list) -> str:
     tokens = {m for m in _PHASE_TOKEN_RE.findall(rel_path) if m in CANONICAL_PHASE_TOKENS}
     if len(tokens) == 1:
         return next(iter(tokens))
-    if len(tokens) >= 2:
+    if len(tokens) >= 2 and diagnostics is not None:
         diagnostics.append(
             {
                 "code": "ambiguous_phase",
@@ -206,37 +212,51 @@ def _derive_phase(rel_path: str, row: dict, diagnostics: list) -> str:
     return UNKNOWN
 
 
-def _derive_role(rel_path: str, index: int, row: dict, diagnostics: list) -> str:
+def _derive_role(rel_path: str, index: int, row: dict, diagnostics: list | None = None) -> str:
     role = row.get("role")
     if isinstance(role, str) and role.strip():
         return role.strip()
-    diagnostics.append(
-        {
-            "code": "unknown_role",
-            "message": f"{rel_path}#{index}: missing/malformed role; bucketed as '{UNKNOWN}'",
-        }
-    )
+    if diagnostics is not None:
+        diagnostics.append(
+            {
+                "code": "unknown_role",
+                "message": f"{rel_path}#{index}: missing/malformed role; bucketed as '{UNKNOWN}'",
+            }
+        )
     return UNKNOWN
 
 
-def _derive_family(rel_path: str, index: int, row: dict, diagnostics: list) -> str:
+def _derive_family(rel_path: str, index: int, row: dict, diagnostics: list | None = None) -> str:
     for key in ("actual_executed_family", "family"):
         value = row.get(key)
         if isinstance(value, str) and value.strip():
             return value.strip()
-    diagnostics.append(
-        {
-            "code": "unknown_family",
-            "message": f"{rel_path}#{index}: missing/malformed family; bucketed as '{UNKNOWN}'",
-        }
-    )
+    if diagnostics is not None:
+        diagnostics.append(
+            {
+                "code": "unknown_family",
+                "message": f"{rel_path}#{index}: missing/malformed family; bucketed as '{UNKNOWN}'",
+            }
+        )
     return UNKNOWN
 
 
-def _signature(row: dict) -> str:
-    """Stable content signature over identity-relevant fields (order-independent)."""
+def _signature(row: dict, phase: str, role: str, family: str) -> str:
+    """Stable content signature for identity conflict/duplicate detection.
+
+    Presence-preserving: each identity-relevant field is tagged 'P' (present,
+    with its value + JSON-native type) or 'A' (absent), so an ABSENT field and an
+    explicit `null` are distinct (`exit_code` missing vs `exit_code: null` are
+    NOT the same attempt) and `0` / `false` / `0.0` / `"0"` stay distinct. The
+    resolved grouping dimensions (phase, role, family) are included too, so the
+    same `capture_id` declared under different phases (e.g. `B.1` vs `D.5`) is a
+    conflict rather than a silently-collapsed duplicate.
+    """
+    fields = [
+        [k, "P", row[k]] if k in row else [k, "A", None] for k in _SIGNATURE_FIELDS
+    ]
     return json.dumps(
-        {k: row.get(k) for k in _SIGNATURE_FIELDS}, sort_keys=True, default=str
+        {"fields": fields, "dims": [phase, role, family]}, sort_keys=True, default=str
     )
 
 
@@ -346,8 +366,13 @@ def build_report(root: Path) -> tuple[dict, bool]:
                 identity = capture_id.strip()
             else:
                 identity = f"{rel}#{index}"
+            # Resolve grouping dims purely (no diagnostics) for the signature;
+            # the counted occurrence re-derives with diagnostics in PASS 2.
+            ph = _derive_phase(rel, row)
+            ro = _derive_role(rel, index, row)
+            fa = _derive_family(rel, index, row)
             entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
-            entry["sigs"].add(_signature(row))
+            entry["sigs"].add(_signature(row, ph, ro, fa))
             entry["occ"].append((rel, index, row))
 
     # --- PASS 2: classify each resolved identity. ---

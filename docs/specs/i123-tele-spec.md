@@ -74,10 +74,16 @@ filename are truthful diagnostics, **not** strict violations.
 Each `results[]` row is an immutable attempt. Identity is a non-empty
 `capture_id`, else a deterministic `<relative-source-path>#<row-index>`.
 
-- Identical repeated `capture_id` rows (same content signature over
+- Identical repeated `capture_id` rows are counted **once**
+  (`duplicate_capture_id_collapsed` diagnostic). The content signature is
+  **presence-preserving**: it records, for each of
   family/actual_executed_family/role/status/exit_code/timed_out/started_at/
-  ended_at/test_mode) are counted **once** (`duplicate_capture_id_collapsed`
-  diagnostic).
+  ended_at/test_mode, whether the field is **absent** or **present** (with its
+  JSON-native value + type) — so an absent field and an explicit `null` are
+  distinct (`exit_code` missing ≠ `exit_code: null`), as are `0` / `false` /
+  `0.0` / `"0"`. The signature also binds the **resolved grouping dimensions**
+  (phase, role, family), so the same `capture_id` declared under different
+  phases (e.g. `B.1` vs `D.5`) is a conflict, not a silent collapse.
 - Conflicting rows sharing a `capture_id` (differing signature) are
   malformed/ambiguous. Identity resolution is **two-pass**: every occurrence is
   gathered first, then any `capture_id` carrying more than one distinct

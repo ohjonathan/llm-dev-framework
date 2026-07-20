@@ -188,9 +188,29 @@ def build_main_root(base: Path) -> Path:
          "status": "completed", "exit_code": 0, "test_mode": False,
          "started_at": ts(100), "ended_at": ts(0)},
     ]
+    # [R2a] absent-vs-null exit_code under one capture_id. Field PRESENCE
+    # differs (one omits exit_code, one sets it to null), so the two rows are a
+    # conflict — ALL excluded + strict-fail — not a collapsed "identical"
+    # duplicate. A `row.get()`-based signature would erase this difference.
+    presence_absent = ok_row("presence-conflict", "codex", "verifier", 30)
+    del presence_absent["exit_code"]              # exit_code ABSENT
+    presence_null = ok_row("presence-conflict", "codex", "verifier", 30)
+    presence_null["exit_code"] = None             # exit_code explicit null
+    # [R2b] same capture_id + byte-identical row content declared under two
+    # different phases (this D.5 twin + the B.1 twin written below). Resolved
+    # phase (D.5 vs B.1) differs, so it is a conflict, not a collapsed duplicate.
+    phase_twin_d5 = ok_row("phase-conflict", "gemini", "peer", 20)
     write_results(
         root / "probe" / "D.5-dispatch-result.yaml",
-        [conflict_a, conflict_b, test_row] + invalid_rows + malformed_rows,
+        [conflict_a, conflict_b, test_row, presence_absent, presence_null, phase_twin_d5]
+        + invalid_rows + malformed_rows,
+    )
+    # [R2b] the B.1 twin — byte-identical row content, same capture_id, different
+    # phase (B.1 vs the D.5 twin above). If phase were absent from the signature
+    # these would collapse into one B.1/peer/gemini sample (inflating G2).
+    write_results(
+        root / "probe" / "B.1-pc-dispatch-result.yaml",
+        [ok_row("phase-conflict", "gemini", "peer", 20)],
     )
 
     # G4 = unknown phase: filename carries NO canonical token -> phase 'unknown'
@@ -262,11 +282,13 @@ def main() -> int:
         report = json.loads(proc.stdout)
 
         s = report["summary"]
-        # [summary tallies] — the conflicting capture_id contributes 0 successful
-        # samples (BOTH occurrences excluded [P1a]); the two malformed exit_code
-        # rows land in invalid, not successful [P1b].
-        check(s["files_scanned"] == 7, f"files_scanned == 7 (got {s['files_scanned']})")
-        check(s["rows_seen"] == 30, f"rows_seen == 30 (got {s['rows_seen']})")
+        # [summary tallies] — the three conflicting capture_ids (dup / presence /
+        # phase) contribute 0 successful samples (ALL occurrences excluded); the
+        # two malformed exit_code rows land in invalid, not successful. If any
+        # conflict collapsed instead of excluding, these counts would shift
+        # (successful 18, or failed 3, or invalid 7).
+        check(s["files_scanned"] == 8, f"files_scanned == 8 (got {s['files_scanned']})")
+        check(s["rows_seen"] == 34, f"rows_seen == 34 (got {s['rows_seen']})")
         check(s["successful_count"] == 17, f"successful_count == 17 (got {s['successful_count']})")
         check(s["failed_count"] == 2, f"failed_count == 2 (got {s['failed_count']})")
         check(s["wedged_count"] == 1, f"wedged_count == 1 (got {s['wedged_count']})")
@@ -314,6 +336,26 @@ def main() -> int:
         # rows, so that group must NOT exist and successful_count (17) reflects
         # BOTH being dropped (an 18 here would mean the first row still counted).
         check(gget(report, "D.5", "verifier", "glm") is None, "[P1a] conflicting capture_id creates NO group (all occurrences excluded)")
+
+        # [R2] three distinct conflicting capture_ids are all detected: the
+        # content conflict (dup-conflict), the absent-vs-null exit_code conflict
+        # (presence-conflict), and the differing-phase conflict (phase-conflict).
+        # A row.get()-based / phase-omitting signature would collapse the latter
+        # two and report only ONE conflict here.
+        conflict_diags = [d for d in report["diagnostics"] if d["code"] == "conflicting_capture_id"]
+        check(len(conflict_diags) == 3, f"[R2] three conflicting capture_ids detected (got {len(conflict_diags)})")
+
+        # [R2a] absent-vs-null exit_code is a conflict, not an identical
+        # duplicate: the null-exit row is NOT counted as invalid and the
+        # absent-exit row is NOT counted as failed (invalid stays 6, failed 2).
+        # (Both asserted in the summary tallies above; the conflict count proves
+        # detection.)
+
+        # [R2b] byte-identical rows under different phases do NOT collapse into a
+        # single sample: no D.5/peer/gemini group appears, and G2 (B.1/peer/
+        # gemini) stays at 5 rather than absorbing the B.1 twin as a 6th sample.
+        check(gget(report, "D.5", "peer", "gemini") is None, "[R2b] differing-phase conflict creates no D.5/peer/gemini group")
+        check(g2 is not None and g2["count"] == 5, "[R2b] differing-phase conflict does not inflate the B.1/peer/gemini sample count")
 
         # [P1b] malformed exit_code (`false`, `0.0`) is diagnosed + excluded,
         # never a fabricated success. The malformed rows are D.5/verifier/codex;

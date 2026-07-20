@@ -107,6 +107,29 @@ Focused fixture after fixes: **PASS** (44 assertions; adds [P1a]/[P1b]/[P2]).
 Re-ran the aggregate + governed gates (below) — all green; live-data output
 unchanged (byte-identical; 447 successful / 138 files).
 
+## Correction round (R2) — maintainer follow-up review
+
+A further P1-equivalence bug was flagged in the R1 signature and fixed (again a
+maintainer-directed local correction; external review count stays **0/3**):
+
+- **Signature erased field presence + omitted phase.** `_signature` used
+  `row.get()`, so an absent `exit_code` and an explicit `exit_code: null`
+  produced the same signature (the malformed row vanished as an "identical
+  duplicate" and `--strict` wrongly passed); and the signature omitted `phase`,
+  so the same `capture_id` under `B.1` vs `D.5` collapsed into one sample under
+  whichever filename sorted first. Fixed: the signature now tags each field
+  **absent** vs **present** (with JSON-native value + type — `0`/`false`/`0.0`/
+  `"0"` stay distinct) and binds the **resolved grouping dimensions**
+  (phase/role/family). `_derive_*` gained an optional `diagnostics` arg so PASS 1
+  resolves dims purely for the signature while PASS 2 emits each diagnostic once
+  for the counted occurrence.
+
+Regressions added: `[R2]` three distinct conflicts detected (content /
+absent-vs-null exit_code / differing-phase); `[R2b]` the differing-phase pair
+does not collapse (no `D.5/peer/gemini` group; `B.1/peer/gemini` stays at 5).
+Focused fixture: **PASS** (47 assertions). Live-data output unchanged
+(byte-identical; only `duplicate_capture_id_collapsed`, no spurious conflicts).
+
 ## Review rounds
 
 **0 external.** Local self-review + deterministic tests only; the R1 correction
