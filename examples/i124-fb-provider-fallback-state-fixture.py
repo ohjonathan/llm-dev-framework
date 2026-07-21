@@ -13,12 +13,14 @@ The command is observational only: it never selects a route, adjudicates
 certification, or upgrades trust/evidence. A last-good artifact it surfaces is
 advisory historical material only and is NEVER current certification evidence.
 
-This fixture proves the kickoff's 13 required behaviors (labelled [1]..[13]) plus
-three PRODUCTION-MUTATION controls ([M1]/[M2]/[M3]): a mutated copy of the real
-production script — with (M1) per-seat grouping collapsed, (M2) HEAD-coverage
-forced true, or (M3) identity-conflict fail-closed removed — must FAIL the
-corresponding guarantee, so no check can pass vacuously. The mutation controls
-run the real production module directly (a mutated copy), never a reimplementation.
+Proves the kickoff's 13 required behaviors (labelled [1]..[13]); the maintainer
+PR-review (R1) hardening — usability on the REAL default corpus [U], deliverable-
+scoped grouping / cross-deliverable non-merge [X], route identity incl.
+execution_cli + model_id so distinct connectors/models never collapse [RID],
+graceful handling of missing capture_id/round [G], multi-node supersession-cycle
+fail-closed [CY], and identical-vs-conflicting duplicate handling [DUP]; and three
+PRODUCTION-MUTATION controls ([M1]/[M2]/[M3]) that must FAIL on a mutated copy of
+the real production script, so no check can pass vacuously.
 
 Exit convention for scripts/verify-all.sh: 0 = pass, 2 = honest skip
 (python3/pyyaml unavailable), any other = failure.
@@ -47,16 +49,9 @@ LLM_DEV = ROOT / "scripts" / "llm-dev"
 VERIFY_ALL = ROOT / "scripts" / "verify-all.sh"
 SCRIPT = ROOT / "scripts" / "provider-fallback-state.py"
 
-# Fixed base instant -> deterministic timestamps (no wall-clock reads).
 T0 = dt.datetime(2026, 7, 1, 0, 0, 0, tzinfo=dt.timezone.utc)
-
-# Current target/HEAD and an OLDER reviewed target that must NOT be claimed to
-# cover HEAD.
 HEAD = "head0000000000000000000000000000000000cur"
 OLD = "old1111111111111111111111111111111111prev"
-
-# A canary that must NEVER appear in output: it tags forbidden fields (env,
-# endpoint, api-key env, provider config, prompt path, argv) on a real row.
 CANARY = "LEAKCANARY124"
 
 
@@ -85,17 +80,22 @@ def write_results(path: Path, rows):
     path.write_text(yaml.safe_dump({"results": rows}, sort_keys=False), encoding="utf-8")
 
 
-# Route field bundles (seat identity beyond role+family).
-AGY = {"execution_provider": "gemini", "serving_provider": "agy",
-       "wire_protocol": "gemini-native", "evidence_trust_tier": "attested-third-party"}
-NW = {"execution_provider": "glm", "serving_provider": "neuralwatt",
-      "wire_protocol": "openai-compatible", "evidence_trust_tier": "attested-third-party"}
-CDX = {"execution_provider": "codex", "serving_provider": "codex",
-       "wire_protocol": "openai-native", "evidence_trust_tier": "first-party-native"}
-GEM = {"execution_provider": "gemini", "serving_provider": "gemini",
-       "wire_protocol": "gemini-native", "evidence_trust_tier": "first-party-native"}
+# Route bundles: identity is provider + CLI + serving_provider + wire + model_id
+# (NOT evidence_trust_tier). AGY vs GEM share family "gemini" + model but differ by
+# execution_cli/serving_provider -> distinct seats.
+AGY = {"execution_provider": "gemini", "execution_cli": "agy", "serving_provider": "agy",
+       "wire_protocol": "gemini-native", "model_id": "gemini-2.5-pro",
+       "evidence_trust_tier": "attested-third-party"}
+NW = {"execution_provider": "glm", "execution_cli": "opencode", "serving_provider": "neuralwatt",
+      "wire_protocol": "openai-compatible", "model_id": "glm-5.2",
+      "evidence_trust_tier": "attested-third-party"}
+CDX = {"execution_provider": "codex", "execution_cli": "codex", "serving_provider": "codex",
+       "wire_protocol": "openai-native", "model_id": "gpt-5.5",
+       "evidence_trust_tier": "first-party-native"}
+GEM = {"execution_provider": "gemini", "execution_cli": "gemini", "serving_provider": "gemini",
+       "wire_protocol": "gemini-native", "model_id": "gemini-2.5-pro",
+       "evidence_trust_tier": "first-party-native"}
 
-# Forbidden fields carrying the canary, attached to one otherwise-normal row.
 LEAK_FIELDS = {
     "command_env_redacted": {"NEURALWATT_API_KEY": CANARY, "NEURALWATT_BASE_URL": CANARY},
     "endpoint_origin_hash": f"sha256:{CANARY}",
@@ -107,24 +107,22 @@ LEAK_FIELDS = {
 
 
 def build_main_root(base: Path) -> Path:
-    """One synthetic review-board root holding several INDEPENDENT seats that,
-    together, exercise the died/recovered patterns and seat isolation."""
+    """Synthetic review-board root: several INDEPENDENT seats in per-deliverable
+    subdirectories (subdir == deliverable), exercising died/recovered patterns and
+    seat isolation."""
     rb = base / "review-board"
 
-    # S_died = (verifier, gemini, agy): D.5 r1-5 succeeded, then r6/r7/r8 timed
-    # out — a substrate that DIED mid-lifecycle. The r5 success reviewed an OLD
-    # target. [1] last-good preserved + not-covering-HEAD; [2] repeated-timeout
-    # consecutive failures. One success row carries the leak canary [L].
+    # S_died = (died, verifier, gemini, agy): D.5 r1-5 succeeded, then r6/r7/r8
+    # timed out — DIED mid-lifecycle. r5 reviewed an OLD target. One row leaks-canary.
     died = []
     for rnd in range(1, 6):
         extra = dict(AGY, artifact_path=f"review-board/died/D.5-gemini-verifier.r{rnd}.md",
                      artifact_sha256=f"sha256:died-ok-r{rnd}")
         if rnd == 5:
-            extra["reviewed_target_sha"] = OLD  # last-good reviewed an older commit [12]
+            extra["reviewed_target_sha"] = OLD
         if rnd == 1:
             extra.update(LEAK_FIELDS)
-        died.append(row(f"died.r{rnd}", rnd, "gemini", "verifier", "completed",
-                        off=rnd * 100, **extra))
+        died.append(row(f"died.r{rnd}", rnd, "gemini", "verifier", "completed", off=rnd * 100, **extra))
     for rnd in range(6, 9):
         died.append(row(f"died.r{rnd}", rnd, "gemini", "verifier", "failed", exit_code=1,
                         off=rnd * 100, opencode_dispatch_failure_class="timeout",
@@ -132,73 +130,56 @@ def build_main_root(base: Path) -> Path:
                         artifact_sha256=f"sha256:died-fail-r{rnd}", **AGY))
     write_results(rb / "died" / "D.5-dispatch-result.yaml", died)
 
-    # S_flip = (peer, glm, neuralwatt): blocked -> recovered -> blocked ->
-    # recovered across (B.1 r1, B.1 r2, D.2 r1, D.2 r2) [4]. Each blocked/
-    # recovered attempt has its OWN capture_id + artifact, so a recovery never
-    # rewrites the prior failure's record [7].
-    flip_b1 = [
+    # S_flip = (flip, peer, glm, neuralwatt): blocked->recovered->blocked->recovered
+    # across (B.1 r1, B.1 r2, D.2 r1, D.2 r2). Each attempt has its own artifact.
+    write_results(rb / "flip" / "B.1-dispatch-result.yaml", [
         row("flip.b1.r1", 1, "glm", "peer", "failed", exit_code=1, off=10,
             provider_limited_fallback=True, opencode_dispatch_failure_class="auth-401-403",
-            artifact_path="review-board/flip/B.1-glm-peer.r1.md",
-            artifact_sha256="sha256:flip-b1r1-FAIL", **NW),
+            artifact_path="review-board/flip/B.1-glm-peer.r1.md", artifact_sha256="sha256:flip-b1r1-FAIL", **NW),
         row("flip.b1.r2", 2, "glm", "peer", "completed", off=20,
-            artifact_path="review-board/flip/B.1-glm-peer.r2.md",
-            artifact_sha256="sha256:flip-b1r2-OK", **NW),
-    ]
-    flip_d2 = [
+            artifact_path="review-board/flip/B.1-glm-peer.r2.md", artifact_sha256="sha256:flip-b1r2-OK", **NW),
+    ])
+    write_results(rb / "flip" / "D.2-dispatch-result.yaml", [
         row("flip.d2.r1", 1, "glm", "peer", "failed", exit_code=1, off=30,
             provider_limited_fallback=True, opencode_dispatch_failure_class="timeout",
-            artifact_path="review-board/flip/D.2-glm-peer.r1.md",
-            artifact_sha256="sha256:flip-d2r1-FAIL", **NW),
+            artifact_path="review-board/flip/D.2-glm-peer.r1.md", artifact_sha256="sha256:flip-d2r1-FAIL", **NW),
         row("flip.d2.r2", 2, "glm", "peer", "completed", off=40,
-            artifact_path="review-board/flip/D.2-glm-peer.r2.md",
-            artifact_sha256="sha256:flip-d2r2-OK", reviewed_target_sha=OLD, **NW),
-    ]
-    write_results(rb / "flip" / "B.1-dispatch-result.yaml", flip_b1)
-    write_results(rb / "flip" / "D.2-dispatch-result.yaml", flip_d2)
-
-    # S_cross_adv = (adversarial, glm, neuralwatt): SAME family + provider as
-    # S_flip's peer seat but a DIFFERENT role -> a distinct seat that stays
-    # blocked while the peer seat recovers [5] (no cross-seat contamination).
+            artifact_path="review-board/flip/D.2-glm-peer.r2.md", artifact_sha256="sha256:flip-d2r2-OK",
+            reviewed_target_sha=OLD, **NW),
+    ])
+    # S_cross_adv = (flip, adversarial, glm, neuralwatt): SAME deliverable + family +
+    # provider as the peer seat but DIFFERENT role -> distinct seat that stays blocked.
     write_results(rb / "flip" / "D.2-adv-dispatch-result.yaml", [
         row("cross.d2.r1", 1, "glm", "adversarial", "failed", exit_code=1, off=30,
             provider_limited_fallback=True, opencode_dispatch_failure_class="timeout",
-            artifact_path="review-board/flip/D.2-glm-adversarial.r1.md",
-            artifact_sha256="sha256:cross-d2r1-FAIL", **NW),
+            artifact_path="review-board/flip/D.2-glm-adversarial.r1.md", artifact_sha256="sha256:cross-d2r1-FAIL", **NW),
         row("cross.d2.r2", 2, "glm", "adversarial", "failed", exit_code=1, off=40,
             provider_limited_fallback=True, opencode_dispatch_failure_class="timeout",
-            artifact_path="review-board/flip/D.2-glm-adversarial.r2.md",
-            artifact_sha256="sha256:cross-d2r2-FAIL", **NW),
+            artifact_path="review-board/flip/D.2-glm-adversarial.r2.md", artifact_sha256="sha256:cross-d2r2-FAIL", **NW),
     ])
 
-    # S_retry = (adversarial, codex, codex): within D.2 round 1, attempt A FAILS
-    # and is superseded by attempt B, which SUCCEEDS. A retry is a NEW immutable
-    # attempt/lineage; the old attempt is never mutated/reused [6].
+    # S_retry = (retry, adversarial, codex, codex): within D.2 r1, attempt A FAILS and
+    # is superseded by attempt B, which SUCCEEDS. Retry = new immutable attempt/lineage.
     write_results(rb / "retry" / "D.2-dispatch-result.yaml", [
         row("retry.a", 1, "codex", "adversarial", "failed", exit_code=1, off=10,
             opencode_dispatch_failure_class="hard-fail",
-            artifact_path="review-board/retry/D.2-codex-adversarial.a.md",
-            artifact_sha256="sha256:retry-a-FAIL",
+            artifact_path="review-board/retry/D.2-codex-adversarial.a.md", artifact_sha256="sha256:retry-a-FAIL",
             superseded_by_capture_id="retry.b", **CDX),
         row("retry.b", 1, "codex", "adversarial", "completed", off=20,
-            artifact_path="review-board/retry/D.2-codex-adversarial.b.md",
-            artifact_sha256="sha256:retry-b-OK",
+            artifact_path="review-board/retry/D.2-codex-adversarial.b.md", artifact_sha256="sha256:retry-b-OK",
             supersedes_capture_ids=["retry.a"], **CDX),
     ])
 
-    # S_xphase = (alignment, gemini, gemini): blocked at B.1, recovered at a
-    # LATER phase D.5 [3]. Its D.5 success carries NO reviewed target -> coverage
-    # 'unknown' (never claimed as covering HEAD) [7].
+    # S_xphase = (xphase, alignment, gemini, gemini): blocked at B.1 -> recovered at a
+    # LATER phase D.5. D.5 success carries NO reviewed target -> coverage 'unknown'.
     write_results(rb / "xphase" / "B.1-dispatch-result.yaml", [
         row("xphase.b1", 1, "gemini", "alignment", "failed", exit_code=1, off=10,
             provider_limited_fallback=True, opencode_dispatch_failure_class="auth-401-403",
-            artifact_path="review-board/xphase/B.1-gemini-alignment.md",
-            artifact_sha256="sha256:xphase-b1-FAIL", **GEM),
+            artifact_path="review-board/xphase/B.1-gemini-alignment.md", artifact_sha256="sha256:xphase-b1-FAIL", **GEM),
     ])
     write_results(rb / "xphase" / "D.5-dispatch-result.yaml", [
         row("xphase.d5", 1, "gemini", "alignment", "completed", off=500,
-            artifact_path="review-board/xphase/D.5-gemini-alignment.md",
-            artifact_sha256="sha256:xphase-d5-OK", **GEM),
+            artifact_path="review-board/xphase/D.5-gemini-alignment.md", artifact_sha256="sha256:xphase-d5-OK", **GEM),
     ])
     return rb
 
@@ -234,17 +215,16 @@ def snapshot(root: Path):
     return out
 
 
-def get_seat(report, role, family, serving_provider=None):
+def get_seat(report, deliverable, role, family, **filters):
     for s in report["seats"]:
         k = s["seat_key"]
-        if k["role"] == role and k["family"] == family:
-            if serving_provider is None or k.get("serving_provider") == serving_provider:
+        if k["deliverable"] == deliverable and k["role"] == role and k["family"] == family:
+            if all(k.get(fk) == fv for fk, fv in filters.items()):
                 return s
     return None
 
 
 def all_keys(obj):
-    """Every mapping key appearing anywhere in the JSON object."""
     found = set()
     if isinstance(obj, dict):
         for k, v in obj.items():
@@ -282,14 +262,14 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         proc = run_cli(rb, head=HEAD, fmt="json")
         check(proc.returncode == 0, "main run exits 0")
         if proc.returncode != 0:
-            print(f"    stderr: {proc.stderr[:500]}")
+            print(f"    stderr: {proc.stderr[:600]}")
             print("i124-fb-provider-fallback-state-fixture: FAIL")
             return 1
         report = json.loads(proc.stdout)
 
         # ---- [1] last-good preserved + explicitly NOT covering HEAD ----
-        died = get_seat(report, "verifier", "gemini", "agy")
-        check(died is not None, "[1] S_died seat present")
+        died = get_seat(report, "died", "verifier", "gemini", serving_provider="agy")
+        check(died is not None, "[1] S_died seat present (deliverable=died)")
         lg = died["last_good"] if died else None
         check(lg is not None and lg["capture_id"] == "died.r5",
               "[1] last-good is the most recent success (D.5 r5), preserved after later failures")
@@ -302,7 +282,7 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         check(died is not None and died["consecutive_failures_trailing"] == 3,
               "[2] three trailing consecutive failures (r6/r7/r8)")
         check(died is not None and [o["transition_state"] for o in died["observations"]]
-              == ["available", "available", "available", "available", "available", "failed", "failed", "failed"],
+              == ["available"] * 5 + ["failed"] * 3,
               "[2] transition history = 5x available then 3x failed")
         check(died is not None and all(o["failure_class"] == "timeout" for o in died["observations"][5:]),
               "[2] the trailing failures are classified 'timeout'")
@@ -310,37 +290,35 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
               "[2/8] no explicit block declared -> blockage reported as observed-failures (no invented threshold)")
 
         # ---- [3] blocked -> recovered at a LATER phase/round ----
-        xphase = get_seat(report, "alignment", "gemini", "gemini")
+        xphase = get_seat(report, "xphase", "alignment", "gemini")
         check(xphase is not None and xphase["transitions"] == ["blocked", "recovered"],
               "[3] cross-phase seat: blocked at B.1 -> recovered at D.5")
         check(xphase is not None and xphase["last_good"]["covers_head"] == "unknown",
               "[3/7] recovered success with no reviewed target -> coverage 'unknown' (never claimed)")
 
         # ---- [4] blocked -> recovered -> blocked -> recovered, same seat ----
-        flip = get_seat(report, "peer", "glm", "neuralwatt")
+        flip = get_seat(report, "flip", "peer", "glm")
         check(flip is not None and flip["transitions"] == ["blocked", "recovered", "blocked", "recovered"],
               "[4] same seat flips blocked->recovered->blocked->recovered across phases/rounds")
 
-        # ---- [5] two seats, same family/provider, different states ----
-        cross = get_seat(report, "adversarial", "glm", "neuralwatt")
+        # ---- [5] two seats, same deliverable/family/provider, different role/state ----
+        cross = get_seat(report, "flip", "adversarial", "glm")
         check(flip is not None and cross is not None and flip is not cross,
-              "[5] peer/glm/neuralwatt and adversarial/glm/neuralwatt are DISTINCT seats")
+              "[5] peer/glm and adversarial/glm in the same deliverable are DISTINCT seats")
         check(cross is not None and cross["blockage"] == "declared" and cross["consecutive_failures_trailing"] == 2,
               "[5] the adversarial seat stays blocked while the peer seat recovered — no cross-seat contamination")
         check(flip is not None and flip["observations"][-1]["outcome"] == "succeeded",
               "[5] peer seat's final observation is a success, independent of the adversarial seat")
 
         # ---- [6] retry = NEW immutable attempt/lineage; old unmutated ----
-        retry = get_seat(report, "adversarial", "codex", "codex")
-        check(retry is not None and len(retry["observations"]) == 2,
-              "[6] retry seat has two distinct immutable attempts")
+        retry = get_seat(report, "retry", "adversarial", "codex")
+        check(retry is not None and len(retry["observations"]) == 2, "[6] retry seat has two distinct immutable attempts")
         if retry:
             a, b = retry["observations"][0], retry["observations"][1]
             check(a["capture_id"] == "retry.a" and a["outcome"] == "failed"
                   and a["artifact_sha256"] == "sha256:retry-a-FAIL" and a["superseded_by"] == "retry.b",
-                  "[6] the failed attempt is preserved unchanged (own hash) and points forward via superseded_by")
-            check(b["capture_id"] == "retry.b" and b["outcome"] == "succeeded"
-                  and b["supersedes"] == ["retry.a"],
+                  "[6] the failed attempt is preserved unchanged (own hash) + points forward via superseded_by")
+            check(b["capture_id"] == "retry.b" and b["outcome"] == "succeeded" and b["supersedes"] == ["retry.a"],
                   "[6] the retry is a new attempt with its own lineage (supersedes the old)")
 
         # ---- [7] recovery does not rewrite historical artifacts ----
@@ -351,26 +329,21 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
                   and b1_ok["artifact_sha256"] == "sha256:flip-b1r2-OK",
                   "[7] the recovered attempt has its own artifact; the prior failure's artifact/hash is untouched")
 
-        # ---- [10] source files byte-for-byte unchanged after all runs (below too) ----
         # ---- [11] NO provider-wide / slice-wide availability boolean ----
         keys = all_keys(report)
         forbidden = {"available", "provider_available", "slice_available", "unavailable",
                      "is_available", "provider_up", "provider_state", "availability"}
-        leaked_keys = keys & forbidden
-        check(not leaked_keys, f"[11] no provider/slice availability key emitted (found: {sorted(leaked_keys)})")
-        check(not any("available" in k for k in keys),
-              "[11] no key contains 'available' anywhere in the envelope")
+        check(not (keys & forbidden), f"[11] no availability key emitted (found: {sorted(keys & forbidden)})")
+        check(not any("available" in k for k in keys), "[11] no key contains 'available' anywhere in the envelope")
 
         # ---- [L] no credential/endpoint/env/prompt/argv leakage ----
         table = run_cli(rb, head=HEAD, fmt="table").stdout
         check(CANARY not in proc.stdout and CANARY not in table,
               "[L] no forbidden env/endpoint/api-key/prompt/argv content leaks into output")
 
-        # ---- [9] determinism: repeated run byte-identical ----
-        run_b = run_cli(rb, head=HEAD, fmt="json").stdout
-        check(run_b == proc.stdout, "[9] repeated run over unchanged input is byte-identical")
-
-        # ---- [9] determinism: input row ORDER does not change derived content ----
+        # ---- [9] determinism: repeated run byte-identical + row-order independent ----
+        check(run_cli(rb, head=HEAD, fmt="json").stdout == proc.stdout,
+              "[9] repeated run over unchanged input is byte-identical")
         shuffled = workdir / "shuffled"
         for f in sorted(rb.rglob("*-dispatch-result.yaml")):
             doc = yaml.safe_load(f.read_text(encoding="utf-8"))
@@ -383,80 +356,156 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
               "[9] reversing input row order yields identical derived seats/transitions/last-good")
 
         # ---- [10] input files byte-for-byte unchanged ----
-        after = snapshot(rb)
-        check(after == before, "[10] every source file is byte-for-byte unchanged after all runs")
+        check(snapshot(rb) == before, "[10] every source file is byte-for-byte unchanged after all runs")
 
-        # ---- [12b] positive control: reviewed target == HEAD -> match (still advisory) ----
-        cov = workdir / "cover" / "review-board"
-        write_results(cov / "D.5-dispatch-result.yaml", [
-            row("cov.ok", 1, "codex", "verifier", "completed", off=10,
-                reviewed_target_sha=HEAD, artifact_path="review-board/cover/x.md",
-                artifact_sha256="sha256:cov-ok", **CDX)])
-        rep_cov = json.loads(run_cli(cov, head=HEAD, fmt="json").stdout)
-        cov_seat = get_seat(rep_cov, "verifier", "codex", "codex")
-        check(cov_seat is not None and cov_seat["last_good"]["covers_head"] == "target-matches-head",
-              "[12b] a last-good whose reviewed target == HEAD reports target-matches-head")
-        check(cov_seat is not None and "NOT current certification evidence" in cov_seat["last_good"]["advisory_note"],
-              "[12b] even a HEAD-matching last-good stays advisory (never certification)")
-        check("certified" not in run_cli(cov, head=HEAD, fmt="json").stdout.lower(),
-              "[12b] the report never emits the word 'certified'")
+        # ---- [RID] route identity includes execution_cli + model_id (drop trust tier) ----
+        sk = died["seat_key"]
+        check("execution_cli" in sk and "model_id" in sk and "evidence_trust_tier" not in sk,
+              "[RID] seat_key carries execution_cli + model_id and NOT evidence_trust_tier")
+        model_root = workdir / "model" / "review-board"
+        # same deliverable/role/family/provider/cli, DIFFERENT model_id: X fails, Y succeeds.
+        write_results(model_root / "mdl" / "D.5-dispatch-result.yaml", [
+            row("m.x", 1, "gemini", "verifier", "failed", exit_code=1, off=10,
+                execution_provider="gemini", execution_cli="agy", serving_provider="agy",
+                wire_protocol="gemini-native", model_id="gemini-2.5-pro",
+                artifact_sha256="sha256:mx-FAIL"),
+            row("m.y", 1, "gemini", "verifier", "completed", off=20,
+                execution_provider="gemini", execution_cli="agy", serving_provider="agy",
+                wire_protocol="gemini-native", model_id="gemini-3.0-ultra",
+                artifact_sha256="sha256:my-OK"),
+        ])
+        rep_m = json.loads(run_cli(model_root, head=HEAD, fmt="json").stdout)
+        seat_x = get_seat(rep_m, "mdl", "verifier", "gemini", model_id="gemini-2.5-pro")
+        seat_y = get_seat(rep_m, "mdl", "verifier", "gemini", model_id="gemini-3.0-ultra")
+        check(seat_x is not None and seat_y is not None and seat_x is not seat_y,
+              "[RID] distinct model_id -> distinct seats (connectors/models never collapse)")
+        check(seat_x is not None and seat_x["observations"][-1]["outcome"] == "failed"
+              and seat_y is not None and seat_y["observations"][-1]["outcome"] == "succeeded",
+              "[RID] a success on model Y does NOT mark model X recovered (no false recovery)")
 
-        # ---- [13] empty root -> stable, valid no-data report, exit 0 ----
+        # ---- [X] cross-deliverable non-merge ----
+        xd = workdir / "xd" / "review-board"
+        for deliv in ("alpha", "beta"):
+            write_results(xd / deliv / "B.1-dispatch-result.yaml", [
+                row(f"{deliv}.p", 1, "glm", "peer", "completed", off=10,
+                    artifact_sha256=f"sha256:{deliv}-ok", **NW)])
+        rep_xd = json.loads(run_cli(xd, head=HEAD, fmt="json").stdout)
+        check(get_seat(rep_xd, "alpha", "peer", "glm") is not None
+              and get_seat(rep_xd, "beta", "peer", "glm") is not None
+              and rep_xd["summary"]["seats"] == 2 and rep_xd["summary"]["deliverables"] == 2,
+              "[X] identical (role,family,route) in two deliverables -> two distinct seats (no merge)")
+
+        # ---- [G] graceful: missing capture_id / round -> usable (exit 0) ----
+        leg = workdir / "legacy" / "review-board"
+        write_results(leg / "eh-legacy-D.2-dispatch-result.yaml", [
+            {"family": "codex", "role": "peer", "status": "completed", "exit_code": 0,
+             "started_at": ts(0), "ended_at": ts(60), "execution_cli": "codex",
+             "execution_provider": "codex", "model_id": "auto"},  # no capture_id, no round
+        ])
+        p_leg = run_cli(leg, head=HEAD, fmt="json")
+        rep_leg = json.loads(p_leg.stdout) if p_leg.returncode == 0 else None
+        codes = {d["code"] for d in rep_leg["diagnostics"]} if rep_leg else set()
+        check(p_leg.returncode == 0 and rep_leg["summary"]["observations"] == 1
+              and {"synthetic_identity", "missing_round"} <= codes,
+              "[G] a legacy row missing capture_id + round is handled gracefully (exit 0, unknown, synthetic id)")
+
+        # ---- [U] usability on the REAL default review-board corpus ----
+        p_real = run_cli(ROOT / "review-board", head=HEAD, fmt="json")
+        rep_real = json.loads(p_real.stdout) if p_real.returncode == 0 else None
+        check(p_real.returncode == 0 and rep_real is not None
+              and rep_real["summary"]["deliverables"] > 1 and rep_real["summary"]["seats"] > 1,
+              f"[U] the documented default command is usable on the REAL review-board (rc={p_real.returncode})")
+
+        # ---- [DUP] identical/linkage-evolving duplicate collapses; conflicting fails closed ----
+        dup = workdir / "dup" / "review-board"
+        write_results(dup / "snapA" / "B.1-dispatch-result.yaml", [
+            row("d.a", 1, "glm", "peer", "completed", off=0, artifact_sha256="sha256:d-a", **NW),
+            row("d.b", 2, "glm", "peer", "completed", off=100, artifact_sha256="sha256:d-b", **NW)])
+        write_results(dup / "snapA" / "B.1.r2-dispatch-result.yaml", [
+            row("d.a", 1, "glm", "peer", "completed", off=0, artifact_sha256="sha256:d-a",
+                superseded_by_capture_id="d.b", superseded_at=ts(200), supersession_reason="redispatch", **NW),
+            row("d.b", 2, "glm", "peer", "completed", off=100, artifact_sha256="sha256:d-b",
+                supersedes_capture_ids=["d.a"], **NW)])
+        p_dup = run_cli(dup, head=HEAD, fmt="json")
+        rep_dup = json.loads(p_dup.stdout) if p_dup.returncode == 0 else None
+        dup_seat = get_seat(rep_dup, "snapA", "peer", "glm") if rep_dup else None
+        da = next((o for o in dup_seat["observations"] if o["capture_id"] == "d.a"), None) if dup_seat else None
+        check(p_dup.returncode == 0 and da is not None and da["superseded_by"] == "d.b"
+              and any(d["code"] == "duplicate_identity_collapsed" for d in rep_dup["diagnostics"]),
+              "[DUP] identical duplicate (linkage-only divergence) collapses to the richest representative (exit 0)")
+
+        conf = workdir / "conf" / "review-board"
+        write_results(conf / "c1-B.1-dispatch-result.yaml", [
+            row("c.x", 1, "glm", "peer", "completed", off=0, **NW)])
+        write_results(conf / "c2-B.1-dispatch-result.yaml", [
+            row("c.x", 1, "glm", "peer", "failed", exit_code=1, off=0, **NW)])  # same id, DIFFERENT immutable status
+        p_conf = run_cli(conf, head=HEAD, fmt="json")
+        check(p_conf.returncode == 65 and p_conf.stdout == "",
+              "[DUP] conflicting duplicate (immutable field differs) fails closed (exit 65, nothing written)")
+
+        # ---- [13] empty root -> stable no-data report, exit 0; [14] usage errors exit 64 ----
         empty = workdir / "empty" / "review-board"
         empty.mkdir(parents=True)
-        proc_empty = run_cli(empty, head=HEAD, fmt="json")
-        rep_empty = json.loads(proc_empty.stdout)
-        check(proc_empty.returncode == 0 and rep_empty["seats"] == []
-              and rep_empty["summary"]["files_scanned"] == 0,
+        p_empty = run_cli(empty, head=HEAD, fmt="json")
+        rep_empty = json.loads(p_empty.stdout)
+        check(p_empty.returncode == 0 and rep_empty["seats"] == [] and rep_empty["summary"]["files_scanned"] == 0,
               "[13] empty root -> no-data report, exit 0")
-
-        # ---- [14] usage errors exit 64 ----
         bad = subprocess.run(["bash", str(LLM_DEV), "provider-fallback-state", "--nonsense"],
                              capture_output=True, text=True, check=False)
         check(bad.returncode == 64, f"[14] unknown flag exits 64 (got {bad.returncode})")
 
-        # ---- [8] fail-closed on malformed/contradictory/ambiguous/duplicate ----
-        def fc_root(name, rows, fname="B.1-dispatch-result.yaml"):
-            d = workdir / name / "review-board" / "probe"
-            d.mkdir(parents=True, exist_ok=True)
-            (d / fname).write_text(yaml.safe_dump({"results": rows}, sort_keys=False), encoding="utf-8")
-            return workdir / name / "review-board"
+        # ---- [12b] positive control: reviewed target == HEAD -> match (still advisory) ----
+        cov = workdir / "cover" / "review-board"
+        write_results(cov / "cov" / "D.5-dispatch-result.yaml", [
+            row("cov.ok", 1, "codex", "verifier", "completed", off=10, reviewed_target_sha=HEAD,
+                artifact_path="review-board/cover/x.md", artifact_sha256="sha256:cov-ok", **CDX)])
+        rep_cov = json.loads(run_cli(cov, head=HEAD, fmt="json").stdout)
+        cov_seat = get_seat(rep_cov, "cov", "verifier", "codex")
+        check(cov_seat is not None and cov_seat["last_good"]["covers_head"] == "target-matches-head",
+              "[12b] a last-good whose reviewed target == HEAD reports target-matches-head")
+        check("certified" not in run_cli(cov, head=HEAD, fmt="json").stdout.lower(),
+              "[12b] the report never emits the word 'certified'")
 
-        fc_cases = {
-            "conflict": [row("dup", 1, "glm", "peer", "completed", off=0),
-                         row("dup", 1, "glm", "peer", "failed", exit_code=1, off=0)],
-            "missing-round": [{"capture_id": "x", "family": "glm", "role": "peer",
-                               "status": "completed", "exit_code": 0,
-                               "started_at": ts(0), "ended_at": ts(60)}],
-            "bool-round": [row("x", True, "glm", "peer", "completed", off=0)],
-            "naive-ts": [{"capture_id": "x", "round": 1, "family": "glm", "role": "peer",
-                          "status": "completed", "exit_code": 0,
-                          "started_at": "2026-07-01T00:00:00", "ended_at": ts(60)}],
-            "reversed-ts": [row("x", 1, "glm", "peer", "completed", off=100, dur=-50)],
-            "missing-id": [{"round": 1, "family": "glm", "role": "peer", "status": "completed",
-                            "exit_code": 0, "started_at": ts(0), "ended_at": ts(60)}],
-            "dangling-supersession": [row("x", 1, "glm", "peer", "completed", off=0,
-                                          superseded_by_capture_id="does-not-exist")],
+        # ---- [8] fail-closed on contradictory/malformed/ambiguous input ----
+        def fc_root(name, files_map):
+            rootd = workdir / name / "review-board"
+            for rel, rows in files_map.items():
+                d = rootd / rel
+                d.parent.mkdir(parents=True, exist_ok=True)
+                d.write_text(yaml.safe_dump({"results": rows}, sort_keys=False), encoding="utf-8")
+            return rootd
+
+        fc = {
+            "nonint-round": {"probe/B.1-dispatch-result.yaml": [row("x", "two", "glm", "peer", "completed", off=0)]},
+            "reversed-ts": {"probe/B.1-dispatch-result.yaml": [row("x", 1, "glm", "peer", "completed", off=100, dur=-50)]},
+            "ambiguous-phase": {"probe/B.1-and-D.2-dispatch-result.yaml": [row("x", 1, "glm", "peer", "completed", off=0)]},
+            "dangling-supersession": {"probe/B.1-dispatch-result.yaml": [
+                row("x", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="ghost")]},
         }
-        for name, rows in fc_cases.items():
-            root = fc_root(f"fc-{name}", rows)
-            p = run_cli(root, head=HEAD, fmt="json")
+        for name, fm in fc.items():
+            p = run_cli(fc_root(name, fm), head=HEAD, fmt="json")
             check(p.returncode == 65 and p.stdout == "",
-                  f"[8] fail-closed on {name}: exit 65 and NOTHING written to stdout (got rc={p.returncode}, {len(p.stdout)}b)")
+                  f"[8] fail-closed on {name}: exit 65, nothing written (got rc={p.returncode}, {len(p.stdout)}b)")
+        # non-mapping row + no results[] list
+        nm = workdir / "nonmap" / "review-board" / "probe"
+        nm.mkdir(parents=True)
+        (nm / "B.1-dispatch-result.yaml").write_text("results:\n- just-a-string\n", encoding="utf-8")
+        check(run_cli(workdir / "nonmap" / "review-board").returncode == 65, "[8] fail-closed on non-mapping row")
 
-        # ambiguous phase: two canonical tokens in the path
-        amb = workdir / "fc-ambig" / "review-board" / "probe"
-        amb.mkdir(parents=True, exist_ok=True)
-        (amb / "B.1-and-D.2-dispatch-result.yaml").write_text(
-            yaml.safe_dump({"results": [row("x", 1, "glm", "peer", "completed", off=0)]}, sort_keys=False),
-            encoding="utf-8")
-        p = run_cli(workdir / "fc-ambig" / "review-board", head=HEAD, fmt="json")
-        check(p.returncode == 65 and p.stdout == "", "[8] fail-closed on ambiguous phase token in path")
+        # ---- [CY] multi-node supersession cycle fails closed ----
+        cyc = fc_root("cycle", {"probe/B.1-dispatch-result.yaml": [
+            row("cy.x", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="cy.y", **NW),
+            row("cy.y", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="cy.z", **NW),
+            row("cy.z", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="cy.x", **NW),
+        ]})
+        p_cy = run_cli(cyc, head=HEAD, fmt="json")
+        check(p_cy.returncode == 65 and p_cy.stdout == "",
+              "[CY] a multi-node supersession cycle (x->y->z->x) fails closed")
 
         # ---- [M1] production mutation: collapse per-seat grouping ----
         mut1 = run_mutant(src_text,
-                          '_seat_key(obs["role"], obs["family"], obs["route"])',
-                          '("collapsed", "collapsed", "u", "u", "u", "u")',
+                          '_seat_key(obs["deliverable"], obs["role"], obs["family"], obs["route"])',
+                          '("collapsed", "collapsed", "collapsed", "u", "u", "u", "u", "u")',
                           rb, head=HEAD)
         real_seats = report["summary"]["seats"]
         mut1_seats = json.loads(mut1.stdout)["summary"]["seats"] if mut1.returncode == 0 else -1
@@ -464,22 +513,16 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
               f"[M1] collapsing seat grouping is caught: real seats={real_seats}, mutant seats={mut1_seats}")
 
         # ---- [M2] production mutation: force HEAD-coverage true ----
-        mut2 = run_mutant(src_text,
-                          'covers = "does-not-cover-head"', 'covers = "target-matches-head"',
-                          rb, head=HEAD)
-        mut2_died = get_seat(json.loads(mut2.stdout), "verifier", "gemini", "agy") if mut2.returncode == 0 else None
+        mut2 = run_mutant(src_text, 'covers = "does-not-cover-head"', 'covers = "target-matches-head"', rb, head=HEAD)
+        mut2_died = get_seat(json.loads(mut2.stdout), "died", "verifier", "gemini") if mut2.returncode == 0 else None
         check(died["last_good"]["covers_head"] == "does-not-cover-head"
               and mut2_died is not None and mut2_died["last_good"]["covers_head"] == "target-matches-head",
               "[M2] forcing HEAD-coverage true is caught (real=does-not-cover-head, mutant=target-matches-head)")
 
         # ---- [M3] production mutation: disable identity-conflict fail-closed ----
-        conflict_root = fc_root("m3-conflict",
-                                [row("dup", 1, "glm", "peer", "completed", off=0),
-                                 row("dup", 1, "glm", "peer", "failed", exit_code=1, off=0)])
-        real_conflict = run_cli(conflict_root, head=HEAD, fmt="json")
-        mut3 = run_mutant(src_text, 'if len(entry["sigs"]) > 1:', "if False:", conflict_root, head=HEAD)
-        check(real_conflict.returncode == 65 and mut3.returncode == 0,
-              f"[M3] disabling identity-conflict fail-closed is caught (real rc={real_conflict.returncode}, mutant rc={mut3.returncode})")
+        mut3 = run_mutant(src_text, 'if len(entry["sigs"]) > 1:', "if False:", conf, head=HEAD)
+        check(p_conf.returncode == 65 and mut3.returncode == 0,
+              f"[M3] disabling identity-conflict fail-closed is caught (real rc={p_conf.returncode}, mutant rc={mut3.returncode})")
 
         # ---- [reg] registered exactly once through the EH-12 runner ----
         occ = VERIFY_ALL.read_text(encoding="utf-8").count("i124-fb-provider-fallback-state-fixture.py")

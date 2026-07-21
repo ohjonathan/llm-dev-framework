@@ -18,9 +18,13 @@ artifact it surfaces is advisory historical material only and is NEVER current
 certification evidence.
 
 Key guarantees (see docs/specs/i124-fb-spec.md):
-  * State is keyed per (phase, round, seat=role+family+route, immutable
-    capture_id). It NEVER emits a provider-wide or slice-wide availability
-    boolean.
+  * State is keyed per (deliverable, phase, round, seat, immutable attempt). A
+    seat is (deliverable, role, family, route-identity), where route-identity is
+    (execution_provider, execution_cli, serving_provider, wire_protocol,
+    model_id) using only fields present in the source. Records from DIFFERENT
+    deliverables never merge, and distinct connectors/models never collapse into
+    one seat.
+  * It NEVER emits a provider-wide or slice-wide availability boolean.
   * Seat isolation: a success on one seat never marks another seat of the same
     family/provider recovered; a failure never marks a whole provider down.
   * Recovery is a NEW observation (new attempt) for the exact seat; it never
@@ -30,25 +34,31 @@ Key guarantees (see docs/specs/i124-fb-spec.md):
     carries one, and is marked NOT covering current HEAD whenever the reviewed
     target differs from --head or is unknown. It never counts as certification.
   * Consecutive-failure evidence is counted mechanically with NO invented
-    threshold; "blocked" is only declared when a record explicitly declares it,
-    else observed-failure counts and an explicit unknown state are reported.
+    threshold; "blocked" is only declared when a record explicitly declares it.
 
-Determinism: no generated-at timestamp or other nondeterministic output;
-discovered paths, seats, observations, and diagnostics are all sorted; JSON is
-emitted with ``sort_keys=True`` so two runs over unchanged inputs are
-byte-identical, independent of input-file enumeration order.
+Robustness vs. fail-closed:
+  * MISSING fields on a legacy row (no capture_id, round, timestamp, or status)
+    are handled gracefully with explicit ``unknown`` values + a diagnostic (and a
+    deterministic synthetic identity for a missing capture_id), so the command is
+    usable on the real default corpus.
+  * CONTRADICTORY / malformed / ambiguous / conflicting-duplicate data fails
+    CLOSED: it writes NO derived timeline to stdout, emits a diagnostic to
+    stderr, and exits 65 (mechanical bookkeeping must be trustworthy). Byte-
+    identical duplicate ``capture_id`` rows (e.g. round-progression mirror files)
+    collapse to one with a diagnostic; only a CONFLICTING duplicate (same
+    capture_id, differing content/dimensions) fails closed.
 
-Fail-closed: on malformed / contradictory / ambiguous / duplicate identity or
-round data the command writes NO derived timeline to stdout, emits a useful
-diagnostic to stderr, and exits 65. This is intentional (mechanical bookkeeping
-must be trustworthy), so fail-closed is the DEFAULT, not gated behind a flag.
+Determinism: no generated-at timestamp; --head is the only external input and is
+explicit. Discovered paths, seats, observations, and diagnostics are all sorted;
+JSON is emitted with ``sort_keys=True`` so two runs over unchanged inputs are
+byte-identical, independent of input-file/row enumeration order.
 
 Exit codes:
   0   success (including a stable, valid no-data report)
   2   PyYAML unavailable (honest skip; matches scripts/dispatch-telemetry.py)
   64  invalid arguments / usage error (EX_USAGE)
-  65  malformed / contradictory / ambiguous / duplicate input -> fail closed
-      (EX_DATAERR); nothing is written to stdout
+  65  contradictory/malformed/ambiguous/conflicting-duplicate input -> fail
+      closed (EX_DATAERR); nothing is written to stdout
 """
 
 from __future__ import annotations
@@ -87,9 +97,7 @@ CANONICAL_PHASE_TOKENS = (
     "D.6",
 )
 CANONICAL_PHASE_SET = frozenset(CANONICAL_PHASE_TOKENS)
-# Deterministic phase ordering index (canonical order, unknown/other last).
 _PHASE_INDEX = {tok: i for i, tok in enumerate(CANONICAL_PHASE_TOKENS)}
-# Full phase_id enum, honored when a row carries an explicit `phase` field.
 PHASE_ID_ENUM = CANONICAL_PHASE_SET | {
     "-A.proposal",
     "-A.triage",
@@ -104,11 +112,25 @@ PHASE_ID_ENUM = CANONICAL_PHASE_SET | {
 # version strings (`v1.3.0`) or round markers (`.r2`).
 _PHASE_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9])([A-D]\.[0-9]+)(?![0-9])")
 
-# Row identity/content fields whose disagreement across two rows sharing one
-# capture_id makes them a conflict rather than a benign identical duplicate.
-# Presence-preserving (absent vs explicit null are distinct); the resolved seat
-# dimensions are bound separately so the same capture_id under a different
-# phase/round/seat is a conflict, never a silent collapse.
+# Route-identity fields that (with deliverable + role + family) form a seat key.
+# Only fields actually present in the source contribute; absent -> UNKNOWN. NOTE:
+# evidence_trust_tier is DERIVED, not an identity axis, and is deliberately NOT a
+# route-identity field (it is surfaced per observation as an advisory attribute).
+_ROUTE_FIELDS = (
+    "execution_provider",
+    "execution_cli",
+    "serving_provider",
+    "wire_protocol",
+    "model_id",
+)
+
+# Immutable attempt fields whose disagreement across two rows sharing one
+# capture_id makes them a genuine CONFLICT (fail closed). The supersession-
+# linkage fields (superseded_by_capture_id / superseded_at / supersession_reason
+# / supersedes_capture_ids) are DELIBERATELY excluded: the same immutable attempt
+# legitimately gains linkage as a later round supersedes it, so per-round snapshot
+# files re-record one capture_id with evolving linkage — that is collapsed (to the
+# richest representative), never treated as a conflict.
 _SIGNATURE_FIELDS = (
     "round",
     "family",
@@ -120,23 +142,16 @@ _SIGNATURE_FIELDS = (
     "started_at",
     "ended_at",
     "execution_provider",
+    "execution_cli",
     "serving_provider",
     "wire_protocol",
+    "model_id",
+    "resolved_model",
     "evidence_trust_tier",
     "artifact_sha256",
-    "superseded_by_capture_id",
 )
 
-# Route-identity fields that (with role + family) form a seat key. Only fields
-# actually present in the source contribute; absent -> UNKNOWN (never inferred).
-_ROUTE_FIELDS = (
-    "execution_provider",
-    "serving_provider",
-    "wire_protocol",
-    "evidence_trust_tier",
-)
-
-# Optional row fields (checked in order) that carry an EXPLICIT reviewed-target
+# Optional row fields (checked in order) carrying an EXPLICIT reviewed-target
 # commit for a last-good artifact. Absent -> covered target is `unknown`.
 _TARGET_FIELDS = ("reviewed_target_sha", "review_target_sha", "target_sha", "head_sha")
 
@@ -156,12 +171,26 @@ def fail(message: str) -> None:
 
 
 class FailClosed(Exception):
-    """Raised when input is malformed/contradictory/ambiguous/duplicate. The
-    caller writes NOTHING to stdout and exits 65 after emitting diagnostics."""
+    """Raised on contradictory/malformed/ambiguous/conflicting-duplicate input.
+    The caller writes NOTHING to stdout and exits 65 after emitting diagnostics."""
+
+
+def _nonempty_str(value) -> bool:
+    return isinstance(value, str) and value.strip() != ""
+
+
+def _valid_int(value) -> bool:
+    """A genuine integer, EXCLUDING bool (Python's True/False are ints)."""
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def _field_or_unknown(row: dict, key: str) -> str:
+    value = row.get(key)
+    return value.strip() if _nonempty_str(value) else UNKNOWN
 
 
 # --------------------------------------------------------------------------
-# Timestamp parsing (tz-aware only; naive/malformed/missing -> None == invalid).
+# Timestamp parsing (tz-aware only; naive/malformed/missing -> None).
 # --------------------------------------------------------------------------
 def _to_datetime(value: Any):
     if isinstance(value, dt.datetime):
@@ -180,22 +209,13 @@ def _to_datetime(value: Any):
     return None
 
 
-def _valid_int(value) -> bool:
-    """A genuine integer, EXCLUDING bool (Python's True/False are ints)."""
-    return isinstance(value, int) and not isinstance(value, bool)
-
-
-def _nonempty_str(value) -> bool:
-    return isinstance(value, str) and value.strip() != ""
-
-
 # --------------------------------------------------------------------------
 # Dimension derivation.
 # --------------------------------------------------------------------------
 def _derive_phase(rel_path: str, row: dict):
-    """(phase, ambiguous). Phase from an explicit valid row `phase`, else the
-    single distinct canonical token in the relative path. Zero -> 'unknown';
-    >=2 distinct with no explicit field -> ambiguous (fail-closed upstream)."""
+    """(phase, ambiguous). Explicit valid row `phase`, else the single distinct
+    canonical token in the relative path. Zero -> 'unknown'; >=2 distinct with no
+    explicit field -> ambiguous (fail-closed upstream)."""
     explicit = row.get("phase")
     if isinstance(explicit, str) and explicit.strip() in PHASE_ID_ENUM:
         return explicit.strip(), False
@@ -207,9 +227,22 @@ def _derive_phase(rel_path: str, row: dict):
     return UNKNOWN, False
 
 
-def _derive_role(row: dict) -> str:
-    role = row.get("role")
-    return role.strip() if _nonempty_str(role) else UNKNOWN
+def _derive_deliverable(rel: str, phase: str, row: dict) -> str:
+    """Deliverable/lifecycle identity so records from different deliverables never
+    merge. Prefer an explicit `deliverable_id`; else derive from the source path:
+    a subdirectory groups a deliverable; a flat file's deliverable is its filename
+    with the trailing phase token + `-dispatch-result[.rN]` suffix removed."""
+    explicit = row.get("deliverable_id")
+    if _nonempty_str(explicit):
+        return explicit.strip()
+    parts = rel.split("/")
+    if len(parts) > 1:
+        return parts[0]
+    stem = re.sub(r"-dispatch-result(\.r[0-9]+)?\.yaml$", "", parts[-1])
+    if phase != UNKNOWN:
+        stem = re.sub(r"[.\-]" + re.escape(phase) + r"(\.r[0-9]+)?$", "", stem)
+    stem = re.sub(r"[.\-]r[0-9]+$", "", stem)
+    return stem or UNKNOWN
 
 
 def _derive_family(row: dict) -> str:
@@ -220,41 +253,49 @@ def _derive_family(row: dict) -> str:
     return UNKNOWN
 
 
-def _derive_route(row: dict) -> dict:
-    out = {}
-    for key in _ROUTE_FIELDS:
+def _derive_model_id(row: dict) -> str:
+    for key in ("model_id", "resolved_model", "model_used"):
         value = row.get(key)
-        out[key] = value.strip() if _nonempty_str(value) else UNKNOWN
-    return out
+        if _nonempty_str(value):
+            return value.strip()
+    return UNKNOWN
+
+
+def _derive_route(row: dict) -> dict:
+    return {
+        "execution_provider": _field_or_unknown(row, "execution_provider"),
+        "execution_cli": _field_or_unknown(row, "execution_cli"),
+        "serving_provider": _field_or_unknown(row, "serving_provider"),
+        "wire_protocol": _field_or_unknown(row, "wire_protocol"),
+        "model_id": _derive_model_id(row),
+    }
 
 
 def _phase_sort_index(phase: str) -> int:
     return _PHASE_INDEX.get(phase, len(CANONICAL_PHASE_TOKENS))
 
 
-def _seat_key(role: str, family: str, route: dict) -> tuple:
-    return (role, family) + tuple(route[k] for k in _ROUTE_FIELDS)
+def _seat_key(deliverable: str, role: str, family: str, route: dict) -> tuple:
+    return (deliverable, role, family) + tuple(route[k] for k in _ROUTE_FIELDS)
 
 
-def _seat_key_dict(role: str, family: str, route: dict) -> dict:
-    d = {"role": role, "family": family}
+def _seat_key_dict(deliverable: str, role: str, family: str, route: dict) -> dict:
+    d = {"deliverable": deliverable, "role": role, "family": family}
     d.update(route)
     return d
 
 
-def _signature(row: dict, phase: str, round_: Any, role: str, family: str, route: dict) -> str:
-    """Presence-preserving content+dimension signature for conflict/duplicate
-    detection. Absent field vs explicit null are distinct; the resolved seat
-    dimensions (phase, round, role, family, route) are bound in."""
+def _signature(row: dict, dims: list) -> str:
+    """Presence-preserving content+dimension signature. Absent field vs explicit
+    null are distinct; the resolved dims (deliverable/phase/round/role/family/
+    route) are bound in so the same capture_id under different dims is a conflict."""
     fields = [
         [k, "P", row[k]] if k in row else [k, "A", None] for k in _SIGNATURE_FIELDS
     ]
-    dims = [phase, round_, role, family] + [route[k] for k in _ROUTE_FIELDS]
     return json.dumps({"fields": fields, "dims": dims}, sort_keys=True, default=str)
 
 
 def _blockage_declared(row: dict) -> bool:
-    """An EXPLICIT, record-declared block (never inferred from failure counts)."""
     if row.get("provider_limited_fallback") is True:
         return True
     if row.get("blockage_declared") is True:
@@ -276,7 +317,6 @@ def _reviewed_target(row: dict):
 # Discovery + parsing.
 # --------------------------------------------------------------------------
 def _is_result_file(name: str) -> bool:
-    """``*-dispatch-result.yaml`` and the round-suffixed ``*-dispatch-result.rN.yaml``."""
     return bool(re.search(r"-dispatch-result(\.r[0-9]+)?\.yaml$", name))
 
 
@@ -287,30 +327,36 @@ def discover(root: Path) -> list[Path]:
     )
 
 
-def _outcome(row: dict) -> str:
+def _outcome(row: dict, diag) -> str:
     """Mechanical per-attempt outcome. Preserves the #122 invariant: a wedge is
-    ONLY an explicit `timed_out: true`; a natural exit 124 is a failure."""
+    ONLY an explicit `timed_out: true`; a natural exit 124 is a failure. A missing
+    status or a present-but-non-integer exit_code yields 'unknown' (graceful)."""
     if row.get("timed_out") is True:
         return "wedged"
     status = row.get("status")
+    if not _nonempty_str(status):
+        return "unknown"
+    if "exit_code" in row and not _valid_int(row.get("exit_code")):
+        return "unknown"
     exit_code = row.get("exit_code")
-    if status == "completed" and (exit_code is None or exit_code == 0):
+    if status.strip() == "completed" and (exit_code is None or exit_code == 0):
         return "succeeded"
     return "failed"
 
 
 def build_report(root: Path, head: str | None) -> dict:
-    """Parse every dispatch-result row into immutable per-attempt observations,
-    group by seat, and derive each seat's ordered transition history. Raises
-    FailClosed on any malformed/contradictory/ambiguous/duplicate condition."""
     diagnostics: list[dict] = []
+    seen_codes: set = set()
 
     def diag(code: str, message: str) -> None:
+        # Collapse repeated incompleteness codes to one stable diagnostic.
+        if code in ("synthetic_identity", "missing_round", "unknown_timestamp",
+                    "unknown_status", "malformed_exit_code", "unknown_phase") and code in seen_codes:
+            return
+        seen_codes.add(code)
         diagnostics.append({"code": code, "message": message})
 
     def fail_closed(code: str, message: str) -> "FailClosed":
-        """Emit the useful diagnostic to stderr and signal fail-closed. Returns
-        the exception so callers can `raise fail_closed(...)`."""
         print(f"provider-fallback-state: [{code}] {message}", file=sys.stderr)
         return FailClosed()
 
@@ -318,10 +364,12 @@ def build_report(root: Path, head: str | None) -> dict:
     files_scanned = len(files)
     rows_seen = 0
 
-    # --- PASS 1: resolve identities across all files. ---
-    # identity(capture_id) -> {sigs:set, occ:[(rel,index,row,parsed)]}
+    # --- PASS 1: parse every row into an observation with a resolved identity. ---
+    # identity -> {sigs:set, occ:[obs]}. Real capture_id is the identity; a row
+    # lacking one gets a deterministic synthetic identity `<rel>#<index>` (always
+    # unique, so it is never a duplicate/conflict).
     identities: dict[str, dict] = {}
-    all_capture_ids: set[str] = set()
+    real_capture_ids: set = set()
 
     for path in files:
         rel = str(path.relative_to(root))
@@ -337,46 +385,67 @@ def build_report(root: Path, head: str | None) -> dict:
             if not isinstance(row, dict):
                 raise fail_closed("malformed_row", f"{rel}#{index}: row is not a mapping")
 
-            capture_id = row.get("capture_id")
-            if not _nonempty_str(capture_id):
-                raise fail_closed("missing_identity", f"{rel}#{index}: missing/empty capture_id (immutable attempt identity required)")
-            capture_id = capture_id.strip()
-
-            round_ = row.get("round")
-            if not _valid_int(round_):
-                raise fail_closed("malformed_round", f"{rel}#{index}: missing/malformed round (a genuine integer is required)")
-
-            if "exit_code" in row and not _valid_int(row.get("exit_code")):
-                raise fail_closed("malformed_field", f"{rel}#{index}: malformed exit_code (not a genuine integer)")
-
-            start = _to_datetime(row.get("started_at"))
-            end = _to_datetime(row.get("ended_at"))
-            if start is None or end is None or (end - start).total_seconds() < 0:
-                raise fail_closed("invalid_timestamp", f"{rel}#{index}: missing/naive/malformed/reversed started_at/ended_at")
-
-            if not _nonempty_str(row.get("status")):
-                raise fail_closed("malformed_row", f"{rel}#{index}: missing/empty status")
-
+            # Phase (ambiguous -> fail closed).
             phase, ambiguous = _derive_phase(rel, row)
             if ambiguous:
                 raise fail_closed("ambiguous_phase", f"{rel}#{index}: multiple canonical phase tokens in path; cannot key by phase")
-            role = _derive_role(row)
+            if phase == UNKNOWN:
+                diag("unknown_phase", f"{rel}#{index}: no canonical phase token; bucketed as '{UNKNOWN}'")
+
+            # Round: present-but-non-integer is malformed (fail closed); absent is
+            # graceful unknown.
+            round_ = row.get("round")
+            if round_ is not None and not _valid_int(round_):
+                raise fail_closed("malformed_round", f"{rel}#{index}: round present but not a genuine integer")
+            if round_ is None:
+                diag("missing_round", f"{rel}#{index}: missing round; ordered as '{UNKNOWN}' round")
+
+            # Timestamps: reversed is contradictory (fail closed); missing/naive/
+            # malformed is graceful unknown timing.
+            start = _to_datetime(row.get("started_at"))
+            end = _to_datetime(row.get("ended_at"))
+            if start is not None and end is not None and (end - start).total_seconds() < 0:
+                raise fail_closed("reversed_timestamp", f"{rel}#{index}: ended_at precedes started_at")
+            if start is None:
+                diag("unknown_timestamp", f"{rel}#{index}: missing/naive/malformed started_at; timing unknown")
+
+            if not _nonempty_str(row.get("status")):
+                diag("unknown_status", f"{rel}#{index}: missing/empty status; outcome unknown")
+            if "exit_code" in row and not _valid_int(row.get("exit_code")):
+                diag("malformed_exit_code", f"{rel}#{index}: exit_code present but not a genuine integer; outcome unknown")
+
+            role = _field_or_unknown(row, "role")
             family = _derive_family(row)
             route = _derive_route(row)
+            deliverable = _derive_deliverable(rel, phase, row)
+            dims = [deliverable, phase, round_, role, family] + [route[k] for k in _ROUTE_FIELDS]
 
-            parsed = {
+            capture_id = row.get("capture_id")
+            if _nonempty_str(capture_id):
+                identity = capture_id.strip()
+                real_capture_ids.add(identity)
+                out_capture_id = identity
+            else:
+                identity = f"{rel}#{index}"  # synthetic, always unique
+                out_capture_id = None
+                diag("synthetic_identity", f"{rel}#{index}: missing capture_id; synthesized a deterministic per-row identity (not deduplicated)")
+
+            obs = {
                 "rel": rel,
                 "index": index,
-                "capture_id": capture_id,
+                "identity": identity,
+                "capture_id": out_capture_id,
                 "dispatch_id": row.get("dispatch_id") if _nonempty_str(row.get("dispatch_id")) else None,
+                "deliverable": deliverable,
                 "phase": phase,
                 "round": round_,
                 "role": role,
                 "family": family,
                 "route": route,
-                "outcome": _outcome(row),
-                "started_at": row.get("started_at"),
-                "ended_at": row.get("ended_at"),
+                "outcome": _outcome(row, diag),
+                "evidence_trust_tier": _field_or_unknown(row, "evidence_trust_tier"),
+                "started_at": row.get("started_at") if _nonempty_str(row.get("started_at")) else None,
+                "ended_at": row.get("ended_at") if _nonempty_str(row.get("ended_at")) else None,
                 "start_dt": start,
                 "failure_class": row.get("opencode_dispatch_failure_class") if _nonempty_str(row.get("opencode_dispatch_failure_class")) else None,
                 "fallback_reason": row.get("fallback_reason") if _nonempty_str(row.get("fallback_reason")) else None,
@@ -387,142 +456,161 @@ def build_report(root: Path, head: str | None) -> dict:
                 "blockage_declared": _blockage_declared(row),
                 "reviewed_target": _reviewed_target(row),
             }
+            entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
+            entry["sigs"].add(_signature(row, dims))
+            entry["occ"].append(obs)
 
-            sig = _signature(row, phase, round_, role, family, route)
-            entry = identities.setdefault(capture_id, {"sigs": set(), "occ": []})
-            entry["sigs"].add(sig)
-            entry["occ"].append(parsed)
-            all_capture_ids.add(capture_id)
-
-    # --- PASS 2: collapse identical duplicates; fail closed on conflicts. ---
+    # --- PASS 2: collapse byte-identical duplicates; fail closed on conflicts. ---
     observations: list[dict] = []
     duplicates_collapsed = 0
-    for capture_id in sorted(identities):
-        entry = identities[capture_id]
+    for identity in sorted(identities):
+        entry = identities[identity]
         if len(entry["sigs"]) > 1:
             locs = ", ".join(f"{o['rel']}#{o['index']}" for o in sorted(entry["occ"], key=lambda o: (o["rel"], o["index"])))
-            # Cite source LOCATIONS only, never the raw capture_id (it may be
-            # attacker-controlled or accidentally secret-bearing).
+            # Cite source LOCATIONS only, never the raw capture_id.
             raise fail_closed("conflicting_identity", f"{len(entry['occ'])} rows share one capture_id with conflicting content/dimensions ({locs})")
         if len(entry["occ"]) > 1:
             duplicates_collapsed += len(entry["occ"]) - 1
-        observations.append(entry["occ"][0])
+        # Collapse to the RICHEST representative: the snapshot that carries
+        # supersession linkage (terminal state) wins, so the derived timeline and
+        # graph reflect the final linkage. Deterministic tiebreak by source path.
+        rep = max(
+            entry["occ"],
+            key=lambda o: (1 if o["superseded_by"] else 0, len(o["supersedes"]), o["rel"], o["index"]),
+        )
+        observations.append(rep)
+    if duplicates_collapsed:
+        diag("duplicate_identity_collapsed", f"{duplicates_collapsed} byte-identical duplicate capture_id row(s) collapsed to one")
 
     # --- Supersession-chain consistency (mechanical, corpus-wide). ---
+    by_cid = {o["capture_id"]: o for o in observations if o["capture_id"] is not None}
+    edges: dict[str, set] = {}
     for obs in observations:
+        cid = obs["capture_id"]
         target = obs["superseded_by"]
         if target is not None:
-            if target not in all_capture_ids:
+            if target not in real_capture_ids:
                 raise fail_closed("dangling_supersession", f"{obs['rel']}#{obs['index']}: superseded_by points at an unknown capture_id")
-            if target == obs["capture_id"]:
-                raise fail_closed("supersession_cycle", f"{obs['rel']}#{obs['index']}: a row supersedes itself")
+            if cid is not None:
+                edges.setdefault(cid, set()).add(target)  # older -> newer
         for sup in obs["supersedes"]:
-            if sup not in all_capture_ids:
+            if sup not in real_capture_ids:
                 raise fail_closed("dangling_supersession", f"{obs['rel']}#{obs['index']}: supersedes an unknown capture_id")
-            if sup == obs["capture_id"]:
-                raise fail_closed("supersession_cycle", f"{obs['rel']}#{obs['index']}: a row supersedes itself")
-    by_id = {o["capture_id"]: o for o in observations}
-    for obs in observations:
-        target = obs["superseded_by"]
-        if target is not None and target in by_id:
-            other = by_id[target]
-            # Mutual consistency: if the newer row lists supersedes[], it must
-            # include this capture_id.
-            if other["supersedes"] and obs["capture_id"] not in other["supersedes"]:
+            edges.setdefault(sup, set()).add(cid if cid is not None else obs["identity"])
+        # Mutual consistency + time monotonicity.
+        if target is not None and target in by_cid:
+            other = by_cid[target]
+            if other["supersedes"] and cid is not None and cid not in other["supersedes"]:
                 raise fail_closed("inconsistent_supersession", f"{obs['rel']}#{obs['index']}: superseded_by target does not list it in supersedes[]")
-            # Time monotonicity: a superseding attempt cannot precede its predecessor.
-            if other["start_dt"] < obs["start_dt"]:
+            if other["start_dt"] is not None and obs["start_dt"] is not None and other["start_dt"] < obs["start_dt"]:
                 raise fail_closed("inconsistent_supersession", f"{obs['rel']}#{obs['index']}: superseding attempt starts before the attempt it supersedes")
+
+    # Multi-node cycle detection over the older->newer supersession graph.
+    WHITE, GRAY, BLACK = 0, 1, 2
+    color: dict[str, int] = {}
+
+    def _walk(node: str) -> bool:
+        color[node] = GRAY
+        for nxt in sorted(edges.get(node, ())):
+            c = color.get(nxt, WHITE)
+            if c == GRAY:
+                return True
+            if c == WHITE and _walk(nxt):
+                return True
+        color[node] = BLACK
+        return False
+
+    for node in sorted(edges):
+        if color.get(node, WHITE) == WHITE and _walk(node):
+            raise fail_closed("supersession_cycle", "a supersession chain forms a cycle (contradictory ordering)")
 
     # --- Group into seats and order each seat's observations deterministically. ---
     seats: dict[tuple, list[dict]] = {}
     for obs in observations:
-        seats.setdefault(_seat_key(obs["role"], obs["family"], obs["route"]), []).append(obs)
+        seats.setdefault(_seat_key(obs["deliverable"], obs["role"], obs["family"], obs["route"]), []).append(obs)
+
+    def _order_key(o: dict):
+        rnd = (0, o["round"]) if o["round"] is not None else (1, 0)
+        st = (0, o["start_dt"].isoformat()) if o["start_dt"] is not None else (1, "")
+        return (_phase_sort_index(o["phase"]), o["phase"], rnd, st, o["identity"])
 
     seat_reports = []
-    summary_succeeded = summary_failed = summary_wedged = 0
-    seats_trailing_failures = 0
-    seats_declared_blockage = 0
-    seats_last_good_not_covering = 0
+    c_succeeded = c_failed = c_wedged = c_unknown = 0
+    seats_trailing = seats_blocked = seats_lg_not_covering = 0
+    deliverables: set = set()
 
     for key in sorted(seats):
-        obs_list = sorted(
-            seats[key],
-            key=lambda o: (_phase_sort_index(o["phase"]), o["phase"], o["round"], o["start_dt"].isoformat(), o["capture_id"]),
-        )
-        role, family = key[0], key[1]
-        route = dict(zip(_ROUTE_FIELDS, key[2:]))
+        obs_list = sorted(seats[key], key=_order_key)
+        deliverable, role, family = key[0], key[1], key[2]
+        route = dict(zip(_ROUTE_FIELDS, key[3:]))
+        deliverables.add(deliverable)
 
-        rendered_obs = []
+        rendered = []
         transitions = []
-        prior_bad = False  # a prior failed/wedged/blocked observation in this seat
+        prior_bad = False
         last_good = None
         for o in obs_list:
             outcome = o["outcome"]
             if outcome == "succeeded":
-                summary_succeeded += 1
+                c_succeeded += 1
             elif outcome == "wedged":
-                summary_wedged += 1
+                c_wedged += 1
+            elif outcome == "failed":
+                c_failed += 1
             else:
-                summary_failed += 1
+                c_unknown += 1
 
             if outcome == "succeeded":
-                transition_state = "recovered" if prior_bad else "available"
-            elif o["blockage_declared"]:
-                transition_state = "blocked"
-            else:
-                transition_state = outcome  # "failed" | "wedged"
-
-            if outcome == "succeeded":
-                # A new successful attempt records a fresh last-good candidate.
-                # It NEVER rewrites the prior failure/artifact already recorded.
-                last_good = o
+                transition = "recovered" if prior_bad else "available"
                 prior_bad = False
-            else:
+                last_good = o  # a NEW success; never rewrites a prior record
+            elif outcome in ("failed", "wedged"):
+                transition = "blocked" if o["blockage_declared"] else outcome
                 prior_bad = True
+            else:
+                transition = "blocked" if o["blockage_declared"] else "unknown"
+                if o["blockage_declared"]:
+                    prior_bad = True
 
-            transitions.append(transition_state)
-            rendered_obs.append(
-                {
-                    "phase": o["phase"],
-                    "round": o["round"],
-                    "capture_id": o["capture_id"],
-                    "dispatch_id": o["dispatch_id"],
-                    "outcome": outcome,
-                    "transition_state": transition_state,
-                    "failure_class": o["failure_class"],
-                    "fallback_reason": o["fallback_reason"],
-                    "started_at": o["started_at"],
-                    "ended_at": o["ended_at"],
-                    "artifact_path": o["artifact_path"],
-                    "artifact_sha256": o["artifact_sha256"],
-                    "source": f"{o['rel']}#{o['index']}",
-                    "supersedes": sorted(o["supersedes"]),
-                    "superseded_by": o["superseded_by"],
-                    "blockage_declared": o["blockage_declared"],
-                }
-            )
+            transitions.append(transition)
+            rendered.append({
+                "deliverable": o["deliverable"],
+                "phase": o["phase"],
+                "round": o["round"],
+                "capture_id": o["capture_id"],
+                "dispatch_id": o["dispatch_id"],
+                "outcome": outcome,
+                "transition_state": transition,
+                "failure_class": o["failure_class"],
+                "fallback_reason": o["fallback_reason"],
+                "evidence_trust_tier": o["evidence_trust_tier"],
+                "started_at": o["started_at"],
+                "ended_at": o["ended_at"],
+                "artifact_path": o["artifact_path"],
+                "artifact_sha256": o["artifact_sha256"],
+                "source": f"{o['rel']}#{o['index']}",
+                "supersedes": sorted(o["supersedes"]),
+                "superseded_by": o["superseded_by"],
+                "blockage_declared": o["blockage_declared"],
+            })
 
-        # Trailing consecutive non-successful observations (mechanical; no threshold).
         trailing = 0
         for o in reversed(obs_list):
             if o["outcome"] == "succeeded":
                 break
             trailing += 1
         if trailing:
-            seats_trailing_failures += 1
+            seats_trailing += 1
 
-        # Blockage state (per-seat; never a provider-wide/slice-wide boolean).
         trailing_obs = obs_list[len(obs_list) - trailing:] if trailing else []
         if trailing_obs and any(o["blockage_declared"] for o in trailing_obs):
             blockage = "declared"
-            seats_declared_blockage += 1
+            seats_blocked += 1
         elif trailing:
             blockage = "observed-failures"
         else:
             blockage = "none"
 
-        # Last-good advisory artifact + HEAD-coverage verdict.
         last_good_out = None
         if last_good is not None:
             covered = last_good["reviewed_target"]
@@ -533,9 +621,10 @@ def build_report(root: Path, head: str | None) -> dict:
             else:
                 covers = "does-not-cover-head"
             if covers != "target-matches-head":
-                seats_last_good_not_covering += 1
+                seats_lg_not_covering += 1
             last_good_out = {
                 "capture_id": last_good["capture_id"],
+                "deliverable": last_good["deliverable"],
                 "phase": last_good["phase"],
                 "round": last_good["round"],
                 "artifact_path": last_good["artifact_path"],
@@ -549,19 +638,14 @@ def build_report(root: Path, head: str | None) -> dict:
                 ),
             }
 
-        seat_reports.append(
-            {
-                "seat_key": _seat_key_dict(role, family, route),
-                "observations": rendered_obs,
-                "transitions": transitions,
-                "consecutive_failures_trailing": trailing,
-                "blockage": blockage,
-                "last_good": last_good_out,
-            }
-        )
-
-    if duplicates_collapsed:
-        diag("duplicate_identity_collapsed", f"{duplicates_collapsed} identical duplicate capture_id row(s) counted once")
+        seat_reports.append({
+            "seat_key": _seat_key_dict(deliverable, role, family, route),
+            "observations": rendered,
+            "transitions": transitions,
+            "consecutive_failures_trailing": trailing,
+            "blockage": blockage,
+            "last_good": last_good_out,
+        })
 
     report = {
         "format_version": FORMAT_VERSION,
@@ -570,13 +654,15 @@ def build_report(root: Path, head: str | None) -> dict:
             "files_scanned": files_scanned,
             "rows_seen": rows_seen,
             "observations": len(observations),
+            "deliverables": len(deliverables),
             "seats": len(seat_reports),
-            "succeeded": summary_succeeded,
-            "failed": summary_failed,
-            "wedged": summary_wedged,
-            "seats_with_trailing_failures": seats_trailing_failures,
-            "seats_with_declared_blockage": seats_declared_blockage,
-            "seats_with_last_good_not_covering_head": seats_last_good_not_covering,
+            "succeeded": c_succeeded,
+            "failed": c_failed,
+            "wedged": c_wedged,
+            "unknown": c_unknown,
+            "seats_with_trailing_failures": seats_trailing,
+            "seats_with_declared_blockage": seats_blocked,
+            "seats_with_last_good_not_covering_head": seats_lg_not_covering,
         },
         "seats": seat_reports,
         "diagnostics": sorted(diagnostics, key=lambda d: (d["code"], d["message"])),
@@ -601,34 +687,27 @@ def render_table(report: dict) -> str:
     for seat in report["seats"]:
         k = seat["seat_key"]
         route = "/".join(k[f] for f in _ROUTE_FIELDS)
-        lines.append(f"seat: role={k['role']} family={k['family']} route={route}")
-        lines.append(
-            f"  transitions: {' -> '.join(seat['transitions']) if seat['transitions'] else '(none)'}"
-        )
-        lines.append(
-            f"  trailing_consecutive_failures: {seat['consecutive_failures_trailing']}  blockage: {seat['blockage']}"
-        )
+        lines.append(f"seat: deliverable={k['deliverable']} role={k['role']} family={k['family']} route={route}")
+        lines.append(f"  transitions: {' -> '.join(seat['transitions']) if seat['transitions'] else '(none)'}")
+        lines.append(f"  trailing_consecutive_failures: {seat['consecutive_failures_trailing']}  blockage: {seat['blockage']}")
         lg = seat["last_good"]
         if lg:
-            lines.append(
-                f"  last_good: {_cell(lg['artifact_path'])} sha={_cell(lg['artifact_sha256'])} "
-                f"covered_target={lg['covered_target']} covers_head={lg['covers_head']}"
-            )
+            lines.append(f"  last_good: {_cell(lg['artifact_path'])} sha={_cell(lg['artifact_sha256'])} "
+                         f"covered_target={lg['covered_target']} covers_head={lg['covers_head']}")
         else:
             lines.append("  last_good: (none)")
         for o in seat["observations"]:
-            lines.append(
-                f"    [{o['phase']} r{o['round']}] {o['transition_state']:<10} "
-                f"outcome={o['outcome']} class={_cell(o['failure_class'])} "
-                f"attempt={o['capture_id']}"
-            )
+            lines.append(f"    [{o['phase']} r{_cell(o['round'])}] {o['transition_state']:<10} "
+                         f"outcome={o['outcome']} class={_cell(o['failure_class'])} "
+                         f"attempt={_cell(o['capture_id'])}")
         lines.append("")
 
     s = report["summary"]
     lines.append(
         "summary: "
         f"files={s['files_scanned']} rows={s['rows_seen']} observations={s['observations']} "
-        f"seats={s['seats']} succeeded={s['succeeded']} failed={s['failed']} wedged={s['wedged']} "
+        f"deliverables={s['deliverables']} seats={s['seats']} succeeded={s['succeeded']} "
+        f"failed={s['failed']} wedged={s['wedged']} unknown={s['unknown']} "
         f"seats_trailing_failures={s['seats_with_trailing_failures']} "
         f"seats_declared_blockage={s['seats_with_declared_blockage']} "
         f"seats_last_good_not_covering_head={s['seats_with_last_good_not_covering_head']}"
@@ -656,12 +735,8 @@ def build_parser() -> _Parser:
         "--head",
         help="current target/HEAD commit for last-good coverage (absent -> coverage 'unknown', never claimed)",
     )
-    parser.add_argument(
-        "--format",
-        choices=("table", "json"),
-        default="table",
-        help="output format (default: table)",
-    )
+    parser.add_argument("--format", choices=("table", "json"), default="table",
+                        help="output format (default: table)")
     parser.add_argument("--repo-root", help=argparse.SUPPRESS)  # supplied by scripts/llm-dev
     return parser
 
@@ -688,7 +763,7 @@ def main(argv) -> int:
         report = build_report(root, head)
     except FailClosed:
         print(
-            "provider-fallback-state: fail-closed — malformed/contradictory/ambiguous/duplicate "
+            "provider-fallback-state: fail-closed — contradictory/malformed/ambiguous/conflicting-duplicate "
             "input; no derived timeline written (see diagnostics above)",
             file=sys.stderr,
         )

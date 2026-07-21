@@ -6,35 +6,42 @@ summary: >-
   ADVISORY `scripts/llm-dev provider-fallback-state` command that derives, from
   the existing immutable `*-dispatch-result.yaml` records, the per-seat
   provider/route state timeline for a substrate that dies or recovers
-  mid-lifecycle. State is keyed per lifecycle phase, round, seat (role + family +
-  route identity), and immutable attempt (capture_id); the command derives the
-  ordered failure/recovery transitions (available/last-good -> repeated failures;
+  mid-lifecycle. State is keyed per deliverable, lifecycle phase, round, seat
+  (deliverable + role + family + route identity = execution_provider /
+  execution_cli / serving_provider / wire_protocol / model_id), and immutable
+  attempt (capture_id); records from different deliverables never merge and
+  distinct connectors/models never collapse. The command derives the ordered
+  failure/recovery transitions (available/last-good -> repeated failures;
   blocked -> recovered; blocked -> recovered -> blocked -> recovered), mechanical
   consecutive-failure counts (no invented threshold), and a last-good artifact
   marked explicitly as NOT covering current HEAD when its reviewed target differs
   or is unknown. It NEVER emits a provider-wide or slice-wide availability
   boolean, preserves seat isolation, treats each retry/recovery as a new
-  immutable attempt (never rewriting a prior failure/artifact/receipt), fails
-  closed on malformed/contradictory/ambiguous/duplicate input, and is byte-for-
-  byte read-only. It changes nothing about dispatch execution, timeout behavior,
+  immutable attempt (never rewriting a prior failure/artifact/receipt). It is
+  usable on the real default review-board corpus: MISSING fields (capture_id,
+  round) are handled gracefully with explicit unknown values, while CONTRADICTORY
+  / malformed / ambiguous / conflicting-duplicate input fails closed. It is
+  byte-for-byte read-only. It changes nothing about dispatch execution, timeout behavior,
   scheduling authority, lifecycle decisions, certification, trust, evidence,
   receipts, run-state, or route resolution, and is NEVER certification evidence.
 lifecycle_mode: "framework lifecycle"
 
 # ---------------------------------------------------------------------------
-# Review tier / round ceiling / advisory posture — NOT manifest root fields
-# (the deliverable-manifest schema is additionalProperties:false and forbids
-# custom root fields). Recorded truthfully in the tracker + spec + log:
-#   * This is the REGISTERED INDEPENDENT LIGHT SLICE. No strict-P3 board is
-#     required and no certification claim is permitted. External review
-#     transmission is NOT authorized by the kickoff; no Codex/Gemini/GLM/Claude
-#     reviewer was dispatched. Review rounds consumed = 0.
+# Review tier / round ceiling / posture — NOT manifest root fields (the
+# deliverable-manifest schema is additionalProperties:false and forbids custom
+# root fields). Recorded truthfully in the tracker + spec + log:
+#   * Board tier = BOARD C (required; not waived and NOT reclassified as a light
+#     slice). The Board-C review is HELD / NOT-RUN: external review transmission
+#     is not authorized by the kickoff, so no Codex/Gemini/GLM/Claude reviewer was
+#     dispatched. Certification is HELD; no certification is claimed. Review
+#     rounds consumed = 0.
 #       -> docs/trackers/i124-fb.md, docs/specs/i124-fb-spec.md.
-#   * The model_assignments board below is DECLARED for schema + verify-p3.sh
-#     conformance (verify-p3 unconditionally requires >=3 non-author families on
-#     B.1/D.2/D.5); it was NOT dispatched. Local self-review + the deterministic
-#     fixture are the evidence; they manufacture no lifecycle receipt.
-#   * Board tier for the (unrun) residual board is Board C.
+#   * The model_assignments board below is the REAL Board-C composition for this
+#     slice (it also satisfies verify-p3.sh, which unconditionally requires >=3
+#     non-author families on B.1/D.2/D.5); it has NOT yet been dispatched. The
+#     local self-review + deterministic fixture are interim local evidence only;
+#     they do NOT substitute for the held Board-C review and manufacture no
+#     lifecycle receipt or certification.
 #   * Hard review-round ceiling = 3 across the slice; never a Round 4.
 #       -> docs/specs/i124-fb-spec.md, docs/trackers/i124-fb.md.
 #   * Branch `claude/i124-fb`; worktree ../wt-i124-fb; base origin/main
@@ -87,7 +94,7 @@ scope:
     - templates/
     - CHANGELOG.md
   cardinality_assertions:
-    - name: "I124 provider-fallback-state fixture (13 kickoff behaviors + 3 production-mutation controls)"
+    - name: "I124 provider-fallback-state fixture (47 assertions: 13 kickoff behaviors + R1 hardening + 3 production-mutation controls; drives the real entrypoint and the real review-board corpus)"
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"
     - name: "EH-12 table-driven runner order regression stays green after the new row"
@@ -125,9 +132,9 @@ authorship:
 # Board composition is DECLARED for schema + verify-p3.sh conformance only (see
 # the comment block above). Author family (claude) is EXCLUDED from every
 # non-author reviewing seat; the B.1/D.2 adversarial family differs in provider
-# from the author. This LIGHT slice dispatched NO board and consumed 0 review
-# rounds; there is no certification claim. Board tier for the (unrun) residual
-# board is Board C.
+# from the author. This is a BOARD C slice; its Board-C review is HELD / not-run
+# (not dispatched) and consumed 0 review rounds; certification is held and no
+# certification is claimed.
 model_assignments:
   - phase: "A"
     assignments:
@@ -172,7 +179,7 @@ consolidation_mode: fast-path
 gate_prerequisites:
   - id: G-test-1
     category: test
-    description: "The dedicated I124 fixture exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, plus three production-mutation/non-vacuity controls."
+    description: "The dedicated I124 fixture (47 assertions) exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, the R1 hardening (real-corpus usability, cross-deliverable non-merge, execution_cli+model_id seat separation, graceful missing fields, multi-node cycle, duplicate handling), plus three production-mutation/non-vacuity controls."
     verification:
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"
@@ -190,13 +197,13 @@ gate_prerequisites:
       expect: "eq:1"
   - id: G-verdict-1
     category: verdict-presence
-    description: "Light advisory slice: no dispatched board and no canonical verdict. The recorded 'verdict' is the spec (with its self-review + advisory-only posture) and the tracker; 0 review rounds consumed. This gate confirms both exist."
+    description: "Board-C review HELD / not-run: no dispatched board or canonical verdict yet. The recorded interim artifacts are the spec (with its self-review + advisory-only posture) and the tracker; 0 review rounds consumed; certification held. This gate confirms both exist."
     verification:
       command: "test -f docs/specs/i124-fb-spec.md && test -f docs/trackers/i124-fb.md"
       expect: "exit-0"
   - id: G-blocker-1
     category: blocker-closure
-    description: "The fixture's production-mutation controls fire (collapsed seat grouping -> 1 seat; forced HEAD-coverage true; disabled identity-conflict fail-closed), plus the fail-closed and no-availability-boolean controls, so no silently-no-op'd control can mask a blocker."
+    description: "The fixture's production-mutation controls fire (collapsed seat grouping -> 1 seat; forced HEAD-coverage true; disabled identity-conflict fail-closed), plus the fail-closed (non-integer round, reversed timestamp, ambiguous phase, dangling supersession, multi-node cycle, conflicting duplicate), no-availability-boolean, and cross-deliverable non-merge controls, so no silently-no-op'd control can mask a blocker."
     verification:
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"

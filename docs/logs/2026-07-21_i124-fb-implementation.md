@@ -29,20 +29,27 @@ derives the bookkeeping from the existing immutable records.
   `sort_keys` no-timestamp emit, exit codes `0/2/64`) rather than building a
   parallel lifecycle-authority system. It does **not** touch the SQLite run-state
   store, `route_trust.py`, or any v1.8 surface.
-- **Seat = `(role, family, route-identity)`.** This is the unit that flips
-  blocked/recovered across phases/rounds and preserves seat isolation (two seats
-  of the same family/provider that differ by role/route are distinct). Observations
-  are keyed per `(phase, round, capture_id)` and ordered by
-  `(canonical-phase-index, phase, round, started_at, capture_id)`.
+- **Seat = `(deliverable, role, family, route-identity)`** where route-identity is
+  `(execution_provider, execution_cli, serving_provider, wire_protocol, model_id)`
+  (evidence_trust_tier is derived, NOT an identity axis). Deliverable comes from an
+  explicit `deliverable_id` else the source path (subdir, or filename minus the
+  phase token), so records from different deliverables never merge and distinct
+  connectors/models never collapse. This is the unit that flips blocked/recovered
+  across phases/rounds. Observations are keyed per `(phase, round, capture_id)` and
+  ordered by `(canonical-phase-index, phase, round, started_at, capture_id)`.
 - **`--head` is an explicit input; the core does no git/wall-clock read.** Last-good
   coverage compares a record's reviewed target against `--head`; absent → `unknown`
   (never claimed). This keeps output deterministic across checkouts.
-- **Fail-closed is the DEFAULT (exit 65, nothing written), not gated behind a flag.**
-  #124 requires trustworthy mechanical bookkeeping, so malformed / contradictory /
-  ambiguous / duplicate identity or round data yields a stderr diagnostic and no
-  derived timeline. This is a documented, defensible strengthening over telemetry's
-  `--strict`-gated model. Conflict diagnostics cite source locations only, never the
-  raw `capture_id`.
+- **Graceful on incompleteness; fail-closed on contradiction.** The command must be
+  usable on the real default `review-board/` corpus (which has legacy rows missing
+  `capture_id`/`round` and per-round snapshot files re-recording one `capture_id`).
+  MISSING fields → explicit `unknown` + a diagnostic (a missing `capture_id` gets a
+  deterministic synthetic per-row identity). CONTRADICTORY input fails closed
+  (exit 65, nothing written): a present-but-non-integer `round`, a reversed
+  timestamp, an ambiguous phase, a conflicting-duplicate `capture_id` (differing in
+  an IMMUTABLE field — supersession-linkage fields are excluded so snapshot files
+  collapse, not conflict), or a supersession-graph cycle (self- or multi-node).
+  Conflict diagnostics cite source locations only, never the raw `capture_id`.
 - **No provider-wide/slice-wide availability boolean.** Blockage is a per-seat enum
   (`declared` / `observed-failures` / `none`); consecutive failures are counted
   mechanically with no invented threshold; "blocked" is only declared when a record
@@ -77,15 +84,19 @@ derives the bookkeeping from the existing immutable records.
 
 Local, deterministic, network-free.
 
-- `examples/i124-fb-provider-fallback-state-fixture.py` — **42 assertions** driving
+- `examples/i124-fb-provider-fallback-state-fixture.py` — **47 assertions** driving
   the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
-  review-board corpora: the kickoff's 13 required behaviors (last-good preserved +
-  not-covering-HEAD; repeated-timeout consecutive failures; blocked→recovered at a
-  later phase; blocked→recovered→blocked→recovered on one seat; two same-family/
-  provider seats with divergent state and no contamination; retry = new immutable
-  attempt/lineage; recovery does not rewrite historical artifacts; fail-closed on
-  malformed/duplicate/ambiguous input; input-order independence; source bytes
-  unchanged; no availability boolean; old reviewed-target ≠ HEAD) plus three
+  review-board corpora AND the real default `review-board/` corpus: the kickoff's 13
+  required behaviors (last-good preserved + not-covering-HEAD; repeated-timeout
+  consecutive failures; blocked→recovered at a later phase;
+  blocked→recovered→blocked→recovered on one seat; two same-family/provider seats
+  with divergent state and no contamination; retry = new immutable attempt/lineage;
+  recovery does not rewrite historical artifacts; fail-closed; input-order
+  independence; source bytes unchanged; no availability boolean; old reviewed-target
+  ≠ HEAD); the R1 hardening (**usability on the real `review-board/` corpus**;
+  cross-deliverable non-merge; `execution_cli`+`model_id` seat separation with no
+  false recovery; graceful missing `capture_id`/`round`; multi-node
+  supersession-cycle fail-closed; identical-vs-conflicting duplicate); plus three
   **production-mutation controls** (collapsed seat grouping → 1 seat; forced
   HEAD-coverage true; disabled identity-conflict fail-closed) that must FAIL on a
   mutated copy of the real script, plus leakage / usage / empty / positive-control /
@@ -100,13 +111,44 @@ Local, deterministic, network-free.
 - Frozen-surface byte-diff (`git diff --quiet 90a73fc… -- <frozen files>`), `git diff --check`, `bash -n` + `py_compile` on changed shell/python — all clean.
 - `bash scripts/verify-all.sh` — aggregate PASSED (baseline skips: `verify-shellcheck.sh` [shellcheck not installed], neuralwatt live-probe).
 - ShellCheck: not installed in this environment (honest skip recorded); `bash -n` used instead.
+- Ontos `link-check`: exit 1, but the branch and the unchanged-base checkout report the
+  identical 25 findings (pre-existing invalid `status`/`type` enum values + one duplicate id
+  + one YAML parse error, all in files this slice does not touch); **0 branch-introduced**,
+  and none of the new i124-fb docs are flagged.
+
+## Correction round (R1, maintainer PR review of PR #245)
+
+The maintainer PR review (external rounds still `0`; this is a local PR-review
+correction, not a lifecycle-board round — the i123-tele R1/R2 precedent) raised five
+items; all fixed on a new immutable head:
+
+- **P1 usability** — the documented default command exited 65 on the real
+  `review-board/` (legacy rows lack `capture_id`), and lacked deliverable identity in
+  grouping. Fixed: MISSING fields are now graceful (`unknown` + synthetic identity);
+  the seat key now carries a **deliverable** dimension (explicit `deliverable_id` else
+  path-derived), so records from different deliverables never merge. Verified: the real
+  corpus now derives 61 deliverables / 271 seats at exit 0.
+- **P1 route identity** — added `execution_cli` + `model_id` to the seat's
+  route-identity and **removed** `evidence_trust_tier` from it (it is derived, surfaced
+  per observation only). Distinct connectors/models no longer collapse into one seat.
+- **P1 authority** — removed all "independent LIGHT slice" relabeling from the manifest,
+  spec, tracker, and self-review; this is **Board C, held / not-run** pending
+  authorization (not waived).
+- **P2 duplicate/cycle** — reconciled the duplicate contract to the code: byte-identical
+  / linkage-only-divergent duplicates collapse (per-round snapshot files), only a
+  conflicting IMMUTABLE-field duplicate fails closed; added full older→newer
+  supersession-graph cycle detection (catches multi-node cycles, not just self-cycles).
+- **P2 auto-close** — the PR body's `Closes #124` was inside inline code and did not
+  register; moved to ordinary text.
 
 ## Review rounds
 
-**0 external review rounds consumed.** This is the registered independent LIGHT
-slice: no strict-P3 board was dispatched, external transmission is not authorized by
-the kickoff, and no certification is claimed. Board tier for the (unrun) residual is
-Board C.
+**0 external review rounds consumed.** Board tier = **Board C** (required; not
+waived, not reclassified as a light slice). The Board-C review is **held / not-run**:
+external review transmission is not authorized by the kickoff, so no board was
+dispatched, and no certification is claimed. The two maintainer-directed PR-review
+corrections (R1 here) are **local corrections, NOT external lifecycle-board rounds**
+(mirroring the i123-tele R1/R2 precedent), so the external-round count stays 0.
 
 ## Post-merge closeout
 

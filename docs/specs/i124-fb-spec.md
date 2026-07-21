@@ -41,15 +41,19 @@ a certification adjudicator, and **not** a new source of authority.
 
 ## Lifecycle classification (recorded here — no legal manifest field exists)
 
-- **Registered independent LIGHT slice.** No strict-P3 board is required; no
-  certification claim is permitted. External review transmission is **not**
-  authorized by the kickoff — no Codex/Gemini/GLM/Claude reviewer was dispatched.
-- **Review rounds consumed: 0.** Board tier for the (unrun) residual board is
-  **Board C**. Hard review-round ceiling = **3** across the slice; a Round 4 is
-  never created. Local self-review + the deterministic fixture are the evidence
-  and manufacture no lifecycle receipt or certification.
-- The manifest `model_assignments` board is **declared for schema + `verify-p3.sh`
-  conformance only** and was **not dispatched**.
+- **Board tier = Board C** (required; not waived, and **not** reclassified as a
+  light slice). The Board-C review is **HELD / not-run**: external review
+  transmission is **not** authorized by the kickoff, so no Codex/Gemini/GLM/Claude
+  reviewer was dispatched.
+- **Review rounds consumed: 0.** Hard review-round ceiling = **3** across the
+  slice; a Round 4 is never created. Certification is **held**; no certification
+  is claimed.
+- The manifest `model_assignments` board is the **real Board-C composition** for
+  this slice (it also satisfies `verify-p3.sh`, which unconditionally requires ≥3
+  non-author families on B.1/D.2/D.5) and has **not yet been dispatched**. The
+  local self-review + the deterministic fixture are **interim local evidence
+  only**; they do **not** substitute for the held Board-C review and manufacture
+  no lifecycle receipt or certification.
 
 ## Operator recipe — substrate died / recovered mid-lifecycle
 
@@ -130,40 +134,67 @@ mistaken for authoritative.
 
 ## Input & identity rules
 
-Each `results[]` row is an immutable attempt. Its identity is a non-empty
-`capture_id`. The following conditions **fail closed** (exit 65, nothing written):
+Each `results[]` row is an immutable attempt, identified by its `capture_id`. The
+command must be **usable on the real default `review-board/` corpus**, which
+contains legacy rows lacking `capture_id`/`round` and per-round snapshot files
+that re-record one `capture_id`. It therefore distinguishes **incompleteness**
+(handled gracefully) from **contradiction** (fail-closed).
+
+**Handled gracefully** (explicit `unknown` + a diagnostic; the command stays
+usable and exits 0):
+
+- a missing/empty `capture_id` → a deterministic synthetic per-row identity
+  `<relative-path>#<index>` (unique, so never a duplicate; not deduplicated);
+- a missing `round` → `unknown` round (ordered after known rounds);
+- a missing/timezone-naive/malformed (non-reversed) `started_at`/`ended_at` →
+  `unknown` timing;
+- a missing/empty `status`, or a present-but-non-integer `exit_code` →
+  `unknown` outcome;
+- a phase with zero canonical tokens → the explicit bucket `unknown`.
+
+**Fail closed** (exit 65, diagnostic to stderr, **nothing** written to stdout):
 
 - a file that cannot be parsed, or has no top-level `results[]` list, or a row
   that is not a mapping;
-- a row with a missing/empty `capture_id` (immutable attempt identity is
-  required for mechanical bookkeeping);
-- a missing or non-integer `round` (a bool is not an integer);
-- a present but non-integer `exit_code` (a bool/float such as `false`/`0.0`
-  cannot classify an outcome);
-- a missing/timezone-naive/malformed/reversed `started_at`/`ended_at`, or a
-  missing/empty `status`;
-- an **ambiguous phase**: two or more distinct canonical phase tokens
-  (`B.1`/`B.2`/`B.3`/`D.1`..`D.6`) in the source path with no explicit `phase`
-  field;
-- a **conflicting identity**: two rows sharing one `capture_id` with a differing
-  presence-preserving content/dimension signature (identical repeats collapse to
-  one, with a `duplicate_identity_collapsed` diagnostic). The conflict diagnostic
-  cites source locations only, never the raw `capture_id` (which may be
-  attacker-controlled or accidentally secret-bearing);
-- a **contradictory supersession** chain: a `superseded_by`/`supersedes` pointer
-  to an unknown `capture_id`, a self-supersession cycle, a pair that disagree on
-  their mutual `supersedes[]` membership, or a superseding attempt that starts
-  before the attempt it supersedes.
+- a **present-but-non-integer `round`** (a malformed keying value);
+- a **reversed** timestamp (`ended_at` precedes `started_at`);
+- an **ambiguous phase**: ≥2 distinct canonical phase tokens
+  (`B.1`/`B.2`/`B.3`/`D.1`..`D.6`) in the source path with no explicit `phase`;
+- a **conflicting duplicate**: two rows sharing one `capture_id` whose immutable
+  content/dimension signature differs (see below). The diagnostic cites source
+  locations only, never the raw `capture_id`;
+- a **contradictory supersession** graph: a `superseded_by`/`supersedes` pointer
+  to an unknown `capture_id`; a pair that disagree on their mutual `supersedes[]`
+  membership; a superseding attempt that starts before the attempt it supersedes;
+  or **any cycle** (self- or multi-node, e.g. `x→y→z→x`), detected over the whole
+  older→newer supersession graph.
+
+**Duplicate policy.** The real corpus stores per-round snapshot files in which one
+immutable attempt legitimately gains supersession **linkage** (`superseded_by` /
+`superseded_at` / `supersession_reason`) as a later round supersedes it. So the
+conflict signature covers the **immutable** attempt fields only (round, family,
+role, status, exit_code, timestamps, the route fields, artifact hash) and
+**excludes** the supersession-linkage fields. Byte-identical / linkage-only-
+divergent duplicates **collapse** to the single richest (terminal-linkage)
+representative with a `duplicate_identity_collapsed` diagnostic; only a duplicate
+that differs in an **immutable** field fails closed.
 
 ## Seat & state derivation
 
-- **Seat** = `(role, family, route-identity)`, where route-identity is
-  `(execution_provider, serving_provider, wire_protocol, evidence_trust_tier)`
-  using only the fields present in the source (absent → `unknown`, never
-  inferred). This is the unit that flips across phases/rounds. Two seats of the
-  same family/provider that differ only by role (or route) are **distinct** and
-  isolated: a success on one never marks another recovered, and a failure never
-  marks a provider unavailable.
+- **Seat** = `(deliverable, role, family, route-identity)`, where route-identity
+  is `(execution_provider, execution_cli, serving_provider, wire_protocol,
+  model_id)` using only the fields present in the source (absent → `unknown`,
+  never inferred). `evidence_trust_tier` is **derived, not an identity axis**, so
+  it is deliberately excluded from the seat key (it is surfaced per observation as
+  an advisory attribute). **Deliverable/lifecycle identity** comes from an
+  explicit `deliverable_id` else the source path (a subdirectory groups a
+  deliverable; a flat file's deliverable is its filename minus the phase token and
+  `-dispatch-result[.rN]` suffix), so records from **different deliverables never
+  merge**. `model_id` (falling back to `resolved_model`) is part of identity so
+  **distinct connectors/models never collapse into one seat** and a success on one
+  model/CLI never falsely marks another recovered. The seat is the unit that flips
+  across phases/rounds; two seats sharing a family/provider but differing by
+  deliverable, role, CLI, or model are **distinct** and isolated.
 - **Observation** = one immutable attempt (`capture_id`) at a `(phase, round)`.
   Observations within a seat are ordered by
   `(canonical-phase-index, phase, round, started_at, capture_id)`.
@@ -236,18 +267,21 @@ authority.
 {
   "format_version": 1,
   "current_head": "<sha>" | null,
-  "summary": { files_scanned, rows_seen, observations, seats, succeeded, failed,
-               wedged, seats_with_trailing_failures, seats_with_declared_blockage,
+  "summary": { files_scanned, rows_seen, observations, deliverables, seats,
+               succeeded, failed, wedged, unknown, seats_with_trailing_failures,
+               seats_with_declared_blockage,
                seats_with_last_good_not_covering_head },      // NO availability boolean
-  "seats": [ { seat_key{role,family,execution_provider,serving_provider,
-                        wire_protocol,evidence_trust_tier},
-               observations[ { phase, round, capture_id, dispatch_id, outcome,
-                               transition_state, failure_class, fallback_reason,
-                               started_at, ended_at, artifact_path, artifact_sha256,
-                               source, supersedes, superseded_by, blockage_declared } ],
+  "seats": [ { seat_key{deliverable,role,family,execution_provider,execution_cli,
+                        serving_provider,wire_protocol,model_id},
+               observations[ { deliverable, phase, round, capture_id, dispatch_id,
+                               outcome, transition_state, failure_class,
+                               fallback_reason, evidence_trust_tier, started_at,
+                               ended_at, artifact_path, artifact_sha256, source,
+                               supersedes, superseded_by, blockage_declared } ],
                transitions[], consecutive_failures_trailing, blockage,
-               last_good{ capture_id, phase, round, artifact_path, artifact_sha256,
-                          covered_target, covers_head, advisory_note } | null } ],
+               last_good{ capture_id, deliverable, phase, round, artifact_path,
+                          artifact_sha256, covered_target, covers_head,
+                          advisory_note } | null } ],
   "diagnostics": [ { code, message } ]                        // sorted; no raw rows/secrets
 }
 ```
@@ -255,13 +289,17 @@ authority.
 ## Verification
 
 Local, deterministic, network-free:
-`examples/i124-fb-provider-fallback-state-fixture.py` drives the real
-`scripts/llm-dev provider-fallback-state` entrypoint over synthetic inputs and
-proves the kickoff's 13 required behaviors plus three production-mutation controls
-(collapsed seat grouping; forced HEAD-coverage; disabled identity-conflict
-fail-closed), so it cannot pass vacuously; it is registered exactly once via the
-EH-12 table-driven runner in `scripts/verify-all.sh` (mirrored in
-`examples/eh12-runner-order-fixture.sh`). See
+`examples/i124-fb-provider-fallback-state-fixture.py` (**47 assertions**) drives
+the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
+inputs and proves the kickoff's 13 required behaviors, the maintainer PR-review
+(R1) hardening (usability on the **real default `review-board/` corpus**;
+deliverable-scoped grouping / cross-deliverable non-merge; route identity incl.
+`execution_cli` + `model_id`; graceful missing `capture_id`/`round`; multi-node
+supersession-cycle fail-closed; identical-vs-conflicting duplicate handling), and
+three production-mutation controls (collapsed seat grouping; forced HEAD-coverage;
+disabled identity-conflict fail-closed), so it cannot pass vacuously. It is
+registered exactly once via the EH-12 table-driven runner in
+`scripts/verify-all.sh` (mirrored in `examples/eh12-runner-order-fixture.sh`). See
 `docs/logs/2026-07-21_i124-fb-implementation.md` for the full run log.
 
 ## Frozen / out of scope
