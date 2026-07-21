@@ -129,6 +129,8 @@ usage:
                                     [--include-primary] [...]
   scripts/llm-dev dispatch-telemetry [--root <path>] [--format table|json]
                                     [--strict]
+  scripts/llm-dev provider-fallback-state [--root <path>] [--head <sha>]
+                                    [--format table|json]
   scripts/llm-dev generate-overlays --target codex|claude|gemini|agy|all
                                     --out <dir> [--force]
                                     [--agy-import-manifest <path>]
@@ -229,6 +231,18 @@ Note:
                         and a p90 estimated_duration seed). Deterministic;
                         writes nothing; NEVER certification evidence and
                         never alters timeout/lifecycle/run-state.
+  `provider-fallback-state`
+                      — (V2-I124 / #124) advisory, READ-ONLY per-seat
+                        provider/route state timeline for a substrate that
+                        dies/recovers mid-lifecycle. Derives, per phase/
+                        round/seat and immutable attempt, the ordered
+                        failure/recovery transitions, mechanical
+                        consecutive-failure counts, and a last-good artifact
+                        marked NOT covering current HEAD (pass --head <sha>).
+                        Never emits a provider-wide availability boolean;
+                        fail-closed on malformed/duplicate input. Writes
+                        nothing; NEVER certification evidence; not a route
+                        selector or certification adjudicator.
   `generate-overlays` — emit generated, non-evidence skills/plugins/
                         extensions. Rendered prompts and lifecycle
                         receipts remain the only strict-P3 evidence path.
@@ -952,6 +966,18 @@ cmd_dispatch_telemetry() {
   local fw
   fw="$(framework_path_or_self)"
   python3 "$fw/scripts/dispatch-telemetry.py" \
+    --repo-root "$repo_root" \
+    "$@"
+}
+
+# ---------------------------------------------------------------------------
+# provider-fallback-state — advisory, read-only per-seat provider/route state
+# timeline for "substrate died/recovered mid-lifecycle" (V2-I124 / #124)
+# ---------------------------------------------------------------------------
+cmd_provider_fallback_state() {
+  local fw
+  fw="$(framework_path_or_self)"
+  python3 "$fw/scripts/provider-fallback-state.py" \
     --repo-root "$repo_root" \
     "$@"
 }
@@ -2944,6 +2970,7 @@ main() {
     append-supplemental-review) cmd_fw_script append-supplemental-review.sh "$@" ;;
     capability)         cmd_capability "$@" ;;
     dispatch-telemetry) cmd_dispatch_telemetry "$@" ;;
+    provider-fallback-state) cmd_provider_fallback_state "$@" ;;
     generate-overlays)  cmd_generate_overlays "$@" ;;
     update)             cmd_update "$@" ;;
     agents)             cmd_agents_install "$@" ;;
