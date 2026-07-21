@@ -1,7 +1,7 @@
 ---
 id: log_20260719_i123-tele
 type: log
-status: in_progress
+status: complete
 event_type: feature
 source: claude
 branch: claude/i123-tele
@@ -132,6 +132,32 @@ Focused fixture: **PASS** (47 assertions). Live-data output unchanged
 
 ## Review rounds
 
-**0 external.** Local self-review + deterministic tests only; the R1 correction
-was maintainer-directed and dispatched no external reviewer, so no lifecycle
-receipt or certification was manufactured.
+**0 external.** Local self-review + deterministic tests only; the R1 and R2
+corrections were maintainer-directed local PR reviews and dispatched no external
+reviewer, so no lifecycle receipt or certification was manufactured.
+
+## Post-merge closeout (2026-07-20)
+
+**MERGED.** PR [#243](https://github.com/ohjonathan/llm-dev-framework/pull/243)
+was merged to `main` via **squash commit `a5bb81f8`** (2026-07-20T02:12:45Z,
+by `ohjonathan`) under **explicit maintainer merge authority**; **issue #123 is
+CLOSED/COMPLETED** (auto-closed by the merged PR — not closed manually). The
+merged squash collapsed the implementation commit plus the R1 and R2 correction
+commits. `main` then advanced to `00c1fcd8` with the docs-only Ontos merge
+archive (`docs/logs/2026-07-19_archive-i123-tele-move6-slice3-pr243-merge.md`).
+
+Authority / boundary facts (unchanged by this closeout):
+
+- Registered independent **light** slice. **0/3 external lifecycle review rounds
+  consumed.** No B.1/D.2/D.5/D.6, no strict-P3 board, no certification occurred.
+- R1 and R2 were **local PR-review corrections**, NOT external lifecycle-board
+  rounds; the 3-round ceiling is untouched and no Round 4 was ever created.
+- Telemetry is advisory-only and **never certification evidence**; the merged
+  command changed no dispatch/timeout/lifecycle/run-state behavior and altered no
+  historical receipt/review/route-attestation/evidence artifact.
+- **Move 6: three of seven slices complete.** `i124-fb` is next in sequence but
+  is **not started or authorized** by this closeout.
+
+This docs-only closeout (branch `claude/i123-tele-closeout`) reconciled the
+current-state trackers/logs to the merged state; it introduces no production,
+script, fixture, schema, manifest, template, receipt, or evidence change.
