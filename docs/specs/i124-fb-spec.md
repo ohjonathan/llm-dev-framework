@@ -163,6 +163,12 @@ usable and exits 0):
 - a **conflicting duplicate**: two rows sharing one `capture_id` whose signature
   differs (see below). The diagnostic cites source locations only, never the raw
   `capture_id`;
+- **malformed supersession linkage** on any row: a present, non-null
+  `superseded_by_capture_id` / `superseded_at` / `supersession_reason` that is not
+  a string, or a `supersedes_capture_ids` that is not a list of non-empty strings
+  (validated at parse time — never silently dropped, and a string is never
+  mis-iterated into characters). An explicit `null` means "no linkage" and is
+  fine;
 - **non-monotonic supersession linkage**: rows sharing one `capture_id` that carry
   **competing** linkage — ≥2 distinct `superseded_by_capture_id` (competing
   successors), or divergent `superseded_at` / `supersession_reason` /
@@ -299,7 +305,7 @@ authority.
 ## Verification
 
 Local, deterministic, network-free:
-`examples/i124-fb-provider-fallback-state-fixture.py` (**50 assertions**) drives
+`examples/i124-fb-provider-fallback-state-fixture.py` (**56 assertions**) drives
 the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
 inputs and proves the kickoff's 13 required behaviors, the maintainer PR-review
 (R1) hardening (usability on the **real default `review-board/` corpus**;

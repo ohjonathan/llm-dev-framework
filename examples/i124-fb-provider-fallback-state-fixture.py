@@ -478,6 +478,31 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         check(p_succ.returncode == 65 and p_succ.stdout == "",
               "[DUP] competing successor ids for one capture_id fail closed (non-monotonic linkage)")
 
+        # R3: a present-but-MALFORMED supersession-linkage value fails closed at
+        # parse time — never silently dropped (wrong-type scalar) or mis-iterated
+        # into characters (a string where a list is expected).
+        ml_cases = [
+            ("superseded_by_capture_id as a list", {"superseded_by_capture_id": ["a", "b"]}),
+            ("superseded_by_capture_id as an int", {"superseded_by_capture_id": 7}),
+            ("supersedes_capture_ids as a string", {"supersedes_capture_ids": "cap-a"}),
+            ("supersedes_capture_ids with a non-string element", {"supersedes_capture_ids": ["ok", 123]}),
+            ("superseded_at as a non-string", {"superseded_at": 12345}),
+        ]
+        for i, (label, extra) in enumerate(ml_cases):
+            r = workdir / f"ml{i}" / "review-board"
+            write_results(r / "d" / "B.1-dispatch-result.yaml",
+                          [row("ml.x", 1, "glm", "peer", "completed", off=0, **extra)])
+            p = run_cli(r, head=HEAD, fmt="json")
+            check(p.returncode == 65 and p.stdout == "",
+                  f"[ML] malformed linkage — {label} — fails closed (exit 65, nothing written)")
+        # explicit-null linkage is NOT malformed (it means "no linkage") -> usable.
+        rn = workdir / "mlnull" / "review-board"
+        write_results(rn / "d" / "B.1-dispatch-result.yaml", [
+            row("ml.n", 1, "glm", "peer", "completed", off=0,
+                superseded_by_capture_id=None, supersedes_capture_ids=None, **NW)])
+        check(run_cli(rn, head=HEAD, fmt="json").returncode == 0,
+              "[ML] explicit-null linkage is treated as no-linkage (exit 0)")
+
         # ---- [13] empty root -> stable no-data report, exit 0; [14] usage errors exit 64 ----
         empty = workdir / "empty" / "review-board"
         empty.mkdir(parents=True)

@@ -262,6 +262,46 @@ def _derive_route(row: dict) -> dict:
     }
 
 
+# Supersession-linkage parsing. A present-but-MALFORMED linkage value is a
+# contradiction (fail closed), NOT silently dropped — otherwise a wrong-type
+# superseded_by would be ignored and a string supersedes_capture_ids would be
+# mis-iterated into characters. Absent or explicit-null is simply "no linkage".
+def _linkage_scalar(row: dict, key: str):
+    """Return (value_or_None, malformed). Present-and-non-null must be a string
+    (empty/whitespace -> None); any non-string (bool/int/float/list/dict) is
+    malformed."""
+    if key not in row:
+        return None, False
+    value = row[key]
+    if value is None:
+        return None, False
+    if isinstance(value, str):
+        return (value.strip() or None), False
+    return None, True
+
+
+def _linkage_list(row: dict, key: str):
+    """Return (list_of_ids, malformed). Present-and-non-null must be a list whose
+    every element is a non-empty string; a non-list, or any non-string element, is
+    malformed."""
+    if key not in row:
+        return [], False
+    value = row[key]
+    if value is None:
+        return [], False
+    if not isinstance(value, list):
+        return [], True
+    out = []
+    for item in value:
+        if isinstance(item, str):
+            stripped = item.strip()
+            if stripped:
+                out.append(stripped)
+        else:
+            return [], True
+    return out, False
+
+
 def _phase_sort_index(phase: str) -> int:
     return _PHASE_INDEX.get(phase, len(CANONICAL_PHASE_TOKENS))
 
@@ -406,6 +446,20 @@ def build_report(root: Path, head: str | None) -> dict:
             if "exit_code" in row and not _valid_int(row.get("exit_code")):
                 diag("malformed_exit_code", f"{rel}#{index}: exit_code present but not a genuine integer; outcome unknown")
 
+            # Supersession-linkage fields: present-but-malformed => fail closed.
+            superseded_by, bad = _linkage_scalar(row, "superseded_by_capture_id")
+            if bad:
+                raise fail_closed("malformed_linkage", f"{rel}#{index}: superseded_by_capture_id is present but not a string")
+            superseded_at, bad = _linkage_scalar(row, "superseded_at")
+            if bad:
+                raise fail_closed("malformed_linkage", f"{rel}#{index}: superseded_at is present but not a string")
+            supersession_reason, bad = _linkage_scalar(row, "supersession_reason")
+            if bad:
+                raise fail_closed("malformed_linkage", f"{rel}#{index}: supersession_reason is present but not a string")
+            supersedes, bad = _linkage_list(row, "supersedes_capture_ids")
+            if bad:
+                raise fail_closed("malformed_linkage", f"{rel}#{index}: supersedes_capture_ids is present but not a list of strings")
+
             role = _field_or_unknown(row, "role")
             family = _derive_family(row)
             route = _derive_route(row)
@@ -443,10 +497,10 @@ def build_report(root: Path, head: str | None) -> dict:
                 "fallback_reason": row.get("fallback_reason") if _nonempty_str(row.get("fallback_reason")) else None,
                 "artifact_path": row.get("artifact_path") if _nonempty_str(row.get("artifact_path")) else None,
                 "artifact_sha256": row.get("artifact_sha256") if _nonempty_str(row.get("artifact_sha256")) else None,
-                "superseded_by": row.get("superseded_by_capture_id") if _nonempty_str(row.get("superseded_by_capture_id")) else None,
-                "superseded_at": row.get("superseded_at") if _nonempty_str(row.get("superseded_at")) else None,
-                "supersession_reason": row.get("supersession_reason") if _nonempty_str(row.get("supersession_reason")) else None,
-                "supersedes": [c for c in (row.get("supersedes_capture_ids") or []) if _nonempty_str(c)],
+                "superseded_by": superseded_by,
+                "superseded_at": superseded_at,
+                "supersession_reason": supersession_reason,
+                "supersedes": supersedes,
                 "blockage_declared": _blockage_declared(row),
                 "reviewed_target": _reviewed_target(row),
             }

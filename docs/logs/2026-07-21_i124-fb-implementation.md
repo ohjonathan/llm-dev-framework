@@ -84,7 +84,7 @@ derives the bookkeeping from the existing immutable records.
 
 Local, deterministic, network-free.
 
-- `examples/i124-fb-provider-fallback-state-fixture.py` — **50 assertions** driving
+- `examples/i124-fb-provider-fallback-state-fixture.py` — **56 assertions** driving
   the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
   review-board corpora AND the real default `review-board/` corpus: the kickoff's 13
   required behaviors (last-good preserved + not-covering-HEAD; repeated-timeout
@@ -163,13 +163,32 @@ silently collapsed, and competing successor links could be selected arbitrarily.
 - Re-verified: the real `review-board/` corpus still derives 61 deliverables / 271
   seats at exit 0 (all real duplicates differ only in permitted linkage fields).
 
+## Correction round (R3, maintainer PR review of PR #245)
+
+The third maintainer review (external rounds still `0`) raised one remaining P1: a
+present-but-**malformed** supersession-linkage value was not failing closed — a
+wrong-type `superseded_by_capture_id` was silently dropped, and a `string`
+`supersedes_capture_ids` was mis-iterated into individual characters.
+
+- Fixed: linkage fields are validated at parse time. A present, non-null
+  `superseded_by_capture_id` / `superseded_at` / `supersession_reason` must be a
+  string, and `supersedes_capture_ids` must be a list of non-empty strings; any
+  other shape fails closed (`malformed_linkage`, exit 65, nothing written). An
+  explicit `null` still means "no linkage" and stays usable.
+- Regressions added (fixture 50 → **56 assertions**): `superseded_by_capture_id`
+  as a list and as an int, `supersedes_capture_ids` as a string and with a
+  non-string element, and `superseded_at` as a non-string each fail closed; an
+  explicit-null-linkage row stays exit 0.
+- Re-verified: the real `review-board/` corpus is unaffected (its linkage values
+  are all well-formed) — still 61 deliverables / 271 seats at exit 0.
+
 ## Review rounds
 
 **0 external review rounds consumed.** Board tier = **Board C** (required; not
 waived, not reclassified as a light slice). The Board-C review is **held / not-run**:
 external review transmission is not authorized by the kickoff, so no board was
 dispatched, and no certification is claimed. The maintainer-directed PR-review
-corrections (R1 + R2) are **local corrections, NOT external lifecycle-board rounds**
+corrections (R1 + R2 + R3) are **local corrections, NOT external lifecycle-board rounds**
 (mirroring the i123-tele R1/R2 precedent), so the external-round count stays 0.
 
 ## Post-merge closeout
