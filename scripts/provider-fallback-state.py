@@ -65,6 +65,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import hashlib
 import json
 import re
 import sys
@@ -231,8 +232,14 @@ def _derive_deliverable(rel: str, phase: str, row: dict) -> str:
         return parts[0]
     stem = re.sub(r"-dispatch-result(\.r[0-9]+)?\.yaml$", "", parts[-1])
     if phase != UNKNOWN:
-        stem = re.sub(r"[.\-]" + re.escape(phase) + r"(\.r[0-9]+)?$", "", stem)
-    stem = re.sub(r"[.\-]r[0-9]+$", "", stem)
+        # Remove the phase token wherever it appears as a bounded token — not only
+        # as the final stem token — so a flat filename that carries family/role
+        # AFTER the phase (e.g. `thing-B.1-gemini-dispatch-result.yaml`) still maps
+        # to one cross-phase deliverable (`thing-gemini`), preserving #124's
+        # cross-phase recovery view.
+        stem = re.sub(r"(?<![A-Za-z0-9])" + re.escape(phase) + r"(?![0-9])", "", stem)
+    stem = re.sub(r"[.\-]r[0-9]+$", "", stem)  # trailing round marker (-rN or .rN)
+    stem = re.sub(r"[.\-]{2,}", "-", stem).strip("-.")
     return stem or UNKNOWN
 
 
@@ -293,10 +300,10 @@ def _linkage_list(row: dict, key: str):
         return [], True
     out = []
     for item in value:
-        if isinstance(item, str):
-            stripped = item.strip()
-            if stripped:
-                out.append(stripped)
+        # Spec: a list of NON-EMPTY strings. A non-string OR an empty/whitespace
+        # string element is malformed (never silently dropped).
+        if isinstance(item, str) and item.strip():
+            out.append(item.strip())
         else:
             return [], True
     return out, False
@@ -324,7 +331,12 @@ def _content_signature(row: dict, dims: list) -> str:
     difference — dispatch_id, artifact_path/sha, reviewed target, blockage state,
     provider/route, status, … — is a CONFLICT."""
     content = {k: v for k, v in row.items() if k not in _LINKAGE_FIELDS}
-    return json.dumps({"content": content, "dims": dims}, sort_keys=True, default=str)
+    # Type-tagged fallback for non-JSON-native values (bytes, datetime, ...): a
+    # bare str() would let distinct YAML values (e.g. `!!binary YWJj` vs the string
+    # "b'abc'") collapse to one signature and be mis-collapsed as a duplicate.
+    def _typed(o):
+        return {"__pytype__": type(o).__name__, "repr": repr(o)}
+    return json.dumps({"content": content, "dims": dims}, sort_keys=True, default=_typed)
 
 
 def _blockage_declared(row: dict) -> bool:
@@ -407,8 +419,8 @@ def build_report(root: Path, head: str | None) -> dict:
         rel = str(path.relative_to(root))
         try:
             doc = yaml.safe_load(path.read_text(encoding="utf-8"))
-        except (OSError, yaml.YAMLError):
-            raise fail_closed("file_parse_error", f"{rel}: could not be read/parsed")
+        except (OSError, UnicodeDecodeError, yaml.YAMLError):
+            raise fail_closed("file_parse_error", f"{rel}: could not be read/parsed (unreadable, invalid UTF-8, or invalid YAML)")
         results = doc.get("results") if isinstance(doc, dict) else None
         if not isinstance(results, list):
             raise fail_closed("malformed_file", f"{rel}: no top-level results[] list")
@@ -465,6 +477,7 @@ def build_report(root: Path, head: str | None) -> dict:
             route = _derive_route(row)
             deliverable = _derive_deliverable(rel, phase, row)
             dims = [deliverable, phase, round_, role, family] + [route[k] for k in _ROUTE_FIELDS]
+            sig = _content_signature(row, dims)
 
             capture_id = row.get("capture_id")
             if _nonempty_str(capture_id):
@@ -472,9 +485,13 @@ def build_report(root: Path, head: str | None) -> dict:
                 real_capture_ids.add(identity)
                 out_capture_id = identity
             else:
-                identity = f"{rel}#{index}"  # synthetic, always unique
+                # Content-ADDRESSED synthetic identity: derived from the content
+                # signature, NOT the file/row index, so it is independent of input
+                # ordering (byte-identical id-less rows collapse; distinct id-less
+                # rows get distinct, stable identities).
+                identity = "syn:" + hashlib.sha256(sig.encode("utf-8")).hexdigest()
                 out_capture_id = None
-                diag("synthetic_identity", f"{rel}#{index}: missing capture_id; synthesized a deterministic per-row identity (not deduplicated)")
+                diag("synthetic_identity", f"{rel}#{index}: missing capture_id; synthesized a deterministic content-addressed identity")
 
             obs = {
                 "rel": rel,
@@ -505,7 +522,7 @@ def build_report(root: Path, head: str | None) -> dict:
                 "reviewed_target": _reviewed_target(row),
             }
             entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
-            entry["sigs"].add(_content_signature(row, dims))
+            entry["sigs"].add(sig)
             entry["occ"].append(obs)
 
     # --- PASS 2: collapse byte-identical duplicates; fail closed on conflicts. ---
@@ -563,6 +580,14 @@ def build_report(root: Path, head: str | None) -> dict:
             if other["start_dt"] is not None and obs["start_dt"] is not None and other["start_dt"] < obs["start_dt"]:
                 raise fail_closed("inconsistent_supersession", f"{obs['rel']}#{obs['index']}: superseding attempt starts before the attempt it supersedes")
 
+    # Each attempt may have AT MOST ONE successor (the single attempt that
+    # supersedes it). Two distinct successors — e.g. `A.superseded_by=B` while
+    # another row declares `supersedes:[A]` — are contradictory -> fail closed.
+    for node in sorted(edges):
+        if len(edges[node]) > 1:
+            raise fail_closed("competing_successors",
+                              f"a capture_id has {len(edges[node])} competing successors (contradictory supersession)")
+
     # Multi-node cycle detection over the older->newer supersession graph.
     WHITE, GRAY, BLACK = 0, 1, 2
     color: dict[str, int] = {}
@@ -582,6 +607,27 @@ def build_report(root: Path, head: str | None) -> dict:
         if color.get(node, WHITE) == WHITE and _walk(node):
             raise fail_closed("supersession_cycle", "a supersession chain forms a cycle (contradictory ordering)")
 
+    # Chain rank = predecessor depth over the (now DAG) supersession graph, so an
+    # attempt is ordered AFTER the attempt(s) it supersedes even when their
+    # timestamps tie (a superseding attempt is never ordered before its predecessor).
+    preds: dict[str, set] = {}
+    for _u, _vs in edges.items():
+        for _v in _vs:
+            preds.setdefault(_v, set()).add(_u)
+    _rank_memo: dict = {}
+
+    def _chain_rank(node: str) -> int:
+        if node in _rank_memo:
+            return _rank_memo[node]
+        _rank_memo[node] = 0  # cycle guard (graph is already proven acyclic)
+        rank = 0
+        for pred in sorted(preds.get(node, ())):
+            rank = max(rank, 1 + _chain_rank(pred))
+        _rank_memo[node] = rank
+        return rank
+
+    chain_rank = {node: _chain_rank(node) for node in (set(edges) | set(preds))}
+
     # --- Group into seats and order each seat's observations deterministically. ---
     seats: dict[tuple, list[dict]] = {}
     for obs in observations:
@@ -590,7 +636,8 @@ def build_report(root: Path, head: str | None) -> dict:
     def _order_key(o: dict):
         rnd = (0, o["round"]) if o["round"] is not None else (1, 0)
         st = (0, o["start_dt"].isoformat()) if o["start_dt"] is not None else (1, "")
-        return (_phase_sort_index(o["phase"]), o["phase"], rnd, st, o["identity"])
+        cr = chain_rank.get(o["capture_id"], 0) if o["capture_id"] is not None else 0
+        return (_phase_sort_index(o["phase"]), o["phase"], rnd, st, cr, o["identity"])
 
     seat_reports = []
     c_succeeded = c_failed = c_wedged = c_unknown = 0

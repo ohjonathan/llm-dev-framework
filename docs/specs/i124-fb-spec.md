@@ -42,18 +42,22 @@ a certification adjudicator, and **not** a new source of authority.
 ## Lifecycle classification (recorded here — no legal manifest field exists)
 
 - **Board tier = Board C** (required; not waived, and **not** reclassified as a
-  light slice). The Board-C review is **HELD / not-run**: external review
-  transmission is **not** authorized by the kickoff, so no Codex/Gemini/GLM/Claude
-  reviewer was dispatched.
-- **Review rounds consumed: 0.** Hard review-round ceiling = **3** across the
-  slice; a Round 4 is never created. Certification is **held**; no certification
-  is claimed.
+  light slice). Strict-P3 certification is **HELD**; none is claimed.
+- **External review rounds consumed: 1 of 3.** A maintainer-authorized **advisory,
+  provider-limited** B.1 review ran against the frozen target: **codex/peer
+  completed** (advisory findings, all addressed); **gemini/AGY and glm/NeuralWatt
+  were route-blocked** (timing out — the substrate-death case #124 documents), so
+  strict-P3 (≥3 route-ready non-author families) was **not reached**. See
+  `docs/reviews/i124-fb-B.1-advisory-verdict.md` and
+  `review-board/i124-fb/advisory/`. Hard review-round ceiling = **3**; a Round 4
+  is never created.
 - The manifest `model_assignments` board is the **real Board-C composition** for
   this slice (it also satisfies `verify-p3.sh`, which unconditionally requires ≥3
-  non-author families on B.1/D.2/D.5) and has **not yet been dispatched**. The
-  local self-review + the deterministic fixture are **interim local evidence
-  only**; they do **not** substitute for the held Board-C review and manufacture
-  no lifecycle receipt or certification.
+  non-author families on B.1/D.2/D.5). Only the advisory B.1 above has run; **no
+  strict-P3 board has completed**. The local self-review + deterministic fixture +
+  the advisory review are **interim/advisory evidence only**; they do **not**
+  substitute for a completed strict-P3 Board C and manufacture no lifecycle
+  receipt or certification.
 
 ## Operator recipe — substrate died / recovered mid-lifecycle
 
@@ -305,7 +309,7 @@ authority.
 ## Verification
 
 Local, deterministic, network-free:
-`examples/i124-fb-provider-fallback-state-fixture.py` (**56 assertions**) drives
+`examples/i124-fb-provider-fallback-state-fixture.py` (**63 assertions**) drives
 the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
 inputs and proves the kickoff's 13 required behaviors, the maintainer PR-review
 (R1) hardening (usability on the **real default `review-board/` corpus**;

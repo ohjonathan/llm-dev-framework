@@ -503,6 +503,84 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         check(run_cli(rn, head=HEAD, fmt="json").returncode == 0,
               "[ML] explicit-null linkage is treated as no-linkage (exit 0)")
 
+        # ------- R4: regressions for the advisory-board (codex) findings -------
+        def write_raw(path, text):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(text if isinstance(text, bytes) else text.encode("utf-8"))
+
+        # [F1] flat filenames with the phase NOT the last token (family after phase)
+        # still map to ONE cross-phase deliverable/seat -> [failed, recovered].
+        f1 = workdir / "f1" / "review-board"
+        write_results(f1 / "thing-B.1-gemini-dispatch-result.yaml", [
+            row("f1.b1", 1, "gemini", "verifier", "failed", exit_code=1, off=0, **GEM)])
+        write_results(f1 / "thing-D.5-gemini-dispatch-result.yaml", [
+            row("f1.d5", 1, "gemini", "verifier", "completed", off=1000, **GEM)])
+        rep_f1 = json.loads(run_cli(f1, head=HEAD, fmt="json").stdout)
+        check(rep_f1["summary"]["seats"] == 1 and rep_f1["seats"][0]["transitions"] == ["failed", "recovered"]
+              and rep_f1["seats"][0]["seat_key"]["deliverable"] == "thing-gemini",
+              "[F1] flat phase-in-middle files map to one cross-phase deliverable/seat [failed, recovered]")
+
+        # [F2] competing successors (A.superseded_by=B while another supersedes:[A]) -> fail closed.
+        f2 = workdir / "f2" / "review-board" / "d"
+        write_results(f2 / "B.1-dispatch-result.yaml", [
+            row("f2.A", 1, "glm", "peer", "failed", exit_code=1, off=0, superseded_by_capture_id="f2.B", **NW),
+            row("f2.B", 1, "glm", "peer", "completed", off=100, **NW),
+            row("f2.C", 1, "glm", "peer", "completed", off=200, supersedes_capture_ids=["f2.A"], **NW)])
+        pf2 = run_cli(workdir / "f2" / "review-board", head=HEAD, fmt="json")
+        check(pf2.returncode == 65 and pf2.stdout == "",
+              "[F2] competing successors for one capture_id fail closed")
+
+        # [F3] on a timestamp tie, the supersession chain orders predecessor first.
+        f3 = workdir / "f3" / "review-board" / "d"
+        write_results(f3 / "B.1-dispatch-result.yaml", [
+            row("a-new", 1, "glm", "peer", "completed", off=0, dur=0, supersedes_capture_ids=["z-old"], **NW),
+            row("z-old", 1, "glm", "peer", "failed", exit_code=1, off=0, dur=0, superseded_by_capture_id="a-new", **NW)])
+        s_f3 = get_seat(json.loads(run_cli(workdir / "f3" / "review-board", head=HEAD, fmt="json").stdout), "d", "peer", "glm")
+        check(s_f3 is not None and s_f3["transitions"] == ["failed", "recovered"] and s_f3["consecutive_failures_trailing"] == 0,
+              "[F3] supersession chain orders predecessor before successor on a timestamp tie")
+
+        # [F4] two id-less rows tying on all ordering keys -> derived state is
+        # INPUT-ORDER-INDEPENDENT (content-addressed identity, not row index).
+        f4a = workdir / "f4a" / "review-board" / "d"
+        f4b = workdir / "f4b" / "review-board" / "d"
+        r_ok = {"round": 1, "family": "glm", "role": "peer", "status": "completed", "exit_code": 0,
+                "started_at": ts(0), "ended_at": ts(0), **NW}
+        r_fail = {"round": 1, "family": "glm", "role": "peer", "status": "failed", "exit_code": 1,
+                  "started_at": ts(0), "ended_at": ts(0), **NW}
+        write_results(f4a / "B.1-dispatch-result.yaml", [dict(r_ok), dict(r_fail)])
+        write_results(f4b / "B.1-dispatch-result.yaml", [dict(r_fail), dict(r_ok)])
+        ta = get_seat(json.loads(run_cli(workdir / "f4a" / "review-board", head=HEAD, fmt="json").stdout), "d", "peer", "glm")["transitions"]
+        tb = get_seat(json.loads(run_cli(workdir / "f4b" / "review-board", head=HEAD, fmt="json").stdout), "d", "peer", "glm")["transitions"]
+        check(ta == tb, f"[F4] id-less tied rows: derived transitions are input-order-independent ({ta} == {tb})")
+
+        # [F5] the conflict signature must not collapse distinct non-JSON-native values
+        # via str(): same capture_id, `!!binary YWJj` (bytes) vs the string "b'abc'".
+        f5 = workdir / "f5" / "review-board" / "d"
+        write_raw(f5 / "B.1-dispatch-result.yaml",
+                  "results:\n"
+                  "- {capture_id: f5, round: 1, family: glm, role: peer, status: completed, exit_code: 0,"
+                  " started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z', opaque: !!binary YWJj}\n"
+                  "- {capture_id: f5, round: 1, family: glm, role: peer, status: completed, exit_code: 0,"
+                  " started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z', opaque: \"b'abc'\"}\n")
+        pf5 = run_cli(workdir / "f5" / "review-board", head=HEAD, fmt="json")
+        check(pf5.returncode == 65 and pf5.stdout == "",
+              "[F5] distinct non-JSON-native values (bytes vs str) are NOT collapsed as a duplicate (conflict, exit 65)")
+
+        # [F6] an empty-string supersedes element is malformed (not silently dropped).
+        f6 = workdir / "f6" / "review-board" / "d"
+        write_results(f6 / "B.1-dispatch-result.yaml", [
+            row("f6", 1, "glm", "peer", "completed", off=0, supersedes_capture_ids=[""], **NW)])
+        pf6 = run_cli(workdir / "f6" / "review-board", head=HEAD, fmt="json")
+        check(pf6.returncode == 65 and pf6.stdout == "",
+              "[F6] empty-string supersedes element fails closed (not silently dropped)")
+
+        # [F7] an unreadable/invalid-UTF-8 file fails closed with a diagnostic, not a traceback.
+        f7 = workdir / "f7" / "review-board" / "d"
+        write_raw(f7 / "B.1-dispatch-result.yaml", b"results:\n- {capture_id: f7, round: 1, note: \"\xff\xfe\"}\n")
+        pf7 = run_cli(workdir / "f7" / "review-board", head=HEAD, fmt="json")
+        check(pf7.returncode == 65 and pf7.stdout == "" and "Traceback" not in pf7.stderr,
+              "[F7] invalid-UTF-8 file fails closed (exit 65, diagnostic, no traceback)")
+
         # ---- [13] empty root -> stable no-data report, exit 0; [14] usage errors exit 64 ----
         empty = workdir / "empty" / "review-board"
         empty.mkdir(parents=True)

@@ -84,7 +84,7 @@ derives the bookkeeping from the existing immutable records.
 
 Local, deterministic, network-free.
 
-- `examples/i124-fb-provider-fallback-state-fixture.py` — **56 assertions** driving
+- `examples/i124-fb-provider-fallback-state-fixture.py` — **63 assertions** driving
   the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
   review-board corpora AND the real default `review-board/` corpus: the kickoff's 13
   required behaviors (last-good preserved + not-covering-HEAD; repeated-timeout
@@ -182,14 +182,62 @@ wrong-type `superseded_by_capture_id` was silently dropped, and a `string`
 - Re-verified: the real `review-board/` corpus is unaffected (its linkage values
   are all well-formed) — still 61 deliverables / 271 seats at exit 0.
 
+## Advisory Board-C dispatch (B.1, provider-limited) + correction round R4
+
+The maintainer authorized external Board-C transmission for target
+`41b7d766…`. Route-readiness probes (minimal, 0 review rounds): **codex** returned
+`gpt-5.5`; **glm/NeuralWatt** returned `ok` (`glm-5.2`); **gemini/AGY** hung >14 min
+on a `say ok` probe (the substrate-death case #124 is about). With only 2 of the 3
+non-author certifying families live and substitution default-denied, strict-P3 was
+unreachable, so — per the maintainer's choice — an **advisory, provider-limited**
+B.1 review was transmitted against `41b7d766…` (**external round 1 of 3**):
+
+- **codex/peer completed** (real external review; 8 findings). **glm/adversarial
+  timed out** on the full packet (~33 min, no output, stopped) — like gemini. So
+  the advisory board itself degraded to one completed reviewer. Recorded honestly
+  as provider-limited (`review-board/i124-fb/advisory/B.1-provider-limited-record.yaml`,
+  with a `re_adjudication_queue`); NOT strict-P3; **certification HELD**.
+
+**R4 — codex's advisory findings, all fixed** (each with a fixture regression
+`[F1]`..`[F7]`; fixture 56 → **63 assertions**):
+
+- **[F1] blocker** — flat filenames with the phase not the last token
+  (`thing-B.1-gemini-…`) split the cross-phase seat. Fixed: deliverable derivation
+  strips the phase token wherever it appears. (Real corpus: this correctly merges
+  the `issue-201-…-<phase>-<family>` files per family across phases → 61→**55
+  deliverables**, seats unchanged 271, 568 observations.)
+- **[F2] blocker** — competing successors (`A.superseded_by=B` while another
+  `supersedes:[A]`) were accepted. Fixed: each attempt may have ≤1 successor
+  (`competing_successors` → fail closed).
+- **[F3] major** — validated supersession edges were ignored when ordering on a
+  timestamp tie. Fixed: a chain-rank tiebreak orders predecessor before successor.
+- **[F4] major** — id-less rows tie-broke on row index (input-order-dependent).
+  Fixed: synthetic identity is now **content-addressed** (order-independent).
+- **[F5] major** — `default=str` let distinct non-JSON-native values collapse in
+  the conflict signature. Fixed: type-tagged serialization.
+- **[F6] major** — an empty-string `supersedes_capture_ids` element was silently
+  dropped. Fixed: it now fails closed (spec: non-empty strings).
+- **[F7] major** — an invalid-UTF-8 file produced a traceback (exit 1). Fixed:
+  caught → `file_parse_error`, exit 65.
+- **(doc)** reverted an unrelated i123-tele control-history drift (R1/R2 →
+  "R1/R2/R3"), restoring its true two corrections.
+
+Codex found **no** hidden write, provider-wide availability boolean,
+route-selection behavior, certification/trust claim, or frozen-surface change.
+Re-verified after R4: fixture 63/0, aggregate `verify-all.sh` green, real corpus
+55 deliverables / 271 seats at exit 0.
+
 ## Review rounds
 
-**0 external review rounds consumed.** Board tier = **Board C** (required; not
-waived, not reclassified as a light slice). The Board-C review is **held / not-run**:
-external review transmission is not authorized by the kickoff, so no board was
-dispatched, and no certification is claimed. The maintainer-directed PR-review
-corrections (R1 + R2 + R3) are **local corrections, NOT external lifecycle-board rounds**
-(mirroring the i123-tele R1/R2 precedent), so the external-round count stays 0.
+**1 external review round consumed (of 3).** Board tier = **Board C** (required; not
+waived, not reclassified as a light slice). Round 1 = the maintainer-authorized
+**advisory, provider-limited** B.1 review above (codex completed; gemini/AGY +
+glm/NeuralWatt route-blocked) — NOT strict-P3, certification **HELD**. The
+maintainer-directed PR-review corrections R1/R2/R3 (and R4's fixes of the advisory
+findings) are **local corrections, NOT external lifecycle-board rounds** (mirroring
+the i123-tele R1/R2 precedent) and do not consume rounds. **2 external rounds
+remain**; a strict-P3 Board C (≥3 route-ready non-author families) against a new
+immutable target is still required for any certification.
 
 ## Post-merge closeout
 

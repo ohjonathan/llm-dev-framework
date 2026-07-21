@@ -31,17 +31,20 @@ lifecycle_mode: "framework lifecycle"
 # deliverable-manifest schema is additionalProperties:false and forbids custom
 # root fields). Recorded truthfully in the tracker + spec + log:
 #   * Board tier = BOARD C (required; not waived and NOT reclassified as a light
-#     slice). The Board-C review is HELD / NOT-RUN: external review transmission
-#     is not authorized by the kickoff, so no Codex/Gemini/GLM/Claude reviewer was
-#     dispatched. Certification is HELD; no certification is claimed. Review
-#     rounds consumed = 0.
-#       -> docs/trackers/i124-fb.md, docs/specs/i124-fb-spec.md.
+#     slice). Strict-P3 certification is HELD; no certification is claimed. An
+#     ADVISORY, provider-limited B.1 review was maintainer-authorized and run
+#     (round 1 of the 3-round ceiling): codex/peer completed; gemini/AGY and
+#     glm/NeuralWatt were route-blocked (timing out), so strict-P3 (>=3 route-ready
+#     non-author families) was NOT reached. External review rounds consumed = 1.
+#       -> review-board/i124-fb/advisory/, docs/reviews/i124-fb-B.1-advisory-verdict.md,
+#          docs/trackers/i124-fb.md, docs/specs/i124-fb-spec.md.
 #   * The model_assignments board below is the REAL Board-C composition for this
 #     slice (it also satisfies verify-p3.sh, which unconditionally requires >=3
-#     non-author families on B.1/D.2/D.5); it has NOT yet been dispatched. The
-#     local self-review + deterministic fixture are interim local evidence only;
-#     they do NOT substitute for the held Board-C review and manufacture no
-#     lifecycle receipt or certification.
+#     non-author families on B.1/D.2/D.5). Only the advisory B.1 above has run;
+#     no strict-P3 board has completed. The local self-review + deterministic
+#     fixture + the advisory review are interim/advisory evidence only; they do
+#     NOT substitute for a completed strict-P3 Board C and manufacture no lifecycle
+#     receipt or certification.
 #   * Hard review-round ceiling = 3 across the slice; never a Round 4.
 #       -> docs/specs/i124-fb-spec.md, docs/trackers/i124-fb.md.
 #   * Branch `claude/i124-fb`; worktree ../wt-i124-fb; base origin/main
@@ -94,7 +97,7 @@ scope:
     - templates/
     - CHANGELOG.md
   cardinality_assertions:
-    - name: "I124 provider-fallback-state fixture (56 assertions: 13 kickoff behaviors + R1 hardening + 3 production-mutation controls; drives the real entrypoint and the real review-board corpus)"
+    - name: "I124 provider-fallback-state fixture (63 assertions: 13 kickoff behaviors + R1 hardening + 3 production-mutation controls; drives the real entrypoint and the real review-board corpus)"
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"
     - name: "EH-12 table-driven runner order regression stays green after the new row"
@@ -132,9 +135,9 @@ authorship:
 # Board composition is DECLARED for schema + verify-p3.sh conformance only (see
 # the comment block above). Author family (claude) is EXCLUDED from every
 # non-author reviewing seat; the B.1/D.2 adversarial family differs in provider
-# from the author. This is a BOARD C slice; its Board-C review is HELD / not-run
-# (not dispatched) and consumed 0 review rounds; certification is held and no
-# certification is claimed.
+# from the author. This is a BOARD C slice; only an ADVISORY provider-limited B.1
+# review has run (1 external round; codex completed, gemini+glm route-blocked), no
+# strict-P3 board has completed, certification is HELD and none is claimed.
 model_assignments:
   - phase: "A"
     assignments:
@@ -179,7 +182,7 @@ consolidation_mode: fast-path
 gate_prerequisites:
   - id: G-test-1
     category: test
-    description: "The dedicated I124 fixture (56 assertions) exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, the R1 hardening (real-corpus usability, cross-deliverable non-merge, execution_cli+model_id seat separation, graceful missing fields, multi-node cycle, duplicate handling), plus three production-mutation/non-vacuity controls."
+    description: "The dedicated I124 fixture (63 assertions) exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, the R1 hardening (real-corpus usability, cross-deliverable non-merge, execution_cli+model_id seat separation, graceful missing fields, multi-node cycle, duplicate handling), plus three production-mutation/non-vacuity controls."
     verification:
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"
