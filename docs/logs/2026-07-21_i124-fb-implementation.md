@@ -84,7 +84,7 @@ derives the bookkeeping from the existing immutable records.
 
 Local, deterministic, network-free.
 
-- `examples/i124-fb-provider-fallback-state-fixture.py` — **47 assertions** driving
+- `examples/i124-fb-provider-fallback-state-fixture.py` — **50 assertions** driving
   the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
   review-board corpora AND the real default `review-board/` corpus: the kickoff's 13
   required behaviors (last-good preserved + not-covering-HEAD; repeated-timeout
@@ -141,13 +141,35 @@ items; all fixed on a new immutable head:
 - **P2 auto-close** — the PR body's `Closes #124` was inside inline code and did not
   register; moved to ordinary text.
 
+## Correction round (R2, maintainer PR review of PR #245)
+
+The second maintainer review (external rounds still `0`) raised one remaining P1: the
+revised duplicate/conflict signature was still an **allowlist** and therefore too
+narrow — two rows sharing a `capture_id` but differing in `dispatch_id`,
+`artifact_path`, reviewed target, and blockage state were treated as identical and
+silently collapsed, and competing successor links could be selected arbitrarily.
+
+- Fixed: the conflict signature is now the **complete normalized row MINUS exactly the
+  four permitted supersession-linkage fields** (`superseded_by_capture_id`,
+  `superseded_at`, `supersession_reason`, `supersedes_capture_ids`). Any disagreement
+  in **any** other field between two rows sharing a `capture_id` is a conflict.
+- Supersession linkage among collapsed duplicates is validated **monotonic**: ≥2
+  distinct `superseded_by_capture_id` (competing successors) or divergent
+  `superseded_at` / `supersession_reason` / `supersedes_capture_ids` fails closed
+  (`non_monotonic_supersession`).
+- Regressions added (fixture 47 → **50 assertions**): different `dispatch_id`,
+  different `artifact_path`/reviewed target, and competing successor ids each fail
+  closed; the identical / linkage-only-divergent collapse positive case is retained.
+- Re-verified: the real `review-board/` corpus still derives 61 deliverables / 271
+  seats at exit 0 (all real duplicates differ only in permitted linkage fields).
+
 ## Review rounds
 
 **0 external review rounds consumed.** Board tier = **Board C** (required; not
 waived, not reclassified as a light slice). The Board-C review is **held / not-run**:
 external review transmission is not authorized by the kickoff, so no board was
-dispatched, and no certification is claimed. The two maintainer-directed PR-review
-corrections (R1 here) are **local corrections, NOT external lifecycle-board rounds**
+dispatched, and no certification is claimed. The maintainer-directed PR-review
+corrections (R1 + R2) are **local corrections, NOT external lifecycle-board rounds**
 (mirroring the i123-tele R1/R2 precedent), so the external-round count stays 0.
 
 ## Post-merge closeout

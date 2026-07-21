@@ -443,6 +443,41 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         check(p_conf.returncode == 65 and p_conf.stdout == "",
               "[DUP] conflicting duplicate (immutable field differs) fails closed (exit 65, nothing written)")
 
+        # R2: the conflict signature is the FULL row minus supersession-linkage, so a
+        # difference in ANY other field (dispatch_id, artifact, reviewed target,
+        # blockage, ...) — not just a hand-picked subset — is a conflict.
+        did = workdir / "dupdid" / "review-board"
+        write_results(did / "s1" / "B.1-dispatch-result.yaml", [
+            row("dd.x", 1, "glm", "peer", "completed", off=0, dispatch_id="disp-A", **NW)])
+        write_results(did / "s2" / "B.1-dispatch-result.yaml", [
+            row("dd.x", 1, "glm", "peer", "completed", off=0, dispatch_id="disp-B", **NW)])
+        p_did = run_cli(did, head=HEAD, fmt="json")
+        check(p_did.returncode == 65 and p_did.stdout == "",
+              "[DUP] same capture_id with a different dispatch_id fails closed (full-row signature)")
+
+        art = workdir / "dupart" / "review-board"
+        write_results(art / "s1" / "B.1-dispatch-result.yaml", [
+            row("ar.x", 1, "glm", "peer", "completed", off=0, artifact_path="a.md",
+                artifact_sha256="sha256:a", reviewed_target_sha=OLD, **NW)])
+        write_results(art / "s2" / "B.1-dispatch-result.yaml", [
+            row("ar.x", 1, "glm", "peer", "completed", off=0, artifact_path="b.md",
+                artifact_sha256="sha256:b", reviewed_target_sha=HEAD, **NW)])
+        p_art = run_cli(art, head=HEAD, fmt="json")
+        check(p_art.returncode == 65 and p_art.stdout == "",
+              "[DUP] same capture_id with a different artifact_path/reviewed target fails closed")
+
+        # R2: competing successor ids for one capture_id -> non-monotonic linkage.
+        succ = workdir / "dupsucc" / "review-board"
+        write_results(succ / "s1" / "B.1-dispatch-result.yaml", [
+            row("sc.x", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="succ-A", **NW),
+            row("succ-A", 2, "glm", "peer", "completed", off=100, **NW)])
+        write_results(succ / "s2" / "B.1-dispatch-result.yaml", [
+            row("sc.x", 1, "glm", "peer", "completed", off=0, superseded_by_capture_id="succ-B", **NW),
+            row("succ-B", 2, "glm", "peer", "completed", off=100, **NW)])
+        p_succ = run_cli(succ, head=HEAD, fmt="json")
+        check(p_succ.returncode == 65 and p_succ.stdout == "",
+              "[DUP] competing successor ids for one capture_id fail closed (non-monotonic linkage)")
+
         # ---- [13] empty root -> stable no-data report, exit 0; [14] usage errors exit 64 ----
         empty = workdir / "empty" / "review-board"
         empty.mkdir(parents=True)

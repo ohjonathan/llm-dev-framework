@@ -124,31 +124,22 @@ _ROUTE_FIELDS = (
     "model_id",
 )
 
-# Immutable attempt fields whose disagreement across two rows sharing one
-# capture_id makes them a genuine CONFLICT (fail closed). The supersession-
-# linkage fields (superseded_by_capture_id / superseded_at / supersession_reason
-# / supersedes_capture_ids) are DELIBERATELY excluded: the same immutable attempt
-# legitimately gains linkage as a later round supersedes it, so per-round snapshot
-# files re-record one capture_id with evolving linkage — that is collapsed (to the
-# richest representative), never treated as a conflict.
-_SIGNATURE_FIELDS = (
-    "round",
-    "family",
-    "actual_executed_family",
-    "role",
-    "status",
-    "exit_code",
-    "timed_out",
-    "started_at",
-    "ended_at",
-    "execution_provider",
-    "execution_cli",
-    "serving_provider",
-    "wire_protocol",
-    "model_id",
-    "resolved_model",
-    "evidence_trust_tier",
-    "artifact_sha256",
+# Supersession-linkage fields — the ONLY fields permitted to differ across two
+# rows that share one capture_id. The same immutable attempt legitimately gains
+# this linkage as a later round supersedes it, so per-round snapshot files
+# re-record one capture_id with evolving linkage (collapsed to the richest
+# representative, and validated monotonic). Every OTHER field is part of the
+# immutable attempt content: the conflict signature is the COMPLETE normalized row
+# MINUS these fields, so any disagreement in e.g. dispatch_id, artifact_path,
+# reviewed target, blockage state, provider/route, or status is a CONFLICT (fail
+# closed) rather than a silent collapse.
+_LINKAGE_FIELDS = frozenset(
+    {
+        "superseded_by_capture_id",
+        "superseded_at",
+        "supersession_reason",
+        "supersedes_capture_ids",
+    }
 )
 
 # Optional row fields (checked in order) carrying an EXPLICIT reviewed-target
@@ -285,14 +276,15 @@ def _seat_key_dict(deliverable: str, role: str, family: str, route: dict) -> dic
     return d
 
 
-def _signature(row: dict, dims: list) -> str:
-    """Presence-preserving content+dimension signature. Absent field vs explicit
-    null are distinct; the resolved dims (deliverable/phase/round/role/family/
-    route) are bound in so the same capture_id under different dims is a conflict."""
-    fields = [
-        [k, "P", row[k]] if k in row else [k, "A", None] for k in _SIGNATURE_FIELDS
-    ]
-    return json.dumps({"fields": fields, "dims": dims}, sort_keys=True, default=str)
+def _content_signature(row: dict, dims: list) -> str:
+    """Conflict signature = the COMPLETE normalized row MINUS the permitted
+    supersession-linkage fields, plus the resolved dims. Two rows sharing one
+    capture_id are byte-identical duplicates only if EVERY non-linkage field (and
+    the resolved deliverable/phase/round/role/family/route dims) agrees; any other
+    difference — dispatch_id, artifact_path/sha, reviewed target, blockage state,
+    provider/route, status, … — is a CONFLICT."""
+    content = {k: v for k, v in row.items() if k not in _LINKAGE_FIELDS}
+    return json.dumps({"content": content, "dims": dims}, sort_keys=True, default=str)
 
 
 def _blockage_declared(row: dict) -> bool:
@@ -452,12 +444,14 @@ def build_report(root: Path, head: str | None) -> dict:
                 "artifact_path": row.get("artifact_path") if _nonempty_str(row.get("artifact_path")) else None,
                 "artifact_sha256": row.get("artifact_sha256") if _nonempty_str(row.get("artifact_sha256")) else None,
                 "superseded_by": row.get("superseded_by_capture_id") if _nonempty_str(row.get("superseded_by_capture_id")) else None,
+                "superseded_at": row.get("superseded_at") if _nonempty_str(row.get("superseded_at")) else None,
+                "supersession_reason": row.get("supersession_reason") if _nonempty_str(row.get("supersession_reason")) else None,
                 "supersedes": [c for c in (row.get("supersedes_capture_ids") or []) if _nonempty_str(c)],
                 "blockage_declared": _blockage_declared(row),
                 "reviewed_target": _reviewed_target(row),
             }
             entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
-            entry["sigs"].add(_signature(row, dims))
+            entry["sigs"].add(_content_signature(row, dims))
             entry["occ"].append(obs)
 
     # --- PASS 2: collapse byte-identical duplicates; fail closed on conflicts. ---
@@ -465,19 +459,29 @@ def build_report(root: Path, head: str | None) -> dict:
     duplicates_collapsed = 0
     for identity in sorted(identities):
         entry = identities[identity]
+        occ = entry["occ"]
+        locs = ", ".join(f"{o['rel']}#{o['index']}" for o in sorted(occ, key=lambda o: (o["rel"], o["index"])))
+        # Cite source LOCATIONS only, never the raw capture_id.
         if len(entry["sigs"]) > 1:
-            locs = ", ".join(f"{o['rel']}#{o['index']}" for o in sorted(entry["occ"], key=lambda o: (o["rel"], o["index"])))
-            # Cite source LOCATIONS only, never the raw capture_id.
-            raise fail_closed("conflicting_identity", f"{len(entry['occ'])} rows share one capture_id with conflicting content/dimensions ({locs})")
-        if len(entry["occ"]) > 1:
-            duplicates_collapsed += len(entry["occ"]) - 1
-        # Collapse to the RICHEST representative: the snapshot that carries
-        # supersession linkage (terminal state) wins, so the derived timeline and
-        # graph reflect the final linkage. Deterministic tiebreak by source path.
-        rep = max(
-            entry["occ"],
-            key=lambda o: (1 if o["superseded_by"] else 0, len(o["supersedes"]), o["rel"], o["index"]),
-        )
+            raise fail_closed("conflicting_identity",
+                              f"{len(occ)} rows share one capture_id with conflicting immutable content/dimensions ({locs})")
+        if len(occ) > 1:
+            # Byte-identical apart from supersession linkage. That linkage must
+            # evolve MONOTONICALLY: at most one distinct successor id, one
+            # superseded_at, one reason, and one supersedes[] set. Competing
+            # successors / divergent linkage are a contradiction -> fail closed.
+            def _distinct(values):
+                return {json.dumps(v, sort_keys=True) for v in values if v}
+            if (len(_distinct(o["superseded_by"] for o in occ)) > 1
+                    or len(_distinct(o["superseded_at"] for o in occ)) > 1
+                    or len(_distinct(o["supersession_reason"] for o in occ)) > 1
+                    or len(_distinct(tuple(sorted(o["supersedes"])) for o in occ)) > 1):
+                raise fail_closed("non_monotonic_supersession",
+                                  f"rows sharing one capture_id have competing / non-monotonic supersession linkage ({locs})")
+            duplicates_collapsed += len(occ) - 1
+        # Collapse to the RICHEST representative: the snapshot carrying the
+        # (now validated single) terminal linkage wins. Deterministic tiebreak.
+        rep = max(occ, key=lambda o: (1 if o["superseded_by"] else 0, len(o["supersedes"]), o["rel"], o["index"]))
         observations.append(rep)
     if duplicates_collapsed:
         diag("duplicate_identity_collapsed", f"{duplicates_collapsed} byte-identical duplicate capture_id row(s) collapsed to one")

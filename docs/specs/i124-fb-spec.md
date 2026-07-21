@@ -160,9 +160,13 @@ usable and exits 0):
 - a **reversed** timestamp (`ended_at` precedes `started_at`);
 - an **ambiguous phase**: ≥2 distinct canonical phase tokens
   (`B.1`/`B.2`/`B.3`/`D.1`..`D.6`) in the source path with no explicit `phase`;
-- a **conflicting duplicate**: two rows sharing one `capture_id` whose immutable
-  content/dimension signature differs (see below). The diagnostic cites source
-  locations only, never the raw `capture_id`;
+- a **conflicting duplicate**: two rows sharing one `capture_id` whose signature
+  differs (see below). The diagnostic cites source locations only, never the raw
+  `capture_id`;
+- **non-monotonic supersession linkage**: rows sharing one `capture_id` that carry
+  **competing** linkage — ≥2 distinct `superseded_by_capture_id` (competing
+  successors), or divergent `superseded_at` / `supersession_reason` /
+  `supersedes_capture_ids`;
 - a **contradictory supersession** graph: a `superseded_by`/`supersedes` pointer
   to an unknown `capture_id`; a pair that disagree on their mutual `supersedes[]`
   membership; a superseding attempt that starts before the attempt it supersedes;
@@ -171,13 +175,19 @@ usable and exits 0):
 
 **Duplicate policy.** The real corpus stores per-round snapshot files in which one
 immutable attempt legitimately gains supersession **linkage** (`superseded_by` /
-`superseded_at` / `supersession_reason`) as a later round supersedes it. So the
-conflict signature covers the **immutable** attempt fields only (round, family,
-role, status, exit_code, timestamps, the route fields, artifact hash) and
-**excludes** the supersession-linkage fields. Byte-identical / linkage-only-
-divergent duplicates **collapse** to the single richest (terminal-linkage)
-representative with a `duplicate_identity_collapsed` diagnostic; only a duplicate
-that differs in an **immutable** field fails closed.
+`superseded_at` / `supersession_reason` / `supersedes_capture_ids`) as a later
+round supersedes it. The conflict signature is therefore the **complete normalized
+row MINUS exactly those four supersession-linkage fields** (plus the resolved
+deliverable/phase/round/role/family/route dims) — **not** a hand-picked subset —
+so a disagreement in **any** other field (e.g. `dispatch_id`, `artifact_path` /
+`artifact_sha256`, reviewed target, blockage state, provider/route, `status`)
+between two rows sharing a `capture_id` is a **conflict** and fails closed.
+Duplicates whose only divergence is the permitted linkage **collapse** to the
+single richest (terminal-linkage) representative with a
+`duplicate_identity_collapsed` diagnostic — but only after the linkage is
+validated **monotonic** (a single terminal successor id; consistent
+`superseded_at` / reason / `supersedes[]`); competing/non-monotonic linkage fails
+closed.
 
 ## Seat & state derivation
 
@@ -289,7 +299,7 @@ authority.
 ## Verification
 
 Local, deterministic, network-free:
-`examples/i124-fb-provider-fallback-state-fixture.py` (**47 assertions**) drives
+`examples/i124-fb-provider-fallback-state-fixture.py` (**50 assertions**) drives
 the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
 inputs and proves the kickoff's 13 required behaviors, the maintainer PR-review
 (R1) hardening (usability on the **real default `review-board/` corpus**;
