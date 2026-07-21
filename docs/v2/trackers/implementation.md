@@ -77,7 +77,8 @@ cache/run-state hygiene halves + `V2-I94` template-only (Wave 2, #144/#145/#146)
 deferred specs **S1–S5 frozen** (#156/#157/#158/#166/#165), and the **Move-4
 salvage** slices `V2-I121`/#234 (permission allowlist), `V2-I122`/#235 (tactical
 `--timeout` kill), and `V2-I95`/#237 (non-gating Artifact Library) merged
-2026-07-18.
+2026-07-18, and the **Move-6** light slice `V2-I123`/#243 (advisory
+`dispatch-telemetry` roll-up; #123 CLOSED/COMPLETED) merged 2026-07-20.
 
 Outstanding post-v2.0.2 work (sequenced by the canonical Moves 0–6 tracker):
 
@@ -88,7 +89,7 @@ Outstanding post-v2.0.2 work (sequenced by the canonical Moves 0–6 tracker):
 - policy-sovereign FSM governance tiers (`V2-FSM-GOV`, PR #74);
 - `V2-I126` author-side adversarial pass (strict-P3-capable board); `V2-I66`
   signed-provenance implementation (design done, post-spine);
-- light backlog: `V2-I123` (**complete — Move 6 slice 3 MERGED via PR #243, 2026-07-20; #123 CLOSED**), `V2-I125` (mechanical lint mandatory),
+- light backlog: `V2-I125` (mechanical lint mandatory),
   `V2-I124` mid-lifecycle fallback, and the
   era-gated verifier follow-ups (#149 R30-B, #153 verify-lifecycle at-rest hook,
   #150 I91 multi-line);
