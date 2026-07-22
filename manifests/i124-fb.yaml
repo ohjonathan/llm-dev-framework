@@ -97,7 +97,7 @@ scope:
     - templates/
     - CHANGELOG.md
   cardinality_assertions:
-    - name: "I124 provider-fallback-state fixture (63 assertions: 13 kickoff behaviors + R1 hardening + 3 production-mutation controls; drives the real entrypoint and the real review-board corpus)"
+    - name: "I124 provider-fallback-state fixture (74 assertions: 13 kickoff behaviors + R1 hardening + 3 production-mutation controls; drives the real entrypoint and the real review-board corpus)"
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"
     - name: "EH-12 table-driven runner order regression stays green after the new row"
@@ -182,7 +182,7 @@ consolidation_mode: fast-path
 gate_prerequisites:
   - id: G-test-1
     category: test
-    description: "The dedicated I124 fixture (63 assertions) exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, the R1 hardening (real-corpus usability, cross-deliverable non-merge, execution_cli+model_id seat separation, graceful missing fields, multi-node cycle, duplicate handling), plus three production-mutation/non-vacuity controls."
+    description: "The dedicated I124 fixture (74 assertions) exercises the real scripts/llm-dev provider-fallback-state entrypoint across all 13 kickoff behaviors, the R1 hardening (real-corpus usability, cross-deliverable non-merge, execution_cli+model_id seat separation, graceful missing fields, multi-node cycle, duplicate handling), plus three production-mutation/non-vacuity controls."
     verification:
       command: "python3 examples/i124-fb-provider-fallback-state-fixture.py"
       expect: "exit-0"

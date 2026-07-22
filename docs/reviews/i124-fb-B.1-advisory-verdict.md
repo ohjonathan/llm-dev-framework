@@ -90,8 +90,31 @@ real corpus** (uniform, well-formed YAML with `Z` timestamps + `capture_id`s):
    `model_id`, `resolved_model`).
 
 Codex again found **no** hidden write, availability boolean, route selection, trust
-upgrade, certification claim, or frozen-surface change. **Disposition:** #9 fixed;
-findings 2–9 are tracked here and in `r2-B.1-provider-limited-record.yaml` for a
-maintainer **fix (spend the last round)** or **accept-and-merge (certification held)**
-decision — they do not occur on the real corpus and this slice is provider-limited
-(never certified).
+upgrade, certification claim, or frozen-surface change. **Disposition (R6): ALL nine
+findings are fixed** (maintainer chose "fix, then merge-override with certification
+held"), each with a fixture regression `[G1]`..`[G8]` (plus the `[#9]` whitespace-gate
+fix), fixture **56 → 74 assertions**:
+
+1. **[#9]** committed-whitespace gate break → whitespace stripped (content preserved).
+2. **[G1]** id-less identity is unique-per-row again (no undercount of identical
+   id-less failures); input-order independence comes from a content-hash order
+   tiebreak, not the identity.
+3. **[G2]** ordering is by the actual **instant** (POSIX timestamp), not lexical
+   `isoformat()`; chain rank precedes the instant so a supersession predecessor
+   (even with unknown time) is never ordered after its successor.
+4. **[G3a/G3b]** the `supersedes` direction is time-checked too, and duplicate-snapshot
+   linkage is **unioned** on collapse so no edge is dropped (a cycle hidden across
+   snapshots is caught).
+5. **[G4a/G4b]** the conflict signature is a type-preserving, order-stable **canonical**
+   form: int vs str dict keys no longer collapse, and set-valued fields are
+   deterministic across `PYTHONHASHSEED`.
+6. **[G5a/G5b]** `round: null` (present-but-null) and duplicate YAML keys fail closed.
+7. **[G6]** blockage reflects the **final** observation (`observed-failures` when the
+   last trailing record declares no block).
+8. **[G7]** contradictory reviewed-target aliases fail closed.
+9. **[G8]** `model_used` is no longer a model-identity fallback (spec: `model_id`,
+   then `resolved_model`).
+
+Re-verified after R6: fixture **74/0**; real corpus unchanged (55 deliverables / 271
+seats / 568 observations, exit 0, byte-identical across runs). Still provider-limited,
+**NOT** strict-P3, certification **HELD**.

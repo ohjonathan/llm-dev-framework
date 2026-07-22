@@ -79,6 +79,30 @@ except ImportError:  # pragma: no cover - exercised by shell-level dependency ch
     raise SystemExit(2)
 
 
+class _DupKeySafeLoader(yaml.SafeLoader):
+    """SafeLoader that REJECTS duplicate mapping keys. PyYAML's default silently
+    keeps the last value, which would let `status: failed` followed by
+    `status: completed` hide the failure. A duplicate key is malformed input, so
+    it raises (caught as a parse error -> fail closed)."""
+
+
+def _no_duplicate_keys(loader, node, deep=False):
+    seen = set()
+    for key_node, _ in node.value:
+        key = loader.construct_object(key_node, deep=deep)
+        if key in seen:
+            raise yaml.constructor.ConstructorError(
+                None, None, f"duplicate key {key!r}", key_node.start_mark
+            )
+        seen.add(key)
+    return yaml.SafeLoader.construct_mapping(loader, node, deep=deep)
+
+
+_DupKeySafeLoader.add_constructor(
+    yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, _no_duplicate_keys
+)
+
+
 # Stable output-envelope version. Bump only on an incompatible envelope change.
 FORMAT_VERSION = 1
 
@@ -252,7 +276,8 @@ def _derive_family(row: dict) -> str:
 
 
 def _derive_model_id(row: dict) -> str:
-    for key in ("model_id", "resolved_model", "model_used"):
+    # Spec: model identity is `model_id`, falling back to `resolved_model` only.
+    for key in ("model_id", "resolved_model"):
         value = row.get(key)
         if _nonempty_str(value):
             return value.strip()
@@ -323,20 +348,44 @@ def _seat_key_dict(deliverable: str, role: str, family: str, route: dict) -> dic
     return d
 
 
+def _canonical(value):
+    """A deterministic, TYPE-PRESERVING canonical form for the conflict signature.
+    Distinguishes types (so bytes `!!binary YWJj` != the string "b'abc'", and an
+    int dict key `1` != the string key "1") and orders dicts/sets deterministically
+    (so a YAML set's `repr` order — which depends on PYTHONHASHSEED — cannot make
+    the signature nondeterministic)."""
+    if isinstance(value, bool):  # before int (bool is an int subclass)
+        return ["bool", value]
+    if value is None or isinstance(value, (int, float, str)):
+        return [type(value).__name__, value]
+    if isinstance(value, dict):
+        items = sorted(
+            ([_canonical(k), _canonical(v)] for k, v in value.items()),
+            key=lambda pair: json.dumps(pair[0], sort_keys=True),
+        )
+        return ["dict", items]
+    if isinstance(value, (list, tuple)):
+        return [type(value).__name__, [_canonical(x) for x in value]]
+    if isinstance(value, (set, frozenset)):
+        return ["set", sorted((_canonical(x) for x in value),
+                              key=lambda e: json.dumps(e, sort_keys=True))]
+    return [type(value).__name__, repr(value)]  # bytes, datetime, …
+
+
 def _content_signature(row: dict, dims: list) -> str:
-    """Conflict signature = the COMPLETE normalized row MINUS the permitted
+    """Conflict signature = the COMPLETE, canonicalized row MINUS the permitted
     supersession-linkage fields, plus the resolved dims. Two rows sharing one
     capture_id are byte-identical duplicates only if EVERY non-linkage field (and
     the resolved deliverable/phase/round/role/family/route dims) agrees; any other
     difference — dispatch_id, artifact_path/sha, reviewed target, blockage state,
-    provider/route, status, … — is a CONFLICT."""
+    provider/route, status, … — is a CONFLICT. The canonical form is
+    type-preserving and order-stable so distinct values never collapse and the
+    signature is deterministic across processes."""
     content = {k: v for k, v in row.items() if k not in _LINKAGE_FIELDS}
-    # Type-tagged fallback for non-JSON-native values (bytes, datetime, ...): a
-    # bare str() would let distinct YAML values (e.g. `!!binary YWJj` vs the string
-    # "b'abc'") collapse to one signature and be mis-collapsed as a duplicate.
-    def _typed(o):
-        return {"__pytype__": type(o).__name__, "repr": repr(o)}
-    return json.dumps({"content": content, "dims": dims}, sort_keys=True, default=_typed)
+    return json.dumps(
+        {"content": _canonical(content), "dims": [_canonical(d) for d in dims]},
+        sort_keys=True,
+    )
 
 
 def _blockage_declared(row: dict) -> bool:
@@ -347,14 +396,6 @@ def _blockage_declared(row: dict) -> bool:
     if row.get("fallback_evidence_mode") == "provider_limited_fallback":
         return True
     return False
-
-
-def _reviewed_target(row: dict):
-    for key in _TARGET_FIELDS:
-        value = row.get(key)
-        if _nonempty_str(value):
-            return value.strip()
-    return None
 
 
 # --------------------------------------------------------------------------
@@ -418,9 +459,9 @@ def build_report(root: Path, head: str | None) -> dict:
     for path in files:
         rel = str(path.relative_to(root))
         try:
-            doc = yaml.safe_load(path.read_text(encoding="utf-8"))
+            doc = yaml.load(path.read_text(encoding="utf-8"), Loader=_DupKeySafeLoader)
         except (OSError, UnicodeDecodeError, yaml.YAMLError):
-            raise fail_closed("file_parse_error", f"{rel}: could not be read/parsed (unreadable, invalid UTF-8, or invalid YAML)")
+            raise fail_closed("file_parse_error", f"{rel}: could not be read/parsed (unreadable, invalid UTF-8, invalid/duplicate-key YAML)")
         results = doc.get("results") if isinstance(doc, dict) else None
         if not isinstance(results, list):
             raise fail_closed("malformed_file", f"{rel}: no top-level results[] list")
@@ -436,12 +477,14 @@ def build_report(root: Path, head: str | None) -> dict:
             if phase == UNKNOWN:
                 diag("unknown_phase", f"{rel}#{index}: no canonical phase token; bucketed as '{UNKNOWN}'")
 
-            # Round: present-but-non-integer is malformed (fail closed); absent is
-            # graceful unknown.
-            round_ = row.get("round")
-            if round_ is not None and not _valid_int(round_):
-                raise fail_closed("malformed_round", f"{rel}#{index}: round present but not a genuine integer")
-            if round_ is None:
+            # Round: PRESENT (incl. explicit null) but not a genuine integer is
+            # malformed (fail closed); an ABSENT key is graceful unknown.
+            if "round" in row:
+                round_ = row["round"]
+                if not _valid_int(round_):
+                    raise fail_closed("malformed_round", f"{rel}#{index}: round present but not a genuine integer (incl. null)")
+            else:
+                round_ = None
                 diag("missing_round", f"{rel}#{index}: missing round; ordered as '{UNKNOWN}' round")
 
             # Timestamps: reversed is contradictory (fail closed); missing/naive/
@@ -478,6 +521,14 @@ def build_report(root: Path, head: str | None) -> dict:
             deliverable = _derive_deliverable(rel, phase, row)
             dims = [deliverable, phase, round_, role, family] + [route[k] for k in _ROUTE_FIELDS]
             sig = _content_signature(row, dims)
+            content_hash = hashlib.sha256(sig.encode("utf-8")).hexdigest()
+
+            # Reviewed-target: multiple aliases that DISAGREE are contradictory
+            # coverage facts (fail closed); a single value (or agreeing aliases) is used.
+            target_vals = {row[k].strip() for k in _TARGET_FIELDS if _nonempty_str(row.get(k))}
+            if len(target_vals) > 1:
+                raise fail_closed("contradictory_target", f"{rel}#{index}: reviewed-target aliases disagree {sorted(target_vals)}")
+            reviewed_target = next(iter(target_vals)) if target_vals else None
 
             capture_id = row.get("capture_id")
             if _nonempty_str(capture_id):
@@ -485,13 +536,14 @@ def build_report(root: Path, head: str | None) -> dict:
                 real_capture_ids.add(identity)
                 out_capture_id = identity
             else:
-                # Content-ADDRESSED synthetic identity: derived from the content
-                # signature, NOT the file/row index, so it is independent of input
-                # ordering (byte-identical id-less rows collapse; distinct id-less
-                # rows get distinct, stable identities).
-                identity = "syn:" + hashlib.sha256(sig.encode("utf-8")).hexdigest()
+                # Synthetic identity = UNIQUE per row (`<rel>#<index>`), so id-less
+                # rows are never deduplicated (two byte-identical failed rows are two
+                # attempts — the "N timeouts" are not undercounted). Input-order
+                # independence comes from the ORDER KEY's content-hash tiebreak (below),
+                # NOT from the identity.
+                identity = f"syn:{rel}#{index}"
                 out_capture_id = None
-                diag("synthetic_identity", f"{rel}#{index}: missing capture_id; synthesized a deterministic content-addressed identity")
+                diag("synthetic_identity", f"{rel}#{index}: missing capture_id; synthesized a deterministic per-row identity (not deduplicated)")
 
             obs = {
                 "rel": rel,
@@ -519,7 +571,8 @@ def build_report(root: Path, head: str | None) -> dict:
                 "supersession_reason": supersession_reason,
                 "supersedes": supersedes,
                 "blockage_declared": _blockage_declared(row),
-                "reviewed_target": _reviewed_target(row),
+                "reviewed_target": reviewed_target,
+                "content_hash": content_hash,
             }
             entry = identities.setdefault(identity, {"sigs": set(), "occ": []})
             entry["sigs"].add(sig)
@@ -550,9 +603,15 @@ def build_report(root: Path, head: str | None) -> dict:
                 raise fail_closed("non_monotonic_supersession",
                                   f"rows sharing one capture_id have competing / non-monotonic supersession linkage ({locs})")
             duplicates_collapsed += len(occ) - 1
-        # Collapse to the RICHEST representative: the snapshot carrying the
-        # (now validated single) terminal linkage wins. Deterministic tiebreak.
-        rep = max(occ, key=lambda o: (1 if o["superseded_by"] else 0, len(o["supersedes"]), o["rel"], o["index"]))
+        # Collapse to a representative but UNION the supersession linkage across all
+        # occurrences, so no snapshot's edge is dropped (e.g. one snapshot carrying
+        # X->B and another carrying A->X must both survive, or an A->X->B->A cycle
+        # would be hidden). The scalar linkage is monotonic-validated single-valued.
+        rep = dict(max(occ, key=lambda o: (1 if o["superseded_by"] else 0, len(o["supersedes"]), o["rel"], o["index"])))
+        rep["superseded_by"] = next((o["superseded_by"] for o in occ if o["superseded_by"]), None)
+        rep["superseded_at"] = next((o["superseded_at"] for o in occ if o["superseded_at"]), None)
+        rep["supersession_reason"] = next((o["supersession_reason"] for o in occ if o["supersession_reason"]), None)
+        rep["supersedes"] = sorted({s for o in occ for s in o["supersedes"]})
         observations.append(rep)
     if duplicates_collapsed:
         diag("duplicate_identity_collapsed", f"{duplicates_collapsed} byte-identical duplicate capture_id row(s) collapsed to one")
@@ -572,13 +631,12 @@ def build_report(root: Path, head: str | None) -> dict:
             if sup not in real_capture_ids:
                 raise fail_closed("dangling_supersession", f"{obs['rel']}#{obs['index']}: supersedes an unknown capture_id")
             edges.setdefault(sup, set()).add(cid if cid is not None else obs["identity"])
-        # Mutual consistency + time monotonicity.
+        # Mutual consistency: a superseded_by target that lists supersedes[] must
+        # include this attempt.
         if target is not None and target in by_cid:
             other = by_cid[target]
             if other["supersedes"] and cid is not None and cid not in other["supersedes"]:
                 raise fail_closed("inconsistent_supersession", f"{obs['rel']}#{obs['index']}: superseded_by target does not list it in supersedes[]")
-            if other["start_dt"] is not None and obs["start_dt"] is not None and other["start_dt"] < obs["start_dt"]:
-                raise fail_closed("inconsistent_supersession", f"{obs['rel']}#{obs['index']}: superseding attempt starts before the attempt it supersedes")
 
     # Each attempt may have AT MOST ONE successor (the single attempt that
     # supersedes it). Two distinct successors — e.g. `A.superseded_by=B` while
@@ -587,6 +645,19 @@ def build_report(root: Path, head: str | None) -> dict:
         if len(edges[node]) > 1:
             raise fail_closed("competing_successors",
                               f"a capture_id has {len(edges[node])} competing successors (contradictory supersession)")
+
+    # Time monotonicity over EVERY older->newer edge (both the superseded_by and the
+    # supersedes directions): a successor must not start before its predecessor.
+    _node_start = {}
+    for obs in observations:
+        _node_start[obs["capture_id"] if obs["capture_id"] is not None else obs["identity"]] = obs["start_dt"]
+    for older in sorted(edges):
+        su = _node_start.get(older)
+        for newer in sorted(edges[older]):
+            sv = _node_start.get(newer)
+            if su is not None and sv is not None and su > sv:
+                raise fail_closed("inconsistent_supersession",
+                                  "a superseding attempt starts before the attempt it supersedes")
 
     # Multi-node cycle detection over the older->newer supersession graph.
     WHITE, GRAY, BLACK = 0, 1, 2
@@ -635,9 +706,16 @@ def build_report(root: Path, head: str | None) -> dict:
 
     def _order_key(o: dict):
         rnd = (0, o["round"]) if o["round"] is not None else (1, 0)
-        st = (0, o["start_dt"].isoformat()) if o["start_dt"] is not None else (1, "")
-        cr = chain_rank.get(o["capture_id"], 0) if o["capture_id"] is not None else 0
-        return (_phase_sort_index(o["phase"]), o["phase"], rnd, st, cr, o["identity"])
+        node = o["capture_id"] if o["capture_id"] is not None else o["identity"]
+        cr = chain_rank.get(node, 0)
+        # Order by the actual INSTANT (POSIX timestamp), not the lexical isoformat
+        # string — otherwise a `+00:00` value and an earlier-printed `-05:00` value
+        # mis-order. Chain rank precedes the instant so a supersession predecessor
+        # (possibly with unknown time) is never ordered after its successor. The
+        # content hash is the final tiebreak so id-less rows are input-order-
+        # independent (identical rows tie and produce identical output either way).
+        inst = (0, o["start_dt"].timestamp()) if o["start_dt"] is not None else (1, 0.0)
+        return (_phase_sort_index(o["phase"]), o["phase"], rnd, cr, inst, o["content_hash"], o["identity"])
 
     seat_reports = []
     c_succeeded = c_failed = c_wedged = c_unknown = 0
@@ -707,8 +785,10 @@ def build_report(root: Path, head: str | None) -> dict:
         if trailing:
             seats_trailing += 1
 
-        trailing_obs = obs_list[len(obs_list) - trailing:] if trailing else []
-        if trailing_obs and any(o["blockage_declared"] for o in trailing_obs):
+        # Blockage reflects the FINAL (most-recent) observation: "declared" only
+        # when the trailing observation itself declares the block. A trailing run
+        # of failures whose LAST record declares no block is "observed-failures".
+        if trailing and obs_list[-1]["blockage_declared"]:
             blockage = "declared"
             seats_blocked += 1
         elif trailing:

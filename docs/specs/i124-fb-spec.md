@@ -309,7 +309,7 @@ authority.
 ## Verification
 
 Local, deterministic, network-free:
-`examples/i124-fb-provider-fallback-state-fixture.py` (**63 assertions**) drives
+`examples/i124-fb-provider-fallback-state-fixture.py` (**74 assertions**) drives
 the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
 inputs and proves the kickoff's 13 required behaviors, the maintainer PR-review
 (R1) hardening (usability on the **real default `review-board/` corpus**;

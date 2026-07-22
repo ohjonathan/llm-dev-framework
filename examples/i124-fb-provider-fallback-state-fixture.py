@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import datetime as dt
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -580,6 +581,140 @@ def main() -> int:  # noqa: C901 - a fixture is intentionally a long linear scri
         pf7 = run_cli(workdir / "f7" / "review-board", head=HEAD, fmt="json")
         check(pf7.returncode == 65 and pf7.stdout == "" and "Traceback" not in pf7.stderr,
               "[F7] invalid-UTF-8 file fails closed (exit 65, diagnostic, no traceback)")
+
+        # ------- R6: regressions for the round-2 advisory (codex) findings -------
+        NWf = dict(NW)
+
+        # [G1] two byte-identical id-less FAILED rows are TWO attempts (not collapsed)
+        # -> trailing failures = 2 (the "N timeouts" are not undercounted).
+        g1 = workdir / "g1" / "review-board" / "d"
+        rf = {"round": 1, "family": "glm", "role": "peer", "status": "failed", "exit_code": 1,
+              "started_at": ts(0), "ended_at": ts(0), **NWf}
+        write_results(g1 / "B.1-dispatch-result.yaml", [dict(rf), dict(rf)])
+        rep_g1 = json.loads(run_cli(workdir / "g1" / "review-board", head=HEAD, fmt="json").stdout)
+        s_g1 = get_seat(rep_g1, "d", "peer", "glm")
+        check(rep_g1["summary"]["observations"] == 2 and s_g1 is not None
+              and s_g1["consecutive_failures_trailing"] == 2,
+              "[G1] two identical id-less failed rows -> 2 observations, trailing=2 (no undercount)")
+
+        # [G2] ordering is by INSTANT, not lexical isoformat: fail @13:30Z then success
+        # @09:00-05:00 (=14:00Z) -> [failed, recovered], not [available, failed].
+        g2 = workdir / "g2" / "review-board" / "d"
+        write_results(g2 / "B.1-dispatch-result.yaml", [
+            row("g2.f", 1, "glm", "peer", "failed", exit_code=1, **NWf,
+                started_at="2026-07-01T13:30:00Z", ended_at="2026-07-01T13:31:00Z"),
+            row("g2.s", 1, "glm", "peer", "completed", **NWf,
+                started_at="2026-07-01T09:00:00-05:00", ended_at="2026-07-01T09:05:00-05:00")])
+        # row() sets started_at/ended_at from off/dur; override via extra below:
+        gg2 = json.loads(run_cli(workdir / "g2" / "review-board", head=HEAD, fmt="json").stdout)
+        s_g2 = get_seat(gg2, "d", "peer", "glm")
+        check(s_g2 is not None and s_g2["transitions"] == ["failed", "recovered"],
+              "[G2] mixed-timezone rows order by instant (13:30Z before 14:00Z) -> [failed, recovered]")
+
+        # [G3a] a successor that starts BEFORE its predecessor fails closed (supersedes
+        # direction, not just superseded_by).
+        g3a = workdir / "g3a" / "review-board" / "d"
+        write_results(g3a / "B.1-dispatch-result.yaml", [
+            row("g3a.new", 1, "glm", "peer", "completed", off=0, dur=0, supersedes_capture_ids=["g3a.old"], **NWf),
+            row("g3a.old", 1, "glm", "peer", "failed", exit_code=1, off=3600, dur=0, **NWf)])
+        p_g3a = run_cli(workdir / "g3a" / "review-board", head=HEAD, fmt="json")
+        check(p_g3a.returncode == 65 and p_g3a.stdout == "",
+              "[G3a] supersedes-direction: successor before predecessor fails closed")
+
+        # [G3b] a cycle spread across a duplicate snapshot (X carries X->B in one file
+        # and A->X in another) is still detected — linkage is UNIONed on collapse.
+        g3b = workdir / "g3b" / "review-board" / "d"
+        base_g = dict(round=1, family="glm", role="peer", status="completed", exit_code=0,
+                      started_at=ts(0), ended_at=ts(0), **NWf)
+        write_results(g3b / "f1-B.1-dispatch-result.yaml", [
+            dict(base_g, capture_id="gA"),
+            dict(base_g, capture_id="gB", superseded_by_capture_id="gA"),
+            dict(base_g, capture_id="gX", superseded_by_capture_id="gB")])
+        write_results(g3b / "f2-B.1-dispatch-result.yaml", [
+            dict(base_g, capture_id="gX", supersedes_capture_ids=["gA"])])
+        p_g3b = run_cli(workdir / "g3b" / "review-board", head=HEAD, fmt="json")
+        check(p_g3b.returncode == 65 and p_g3b.stdout == "",
+              "[G3b] cycle hidden across a duplicate snapshot is caught (linkage unioned on collapse)")
+
+        # [G4a] int vs str dict key must NOT collapse in the conflict signature.
+        g4a = workdir / "g4a" / "review-board" / "d"
+        write_raw(g4a / "B.1-dispatch-result.yaml",
+                  "results:\n"
+                  "- {capture_id: g4, round: 1, family: glm, role: peer, status: completed, exit_code: 0,"
+                  " started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z', opaque: {1: x}}\n"
+                  "- {capture_id: g4, round: 1, family: glm, role: peer, status: completed, exit_code: 0,"
+                  " started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z', opaque: {'1': x}}\n")
+        p_g4a = run_cli(workdir / "g4a" / "review-board", head=HEAD, fmt="json")
+        check(p_g4a.returncode == 65 and p_g4a.stdout == "",
+              "[G4a] int dict key {1:x} vs str key {'1':x} is a conflict (not collapsed)")
+
+        # [G4b] a set-valued field yields DETERMINISTIC output across PYTHONHASHSEED.
+        g4b = workdir / "g4b" / "review-board" / "d"
+        write_raw(g4b / "B.1-dispatch-result.yaml",
+                  "results:\n"
+                  "- {capture_id: g4b, round: 1, family: glm, role: peer, status: completed, exit_code: 0,"
+                  " started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z',"
+                  " tags: !!set {alpha: null, beta: null, gamma: null, delta: null}}\n")
+
+        def run_seed(seed):
+            env = dict(os.environ, PYTHONHASHSEED=seed)
+            return subprocess.run(["python3", str(SCRIPT), "--root", str(g4b.parent), "--format", "json"],
+                                  capture_output=True, text=True, check=False, env=env)
+        o0, o1 = run_seed("0"), run_seed("1")
+        check(o0.returncode == 0 and o1.returncode == 0 and o0.stdout == o1.stdout,
+              "[G4b] set-valued field -> byte-identical output across PYTHONHASHSEED (deterministic signature)")
+
+        # [G5a] round: null (present-but-null) fails closed.
+        g5a = workdir / "g5a" / "review-board" / "d"
+        write_raw(g5a / "B.1-dispatch-result.yaml",
+                  "results:\n- {capture_id: g5a, round: null, family: glm, role: peer, status: completed,"
+                  " exit_code: 0, started_at: '2026-07-01T00:00:00Z', ended_at: '2026-07-01T00:01:00Z'}\n")
+        p_g5a = run_cli(workdir / "g5a" / "review-board", head=HEAD, fmt="json")
+        check(p_g5a.returncode == 65 and p_g5a.stdout == "",
+              "[G5a] round: null (present-but-null) fails closed")
+
+        # [G5b] duplicate YAML keys fail closed (not silently last-wins).
+        g5b = workdir / "g5b" / "review-board" / "d"
+        write_raw(g5b / "B.1-dispatch-result.yaml",
+                  "results:\n- capture_id: g5b\n  round: 1\n  family: glm\n  role: peer\n"
+                  "  status: failed\n  status: completed\n  exit_code: 0\n"
+                  "  started_at: '2026-07-01T00:00:00Z'\n  ended_at: '2026-07-01T00:01:00Z'\n")
+        p_g5b = run_cli(workdir / "g5b" / "review-board", head=HEAD, fmt="json")
+        check(p_g5b.returncode == 65 and p_g5b.stdout == "",
+              "[G5b] duplicate YAML keys (status twice) fail closed")
+
+        # [G6] blockage reflects the FINAL observation: success -> declared-block failure
+        # -> undeclared failure => observed-failures (NOT declared).
+        g6 = workdir / "g6" / "review-board" / "d"
+        write_results(g6 / "B.1-dispatch-result.yaml", [
+            row("g6.ok", 1, "glm", "peer", "completed", off=0, **NWf),
+            row("g6.blk", 2, "glm", "peer", "failed", exit_code=1, off=100,
+                provider_limited_fallback=True, **NWf),
+            row("g6.fail", 3, "glm", "peer", "failed", exit_code=1, off=200, **NWf)])
+        s_g6 = get_seat(json.loads(run_cli(workdir / "g6" / "review-board", head=HEAD, fmt="json").stdout), "d", "peer", "glm")
+        check(s_g6 is not None and s_g6["blockage"] == "observed-failures",
+              "[G6] blockage from the final observation: undeclared-final trailing -> observed-failures")
+
+        # [G7] contradictory reviewed-target aliases fail closed.
+        g7 = workdir / "g7" / "review-board" / "d"
+        write_results(g7 / "B.1-dispatch-result.yaml", [
+            row("g7", 1, "glm", "peer", "completed", off=0, reviewed_target_sha=HEAD, target_sha=OLD, **NWf)])
+        p_g7 = run_cli(workdir / "g7" / "review-board", head=HEAD, fmt="json")
+        check(p_g7.returncode == 65 and p_g7.stdout == "",
+              "[G7] contradictory reviewed-target aliases fail closed")
+
+        # [G8] `model_used` is NOT a model-identity fallback: a model_used-only failure
+        # and a model-less success are ONE unknown-model seat that recovers.
+        g8 = workdir / "g8" / "review-board" / "d"
+        g8base = dict(execution_provider="gemini", execution_cli="gemini",
+                      serving_provider="gemini", wire_protocol="gemini-native")
+        write_results(g8 / "B.1-dispatch-result.yaml", [
+            row("g8.f", 1, "gemini", "verifier", "failed", exit_code=1, off=0, model_used="m", **g8base),
+            row("g8.s", 2, "gemini", "verifier", "completed", off=100, **g8base)])
+        rep_g8 = json.loads(run_cli(workdir / "g8" / "review-board", head=HEAD, fmt="json").stdout)
+        check(rep_g8["summary"]["seats"] == 1 and rep_g8["seats"][0]["seat_key"]["model_id"] == "unknown"
+              and rep_g8["seats"][0]["transitions"] == ["failed", "recovered"],
+              "[G8] model_used is not an identity fallback -> one unknown-model seat recovers")
 
         # ---- [13] empty root -> stable no-data report, exit 0; [14] usage errors exit 64 ----
         empty = workdir / "empty" / "review-board"

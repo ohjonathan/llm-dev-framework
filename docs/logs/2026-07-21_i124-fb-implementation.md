@@ -84,7 +84,7 @@ derives the bookkeeping from the existing immutable records.
 
 Local, deterministic, network-free.
 
-- `examples/i124-fb-provider-fallback-state-fixture.py` — **63 assertions** driving
+- `examples/i124-fb-provider-fallback-state-fixture.py` — **74 assertions** driving
   the real `scripts/llm-dev provider-fallback-state` entrypoint over synthetic
   review-board corpora AND the real default `review-board/` corpus: the kickoff's 13
   required behaviors (last-good preserved + not-covering-HEAD; repeated-timeout
@@ -199,7 +199,7 @@ B.1 review was transmitted against `41b7d766…` (**external round 1 of 3**):
   with a `re_adjudication_queue`); NOT strict-P3; **certification HELD**.
 
 **R4 — codex's advisory findings, all fixed** (each with a fixture regression
-`[F1]`..`[F7]`; fixture 56 → **63 assertions**):
+`[F1]`..`[F7]`; fixture 56 → **74 assertions**):
 
 - **[F1] blocker** — flat filenames with the phase not the last token
   (`thing-B.1-gemini-…`) split the cross-phase seat. Fixed: deliverable derivation
@@ -226,6 +226,40 @@ Codex found **no** hidden write, provider-wide availability boolean,
 route-selection behavior, certification/trust claim, or frozen-surface change.
 Re-verified after R4: fixture 63/0, aggregate `verify-all.sh` green, real corpus
 55 deliverables / 271 seats at exit 0.
+
+## Round 2 (limited 2-family) + correction round R6
+
+AGY remained unavailable, so the maintainer approved a **limited 2-family** advisory
+B.1 review vs `07a0a40` (external round 2 of 3): codex/peer completed; glm/NeuralWatt
+timed out on the full packet again. codex confirmed the R4 fixes hold narrowly and
+found 9 more findings (7 major + 2 minor). #9 was a real regression (committed codex
+raw files' markdown trailing whitespace broke `git diff --check` / `G-branch-1`),
+fixed in R5. The maintainer then chose "fix, then merge-override (cert held)"; **R6
+fixes ALL of them** with regressions `[G1]`..`[G8]`:
+
+- **G1** id-less identity is unique-per-row again (two byte-identical failed rows are
+  two attempts — no undercount of the "N timeouts"); input-order independence now
+  comes from a content-hash tiebreak in the order key, not the identity.
+- **G2** ordering is by the actual **instant** (POSIX timestamp), not lexical
+  `isoformat()`; chain rank precedes the instant so a supersession predecessor (even
+  with unknown time) is never ordered after its successor.
+- **G3** the `supersedes` direction is time-checked too, and duplicate-snapshot
+  linkage is **unioned** on collapse (a cycle spread across snapshots is caught).
+- **G4** the conflict signature is a type-preserving, order-stable **canonical** form:
+  int vs str dict keys no longer collapse; set-valued fields are deterministic across
+  `PYTHONHASHSEED`.
+- **G5** `round: null` (present-but-null) and duplicate YAML keys fail closed (a
+  duplicate-key-rejecting loader).
+- **G6** blockage reflects the **final** observation (`observed-failures` when the last
+  trailing record declares no block).
+- **G7** contradictory reviewed-target aliases fail closed.
+- **G8** `model_used` dropped as a model-identity fallback (spec: `model_id`, then
+  `resolved_model`).
+
+Re-verified after R6: fixture **74/0**; real corpus unchanged (55 deliverables / 271
+seats / 568 observations, exit 0, byte-identical across runs); aggregate
+`verify-all.sh` green. R6 fixes are **local corrections (0 external rounds)**; still
+provider-limited, NOT strict-P3, certification **HELD**.
 
 ## Review rounds
 
