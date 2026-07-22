@@ -413,6 +413,19 @@ def verify_capture_hygiene_block(path, hygiene_sub, sha_present, label):
     if err is not None:
         problems.append(f"capture-hygiene: {label} {err}")
         return None, problems
+    # B.1 finding: a committed capture that IS truncated (a well-formed marker is
+    # present in the logical content) but whose receipt omits the capture_hygiene
+    # metadata (or does not declare truncated=true) must FAIL — truncated evidence
+    # is never silently treated as complete. The .gz-requires-metadata rule above
+    # covers compressed captures; this covers the truncation-only (plain) case.
+    if content is not None and _ch.content_has_truncation_marker(content):
+        if not (isinstance(hygiene_sub, dict) and hygiene_sub.get("truncated") is True):
+            problems.append(
+                f"capture-hygiene-undeclared-truncation: {label} committed capture "
+                f"contains a truncation marker but the receipt does not declare "
+                f"capture_hygiene.truncated=true"
+            )
+            return None, problems
     if isinstance(hygiene_sub, dict):
         for hp in _ch.validate_capture_hygiene(hygiene_sub, path, content):
             problems.append(f"capture-hygiene: {label} {hp}")

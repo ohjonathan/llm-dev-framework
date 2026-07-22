@@ -2019,8 +2019,13 @@ if freeze_new_captures:
         new_receipt["capture_hygiene"] = _old_hygiene
         matching_row["capture_hygiene"] = _old_hygiene
     if str(raw_target).endswith(".gz") or _old_hygiene is not None \
-            or (isinstance(old_receipt, dict) and old_receipt.get("transcript_or_log_sha256")):
+            or (isinstance(old_receipt, dict) and old_receipt.get("transcript_or_log_sha256")) \
+            or matching_row.get("transcript_or_log_sha256"):
         new_receipt["transcript_or_log_sha256"] = raw_hash
+        # Refresh the result row's committed-transcript hash too (bytes were
+        # copied verbatim, so this equals the recomputed raw_hash) — never leave
+        # a stale transcript_or_log_sha256 on the re-frozen result row.
+        matching_row["transcript_or_log_sha256"] = f"sha256:{raw_hash}"
 
     stderr_ref = matching_row.get("stderr_path") or new_receipt.get("stderr_path")
     if stderr_ref:

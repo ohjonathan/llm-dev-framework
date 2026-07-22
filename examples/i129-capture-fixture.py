@@ -193,6 +193,15 @@ def section_module(work: Path):
     ck(_mode_err is not None and "mode-extension-mismatch" in _mode_err, "[C13] declared compression=none on gzip bytes rejected")
     ck(any("marker" in p or "final-size" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], marker=(r["hygiene"]["marker"] + "X")), r["committed_path"], content)),
        "[C13] tampered marker rejected")
+    # [B2] the marker's embedded counts + original_sha256 must be consistent with
+    # the metadata: forge original_sha256 so the reconstructed marker differs.
+    ck(any("marker-inconsistent" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], original_sha256="sha256:" + "b" * 64), r["committed_path"], content)),
+       "[B2] forged marker (reconstruction mismatch) rejected")
+    ck(any("marker-unverifiable" in p for p in ch.validate_capture_hygiene({k: v for k, v in r["hygiene"].items() if k != "original_sha256"}, r["committed_path"], content)),
+       "[B2] truncated block without original_sha256 rejected")
+    # [N2] negative byte count rejected (defense-in-depth beyond schema minimum:0).
+    ck(any("negative-count" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], omitted_bytes=-1), r["committed_path"], content)),
+       "[N2] negative byte count rejected")
 
     # C18 malformed / trailing / zip-bomb.
     bomb = ch.gzip_bytes(b"\x00" * (40 * 1024 * 1024))
@@ -498,6 +507,29 @@ def section_producer(workdir: Path):
            and tsub.get("final_uncompressed_bytes") == 512,
            "[C7] producer truncated-to-cap then gzipped; verify accepts")
         run_expect(vlife_cmd(tr), 0, "[C7] verify-lifecycle accepts truncated+gzipped bundle", FAILURES, env=env_fix)
+
+    # B1 truncation-only (non-.gz) capture with the receipt's hygiene metadata
+    # dropped: the marker is still in the committed .txt, so verify MUST fail
+    # (truncated evidence never silently treated as complete).
+    tro = workdir / "trunc-only"
+    art_tro = build_repo(tro)
+    ptro = run_producer(tro, art_tro, ["--max-capture-bytes", "512"])
+    if ck(ptro.returncode == 0, "[B1] truncation-only dispatch rc=0"):
+        r_tro = only_receipt(tro)
+        tsub = (r_tro or {}).get("capture_hygiene", {}).get("transcript", {})
+        ck(tsub.get("truncated") is True and tsub.get("compression") == "none"
+           and not str((r_tro or {}).get("transcript_or_log_path", "")).endswith(".gz"),
+           "[B1] producer made a truncation-only (.txt) transcript, truncated=true")
+        run_expect(vlife_cmd(tro), 0, "[B1] verify accepts the truncation-only bundle", FAILURES, env=env_fix)
+        dropm = workdir / "trunc-only-dropped"
+        shutil.copytree(tro, dropm)
+        inv_p = dropm / "review-board" / "receipts.yaml"
+        inv = yaml.safe_load(inv_p.read_text(encoding="utf-8"))
+        inv["receipts"][0].pop("capture_hygiene", None)
+        inv["receipts"][0].pop("transcript_or_log_sha256", None)
+        inv_p.write_text(yaml.safe_dump(inv, sort_keys=False), encoding="utf-8")
+        pr = run_expect(vlife_cmd(dropm), 1, "[B1] truncation-only w/ dropped metadata -> verify FAILS", FAILURES, env=env_fix)
+        ck("capture-hygiene-undeclared-truncation" in (pr.stdout + pr.stderr), "[B1] failure diagnostic is undeclared-truncation")
 
     # C16 invalid CLI value exits 64 and creates NO evidence / receipt.
     inv_repo = workdir / "invalid-cli"
