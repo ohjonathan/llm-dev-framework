@@ -278,6 +278,11 @@ allowed_high_entropy_tokens = allowed_high_entropy_tokens_from_manifest(manifest
 # secrets in §11 historical GLM prose/stderr. Capture-time and cache/run-state
 # scanning still call scan_text_for_secrets directly (registry not consulted).
 scan_committed_artifact = _rr.scan_committed_artifact
+# Issue #129: opt-in capture-hygiene read-back so the committed raw-sidecar
+# redaction re-scan sees the logical retained content (bounded gunzip when a
+# capture was compressed). The sha256 bind below already covers the committed
+# bytes as stored; only the scan text needs decompression.
+_ch = _load_lib_module(bundle / "scripts" / "_lib", "capture_hygiene")
 # F38: reused to assert a promoted OpenCode sibling file is verdict-shaped.
 _vs = _load_lib_module(bundle / "scripts" / "_lib", "verdict_shape")
 classify_verdict_shape = _vs.classify_verdict_shape
@@ -4910,7 +4915,19 @@ for d in dispatches:
             if actual != hash_val:
                 add_problem(f"{label}_sha256 mismatch: on-disk {actual} vs result {hash_val}")
             elif redaction_scan_in_scope:
-                text = p.read_text(encoding="utf-8", errors="replace")
+                # Issue #129: a compressed committed capture (raw_output/stderr)
+                # is bounded-gunzipped before the scan so compression never
+                # blinds the secret scan. Non-gz sidecars (prompt/stdin/plain
+                # captures) are read exactly as before. The sha256 bind above
+                # already covered the committed (gzip) bytes as stored.
+                _sidecar_bytes, _sidecar_err = _ch.load_committed_capture(
+                    p, declared_hygiene=None,
+                    max_decompressed_bytes=_ch.ABS_MAX_DECOMPRESS_BYTES,
+                )
+                if _sidecar_err is not None:
+                    add_problem(f"route-redaction: {label} capture-hygiene {_sidecar_err}")
+                    continue
+                text = _sidecar_bytes.decode("utf-8", errors="replace")
                 # G1: committed-sidecar RE-SCAN (prompt/stdin/raw_output/stderr)
                 # → scan_committed_artifact so a hash-pinned at-rest exemption can
                 # grandfather §11 historical GLM stderr/prose. Repo-relative path

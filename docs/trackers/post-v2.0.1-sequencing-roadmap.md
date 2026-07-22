@@ -125,7 +125,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | EH-12 | 6 / `eh9-eh12` | table-driven runner merged (PR #241 squash `664998a6`); complete | Table-driven runner merged; EH-12 complete | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | done — complete; cert HELD |
 | #123 | 6 / `i123-tele` | MERGED (PR #243 squash `a5bb81f8`, 2026-07-20); #123 CLOSED completed | Advisory telemetry merged; close | `scripts/dispatch-telemetry.py` + `llm-dev` wiring; `examples/i123-dispatch-telemetry-fixture.py` (47 assertions) registered via EH-12 | done — light/advisory, 0 external rounds, not strict-P3 certified; #123 CLOSED |
 | #124 | 6 / `i124-fb` | MERGED (PR #245 squash `6746e256`, 2026-07-22); #124 CLOSED completed | Board-C residual merged; close | Operator recipe + per-phase/round/seat state; read-only `scripts/llm-dev provider-fallback-state` + 74-assertion fixture; two advisory provider-limited B.1 rounds (2 of 3; codex completed both, gemini/AGY+glm route-blocked; no strict-P3 board; 1 round remained at merge) | done — Board-C maintainer merge-override, certification HELD (not strict-P3 certified); #124 CLOSED |
-| #129 | 6 / `i129-capture` | open | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC | pending |
+| #129 | 6 / `i129-capture` | open — implementation drafted (draft PR), board NOT run | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC. Opt-in, default-off capture hygiene (deterministic head/tail truncation + gzip, finalized & hashed before the receipt append) + additive `transcript_or_log_sha256`/`capture_hygiene` receipt metadata + additive `verify-lifecycle`/`verify-family-dispatch` checks; default-off byte-for-byte compatible; every historical receipt/artifact unchanged; no schema-version bump. Full receipt/verifier Board C — external transmission NOT authorized by the implementing kickoff → **0 external rounds, strict-P3 HELD / not claimed**; packet + per-seat route readiness prepared, untransmitted. #129 remains OPEN until the implementation PR merges. | in progress — cert HELD (0 rounds) |
 | #87 | 6 / `i87-lean` | open | Board-C prompt-mode slice merged; close | Explicit implementation target | pending |
 | EH-15-C | 6 / `i125-eh15c` | open | Selected low-false-positive lints merged; mark complete | Shares one verifier slice with #125 | pending |
 
@@ -417,7 +417,16 @@ read-only advisory `provider-fallback-state` per-seat state timeline + 74-assert
 after **two advisory provider-limited B.1 rounds (2 of 3 external; codex completed both, gemini/AGY
 + glm/NeuralWatt route-blocked, no strict-P3 board completed; 1 round remained at merge)** and local
 corrections R1–R6; **#124 CLOSED/COMPLETED** (auto-closed by the merged PR). The next sequential
-slice, **`i129-capture`**, is **UNSTARTED**.
+slice, **`i129-capture`** (V2-I129 / #129), is now **IMPLEMENTATION-IN-PROGRESS** — drafted on
+`claude/i129-capture` from `origin/main@6ae22f17` (PR #247 merge) as a **draft PR** carrying opt-in,
+default-off capture hygiene (deterministic head/tail truncation + gzip, finalized & hashed before the
+receipt append; additive `transcript_or_log_sha256`/`capture_hygiene` receipt metadata + verifier
+checks; default-off byte-for-byte compatible; every historical receipt/artifact unchanged; no
+schema-version bump). It is a **full receipt/verifier Board C** slice, but **external transmission is
+NOT authorized by the implementing kickoff**, so **0 external review rounds are consumed, no board or
+canonical verdict exists, and strict-P3 certification is HELD / not claimed** (the packet + per-seat
+route readiness are prepared but untransmitted). **#129 remains OPEN** until the implementation PR
+merges. The following slices, **`i87-lean`** and **`i125-eh15c`**, remain **UNSTARTED**.
 
 Rows run one at a time in tracker order under the strict sequential ruling.
 

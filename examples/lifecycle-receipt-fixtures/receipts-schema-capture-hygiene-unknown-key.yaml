@@ -1,0 +1,42 @@
+# Issue #129 — schema NEGATIVE fixture: an unknown key inside the closed
+# capture_hygiene.transcript sub-block MUST be rejected (additionalProperties:
+# false), proving the metadata block cannot silently smuggle undeclared fields.
+schema_version: 1
+deliverable_id: lifecycle-capture-hygiene-unknown-key
+receipts:
+- run_id: lifecycle-capture-hygiene-unknown-key-B.1-claude-sonnet-peer
+  deliverable_id: lifecycle-capture-hygiene-unknown-key
+  phase: B.1
+  round: 1
+  role: peer
+  family: claude-sonnet
+  provider: claude
+  template_id: fixture-template
+  template_version: 1.0.0
+  prompt_sha256: 4d767bb5684a64c45ca1d9ae033544b6d5ce239ca21957501c0ce48733b7dfa6
+  input_artifact_sha256: 4d767bb5684a64c45ca1d9ae033544b6d5ce239ca21957501c0ce48733b7dfa6
+  output_artifact_path: artifacts/lifecycle-strict-happy-fixture-B.1-claude-sonnet-peer.md
+  output_artifact_sha256: 040f8c9b48d92b011ea52d46d140af70b5288ca8fc78b5b5294f29ecff0efa98
+  transcript_or_log_path: transcripts/x.raw.txt.gz
+  transcript_or_log_sha256: sha256:1111111111111111111111111111111111111111111111111111111111111111
+  capture_hygiene:
+    policy_version: 1
+    transcript:
+      truncated: false
+      compression: gzip
+      original_bytes: 8192
+      retained_bytes: 8192
+      omitted_bytes: 0
+      head_bytes: 8192
+      tail_bytes: 0
+      final_uncompressed_bytes: 8192
+      committed_bytes: 1024
+      extension: .gz
+      bogus_undeclared_field: true
+  started_at: '2026-05-12T00:00:00Z'
+  ended_at: '2026-05-12T00:00:30Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: fixture-dispatch-intent.yaml
+  dispatch_result_path: fixture-dispatch-result.yaml

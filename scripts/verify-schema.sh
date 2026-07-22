@@ -62,6 +62,54 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   check-jsonschema --schemafile "$receipt_schema" "$grandfathered_receipt"
   echo "verify-schema: OK (SC-7 grandfathered pre-L4 receipt validates unchanged)"
 
+  # Issue #129 (opt-in capture hygiene) — additive receipt fields.
+  hygiene_pass_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-pass.yaml"
+  echo "verify-schema: validating capture-hygiene positive receipt $hygiene_pass_receipt against $receipt_schema"
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_pass_receipt"
+  echo "verify-schema: OK (capture-hygiene transcript_or_log_sha256 + capture_hygiene block accepted)"
+
+  hygiene_missing_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-missing-committed-bytes.yaml"
+  echo "verify-schema: validating capture-hygiene required-field rejection for $hygiene_missing_receipt against $receipt_schema"
+  hygiene_missing_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-missing.XXXXXX")"
+  trap 'rm -f "$hygiene_missing_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_missing_receipt" >"$hygiene_missing_output" 2>&1
+  hygiene_missing_status=$?
+  set -e
+  if [[ "$hygiene_missing_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — capture_hygiene entry missing committed_bytes was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "'committed_bytes' is a required property" "$hygiene_missing_output"; then
+    echo "verify-schema: FAILED — capture-hygiene required-field regression did not emit the expected diagnostic." >&2
+    sed 's/^/  /' "$hygiene_missing_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_missing_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene required-field regression rejected)"
+
+  hygiene_unknown_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-unknown-key.yaml"
+  echo "verify-schema: validating capture-hygiene closed-object rejection for $hygiene_unknown_receipt against $receipt_schema"
+  hygiene_unknown_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-unknown.XXXXXX")"
+  trap 'rm -f "$hygiene_unknown_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_unknown_receipt" >"$hygiene_unknown_output" 2>&1
+  hygiene_unknown_status=$?
+  set -e
+  if [[ "$hygiene_unknown_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — capture_hygiene entry with an undeclared field was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "Additional properties are not allowed ('bogus_undeclared_field' was unexpected)" "$hygiene_unknown_output"; then
+    echo "verify-schema: FAILED — capture-hygiene closed-object regression did not emit the expected diagnostic." >&2
+    sed 's/^/  /' "$hygiene_unknown_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_unknown_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene closed-object regression rejected)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT

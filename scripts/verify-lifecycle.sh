@@ -321,6 +321,8 @@ record_requires_file_scan = _rr.record_requires_file_scan
 compare_s2_metadata = _rr.compare_s2_metadata
 scan_text_for_secrets = _rr.scan_text_for_secrets
 allowed_high_entropy_tokens_from_manifest = _rr.allowed_high_entropy_tokens_from_manifest
+# Issue #129: opt-in capture-hygiene read-back (bounded gunzip + metadata checks).
+_ch = _load_lib_module(_lib_dir, "capture_hygiene")  # noqa: E402
 
 
 def is_hollow(value):
@@ -375,6 +377,47 @@ def file_sha256(path):
         for chunk in iter(lambda: f.read(65536), b""):
             h.update(chunk)
     return h.hexdigest()
+
+
+def verify_capture_hygiene_block(path, hygiene_sub, sha_present, label):
+    """Issue #129 — shared additive hygiene verification for ONE committed
+    capture (transcript or stderr). Returns (scan_text_or_None, problems).
+
+    Does NOT recompute the primary content hash — the caller owns that for its
+    named sha field (transcript_or_log_sha256 / stderr_sha256), binding the
+    committed bytes AS STORED. This helper enforces the rest:
+      * a `.gz` / gzip-magic committed path requires BOTH a content hash and a
+        capture_hygiene sub-block (closes the silent-metadata-drop hole; fails
+        closed WITHOUT decompressing an untrusted/unbounded gz);
+      * a present hygiene sub-block is internally consistent with the committed
+        and decompressed bytes (counts / flags / mode / marker / extension);
+      * bounded, safe decompression yields the logical retained text for the
+        redaction scan (the marker is part of it; the omitted middle is, by
+        design, absent and unscanned). Returns None text when the capture could
+        not be safely read, so the caller skips the scan on an already-failing
+        row. Legacy rows (no hygiene, plain file) return the plain decoded text,
+        exactly as the prior read_text path did."""
+    problems = []
+    is_gz = str(path).endswith(".gz") or _ch.is_gzip_file(path)
+    if is_gz and (not sha_present or not isinstance(hygiene_sub, dict)):
+        problems.append(
+            f"capture-hygiene-missing-metadata: {label} committed .gz capture "
+            f"requires both a content hash and a capture_hygiene sub-block"
+        )
+        return None, problems
+    declared_hyg = hygiene_sub if isinstance(hygiene_sub, dict) else None
+    content, err = _ch.load_committed_capture(
+        path, declared_hygiene=declared_hyg,
+        max_decompressed_bytes=_ch.ABS_MAX_DECOMPRESS_BYTES,
+    )
+    if err is not None:
+        problems.append(f"capture-hygiene: {label} {err}")
+        return None, problems
+    if isinstance(hygiene_sub, dict):
+        for hp in _ch.validate_capture_hygiene(hygiene_sub, path, content):
+            problems.append(f"capture-hygiene: {label} {hp}")
+    scan_text = content.decode("utf-8", errors="replace") if content is not None else None
+    return scan_text, problems
 
 
 def parse_frontmatter(path):
@@ -2005,24 +2048,53 @@ for (phase, role, fam) in expected:
                 f"output frontmatter status={fm_status!r} (expected 'completed' or 'approved')"
             )
 
-    # Transcript / log presence (existence only — content is opaque).
+    # Transcript / log presence. Existence is always required (legacy behavior).
+    # Issue #129 (opt-in capture hygiene): a present transcript_or_log_sha256
+    # byte-binds the COMMITTED transcript bytes (gzip bytes when compressed); a
+    # capture_hygiene.transcript sub-block and any .gz committed path are
+    # validated for consistency; and the redaction scan runs on the logical
+    # retained content (bounded gunzip when compressed). Legacy rows carry
+    # neither field and behave exactly as before (existence-only + optional scan).
     transcript_value = r.get("transcript_or_log_path")
     transcript_path = resolve_relative(transcript_value, manifest_root()) if isinstance(transcript_value, str) else None
+    _cap_hygiene = r.get("capture_hygiene") if isinstance(r.get("capture_hygiene"), dict) else {}
     if transcript_path is None or not transcript_path.is_file():
         problems.append(
             f"missing-transcript: receipt {key} round={rnd} "
             f"transcript_or_log_path={transcript_value!r}"
         )
-    elif redaction_scan_in_scope:
-        text = transcript_path.read_text(encoding="utf-8", errors="replace")
-        for redaction_problem in scan_text_for_secrets(
-            text,
-            f"receipt {key} transcript",
-            allowed_high_entropy_tokens=allowed_high_entropy_tokens,
-        ):
-            problems.append(
-                f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
-            )
+    else:
+        _t_sha_raw = r.get("transcript_or_log_sha256")
+        if _t_sha_raw is not None:
+            _t_declared, _t_sha_err = validate_declared_sha(_t_sha_raw)
+            if _t_sha_err is not None:
+                problems.append(
+                    f"invalid-sha256: receipt {key} round={rnd} "
+                    f"transcript_or_log_sha256 {_t_sha_err}"
+                )
+            else:
+                _t_actual = file_sha256(transcript_path)
+                if _t_declared != _t_actual:
+                    problems.append(
+                        f"hash-mismatch: receipt {key} round={rnd} transcript "
+                        f"declared={_t_declared} actual={_t_actual}"
+                    )
+        _t_scan_text, _t_hyg_problems = verify_capture_hygiene_block(
+            transcript_path,
+            _cap_hygiene.get("transcript"),
+            _t_sha_raw is not None,
+            f"receipt {key} round={rnd} transcript",
+        )
+        problems.extend(_t_hyg_problems)
+        if redaction_scan_in_scope and _t_scan_text is not None:
+            for redaction_problem in scan_text_for_secrets(
+                _t_scan_text,
+                f"receipt {key} transcript",
+                allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+            ):
+                problems.append(
+                    f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+                )
 
     # Optional stderr capture hash. Legacy receipts do not carry this
     # field, but once present it becomes evidence and must be byte-bound.
@@ -2048,16 +2120,27 @@ for (phase, role, fam) in expected:
                         f"hash-mismatch: receipt {key} round={rnd} stderr "
                         f"declared={declared_stderr} actual={actual_stderr}"
                     )
-                elif redaction_scan_in_scope:
-                    text = stderr_path.read_text(encoding="utf-8", errors="replace")
-                    for redaction_problem in scan_text_for_secrets(
-                        text,
-                        f"receipt {key} stderr",
-                        allowed_high_entropy_tokens=allowed_high_entropy_tokens,
-                    ):
-                        problems.append(
-                            f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
-                        )
+                else:
+                    # Issue #129: validate the stderr capture_hygiene sub-block
+                    # (and .gz-requires-metadata) and scan the logical retained
+                    # content (bounded gunzip when compressed). stderr_sha256
+                    # above already byte-bound the committed bytes as stored.
+                    _e_scan_text, _e_hyg_problems = verify_capture_hygiene_block(
+                        stderr_path,
+                        _cap_hygiene.get("stderr"),
+                        True,
+                        f"receipt {key} round={rnd} stderr",
+                    )
+                    problems.extend(_e_hyg_problems)
+                    if redaction_scan_in_scope and _e_scan_text is not None:
+                        for redaction_problem in scan_text_for_secrets(
+                            _e_scan_text,
+                            f"receipt {key} stderr",
+                            allowed_high_entropy_tokens=allowed_high_entropy_tokens,
+                        ):
+                            problems.append(
+                                f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
+                            )
 
     # Dispatch bundle attestation. Dedupe by (intent, result) pair for
     # the subprocess call, but the per-receipt entry-binding below runs

@@ -44,7 +44,8 @@ fallback-enum-drift-fixture.py|EH-6
 lib-common-helpers-fixture.py|EH-7
 eh9-first-party-round-trip-fixture.py|EH-9
 i123-dispatch-telemetry-fixture.py|I123
-i124-fb-provider-fallback-state-fixture.py|I124'
+i124-fb-provider-fallback-state-fixture.py|I124
+i129-capture-fixture.py|I129'
 actual_order="$(
   awk '/^python_fixtures=\(/{f=1; next} f && /^\)/{f=0} f' "$VA" \
     | sed -e 's/^[[:space:]]*//' \
@@ -52,7 +53,7 @@ actual_order="$(
     | sed -e 's/^"//' -e 's/".*$//'
 )"
 if [[ "$actual_order" == "$expected_order" ]]; then
-  pass "migrated EH-1/2/5/6/7 + EH-9 + I123 + I124 rows retain exact declared order and labels"
+  pass "migrated EH-1/2/5/6/7 + EH-9 + I123 + I124 + I129 rows retain exact declared order and labels"
 else
   bad "array order/labels drifted; got:"$'\n'"$actual_order"
 fi

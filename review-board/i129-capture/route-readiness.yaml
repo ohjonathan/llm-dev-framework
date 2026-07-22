@@ -1,0 +1,68 @@
+# i129-capture — per-seat route readiness (PREPARED, NOT yet observed).
+#
+# External review transmission is NOT authorized by the implementing kickoff, so
+# no route probe has been run in this session and NO availability is asserted.
+# This record fixes the exact certifying-seat identities and the fields that MUST
+# be populated with a fresh observation (observation_time + retry/expiry) at the
+# moment the maintainer authorizes external Board-C transmission. There is NO
+# provider-wide or slice-wide availability boolean — readiness is per exact
+# account / provider / family / model / connector, per seat, per attempt.
+#
+# The author family (claude / Anthropic) is EXCLUDED from every countable
+# certifying seat and is therefore not listed as a review seat here.
+deliverable_id: i129-capture
+board_tier: board-c-strict-p3
+external_transmission_authorized: false
+external_rounds_consumed: 0
+round_ceiling: 3
+provider_wide_availability_boolean: forbidden
+target_sha: null   # a fresh immutable target SHA is bound per (re-)review round at authorization time
+
+seats:
+  - phase: B.1
+    role: peer
+    family: codex
+    provider: codex
+    account: <maintainer-provisioned at authorization>
+    connector: codex-cli
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: null
+      retry_policy: null
+      expiry: null
+      note: "probe required at maintainer-authorized transmission time; do not fabricate"
+  - phase: B.1
+    role: alignment
+    family: gemini
+    provider: gemini
+    account: <maintainer-provisioned at authorization>
+    connector: agy   # Gemini-family work runs on the AGY execution-CLI substrate
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: null
+      retry_policy: null
+      expiry: null
+      note: "probe required at maintainer-authorized transmission time; AGY version + auth state to be recorded then"
+  - phase: B.1
+    role: adversarial
+    family: glm
+    provider: neuralwatt
+    account: <maintainer-provisioned at authorization>
+    connector: opencode   # GLM via the attested OpenCode/NeuralWatt route
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: null
+      retry_policy: null
+      expiry: null
+      note: "probe required at maintainer-authorized transmission time; NeuralWatt creds + endpoint attestation to be recorded then"
+
+# D.2 and D.5 reuse the same three non-author families (roles permuted per the
+# manifest model_assignments) and each (re-)review round MUST bind a NEW immutable
+# target SHA and a NEW per-seat execution attempt / route resolution.
+notes: >-
+  If, once authorized, Round 3 still has a blocker or quorum is infeasible,
+  certification is HELD and the decision returns to the maintainer. Never invent,
+  upgrade, or silently substitute evidence, and never create a Round 4.

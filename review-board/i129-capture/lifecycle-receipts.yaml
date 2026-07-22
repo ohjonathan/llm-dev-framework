@@ -1,0 +1,10 @@
+# i129-capture lifecycle receipt inventory.
+#
+# EMPTY BY DESIGN: no strict-P3 board has run for this slice. External review
+# transmission is not authorized by the implementing kickoff, so 0 external
+# review rounds have been consumed and NO receipt exists. Certification is HELD
+# and none is claimed. Receipts are appended only when the maintainer authorizes
+# external Board-C transmission and the board actually runs (B.1 → D.2 → D.5).
+schema_version: 1
+deliverable_id: i129-capture
+receipts: []

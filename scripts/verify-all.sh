@@ -1715,6 +1715,8 @@ python_fixtures=(
   "i123-dispatch-telemetry-fixture.py|I123"
   # I124 (#124): per-seat provider/route state timeline (read-only; never evidence).
   "i124-fb-provider-fallback-state-fixture.py|I124"
+  # I129 (#129): opt-in capture hygiene (truncation/gzip) round-trip + verifier rejections.
+  "i129-capture-fixture.py|I129"
 )
 for entry in "${python_fixtures[@]}"; do
   IFS='|' read -r py_fixture py_label <<<"$entry"
