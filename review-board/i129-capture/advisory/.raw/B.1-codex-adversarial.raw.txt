@@ -1,0 +1,5 @@
+# codex B.1 review produced NO promotable output (route-degraded on the review workload).
+# Two bounded attempts against target e4c3c75 (full 99KB packet @900s and trimmed core packet @780s)
+# each hit the deadline with zero buffered stdout, matching the prior-slice codex
+# F35-extraction/no-promotable-output pattern. codex liveness (a trivial 'reply OK') returned in ~8s.
+# This seat did NOT complete a review; it is recorded route-degraded, NOT a verdict.

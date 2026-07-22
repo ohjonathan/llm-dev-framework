@@ -52,6 +52,16 @@
 #   --round <n>                   (optional, default 1) review round
 #                                 number; uniqueness check uses
 #                                 (phase, role, family, round).
+#   --max-capture-bytes <n>       (Issue #129, optional) opt-in deterministic
+#                                 head/tail truncation of the raw transcript +
+#                                 stderr captures to at most <n> bytes (incl.
+#                                 an explicit marker). Default-off.
+#   --gzip-threshold <n>          (Issue #129, optional) opt-in deterministic
+#                                 gzip of a finalized capture larger than <n>
+#                                 bytes. May be combined with --max-capture-
+#                                 bytes; either enables capture hygiene. The
+#                                 committed bytes are hashed as stored and the
+#                                 result/receipt record additive metadata.
 #
 # Model selection (v1.3+ R-2, P14):
 #   --model auto              (default when --model is omitted) — the
@@ -225,6 +235,18 @@ timeout_seen=0
 # out-of-band, not exit-code-124 inference).
 dispatch_timed_out=0
 
+# Issue #129: opt-in capture hygiene for newly produced raw transcript/stderr
+# captures. Both empty = default-off (byte-for-byte prior behavior). A trailing/
+# empty value or a duplicate is a usage error (exit 64), mirroring --timeout
+# (B3); numeric/range/overflow/unusably-small are delegated to the single source
+# of truth in scripts/_lib/capture_hygiene.py. capture_hygiene_enabled is set by
+# the validation block once the flags are parsed.
+max_capture_bytes=""
+gzip_threshold=""
+max_capture_bytes_seen=0
+gzip_threshold_seen=0
+capture_hygiene_enabled=0
+
 # Issue #5: strict-P3 lifecycle receipt append. When --append-receipt is
 # set, the wrapper appends one receipt entry to the named inventory
 # after the dispatch-result.yaml has been written (and only on
@@ -315,6 +337,8 @@ while [[ $# -gt 0 ]]; do
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
     --timeout)             timeout_seen=1; shift; dispatch_timeout="${1:-}" ;;
     --evidence-cap)        shift; cap_override="${1:-}" ;;
+    --max-capture-bytes)   max_capture_bytes_seen=$((max_capture_bytes_seen+1)); shift; max_capture_bytes="${1:-}" ;;
+    --gzip-threshold)      gzip_threshold_seen=$((gzip_threshold_seen+1)); shift; gzip_threshold="${1:-}" ;;
     --orchestrator-family) shift; orchestrator_family="${1:-}" ;;
     --test-mode)           test_mode=1 ;;
     --append-receipt)      shift; append_receipt="${1:-}" ;;
@@ -361,6 +385,38 @@ missing=()
 if [[ ${#missing[@]} -gt 0 ]]; then
   echo "dispatch-family-review: missing required args: ${missing[*]}" >&2
   exit 64
+fi
+
+# Issue #129: validate the opt-in capture-hygiene flags BEFORE any provider
+# execution or evidence-dir creation (the evidence mkdir and dispatch happen far
+# below). Empty/duplicate are caught here; numeric/range/overflow/unusably-small
+# are delegated to scripts/_lib/capture_hygiene.py (single source of truth for
+# MARKER_LEN and the minimum usable cap). All failures exit 64 (usage), so an
+# invalid value creates NO evidence and NO receipt.
+if (( max_capture_bytes_seen > 1 )); then
+  echo "dispatch-family-review: --max-capture-bytes given more than once" >&2
+  exit 64
+fi
+if (( gzip_threshold_seen > 1 )); then
+  echo "dispatch-family-review: --gzip-threshold given more than once" >&2
+  exit 64
+fi
+if (( max_capture_bytes_seen == 1 )) && [[ -z "$max_capture_bytes" ]]; then
+  echo "dispatch-family-review: --max-capture-bytes requires a positive integer of bytes" >&2
+  exit 64
+fi
+if (( gzip_threshold_seen == 1 )) && [[ -z "$gzip_threshold" ]]; then
+  echo "dispatch-family-review: --gzip-threshold requires a positive integer of bytes" >&2
+  exit 64
+fi
+if (( max_capture_bytes_seen == 1 )) || (( gzip_threshold_seen == 1 )); then
+  capture_hygiene_enabled=1
+  ch_validate_args=()
+  [[ -n "$max_capture_bytes" ]] && ch_validate_args+=(--max-capture-bytes "$max_capture_bytes")
+  [[ -n "$gzip_threshold" ]] && ch_validate_args+=(--gzip-threshold "$gzip_threshold")
+  if ! python3 "$script_dir/_lib/capture_hygiene.py" validate "${ch_validate_args[@]}"; then
+    exit 64
+  fi
 fi
 
 # Issue #5: when --append-receipt is set, the three provenance flags must
@@ -5166,6 +5222,95 @@ if [[ "$opencode_route" == "1" ]]; then
   stderr_hash="$(file_hash "$raw_stderr")"
 fi
 
+# ---- Issue #129: opt-in capture-hygiene finalization ----------------
+#
+# Finalize the newly produced RAW transcript/stderr captures IN PLACE per the
+# frozen order (raw bytes -> deterministic head/tail truncation -> deterministic
+# gzip -> atomic commit -> sha256), so the paths/hashes recorded in the dispatch
+# result and lifecycle receipt below bind the COMMITTED bytes AS STORED. Runs
+# only when --max-capture-bytes and/or --gzip-threshold were supplied (already
+# validated to exit 64 before any evidence creation). Default-off: this block is
+# skipped and every byte, path, hash, and exit code is identical to prior
+# behavior.
+#
+# This is the single choke point: it runs downstream of every gate that consumes
+# raw bytes (F35 shape, F36/F38 promotion, evidence-cap scan, AGY binding) and
+# upstream of the result/receipt writers, so it overwrites raw_output_hash /
+# stderr_hash / *_path_rel to the finalized values and a finalization failure
+# fails closed here — before any result or receipt row references the artifact.
+#
+# Scope = the opaque stdout/stderr transcript sidecars ONLY. Verdict-DERIVING
+# captures are excluded so existing byte-equality/replay checks keep passing:
+#   * F36 raw-transcript promotion -> stdout IS the promoted artifact; leave it
+#     and its promotion-time raw_transcript_sha256 authoritative.
+#   * AGY substrate -> the transcript binding embeds the pre-hygiene stdout hash
+#     and verify-family-dispatch byte-replays the AGY transcript; skip both
+#     streams there for consistency.
+export CAPTURE_HYGIENE_TRANSCRIPT_JSON=""
+export CAPTURE_HYGIENE_STDERR_JSON=""
+export CAPTURE_HYGIENE_TRANSCRIPT_SHA256=""
+if [[ "$capture_hygiene_enabled" == "1" ]]; then
+  ch_args=()
+  [[ -n "$max_capture_bytes" ]] && ch_args+=(--max-capture-bytes "$max_capture_bytes")
+  [[ -n "$gzip_threshold" ]] && ch_args+=(--gzip-threshold "$gzip_threshold")
+
+  ch_skip_stdout=0
+  if [[ -n "$raw_transcript_sha256" \
+     || "$artifact_source" == "raw_transcript_promoted" \
+     || "$gemini_via_agy_substrate" == "1" ]]; then
+    ch_skip_stdout=1
+  fi
+  ch_skip_stderr=0
+  if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+    ch_skip_stderr=1
+  fi
+
+  if [[ "$ch_skip_stdout" != "1" && -f "$raw_stdout" ]]; then
+    if ! ch_out_json="$(python3 "$script_dir/_lib/capture_hygiene.py" finalize --src "$raw_stdout" "${ch_args[@]}")"; then
+      echo "dispatch-family-review: capture-hygiene finalize failed for transcript $raw_stdout (no receipt written)" >&2
+      exit 1
+    fi
+    # Portable read-loop (macOS default bash 3.2 lacks `mapfile`). Each field
+    # is a single newline-free line: committed_path, committed_sha256, hygiene.
+    ch_out_fields=()
+    while IFS= read -r _ch_line || [[ -n "$_ch_line" ]]; do
+      ch_out_fields+=("$_ch_line")
+    done < <(printf '%s' "$ch_out_json" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["committed_path"])
+print(d["committed_sha256"])
+print(json.dumps(d["hygiene"], separators=(",", ":")))
+')
+    raw_stdout="${ch_out_fields[0]}"
+    raw_output_path_rel="$raw_rel_dir/$(basename "$raw_stdout")"
+    raw_output_hash="${ch_out_fields[1]}"
+    CAPTURE_HYGIENE_TRANSCRIPT_SHA256="$raw_output_hash"
+    CAPTURE_HYGIENE_TRANSCRIPT_JSON="${ch_out_fields[2]}"
+  fi
+
+  if [[ "$ch_skip_stderr" != "1" && -f "$raw_stderr" ]]; then
+    if ! ch_err_json="$(python3 "$script_dir/_lib/capture_hygiene.py" finalize --src "$raw_stderr" "${ch_args[@]}")"; then
+      echo "dispatch-family-review: capture-hygiene finalize failed for stderr $raw_stderr (no receipt written)" >&2
+      exit 1
+    fi
+    ch_err_fields=()
+    while IFS= read -r _ch_line || [[ -n "$_ch_line" ]]; do
+      ch_err_fields+=("$_ch_line")
+    done < <(printf '%s' "$ch_err_json" | python3 -c '
+import json, sys
+d = json.load(sys.stdin)
+print(d["committed_path"])
+print(d["committed_sha256"])
+print(json.dumps(d["hygiene"], separators=(",", ":")))
+')
+    raw_stderr="${ch_err_fields[0]}"
+    stderr_path_rel="$raw_rel_dir/$(basename "$raw_stderr")"
+    stderr_hash="${ch_err_fields[1]}"
+    CAPTURE_HYGIENE_STDERR_JSON="${ch_err_fields[2]}"
+  fi
+fi
+
 # ---- atomic result-file append --------------------------------------
 
 lock_file="$result_file.lock"
@@ -5495,6 +5640,29 @@ if dispatch_timeout_seconds_arg:
 # presence never changes exit_code/status (a failed dispatch stays failed).
 if route_resolution_sha256_arg:
     entry["route_resolution_sha256"] = route_resolution_sha256_arg
+
+# Issue #129 (opt-in capture hygiene) — record the finalized-capture metadata
+# and the committed-transcript hash on the dispatch-result row. Present only
+# when hygiene was applied (env set by the finalization choke point above);
+# absent otherwise so default-off result shapes stay byte-compatible.
+# raw_output_hash / stderr_hash above already bind the committed (possibly
+# gzipped) bytes; transcript_or_log_sha256 keeps the `sha256:` prefix here to
+# match the result's other hash fields.
+_ch_streams = {}
+for _ch_key, _ch_raw in (
+    ("transcript", os.environ.get("CAPTURE_HYGIENE_TRANSCRIPT_JSON", "")),
+    ("stderr", os.environ.get("CAPTURE_HYGIENE_STDERR_JSON", "")),
+):
+    if _ch_raw:
+        try:
+            _ch_streams[_ch_key] = json.loads(_ch_raw)
+        except (ValueError, TypeError):
+            pass
+if _ch_streams:
+    entry["capture_hygiene"] = {"policy_version": 1, **_ch_streams}
+_ch_transcript_sha = os.environ.get("CAPTURE_HYGIENE_TRANSCRIPT_SHA256", "")
+if _ch_transcript_sha:
+    entry["transcript_or_log_sha256"] = _ch_transcript_sha
 
 # F36 (v1.7.0) — raw-transcript promotion + Gemini stderr-429 shape-
 # gating provenance. Emitted only when the corresponding recovery
@@ -6024,6 +6192,28 @@ if recovery_caveat:
     entry["recovery_caveat"] = recovery_caveat
 if gemini_429_caveat:
     entry["gemini_429_caveat"] = gemini_429_caveat
+
+# Issue #129 (opt-in capture hygiene) — record the finalized-capture metadata
+# and the committed-transcript hash on the receipt (env set by the dispatcher's
+# finalization choke point). Present only when hygiene was applied; absent for
+# legacy/default-off rows, which validate and verify unchanged. stderr_sha256
+# above already binds the finalized stderr bytes; transcript_or_log_sha256 binds
+# the committed transcript_or_log_path bytes (gzip bytes when compressed).
+_ch_streams = {}
+for _ch_key, _ch_raw in (
+    ("transcript", os.environ.get("CAPTURE_HYGIENE_TRANSCRIPT_JSON", "")),
+    ("stderr", os.environ.get("CAPTURE_HYGIENE_STDERR_JSON", "")),
+):
+    if _ch_raw:
+        try:
+            _ch_streams[_ch_key] = json.loads(_ch_raw)
+        except (ValueError, TypeError):
+            pass
+if _ch_streams:
+    entry["capture_hygiene"] = {"policy_version": 1, **_ch_streams}
+_ch_transcript_sha = os.environ.get("CAPTURE_HYGIENE_TRANSCRIPT_SHA256", "")
+if _ch_transcript_sha:
+    entry["transcript_or_log_sha256"] = strip_sha_prefix(_ch_transcript_sha)
 
 # S6a — attested third-party route receipts. Only emitted for the named
 # GLM/Neuralwatt/OpenCode profile; advisory OpenCode routes never append

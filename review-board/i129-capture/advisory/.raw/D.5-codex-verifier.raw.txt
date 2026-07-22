@@ -1,0 +1,3 @@
+# codex D.5 verifier produced NO promotable output (route-degraded; rc=1, no timeout, 0 bytes).
+# Third consecutive route-degradation this session (B.1, D.2, D.5) on review workloads;
+# liveness fine. Recorded route-degraded, NOT a verdict.

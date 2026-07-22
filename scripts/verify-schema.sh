@@ -62,6 +62,99 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   check-jsonschema --schemafile "$receipt_schema" "$grandfathered_receipt"
   echo "verify-schema: OK (SC-7 grandfathered pre-L4 receipt validates unchanged)"
 
+  # Issue #129 (opt-in capture hygiene) — additive receipt fields.
+  hygiene_pass_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-pass.yaml"
+  echo "verify-schema: validating capture-hygiene positive receipt $hygiene_pass_receipt against $receipt_schema"
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_pass_receipt"
+  echo "verify-schema: OK (capture-hygiene transcript_or_log_sha256 + capture_hygiene block accepted)"
+
+  hygiene_missing_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-missing-committed-bytes.yaml"
+  echo "verify-schema: validating capture-hygiene required-field rejection for $hygiene_missing_receipt against $receipt_schema"
+  hygiene_missing_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-missing.XXXXXX")"
+  trap 'rm -f "$hygiene_missing_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_missing_receipt" >"$hygiene_missing_output" 2>&1
+  hygiene_missing_status=$?
+  set -e
+  if [[ "$hygiene_missing_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — capture_hygiene entry missing committed_bytes was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "'committed_bytes' is a required property" "$hygiene_missing_output"; then
+    echo "verify-schema: FAILED — capture-hygiene required-field regression did not emit the expected diagnostic." >&2
+    sed 's/^/  /' "$hygiene_missing_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_missing_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene required-field regression rejected)"
+
+  hygiene_unknown_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-unknown-key.yaml"
+  echo "verify-schema: validating capture-hygiene closed-object rejection for $hygiene_unknown_receipt against $receipt_schema"
+  hygiene_unknown_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-unknown.XXXXXX")"
+  trap 'rm -f "$hygiene_unknown_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_unknown_receipt" >"$hygiene_unknown_output" 2>&1
+  hygiene_unknown_status=$?
+  set -e
+  if [[ "$hygiene_unknown_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — capture_hygiene entry with an undeclared field was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "Additional properties are not allowed ('bogus_undeclared_field' was unexpected)" "$hygiene_unknown_output"; then
+    echo "verify-schema: FAILED — capture-hygiene closed-object regression did not emit the expected diagnostic." >&2
+    sed 's/^/  /' "$hygiene_unknown_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_unknown_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene closed-object regression rejected)"
+
+  hygiene_nohash_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-block-without-hash.yaml"
+  echo "verify-schema: validating capture-hygiene block-without-hash rejection for $hygiene_nohash_receipt against $receipt_schema"
+  hygiene_nohash_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-nohash.XXXXXX")"
+  trap 'rm -f "$hygiene_nohash_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_nohash_receipt" >"$hygiene_nohash_output" 2>&1
+  hygiene_nohash_status=$?
+  set -e
+  if [[ "$hygiene_nohash_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — a capture_hygiene.transcript block without transcript_or_log_sha256 was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "transcript_or_log_sha256" "$hygiene_nohash_output"; then
+    echo "verify-schema: FAILED — capture-hygiene block-without-hash regression did not name transcript_or_log_sha256." >&2
+    sed 's/^/  /' "$hygiene_nohash_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_nohash_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene block-without-hash P1-1 regression rejected)"
+
+  # Issue #129 R2-2 (second maintainer falsification re-review) — the stderr half
+  # of P1-1: a capture_hygiene.stderr sub-block (+ stderr_sha256) without
+  # stderr_path must be rejected (schema allOf + reverse dependency).
+  hygiene_stderr_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-stderr-without-path.yaml"
+  echo "verify-schema: validating capture-hygiene stderr-without-path rejection for $hygiene_stderr_receipt against $receipt_schema"
+  hygiene_stderr_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-stderr.XXXXXX")"
+  trap 'rm -f "$hygiene_stderr_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_stderr_receipt" >"$hygiene_stderr_output" 2>&1
+  hygiene_stderr_status=$?
+  set -e
+  if [[ "$hygiene_stderr_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — a capture_hygiene.stderr block without stderr_path was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "stderr_path" "$hygiene_stderr_output"; then
+    echo "verify-schema: FAILED — capture-hygiene stderr-without-path regression did not name stderr_path." >&2
+    sed 's/^/  /' "$hygiene_stderr_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_stderr_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene stderr-without-path R2-2 regression rejected)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT

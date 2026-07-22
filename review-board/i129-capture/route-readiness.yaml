@@ -1,0 +1,79 @@
+# i129-capture — per-seat route readiness + board outcome.
+#
+# UPDATE (2026-07-22): the maintainer AUTHORIZED external Board-C transmission and
+# the advisory board RAN — B.1 (round 1) -> fixes -> D.2 (round 2) -> fixes -> D.5
+# (round 3, ceiling). Per-round route feasibility + verdicts are recorded in the
+# advisory/*-provider-limited-record.yaml files. Strict-P3 is HELD (quorum never
+# reached: only gemini/AGY completed; codex route-degraded every round;
+# glm/NeuralWatt creds-absent every round). There is NO provider-wide or
+# slice-wide availability boolean — readiness is per exact account / provider /
+# family / model / connector, per seat, per attempt (recorded below + per round).
+#
+# The author family (claude / Anthropic) is EXCLUDED from every countable
+# certifying seat and is therefore not listed as a review seat here.
+deliverable_id: i129-capture
+board_tier: board-c-strict-p3
+external_transmission_authorized: true    # authorized 2026-07-22; advisory board ran
+external_rounds_consumed: 3               # B.1=1, D.2=2, D.5=3 (ceiling reached; no Round 4)
+round_ceiling: 3
+strict_p3_certified: false                # HELD — quorum (>=3 route-ready non-author families) never reached
+board_outcome: HELD
+provider_wide_availability_boolean: forbidden
+# Per-round immutable targets: B.1=e4c3c75; D.2=cfe6d0d; D.5=1f06ce9. See the
+# advisory/B.1|D.2|D.5-provider-limited-record.yaml files for per-seat detail.
+target_sha: 1f06ce970783fe2fcf2bee7c15111395aaf38cb4   # final (D.5) reviewed target
+
+seats:
+  - phase: B.1
+    role: peer
+    family: codex
+    provider: codex
+    account: <maintainer-provisioned at authorization>
+    connector: codex-cli
+    model: <resolved at probe>
+    cli_version: "0.144.6"
+    readiness:
+      observed: true
+      observation_time: "2026-07-22T11:56Z..15:16Z"
+      route_ready_review: false   # liveness OK (~8s) but no promotable output on review workloads (all 3 rounds)
+      retry_policy: substrate-recovery-required
+      expiry: re-observe per round
+      note: "route-degraded on review workloads every round; not a countable seat. See advisory/*-provider-limited-record.yaml."
+  - phase: B.1
+    role: alignment
+    family: gemini
+    provider: gemini
+    account: <maintainer-provisioned at authorization>
+    connector: agy   # Gemini-family work runs on the AGY execution-CLI substrate
+    model: <resolved at probe>
+    cli_version: "1.0.8"   # ADVISORY direct-invocation only; a CERTIFYING gemini seat requires AGY >= 1.1.1 (gated)
+    readiness:
+      observed: true
+      observation_time: "2026-07-22T11:56Z..15:16Z"
+      route_ready_review: true   # completed advisory reviews all 3 rounds (B.1/D.2/D.5)
+      retry_policy: re-observe per round
+      expiry: re-observe per round
+      note: "completed ADVISORY reviews (AGY 1.0.8). NOT a certifying seat — certifying dispatch requires AGY >= 1.1.1. See advisory/*-provider-limited-record.yaml."
+  - phase: B.1
+    role: adversarial
+    family: glm
+    provider: neuralwatt
+    account: <maintainer-provisioned at authorization>
+    connector: opencode   # GLM via the attested OpenCode/NeuralWatt route
+    model: <resolved at probe>
+    cli_version: "1.18.3"   # opencode present; NeuralWatt credentials absent
+    readiness:
+      observed: true
+      observation_time: "2026-07-22T11:55Z"
+      route_ready_review: false   # route-blocked: NeuralWatt credentials absent (no .llm-dev/*.env); not transmitted any round
+      retry_policy: maintainer-provisioned-credentials-required
+      expiry: re-observe when creds provisioned
+      note: "route-blocked (missing-auth) every round. See advisory/*-provider-limited-record.yaml."
+
+# D.2 and D.5 reuse the same three non-author families (roles permuted per the
+# manifest model_assignments) and each (re-)review round MUST bind a NEW immutable
+# target SHA and a NEW per-seat execution attempt / route resolution.
+notes: >-
+  If, once authorized, Round 3 still has a blocker or quorum is infeasible,
+  certification is HELD and the decision returns to the maintainer. Never invent,
+  upgrade, or silently substitute evidence, and never create a Round 4.

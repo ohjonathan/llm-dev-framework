@@ -46,7 +46,7 @@ squash `a5bb81f8` (2026-07-20), under **explicit maintainer merge authority**. T
 maintainer-directed **local PR-review corrections** (R1, R2 — NOT external lifecycle-board rounds). It
 was a **light slice — no strict-P3 board dispatched, 0 external review rounds, not certified, telemetry
 never evidence**; **issue #123 is CLOSED/COMPLETED** (auto-closed by the merged PR). Slice 4,
-**`i124-fb`** (V2-I124 / #124), is now **MERGED** — PR [#245](https://github.com/ohjonathan/llm-dev-framework/pull/245) squash `6746e256` (2026-07-22; final source head `f577264e`), under an **explicit maintainer merge-override with strict-P3 certification HELD** (not certified). The read-only, advisory `scripts/llm-dev provider-fallback-state` per-seat provider/route state timeline + 74-assertion deterministic fixture landed after local PR-review / advisory-finding corrections (R1–R6) and **two maintainer-authorized advisory, provider-limited B.1 rounds (2 of 3 external; round 2 = maintainer-approved limited 2-family; codex completed both, gemini/AGY + glm/NeuralWatt route-blocked, no strict-P3 board completed; 1 round remained at merge)**; **issue #124 is CLOSED/COMPLETED** (auto-closed by the merged PR). The next sequential slice, **`i129-capture`**, is **UNSTARTED** (not authorized by this closeout). See
+**`i124-fb`** (V2-I124 / #124), is now **MERGED** — PR [#245](https://github.com/ohjonathan/llm-dev-framework/pull/245) squash `6746e256` (2026-07-22; final source head `f577264e`), under an **explicit maintainer merge-override with strict-P3 certification HELD** (not certified). The read-only, advisory `scripts/llm-dev provider-fallback-state` per-seat provider/route state timeline + 74-assertion deterministic fixture landed after local PR-review / advisory-finding corrections (R1–R6) and **two maintainer-authorized advisory, provider-limited B.1 rounds (2 of 3 external; round 2 = maintainer-approved limited 2-family; codex completed both, gemini/AGY + glm/NeuralWatt route-blocked, no strict-P3 board completed; 1 round remained at merge)**; **issue #124 is CLOSED/COMPLETED** (auto-closed by the merged PR). The next sequential slice, **`i129-capture`** (V2-I129 / #129, opt-in capture hygiene), is now **IN PROGRESS** — draft PR [#248](https://github.com/ohjonathan/llm-dev-framework/pull/248) against `main`, **strict-P3 certification HELD / none claimed**. An advisory, provider-limited board ran (3 external rounds B.1/D.2/D.5; only gemini/AGY completed each round, so strict-P3's ≥3-family quorum was never reached), followed by maintainer PR-review falsification corrections; **#129 stays OPEN until the PR merges** (see the corrected narrative + register row later in this file). See
 the Move-4 closeout note below,
 [`docs/logs/2026-07-18_close-move-4.md`](../logs/2026-07-18_close-move-4.md),
 [`docs/logs/2026-07-18_i94-route.md`](../logs/2026-07-18_i94-route.md),
@@ -125,7 +125,7 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | EH-12 | 6 / `eh9-eh12` | table-driven runner merged (PR #241 squash `664998a6`); complete | Table-driven runner merged; EH-12 complete | Shares one sequential slice with #138; `python_fixtures=()` runner + `examples/eh12-runner-order-fixture.sh` | done — complete; cert HELD |
 | #123 | 6 / `i123-tele` | MERGED (PR #243 squash `a5bb81f8`, 2026-07-20); #123 CLOSED completed | Advisory telemetry merged; close | `scripts/dispatch-telemetry.py` + `llm-dev` wiring; `examples/i123-dispatch-telemetry-fixture.py` (47 assertions) registered via EH-12 | done — light/advisory, 0 external rounds, not strict-P3 certified; #123 CLOSED |
 | #124 | 6 / `i124-fb` | MERGED (PR #245 squash `6746e256`, 2026-07-22); #124 CLOSED completed | Board-C residual merged; close | Operator recipe + per-phase/round/seat state; read-only `scripts/llm-dev provider-fallback-state` + 74-assertion fixture; two advisory provider-limited B.1 rounds (2 of 3; codex completed both, gemini/AGY+glm route-blocked; no strict-P3 board; 1 round remained at merge) | done — Board-C maintainer merge-override, certification HELD (not strict-P3 certified); #124 CLOSED |
-| #129 | 6 / `i129-capture` | open | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC | pending |
+| #129 | 6 / `i129-capture` | open — implementation drafted (draft PR #248); advisory board ran (3 rounds), strict-P3 HELD | Receipt/verifier board merged; close | Orthogonal to #214's relocation RFC. Opt-in, default-off capture hygiene (deterministic head/tail truncation + gzip, finalized & hashed before the receipt append) + additive `transcript_or_log_sha256`/`capture_hygiene` receipt metadata + additive `verify-lifecycle`/`verify-family-dispatch` checks; default-off byte-for-byte compatible; every historical receipt/artifact unchanged; no schema-version bump. Full receipt/verifier Board C — maintainer-authorized ADVISORY, provider-limited board ran **B.1 → D.2 → D.5 (3 external rounds, ceiling)**; only gemini/AGY (advisory, 1.0.8) completed, codex route-degraded every round, glm/NeuralWatt creds-absent → **strict-P3 quorum never reached, HELD / not claimed** (no `strict_p3_review_complete`). All advisory findings + a maintainer PR-review falsification pass (4 P1 + 3 P2) fixed on the branch. #129 remains OPEN until the PR merges. | in progress — advisory board ran (3 rounds), cert HELD |
 | #87 | 6 / `i87-lean` | open | Board-C prompt-mode slice merged; close | Explicit implementation target | pending |
 | EH-15-C | 6 / `i125-eh15c` | open | Selected low-false-positive lints merged; mark complete | Shares one verifier slice with #125 | pending |
 
@@ -417,7 +417,20 @@ read-only advisory `provider-fallback-state` per-seat state timeline + 74-assert
 after **two advisory provider-limited B.1 rounds (2 of 3 external; codex completed both, gemini/AGY
 + glm/NeuralWatt route-blocked, no strict-P3 board completed; 1 round remained at merge)** and local
 corrections R1–R6; **#124 CLOSED/COMPLETED** (auto-closed by the merged PR). The next sequential
-slice, **`i129-capture`**, is **UNSTARTED**.
+slice, **`i129-capture`** (V2-I129 / #129), is now **IMPLEMENTATION-IN-PROGRESS** — drafted on
+`claude/i129-capture` from `origin/main@6ae22f17` (PR #247 merge) as a **draft PR** carrying opt-in,
+default-off capture hygiene (deterministic head/tail truncation + gzip, finalized & hashed before the
+receipt append; additive `transcript_or_log_sha256`/`capture_hygiene` receipt metadata + verifier
+checks; default-off byte-for-byte compatible; every historical receipt/artifact unchanged; no
+schema-version bump). It is a **full receipt/verifier Board C** slice; the maintainer subsequently
+**authorized external transmission and an ADVISORY, provider-limited board RAN — B.1 → fixes → D.2 →
+fixes → D.5, 3 external rounds (ceiling reached, no Round 4)**. Only ONE route-ready non-author family
+(gemini/AGY, advisory, AGY 1.0.8) completed; codex was route-degraded on review workloads every round
+and glm/NeuralWatt was route-blocked (credentials absent), so strict-P3's ≥3-family quorum was **never
+reached → certification HELD / not claimed** (no `strict_p3_review_complete`). Every advisory finding,
+plus a later maintainer PR-review falsification pass (4 P1 + 3 P2 findings at `9e53603`, a local
+PR-review correction — not a Round 4), was fixed on the branch. **#129 remains OPEN** until the
+implementation PR merges. The following slices, **`i87-lean`** and **`i125-eh15c`**, remain **UNSTARTED**.
 
 Rows run one at a time in tracker order under the strict sequential ruling.
 

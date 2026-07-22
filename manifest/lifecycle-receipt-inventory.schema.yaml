@@ -203,6 +203,12 @@ properties:
       dependencies:
         stderr_path:
           - stderr_sha256
+        # R2-2: reverse coupling — a stderr hash is meaningless without the path
+        # it binds, so a receipt cannot carry stderr_sha256 (or a
+        # capture_hygiene.stderr block, via the allOf below) while dropping
+        # stderr_path.
+        stderr_sha256:
+          - stderr_path
         serving_provider:
           - evidence_trust_tier
         wire_protocol:
@@ -228,6 +234,15 @@ properties:
         # only the co-dependence is enforced WHEN the hash is present.
         coverage_manifest_sha256:
           - coverage_manifest_path
+        # Issue #129 (opt-in capture hygiene, additive, no schema-version bump):
+        # a committed-transcript content hash is meaningless without the path it
+        # binds. Both fields stay OPTIONAL overall (SC-7 grandfathering — legacy
+        # receipts carry neither); only this co-dependence is enforced WHEN the
+        # hash is present. Mirrors the coverage_manifest_sha256 precedent above.
+        # NOTE: the reverse (path -> sha) is deliberately NOT declared, so every
+        # legacy row carrying transcript_or_log_path without a hash still validates.
+        transcript_or_log_sha256:
+          - transcript_or_log_path
       properties:
 
         run_id:
@@ -580,6 +595,98 @@ properties:
           type: string
           pattern: "^(sha256:)?[0-9a-f]{64}$"
 
+        transcript_or_log_sha256:
+          description: |
+            (Issue #129, opt-in capture hygiene — additive, no schema-version
+            bump) Optional sha256 of the COMMITTED transcript_or_log_path bytes
+            (the gzip bytes when compression: gzip). Same optional-`sha256:`-
+            prefix discipline as stderr_sha256; verify-lifecycle.sh recomputes
+            and compares it against the on-disk committed bytes. Absent on
+            legacy / default-off receipts, which validate and verify unchanged
+            and are NEVER restamped (SC-7). Distinct from raw_transcript_sha256,
+            whose F36 promotion-time semantics are unchanged.
+          type: string
+          pattern: "^(sha256:)?[0-9a-f]{64}$"
+
+        capture_hygiene:
+          description: |
+            (Issue #129, opt-in capture hygiene — additive, no schema-version
+            bump) Closed metadata block describing the deterministic head/tail
+            truncation and/or gzip applied to the committed transcript / stderr
+            captures BEFORE this row was written. OPT-IN: absent on legacy /
+            default-off receipts, which validate and verify unchanged. A
+            sub-block is present for a stream ONLY when that stream was
+            hygienized; verify-lifecycle.sh enforces that a sub-block co-exists
+            with that capture's path + content hash, that a `.gz` committed path
+            carries a gzip sub-block, and that the recorded counts / flags /
+            compression mode / marker / extension agree with the committed and
+            decompressed bytes. Never a strict-P3 cardinality axis; never
+            certification input; the omitted middle of a truncated capture is
+            honestly recorded and is not claimed as complete evidence.
+          type: object
+          additionalProperties: false
+          properties:
+            policy_version:
+              description: Capture-hygiene policy version (currently 1).
+              type: integer
+              minimum: 1
+            transcript: &capture_hygiene_entry
+              description: |
+                Per-capture hygiene metadata. All byte counts are integers >= 0.
+                marker is present only when truncated is true. compression is
+                `none` (stored verbatim) or `gzip` (committed as a `.gz`
+                artifact). extension is the committed file's suffix (e.g. `.txt`
+                or `.gz`). original_sha256 (optional) is the pre-hygiene digest.
+              type: object
+              additionalProperties: false
+              required:
+                - truncated
+                - compression
+                - original_bytes
+                - retained_bytes
+                - omitted_bytes
+                - head_bytes
+                - tail_bytes
+                - final_uncompressed_bytes
+                - committed_bytes
+                - extension
+              properties:
+                truncated:
+                  type: boolean
+                compression:
+                  type: string
+                  enum: [none, gzip]
+                original_bytes:
+                  type: integer
+                  minimum: 0
+                retained_bytes:
+                  type: integer
+                  minimum: 0
+                omitted_bytes:
+                  type: integer
+                  minimum: 0
+                head_bytes:
+                  type: integer
+                  minimum: 0
+                tail_bytes:
+                  type: integer
+                  minimum: 0
+                final_uncompressed_bytes:
+                  type: integer
+                  minimum: 0
+                committed_bytes:
+                  type: integer
+                  minimum: 0
+                extension:
+                  type: string
+                  pattern: "^\\.[A-Za-z0-9.]+$"
+                marker:
+                  type: string
+                original_sha256:
+                  type: string
+                  pattern: "^(sha256:)?[0-9a-f]{64}$"
+            stderr: *capture_hygiene_entry
+
         started_at:
           description: ISO-8601 UTC timestamp of dispatch start.
           type: string
@@ -928,6 +1035,28 @@ properties:
               - endpoint_origin_hash
               - endpoint_origin_label
               - endpoint_origin_public_url
+        # Issue #129 P1-1 (maintainer falsification review): a capture_hygiene
+        # sub-block for a stream is only meaningful with the committed-content
+        # hash binding that stream's bytes. Require the hash whenever the
+        # corresponding sub-block is present (plain truncation-only too, not just
+        # gzip). Absent capture_hygiene => neither required (legacy / default-off
+        # rows validate unchanged; SC-7 grandfathering).
+        - if:
+            required: [capture_hygiene]
+            properties:
+              capture_hygiene:
+                required: [transcript]
+          then:
+            required: [transcript_or_log_path, transcript_or_log_sha256]
+        - if:
+            required: [capture_hygiene]
+            properties:
+              capture_hygiene:
+                required: [stderr]
+          then:
+            # R2-2: the nested stderr block is meaningless without BOTH the path
+            # it describes and the hash that binds it.
+            required: [stderr_path, stderr_sha256]
 
   # -------------------------------------------------------------------
   # v3 (v1.9.5, framework-slice self-receipting) — top-level array of

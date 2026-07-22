@@ -1,0 +1,48 @@
+I will start by listing the contents of the workspace directory to locate the mentioned file.
+I will list the contents of the `review-board` directory to find the mentioned file or subdirectories.
+I will list the contents of the `review-board/i129-capture` directory to find the specified file or potential advisory subdirectories.
+I will list the contents of the `review-board/i129-capture/advisory` directory.
+I will view the contents of the file `B.1-gemini-alignment.prompt.md` to see what alignment task we need to perform.
+I will view the next segment of the prompt file (lines 801 to 1600).
+I will view lines 1601 to 2082 of `B.1-gemini-alignment.prompt.md` to see the rest of the implementation diff.
+I will view the final lines of `B.1-gemini-alignment.prompt.md` to see the complete instructions.
+I will read the `local-self-review.md` file to understand the author's perspective and any self-identified limitations or context.
+I will search for the definition and usages of `raw_rel_dir` in `dispatch-family-review.sh`.
+I will view lines 5250 to 5350 of `scripts/dispatch-family-review.sh` to check the context of capture hygiene finalization.
+I will search for occurrences of `raw_output_hash` or `stderr_hash` in `scripts/dispatch-family-review.sh` to understand when they are normally computed relative to capture hygiene.
+I will view lines 4530 to 4560 of `scripts/dispatch-family-review.sh` to check the default (non-hygiene) hashing of stdout/stderr.
+I will search for `stderr_hash` in `dispatch-family-review.sh` to ensure all usages downstream of the capture hygiene block are consistent.
+I will view lines 6020 to 6050 of `scripts/dispatch-family-review.sh` to check the context of line 6033.
+I will view lines 5980 to 6020 of `scripts/dispatch-family-review.sh` to see the command signature that receives these variables.
+I will view lines 6051 to 6150 of `scripts/dispatch-family-review.sh` to trace how those arguments are mapped to fields inside the python-based receipt appender.
+I will view lines 4890 to 4930 of `scripts/verify-family-dispatch.sh` to see the context of the redaction re-scan.
+I will search for `capture_hygiene` in `verify-family-dispatch.sh` to see if it is parsed from the result YAML.
+I will search for `failed_row` in `scripts/llm-dev` to see how it is retrieved and check for any potential bugs.
+I will view lines 1360 to 1420 of `scripts/llm-dev` to see how `attempt_row` and `fallback_row` are defined.
+I will view lines 1460 to 1490 of `scripts/llm-dev` to see the actual implementation of carrying forward the `capture_hygiene` block and transcript sha in fallback-receipt.
+I will view lines 1320 to 1360 of `scripts/llm-dev`.
+I will search for `raw_output_hash` in `scripts/llm-dev` to check if it's used elsewhere or if it's missing from `attempt_row`/`fallback_row`.
+I will view lines 1420 to 1460 of `scripts/llm-dev` to check the keys written for fallback rows in `dispatch-result.yaml`.
+I will search for `transcript_or_log_sha256` in `verify-family-dispatch.sh` to see if it is checked there.
+I will search for occurrences of `gemini` in relation to `raw_stdout` or similar variables in `dispatch-family-review.sh` to see if there is any other skip logic.
+I will search for `verify_capture_hygiene_block` in `scripts/verify-lifecycle.sh` to check the context of its calls.
+I will view lines 2070 to 2150 of `scripts/verify-lifecycle.sh` to see the context around the `verify_capture_hygiene_block` calls.
+I will search for `validate_declared_sha` in `verify-lifecycle.sh` to see how it behaves when the sha is absent.
+I will view lines 340 to 370 of `verify-lifecycle.sh` to check `validate_declared_sha` behavior.
+I will view lines 2095 to 2125 of `scripts/verify-lifecycle.sh` to see the original logic for stderr validation.
+VERDICT: Request changes
+
+BLOCKERS:
+1. `scripts/verify-lifecycle.sh:verify_capture_hygiene_block` — **Bypass of truncation tracking (treating truncated evidence as complete)**: If a capture file is truncated and contains the truncation marker magic `LLM-DEV-CAPTURE-HYGIENE-TRUNCATION-v1`, but a malicious actor or buggy sibling writer omits the `capture_hygiene` block from the receipt, `verify_capture_hygiene_block` skips validation because `hygiene_sub` is not a dict and the file is not a `.gz` file. The verifier will silently treat this truncated file as complete, non-truncated evidence. 
+   * *Remediation*: The verifier must scan the uncompressed capture bytes for `b"LLM-DEV-CAPTURE-HYGIENE-TRUNCATION-v1"`. If present but `hygiene_sub` is not a dict or `hygiene_sub.get("truncated")` is not `True`, verification must fail.
+2. `scripts/_lib/capture_hygiene.py:validate_capture_hygiene` — **Forgery of marker content**: The verifier checks that the marker in the file matches the `marker` string in the metadata, but it never checks that the `marker` string itself is consistent with the metadata block's counts (`original_bytes`, `head_bytes`, etc.) and `original_sha256`. A user could forge the counts/hash printed inside the marker text (and update the file accordingly) to differ from the metadata block, and the verifier would accept it.
+   * *Remediation*: Reconstruct the expected marker using `build_marker` with the metadata's counts and `original_sha256` (if present) and verify that it matches the metadata's `marker` string.
+
+NITS:
+1. `scripts/verify-family-dispatch.sh:L4923-L4926` — **Zip-bomb vulnerability during re-scan**: When checking for secrets without declared metadata, the script invokes `load_committed_capture` with `max_decompressed_bytes=_ch.ABS_MAX_DECOMPRESS_BYTES` (2 GiB - 1). A highly compressed zip bomb could consume up to 2 GiB of memory, triggering an Out-Of-Memory (OOM) crash on memory-constrained systems. A more conservative limit (e.g. 50 MB or 100 MB) should be used as a default fallback instead.
+2. `scripts/_lib/capture_hygiene.py:validate_capture_hygiene` — **Negative count validation**: While the schema restricts counts to `minimum: 0`, checking `if any(v < 0 for v in counts.values())` in Python adds robust defense-in-depth against malicious schema-bypass inputs.
+3. `scripts/llm-dev:L1787-L1794` — **Stale transcript_or_log_sha256 in dispatch result**: When `repair-redispatch` re-freezes a capture, it updates `new_receipt["transcript_or_log_sha256"]` and `matching_row["raw_output_hash"]`, but leaves `matching_row["transcript_or_log_sha256"]` untouched. If the old result row had `transcript_or_log_sha256`, it will now be stale.
+
+NOTES:
+* The design of opt-in, default-off capture hygiene is clean and achieves byte-for-byte legacy compatibility.
+* Using a single python module (`capture_hygiene.py`) as the source of truth for both the producer and verifiers is highly effective.
