@@ -2008,23 +2008,24 @@ if freeze_new_captures:
     matching_row["raw_output_hash"] = f"sha256:{raw_hash}"
     new_receipt["transcript_or_log_path"] = rel_to_repo(raw_target)
     frozen["raw"] = rel_to_repo(raw_target)
-    # Issue #129: carry the capture-hygiene metadata + committed-transcript hash
-    # onto the repaired receipt/result. copy_capture copies the bytes verbatim,
-    # so counts / committed_bytes / compression are unchanged and the recomputed
-    # raw_hash binds the same committed bytes. Required so a re-frozen `.gz`
-    # transcript still satisfies verify-lifecycle's path+hash+block co-dependence
-    # (no silent metadata drop). Additive: legacy receipts carry neither field.
-    _old_hygiene = old_receipt.get("capture_hygiene") if isinstance(old_receipt, dict) else None
-    if isinstance(_old_hygiene, dict):
-        new_receipt["capture_hygiene"] = _old_hygiene
-        matching_row["capture_hygiene"] = _old_hygiene
-    if str(raw_target).endswith(".gz") or _old_hygiene is not None \
-            or (isinstance(old_receipt, dict) and old_receipt.get("transcript_or_log_sha256")) \
-            or matching_row.get("transcript_or_log_sha256"):
+    # Issue #129 (P1-4, maintainer falsification review): carry the MATCHED NEW
+    # result row's capture-hygiene block onto the repaired receipt. That block
+    # describes the bytes we just copied (copy_capture copies matching_row's
+    # capture verbatim, so counts / committed_bytes / compression are unchanged),
+    # and the recomputed raw_hash binds those same committed bytes. NEVER stamp
+    # the OLD receipt's block: old and new captures may use different policies /
+    # sizes, which would make the receipt describe bytes it does not contain
+    # (committed-size / final-size mismatch). matching_row already carries its own
+    # (correct) block; leave it in place. Additive: legacy rows carry neither field.
+    _new_hygiene = matching_row.get("capture_hygiene")
+    if isinstance(_new_hygiene, dict):
+        new_receipt["capture_hygiene"] = _new_hygiene
+    if str(raw_target).endswith(".gz") or isinstance(_new_hygiene, dict) \
+            or matching_row.get("transcript_or_log_sha256") \
+            or new_receipt.get("transcript_or_log_sha256"):
         new_receipt["transcript_or_log_sha256"] = raw_hash
-        # Refresh the result row's committed-transcript hash too (bytes were
-        # copied verbatim, so this equals the recomputed raw_hash) — never leave
-        # a stale transcript_or_log_sha256 on the re-frozen result row.
+        # Refresh the result row's committed-transcript hash too (verbatim copy =>
+        # equals the recomputed raw_hash) — never leave a stale value.
         matching_row["transcript_or_log_sha256"] = f"sha256:{raw_hash}"
 
     stderr_ref = matching_row.get("stderr_path") or new_receipt.get("stderr_path")

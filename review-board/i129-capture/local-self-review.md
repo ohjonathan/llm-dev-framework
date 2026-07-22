@@ -4,11 +4,20 @@
 **Author family:** Claude/Anthropic (self-authored). **Excluded** from every
 countable certifying seat.
 **Posture:** full receipt/verifier **Board C**; strict-P3 certification **HELD**,
-none claimed. **No board has run** — external transmission is not authorized by
-the implementing kickoff; **0 external review rounds consumed**. This note and
-the deterministic fixture are interim, **non-certifying** evidence; they do not
-substitute for a completed strict-P3 Board C and manufacture no lifecycle receipt
-or certification.
+none claimed. The maintainer AUTHORIZED external transmission and an **ADVISORY,
+provider-limited board RAN — 3 external rounds consumed (B.1 → fixes → D.2 →
+fixes → D.5; ceiling reached, no Round 4)**. Across all three rounds only ONE
+route-ready non-author family (gemini/AGY, advisory, AGY 1.0.8) completed; codex
+was route-degraded on review workloads every round and glm/NeuralWatt was
+route-blocked (credentials absent), so strict-P3's ≥3-family quorum was **never
+reached**. This note, the deterministic fixture, and the advisory reviews are
+interim, **non-certifying** evidence; they do not substitute for a completed
+strict-P3 Board C and manufacture no lifecycle receipt or certification. The
+canonical lifecycle verifier does not emit `strict_p3_review_complete` here. A
+subsequent maintainer PR-review (falsification pass at target `9e53603`) raised 4
+P1 + 3 P2 findings, all fixed on the branch (a local PR-review correction, NOT an
+external board round). See `advisory/*-provider-limited-record.yaml` and
+`docs/reviews/i129-capture-{B.1,D.2,D.5}-advisory-verdict.md`.
 
 ## Scope actually implemented
 
@@ -57,9 +66,15 @@ closure.
 
 ## Next maintainer decision
 
-Authorize external Board-C transmission (B.1 → fixes → D.2 → fixes → D.5 against
-fresh immutable target SHAs, hard ceiling 3 rounds) **or** request corrections.
-The prepared-but-untransmitted packet + per-seat route readiness are recorded in
-this directory ([`route-readiness.yaml`](route-readiness.yaml)); the receipt
-inventory ([`lifecycle-receipts.yaml`](lifecycle-receipts.yaml)) is empty because
-no board has run.
+The advisory board has run to D.5 (3 rounds, ceiling) and the maintainer PR-review
+findings are fixed; strict-P3 is HELD. The maintainer decides: authorize a future
+strict-P3 board once ≥3 non-author families are route-ready (codex review-workload
+recovery + NeuralWatt credentials + AGY ≥ 1.1.1 for a certifying gemini seat)
+against a fresh immutable target, **or** merge PR #248 under explicit maintainer
+authority with certification recorded HELD (i150 / i122 / i124-fb precedent). The
+per-round route readiness + verdicts are in this directory
+([`route-readiness.yaml`](route-readiness.yaml), `advisory/`); the strict-P3
+receipt inventory ([`lifecycle-receipts.yaml`](lifecycle-receipts.yaml)) is empty
+because the completed reviews are **advisory / non-evidentiary** — no strict-P3
+board (≥3 route-ready non-author families) completed, so no lifecycle receipt was
+appended.

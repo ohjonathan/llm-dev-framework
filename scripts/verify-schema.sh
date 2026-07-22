@@ -110,6 +110,27 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   trap - EXIT
   echo "verify-schema: OK (capture_hygiene closed-object regression rejected)"
 
+  hygiene_nohash_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-block-without-hash.yaml"
+  echo "verify-schema: validating capture-hygiene block-without-hash rejection for $hygiene_nohash_receipt against $receipt_schema"
+  hygiene_nohash_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-nohash.XXXXXX")"
+  trap 'rm -f "$hygiene_nohash_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_nohash_receipt" >"$hygiene_nohash_output" 2>&1
+  hygiene_nohash_status=$?
+  set -e
+  if [[ "$hygiene_nohash_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — a capture_hygiene.transcript block without transcript_or_log_sha256 was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "transcript_or_log_sha256" "$hygiene_nohash_output"; then
+    echo "verify-schema: FAILED — capture-hygiene block-without-hash regression did not name transcript_or_log_sha256." >&2
+    sed 's/^/  /' "$hygiene_nohash_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_nohash_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene block-without-hash P1-1 regression rejected)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT

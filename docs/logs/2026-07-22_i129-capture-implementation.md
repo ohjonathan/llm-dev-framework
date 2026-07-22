@@ -84,11 +84,34 @@ runner (with the mirror row); schema pass + 2 rejects in `verify-schema.sh`.
 ## Posture
 
 Author family Claude/Anthropic, self-authored. Full receipt/verifier Board C
-slice; **no board run** (external transmission not authorized by the implementing
-kickoff); 0 external review rounds; strict-P3 certification **HELD**, none
-claimed (the canonical verifier does not emit `strict_p3_review_complete` for
-this deliverable's own lifecycle). The immutable Board-C review packet + per-seat
-route readiness are prepared under `review-board/i129-capture/` but NOT
-transmitted. Next maintainer decision: authorize external board transmission or
-request corrections. #129 remains OPEN until the implementation PR merges;
+slice. The maintainer authorized external transmission and an **ADVISORY,
+provider-limited board ran — 3 external rounds (B.1 → fixes → D.2 → fixes → D.5;
+ceiling reached, no Round 4)**. Across all three rounds only ONE route-ready
+non-author family (gemini/AGY, advisory, AGY 1.0.8) completed; codex was
+route-degraded on review workloads every round and glm/NeuralWatt was
+route-blocked (creds absent), so strict-P3's ≥3-family quorum was **never
+reached** → strict-P3 certification **HELD**, none claimed (the canonical verifier
+does not emit `strict_p3_review_complete` for this deliverable's own lifecycle).
+
+## Advisory findings + maintainer PR-review (all fixed)
+
+The advisory board surfaced 7 findings over B.1 (2 blockers + 3 nits) and D.2 (1
+blocker + 1 nit); D.5 verified them correct. A subsequent maintainer PR-review
+(falsification pass at target `9e53603`) then raised 4 P1 + 3 P2 findings — all
+fixed on the branch (a local PR-review correction, NOT an external board round;
+the round-3 ceiling stands): P1-1 require the content hash whenever a
+capture_hygiene sub-block is present (schema `allOf` + runtime); P1-2 atomic write
+no longer pre-unlinks the destination (no same-path data loss on a replace
+failure); P1-3 marker detection scans all matches (an earlier quoted marker can't
+hide the real one); P1-4 repair-redispatch stamps the matched NEW hygiene block,
+not the old receipt's; P2-1 honor declared mode over 2-byte gzip magic
+(binary-safe); P2-2 producer refuses a gzip capture exceeding the verifier
+decompression ceiling; P2-3 verify `original_sha256` for untruncated captures.
+Fixture gains `[P1-1]`..`[P2-3]` + a repair-redispatch integration control.
+
+The advisory reviews + this log + the fixture are interim, non-certifying
+evidence. Next maintainer decision: authorize a future strict-P3 board (≥3
+route-ready non-author families — codex recovery + NeuralWatt creds + AGY ≥1.1.1)
+against a fresh immutable target, or merge PR #248 under explicit maintainer
+authority with certification recorded HELD. #129 remains OPEN until the PR merges;
 `i87-lean` and `i125-eh15c` remain unstarted.

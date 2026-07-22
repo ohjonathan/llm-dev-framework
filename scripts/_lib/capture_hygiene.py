@@ -149,18 +149,19 @@ def content_has_truncation_marker(content_bytes) -> bool:
     (D.2 finding), while a genuinely truncated artifact with dropped metadata is."""
     if not content_bytes:
         return False
-    m = _MARKER_RE.search(content_bytes)
-    if m is None:
-        return False
-    head = int(m.group("head"))
-    tail = int(m.group("tail"))
-    orig = int(m.group("orig"))
-    marker_len = m.end() - m.start()
-    return (
-        m.start() == head
-        and len(content_bytes) == head + marker_len + tail
-        and orig > len(content_bytes)
-    )
+    total = len(content_bytes)
+    # P1-3: scan ALL matches, not just the first. A capture whose retained head
+    # QUOTES an older marker produces an earlier non-structural match; the real
+    # truncation marker sits later at its own head offset. Accept if ANY match
+    # satisfies the structural checks.
+    for m in _MARKER_RE.finditer(content_bytes):
+        head = int(m.group("head"))
+        tail = int(m.group("tail"))
+        orig = int(m.group("orig"))
+        marker_len = m.end() - m.start()
+        if m.start() == head and total == head + marker_len + tail and orig > total:
+            return True
+    return False
 
 
 # --------------------------------------------------------------------------- #
@@ -269,18 +270,24 @@ def gzip_bytes(data: bytes, level: int = 9) -> bytes:
 # Atomic commit (F22 anti-symlink + F23 O_EXCL temp + os.replace).
 # --------------------------------------------------------------------------- #
 def _atomic_write(path: Path, data: bytes) -> None:
+    """Atomically write `data` to `path`. Write+flush+fsync a fresh temp in the
+    same directory, then os.replace(tmp, path).
+
+    P1-2: there is NO pre-unlink of the destination. os.replace replaces the
+    destination NAME atomically and does NOT follow a destination symlink (the
+    symlink itself is swapped out), so pre-unlinking is unnecessary — and, when
+    path == source (truncation-only / below-threshold finalize), pre-unlinking
+    would delete the ONLY copy of the original before the replacement is durably
+    in place. Without it, ANY failure (mkstemp, write, or os.replace) leaves the
+    original untouched and removes only our own temp. mkstemp opens with O_EXCL,
+    so the temp is never a pre-existing or symlinked file (F23)."""
     path = Path(path)
-    parent = path.parent
-    # F22: never follow/overwrite a pre-existing symlink at the destination.
-    try:
-        if os.path.islink(path) or path.exists():
-            os.unlink(path)
-    except FileNotFoundError:
-        pass
-    fd, tmp = tempfile.mkstemp(dir=str(parent), prefix=path.name + ".", suffix=".tmp")
+    fd, tmp = tempfile.mkstemp(dir=str(path.parent), prefix=path.name + ".", suffix=".tmp")
     try:
         with os.fdopen(fd, "wb") as handle:
             handle.write(data)
+            handle.flush()
+            os.fsync(handle.fileno())
         os.replace(tmp, path)
     except BaseException:
         try:
@@ -308,6 +315,18 @@ def finalize_capture(src_path, *, max_capture_bytes, gzip_threshold) -> dict:
     final_uncompressed = len(payload)
 
     gzipped = gzip_threshold is not None and final_uncompressed > gzip_threshold
+    # P2-2: never emit a gzip capture the verifier could not read back. The
+    # bounded gunzip peaks at ABS_MAX_DECOMPRESS_BYTES, so a gzip capture whose
+    # finalized (decompressed) size exceeds that ceiling would finalize but then
+    # always fail read-back with decompress-overrun. Refuse it before commit and
+    # tell the operator to truncate. (An uncompressed capture is read verbatim
+    # with no decompression bound, so this constraint applies only to gzip.)
+    if gzipped and final_uncompressed > ABS_MAX_DECOMPRESS_BYTES:
+        raise CaptureHygieneError(
+            f"refusing to gzip a capture whose finalized size {final_uncompressed} exceeds the "
+            f"verifier decompression ceiling {ABS_MAX_DECOMPRESS_BYTES} bytes; add "
+            f"--max-capture-bytes <= {ABS_MAX_DECOMPRESS_BYTES} so the committed capture stays verifiable"
+        )
     if gzipped:
         committed = gzip_bytes(payload)
         committed_path = src.with_name(src.name + ".gz")
@@ -395,27 +414,44 @@ def _bounded_gunzip(path: Path, bound: int):
 
 def load_committed_capture(path, *, declared_hygiene=None, max_decompressed_bytes=None):
     """Return (content_bytes, error_or_None): the LOGICAL retained content bytes
-    (decompressed for gzip; the marker is part of them). Detection requires the
-    metadata mode (when given), the `.gz` extension, and the gzip magic to AGREE;
-    disagreement is rejected, closing the silent-metadata-drop hole. Compressed
-    reads are bounded (zip-bomb guard)."""
+    (decompressed for gzip; the marker is part of them). Compressed reads are
+    bounded (zip-bomb guard).
+
+    P2-1: the mode is chosen by the DECLARED compression (when metadata is given)
+    or the `.gz` suffix (when it is not) — NOT by 2-byte magic-sniffing. Arbitrary
+    binary capture content may legitimately begin with the gzip magic (1f 8b);
+    treating that as conclusive would false-reject a plain capture. Magic is used
+    only as a consistency check for a gzip-declared / `.gz`-suffixed artifact."""
     p = Path(path)
     ext_is_gz = p.name.endswith(".gz")
     magic_is_gz = is_gzip_file(p)
     if declared_hygiene is not None:
-        meta_is_gz = declared_hygiene.get("compression") == "gzip"
-        if not (ext_is_gz == magic_is_gz == meta_is_gz):
-            return None, (
-                "capture-hygiene-mode-extension-mismatch: "
-                f"ext_gz={ext_is_gz} magic_gz={magic_is_gz} declared_gz={meta_is_gz}"
-            )
+        declared_gz = declared_hygiene.get("compression") == "gzip"
+        if declared_gz:
+            # A gzip declaration must be backed by real gzip bytes AND a .gz path.
+            if not (ext_is_gz and magic_is_gz):
+                return None, (
+                    "capture-hygiene-mode-extension-mismatch: declared gzip but "
+                    f"ext_gz={ext_is_gz} magic_gz={magic_is_gz}"
+                )
+            gz_mode = True
+        else:
+            # compression: none — trust the declaration. The committed bytes are
+            # the logical content VERBATIM (may be arbitrary binary, even bytes
+            # that start with the gzip magic). A .gz path would contradict it.
+            if ext_is_gz:
+                return None, "capture-hygiene-extension-mismatch: declared none but path ends .gz"
+            gz_mode = False
     else:
-        if ext_is_gz != magic_is_gz:
-            return None, (
-                "capture-hygiene-mode-extension-mismatch: "
-                f"ext_gz={ext_is_gz} magic_gz={magic_is_gz}"
-            )
-    if not magic_is_gz:
+        # No declared metadata: decompress ONLY for a `.gz`-suffixed committed
+        # artifact (which must then carry real gzip bytes). A plain path is read
+        # verbatim regardless of its leading bytes (legacy / default-off / binary
+        # capture). A `.gz` path lacking a hygiene block is separately rejected by
+        # the verifier's .gz-requires-metadata rule.
+        gz_mode = ext_is_gz
+        if gz_mode and not magic_is_gz:
+            return None, "capture-hygiene-gzip-malformed: .gz path without gzip magic"
+    if not gz_mode:
         try:
             return p.read_bytes(), None
         except OSError as exc:
@@ -480,8 +516,9 @@ def validate_capture_hygiene(sub, committed_path, content_bytes):
     elif compression == "none":
         if ext_is_gz:
             problems.append("capture-hygiene-extension-mismatch: compression=none but path ends .gz")
-        if magic_is_gz:
-            problems.append("capture-hygiene-mode-mismatch: compression=none but bytes are gzip")
+        # P2-1: do NOT reject compression=none on the 2-byte gzip magic — a plain
+        # capture may legitimately begin with 1f 8b. The committed bytes are still
+        # bound by the content hash; the mode is authoritative, not the sniff.
     else:
         problems.append(f"capture-hygiene-bad-compression: {compression!r}")
 
@@ -562,6 +599,18 @@ def validate_capture_hygiene(sub, committed_path, content_bytes):
             )
         if marker:
             problems.append("capture-hygiene-marker-unexpected: truncated=false but marker recorded")
+        # P2-3: for an UNtruncated capture the logical content IS the original, so
+        # a declared original_sha256 must equal sha256(content). (For a truncated
+        # capture the original bytes are gone; the marker reconstruction binds
+        # original_sha256 instead.)
+        declared_original_sha = strip_sha_prefix(sub.get("original_sha256"))
+        if declared_original_sha is not None and content_bytes is not None:
+            actual_original_sha = _sha256_hex(content_bytes)
+            if declared_original_sha != actual_original_sha:
+                problems.append(
+                    "capture-hygiene-original-sha-mismatch: truncated=false declared original_sha256 "
+                    f"{declared_original_sha} != sha256(content) {actual_original_sha}"
+                )
     else:
         problems.append(f"capture-hygiene-flag-inconsistent: truncated={truncated!r} not boolean")
 

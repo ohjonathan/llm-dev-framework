@@ -398,6 +398,17 @@ def verify_capture_hygiene_block(path, hygiene_sub, sha_present, label):
         row. Legacy rows (no hygiene, plain file) return the plain decoded text,
         exactly as the prior read_text path did."""
     problems = []
+    # P1-1: a capture_hygiene sub-block is meaningless without a committed-content
+    # hash to bind the bytes it describes. Require the hash whenever the sub-block
+    # is present — for PLAIN (truncation-only) captures too, not just gzip —
+    # closing the hole where hygiene metadata is kept but the hash is dropped and
+    # the retained bytes are swapped for a same-shaped alternate.
+    if isinstance(hygiene_sub, dict) and not sha_present:
+        problems.append(
+            f"capture-hygiene-block-requires-hash: {label} capture_hygiene sub-block "
+            f"present without a committed-content hash"
+        )
+        return None, problems
     is_gz = str(path).endswith(".gz") or _ch.is_gzip_file(path)
     if is_gz and (not sha_present or not isinstance(hygiene_sub, dict)):
         problems.append(

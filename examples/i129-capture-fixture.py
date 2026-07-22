@@ -190,7 +190,7 @@ def section_module(work: Path):
     ck(any("committed-size-mismatch" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], committed_bytes=r["hygiene"]["committed_bytes"] + 1), r["committed_path"], content)),
        "[C13] tampered committed_bytes rejected")
     _mode_bad, _mode_err = ch.load_committed_capture(r["committed_path"], declared_hygiene=mutate(r["hygiene"], compression="none"))
-    ck(_mode_err is not None and "mode-extension-mismatch" in _mode_err, "[C13] declared compression=none on gzip bytes rejected")
+    ck(_mode_err is not None and "extension-mismatch" in _mode_err, "[C13] declared compression=none on a .gz committed path rejected")
     ck(any("marker" in p or "final-size" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], marker=(r["hygiene"]["marker"] + "X")), r["committed_path"], content)),
        "[C13] tampered marker rejected")
     # [B2] the marker's embedded counts + original_sha256 must be consistent with
@@ -225,6 +225,75 @@ def section_module(work: Path):
     gen = finalize(b"H" * 400 + b"m" * 400 + b"T" * 400, 600, None, "genmark.raw.txt")
     ck(ch.content_has_truncation_marker(Path(gen["committed_path"]).read_bytes()) is True,
        "[D.2-N] a genuine truncated artifact IS detected")
+
+    # ---- maintainer falsification-review regressions (target 9e53603) ----
+    # [P1-2] a same-path finalize (truncation-only) whose os.replace fails must
+    # leave the ORIGINAL intact and no temp behind (no pre-unlink data loss).
+    p12dir = work / "p1_2_dir"
+    p12dir.mkdir()
+    p12 = p12dir / "cap.raw.txt"
+    p12.write_bytes(b"original payload bytes " * 100)  # > cap => truncation-only, same-path commit
+    before = p12.read_bytes()
+    _orig_replace = os.replace
+
+    def _boom_replace(*_a, **_k):
+        raise OSError("injected os.replace failure")
+
+    os.replace = _boom_replace
+    _p12_raised = False
+    try:
+        ch.finalize_capture(str(p12), max_capture_bytes=512, gzip_threshold=None)
+    except (ch.CaptureHygieneError, OSError):
+        _p12_raised = True
+    finally:
+        os.replace = _orig_replace
+    _p12_leftover = [q.name for q in p12dir.iterdir() if q.name != "cap.raw.txt"]
+    ck(_p12_raised and p12.read_bytes() == before and not _p12_leftover,
+       "[P1-2] same-path replace failure leaves original intact + no temp")
+
+    # [P1-3] an EARLIER quoted marker (fully inside the retained head) must not
+    # hide the REAL structural marker at its own head offset. cap=1024 => head=382
+    # (>= MARKER_LEN 261), so a full quoted marker fits in the head near offset 2
+    # while the real truncation marker lands at offset 382. The old first-match
+    # code returned False here; finditer must find the later structural match.
+    quoted_m = ch.build_marker(3, 3, 3, 33, "e" * 64)
+    p13 = finalize(b"XX" + quoted_m + b"Y" * 3000, 1024, None, "p1_3.raw.txt")
+    tb = Path(p13["committed_path"]).read_bytes()
+    ck(quoted_m in tb and p13["hygiene"]["head_bytes"] >= len(quoted_m),
+       "[P1-3] (setup) retained head fully contains an earlier quoted marker")
+    ck(ch.content_has_truncation_marker(tb) is True,
+       "[P1-3] real structural marker detected past an earlier quoted marker in the head")
+
+    # [P2-1] binary content beginning with the gzip magic, compression=none, must
+    # finalize verbatim AND read back (no false mode-extension-mismatch).
+    magic_bin = b"\x1f\x8b" + bytes(range(256)) * 4
+    rp21 = finalize(magic_bin, None, None, "p2_1.raw.txt")
+    ck(Path(rp21["committed_path"]).read_bytes() == magic_bin and rp21["hygiene"]["compression"] == "none", "[P2-1] binary-1f8b finalized verbatim as none")
+    _c21, _e21 = ch.load_committed_capture(rp21["committed_path"], declared_hygiene=rp21["hygiene"])
+    ck(_e21 is None and _c21 == magic_bin, "[P2-1] binary-1f8b reads back (declared mode honored over magic)")
+    ck(ch.validate_capture_hygiene(rp21["hygiene"], rp21["committed_path"], _c21) == [], "[P2-1] binary-1f8b validates clean")
+
+    # [P2-2] the producer must refuse a gzip capture larger than the verifier can
+    # read back (final_uncompressed > ABS_MAX). Shrink ABS_MAX to make it testable.
+    _orig_absmax = ch.ABS_MAX_DECOMPRESS_BYTES
+    ch.ABS_MAX_DECOMPRESS_BYTES = 1000
+    p22 = work / "p2_2.raw.txt"
+    p22.write_bytes(b"Q" * 5000)  # 5000 > 1000 ceiling; gzip-only
+    _p22_raised = False
+    try:
+        ch.finalize_capture(str(p22), max_capture_bytes=None, gzip_threshold=100)
+    except ch.CaptureHygieneError:
+        _p22_raised = True
+    finally:
+        ch.ABS_MAX_DECOMPRESS_BYTES = _orig_absmax
+    ck(_p22_raised and p22.read_bytes() == b"Q" * 5000, "[P2-2] producer refuses gzip capture exceeding the verifier ceiling (original intact)")
+
+    # [P2-3] an untruncated capture's original_sha256 must equal sha256(content).
+    r23 = finalize(b"untruncated content bytes " * 20, None, None, "p2_3.raw.txt")
+    c23 = Path(r23["committed_path"]).read_bytes()
+    ck(ch.validate_capture_hygiene(r23["hygiene"], r23["committed_path"], c23) == [], "[P2-3] untruncated original_sha256 clean")
+    ck(any("original-sha-mismatch" in p for p in ch.validate_capture_hygiene(mutate(r23["hygiene"], original_sha256="sha256:" + "0" * 64), r23["committed_path"], c23)),
+       "[P2-3] forged original_sha256 on an untruncated capture rejected")
 
     # C18 malformed / trailing / zip-bomb.
     bomb = ch.gzip_bytes(b"\x00" * (40 * 1024 * 1024))
@@ -431,6 +500,103 @@ def only_receipt(repo: Path):
     return receipts[0] if len(receipts) == 1 else None
 
 
+def section_repair(work: Path):
+    # P1-4: repair-redispatch --freeze-new-captures must stamp the MATCHED NEW
+    # result row's capture-hygiene block onto the repaired receipt (it describes
+    # the copied new bytes), NOT the OLD receipt's block. Old/new sizes differ.
+    print("--- [repair] repair-redispatch stamps the NEW capture's hygiene block (P1-4) ---")
+    import hashlib
+    # repair-redispatch binds the adopter root to the tree that OWNS its wrapper
+    # (via .llm-dev/config.yaml), so make the temp tree a self-contained adopter:
+    # copy scripts/ (llm-dev + _lib) in and run THAT wrapper, so path-containment
+    # resolves against the temp tree (not this worktree).
+    root = (work / "tree").resolve()
+    root.mkdir(parents=True, exist_ok=True)
+    shutil.copytree(ROOT / "scripts", root / "scripts")
+    (root / ".llm-dev").mkdir(exist_ok=True)
+    (root / ".llm-dev" / "config.yaml").write_text("version: 1\n", encoding="utf-8")
+    llm_dev = root / "scripts" / "llm-dev"
+    (root / "review-board" / ".raw").mkdir(parents=True, exist_ok=True)
+    (root / "review-board" / ".prompts").mkdir(parents=True, exist_ok=True)
+
+    def sha(b):
+        return hashlib.sha256(b).hexdigest()
+
+    def rel(p):
+        return str(Path(p).relative_to(root))
+
+    prompt = root / "review-board" / ".prompts" / "p.md"
+    prompt.write_bytes(b"prompt body\n")
+    artifact = root / "review-board" / "art.md"
+    artifact.write_bytes(b"---\nphase: B.1\nrole: peer\nfamily: gemini\ndeliverable_id: repairhyg\nstatus: completed\n---\nApprove\n")
+
+    # NEW capture = gzip of 360 logical bytes (committed size A). OLD receipt will
+    # carry a DIFFERENT (3600 / 57) block; the repaired receipt must take NEW.
+    new_payload = b"N" * 360
+    new_gz = ch.gzip_bytes(new_payload)
+    raw_out = root / "review-board" / ".raw" / "new.raw.txt.gz"
+    raw_out.write_bytes(new_gz)
+    err_payload = b"E" * 120
+    err_gz = ch.gzip_bytes(err_payload)
+    stderr_f = root / "review-board" / ".raw" / "new.stderr.txt.gz"
+    stderr_f.write_bytes(err_gz)
+
+    def entry(orig, comp_bytes, payload):
+        return {"truncated": False, "compression": "gzip", "original_bytes": orig,
+                "retained_bytes": orig, "omitted_bytes": 0, "head_bytes": orig, "tail_bytes": 0,
+                "final_uncompressed_bytes": orig, "committed_bytes": comp_bytes, "extension": ".gz",
+                "original_sha256": "sha256:" + sha(payload)}
+    new_hygiene = {"policy_version": 1, "transcript": entry(360, len(new_gz), new_payload),
+                   "stderr": entry(120, len(err_gz), err_payload)}
+    old_hygiene = {"policy_version": 1,
+                   "transcript": {"truncated": False, "compression": "gzip", "original_bytes": 3600,
+                                  "retained_bytes": 3600, "omitted_bytes": 0, "head_bytes": 3600,
+                                  "tail_bytes": 0, "final_uncompressed_bytes": 3600, "committed_bytes": 57,
+                                  "extension": ".gz", "original_sha256": "sha256:" + "a" * 64}}
+
+    dispatch_id = "repairhyg-B.1-gemini-peer"
+    result = root / "review-board" / "dispatch-result.yaml"
+    result.write_text(yaml.safe_dump({"results": [{
+        "dispatch_id": dispatch_id, "family": "gemini", "role": "peer", "status": "completed",
+        "prompt_path": rel(prompt), "prompt_sha256": "sha256:" + sha(prompt.read_bytes()),
+        "raw_output_path": rel(raw_out), "raw_output_hash": "sha256:" + sha(new_gz),
+        "stderr_path": rel(stderr_f), "stderr_hash": "sha256:" + sha(err_gz),
+        "artifact_path": rel(artifact), "artifact_sha256": "sha256:" + sha(artifact.read_bytes()),
+        "capture_hygiene": new_hygiene, "transcript_or_log_sha256": "sha256:" + sha(new_gz),
+    }]}, sort_keys=False), encoding="utf-8")
+
+    base = {"deliverable_id": "repairhyg", "phase": "B.1", "role": "peer", "family": "gemini",
+            "provider": "gemini", "template_id": "t", "template_version": "1.0.0",
+            "prompt_sha256": sha(prompt.read_bytes()), "input_artifact_sha256": sha(prompt.read_bytes()),
+            "output_artifact_path": rel(artifact), "output_artifact_sha256": sha(artifact.read_bytes()),
+            "transcript_or_log_path": rel(raw_out), "stderr_path": rel(stderr_f), "stderr_sha256": sha(err_gz),
+            "started_at": "2026-05-26T00:00:00Z", "ended_at": "2026-05-26T00:00:30Z", "exit_code": 0,
+            "strict_p3_candidate": True, "provider_limited_fallback": False,
+            "dispatch_intent_path": "review-board/intent.yaml", "dispatch_result_path": rel(result),
+            "dispatch_id": dispatch_id}
+    old = {**base, "run_id": "repair-old", "round": 1, "capture_hygiene": old_hygiene, "transcript_or_log_sha256": "a" * 64}
+    new = {**base, "run_id": "repair-new", "round": 2, "capture_hygiene": new_hygiene, "transcript_or_log_sha256": sha(new_gz)}
+    inv = root / "review-board" / "receipts.yaml"
+    inv.write_text(yaml.safe_dump({"schema_version": 1, "deliverable_id": "repairhyg", "receipts": [old, new]}, sort_keys=False), encoding="utf-8")
+    (root / "review-board" / "intent.yaml").write_text("dispatches: []\n", encoding="utf-8")
+    (root / "manifest.yaml").write_text(yaml.safe_dump({"id": "repairhyg", "lifecycle_receipt_inventory_path": "review-board/receipts.yaml"}), encoding="utf-8")
+
+    proc = subprocess.run(
+        ["bash", str(llm_dev), "repair-redispatch", "--manifest", str(root / "manifest.yaml"),
+         "--old-run-id", "repair-old", "--new-run-id", "repair-new",
+         "--reason", "i129 hygiene repair fixture", "--issue-ref", "#129", "--freeze-new-captures"],
+        cwd=str(root), capture_output=True, text=True, check=False,
+    )
+    if not ck(proc.returncode == 0, "[P1-4] repair-redispatch --freeze-new-captures rc=0"):
+        print(f"    stderr: {proc.stderr[:500]}")
+        return
+    inv2 = yaml.safe_load(inv.read_text(encoding="utf-8"))
+    new_after = next((r for r in inv2.get("receipts", []) if r.get("run_id") == "repair-new"), None)
+    th = (new_after or {}).get("capture_hygiene", {}).get("transcript", {})
+    ck(th.get("original_bytes") == 360 and th.get("committed_bytes") == len(new_gz),
+       "[P1-4] repaired receipt carries the NEW (360-byte) hygiene block, not the old 3600-byte one")
+
+
 def section_producer(workdir: Path):
     print("--- [producer] real dispatch-family-review.sh + verify-lifecycle round-trip ---")
     env_fix = {**os.environ, "LLM_DEV_TEST_FIXTURE": "1"}
@@ -554,6 +720,19 @@ def section_producer(workdir: Path):
         pr = run_expect(vlife_cmd(dropm), 1, "[B1] truncation-only w/ dropped metadata -> verify FAILS", FAILURES, env=env_fix)
         ck("capture-hygiene-undeclared-truncation" in (pr.stdout + pr.stderr), "[B1] failure diagnostic is undeclared-truncation")
 
+        # [P1-1] KEEP the capture_hygiene block but DROP transcript_or_log_sha256
+        # on a truncation-only (plain) receipt: without the committed-content hash
+        # the retained bytes could be swapped, so verify MUST fail (block-requires-hash).
+        nohash = workdir / "trunc-only-nohash"
+        shutil.copytree(tro, nohash)
+        inv_p = nohash / "review-board" / "receipts.yaml"
+        inv = yaml.safe_load(inv_p.read_text(encoding="utf-8"))
+        inv["receipts"][0].pop("transcript_or_log_sha256", None)  # keep capture_hygiene
+        inv_p.write_text(yaml.safe_dump(inv, sort_keys=False), encoding="utf-8")
+        pr = run_expect(vlife_cmd(nohash), 1, "[P1-1] plain truncation receipt w/ hygiene block but no hash -> verify FAILS", FAILURES, env=env_fix)
+        ck("capture-hygiene-block-requires-hash" in (pr.stdout + pr.stderr) or "undeclared-truncation" in (pr.stdout + pr.stderr),
+           "[P1-1] failure diagnostic is block-requires-hash (or undeclared-truncation)")
+
     # C16 invalid CLI value exits 64 and creates NO evidence / receipt.
     inv_repo = workdir / "invalid-cli"
     art_iv = build_repo(inv_repo)
@@ -602,7 +781,7 @@ def section_mutation(workdir: Path):
 def main() -> int:
     workdir = Path(tempfile.mkdtemp(prefix="i129-capture-"))
     for name, fn in (("mod", section_module), ("red", section_redaction),
-                     ("prod", section_producer), ("mut", section_mutation)):
+                     ("repair", section_repair), ("prod", section_producer), ("mut", section_mutation)):
         sub = workdir / name
         sub.mkdir()
         try:

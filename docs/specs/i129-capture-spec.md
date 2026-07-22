@@ -154,12 +154,21 @@ via `omitted_bytes` and MUST NOT be described as complete evidence, nor treated
 as raising the evidentiary value of the capture. The redaction scan still
 examines the full logical retained content (head + marker + tail, gunzipped).
 
-## Local self-review posture
+## Review posture
 
 Author family = Claude/Anthropic (self-authored), excluded from every countable
-certifying seat. This is a full receipt/verifier **Board C** slice; **no** board
-has run (external transmission is not authorized by the implementing kickoff),
-so strict-P3 certification is **HELD** and none is claimed — the canonical
-verifier does not emit `strict_p3_review_complete` for this deliverable's own
-lifecycle. The deterministic fixture + this self-review are interim,
-non-certifying evidence. See [`review-board/i129-capture/local-self-review.md`](../../review-board/i129-capture/local-self-review.md).
+certifying seat. This is a full receipt/verifier **Board C** slice. The maintainer
+authorized external transmission and an **ADVISORY, provider-limited board ran —
+3 external rounds (B.1 → fixes → D.2 → fixes → D.5; ceiling reached)**. Across all
+three rounds only ONE route-ready non-author family (gemini/AGY, advisory, AGY
+1.0.8) completed; codex was route-degraded on review workloads every round and
+glm/NeuralWatt was route-blocked (credentials absent), so strict-P3's ≥3-family
+quorum was **never reached** → certification is **HELD** and none is claimed (the
+canonical verifier does not emit `strict_p3_review_complete` for this deliverable's
+own lifecycle). All advisory findings, plus a subsequent maintainer PR-review
+falsification pass (4 P1 + 3 P2 findings at target `9e53603`), were fixed on the
+branch — hardening, not certification. The deterministic fixture, this spec, and
+the advisory reviews are interim, non-certifying evidence. See
+[`review-board/i129-capture/local-self-review.md`](../../review-board/i129-capture/local-self-review.md),
+`review-board/i129-capture/advisory/`, and
+`docs/reviews/i129-capture-{B.1,D.2,D.5}-advisory-verdict.md`.

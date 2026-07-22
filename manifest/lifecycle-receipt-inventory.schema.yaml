@@ -1029,6 +1029,26 @@ properties:
               - endpoint_origin_hash
               - endpoint_origin_label
               - endpoint_origin_public_url
+        # Issue #129 P1-1 (maintainer falsification review): a capture_hygiene
+        # sub-block for a stream is only meaningful with the committed-content
+        # hash binding that stream's bytes. Require the hash whenever the
+        # corresponding sub-block is present (plain truncation-only too, not just
+        # gzip). Absent capture_hygiene => neither required (legacy / default-off
+        # rows validate unchanged; SC-7 grandfathering).
+        - if:
+            required: [capture_hygiene]
+            properties:
+              capture_hygiene:
+                required: [transcript]
+          then:
+            required: [transcript_or_log_sha256]
+        - if:
+            required: [capture_hygiene]
+            properties:
+              capture_hygiene:
+                required: [stderr]
+          then:
+            required: [stderr_sha256]
 
   # -------------------------------------------------------------------
   # v3 (v1.9.5, framework-slice self-receipting) — top-level array of
