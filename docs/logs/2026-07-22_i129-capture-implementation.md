@@ -79,7 +79,8 @@ trailing / zip-bomb, missing metadata, invalid-CLI-exits-64-with-no-evidence,
 finalization-failure-fails-closed, redaction-scans-retained-content (omitted
 middle absent), and two non-vacuous production mutations
 (hashing-before-finalization, metadata-dropped). Registered once via the EH-12
-runner (with the mirror row); schema pass + 2 rejects in `verify-schema.sh`.
+runner (with the mirror row); schema pass + 4 rejects (missing-committed-bytes,
+unknown-key, block-without-hash, stderr-without-path) in `verify-schema.sh`.
 
 ## Posture
 

@@ -131,6 +131,30 @@ if [[ "$run_bundle_regressions" == "1" ]]; then
   trap - EXIT
   echo "verify-schema: OK (capture_hygiene block-without-hash P1-1 regression rejected)"
 
+  # Issue #129 R2-2 (second maintainer falsification re-review) — the stderr half
+  # of P1-1: a capture_hygiene.stderr sub-block (+ stderr_sha256) without
+  # stderr_path must be rejected (schema allOf + reverse dependency).
+  hygiene_stderr_receipt="$bundle/examples/lifecycle-receipt-fixtures/receipts-schema-capture-hygiene-stderr-without-path.yaml"
+  echo "verify-schema: validating capture-hygiene stderr-without-path rejection for $hygiene_stderr_receipt against $receipt_schema"
+  hygiene_stderr_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-hygiene-stderr.XXXXXX")"
+  trap 'rm -f "$hygiene_stderr_output"' EXIT
+  set +e
+  check-jsonschema --schemafile "$receipt_schema" "$hygiene_stderr_receipt" >"$hygiene_stderr_output" 2>&1
+  hygiene_stderr_status=$?
+  set -e
+  if [[ "$hygiene_stderr_status" -eq 0 ]]; then
+    echo "verify-schema: FAILED — a capture_hygiene.stderr block without stderr_path was accepted." >&2
+    exit 1
+  fi
+  if ! grep -Fq "stderr_path" "$hygiene_stderr_output"; then
+    echo "verify-schema: FAILED — capture-hygiene stderr-without-path regression did not name stderr_path." >&2
+    sed 's/^/  /' "$hygiene_stderr_output" >&2
+    exit 1
+  fi
+  rm -f "$hygiene_stderr_output"
+  trap - EXIT
+  echo "verify-schema: OK (capture_hygiene stderr-without-path R2-2 regression rejected)"
+
   echo "verify-schema: validating dependency rejection for $invalid_receipt against $receipt_schema"
   dependency_output="$(mktemp "${TMPDIR:-/tmp}/verify-schema-dependency.XXXXXX")"
   trap 'rm -f "$dependency_output"' EXIT

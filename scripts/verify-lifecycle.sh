@@ -409,11 +409,30 @@ def verify_capture_hygiene_block(path, hygiene_sub, sha_present, label):
             f"present without a committed-content hash"
         )
         return None, problems
-    is_gz = str(path).endswith(".gz") or _ch.is_gzip_file(path)
+    # R2-3: the .gz-requires-metadata gate keys on the committed SUFFIX and the
+    # DECLARED mode — NOT a 2-byte `1f 8b` magic sniff. A default-off dispatch may
+    # emit plain `.txt` bytes that coincidentally begin with the gzip magic; that
+    # must not be misread as a compressed capture demanding metadata. Content
+    # inspection (is a real gzip member?) is reserved for the undeclared-gzip
+    # check below.
+    declared_gz = isinstance(hygiene_sub, dict) and hygiene_sub.get("compression") == "gzip"
+    is_gz = str(path).endswith(".gz") or declared_gz
     if is_gz and (not sha_present or not isinstance(hygiene_sub, dict)):
         problems.append(
             f"capture-hygiene-missing-metadata: {label} committed .gz capture "
             f"requires both a content hash and a capture_hygiene sub-block"
+        )
+        return None, problems
+    # R2-1: a capture whose committed bytes are a COMPLETE gzip member but is NOT
+    # in gzip mode (declared none / undeclared, non-.gz path) would hide its
+    # decompressed content from the redaction scan. Reject it (fail-closed). A
+    # coincidental 2-byte prefix that is not a valid gzip member is allowed
+    # (binary-safe; R2-3).
+    if not is_gz and _ch.is_complete_gzip_member(path):
+        problems.append(
+            f"capture-hygiene-undeclared-gzip: {label} committed bytes are a complete "
+            f"gzip member but the capture is not declared/committed as gzip (its "
+            f"decompressed content would escape the redaction scan)"
         )
         return None, problems
     declared_hyg = hygiene_sub if isinstance(hygiene_sub, dict) else None
@@ -2119,6 +2138,17 @@ for (phase, role, fam) in expected:
                 problems.append(
                     f"route-redaction: receipt {key} round={rnd} {redaction_problem}"
                 )
+
+    # R2-2 preflight: a capture_hygiene.stderr sub-block is meaningless without
+    # the stderr_path it describes (and the hash that binds it). Enforce this
+    # BEFORE the optional-path branch below, so a receipt cannot keep the stderr
+    # hygiene block, drop stderr_path, and zero stderr_sha256 to escape validation.
+    _stderr_hyg = _cap_hygiene.get("stderr") if isinstance(_cap_hygiene.get("stderr"), dict) else None
+    if _stderr_hyg is not None and r.get("stderr_path") is None:
+        problems.append(
+            f"capture-hygiene-stderr-block-requires-path: receipt {key} round={rnd} "
+            f"capture_hygiene.stderr present without stderr_path"
+        )
 
     # Optional stderr capture hash. Legacy receipts do not carry this
     # field, but once present it becomes evidence and must be byte-bound.

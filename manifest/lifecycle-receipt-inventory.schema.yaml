@@ -203,6 +203,12 @@ properties:
       dependencies:
         stderr_path:
           - stderr_sha256
+        # R2-2: reverse coupling — a stderr hash is meaningless without the path
+        # it binds, so a receipt cannot carry stderr_sha256 (or a
+        # capture_hygiene.stderr block, via the allOf below) while dropping
+        # stderr_path.
+        stderr_sha256:
+          - stderr_path
         serving_provider:
           - evidence_trust_tier
         wire_protocol:
@@ -1041,14 +1047,16 @@ properties:
               capture_hygiene:
                 required: [transcript]
           then:
-            required: [transcript_or_log_sha256]
+            required: [transcript_or_log_path, transcript_or_log_sha256]
         - if:
             required: [capture_hygiene]
             properties:
               capture_hygiene:
                 required: [stderr]
           then:
-            required: [stderr_sha256]
+            # R2-2: the nested stderr block is meaningless without BOTH the path
+            # it describes and the hash that binds it.
+            required: [stderr_path, stderr_sha256]
 
   # -------------------------------------------------------------------
   # v3 (v1.9.5, framework-slice self-receipting) — top-level array of

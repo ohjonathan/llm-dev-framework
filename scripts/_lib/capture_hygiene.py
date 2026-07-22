@@ -412,6 +412,27 @@ def _bounded_gunzip(path: Path, bound: int):
     return bytes(out), None
 
 
+def is_complete_gzip_member(path, bound=None) -> bool:
+    """True iff `path` begins with a DECODABLE gzip member — i.e. its bytes are
+    really a gzip stream (complete, or a member followed by trailing bytes, or a
+    member that over-expands the bound), NOT merely a coincidental 2-byte `1f 8b`
+    prefix on binary content. Used to refuse a real gzip member that is declared
+    / committed as non-gzip, whose DECOMPRESSED content would otherwise escape the
+    logical-content redaction scan. A malformed leading stream (genuine binary
+    that happens to start with the magic) returns False (binary-safe)."""
+    if not is_gzip_file(path):
+        return False
+    if bound is None:
+        bound = ABS_MAX_DECOMPRESS_BYTES
+    _content, err = _bounded_gunzip(Path(path), bound)
+    if err is None:
+        return True
+    # An over-bound or member+trailing stream is still a real gzip member whose
+    # decompressed bytes would be hidden; only a malformed/truncated leading
+    # stream (coincidental magic) is treated as non-gzip binary.
+    return ("decompress-overrun" in err) or ("trailing-bytes" in err)
+
+
 def load_committed_capture(path, *, declared_hygiene=None, max_decompressed_bytes=None):
     """Return (content_bytes, error_or_None): the LOGICAL retained content bytes
     (decompressed for gzip; the marker is part of them). Compressed reads are
@@ -436,11 +457,21 @@ def load_committed_capture(path, *, declared_hygiene=None, max_decompressed_byte
                 )
             gz_mode = True
         else:
-            # compression: none — trust the declaration. The committed bytes are
-            # the logical content VERBATIM (may be arbitrary binary, even bytes
-            # that start with the gzip magic). A .gz path would contradict it.
+            # compression: none — the committed bytes are the logical content
+            # VERBATIM. A .gz path would contradict it.
             if ext_is_gz:
                 return None, "capture-hygiene-extension-mismatch: declared none but path ends .gz"
+            # R2-1: but a COMPLETE gzip member declared `none` would hide its
+            # decompressed content from the redaction scan (the scan would see the
+            # compressed bytes as mojibake). Reject it. A coincidental 2-byte
+            # `1f 8b` prefix that is NOT a valid gzip member stays allowed
+            # (binary-safe).
+            if is_complete_gzip_member(p):
+                return None, (
+                    "capture-hygiene-mode-mismatch: compression=none but the committed "
+                    "bytes are a complete gzip member (its decompressed content would "
+                    "escape the redaction scan; declare compression: gzip instead)"
+                )
             gz_mode = False
     else:
         # No declared metadata: decompress ONLY for a `.gz`-suffixed committed
@@ -516,9 +547,15 @@ def validate_capture_hygiene(sub, committed_path, content_bytes):
     elif compression == "none":
         if ext_is_gz:
             problems.append("capture-hygiene-extension-mismatch: compression=none but path ends .gz")
-        # P2-1: do NOT reject compression=none on the 2-byte gzip magic — a plain
-        # capture may legitimately begin with 1f 8b. The committed bytes are still
-        # bound by the content hash; the mode is authoritative, not the sniff.
+        # P2-1: do NOT reject compression=none on the 2-byte gzip magic alone — a
+        # plain capture may legitimately begin with 1f 8b. BUT (R2-1) a COMPLETE
+        # gzip member declared none would hide its decompressed content from the
+        # scan; reject that. The committed bytes stay bound by the content hash.
+        elif is_complete_gzip_member(p):
+            problems.append(
+                "capture-hygiene-mode-mismatch: compression=none but the committed bytes "
+                "are a complete gzip member (decompressed content would escape the scan)"
+            )
     else:
         problems.append(f"capture-hygiene-bad-compression: {compression!r}")
 

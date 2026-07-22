@@ -35,18 +35,24 @@ lifecycle_mode: "framework lifecycle"
 # deliverable-manifest schema is additionalProperties:false). Recorded
 # truthfully here + in the tracker + spec + log:
 #   * Board tier = full receipt/verifier BOARD C (roadmap slice-table row for
-#     i129-capture). This kickoff does NOT authorize external transmission, so
-#     the strict-P3 board has NOT run: 0 external review rounds consumed, no
-#     board or canonical verdict exists, strict-P3 certification is HELD and
-#     NONE is claimed. The Board-C/strict-P3 review packet + per-seat route
-#     readiness are PREPARED (review-board/i129-capture/) but NOT transmitted;
-#     the next maintainer decision is: authorize external board transmission or
-#     request corrections.
+#     i129-capture). UPDATE 2026-07-22: the maintainer AUTHORIZED external
+#     transmission and an ADVISORY, provider-limited board RAN — 3 external rounds
+#     (B.1 -> fixes -> D.2 -> fixes -> D.5; ceiling reached, no Round 4). Only ONE
+#     route-ready non-author family (gemini/AGY, advisory, AGY 1.0.8) completed;
+#     codex was route-degraded on review workloads every round, glm/NeuralWatt was
+#     route-blocked (creds absent), so strict-P3's >=3-family quorum was NEVER
+#     reached -> strict-P3 certification is HELD and NONE is claimed (no canonical
+#     verdict / strict_p3_review_complete). A later maintainer PR-review
+#     (falsification pass) raised 4 P1 + 3 P2 findings, all fixed on the branch
+#     (a local PR-review correction, NOT an external board round). See
+#     review-board/i129-capture/advisory/ + docs/reviews/i129-capture-*-advisory-verdict.md.
+#     Next maintainer decision: authorize a future strict-P3 board (>=3 route-ready
+#     non-author families) or merge under explicit maintainer authority, cert HELD.
 #   * The model_assignments board below is the REAL Board-C composition (it also
 #     satisfies verify-p3.sh, which unconditionally requires >=3 non-author
 #     families on B.1/D.2/D.5). Declaring it manufactures no receipt or
-#     certification; only the local self-review + deterministic fixture exist as
-#     interim, non-certifying evidence.
+#     certification; the advisory reviews + local self-review + deterministic
+#     fixture are interim, non-certifying evidence.
 #   * Hard review-round ceiling = 3 across the slice; never a Round 4.
 #   * Author family = Claude/Anthropic (self-authored); excluded from every
 #     countable certifying seat.
@@ -144,8 +150,8 @@ authorship:
 
 # Board composition DECLARED for schema + verify-p3.sh conformance only (see the
 # comment block above). Author family (claude) is EXCLUDED from every non-author
-# reviewing seat. This is a full receipt/verifier BOARD C slice; NO board has run
-# (external transmission is not authorized by this kickoff), certification is
+# reviewing seat. This is a full receipt/verifier BOARD C slice; an ADVISORY
+# provider-limited board RAN (3 rounds, quorum never reached), certification is
 # HELD, and none is claimed.
 model_assignments:
   - phase: "A"
@@ -209,7 +215,7 @@ gate_prerequisites:
       expect: "eq:1"
   - id: G-verdict-1
     category: verdict-presence
-    description: "Board-C review HELD / NOT run: external transmission is unauthorized by this kickoff, so no dispatched board or canonical verdict exists yet; 0 external rounds consumed; certification held. The recorded interim artifacts are the spec (with its self-review + held posture), the tracker, and the prepared-but-untransmitted review packet + route readiness. This gate confirms the spec + tracker exist."
+    description: "Board-C certification HELD: an ADVISORY provider-limited board ran (3 external rounds B.1/D.2/D.5) but only 1 route-ready non-author family completed (gemini/AGY), so strict-P3's >=3-family quorum was never reached; no canonical verdict / strict_p3_review_complete exists. Recorded artifacts: the spec, the tracker, the advisory verdicts (docs/reviews/i129-capture-*-advisory-verdict.md), and the per-round records (review-board/i129-capture/advisory/). This gate confirms the spec + tracker exist."
     verification:
       command: "test -f docs/specs/i129-capture-spec.md && test -f docs/trackers/i129-capture.md"
       expect: "exit-0"

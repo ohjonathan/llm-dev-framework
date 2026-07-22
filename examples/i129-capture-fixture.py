@@ -778,10 +778,159 @@ def section_mutation(workdir: Path):
        "[C20-M2] metadata-dropped mutant is caught by validate_capture_hygiene (non-vacuous)")
 
 
+# --------------------------------------------------------------------------- #
+# Section R2 — second maintainer falsification re-review (PR #248 round 2).
+# R2-1 hidden gzip declared none; R2-2 stderr block without a path; R2-3 a
+# default-off .txt that coincidentally begins with the 2-byte gzip magic.
+# --------------------------------------------------------------------------- #
+R2_MAGIC_STUB = r"""#!/usr/bin/env bash
+case "${1:-}" in
+  --version) echo "claude fake 1.0"; exit 0 ;;
+  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+esac
+# Plain stdout that COINCIDENTALLY begins with the 2-byte gzip magic (1f 8b)
+# but is NOT a gzip member — a binary-ish default-off capture.
+printf '\037\213plain-binary-not-a-gzip-member\n'
+i=1
+while [ "$i" -le 500 ]; do
+  printf 'LINE%04d verdict chatter payload for the raw transcript capture\n' "$i"
+  i=$((i+1))
+done
+i=1
+while [ "$i" -le 80 ]; do
+  printf 'STDERR%04d diagnostic chatter line\n' "$i" 1>&2
+  i=$((i+1))
+done
+cat > "$FIXTURE_ARTIFACT_ABS" <<'ART'
+---
+phase: B.1
+role: peer
+family: claude
+deliverable_id: i129cap
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+
+# I129 capture-hygiene fixture verdict
+
+## Verdict
+
+Approve
+ART
+exit 0
+"""
+
+
+def section_r2(work: Path):
+    print("--- [R2] hidden-gzip-as-none, stderr-coupling, 1f8b default-off (2nd PR re-review) ---")
+    env_fix = {**os.environ, "LLM_DEV_TEST_FIXTURE": "1"}
+
+    # ---- R2-1 (module): a COMPLETE gzip member declared compression:none is
+    # rejected (its decompressed content would escape the redaction scan); a
+    # coincidental 2-byte 1f8b prefix that is NOT a valid member stays allowed.
+    secret = "AKIAIOSFODNN7EXAMPLE"
+    plaintext = ("HEAD " + secret + " chatter ").encode("ascii") * 8
+    gz = ch.gzip_bytes(plaintext)
+    hidden = work / "hidden.raw.txt"                 # .txt path, real gzip bytes
+    hidden.write_bytes(gz)
+    ck(ch.is_complete_gzip_member(str(hidden)) is True,
+       "[R2-1] is_complete_gzip_member True for a real gzip member on a .txt path")
+    none_block = {"truncated": False, "compression": "none", "original_bytes": len(gz),
+                  "retained_bytes": len(gz), "omitted_bytes": 0, "head_bytes": len(gz),
+                  "tail_bytes": 0, "final_uncompressed_bytes": len(gz), "committed_bytes": len(gz),
+                  "extension": ".txt"}
+    _c, err = ch.load_committed_capture(str(hidden), declared_hygiene=none_block,
+                                        max_decompressed_bytes=ch.ABS_MAX_DECOMPRESS_BYTES)
+    ck(_c is None and err is not None and "mode-mismatch" in err,
+       "[R2-1] load_committed_capture rejects a gzip member declared compression:none")
+    probs = ch.validate_capture_hygiene(none_block, str(hidden), gz)
+    ck(any("mode-mismatch" in p for p in probs),
+       "[R2-1] validate_capture_hygiene flags mode-mismatch for gzip-declared-none")
+    coincident = work / "coincident.raw.txt"
+    coincident.write_bytes(b"\x1f\x8bplain-binary-not-a-gzip-member\n")
+    ck(ch.is_complete_gzip_member(str(coincident)) is False,
+       "[R2-1] is_complete_gzip_member False for a coincidental 1f8b prefix")
+    _c2, e2 = ch.load_committed_capture(str(coincident), declared_hygiene=None,
+                                        max_decompressed_bytes=ch.ABS_MAX_DECOMPRESS_BYTES)
+    ck(e2 is None and _c2 is not None,
+       "[R2-1] coincidental 1f8b prefix loads as plain (binary-safe)")
+
+    # ---- R2-1 (full lifecycle): from a real default-off bundle, replace the
+    # committed transcript with a valid gzip member (secret inside) on a .txt
+    # path + an internally consistent compression:none block + matching hash.
+    # verify-lifecycle must FAIL — the hidden-gzip redaction bypass is closed e2e.
+    hg = work / "hidden-gzip"
+    art_hg = build_repo(hg)
+    p_hg = run_producer(hg, art_hg, [])              # default-off producer
+    if ck(p_hg.returncode == 0, "[R2-1] default-off base dispatch rc=0"):
+        r = only_receipt(hg)
+        tpath = str((r or {}).get("transcript_or_log_path", ""))
+        (hg / tpath).write_bytes(gz)                 # committed bytes now a gzip member
+        inv_p = hg / "review-board" / "receipts.yaml"
+        inv = yaml.safe_load(inv_p.read_text(encoding="utf-8"))
+        inv["receipts"][0]["transcript_or_log_sha256"] = ch.sha256_prefixed(gz)
+        inv["receipts"][0]["capture_hygiene"] = {"policy_version": 1, "transcript": none_block}
+        inv_p.write_text(yaml.safe_dump(inv, sort_keys=False), encoding="utf-8")
+        pr = run_expect(vlife_cmd(hg), 1,
+                        "[R2-1] hidden gzip declared none through full lifecycle -> verify FAILS",
+                        FAILURES, env=env_fix)
+        ck("capture-hygiene-undeclared-gzip" in (pr.stdout + pr.stderr)
+           or "mode-mismatch" in (pr.stdout + pr.stderr),
+           "[R2-1] failure diagnostic is undeclared-gzip / mode-mismatch")
+
+    # ---- R2-2 (full lifecycle): a gzip-on bundle whose receipt keeps
+    # capture_hygiene.stderr but drops stderr_path (and zeroes stderr_sha256)
+    # must FAIL — the nested stderr block is meaningless without its path
+    # (runtime preflight before the optional-path branch).
+    se = work / "stderr-coupling"
+    art_se = build_repo(se)
+    p_se = run_producer(se, art_se, ["--gzip-threshold", "50"])
+    if ck(p_se.returncode == 0, "[R2-2] gzip-on base dispatch rc=0"):
+        r = only_receipt(se)
+        ck(bool((r or {}).get("capture_hygiene", {}).get("stderr")),
+           "[R2-2] base receipt carries a capture_hygiene.stderr block")
+        run_expect(vlife_cmd(se), 0, "[R2-2] base gzip-on bundle verifies clean", FAILURES, env=env_fix)
+        inv_p = se / "review-board" / "receipts.yaml"
+        inv = yaml.safe_load(inv_p.read_text(encoding="utf-8"))
+        inv["receipts"][0].pop("stderr_path", None)
+        inv["receipts"][0]["stderr_sha256"] = "0" * 64
+        inv_p.write_text(yaml.safe_dump(inv, sort_keys=False), encoding="utf-8")
+        pr = run_expect(vlife_cmd(se), 1,
+                        "[R2-2] capture_hygiene.stderr without stderr_path -> verify FAILS",
+                        FAILURES, env=env_fix)
+        ck("capture-hygiene-stderr-block-requires-path" in (pr.stdout + pr.stderr),
+           "[R2-2] failure diagnostic is stderr-block-requires-path")
+
+    # ---- R2-3 (full lifecycle): a DEFAULT-OFF dispatch whose stdout begins with
+    # the 2-byte gzip magic but is NOT a gzip member must verify CLEAN — the
+    # preliminary gate keys on suffix/declared metadata, not a 2-byte magic sniff
+    # (no false capture-hygiene-missing-metadata / -undeclared-gzip).
+    mg = work / "magic-default-off"
+    art_mg = build_repo(mg)
+    (mg / "bin" / "claude").write_text(R2_MAGIC_STUB, encoding="utf-8")
+    (mg / "bin" / "claude").chmod(0o755)
+    p_mg = run_producer(mg, art_mg, [])              # default-off
+    if ck(p_mg.returncode == 0, "[R2-3] default-off 1f8b-prefixed dispatch rc=0"):
+        r = only_receipt(mg)
+        tpath = str((r or {}).get("transcript_or_log_path", ""))
+        tfile = mg / tpath
+        first2 = tfile.read_bytes()[:2] if tfile.is_file() else b""
+        ck(first2 == b"\x1f\x8b" and "capture_hygiene" not in (r or {})
+           and "transcript_or_log_sha256" not in (r or {}),
+           "[R2-3] default-off wrote a 1f8b-leading plain .txt, no hygiene fields")
+        pr = run_expect(vlife_cmd(mg), 0,
+                        "[R2-3] 1f8b-leading default-off transcript -> verify PASSES", FAILURES, env=env_fix)
+        ck("capture-hygiene-missing-metadata" not in (pr.stdout + pr.stderr)
+           and "capture-hygiene-undeclared-gzip" not in (pr.stdout + pr.stderr),
+           "[R2-3] no false capture-hygiene gzip diagnostic on a plain 1f8b .txt")
+
+
 def main() -> int:
     workdir = Path(tempfile.mkdtemp(prefix="i129-capture-"))
     for name, fn in (("mod", section_module), ("red", section_redaction),
-                     ("repair", section_repair), ("prod", section_producer), ("mut", section_mutation)):
+                     ("repair", section_repair), ("prod", section_producer),
+                     ("r2", section_r2), ("mut", section_mutation)):
         sub = workdir / name
         sub.mkdir()
         try:
