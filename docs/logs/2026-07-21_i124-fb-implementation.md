@@ -271,13 +271,42 @@ findings — #9 committed-whitespace gate break fixed here; #2–#9 tracked, low
 impact on the well-formed real corpus); glm/NeuralWatt stalled on the full packet
 again. Both rounds NOT strict-P3, certification **HELD**. The PR-review corrections
 R1/R2/R3/R4 are local corrections (not lifecycle-board rounds) and do not consume
-rounds. **1 external round remains**; a strict-P3 Board C (≥3 route-ready non-author
-families) against a new immutable target is still required for any certification.
-
-## Post-merge closeout
-
-Draft PR opened against `main` with `Closes #124` (effective only on merge). #124
-remains OPEN until then; certification held; `i129-capture` and all later Move-6
-slices remain unstarted. The single next maintainer decision is to authorize external
-Board-C transmission or to make a later merge decision without fabricating
+rounds. **1 external round remained at merge**; a strict-P3 Board C (≥3 route-ready
+non-author families) against a new immutable target is still required for any
 certification.
+
+## Post-merge closeout (2026-07-22)
+
+**MERGED.** PR [#245](https://github.com/ohjonathan/llm-dev-framework/pull/245) was
+merged to `main` via **squash commit `6746e256`** (2026-07-22T04:07:18Z, by
+`ohjonathan`; final source head `f577264e`) under an **explicit maintainer
+merge-override with strict-P3 certification HELD**; **issue #124 is CLOSED/COMPLETED**
+(auto-closed by the merged `Closes #124` — not closed manually). The merged squash
+collapsed the implementation commit plus the R1–R6 correction commits. `main` then
+advanced to `1ed9b8f` with the docs-only Ontos merge archive
+(`docs/logs/2026-07-22_i124-fb-v2-i124-124-move-6-slice-4-merged-via-pr-2.md`).
+
+Authority / boundary facts (unchanged by this closeout):
+
+- **Board C** (required; not waived, not reclassified as a light slice).
+  **2 of 3 external review rounds consumed; 1 remained at merge.** Both were
+  **advisory, provider-limited B.1 rounds** (round 1 vs `41b7d76`, round 2 =
+  maintainer-approved limited 2-family vs `07a0a40`): codex/peer completed both;
+  gemini/AGY unavailable and glm/NeuralWatt stalled on the full packet both rounds,
+  so strict-P3 (≥3 route-ready non-author families) was **not reached** and **no
+  strict-P3 Board C completed**.
+- The merge was a **maintainer merge-override**, not a board result: **certification
+  is HELD / not claimed**, and a strict-P3 re-adjudication remains queued for a new
+  immutable target once gemini/AGY recovers and glm can complete a full packet.
+- The derived state / advisory review is **never certification evidence**; the merged
+  command changed no dispatch/timeout/lifecycle/run-state behavior and altered no
+  historical receipt/review/route-attestation/evidence artifact. R1–R6 were **local
+  PR-review / advisory-finding corrections**, NOT external lifecycle-board rounds; the
+  3-round ceiling is untouched and no Round 4 was created.
+- **Move 6: four of seven slices complete.** `i129-capture` is next in sequence but is
+  **not started or authorized** by this closeout (as are `i87-lean`, `i125-eh15c`).
+
+This docs-only closeout (branch `claude/i124-fb-closeout`) reconciled the current-state
+trackers/logs/spec to the merged state; it introduces no production, script, fixture,
+schema, manifest, template, receipt, review-board, route-attestation, evidence, or
+certification change.

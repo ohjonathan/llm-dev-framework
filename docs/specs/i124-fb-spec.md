@@ -43,12 +43,13 @@ a certification adjudicator, and **not** a new source of authority.
 
 - **Board tier = Board C** (required; not waived, and **not** reclassified as a
   light slice). Strict-P3 certification is **HELD**; none is claimed.
-- **External review rounds consumed: 1 of 3.** A maintainer-authorized **advisory,
-  provider-limited** B.1 review ran against the frozen target: **codex/peer
-  completed** (advisory findings, all addressed); **gemini/AGY and glm/NeuralWatt
-  were route-blocked** (timing out — the substrate-death case #124 documents), so
-  strict-P3 (≥3 route-ready non-author families) was **not reached**. See
-  `docs/reviews/i124-fb-B.1-advisory-verdict.md` and
+- **External review rounds consumed: 2 of 3** (1 remained at merge). Two
+  maintainer-authorized **advisory, provider-limited** B.1 reviews ran (round 1 vs
+  `41b7d76`, round 2 = maintainer-approved limited 2-family vs `07a0a40`):
+  **codex/peer completed both** (advisory findings, all addressed); **gemini/AGY and
+  glm/NeuralWatt were route-blocked** (timing out — the substrate-death case #124
+  documents) both rounds, so strict-P3 (≥3 route-ready non-author families) was
+  **not reached**. See `docs/reviews/i124-fb-B.1-advisory-verdict.md` and
   `review-board/i124-fb/advisory/`. Hard review-round ceiling = **3**; a Round 4
   is never created.
 - The manifest `model_assignments` board is the **real Board-C composition** for
