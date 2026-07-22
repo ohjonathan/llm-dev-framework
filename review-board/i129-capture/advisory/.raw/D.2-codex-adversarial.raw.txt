@@ -1,0 +1,4 @@
+# codex D.2 review produced NO promotable output (route-degraded; rc=1, no timeout, 0 bytes).
+# Fresh D.2 attempt against target cfe6d0d on a minimal 9KB fix-diff packet still yielded
+# zero stdout — consistent with the B.1 codex route-degradation this session. Recorded
+# route-degraded, NOT a verdict. codex liveness (trivial 'reply OK') remains fine (~8s).

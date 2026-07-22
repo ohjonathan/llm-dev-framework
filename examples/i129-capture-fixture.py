@@ -203,6 +203,29 @@ def section_module(work: Path):
     ck(any("negative-count" in p for p in ch.validate_capture_hygiene(mutate(r["hygiene"], omitted_bytes=-1), r["committed_path"], content)),
        "[N2] negative byte count rejected")
 
+    # [D.2-B] a negative declared final_uncompressed_bytes must NOT drive an
+    # unlimited (max_length=0) or negative (ValueError) decompress — the bound
+    # guard ignores it and falls back to the absolute ceiling; no crash, no OOM.
+    neg_gz = work / "neg.raw.txt.gz"
+    neg_gz.write_bytes(ch.gzip_bytes(b"x" * 5000))
+    d2_ok = True
+    for nf in (-1, -2, -999999999999):
+        c_neg, e_neg = ch.load_committed_capture(str(neg_gz), declared_hygiene={"compression": "gzip", "final_uncompressed_bytes": nf})
+        d2_ok = d2_ok and (e_neg is None and c_neg == b"x" * 5000)
+    ck(d2_ok, "[D.2-B] negative final_uncompressed_bytes: no unlimited decompress / no ValueError crash")
+
+    # [D.2-N] a complete capture that merely QUOTES a well-formed marker is NOT
+    # flagged as truncated (no false positive), while a genuinely truncated
+    # artifact (marker at its own head offset, lengths consistent) IS detected.
+    quoted = (b"complete capture that quotes a marker: "
+              + ch.build_marker(10, 10, 5, 100, "a" * 64)
+              + b" ...and keeps going with much more real content so it is NOT structurally truncated.")
+    ck(ch.content_has_truncation_marker(quoted) is False,
+       "[D.2-N] quoted marker in a complete capture is NOT flagged (no false positive)")
+    gen = finalize(b"H" * 400 + b"m" * 400 + b"T" * 400, 600, None, "genmark.raw.txt")
+    ck(ch.content_has_truncation_marker(Path(gen["committed_path"]).read_bytes()) is True,
+       "[D.2-N] a genuine truncated artifact IS detected")
+
     # C18 malformed / trailing / zip-bomb.
     bomb = ch.gzip_bytes(b"\x00" * (40 * 1024 * 1024))
     (work / "bomb.raw.txt.gz").write_bytes(bomb)

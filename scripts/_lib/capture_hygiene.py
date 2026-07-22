@@ -132,15 +132,35 @@ MIN_MAX_CAPTURE_BYTES = MARKER_LEN + 2 * MIN_SIDE_BYTES
 # silently treated as complete (B.1 finding).
 _MARKER_RE = re.compile(
     rb"\n<<<" + re.escape(MARKER_MAGIC.encode("ascii"))
-    + (rb" original_bytes=\d{%d} head_bytes=\d{%d} tail_bytes=\d{%d} "
-       rb"omitted_bytes=\d{%d} original_sha256=[0-9a-f]{64}>>>\n"
+    + (rb" original_bytes=(?P<orig>\d{%d}) head_bytes=(?P<head>\d{%d}) "
+       rb"tail_bytes=(?P<tail>\d{%d}) omitted_bytes=\d{%d} "
+       rb"original_sha256=[0-9a-f]{64}>>>\n"
        % (NUM_WIDTH, NUM_WIDTH, NUM_WIDTH, NUM_WIDTH))
 )
 
 
 def content_has_truncation_marker(content_bytes) -> bool:
-    """True iff the bytes contain a well-formed capture-hygiene truncation marker."""
-    return bool(content_bytes) and _MARKER_RE.search(content_bytes) is not None
+    """True only if `content_bytes` STRUCTURALLY IS a truncated capture artifact:
+    a well-formed marker sitting at its OWN declared head offset, with the total
+    content length equal to head + marker + tail and the declared original larger
+    than the committed content. A capture that merely QUOTES a marker elsewhere
+    (e.g. a meta-capture, or a default-off capture that happens to reproduce one)
+    does NOT match — so a legitimate complete capture is never false-flagged
+    (D.2 finding), while a genuinely truncated artifact with dropped metadata is."""
+    if not content_bytes:
+        return False
+    m = _MARKER_RE.search(content_bytes)
+    if m is None:
+        return False
+    head = int(m.group("head"))
+    tail = int(m.group("tail"))
+    orig = int(m.group("orig"))
+    marker_len = m.end() - m.start()
+    return (
+        m.start() == head
+        and len(content_bytes) == head + marker_len + tail
+        and orig > len(content_bytes)
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -353,6 +373,8 @@ def _bounded_gunzip(path: Path, bound: int):
         comp = Path(path).read_bytes()
     except OSError as exc:
         return None, f"capture-read-error: {exc}"
+    if bound < 0:  # defensive: max_length must be >= 1 (0 = unlimited; <0 = ValueError)
+        bound = 0
     dobj = zlib.decompressobj(16 + zlib.MAX_WBITS)
     try:
         out = dobj.decompress(comp, bound + 1)
@@ -401,11 +423,19 @@ def load_committed_capture(path, *, declared_hygiene=None, max_decompressed_byte
     bound = max_decompressed_bytes if max_decompressed_bytes is not None else ABS_MAX_DECOMPRESS_BYTES
     if declared_hygiene is not None:
         declared_final = declared_hygiene.get("final_uncompressed_bytes")
-        if isinstance(declared_final, int):
+        # D.2 finding: only a NON-NEGATIVE declared size may tighten the bound. A
+        # negative (malicious/garbage) declaration must NEVER drive the bound to
+        # <= 0 — bound 0 makes zlib's max_length 0 (= UNLIMITED, OOM) and a
+        # negative bound raises ValueError. A bad negative count is caught
+        # separately by validate_capture_hygiene; here we just refuse to let it
+        # weaken the memory guard.
+        if isinstance(declared_final, int) and declared_final >= 0:
             bound = min(bound, declared_final)
     # Hard peak-memory ceiling: never decompress beyond the absolute backstop even
     # if a receipt declares a larger final size (defends a constrained verifier).
     bound = min(bound, ABS_MAX_DECOMPRESS_BYTES)
+    if bound < 0:
+        bound = 0
     return _bounded_gunzip(p, bound)
 
 
