@@ -229,15 +229,16 @@ Re-verified after R4: fixture 63/0, aggregate `verify-all.sh` green, real corpus
 
 ## Review rounds
 
-**1 external review round consumed (of 3).** Board tier = **Board C** (required; not
-waived, not reclassified as a light slice). Round 1 = the maintainer-authorized
-**advisory, provider-limited** B.1 review above (codex completed; gemini/AGY +
-glm/NeuralWatt route-blocked) — NOT strict-P3, certification **HELD**. The
-maintainer-directed PR-review corrections R1/R2/R3 (and R4's fixes of the advisory
-findings) are **local corrections, NOT external lifecycle-board rounds** (mirroring
-the i123-tele R1/R2 precedent) and do not consume rounds. **2 external rounds
-remain**; a strict-P3 Board C (≥3 route-ready non-author families) against a new
-immutable target is still required for any certification.
+**2 external review rounds consumed (of 3).** Board tier = **Board C** (required; not
+waived, not reclassified as a light slice). Round 1 = advisory provider-limited B.1
+vs `41b7d76` (codex completed → R4 fixes). Round 2 = maintainer-approved **limited
+2-family** advisory B.1 vs `07a0a40` (AGY unavailable): codex completed (9 robustness
+findings — #9 committed-whitespace gate break fixed here; #2–#9 tracked, low practical
+impact on the well-formed real corpus); glm/NeuralWatt stalled on the full packet
+again. Both rounds NOT strict-P3, certification **HELD**. The PR-review corrections
+R1/R2/R3/R4 are local corrections (not lifecycle-board rounds) and do not consume
+rounds. **1 external round remains**; a strict-P3 Board C (≥3 route-ready non-author
+families) against a new immutable target is still required for any certification.
 
 ## Post-merge closeout
 

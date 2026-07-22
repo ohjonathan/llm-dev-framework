@@ -52,3 +52,46 @@ each with an added fixture regression `[F1]`..`[F7]`:
 
 Codex found **no** hidden write, provider-wide availability boolean, route-selection
 behavior, certification/trust claim, or frozen-surface modification.
+
+## Round 2 (limited 2-family) — target `07a0a40`, external round 2 of 3
+
+gemini/AGY still unavailable; the maintainer approved a **limited 2-family**
+(codex + glm) review against the R4 head `07a0a40`. **codex/peer completed**
+(`r2-B.1-codex-peer.raw.txt`); **glm/adversarial again timed out** on the full
+packet (~21 min, stopped) — glm/NeuralWatt cannot complete the full-size review
+packet on this route. Still **NOT strict-P3**, certification **HELD**;
+`r2-B.1-provider-limited-record.yaml` records the re-adjudication.
+
+codex confirmed the R4 fixes are correct **narrowly** and found **9 more findings**
+(7 major + 2 minor) — valid robustness edge cases with **low practical impact on the
+real corpus** (uniform, well-formed YAML with `Z` timestamps + `capture_id`s):
+
+1. **[#9, fixed]** committed codex raw files carried markdown trailing whitespace →
+   broke `git diff --check` (manifest `G-branch-1`). **Fixed** here (whitespace
+   stripped; content preserved; gate green again).
+2. two byte-identical id-less **failed** rows hash to one identity (content-addressed
+   from R4-F4) → undercounts the "N timeouts" and conflicts with the "id-less rows are
+   unique" spec text.
+3. ordering uses `isoformat()` lexically, not the instant → mixed-timezone timestamps
+   (e.g. `+00:00` vs `-05:00`) mis-order; chain-rank only covers exact ties + not the
+   unknown-time-predecessor case.
+4. `supersedes`-direction edges aren't time-checked (successor-before-predecessor
+   passes); a duplicate-snapshot collapse can drop one linkage direction and hide a
+   cycle.
+5. type-tagged signature still collapses `{1:x}` vs `{'1':x}` (int vs str dict key),
+   and `repr(set)` is `PYTHONHASHSEED`-dependent (non-deterministic).
+6. `round: null` (present-but-null) is treated as missing (graceful) rather than
+   malformed; duplicate YAML keys are silently last-wins.
+7. blockage is reported `declared` when any trailing obs (not just the final) declares
+   a block.
+8. contradictory target aliases (`reviewed_target_sha` vs `target_sha`) are
+   precedence-selected instead of failing closed.
+9. `model_used` is an undocumented third model-identity fallback (spec allows only
+   `model_id`, `resolved_model`).
+
+Codex again found **no** hidden write, availability boolean, route selection, trust
+upgrade, certification claim, or frozen-surface change. **Disposition:** #9 fixed;
+findings 2–9 are tracked here and in `r2-B.1-provider-limited-record.yaml` for a
+maintainer **fix (spend the last round)** or **accept-and-merge (certification held)**
+decision — they do not occur on the real corpus and this slice is provider-limited
+(never certified).

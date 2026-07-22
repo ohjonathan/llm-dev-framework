@@ -1,0 +1,36 @@
+Advisory peer verdict for frozen `07a0a406`: material findings. This is not certification.
+
+1. **Major — [scripts/provider-fallback-state.py:488](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:488), [scripts/provider-fallback-state.py:531](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:531)**
+   Two byte-identical failed rows without `capture_id` hash to one identity. Actual: `rows_seen=2`, `observations=1`, trailing failures `1`, `capture_id:null`. Expected: two immutable attempts and trailing failures `2`; the frozen spec explicitly says id-less rows are unique and never deduplicated. This can undercount the exact “N timeouts” central to #124.
+
+2. **Major — [scripts/provider-fallback-state.py:636](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:636)**
+   Timestamps are ordered lexically by `isoformat()`, not by instant. Failure at `13:30Z`, then success at `09:00-05:00` (= `14:00Z`) produces `[available, failed]`, trailing `1`; expected `[failed, recovered]`, trailing `0`. Likewise, a failed predecessor with unknown time sorts after its known-time successor despite an explicit supersession edge. The chain-rank fix only handles exact timestamp ties.
+
+3. **Major — [scripts/provider-fallback-state.py:539](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:539), [scripts/provider-fallback-state.py:571](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:571)**
+   Supersession validation remains incomplete. A `new` attempt at `09:00Z` declaring only `supersedes:[old]`, where `old` starts at `10:00Z`, exits `0`; expected exit `65` for a successor starting before its predecessor. Separately, duplicate `X` snapshots carrying `X→B` and `A→X` can collapse to the first linkage, hiding an `A→X→B→A` cycle and exiting `0`.
+
+4. **Major — [scripts/provider-fallback-state.py:326](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:326)**
+   The type-tagged signature is not fully type-preserving or deterministic. Same-ID rows differing only by `opaque: {1: x}` versus `opaque: {'1': x}` serialize identically and collapse at exit `0`; expected conflicting duplicate, exit `65`, empty stdout. For id-less rows containing YAML sets, `repr(set)` changes with `PYTHONHASHSEED`, and reproduced transition order changed across processes.
+
+5. **Major — [scripts/provider-fallback-state.py:420](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:420), [scripts/provider-fallback-state.py:441](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:441)**
+   Fail-closed parsing is incomplete. `round: null` is present but non-integer; actual output is exit `0` with unknown round, while the spec requires exit `65`. Duplicate YAML keys such as `status: failed` followed by `status: completed` are silently last-wins and emit `available` instead of failing closed.
+
+6. **Major — [scripts/provider-fallback-state.py:710](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:710)**
+   Input success → explicitly blocked failure → final undeclared failure produces `blockage:"declared"`. The recipe requires declaration on the trailing observation; expected `observed-failures`, because the final record declares no block.
+
+7. **Major — [scripts/provider-fallback-state.py:352](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:352), [scripts/provider-fallback-state.py:721](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:721)**
+   Contradictory target aliases are precedence-selected. With `reviewed_target_sha=HEAD`, `target_sha=OLD`, and `--head HEAD`, actual output claims `target-matches-head`; contradictory coverage facts should fail closed at exit `65`.
+
+8. **Minor — [scripts/provider-fallback-state.py:254](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:254)**
+   `model_used` is an undocumented third identity fallback; the spec permits only `model_id`, then `resolved_model`. A failed row carrying only `model_used:m` followed by a model-less success becomes two seats instead of one unknown-model seat recovering.
+
+9. **Minor — [B.1-codex-peer.raw.txt:3](/Users/Jonathan_Oh/Developer/wt-i124-fb/review-board/i124-fb/advisory/B.1-codex-peer.raw.txt:3), [manifests/i124-fb.yaml:213](/Users/Jonathan_Oh/Developer/wt-i124-fb/manifests/i124-fb.yaml:213)**
+   Committed trailing spaces make the declared `G-branch-1` command, `git diff --check 90a73fc…`, exit `2`, contrary to the recorded green-gate claim.
+
+Prior-fix status:
+
+- Correct narrowly: intended phase-in-middle stripping; direct competing-successor rejection; fully retained ordinary cycles; malformed linkage types/empty list elements; invalid UTF-8.
+- Partial: content-addressed id-less identity, chain ordering, type-tagged signatures, and cycle detection have the bypasses above.
+- Normal last-good mismatch/match/unknown handling remains advisory and does not claim certification.
+
+Scope/safety checks found no hidden write, provider/slice-wide availability boolean, route selection, trust upgrade, certification claim, or frozen-surface change. The 63-assertion fixture and EH-12 fixture pass, but miss these counterexamples.

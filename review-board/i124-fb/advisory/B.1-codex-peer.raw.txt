@@ -1,15 +1,15 @@
 Advisory peer result: material issues found at frozen commit `41b7d766…`. This review does not certify the slice.
 
-1. **blocker** — [scripts/provider-fallback-state.py:232](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:232)  
+1. **blocker** — [scripts/provider-fallback-state.py:232](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:232)
    Flat-file deliverable derivation removes the phase only when it is the final stem token. Input files `thing-B.1-gemini-dispatch-result.yaml` (failed) and `thing-D.5-gemini-dispatch-result.yaml` (success), with otherwise identical seat fields, produce two deliverables/seats—`thing-B.1-gemini:[failed]` and `thing-D.5-gemini:[available]`. Expected: one `thing-gemini` seat with `[failed, recovered]`. This defeats #124’s core cross-phase recovery use case for valid flat filenames.
 
-2. **blocker** — [scripts/provider-fallback-state.py:543](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:543)  
+2. **blocker** — [scripts/provider-fallback-state.py:543](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:543)
    Supersession consistency is only checked from `superseded_by` and allows competing successors. Input: `A.superseded_by=B`, `C.supersedes=[A]`, with A/B/C all present. Actual: exit `0`, emitting both contradictory edges. Expected: exit `65`, empty stdout.
 
-3. **major** — [scripts/provider-fallback-state.py:590](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:590)  
+3. **major** — [scripts/provider-fallback-state.py:590](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:590)
    Validated supersession edges are ignored when ordering observations. Input: same seat/phase/round/time, failed `z-old.superseded_by=a-new`, successful `a-new.supersedes=[z-old]`. Actual order is lexical `[a-new,z-old]`, transitions `[available,failed]`, trailing failures `1`. The chain requires `[z-old,a-new]`, `[failed,recovered]`, trailing failures `0`.
 
-4. **major** — [scripts/provider-fallback-state.py:475](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:475)  
+4. **major** — [scripts/provider-fallback-state.py:475](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:475)
    Missing-ID tie-breaking depends on row index, violating input-order independence. Two tied legacy rows lacking capture ID, round, and timestamps—one success and one failure—produce:
 
    - success-first: `[available,failed]`, trailing `1`
@@ -17,16 +17,16 @@ Advisory peer result: material issues found at frozen commit `41b7d766…`. This
 
    Reordering the input changes derived state, not merely `source`.
 
-5. **major** — [scripts/provider-fallback-state.py:327](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:327)  
+5. **major** — [scripts/provider-fallback-state.py:327](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:327)
    `default=str` makes distinct YAML values share a duplicate signature. Two rows with the same capture ID but `opaque: !!binary YWJj` versus `opaque: "b'abc'"` return exit `0`, one observation, and `duplicate_identity_collapsed`. Expected: conflicting duplicate, exit `65`.
 
-6. **major** — [scripts/provider-fallback-state.py:296](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:296)  
+6. **major** — [scripts/provider-fallback-state.py:296](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:296)
    Empty supersession IDs are silently dropped. `supersedes_capture_ids: [""]` returns exit `0` with `supersedes: []`. The spec explicitly requires a list of non-empty strings, so this must exit `65` with no stdout.
 
-7. **major** — [scripts/provider-fallback-state.py:409](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:409)  
+7. **major** — [scripts/provider-fallback-state.py:409](/Users/Jonathan_Oh/Developer/wt-i124-fb/scripts/provider-fallback-state.py:409)
    Invalid UTF-8 is not caught as an unreadable/unparseable file. A result file containing byte `0xff` exits `1` with a `UnicodeDecodeError` traceback. Expected: diagnostic, exit `65`, empty stdout.
 
-8. **minor** — [post-v2.0.1-sequencing-roadmap.md:422](/Users/Jonathan_Oh/Developer/wt-i124-fb/docs/trackers/post-v2.0.1-sequencing-roadmap.md:422)  
+8. **minor** — [post-v2.0.1-sequencing-roadmap.md:422](/Users/Jonathan_Oh/Developer/wt-i124-fb/docs/trackers/post-v2.0.1-sequencing-roadmap.md:422)
    Unrelated control-history drift changes i123 from two corrections, R1/R2, to “three … R1/R2/R3.” The i123 tracker and logs still record only R1/R2.
 
 No hidden write, provider-wide availability boolean, route-selection behavior, certification/trust claim, or frozen-surface modification was found. HEAD coverage remains explicitly advisory and conservative. The shipped 56-assertion fixture and default-corpus run pass, but do not cover the cases above.
