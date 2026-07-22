@@ -1,7 +1,7 @@
 ---
 id: i129-capture-spec
 type: spec
-status: active
+status: complete
 source: claude
 created: 2026-07-22
 ---
