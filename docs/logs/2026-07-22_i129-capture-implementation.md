@@ -111,8 +111,12 @@ decompression ceiling; P2-3 verify `original_sha256` for untruncated captures.
 Fixture gains `[P1-1]`..`[P2-3]` + a repair-redispatch integration control.
 
 The advisory reviews + this log + the fixture are interim, non-certifying
-evidence. Next maintainer decision: authorize a future strict-P3 board (≥3
-route-ready non-author families — codex recovery + NeuralWatt creds + AGY ≥1.1.1)
-against a fresh immutable target, or merge PR #248 under explicit maintainer
-authority with certification recorded HELD. #129 remains OPEN until the PR merges;
+evidence. **Post-merge disposition (2026-07-22):** PR #248 was squash-merged to `main` as
+`a67f42a057831edcf304f134b316f14f9db5cca8` (final source head
+`9e710adf615264710a69689239d596bf863f1604`) under **explicit maintainer merge authority with
+certification recorded HELD** — not strict-P3 certified (the canonical verifier never emitted
+`strict_p3_review_complete`), and the merge does not upgrade the advisory evidence. **#129 is
+CLOSED/COMPLETED** (auto-closed by the merged `Closes #129`). A future strict-P3 board (≥3
+route-ready non-author families — codex recovery + NeuralWatt creds + AGY ≥1.1.1) against a fresh
+immutable target remains the prerequisite for any actual certification. The next sequential slice
 `i87-lean` and `i125-eh15c` remain unstarted.
