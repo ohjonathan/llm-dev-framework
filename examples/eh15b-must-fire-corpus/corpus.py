@@ -105,6 +105,36 @@ CONTROL_CLASSES = {
             },
         ],
     },
+    "defense-in-isolation": {
+        # V2-I125 / EH-15-C: a declared defense that no test exercises in
+        # isolation is treated as absent. A deliverable that declares or relies
+        # on a layered/defense-in-depth control, or adds a raw sqlite3
+        # connection construction, exercises these controls.
+        "trigger": (
+            "a deliverable declares or relies on a layered/defense-in-depth "
+            "control, or adds a raw sqlite3 connection construction"
+        ),
+        "controls": [
+            {
+                "kind": "raw-connect-must-fire",
+                "path": "examples/defense-in-isolation/fixture.py",
+                "needle": "test_must_fire",
+                "registered_verifier": "verify-defense-in-isolation.sh",
+            },
+            {
+                "kind": "guard-non-vacuity-mutation",
+                "path": "examples/defense-in-isolation/fixture.py",
+                "needle": "test_non_vacuity_mutation",
+                "registered_verifier": "verify-defense-in-isolation.sh",
+            },
+            {
+                "kind": "layer-in-isolation",
+                "path": "examples/defense-in-isolation/fixture.py",
+                "needle": "test_defense_in_isolation",
+                "registered_verifier": "verify-defense-in-isolation.sh",
+            },
+        ],
+    },
 }
 
 

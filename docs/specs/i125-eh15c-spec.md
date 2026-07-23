@@ -1,0 +1,187 @@
+---
+id: i125-eh15c-spec
+type: spec
+status: active
+source: claude
+created: 2026-07-23
+---
+
+# i125-eh15c specification — raw-SQLite guard + defense-in-isolation convention (V2-I125 / #125, EH-15-C)
+
+## Context / problem
+
+Issue [#125](https://github.com/ohjonathan/llm-dev-framework/issues/125) records a
+concrete failure: a security control was installed behind a **silently-swallowed
+capability probe** (`expat = getattr(parser, "parser", None); if expat is not None:
+<install refusal handlers>`). When the host runtime dropped the `.parser`
+attribute, the control **degraded to a no-op with no signal**, an **adjacent**
+defense layer masked it, the suite stayed green, and the review board certified a
+two-layer story that production no longer had. #125 generalizes the fix into a
+**defense-in-isolation** discipline and names the mechanical guard for the C1
+raw-`sqlite3.connect` residual.
+
+The **2026-07-18 maintainer scope ruling** narrowed the remaining #125 work: the
+SC-4 vacuity fixture discharged **one application only**, not the general issue.
+The remaining slice MUST ship **(1) a mechanical raw-`sqlite3.connect` guard** and
+**(2) the general defense-in-isolation convention + executable fixtures**. A
+**docs-only convention does not discharge the guard role** (Addendum-1 §7: "to
+discharge the guard role it MUST ship at least the mechanical raw-connect lint —
+docs-only does not discharge it"; `docs/v2/trackers/implementation.md` V2-I125).
+This slice ships executable verifier behavior and non-vacuous fixtures.
+
+## The defense-in-isolation convention (frozen)
+
+> **A declared defense that no test exercises in isolation is treated as absent.**
+
+For each layered / defense-in-depth control a deliverable **declares or relies on**,
+the governed fixture must: disable/bypass the masking layers; exercise the selected
+layer independently; prove that layer fails closed; **derive the witness
+independently** (not by restating the production algorithm); include a
+known-divergence / negative case; and include a **production mutation** that
+disables the control and makes the fixture (or verifier) fail. It reuses and
+extends the EH-15-B guard-class-scoped must-fire corpus; it does not duplicate the
+whole corpus or require unrelated slices to exercise every defense in the repo.
+
+## Deliverable 1 — the mechanical raw-`sqlite3.connect` guard (mandatory)
+
+`scripts/verify-defense-in-isolation.sh` runs `scripts/_lib/raw_sqlite_scan.py`
+over the repository and fails closed unless every detected raw connect is on an
+exact-path, purpose-justified allowlist.
+
+### Exact syntactic coverage (deterministic; NOT full dataflow analysis)
+
+The scanner parses every tracked `*.py` — and the Python **embedded** in `*.sh`
+here-docs (`python3 - <args> <<'PY' … PY`) and single-line `python3 -c '…'`/`"…"`
+— to a Python **AST**. Because docstrings, string literals, and comments are never
+`Call` nodes, and Markdown is not parsed at all, prose references never match. It
+detects raw connection construction in five forms:
+
+1. `sqlite3.connect(...)`;
+2. `import sqlite3 as A` then `A.connect(...)`;
+3. `from sqlite3 import connect` then `connect(...)`;
+4. `from sqlite3 import connect as C` then `C(...)`;
+5. a simple local alias the code binds directly — `x = sqlite3.connect` (or
+   `x = <connect-name>`) then `x(...)`.
+
+**Not covered (documented, no semantic guessing):** indirection beyond that single
+direct alias; `.connect` on any object that is not the `sqlite3` module / a tracked
+alias (`socket.connect`, `pool.connect` are intentionally NOT matched, keeping
+false positives at zero); `getattr`/`importlib`/runtime-string construction;
+embedded Python assembled from shell variables or piped into `python` without
+`python` on the here-doc opener line. When an extracted shell snippet cannot be
+parsed, the scanner falls back to a comment-stripped textual match on that snippet
+(fail-toward-firing for the here-doc bypass vector only).
+
+The guard makes **no** semantic judgement about read vs write or `mode=ro` vs RW;
+read-only sites are preserved simply by being allowlisted by exact path.
+
+### The allowlist policy (fail closed)
+
+`manifest/raw-sqlite-connect-allowlist.tsv` is a strict, dependency-free,
+tab-separated policy (`<class>\t<exact-path>\t<justification>`). The scanner fails
+closed (non-zero) on **any** malformed exception data — wrong field count, unknown
+class, glob/`?`/trailing-slash path, blank field, duplicate — and on **allowlist
+rot** (a listed path that does not exist or has no detected connect). No
+directory-wide exemption is possible; **no `production_authorized` entry may live
+under `review-board/`**. Classes:
+
+- `production_authorized` — supported production connect site (exact path);
+- `negative_fixture` — intentional-injection test fixture; **non-production**, may
+  never be cited as a production precedent;
+- `archived_excluded` — archived, non-shipping artifact (exact path).
+
+### The boundary (smallest defensible set), derived from a current-`main` audit
+
+The scanner detects **16 raw connects across 8 files**. The boundary:
+
+| Path | Class | Site(s) | Justification |
+|------|-------|---------|---------------|
+| `scripts/_lib/run_state_store.py` | production_authorized | `:569` | Canonical run-state store: the single supported RW connection; `conn` is closure-captured, never stored; only gated methods write. |
+| `scripts/_lib/run_state_posture.py` | production_authorized | `:110` | Fail-closed **read-only** openability probe: `mode=ro` URI, never creates a missing file. **Preserve.** |
+| `scripts/verify-family-dispatch.sh` | production_authorized | `:516` (heredoc) | **Read-only** route-resolution lookup: `immutable=1` URI in embedded Python; no sidecar creation. **Preserve.** |
+| `examples/v2-wave1-c1-run-state-store-fixture.py` | negative_fixture | `:162,758,1054` | Raw second connections prove the SQL-trigger wall / `__slots__` / CAS-race independently of the engine. |
+| `examples/v2-wave3-c3-recovery-negative-fixtures.py` | negative_fixture | `:154,254,441,475` | Inject sequence gaps / tampered committed stores the live engine would reject. |
+| `examples/v2-wave3-c3-recovery-posture-fixture.py` | negative_fixture | `:222` | Tamper `runs.next_sequence` to build an internally-inconsistent store the classifier must detect. |
+| `examples/i94-route-fixture.sh` | negative_fixture | `:547,563,586` | Embedded-Python raw connects set up trigger-drop/WAL scenarios and assert read-only (`mode=ro`) trigger counts. |
+| `review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py` | archived_excluded | `:25,93` | Archived D.2 adversarial repro (broken-FK stores); non-shipping adjudication artifact, never a production exception. |
+
+The prior WIP `wip/preserve-v2i95-v2i125-move6@414d85d` was inspected as a parts-bin
+only. Its grep-based approach was **discarded**: `grep-code-only.sh`/`strip_comments.py`
+scan `*.py` only (missing the production heredoc connect) and force-count docstrings
+/strings as code, forcing a **vacuous** allowlist entry
+(`v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py`, which has no real connect). The
+AST approach removes that entry and covers shell heredocs.
+
+## Deliverable 2 — EH-15-C promotion bar (settles review-harness-hardening §8 Q5)
+
+The objective test for "crisp and low-false-positive" gating a class from tier-B
+(per-deliverable fixture) to tier-C (global `verify-*` lint). A candidate is
+promotable **iff all** hold: deterministic syntactic/structural predicate; catches
+a clearly dangerous direction; **zero** benign-corpus hits (or an extremely narrow,
+explicitly-justified exception); no directory-wide suppression; direct positive AND
+negative controls; a non-vacuous production mutation; code/comment/string awareness;
+stable diagnostics + exit behavior; acceptable `verify-all.sh` cost; **no semantic
+guessing**.
+
+- **PROMOTED — raw-`sqlite3.connect` guard.** Meets every criterion: AST predicate;
+  the dangerous direction is a raw connection bypassing the gated store; zero benign
+  hits (all 16 sites justified); exact-path allowlist, no directory suppression;
+  positive (must-fire) + negative (prose) controls; a non-vacuous production
+  mutation; AST code-awareness; stable `path:line: form` diagnostics + 0/1 exit;
+  cheap (~a few hundred local AST parses); purely syntactic. **Mandatory** per the
+  guard-role discharge requirement.
+- **NOT PROMOTED — swallowed-capability-probe.** The candidate flags
+  `getattr(x, "attr", None)` / bare `except (AttributeError, TypeError): pass`
+  guarding a security-handler install. It **fails** "no semantic guessing" and
+  "zero/low benign-corpus hits": both idioms are ubiquitous and legitimate, and
+  deciding whether a given occurrence "guards the installation of a security
+  handler" requires understanding intent. A syntactic grep would fire on benign
+  uses and train reviewers to ignore it. It stays covered by the
+  defense-in-isolation convention and per-deliverable fixtures. EH-15-C is not to
+  grow into a catalog of speculative lints.
+
+## Fixtures / non-vacuity / defense-in-isolation demonstration
+
+`examples/defense-in-isolation/fixture.py` drives the **real** scanner in-process
+and proves (see `examples/defense-in-isolation/README.md` for the per-test table):
+every supported form fires at its hand-authored line; negative controls
+(comment/docstring/string/Markdown/bare-import/heredoc-prose) do not fire; each
+allowlisted production-style site passes; the policy fails closed on malformed
+exception data and on allowlist rot; **neutering the detection lets an unauthorized
+connect through while the real guard rejects it** (production mutation / non-vacuity);
+and each of the guard's two detection layers (`.py` files vs shell-embedded Python)
+**fires in isolation** with the masking layer disabled, against a hand-authored
+witness, with benign `.py`/`.sh` files as the known-divergence controls. A test that
+still passes after the detection is neutered would be vacuous and would not
+discharge the slice. The corpus is extended — not duplicated — with one new
+`defense-in-isolation` guard class in `examples/eh15b-must-fire-corpus/corpus.py`.
+
+## Verification
+
+Local, credential-free: the fixture; the guard over the repo (16 connects, all
+allowlisted); `verify-eh15b-must-fire-corpus.sh`; `verify-schema.sh`, `verify-p3.sh`,
+`review-seats.sh` on the manifest; `verify-frontmatter.sh`; `verify-portability.sh`;
+`verify-changed-path-scope.sh` vs the base; the frozen-surface `git diff --quiet`;
+`git diff --check`; `bash -n` / `py_compile`; `verify-shellcheck.sh` (or honest
+skip); the full `verify-all.sh`; and Ontos validation vs the unchanged base.
+
+## Frozen / out of scope
+
+Byte-unchanged vs base `6ab43b8`: the run-state engine (`run_state_store.py`,
+`run_state_posture.py`), `verify-family-dispatch.sh`, `strict_p3_core.py`, and the
+run-state / receipt / capability / route schemas. NOT implemented: any run-state or
+SQLite engine rewrite; a storage-API migration; a general security-policy framework;
+a new `tests/` hierarchy or test-framework dependency; a generic anti-pattern
+library; a God-file refactor; LCP/FSM; route/receipt/trust/evidence/certification/
+schema-version changes; tags; releases; or any unrelated issue closure. No
+family/provider/trust/board substitution outside the declared board plan.
+
+## Review posture (HELD)
+
+Full verifier board; author family Claude is excluded from every countable
+certifying seat; candidate non-author families OpenAI/Codex, Google/Gemini via AGY
+(certifying seat requires AGY ≥ 1.1.1 — a MacBook Pro at AGY 1.0.8 is advisory /
+non-certifying), NeuralWatt/GLM via OpenCode. As of this implementation PR **no
+external transmission is authorized and ZERO external rounds have run**; strict-P3
+certification is **HELD** and none is claimed. #125 and EH-15-C are **not complete**
+until this PR merges and a separate docs-only closeout reconciles them.

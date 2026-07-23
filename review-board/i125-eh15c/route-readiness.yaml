@@ -1,0 +1,86 @@
+# i125-eh15c — per-seat route readiness + feasibility record (whole-lifecycle
+# feasibility check). Readiness is recorded per exact account / provider / family
+# / model / connector, per seat, per phase. There is NO provider-wide / slice-wide
+# availability boolean.
+#
+# STATE: external transmission is NOT authorized by the kickoff. ZERO external
+# review rounds have run. This record is a pre-transmission FEASIBILITY PROBE only
+# — no review material has been sent to any external provider. Certification is
+# HELD; none is claimed. The slice HALTS at the external-transmission /
+# maintainer-authority boundary for explicit authorization.
+#
+# AGY constraint (freshly probed, hard-bounded, NOT inherited): agy --version =>
+# 1.0.8 on this MacBook Pro. A CERTIFYING Gemini strict-P3 seat requires AGY >=
+# 1.1.1; AGY 1.0.8 is advisory / NON-CERTIFYING only and cannot fill a
+# receipt-bearing strict-P3 Gemini seat. Direct AGY advisory review is NOT run
+# (not separately authorized). That gate is never bypassed or weakened.
+#
+# Author family (claude) is EXCLUDED from every countable certifying seat.
+deliverable_id: i125-eh15c
+board_tier: full-verifier-strict-p3
+external_transmission_authorized: false
+external_rounds_consumed: 0
+round_ceiling: 3
+ceiling_reached: false
+strict_p3_certified: false            # HELD — no rounds run; quorum not reached
+board_outcome: NOT_RUN_PENDING_AUTHORIZATION
+provider_wide_availability_boolean: forbidden
+base_sha: 6ab43b8109ac6efaa46635deafb8898336ffe8aa
+# The immutable reviewed target is the pushed draft-PR head; recorded at push time
+# in the decision packet / implementation log. Later review bookkeeping is kept
+# distinguishable from the reviewed code target.
+reviewed_target_sha: PENDING_AT_PUSHED_HEAD
+
+# Candidate non-author certifying families. observation_time is the fresh-probe
+# time; no dispatch attempt was made (transmission unauthorized), so per-seat
+# failure_classification is the FEASIBILITY status, not a dispatch outcome.
+seats:
+  - phase: B.1
+    role: peer
+    family: codex
+    provider: openai
+    account: codex-cli-managed
+    connector: codex-cli
+    cli_version: "0.144.6"
+    model: gpt-5.6-sol
+    feasibility:
+      tooling_present: true
+      env_api_key_present: false     # OPENAI_API_KEY / CODEX_API_KEY unset in env; codex-cli may self-manage auth (not probed — no transmission)
+      route_ready_review: unknown-not-probed
+      countable_certifying_seat_possible: true
+      observation_time: "2026-07-23 (fresh CLI-version probe only)"
+      failure_classification: pending-authorization
+      retry_or_expiry: on maintainer transmission authorization
+  - phase: B.1
+    role: alignment
+    family: gemini
+    provider: google
+    account: agy-managed
+    connector: agy
+    cli_version: "1.0.8"
+    model: gemini (via AGY)
+    feasibility:
+      tooling_present: true
+      route_ready_review: false
+      countable_certifying_seat_possible: false
+      observation_time: "2026-07-23 (fresh `agy --version` probe; hard-bounded; not inherited)"
+      failure_classification: agy-version-gate  # AGY 1.0.8 < certifying 1.1.1 -> non-certifying; cannot fill a receipt-bearing strict-P3 Gemini seat
+      retry_or_expiry: requires AGY >= 1.1.1 (gate never bypassed)
+  - phase: B.1
+    role: adversarial
+    family: glm
+    provider: neuralwatt
+    account: neuralwatt-api
+    connector: opencode
+    cli_version: "1.18.4"
+    model: glm
+    feasibility:
+      tooling_present: true
+      env_credentials_present: true  # NEURALWATT_API_KEY + NEURALWATT_BASE_URL SET
+      route_ready_review: unknown-not-probed  # credentials present; route NOT exercised (no transmission)
+      countable_certifying_seat_possible: true
+      observation_time: "2026-07-23 (fresh CLI-version + credential-presence probe only)"
+      failure_classification: pending-authorization
+      retry_or_expiry: on maintainer transmission authorization
+# D.2 and D.5 seats mirror the B.1 roster (codex/gemini/glm) per the manifest
+# model_assignments; not enumerated separately because ZERO rounds are authorized.

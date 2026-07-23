@@ -145,9 +145,10 @@ def test_corpus_metadata():
         "fail-closed input guard",
         "verify-* gate vacuity",
         "reimplemented-unit",
+        "defense-in-isolation",
     }
     controls = corpus.all_control_classes()
-    check(set(controls) == expected, "all four guard classes are recorded")
+    check(set(controls) == expected, "all five guard classes are recorded")
     check(
         "guard-class touched" in corpus.SCOPE_RULE,
         "scope rule is guard-class based",

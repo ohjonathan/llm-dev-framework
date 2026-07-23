@@ -1,0 +1,34 @@
+# raw-sqlite-connect-allowlist.tsv — V2-I125 / EH-15-C authorized raw SQLite
+# connection sites. Consumed by scripts/_lib/raw_sqlite_scan.py (the
+# scripts/verify-defense-in-isolation.sh guard). Any line that is not a comment
+# must have EXACTLY three tab-separated fields:
+#
+#   <class>\t<exact-file-path>\t<purpose-justification>
+#
+# class is one of:
+#   production_authorized  supported production connect site (exact path).
+#   negative_fixture       intentional-injection test fixture; NON-production;
+#                          may never be cited as a production precedent.
+#   archived_excluded      archived, non-shipping artifact (exact path).
+#
+# Rules enforced by the scanner (fail closed on violation):
+#   * exact file paths only — no globs, no trailing "/" directory exemptions;
+#   * no production_authorized entry may live under review-board/;
+#   * every listed path must exist AND actually contain a detected raw connect
+#     (no stale/vacuous entries).
+#
+# Deriving the boundary: the smallest defensible set. The three production
+# sites are the ONLY supported raw connects; run_state_posture and
+# verify-family-dispatch open strictly read-only URIs (mode=ro / immutable=1)
+# and MUST be preserved. Negative fixtures deliberately bypass the gated engine
+# to exercise lower defense layers in isolation. The review-board repro is an
+# archived adjudication artifact, never shipping code.
+
+production_authorized	scripts/_lib/run_state_store.py	Canonical run-state store: the single supported RW connection; conn is closure-captured, never stored, and only gated methods write.
+production_authorized	scripts/_lib/run_state_posture.py	Fail-closed read-only openability probe: mode=ro URI that never creates a missing file; reads PRAGMA schema_version then closes.
+production_authorized	scripts/verify-family-dispatch.sh	Read-only route-resolution lookup in embedded Python: immutable=1 URI, pre-checks WAL sidecars, never creates/mutates the store.
+negative_fixture	examples/v2-wave1-c1-run-state-store-fixture.py	C1 store fixture: raw second connections prove the SQL-trigger wall, __slots__ immutability, and CAS-race PK collision independently of the engine.
+negative_fixture	examples/v2-wave3-c3-recovery-negative-fixtures.py	C3 recovery negatives: raw connections inject sequence gaps / tampered committed stores the live gated engine would reject.
+negative_fixture	examples/v2-wave3-c3-recovery-posture-fixture.py	C3 posture fixture: raw connection tampers runs.next_sequence to build an internally-inconsistent store the classifier must detect.
+negative_fixture	examples/i94-route-fixture.sh	I94 route fixture: embedded-Python raw connects set up trigger-drop / WAL scenarios and assert read-only trigger counts (mode=ro) after verification.
+archived_excluded	review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py	Archived D.2 adversarial repro (broken-FK stores); non-shipping adjudication artifact, never a production exception.
