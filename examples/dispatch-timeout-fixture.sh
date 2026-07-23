@@ -115,6 +115,7 @@ sleep 30'
 markerB="$tmp/B.marker"
 set +e; run_dispatch "$repoB" "$markerB" --timeout 1s > "$tmp/B.out" 2>&1; rcB=$?; set -e
 sleep 7
+if [[ "$rcB" -eq 1 ]]; then echo "  PASS B wrapper rc=1 on timed-out failed dispatch"; else echo "  FAIL B wrapper rc=$rcB (want 1)"; cat "$tmp/B.out"; failures=$((failures+1)); fi
 if [[ ! -e "$markerB" ]]; then echo "  PASS B SIGTERM-ignoring descendant was SIGKILLed (no survival)"; else echo "  FAIL B SIGTERM-ignoring descendant survived the group kill"; failures=$((failures+1)); fi
 if python3 - "$repoB/review-board/to-dispatch-result.yaml" <<'PY'
 import sys, yaml, pathlib
@@ -130,6 +131,7 @@ repoC="$tmp/C"
 make_repo "$repoC" 'exit 124'
 markerC="$tmp/C.marker"
 set +e; run_dispatch "$repoC" "$markerC" --timeout 30s > "$tmp/C.out" 2>&1; rcC=$?; set -e
+if [[ "$rcC" -eq 1 ]]; then echo "  PASS C wrapper rc=1 on natural provider exit 124"; else echo "  FAIL C wrapper rc=$rcC (want 1)"; cat "$tmp/C.out"; failures=$((failures+1)); fi
 if python3 - "$repoC/review-board/to-dispatch-result.yaml" <<'PY'
 import sys, yaml, pathlib
 r=(yaml.safe_load(open(sys.argv[1]))or{}).get("results",[{}])[0]

@@ -5,6 +5,22 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+## v2.0.3 — Backlog-close tooling and route hardening (released 2026-07-23; main @ TBD)
+
+Publishes the completed post-v2.0.2 backlog-close cycle as the third v2 patch
+release. v2.0.3 adds operator-facing route, telemetry, capture, prompt, and
+defense-in-isolation tooling; hardens OpenCode and AGY capture paths; and keeps
+strict-P3 cardinality, trust, receipt-evidence, and merge-authority semantics
+unchanged. The seven Move 6 slices merged under explicit maintainer authority
+with certification **HELD**; none is represented as strict-P3 certified.
+The `v2.0.3` tag and GitHub release remain maintainer-deferred until this
+release-prep change merges and the release preflight passes on the merge commit.
+
+- **Release-gate fixture cleanup.** The timeout fixture now asserts the two
+  wrapper exit codes it already captured, and the i94-route fixture drops one
+  dead local assignment. The repository ShellCheck gate is clean without
+  changing production behavior.
+
 - **OpenCode sandbox-filesystem hardening (#205).** Every OpenCode capture now
   gets one private, wrapper-owned, writable XDG runtime root
   (`XDG_DATA_HOME` + `XDG_STATE_HOME`, mode `0700`, identity recorded), scoped
