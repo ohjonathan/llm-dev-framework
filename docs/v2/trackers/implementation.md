@@ -81,7 +81,15 @@ salvage** slices `V2-I121`/#234 (permission allowlist), `V2-I122`/#235 (tactical
 `dispatch-telemetry` roll-up; #123 CLOSED/COMPLETED) merged 2026-07-20, and the
 **Move-6** Board-C slice `V2-I124`/#245 (advisory per-seat provider/route state
 timeline; #124 CLOSED/COMPLETED; maintainer merge-override, certification HELD)
-merged 2026-07-22.
+merged 2026-07-22. The remaining Move-6 slices then merged: `V2-I129`/#248 (opt-in
+capture hygiene; #129 CLOSED/COMPLETED) 2026-07-22, `V2-I87`/#250 (substrate-aware
+lean-prompt mode; #87 CLOSED/COMPLETED) 2026-07-23, and `V2-I125`/#253 (raw-sqlite
+guard + defense-in-isolation convention + EH-15-C; #125 CLOSED/COMPLETED; EH-15-C
+complete) 2026-07-23 — all advisory / provider-limited with **certification HELD**.
+**Move 6 is COMPLETE (seven of seven); no Move-6 slice is strict-P3 certified**
+(quorum never reached — AGY 1.0.8 < certifying 1.1.1 + intermittent GLM route
+failures). Cycle closeout: `docs/v2/retros/move-6-backlog-close-retrospective.md` +
+`docs/v2/handoffs/2026-07-23_move-6-cycle-closure-report.md`.
 
 Outstanding post-v2.0.2 work (sequenced by the canonical Moves 0–6 tracker):
 
@@ -92,9 +100,9 @@ Outstanding post-v2.0.2 work (sequenced by the canonical Moves 0–6 tracker):
 - policy-sovereign FSM governance tiers (`V2-FSM-GOV`, PR #74);
 - `V2-I126` author-side adversarial pass (strict-P3-capable board); `V2-I66`
   signed-provenance implementation (design done, post-spine);
-- light backlog: `V2-I125` (mechanical lint mandatory) and the
-  era-gated verifier follow-ups (#149 R30-B, #153 verify-lifecycle at-rest hook,
-  #150 I91 multi-line);
+- light backlog: the era-gated verifier follow-ups (#149 R30-B, #153
+  verify-lifecycle at-rest hook, #150 I91 multi-line) — `V2-I125` is **complete**
+  (Move 6 slice 7, PR #253; mechanical raw-connect lint shipped; EH-15-C complete);
 - `V2-C5` authority flip — **deferred** (needs C4 (done) + a separate
   strict-P3-capable board sign-off; never pre-blessed).
 

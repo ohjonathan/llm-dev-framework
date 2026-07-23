@@ -393,6 +393,8 @@ closeout note above and the register rows.)**
 
 ## Move 6 — remaining implementation
 
+**Status (2026-07-23): Move 6 is COMPLETE — seven of seven slices merged; EH-12 and EH-15-C complete; every slice merged under explicit maintainer merge authority with strict-P3 certification HELD (no Move 6 slice is strict-P3 certified — quorum never reached).** This also closes the post-v2.0.2 backlog-close cycle. Cycle closeout (2026-07-23): Phase-E retrospective [`move-6-backlog-close-retrospective.md`](../../docs/v2/retros/move-6-backlog-close-retrospective.md), closure report + 11-issue audit [`2026-07-23_move-6-cycle-closure-report.md`](../../docs/v2/handoffs/2026-07-23_move-6-cycle-closure-report.md), and the superseding continuation prompt [`2026-07-23_post-move-6-meta-orchestrator-prompt.md`](../../docs/v2/handoffs/2026-07-23_post-move-6-meta-orchestrator-prompt.md) (freezes the next cycle's order, authority, and three-round review ceiling; **no next-cycle build is authorized by this closeout**). The dated status entries below are the retained mid-move execution record.
+
 **Status (2026-07-18):** Move 6 is maintainer-authorized and OPEN. Slice 1 of 7,
 `i94-route`, is **MERGED and complete at the implementation-slice level** — PR #239 squash
 `662b7566`, merged under explicit maintainer authority with Board-C certification **HELD**
