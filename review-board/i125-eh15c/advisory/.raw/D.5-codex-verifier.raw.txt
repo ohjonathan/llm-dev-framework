@@ -1,0 +1,1968 @@
+2026-07-23T16:37:09.376237Z ERROR codex_models_manager::cache: failed to load models cache: missing field `supports_reasoning_summaries` at line 88 column 5
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: read-only
+reasoning effort: none
+reasoning summaries: none
+session id: 019f8fd6-89ab-7042-b298-a2b3391ce26c
+--------
+user
+# D.5 verification (round 3, ceiling) — i125-eh15c (V2-I125 / #125, EH-15-C)
+
+You are the independent **verifier** (family: codex/OpenAI). This is the FINAL
+round (D.5, round 3 of 3; there is no Round 4). Advisory. Verify that every prior
+finding is resolved on the final immutable target and that nothing regressed.
+
+## Reviewed target
+- Working directory = the git worktree (branch `claude/i125-eh15c`).
+- Final reviewed code SHA (D.5 target): `a665e017db263379aea1dd79d23e912b1c95c027`.
+- Prior targets: B.1 `b8a1426`, D.2 `443a7fe`. See `git diff 443a7fe a665e01` and
+  `git diff b8a1426 a665e01`.
+
+## Verify each prior finding is resolved (no regressions)
+- **B.1 F1 / D.2 F1 (alias evasion):** fixpoint alias resolution covers multi-hop,
+  reordered, AND annotated (`f: T = sqlite3.connect`) chains. Try to find a
+  straight-assignment alias chain it still misses.
+- **B.1 F2 (module without import / shadowing):** module names import-derived
+  only; a rebound `sqlite3` name does not fire; the production heredoc in
+  `verify-family-dispatch.sh` (imports sqlite3 at ~line 194) IS still detected.
+- **B.1 F3 (fail closed on parse/read):** unreadable/unparseable tracked source
+  is a blocking scan error.
+- **B.1 F4 (count-bound allowlist):** a count drift in an allowlisted file fails.
+- **GLM vectors:** `sqlite3.Connection(...)` and Connection-via-alias detected;
+  `isinstance(x, sqlite3.Connection)` does not fire.
+- Frozen surfaces byte-unchanged vs base `6ab43b8`; EH-15-C promote/reject sound;
+  no new false positives on the real repo.
+
+## Allowed commands (direct-run verifier seat)
+Read files; `git diff`/`git show`; and:
+`python3 scripts/_lib/raw_sqlite_scan.py --root . --allowlist manifest/raw-sqlite-connect-allowlist.tsv`,
+`python3 scripts/_lib/raw_sqlite_scan.py --root . --list`,
+`python3 examples/defense-in-isolation/fixture.py`,
+`bash scripts/verify-defense-in-isolation.sh`.
+Do NOT run the full `scripts/verify-all.sh`.
+
+## Required output (end verbatim)
+```
+VERDICT: <Approve | Request changes>
+FINDINGS:
+- [<P1|P2|P3>] <file:line> — <defect> — <why it matters> — <suggested fix>
+  (write "none" if no findings)
+NON-BLOCKING-NOTES:
+- <optional nits>
+```
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll verify the immutable SHA and worktree state first, then inspect both prior diffs, exercise the scanner with the allowed commands, and review the relevant test vectors and frozen surfaces. I’ll keep the final response strictly in the requested verdict format.
+hook: PreToolUse
+hook: PreToolUse Completed
+  → Confirm target SHA/worktree and inspect prior diffs
+  • Review scanner implementation, tests, allowlist, and frozen surfaces
+  • Run allowed verification commands and targeted read-only vectors
+  • Assess regressions and issue final verdict
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git status --short --branch && git rev-parse HEAD && git diff --stat 443a7fe a665e01 && git diff --stat b8a1426 a665e01 && git diff --name-status 6ab43b8 a665e01' in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+## claude/i125-eh15c...origin/claude/i125-eh15c [ahead 2]
+?? review-board/i125-eh15c/advisory/
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+a665e017db263379aea1dd79d23e912b1c95c027
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+ docs/specs/i125-eh15c-spec.md            | 12 +++++++++++-
+ examples/defense-in-isolation/fixture.py |  4 ++++
+ scripts/_lib/raw_sqlite_scan.py          | 17 +++++++++++++----
+ 3 files changed, 28 insertions(+), 5 deletions(-)
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+ docs/specs/i125-eh15c-spec.md                |  88 ++++++++++---
+ examples/defense-in-isolation/README.md      |   9 +-
+ examples/defense-in-isolation/fixture.py     |  78 ++++++++---
+ manifest/raw-sqlite-connect-allowlist.tsv    |  28 ++--
+ review-board/i125-eh15c/route-readiness.yaml |  10 +-
+ scripts/_lib/raw_sqlite_scan.py              | 186 ++++++++++++++++++++-------
+ 6 files changed, 292 insertions(+), 107 deletions(-)
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+A	docs/logs/2026-07-23_i125-eh15c-implementation.md
+A	docs/specs/i125-eh15c-spec.md
+M	docs/trackers/engineering-health.md
+A	docs/trackers/i125-eh15c.md
+M	docs/trackers/post-v2.0.1-sequencing-roadmap.md
+M	docs/v2/trackers/implementation.md
+A	examples/defense-in-isolation/README.md
+A	examples/defense-in-isolation/fixture.py
+M	examples/eh15b-must-fire-corpus/corpus.py
+M	examples/eh15b-must-fire-corpus/fixture.py
+A	manifest/raw-sqlite-connect-allowlist.tsv
+A	manifests/i125-eh15c.yaml
+A	review-board/i125-eh15c/lifecycle-receipts.yaml
+A	review-board/i125-eh15c/local-self-review.md
+A	review-board/i125-eh15c/route-readiness.yaml
+A	scripts/_lib/raw_sqlite_scan.py
+M	scripts/verify-all.sh
+A	scripts/verify-defense-in-isolation.sh
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "git diff 443a7fe a665e01 -- scripts/_lib/raw_sqlite_scan.py examples/defense-in-isolation/fixture.py docs/specs/i125-eh15c-spec.md && sed -n '1,280p' scripts/_lib/raw_sqlite_scan.py && sed -n '1,280p' scripts/verify-defense-in-isolation.sh && sed -n '1,220p' examples/defense-in-isolation/fixture.py && cat manifest/raw-sqlite-connect-allowlist.tsv" in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+diff --git a/docs/specs/i125-eh15c-spec.md b/docs/specs/i125-eh15c-spec.md
+index bb3510e..39fbb67 100644
+--- a/docs/specs/i125-eh15c-spec.md
++++ b/docs/specs/i125-eh15c-spec.md
+@@ -62,7 +62,8 @@ constructor) in these forms:
+ 3. `from sqlite3 import connect|Connection` then `connect(...)`;
+ 4. `from sqlite3 import connect as C` then `C(...)`;
+ 5. simple local aliases resolved to a **fixpoint**, so multi-hop / reordered
+-   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order) are covered.
++   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order, plain or
++   annotated `x: T = …`) are covered.
+ 
+ The `sqlite3` module name is recognized **only from an actual `import sqlite3` /
+ `import sqlite3 as A`** (including comma imports like `import os, sqlite3`) in the
+@@ -196,6 +197,15 @@ sqlite3.Connection)` is a negative control), while `exec(...)` / `__import__(...
+ dynamic construction is recorded as an explicit out-of-scope limitation (it would
+ require runtime/dataflow analysis the syntactic promotion bar forbids).
+ 
++**Round 2 (D.2)** ran two route-ready advisory families: glm/NeuralWatt (alignment)
++returned a countable **Approve** (no findings; it cross-checked every B.1 fix against
++this spec); codex/OpenAI (adversarial) returned one narrow **P2** — the alias fixpoint
++ignored **annotated** assignments (`f: Callable = sqlite3.connect`). Fixed: the
++fixpoint now covers `ast.AnnAssign` (must-fire `l.py`), plus a Connection-via-alias
++must-fire (`m.py`) for witness symmetry (glm NB1) and a corrected shell double-quote
++`-c` unescape (glm NB3). gemini/AGY remained version-gated (1.0.8 < 1.1.1). Quorum
++(≥3 certifying families) stayed infeasible → certification **HELD**.
++
+ ## Verification
+ 
+ Local, credential-free: the fixture; the guard over the repo (16 connects, all
+diff --git a/examples/defense-in-isolation/fixture.py b/examples/defense-in-isolation/fixture.py
+index 711246d..1203374 100644
+--- a/examples/defense-in-isolation/fixture.py
++++ b/examples/defense-in-isolation/fixture.py
+@@ -131,6 +131,10 @@ def test_must_fire():
+         # multi-hop and REORDERED alias chains (B.1: codex F1) — fixpoint.
+         "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+         "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
++        # ANNOTATED assignment in the alias chain (D.2: codex F1).
++        "l.py": ("import sqlite3\nf: object = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
++        # Connection reached via a local alias (D.2: glm NB1 — witness symmetry).
++        "m.py": ("import sqlite3\nx = sqlite3.Connection\nx(\"y\")\n", 3),
+     }
+     for rel, (content, expected_line) in cases.items():
+         root = mkroot({rel: content})
+diff --git a/scripts/_lib/raw_sqlite_scan.py b/scripts/_lib/raw_sqlite_scan.py
+index e408e93..897ea00 100644
+--- a/scripts/_lib/raw_sqlite_scan.py
++++ b/scripts/_lib/raw_sqlite_scan.py
+@@ -200,13 +200,16 @@ def _connect_bindings(tree):
+                     if alias.name in _CONNECT_ATTRS:
+                         connect_names.add(alias.asname or alias.name)
+     # simple local aliasing to a FIXPOINT: x = <mod>.connect|Connection, or
+-    # x = <connect-name>. Iterating handles chained/reordered assignments.
+-    assigns = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)]
++    # x = <connect-name>. Iterating handles chained/reordered assignments, and
++    # both plain (``x = ...``) and annotated (``x: T = ...``) assignments.
++    assigns = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
+     changed = True
+     while changed:
+         changed = False
+         for node in assigns:
+             val = node.value
++            if val is None:  # bare annotation (``x: T``) binds nothing
++                continue
+             bound = (
+                 isinstance(val, ast.Attribute)
+                 and val.attr in _CONNECT_ATTRS
+@@ -214,7 +217,10 @@ def _connect_bindings(tree):
+                 and val.value.id in module_names
+             ) or (isinstance(val, ast.Name) and val.id in connect_names)
+             if bound:
+-                for tgt in node.targets:
++                targets = (
++                    node.targets if isinstance(node, ast.Assign) else [node.target]
++                )
++                for tgt in targets:
+                     if isinstance(tgt, ast.Name) and tgt.id not in connect_names:
+                         connect_names.add(tgt.id)
+                         changed = True
+@@ -327,7 +333,10 @@ def scan_shell(text, rel_path, diagnostics):
+             if cm:
+                 code = cm.group(2)
+                 if code is None:
+-                    code = (cm.group(3) or "").encode().decode("unicode_escape")
++                    # double-quoted -c: undo shell double-quote escaping only
++                    # (\" \\ \$ \`) — NOT unicode_escape, which would mangle
++                    # legitimate backslashes / non-ASCII in the snippet.
++                    code = re.sub(r"\\([\"\\$`])", r"\1", cm.group(3) or "")
+                 hits.extend(
+                     _scan_snippet(code, rel_path, i, "python -c", diagnostics)
+                 )
+#!/usr/bin/env python3
+"""raw_sqlite_scan.py — code-aware scanner for unauthorized raw SQLite connects.
+
+V2-I125 / EH-15-C mechanical guard helper. Finds raw SQLite *connection
+construction* call sites and reports any that are not on an explicit,
+purpose-justified allowlist.
+
+WHY AST (not grep): the shared ``scripts/grep-code-only.sh`` engine deliberately
+*force-counts* Python docstrings, ordinary string literals and shell here-doc
+bodies as code ("when in doubt, COUNT it"), which is correct for scope-lock
+gates but the OPPOSITE of what this guard needs — a mention of
+``sqlite3.connect`` in a docstring, string, comment or Markdown file must NOT
+fire. Parsing to a Python AST gives that for free: docstrings/strings/comments
+are never ``Call`` nodes, so they are ignored without an allowlist workaround.
+
+EXACT SYNTACTIC COVERAGE (documented, deterministic — this is NOT full Python
+dataflow analysis):
+
+  Detected raw-connect call forms, via AST ``Call`` matching (both ``connect``
+  and the ``Connection`` constructor are covered):
+    1. ``sqlite3.connect(...)`` / ``sqlite3.Connection(...)`` (module attribute)
+    2. ``import sqlite3 as A``  then ``A.connect(...)``  (import alias)
+    3. ``from sqlite3 import connect|Connection``     then ``connect(...)``
+    4. ``from sqlite3 import connect as C`` then ``C(...)``
+    5. simple local aliases, resolved to a FIXPOINT so multi-hop / reordered
+       chains are covered: ``x = sqlite3.connect`` (or ``x = <connect-name>``,
+       or ``g = f; f = sqlite3.connect``) then ``x(...)``.
+  The ``sqlite3`` module name is recognized ONLY from an actual ``import
+  sqlite3`` / ``import sqlite3 as A`` (incl. comma imports) in the same module
+  or snippet — a rebound name (``sqlite3 = SomeClient(); sqlite3.connect()``) is
+  NOT treated as the module, so it is not a false positive.
+
+  Sources scanned (git-tracked, or every file under --root when not a git repo):
+    * every ``*.py`` file  -> parsed as a Python module.
+    * every ``*.sh``/``*.bash`` file -> embedded Python is EXTRACTED and parsed:
+        - here-docs whose opener line invokes ``python``/``python3``
+          (``python3 - <args> <<'PY' ... PY``, ``python3 <<PY ... PY``);
+        - single-line ``python3 -c '...'`` / ``python3 -c "..."``.
+      This closes the "move the call into a heredoc" bypass (the production
+      read-only ``immutable=1`` connect lives in a shell here-doc).
+  A tracked source file that cannot be READ or PARSED is a BLOCKING error (fail
+  closed) — an unauthorized connect must not escape behind an unparseable file.
+
+  NOT covered (documented limitations — no semantic guessing, no dataflow):
+    * attribute chains (``self.mod.connect``), ``getattr`` / ``importlib`` /
+      ``__import__("sqlite3").connect`` dynamic access, or connects built from
+      runtime strings (``exec("... sqlite3.connect ...")``);
+    * ``.connect``/``.Connection`` on any object that is not the ``sqlite3``
+      module / a tracked alias (``socket.connect``, ``pool.connect`` are
+      intentionally NOT matched — this keeps false positives at zero);
+    * embedded Python assembled from shell variables, base64, or piped into
+      ``python`` without ``python`` on the here-doc opener line. When an
+      extracted shell snippet cannot be parsed, the scanner falls back to a
+      comment-stripped textual match on that snippet (fail-toward-firing for
+      the here-doc bypass vector only).
+
+ALLOWLIST (``manifest/raw-sqlite-connect-allowlist.tsv``): a strict, dependency
+-free, tab-separated policy. Each entry is FOUR fields —
+``<class>\t<exact-path>\t<expected_connect_count>\t<justification>``. Any
+malformed / wrong-arity / unknown-class / wildcard / non-integer-count / blank
+entry makes the scanner FAIL CLOSED (non-zero). The expected count binds the
+allowlist to the exact number of connects in that file, so a newly-added or
+moved connect (a count drift) fails closed rather than being laundered through
+an existing file-level justification. Classes:
+    production_authorized  — supported production connect site (exact path).
+    negative_fixture       — intentional-injection test fixture (NON-production;
+                             may never be cited as a production precedent).
+    archived_excluded      — archived, non-shipping artifact (e.g. a review-board
+                             adjudication repro), exact path.
+
+Exit codes:
+    0 — every detected connect is on the allowlist and every self-check passed.
+    1 — a violation, a malformed policy, a count drift, an unreadable/unparseable
+        source, or any other self-check failure (fail closed).
+"""
+
+from __future__ import annotations
+
+import argparse
+import ast
+import json
+import os
+import re
+import subprocess
+import sys
+
+ALLOWED_CLASSES = ("production_authorized", "negative_fixture", "archived_excluded")
+
+# here-doc opener: capture optional `-` dash-mode and the delimiter word.
+_HEREDOC_RE = re.compile(r"<<(-?)\s*([\"']?)([A-Za-z_][A-Za-z0-9_]*)\2")
+# `python` / `python3` / `python3.12` token on a line.
+_PYTHON_TOKEN_RE = re.compile(r"(?<![\w./-])python[0-9.]*(?![\w])")
+# `-c 'code'` or `-c "code"` single-line form.
+_DASH_C_RE = re.compile(r"-c\s+('([^']*)'|\"((?:[^\"\\]|\\.)*)\")")
+# textual fallback for un-parseable snippets (comment tails stripped first).
+_FALLBACK_RE = re.compile(
+    r"(?<![\w.])sqlite3\s*\.\s*connect\s*\(|(?<![\w.])connect\s*\(",
+)
+
+
+class PolicyError(Exception):
+    """Raised when the allowlist policy is malformed (fail closed)."""
+
+
+# --------------------------------------------------------------------------- #
+# Allowlist policy
+# --------------------------------------------------------------------------- #
+def load_allowlist(path):
+    """Parse the strict TSV allowlist. Raise PolicyError on any malformation.
+
+    Each non-comment line has EXACTLY four tab-separated fields:
+        <class>\t<exact-path>\t<expected_connect_count>\t<justification>
+    The expected count binds the allowlist to the exact number of raw connects
+    in that file, so a newly-added or moved connect (a count drift) fails closed
+    rather than being laundered through an existing file-level justification.
+    Returns (entries, justifications) where entries[path] = (class, count).
+    """
+    if not os.path.isfile(path):
+        raise PolicyError(f"allowlist not found: {path}")
+    entries = {}  # path -> (class, expected_count)
+    justifications = {}  # path -> justification
+    try:
+        with open(path, "r", encoding="utf-8") as fh:
+            raw = fh.read()
+    except OSError as exc:  # pragma: no cover - unreadable policy fails closed
+        raise PolicyError(f"cannot read allowlist {path}: {exc}") from exc
+    for lineno, line in enumerate(raw.splitlines(), start=1):
+        stripped = line.strip()
+        if not stripped or stripped.startswith("#"):
+            continue
+        fields = line.split("\t")
+        if len(fields) != 4:
+            raise PolicyError(
+                f"{path}:{lineno}: expected 4 tab-separated fields "
+                f"(class, path, expected_count, justification), got {len(fields)}"
+            )
+        klass, entry_path, count_str, justification = (f.strip() for f in fields)
+        if klass not in ALLOWED_CLASSES:
+            raise PolicyError(
+                f"{path}:{lineno}: unknown class {klass!r}; "
+                f"allowed: {', '.join(ALLOWED_CLASSES)}"
+            )
+        if not entry_path:
+            raise PolicyError(f"{path}:{lineno}: empty path field")
+        if "*" in entry_path or "?" in entry_path or entry_path.endswith("/"):
+            raise PolicyError(
+                f"{path}:{lineno}: path {entry_path!r} looks like a glob/"
+                f"directory; only exact file paths are allowed"
+            )
+        if not (count_str.isdigit() and int(count_str) >= 1):
+            raise PolicyError(
+                f"{path}:{lineno}: expected_count {count_str!r} for {entry_path!r} "
+                f"must be a positive integer"
+            )
+        if not justification:
+            raise PolicyError(
+                f"{path}:{lineno}: empty justification for {entry_path!r}"
+            )
+        if entry_path in entries:
+            raise PolicyError(f"{path}:{lineno}: duplicate entry {entry_path!r}")
+        if klass == "production_authorized" and entry_path.startswith("review-board/"):
+            raise PolicyError(
+                f"{path}:{lineno}: production_authorized entry {entry_path!r} "
+                f"is under review-board/ — archived repros must never be "
+                f"production exceptions"
+            )
+        entries[entry_path] = (klass, int(count_str))
+        justifications[entry_path] = justification
+    return entries, justifications
+
+
+# --------------------------------------------------------------------------- #
+# Python AST scanning
+# --------------------------------------------------------------------------- #
+_CONNECT_ATTRS = ("connect", "Connection")  # both construct a raw connection
+
+
+def _connect_bindings(tree):
+    """Return (sqlite_module_names, connect_names) for a parsed module.
+
+    Module names are derived ONLY from an actual ``import sqlite3`` / ``import
+    sqlite3 as X`` (including comma imports like ``import os, sqlite3``). A bare
+    ``sqlite3`` name with no such import is NOT treated as the module, so a
+    rebound name (``sqlite3 = SomeClient(); sqlite3.connect()``) is not a false
+    positive. connect_names collects ``from sqlite3 import connect|Connection
+    [as C]`` plus simple local aliases, resolved to a FIXPOINT so multi-hop /
+    reordered assignment chains (``g = f`` before ``f = sqlite3.connect``) are
+    still covered.
+    """
+    module_names = set()
+    connect_names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "sqlite3":
+                    module_names.add(alias.asname or "sqlite3")
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "sqlite3":
+                for alias in node.names:
+                    if alias.name in _CONNECT_ATTRS:
+                        connect_names.add(alias.asname or alias.name)
+    # simple local aliasing to a FIXPOINT: x = <mod>.connect|Connection, or
+    # x = <connect-name>. Iterating handles chained/reordered assignments, and
+    # both plain (``x = ...``) and annotated (``x: T = ...``) assignments.
+    assigns = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
+    changed = True
+    while changed:
+        changed = False
+        for node in assigns:
+            val = node.value
+            if val is None:  # bare annotation (``x: T``) binds nothing
+                continue
+            bound = (
+                isinstance(val, ast.Attribute)
+                and val.attr in _CONNECT_ATTRS
+                and isinstance(val.value, ast.Name)
+                and val.value.id in module_names
+            ) or (isinstance(val, ast.Name) and val.id in connect_names)
+            if bound:
+                targets = (
+                    node.targets if isinstance(node, ast.Assign) else [node.target]
+                )
+                for tgt in targets:
+                    if isinstance(tgt, ast.Name) and tgt.id not in connect_names:
+                        connect_names.add(tgt.id)
+                        changed = True
+    return module_names, connect_names
+
+
+def scan_python(source, rel_path, line_offset=0):
+    """Yield (line, form) for each raw-connect call in a Python source string.
+
+    line_offset maps snippet-relative line numbers back onto the containing
+    file (0 for a real .py file; the file line of the snippet's first line - 1
+    for embedded shell Python).
+    """
+    tree = ast.parse(source, filename=rel_path)
+    module_names, connect_names = _connect_bindings(tree)
+    hits = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        form = None
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr in _CONNECT_ATTRS
+            and isinstance(func.value, ast.Name)
+            and func.value.id in module_names
+        ):
+            form = (
+                f"sqlite3.{func.attr}"
+                if func.value.id == "sqlite3"
+                else f"{func.value.id}.{func.attr} (import-alias)"
+            )
+        elif isinstance(func, ast.Name) and func.id in connect_names:
+            form = f"{func.id}(...) (from-import/local-alias)"
+        if form:
+            hits.append((node.lineno + line_offset, form))
+    return hits
+
+
+# --------------------------------------------------------------------------- #
+# Shell embedded-Python extraction
+# --------------------------------------------------------------------------- #
+def _strip_hash_comments(text):
+    """Best-effort strip of #-comment tails for the textual fallback only."""
+    out = []
+    for line in text.splitlines():
+        in_s = in_d = False
+        cut = None
+        for i, ch in enumerate(line):
+            if ch == "'" and not in_d:
+                in_s = not in_s
+            elif ch == '"' and not in_s:
+                in_d = not in_d
+            elif ch == "#" and not in_s and not in_d:
+                cut = i
+                break
+        out.append(line[:cut] if cut is not None else line)
+#!/usr/bin/env bash
+# verify-defense-in-isolation.sh — V2-I125 / EH-15-C mechanical guard.
+#
+# The defense-in-isolation convention (issue #125) holds that "a declared
+# defense that no test exercises in isolation is treated as absent." This
+# verifier ships the mandatory, promoted EH-15-C lint of that program: a
+# deterministic, code-aware guard against UNAUTHORIZED raw SQLite connection
+# construction, plus the executable must-fire / defense-in-isolation fixture
+# that proves the guard actually fires (is non-vacuous).
+#
+# It does two things:
+#   1. Runs scripts/_lib/raw_sqlite_scan.py over the repository. The scanner
+#      parses every tracked *.py (and the Python embedded in *.sh here-docs /
+#      `python3 -c`) to an AST — so docstrings, string literals, comments and
+#      Markdown prose never match — and fails closed unless every detected raw
+#      connect is on the exact-path, purpose-justified allowlist
+#      (manifest/raw-sqlite-connect-allowlist.tsv).
+#   2. Runs the must-fire fixture (examples/defense-in-isolation/fixture.py),
+#      which proves each supported connect/alias form fires, negative controls
+#      (comment/docstring/string/Markdown/bare-import) do not, the policy fails
+#      closed on malformed data, neutering the detection lets an unauthorized
+#      connect through (non-vacuity), and each detection layer fires in
+#      isolation while the other is disabled.
+#
+# FULLY LOCAL / CREDENTIAL-FREE: pure python over local files; it never shells
+# to a provider. (The orchestrator owns registration in verify-all.sh; this
+# script does NOT register itself.)
+#
+# Exit convention (matches verify-all.sh):
+#   0 — guard passed and the fixture passed
+#   2 — a required dependency is missing (treated as SKIP by verify-all)
+#   1 — the guard found an unauthorized connect, the policy was malformed, or
+#       the fixture failed
+
+set -uo pipefail
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+bundle="$(cd "$here/.." && pwd)"
+root="$bundle"
+
+usage() {
+  cat >&2 <<'USAGE'
+usage: bash scripts/verify-defense-in-isolation.sh [--root <repo-root>]
+USAGE
+}
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --root)
+      shift
+      root="${1:-}"
+      [[ -n "$root" ]] || { echo "verify-defense-in-isolation: missing path after --root" >&2; exit 64; }
+      ;;
+    -h|--help) usage; exit 0 ;;
+    *) usage; exit 64 ;;
+  esac
+  shift || true
+done
+
+if ! command -v python3 >/dev/null 2>&1; then
+  echo "verify-defense-in-isolation: SKIP (python3 missing)" >&2
+  exit 2
+fi
+
+scanner="$bundle/scripts/_lib/raw_sqlite_scan.py"
+allowlist="$bundle/manifest/raw-sqlite-connect-allowlist.tsv"
+fixture="$bundle/examples/defense-in-isolation/fixture.py"
+
+fail=0
+for f in "$scanner" "$allowlist" "$fixture"; do
+  if [[ ! -f "$f" ]]; then
+    echo "verify-defense-in-isolation: missing required file: $f" >&2
+    fail=1
+  fi
+done
+[[ "$fail" -eq 0 ]] || exit 1
+
+# 1. Guard over the repository.
+if ! python3 "$scanner" --root "$root" --allowlist "$allowlist"; then
+  echo "verify-defense-in-isolation: raw-sqlite guard FAILED (see above)" >&2
+  exit 1
+fi
+
+# 2. Must-fire / defense-in-isolation fixture.
+python3 "$fixture"
+rc=$?
+if [[ "$rc" -eq 2 ]]; then
+  echo "verify-defense-in-isolation: fixture SKIP" >&2
+  exit 2
+elif [[ "$rc" -ne 0 ]]; then
+  echo "verify-defense-in-isolation: fixture FAILED (exit=$rc)" >&2
+  exit 1
+fi
+
+echo "verify-defense-in-isolation: PASS"
+exit 0
+#!/usr/bin/env python3
+"""Must-fire / defense-in-isolation fixture for the V2-I125 raw-SQLite guard.
+
+Runnable, non-vacuous fixture for scripts/_lib/raw_sqlite_scan.py (driven in
+production by scripts/verify-defense-in-isolation.sh). It exercises the guard's
+REAL detection code in-process and proves, executably, that:
+
+  * every supported connect / import-alias form FIRES (must-fire corpus):
+    sqlite3.connect, `import sqlite3 as A` -> A.connect, `from sqlite3 import
+    connect` -> connect, `from sqlite3 import connect as C` -> C, a simple local
+    alias `x = sqlite3.connect` -> x, plus shell-embedded Python in a here-doc
+    and in `python3 -c`;
+  * negative controls do NOT fire: a comment, a docstring, an ordinary string
+    literal, Markdown prose, a bare `import sqlite3`, and a here-doc whose
+    embedded Python only mentions connect in a comment/string (code-awareness);
+  * each exact allowed production-style boundary PASSES;
+  * the policy FAILS CLOSED on malformed exception data (bad arity, unknown
+    class, glob path) and on allowlist rot (missing / connect-free entry);
+  * NEUTERING the guard's detection lets an unauthorized connect through while
+    the real guard rejects it (production-mutation / non-vacuity); and
+  * each detection layer fires IN ISOLATION with the masking layer disabled
+    (defense-in-isolation): the .py layer alone still catches a .py connect
+    while the shell layer is off, and the shell layer alone still catches a
+    here-doc connect while the .py layer is off. The expected witnesses are
+    hand-authored (derived by construction, not by re-running the scanner).
+
+A guard that still passes after its detection is neutered would be vacuous and
+would NOT discharge V2-I125; the mutation test below is what forbids that.
+
+Marker (referenced by the EH-15-B must-fire corpus row):
+    raw-sqlite-defense-in-isolation-must-fire
+"""
+
+from __future__ import annotations
+
+import contextlib
+import io
+import json
+import os
+import shutil
+import sys
+import tempfile
+
+MARKER = "raw-sqlite-defense-in-isolation-must-fire"
+
+# --------------------------------------------------------------------------- #
+# Import the REAL scanner module (not a copy).
+# --------------------------------------------------------------------------- #
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_BUNDLE = os.path.abspath(os.path.join(_HERE, "..", ".."))
+_LIB = os.environ.get("RAW_SQLITE_SCAN_LIB_DIR", os.path.join(_BUNDLE, "scripts", "_lib"))
+if _LIB not in sys.path:
+    sys.path.insert(0, _LIB)
+
+try:
+    import raw_sqlite_scan as scanner  # noqa: E402
+except ImportError as exc:  # pragma: no cover - missing dependency
+    print(f"defense-in-isolation-fixture: SKIP (cannot import raw_sqlite_scan: {exc})")
+    sys.exit(2)
+
+
+_failures = []
+_tmpdirs = []
+
+
+def check(cond, label):
+    if cond:
+        print(f"  PASS {label}")
+    else:
+        print(f"  FAIL {label}")
+        _failures.append(label)
+    return cond
+
+
+def mkroot(files):
+    """Create a temp root containing {relpath: content} and return its path."""
+    root = tempfile.mkdtemp(prefix="raw-sqlite-fixture-")
+    _tmpdirs.append(root)
+    for rel, content in files.items():
+        dest = os.path.join(root, rel)
+        os.makedirs(os.path.dirname(dest), exist_ok=True)
+        with open(dest, "w", encoding="utf-8") as fh:
+            fh.write(content)
+    return root
+
+
+def write_allowlist(root, lines):
+    path = os.path.join(root, "allow.tsv")
+    with open(path, "w", encoding="utf-8") as fh:
+        fh.write("\n".join(lines) + ("\n" if lines else ""))
+    return path
+
+
+def run_guard(root, allowlist):
+    """Run the real guard in-process; return (rc, parsed_json_or_None, stderr)."""
+    out, err = io.StringIO(), io.StringIO()
+    with contextlib.redirect_stdout(out), contextlib.redirect_stderr(err):
+        rc = scanner.main(["--root", root, "--allowlist", allowlist, "--format", "json"])
+    parsed = None
+    try:
+        parsed = json.loads(out.getvalue())
+    except (ValueError, json.JSONDecodeError):
+        parsed = None
+    return rc, parsed, err.getvalue()
+
+
+def detect(root):
+    """Low-level: return the scanner's raw detections as {(path, line)}."""
+    return {(p, ln) for (p, ln, _form) in scanner.scan_repo(root, [])}
+
+
+EMPTY_ALLOW = ["# empty allowlist for must-fire negative controls"]
+
+
+# --------------------------------------------------------------------------- #
+# 1. Must-fire: every supported form fires, at the hand-authored line.
+# --------------------------------------------------------------------------- #
+def test_must_fire():
+    print("test_must_fire (every supported form fires)")
+    cases = {
+        "a.py": ("import sqlite3\nsqlite3.connect(\"x\")\n", 2),
+        "b.py": ("import sqlite3 as sq\nsq.connect(\"x\")\n", 2),
+        "c.py": ("from sqlite3 import connect\nconnect(\"x\")\n", 2),
+        "d.py": ("from sqlite3 import connect as co\nco(\"x\")\n", 2),
+        "e.py": ("import sqlite3\n_c = sqlite3.connect\n_c(\"x\")\n", 3),
+        "f.sh": ("python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n", 3),
+        "g.sh": ("python3 -c 'import sqlite3; sqlite3.connect(\"x\")'\n", 1),
+        # Connection constructor (B.1: glm vector) — same raw-connection risk.
+        "h.py": ("import sqlite3\nsqlite3.Connection(\"x\")\n", 2),
+        "i.py": ("from sqlite3 import Connection\nConnection(\"x\")\n", 2),
+        # multi-hop and REORDERED alias chains (B.1: codex F1) — fixpoint.
+        "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+        "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
+        # ANNOTATED assignment in the alias chain (D.2: codex F1).
+        "l.py": ("import sqlite3\nf: object = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+        # Connection reached via a local alias (D.2: glm NB1 — witness symmetry).
+        "m.py": ("import sqlite3\nx = sqlite3.Connection\nx(\"y\")\n", 3),
+    }
+    for rel, (content, expected_line) in cases.items():
+        root = mkroot({rel: content})
+        allow = write_allowlist(root, EMPTY_ALLOW)
+        rc, parsed, _err = run_guard(root, allow)
+        got = {(v["path"], v["line"]) for v in (parsed or {}).get("violations", [])}
+        check(
+            rc == 1 and (rel, expected_line) in got,
+            f"{rel} form fires at line {expected_line} (rc={rc})",
+        )
+
+
+# --------------------------------------------------------------------------- #
+# 2. Negative controls: prose / comments / strings / bare import never fire.
+# --------------------------------------------------------------------------- #
+def test_negative_controls():
+    print("test_negative_controls (prose/comments/strings do NOT fire)")
+    root = mkroot(
+        {
+            "comment.py": "import sqlite3\n# sqlite3.connect(\"x\")\n",
+            "docstring.py": '"""mentions sqlite3.connect(path) here"""\nimport sqlite3\n',
+            "string.py": "import sqlite3\ns = \"sqlite3.connect(x)\"\n",
+            "bare_import.py": "import sqlite3\nx = 1\n",
+            "prose.md": "Call `sqlite3.connect(path)` in Markdown prose.\n",
+            "shell_comment.sh": "# sqlite3.connect in a comment\necho hi\n",
+            "heredoc_prose.sh": (
+                "python3 - <<'PY'\nimport sqlite3\n"
+                "# sqlite3.connect(x) in embedded comment\n"
+                "s = \"sqlite3.connect(x)\"\nPY\n"
+            ),
+            # B.1 codex F2: a rebound `sqlite3` name with NO import is not the
+            # module -> must not fire (module names are import-derived only).
+            "rebound.py": "sqlite3 = object()\nsqlite3.connect()\n",
+            # Connection referenced only as a type (isinstance) -> must not fire.
+            "isinstance.py": "import sqlite3\ndef f(x):\n    return isinstance(x, sqlite3.Connection)\n",
+        }
+    )
+    allow = write_allowlist(root, EMPTY_ALLOW)
+    rc, parsed, _err = run_guard(root, allow)
+    ndet = len(detect(root))
+    check(ndet == 0, f"zero detections across all negative controls (got {ndet})")
+    check(rc == 0, f"guard passes on the benign negative-control corpus (rc={rc})")
+
+
+# --------------------------------------------------------------------------- #
+# 3. Allowed boundary: production-style connects on the allowlist pass.
+# --------------------------------------------------------------------------- #
+def test_allowed_boundary():
+    print("test_allowed_boundary (allowlisted production sites pass)")
+    root = mkroot(
+        {
+            "scripts/_lib/store.py": "import sqlite3\nsqlite3.connect(\"p\")\n",
+            "scripts/probe.sh": "python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"file:p?mode=ro\", uri=True)\nPY\n",
+        }
+    )
+    allow = write_allowlist(
+        root,
+        [
+            "production_authorized\tscripts/_lib/store.py\t1\tsupported store open",
+            "production_authorized\tscripts/probe.sh\t1\tread-only probe in heredoc",
+        ],
+    )
+    rc, _parsed, _err = run_guard(root, allow)
+    check(rc == 0, f"allowlisted .py + shell-heredoc connects pass (rc={rc})")
+
+
+# --------------------------------------------------------------------------- #
+# 4. Malformed policy fails closed.
+# --------------------------------------------------------------------------- #
+def test_malformed_policy():
+    print("test_malformed_policy (fail closed on bad exception data)")
+    root = mkroot({"x.py": "import sqlite3\nsqlite3.connect(\"x\")\n"})
+    cases = {
+        "wrong arity (3 fields)": ["production_authorized\tx.py\tjust"],
+        "unknown class": ["mystery\tx.py\t1\tjust"],
+        "glob path": ["production_authorized\t*.py\t1\tjust"],
+        "trailing-slash dir": ["production_authorized\tscripts/\t1\tjust"],
+        "non-integer count": ["production_authorized\tx.py\tNaN\tjust"],
+        "zero count": ["production_authorized\tx.py\t0\tjust"],
+    }
+    for label, lines in cases.items():
+        allow = write_allowlist(root, lines)
+        rc, _parsed, err = run_guard(root, allow)
+# raw-sqlite-connect-allowlist.tsv — V2-I125 / EH-15-C authorized raw SQLite
+# connection sites. Consumed by scripts/_lib/raw_sqlite_scan.py (the
+# scripts/verify-defense-in-isolation.sh guard). Any line that is not a comment
+# must have EXACTLY four tab-separated fields:
+#
+#   <class>\t<exact-file-path>\t<expected_connect_count>\t<purpose-justification>
+#
+# class is one of:
+#   production_authorized  supported production connect site (exact path).
+#   negative_fixture       intentional-injection test fixture; NON-production;
+#                          may never be cited as a production precedent.
+#   archived_excluded      archived, non-shipping artifact (exact path).
+#
+# expected_connect_count binds the entry to the exact number of raw connects in
+# that file: a newly-added or moved connect (a count drift) fails closed rather
+# than being laundered through an existing file-level justification.
+#
+# Rules enforced by the scanner (fail closed on violation):
+#   * exact file paths only — no globs, no trailing "/" directory exemptions;
+#   * expected_count must be a positive integer and must equal the detected count;
+#   * no production_authorized entry may live under review-board/;
+#   * every listed path must exist AND actually contain the detected connect(s).
+#
+# Deriving the boundary: the smallest defensible set. The three production
+# sites are the ONLY supported raw connects; run_state_posture and
+# verify-family-dispatch open strictly read-only URIs (mode=ro / immutable=1)
+# and MUST be preserved. Negative fixtures deliberately bypass the gated engine
+# to exercise lower defense layers in isolation. The review-board repro is an
+# archived adjudication artifact, never shipping code.
+
+production_authorized	scripts/_lib/run_state_store.py	1	Canonical run-state store: the single supported RW connection; conn is closure-captured, never stored, and only gated methods write.
+production_authorized	scripts/_lib/run_state_posture.py	1	Fail-closed read-only openability probe: mode=ro URI that never creates a missing file; reads PRAGMA schema_version then closes.
+production_authorized	scripts/verify-family-dispatch.sh	1	Read-only route-resolution lookup in embedded Python: immutable=1 URI, pre-checks WAL sidecars, never creates/mutates the store.
+negative_fixture	examples/v2-wave1-c1-run-state-store-fixture.py	3	C1 store fixture: raw second connections prove the SQL-trigger wall, __slots__ immutability, and CAS-race PK collision independently of the engine.
+negative_fixture	examples/v2-wave3-c3-recovery-negative-fixtures.py	4	C3 recovery negatives: raw connections inject sequence gaps / tampered committed stores the live gated engine would reject.
+negative_fixture	examples/v2-wave3-c3-recovery-posture-fixture.py	1	C3 posture fixture: raw connection tampers runs.next_sequence to build an internally-inconsistent store the classifier must detect.
+negative_fixture	examples/i94-route-fixture.sh	3	I94 route fixture: embedded-Python raw connects set up trigger-drop / WAL scenarios and assert read-only trigger counts (mode=ro) after verification.
+archived_excluded	review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py	2	Archived D.2 adversarial repro (broken-FK stores); non-shipping adjudication artifact, never a production exception.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '220,520p' scripts/_lib/raw_sqlite_scan.py && sed -n '220,520p' examples/defense-in-isolation/fixture.py && git diff --check 443a7fe a665e01 && git diff 6ab43b8 a665e01 -- scripts/verify-all.sh examples/eh15b-must-fire-corpus/corpus.py examples/eh15b-must-fire-corpus/fixture.py" in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+                targets = (
+                    node.targets if isinstance(node, ast.Assign) else [node.target]
+                )
+                for tgt in targets:
+                    if isinstance(tgt, ast.Name) and tgt.id not in connect_names:
+                        connect_names.add(tgt.id)
+                        changed = True
+    return module_names, connect_names
+
+
+def scan_python(source, rel_path, line_offset=0):
+    """Yield (line, form) for each raw-connect call in a Python source string.
+
+    line_offset maps snippet-relative line numbers back onto the containing
+    file (0 for a real .py file; the file line of the snippet's first line - 1
+    for embedded shell Python).
+    """
+    tree = ast.parse(source, filename=rel_path)
+    module_names, connect_names = _connect_bindings(tree)
+    hits = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        form = None
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr in _CONNECT_ATTRS
+            and isinstance(func.value, ast.Name)
+            and func.value.id in module_names
+        ):
+            form = (
+                f"sqlite3.{func.attr}"
+                if func.value.id == "sqlite3"
+                else f"{func.value.id}.{func.attr} (import-alias)"
+            )
+        elif isinstance(func, ast.Name) and func.id in connect_names:
+            form = f"{func.id}(...) (from-import/local-alias)"
+        if form:
+            hits.append((node.lineno + line_offset, form))
+    return hits
+
+
+# --------------------------------------------------------------------------- #
+# Shell embedded-Python extraction
+# --------------------------------------------------------------------------- #
+def _strip_hash_comments(text):
+    """Best-effort strip of #-comment tails for the textual fallback only."""
+    out = []
+    for line in text.splitlines():
+        in_s = in_d = False
+        cut = None
+        for i, ch in enumerate(line):
+            if ch == "'" and not in_d:
+                in_s = not in_s
+            elif ch == '"' and not in_s:
+                in_d = not in_d
+            elif ch == "#" and not in_s and not in_d:
+                cut = i
+                break
+        out.append(line[:cut] if cut is not None else line)
+    return "\n".join(out)
+
+
+def _scan_snippet(source, rel_path, line_offset, kind, diagnostics):
+    """Parse a shell-embedded Python snippet; fall back to text on parse error."""
+    try:
+        return scan_python(source, rel_path, line_offset)
+    except SyntaxError:
+        diagnostics.append(
+            f"{rel_path}: shell-embedded Python ({kind}) near "
+            f"line {line_offset + 1} did not parse; using textual fallback"
+        )
+        hits = []
+        for i, line in enumerate(_strip_hash_comments(source).splitlines(), start=1):
+            if _FALLBACK_RE.search(line) and "sqlite3" in line:
+                hits.append((i + line_offset, "sqlite3.connect (heredoc fallback)"))
+        return hits
+
+
+def scan_shell(text, rel_path, diagnostics):
+    """Extract embedded Python from a shell script and scan it."""
+    hits = []
+    lines = text.splitlines()
+    i = 0
+    n = len(lines)
+    while i < n:
+        line = lines[i]
+        # here-doc fed to python
+        m = _HEREDOC_RE.search(line)
+        if m and _PYTHON_TOKEN_RE.search(line):
+            dash, _q, delim = m.groups()
+            body = []
+            start_file_line = i + 2  # first body line is 1-based (i+1)+1
+            j = i + 1
+            while j < n:
+                cur = lines[j]
+                candidate = cur.lstrip("\t") if dash == "-" else cur
+                if candidate == delim:
+                    break
+                body.append(cur)
+                j += 1
+            snippet = "\n".join(body)
+            hits.extend(
+                _scan_snippet(
+                    snippet, rel_path, start_file_line - 1, "heredoc", diagnostics
+                )
+            )
+            i = j + 1
+            continue
+        # python -c '...' / "..."
+        if _PYTHON_TOKEN_RE.search(line):
+            cm = _DASH_C_RE.search(line)
+            if cm:
+                code = cm.group(2)
+                if code is None:
+                    # double-quoted -c: undo shell double-quote escaping only
+                    # (\" \\ \$ \`) — NOT unicode_escape, which would mangle
+                    # legitimate backslashes / non-ASCII in the snippet.
+                    code = re.sub(r"\\([\"\\$`])", r"\1", cm.group(3) or "")
+                hits.extend(
+                    _scan_snippet(code, rel_path, i, "python -c", diagnostics)
+                )
+        i += 1
+    return hits
+
+
+# --------------------------------------------------------------------------- #
+# File enumeration
+# --------------------------------------------------------------------------- #
+def list_source_files(root):
+    """Return git-tracked .py/.sh/.bash paths (rel to root), or a tree walk."""
+    try:
+        out = subprocess.run(
+            ["git", "-C", root, "ls-files", "--", "*.py", "*.sh", "*.bash"],
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        files = [p for p in out.stdout.splitlines() if p]
+        if files:
+            return sorted(files)
+    except (subprocess.CalledProcessError, FileNotFoundError):
+        pass
+    # non-git fallback: walk the tree
+    files = []
+    for dirpath, dirnames, filenames in os.walk(root):
+        if ".git" in dirnames:
+            dirnames.remove(".git")
+        for fn in filenames:
+            if fn.endswith((".py", ".sh", ".bash")):
+                rel = os.path.relpath(os.path.join(dirpath, fn), root)
+                files.append(rel)
+    return sorted(files)
+
+
+def scan_python_file(text, rel_path):
+    """Layer A: scan a ``.py`` source file for raw connects.
+
+    A thin wrapper around ``scan_python`` so the .py-file layer can be disabled
+    independently of the shell-embedded-Python layer in defense-in-isolation
+    tests (``scan_shell`` uses ``scan_python`` directly, not this wrapper).
+    """
+    return scan_python(text, rel_path)
+
+
+def scan_repo(root, diagnostics, scan_errors=None):
+    """Scan all source files under root; return sorted list of (path, line, form).
+
+    Two independent detection layers dispatch here: ``scan_python_file`` for
+    ``*.py`` (layer A) and ``scan_shell`` for ``*.sh``/``*.bash`` (layer B).
+
+    A tracked source file that cannot be READ or PARSED is a BLOCKING scan error
+    (appended to ``scan_errors``), never a silent skip — an unauthorized connect
+    must not escape enforcement behind an unreadable/unparseable file. Pass a
+    list as ``scan_errors`` to observe them; callers that only need detections
+    (e.g. layer-isolation probes over known-good corpora) may omit it.
+    """
+    if scan_errors is None:
+        scan_errors = []
+    results = []
+    for rel in list_source_files(root):
+        abs_path = os.path.join(root, rel)
+        try:
+            with open(abs_path, "r", encoding="utf-8", errors="replace") as fh:
+                text = fh.read()
+        except OSError as exc:
+            scan_errors.append(f"{rel}: could not read source file (fail closed): {exc}")
+            continue
+        try:
+            if rel.endswith(".py"):
+                for line, form in scan_python_file(text, rel):
+                    results.append((rel, line, form))
+            else:
+                for line, form in scan_shell(text, rel, diagnostics):
+                    results.append((rel, line, form))
+        except SyntaxError as exc:
+            # a .py file that does not parse fails closed (not a silent skip)
+            scan_errors.append(f"{rel}: could not parse as Python (fail closed): {exc}")
+    return sorted(results)
+
+
+# --------------------------------------------------------------------------- #
+# Main
+# --------------------------------------------------------------------------- #
+def main(argv=None):
+    parser = argparse.ArgumentParser(description="Raw SQLite connect guard scanner.")
+    parser.add_argument("--root", default=".", help="repo root to scan")
+    parser.add_argument(
+        "--allowlist",
+        default=None,
+        help="allowlist path (default: <root>/manifest/raw-sqlite-connect-allowlist.tsv)",
+    )
+    parser.add_argument(
+        "--format", choices=("text", "json"), default="text", help="output format"
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list every detected connect with its classification and exit 0",
+    )
+    args = parser.parse_args(argv)
+
+    root = os.path.abspath(args.root)
+    allowlist_path = args.allowlist or os.path.join(
+        root, "manifest", "raw-sqlite-connect-allowlist.tsv"
+    )
+
+    diagnostics = []
+    scan_errors = []
+    detected = scan_repo(root, diagnostics, scan_errors)
+
+    # In --list mode we do not require the policy (used for inventory).
+    if args.list:
+        try:
+            entries, _just = load_allowlist(allowlist_path)
+        except PolicyError:
+            entries = {}
+        rows = [
+            {
+                "path": p,
+                "line": ln,
+                "form": form,
+                "class": entries[p][0] if p in entries else "UNLISTED",
+            }
+            for (p, ln, form) in detected
+        ]
+        if args.format == "json":
+            print(json.dumps({"detected": rows, "diagnostics": diagnostics}, indent=2))
+        else:
+            for r in rows:
+                print(f"{r['path']}:{r['line']}: {r['form']} [{r['class']}]")
+            for d in diagnostics:
+                print(f"# note: {d}", file=sys.stderr)
+        return 0
+
+    try:
+        entries, justifications = load_allowlist(allowlist_path)
+    except PolicyError as exc:
+        print(f"raw-sqlite-scan: FAIL CLOSED — malformed policy: {exc}", file=sys.stderr)
+        return 1
+
+    allowed_paths = set(entries)
+    detected_counts = {}
+    for (p, _l, _f) in detected:
+        detected_counts[p] = detected_counts.get(p, 0) + 1
+
+    violations = [(p, ln, form) for (p, ln, form) in detected if p not in allowed_paths]
+
+    # Self-check: no allowlist rot — every allowlisted path must exist, must
+    # contain a detected raw connect, and its detected count must match the
+    # policy's expected_count (a count drift = a new/moved connect to re-justify).
+    rot = []
+    for p in sorted(allowed_paths):
+        _klass, expected = entries[p]
+        if not os.path.isfile(os.path.join(root, p)):
+            rot.append(f"allowlisted path does not exist: {p}")
+            continue
+        actual = detected_counts.get(p, 0)
+        if actual == 0:
+            rot.append(f"allowlisted path has no detected raw connect (stale): {p}")
+        elif actual != expected:
+            rot.append(
+                f"allowlisted path {p}: policy expects {expected} raw connect(s), "
+                f"found {actual} (count drift — a new/moved connect must be re-justified)"
+            )
+
+    ok = not violations and not rot and not scan_errors
+
+    if args.format == "json":
+        print(
+            json.dumps(
+                {
+                    "ok": ok,
+                    "violations": [
+                        {"path": p, "line": ln, "form": form}
+                        for (p, ln, form) in violations
+                    ],
+                    "rot": rot,
+                    "scan_errors": scan_errors,
+                    "allowed": sorted(allowed_paths),
+        rc, _parsed, err = run_guard(root, allow)
+        check(rc == 1 and "malformed policy" in err, f"{label} -> fail closed (rc={rc})")
+
+
+# --------------------------------------------------------------------------- #
+# 5. Allowlist rot fails closed.
+# --------------------------------------------------------------------------- #
+def test_allowlist_rot():
+    print("test_allowlist_rot (missing / connect-free / count-drift entries fail closed)")
+    root = mkroot(
+        {
+            "real.py": "import sqlite3\nsqlite3.connect(\"x\")\n",  # 1 connect
+            "noconnect.py": "import sqlite3\nx = 1\n",  # 0 connects
+            "two.py": "import sqlite3\nsqlite3.connect(\"a\")\nsqlite3.connect(\"b\")\n",  # 2
+        }
+    )
+    # (a) entry pointing at a file that does not exist
+    allow = write_allowlist(
+        root,
+        ["production_authorized\treal.py\t1\tok", "production_authorized\tghost.py\t1\tstale"],
+    )
+    rc, parsed, _err = run_guard(root, allow)
+    rot = (parsed or {}).get("rot") or []
+    check(
+        rc == 1 and any("ghost.py" in r for r in rot),
+        f"non-existent allowlisted path -> rot fail (rc={rc}, rot={rot})",
+    )
+    # (b) entry for an existing file with no detected connect
+    allow = write_allowlist(
+        root,
+        ["production_authorized\treal.py\t1\tok", "production_authorized\tnoconnect.py\t1\tvacuous"],
+    )
+    rc, parsed, _err = run_guard(root, allow)
+    rot = (parsed or {}).get("rot") or []
+    check(
+        rc == 1 and any("noconnect.py" in r for r in rot),
+        f"connect-free allowlisted path -> rot fail (rc={rc}, rot={rot})",
+    )
+    # (c) count drift (F4): two.py has 2 connects but the policy authorizes 1 —
+    # a laundered extra connect must fail, not ride an existing justification.
+    allow = write_allowlist(
+        root,
+        ["production_authorized\treal.py\t1\tok", "production_authorized\ttwo.py\t1\tundercount"],
+    )
+    rc, parsed, _err = run_guard(root, allow)
+    rot = (parsed or {}).get("rot") or []
+    check(
+        rc == 1 and any("two.py" in r and "count drift" in r for r in rot),
+        f"count drift -> rot fail (rc={rc}, rot={rot})",
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 6. Fail closed on an unparseable tracked source file (B.1 codex F3).
+# --------------------------------------------------------------------------- #
+def test_parse_failure_fail_closed():
+    print("test_parse_failure_fail_closed (unparseable tracked .py fails closed)")
+    root = mkroot({"broken.py": "def (:\n    pass\n"})  # deliberate syntax error
+    allow = write_allowlist(root, EMPTY_ALLOW)
+    rc, parsed, _err = run_guard(root, allow)
+    scan_errors = (parsed or {}).get("scan_errors") or []
+    check(
+        rc == 1 and any("broken.py" in e for e in scan_errors),
+        f"unparseable .py -> fail closed (rc={rc}, scan_errors={scan_errors})",
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 7. Production mutation / non-vacuity: neutering detection lets a bad connect
+#    through. The real guard must reject the same input.
+# --------------------------------------------------------------------------- #
+def test_non_vacuity_mutation():
+    print("test_non_vacuity_mutation (neutered guard is vacuous; real guard fires)")
+    root = mkroot({"bypass.py": "import sqlite3\nsqlite3.connect(\"x\")\n"})
+    allow = write_allowlist(root, EMPTY_ALLOW)
+
+    rc_real, _p, _e = run_guard(root, allow)
+    check(rc_real == 1, f"real guard rejects the unauthorized connect (rc={rc_real})")
+
+    saved_py, saved_sh = scanner.scan_python_file, scanner.scan_shell
+    try:
+        scanner.scan_python_file = lambda *a, **k: []
+        scanner.scan_shell = lambda *a, **k: []
+        rc_neutered, _p, _e = run_guard(root, allow)
+    finally:
+        scanner.scan_python_file, scanner.scan_shell = saved_py, saved_sh
+
+    check(
+        rc_neutered == 0,
+        f"NEUTERED guard vacuously passes the same input (rc={rc_neutered})",
+    )
+    check(
+        rc_real != rc_neutered,
+        "detection is load-bearing: removing it flips reject -> pass",
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 8. Defense-in-isolation: each layer fires with the other disabled.
+# --------------------------------------------------------------------------- #
+def test_defense_in_isolation():
+    print("test_defense_in_isolation (each layer fires in isolation)")
+    root = mkroot(
+        {
+            "pyA.py": "import sqlite3\nsqlite3.connect(\"x\")\n",  # layer A domain
+            "shB.sh": "python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n",  # layer B
+            "benign.py": "import sqlite3\n# sqlite3.connect only in a comment\n",
+            "benign.sh": "# sqlite3.connect only in a comment\necho hi\n",
+        }
+    )
+    # Hand-authored witness (derived by construction, NOT by running the scanner).
+    witness = {("pyA.py", 2), ("shB.sh", 3)}
+
+    check(detect(root) == witness, f"both layers together match the witness {sorted(witness)}")
+
+    saved_py, saved_sh = scanner.scan_python_file, scanner.scan_shell
+
+    # Layer A (Python files) in isolation — shell layer B disabled.
+    try:
+        scanner.scan_shell = lambda *a, **k: []
+        a_only = detect(root)
+    finally:
+        scanner.scan_shell = saved_sh
+    check(
+        a_only == {("pyA.py", 2)},
+        f"layer A fires alone with shell layer disabled (got {sorted(a_only)})",
+    )
+
+    # Layer B (shell-embedded Python) in isolation — .py layer A disabled.
+    try:
+        scanner.scan_python_file = lambda *a, **k: []
+        b_only = detect(root)
+    finally:
+        scanner.scan_python_file = saved_py
+    check(
+        b_only == {("shB.sh", 3)},
+        f"layer B fires alone with .py layer disabled (got {sorted(b_only)})",
+    )
+
+
+def main():
+    print(f"defense-in-isolation-fixture ({MARKER})")
+    test_must_fire()
+    test_negative_controls()
+    test_allowed_boundary()
+    test_malformed_policy()
+    test_allowlist_rot()
+    test_parse_failure_fail_closed()
+    test_non_vacuity_mutation()
+    test_defense_in_isolation()
+
+    for d in _tmpdirs:
+        shutil.rmtree(d, ignore_errors=True)
+
+    if _failures:
+        print(f"defense-in-isolation-fixture: FAIL ({len(_failures)} check(s))")
+        return 1
+    print("defense-in-isolation-fixture: PASS")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+diff --git a/examples/eh15b-must-fire-corpus/corpus.py b/examples/eh15b-must-fire-corpus/corpus.py
+index 8ccaa6a..3966caf 100644
+--- a/examples/eh15b-must-fire-corpus/corpus.py
++++ b/examples/eh15b-must-fire-corpus/corpus.py
+@@ -105,6 +105,36 @@ CONTROL_CLASSES = {
+             },
+         ],
+     },
++    "defense-in-isolation": {
++        # V2-I125 / EH-15-C: a declared defense that no test exercises in
++        # isolation is treated as absent. A deliverable that declares or relies
++        # on a layered/defense-in-depth control, or adds a raw sqlite3
++        # connection construction, exercises these controls.
++        "trigger": (
++            "a deliverable declares or relies on a layered/defense-in-depth "
++            "control, or adds a raw sqlite3 connection construction"
++        ),
++        "controls": [
++            {
++                "kind": "raw-connect-must-fire",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_must_fire",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++            {
++                "kind": "guard-non-vacuity-mutation",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_non_vacuity_mutation",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++            {
++                "kind": "layer-in-isolation",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_defense_in_isolation",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++        ],
++    },
+ }
+ 
+ 
+diff --git a/examples/eh15b-must-fire-corpus/fixture.py b/examples/eh15b-must-fire-corpus/fixture.py
+index e8312cb..73d0c21 100644
+--- a/examples/eh15b-must-fire-corpus/fixture.py
++++ b/examples/eh15b-must-fire-corpus/fixture.py
+@@ -145,9 +145,10 @@ def test_corpus_metadata():
+         "fail-closed input guard",
+         "verify-* gate vacuity",
+         "reimplemented-unit",
++        "defense-in-isolation",
+     }
+     controls = corpus.all_control_classes()
+-    check(set(controls) == expected, "all four guard classes are recorded")
++    check(set(controls) == expected, "all five guard classes are recorded")
+     check(
+         "guard-class touched" in corpus.SCOPE_RULE,
+         "scope rule is guard-class based",
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index 3132d87..c092e25 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -91,6 +91,7 @@ checks=(
+   "verify-artifact-library.sh"
+   "verify-c4-shadow-equivalence.sh"
+   "verify-eh15b-must-fire-corpus.sh"
++  "verify-defense-in-isolation.sh"
+   "verify-fix-summary-regressions.sh"
+ )
+ 
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The final worktree is at the exact requested SHA. The only untracked material is under the advisory review-board directory, so it does not alter the tracked target. The round-3 patch is narrowly scoped to annotated aliases, the matching fixture vectors, and the shell `-c` decoding correction.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '430,560p' scripts/_lib/raw_sqlite_scan.py && git diff --name-only 6ab43b8 a665e01 -- scripts/_lib/run_state_store.py scripts/_lib/run_state_posture.py scripts/verify-family-dispatch.sh && git diff --exit-code 6ab43b8 a665e01 -- scripts/_lib/run_state_store.py scripts/_lib/run_state_posture.py scripts/verify-family-dispatch.sh; printf 'frozen_rc=%s\\n' \""'$?" && sed -n '"'175,215p' scripts/verify-family-dispatch.sh && git show a665e01:scripts/_lib/raw_sqlite_scan.py >/dev/null" in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+        default=None,
+        help="allowlist path (default: <root>/manifest/raw-sqlite-connect-allowlist.tsv)",
+    )
+    parser.add_argument(
+        "--format", choices=("text", "json"), default="text", help="output format"
+    )
+    parser.add_argument(
+        "--list",
+        action="store_true",
+        help="list every detected connect with its classification and exit 0",
+    )
+    args = parser.parse_args(argv)
+
+    root = os.path.abspath(args.root)
+    allowlist_path = args.allowlist or os.path.join(
+        root, "manifest", "raw-sqlite-connect-allowlist.tsv"
+    )
+
+    diagnostics = []
+    scan_errors = []
+    detected = scan_repo(root, diagnostics, scan_errors)
+
+    # In --list mode we do not require the policy (used for inventory).
+    if args.list:
+        try:
+            entries, _just = load_allowlist(allowlist_path)
+        except PolicyError:
+            entries = {}
+        rows = [
+            {
+                "path": p,
+                "line": ln,
+                "form": form,
+                "class": entries[p][0] if p in entries else "UNLISTED",
+            }
+            for (p, ln, form) in detected
+        ]
+        if args.format == "json":
+            print(json.dumps({"detected": rows, "diagnostics": diagnostics}, indent=2))
+        else:
+            for r in rows:
+                print(f"{r['path']}:{r['line']}: {r['form']} [{r['class']}]")
+            for d in diagnostics:
+                print(f"# note: {d}", file=sys.stderr)
+        return 0
+
+    try:
+        entries, justifications = load_allowlist(allowlist_path)
+    except PolicyError as exc:
+        print(f"raw-sqlite-scan: FAIL CLOSED — malformed policy: {exc}", file=sys.stderr)
+        return 1
+
+    allowed_paths = set(entries)
+    detected_counts = {}
+    for (p, _l, _f) in detected:
+        detected_counts[p] = detected_counts.get(p, 0) + 1
+
+    violations = [(p, ln, form) for (p, ln, form) in detected if p not in allowed_paths]
+
+    # Self-check: no allowlist rot — every allowlisted path must exist, must
+    # contain a detected raw connect, and its detected count must match the
+    # policy's expected_count (a count drift = a new/moved connect to re-justify).
+    rot = []
+    for p in sorted(allowed_paths):
+        _klass, expected = entries[p]
+        if not os.path.isfile(os.path.join(root, p)):
+            rot.append(f"allowlisted path does not exist: {p}")
+            continue
+        actual = detected_counts.get(p, 0)
+        if actual == 0:
+            rot.append(f"allowlisted path has no detected raw connect (stale): {p}")
+        elif actual != expected:
+            rot.append(
+                f"allowlisted path {p}: policy expects {expected} raw connect(s), "
+                f"found {actual} (count drift — a new/moved connect must be re-justified)"
+            )
+
+    ok = not violations and not rot and not scan_errors
+
+    if args.format == "json":
+        print(
+            json.dumps(
+                {
+                    "ok": ok,
+                    "violations": [
+                        {"path": p, "line": ln, "form": form}
+                        for (p, ln, form) in violations
+                    ],
+                    "rot": rot,
+                    "scan_errors": scan_errors,
+                    "allowed": sorted(allowed_paths),
+                    "diagnostics": diagnostics,
+                },
+                indent=2,
+            )
+        )
+    else:
+        for d in diagnostics:
+            print(f"raw-sqlite-scan: note: {d}", file=sys.stderr)
+        if violations:
+            print(
+                "raw-sqlite-scan: FAIL — raw SQLite connect outside the "
+                "authorized allowlist:",
+                file=sys.stderr,
+            )
+            for p, ln, form in violations:
+                print(f"  {p}:{ln}: {form}", file=sys.stderr)
+        if rot:
+            print("raw-sqlite-scan: FAIL — allowlist rot:", file=sys.stderr)
+            for r in rot:
+                print(f"  {r}", file=sys.stderr)
+        if scan_errors:
+            print(
+                "raw-sqlite-scan: FAIL — unreadable/unparseable source (fail closed):",
+                file=sys.stderr,
+            )
+            for e in scan_errors:
+                print(f"  {e}", file=sys.stderr)
+        if ok:
+            print(
+                f"raw-sqlite-scan: PASS — {len(detected)} raw connect(s), "
+                f"all on the {len(allowed_paths)}-path authorized allowlist."
+            )
+
+    return 0 if ok else 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+frozen_rc=0
+  if [[ ! -r "$intent_file" ]]; then
+    echo "verify-family-dispatch: cannot read intent: $intent_file" >&2
+    rc_overall=1
+    continue
+  fi
+  if [[ -n "$result_override" ]]; then
+    result_file="$result_override"
+  else
+    # Sibling of intent (swap suffix).
+    result_file="${intent_file%-dispatch-intent.yaml}-dispatch-result.yaml"
+  fi
+
+  # `|| rc=$?` captures a non-zero exit without tripping `set -e`, so the
+  # loop continues through all discovered intents and reports the worst
+  # outcome via rc_overall.
+  rc=0
+  python3 - "$intent_file" "$result_file" "$mode" "$bundle" "$host_audit" "$adopter_root_override" "$manifest_override" "$run_state_store_override" <<'PY' || rc=$?
+import importlib.util
+import json
+import os, sys, yaml, hashlib, subprocess, re, sqlite3, unicodedata
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlparse
+
+intent_path, result_path, mode, bundle, host_audit_arg, adopter_root_override = sys.argv[1:7]
+manifest_path = sys.argv[7] if len(sys.argv) > 7 else ""
+# V2-I94 (Move 6, W0-L4): OPTIONAL run-state store path for read-only
+# resolution of a receipt's route_resolution_sha256 binding. Empty => the
+# resolution is left explicitly unchecked (truthful non-gating warning), never
+# a false "resolved" and never a hard failure.
+run_state_store_path = sys.argv[8] if len(sys.argv) > 8 else ""
+
+# R30-B (v1.13.0): load cli_capability_matrix from the optional manifest
+# for the writes_files_non_interactively ↔ receipt artifact_source
+# cross-check. Absent/empty --manifest disables the check entirely
+# (back-compat: verify-all runs without --manifest, so it is a no-op there).
+manifest_doc = {}
+r30b_capability_matrix = {}
+if manifest_path:
+    try:
+        with open(manifest_path) as _mf:
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'python3 scripts/_lib/raw_sqlite_scan.py --root . --allowlist manifest/raw-sqlite-connect-allowlist.tsv' in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+hook: PostToolUse
+hook: PostToolUse Completed
+ succeeded in 626ms:
+raw-sqlite-scan: PASS — 16 raw connect(s), all on the 8-path authorized allowlist.
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'python3 scripts/_lib/raw_sqlite_scan.py --root . --list && python3 examples/defense-in-isolation/fixture.py && bash scripts/verify-defense-in-isolation.sh' in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+hook: PostToolUse
+hook: PostToolUse Completed
+ exited 1 in 648ms:
+examples/i94-route-fixture.sh:547: sqlite3.connect [negative_fixture]
+examples/i94-route-fixture.sh:563: sqlite3.connect [negative_fixture]
+examples/i94-route-fixture.sh:586: sqlite3.connect [negative_fixture]
+examples/v2-wave1-c1-run-state-store-fixture.py:162: sqlite3.connect [negative_fixture]
+examples/v2-wave1-c1-run-state-store-fixture.py:758: sqlite3.connect [negative_fixture]
+examples/v2-wave1-c1-run-state-store-fixture.py:1054: sqlite3.connect [negative_fixture]
+examples/v2-wave3-c3-recovery-negative-fixtures.py:154: sqlite3.connect [negative_fixture]
+examples/v2-wave3-c3-recovery-negative-fixtures.py:254: sqlite3.connect [negative_fixture]
+examples/v2-wave3-c3-recovery-negative-fixtures.py:441: sqlite3.connect [negative_fixture]
+examples/v2-wave3-c3-recovery-negative-fixtures.py:475: sqlite3.connect [negative_fixture]
+examples/v2-wave3-c3-recovery-posture-fixture.py:222: sqlite3.connect [negative_fixture]
+review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py:25: sqlite3.connect [archived_excluded]
+review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py:93: sqlite3.connect [archived_excluded]
+scripts/_lib/run_state_posture.py:110: sqlite3.connect [production_authorized]
+scripts/_lib/run_state_store.py:569: sqlite3.connect [production_authorized]
+scripts/verify-family-dispatch.sh:516: sqlite3.connect [production_authorized]
+defense-in-isolation-fixture (raw-sqlite-defense-in-isolation-must-fire)
+test_must_fire (every supported form fires)
+Traceback (most recent call last):
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 382, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 362, in main
+    test_must_fire()
+    ~~~~~~~~~~~~~~^^
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 140, in test_must_fire
+    root = mkroot({rel: content})
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 77, in mkroot
+    root = tempfile.mkdtemp(prefix="raw-sqlite-fixture-")
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 370, in mkdtemp
+    prefix, suffix, dir, output_type = _sanitize_params(prefix, suffix, dir)
+                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 127, in _sanitize_params
+    dir = gettempdir()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 312, in gettempdir
+    return _os.fsdecode(_gettempdir())
+                        ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 305, in _gettempdir
+    tempdir = _get_default_tempdir()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 222, in _get_default_tempdir
+    raise FileNotFoundError(_errno.ENOENT,
+                            "No usable temporary directory found in %s" %
+                            dirlist)
+FileNotFoundError: [Errno 2] No usable temporary directory found in ['/var/folders/94/7kxz8pk12fj5ftlgcz7_4kzh0000gp/T/', '/tmp', '/var/tmp', '/usr/tmp', '/Users/Jonathan_Oh/Developer/wt-i125-eh15c']
+
+codex
+The repository inventory is clean: exactly 16 detections, all matching the eight count-bound entries, including the production heredoc at line 516. The standalone fixture could not create its temporary test roots because this verifier seat is filesystem read-only; that is an execution-environment limitation, not a scanner failure. I’m continuing with static inspection and the repository-level gate, and will record the unavailable fixture execution as non-blocking if no code defect emerges.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash scripts/verify-defense-in-isolation.sh' in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+hook: PostToolUse
+hook: PostToolUse Completed
+ exited 1 in 660ms:
+raw-sqlite-scan: PASS — 16 raw connect(s), all on the 8-path authorized allowlist.
+defense-in-isolation-fixture (raw-sqlite-defense-in-isolation-must-fire)
+test_must_fire (every supported form fires)
+Traceback (most recent call last):
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 382, in <module>
+    sys.exit(main())
+             ~~~~^^
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 362, in main
+    test_must_fire()
+    ~~~~~~~~~~~~~~^^
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 140, in test_must_fire
+    root = mkroot({rel: content})
+  File "/Users/Jonathan_Oh/Developer/wt-i125-eh15c/examples/defense-in-isolation/fixture.py", line 77, in mkroot
+    root = tempfile.mkdtemp(prefix="raw-sqlite-fixture-")
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 370, in mkdtemp
+    prefix, suffix, dir, output_type = _sanitize_params(prefix, suffix, dir)
+                                       ~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 127, in _sanitize_params
+    dir = gettempdir()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 312, in gettempdir
+    return _os.fsdecode(_gettempdir())
+                        ~~~~~~~~~~~^^
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 305, in _gettempdir
+    tempdir = _get_default_tempdir()
+  File "/opt/homebrew/Cellar/python@3.14/3.14.6/Frameworks/Python.framework/Versions/3.14/lib/python3.14/tempfile.py", line 222, in _get_default_tempdir
+    raise FileNotFoundError(_errno.ENOENT,
+                            "No usable temporary directory found in %s" %
+                            dirlist)
+FileNotFoundError: [Errno 2] No usable temporary directory found in ['/var/folders/94/7kxz8pk12fj5ftlgcz7_4kzh0000gp/T/', '/tmp', '/var/tmp', '/usr/tmp', '/Users/Jonathan_Oh/Developer/wt-i125-eh15c']
+verify-defense-in-isolation: fixture FAILED (exit=1)
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "rg -n \"alias evasion|rebound|shadow|F2|annotated|straight-assignment\" review-board/i125-eh15c docs/specs/i125-eh15c-spec.md | head -120 && git show b8a1426:scripts/_lib/raw_sqlite_scan.py | sed -n '150,240p'" in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+docs/specs/i125-eh15c-spec.md:66:   annotated `x: T = …`) are covered.
+docs/specs/i125-eh15c-spec.md:70:same module or snippet — a rebound name (`sqlite3 = SomeClient(); sqlite3.connect()`)
+docs/specs/i125-eh15c-spec.md:184:- **F1 (multi-hop / reordered alias evasion):** alias resolution now iterates to
+docs/specs/i125-eh15c-spec.md:186:- **F2 (`sqlite3` treated as module without import / no shadowing → false
+docs/specs/i125-eh15c-spec.md:187:  positive):** module names are now **import-derived only**; a rebound
+docs/specs/i125-eh15c-spec.md:203:ignored **annotated** assignments (`f: Callable = sqlite3.connect`). Fixed: the
+review-board/i125-eh15c/advisory/D.2-codex-adversarial.prompt.md:14:- **F1 (multi-hop / reordered alias evasion):** `_connect_bindings` now iterates
+review-board/i125-eh15c/advisory/D.2-codex-adversarial.prompt.md:17:- **F2 (`sqlite3` treated as module without import / shadowing false positive):**
+review-board/i125-eh15c/advisory/D.5-glm-verifier.prompt.md:18:- Every prior finding is resolved: alias fixpoint incl. annotated assignments;
+review-board/i125-eh15c/advisory/D.5-glm-verifier.prompt.md:19:  import-derived module names (no shadow false positive); fail-closed on
+review-board/i125-eh15c/advisory/D.5-codex-verifier.prompt.md:14:- **B.1 F1 / D.2 F1 (alias evasion):** fixpoint alias resolution covers multi-hop,
+review-board/i125-eh15c/advisory/D.5-codex-verifier.prompt.md:15:  reordered, AND annotated (`f: T = sqlite3.connect`) chains. Try to find a
+review-board/i125-eh15c/advisory/D.5-codex-verifier.prompt.md:16:  straight-assignment alias chain it still misses.
+review-board/i125-eh15c/advisory/D.5-codex-verifier.prompt.md:17:- **B.1 F2 (module without import / shadowing):** module names import-derived
+review-board/i125-eh15c/advisory/D.5-codex-verifier.prompt.md:18:  only; a rebound `sqlite3` name does not fire; the production heredoc in
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+    module_names = {"sqlite3"}  # the literal name is always a sqlite3 reference
+    connect_names = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Import):
+            for alias in node.names:
+                if alias.name == "sqlite3":
+                    module_names.add(alias.asname or alias.name)
+        elif isinstance(node, ast.ImportFrom):
+            if node.module == "sqlite3":
+                for alias in node.names:
+                    if alias.name == "connect":
+                        connect_names.add(alias.asname or "connect")
+    # one pass of simple local aliasing: x = <mod>.connect | x = <connect-name>
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Assign):
+            val = node.value
+            bound = (
+                isinstance(val, ast.Attribute)
+                and val.attr == "connect"
+                and isinstance(val.value, ast.Name)
+                and val.value.id in module_names
+            ) or (isinstance(val, ast.Name) and val.id in connect_names)
+            if bound:
+                for tgt in node.targets:
+                    if isinstance(tgt, ast.Name):
+                        connect_names.add(tgt.id)
+    return module_names, connect_names
+
+
+def scan_python(source, rel_path, line_offset=0):
+    """Yield (line, form) for each raw-connect call in a Python source string.
+
+    line_offset maps snippet-relative line numbers back onto the containing
+    file (0 for a real .py file; the file line of the snippet's first line - 1
+    for embedded shell Python).
+    """
+    tree = ast.parse(source, filename=rel_path)
+    module_names, connect_names = _connect_bindings(tree)
+    hits = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.Call):
+            continue
+        func = node.func
+        form = None
+        if (
+            isinstance(func, ast.Attribute)
+            and func.attr == "connect"
+            and isinstance(func.value, ast.Name)
+            and func.value.id in module_names
+        ):
+            form = (
+                "sqlite3.connect"
+                if func.value.id == "sqlite3"
+                else f"{func.value.id}.connect (import-alias)"
+            )
+        elif isinstance(func, ast.Name) and func.id in connect_names:
+            form = f"{func.id}(...) (from-import/local-alias)"
+        if form:
+            hits.append((node.lineno + line_offset, form))
+    return hits
+
+
+# --------------------------------------------------------------------------- #
+# Shell embedded-Python extraction
+# --------------------------------------------------------------------------- #
+def _strip_hash_comments(text):
+    """Best-effort strip of #-comment tails for the textual fallback only."""
+    out = []
+    for line in text.splitlines():
+        in_s = in_d = False
+        cut = None
+        for i, ch in enumerate(line):
+            if ch == "'" and not in_d:
+                in_s = not in_s
+            elif ch == '"' and not in_s:
+                in_d = not in_d
+            elif ch == "#" and not in_s and not in_d:
+                cut = i
+                break
+        out.append(line[:cut] if cut is not None else line)
+    return "\n".join(out)
+
+
+def _scan_snippet(source, rel_path, line_offset, kind, diagnostics):
+    """Parse a shell-embedded Python snippet; fall back to text on parse error."""
+    try:
+        return scan_python(source, rel_path, line_offset)
+    except SyntaxError:
+        diagnostics.append(
+            f"{rel_path}: shell-embedded Python ({kind}) near "
+            f"line {line_offset + 1} did not parse; using textual fallback"
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '35,115p' docs/specs/i125-eh15c-spec.md && sed -n '160,215p' docs/specs/i125-eh15c-spec.md && git diff --exit-code 6ab43b8 a665e01 -- scripts/_lib/run_state_store.py scripts/_lib/run_state_posture.py scripts/verify-family-dispatch.sh examples/v2-wave1-c1-run-state-store-fixture.py examples/v2-wave3-c3-recovery-negative-fixtures.py examples/v2-wave3-c3-recovery-posture-fixture.py examples/i94-route-fixture.sh review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py; printf 'all_allowlisted_surfaces_rc=%s\\n' \""'$?"' in /Users/Jonathan_Oh/Developer/wt-i125-eh15c
+ succeeded in 0ms:
+
+For each layered / defense-in-depth control a deliverable **declares or relies on**,
+the governed fixture must: disable/bypass the masking layers; exercise the selected
+layer independently; prove that layer fails closed; **derive the witness
+independently** (not by restating the production algorithm); include a
+known-divergence / negative case; and include a **production mutation** that
+disables the control and makes the fixture (or verifier) fail. It reuses and
+extends the EH-15-B guard-class-scoped must-fire corpus; it does not duplicate the
+whole corpus or require unrelated slices to exercise every defense in the repo.
+
+## Deliverable 1 — the mechanical raw-`sqlite3.connect` guard (mandatory)
+
+`scripts/verify-defense-in-isolation.sh` runs `scripts/_lib/raw_sqlite_scan.py`
+over the repository and fails closed unless every detected raw connect is on an
+exact-path, purpose-justified allowlist.
+
+### Exact syntactic coverage (deterministic; NOT full dataflow analysis)
+
+The scanner parses every tracked `*.py` — and the Python **embedded** in `*.sh`
+here-docs (`python3 - <args> <<'PY' … PY`) and single-line `python3 -c '…'`/`"…"`
+— to a Python **AST**. Because docstrings, string literals, and comments are never
+`Call` nodes, and Markdown is not parsed at all, prose references never match. It
+detects raw connection construction (both `connect(...)` and the `Connection(...)`
+constructor) in these forms:
+
+1. `sqlite3.connect(...)` / `sqlite3.Connection(...)`;
+2. `import sqlite3 as A` then `A.connect(...)`;
+3. `from sqlite3 import connect|Connection` then `connect(...)`;
+4. `from sqlite3 import connect as C` then `C(...)`;
+5. simple local aliases resolved to a **fixpoint**, so multi-hop / reordered
+   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order, plain or
+   annotated `x: T = …`) are covered.
+
+The `sqlite3` module name is recognized **only from an actual `import sqlite3` /
+`import sqlite3 as A`** (including comma imports like `import os, sqlite3`) in the
+same module or snippet — a rebound name (`sqlite3 = SomeClient(); sqlite3.connect()`)
+is **not** treated as the module, so it is not a false positive.
+
+A tracked source file that cannot be **read or parsed** is a **blocking error
+(fail closed)** — an unauthorized connect must not escape behind an
+unreadable/unparseable file.
+
+**Not covered (documented, no semantic guessing, no dataflow):** attribute chains
+(`self.mod.connect`), `getattr`/`importlib`/`__import__("sqlite3").connect` dynamic
+access, and connects built from runtime strings (`exec("… sqlite3.connect …")`);
+`.connect`/`.Connection` on any object that is not the `sqlite3` module / a tracked
+alias (`socket.connect`, `pool.connect` are intentionally NOT matched, keeping
+false positives at zero); embedded Python assembled from shell variables or piped
+into `python` without `python` on the here-doc opener line. When an extracted shell
+snippet cannot be parsed, the scanner falls back to a comment-stripped textual match
+on that snippet (fail-toward-firing for the here-doc bypass vector only).
+
+The guard makes **no** semantic judgement about read vs write or `mode=ro` vs RW;
+read-only sites are preserved simply by being allowlisted by exact path.
+
+### The allowlist policy (fail closed)
+
+`manifest/raw-sqlite-connect-allowlist.tsv` is a strict, dependency-free,
+tab-separated policy — four fields:
+`<class>\t<exact-path>\t<expected_connect_count>\t<justification>`. The scanner
+fails closed (non-zero) on **any** malformed exception data — wrong arity, unknown
+class, glob/`?`/trailing-slash path, non-integer/zero count, blank field,
+duplicate — and on **allowlist rot**: a listed path that does not exist, has no
+detected connect, or whose detected connect **count drifts** from the policy's
+expected count. The count binding means a newly-added or moved connect in an
+already-allowlisted file (e.g. a second RW connect laundered into
+`run_state_store.py`) fails closed rather than riding the existing file-level
+justification. No directory-wide exemption is possible; **no `production_authorized`
+entry may live under `review-board/`**. Classes:
+
+- `production_authorized` — supported production connect site (exact path);
+- `negative_fixture` — intentional-injection test fixture; **non-production**, may
+  never be cited as a production precedent;
+- `archived_excluded` — archived, non-shipping artifact (exact path).
+
+### The boundary (smallest defensible set), derived from a current-`main` audit
+
+The scanner detects **16 raw connects across 8 files**. The boundary:
+
+| Path | Class | Site(s) | Justification |
+|------|-------|---------|---------------|
+## Fixtures / non-vacuity / defense-in-isolation demonstration
+
+`examples/defense-in-isolation/fixture.py` drives the **real** scanner in-process
+and proves (see `examples/defense-in-isolation/README.md` for the per-test table):
+every supported form fires at its hand-authored line; negative controls
+(comment/docstring/string/Markdown/bare-import/heredoc-prose) do not fire; each
+allowlisted production-style site passes; the policy fails closed on malformed
+exception data and on allowlist rot; **neutering the detection lets an unauthorized
+connect through while the real guard rejects it** (production mutation / non-vacuity);
+and each of the guard's two detection layers (`.py` files vs shell-embedded Python)
+**fires in isolation** with the masking layer disabled, against a hand-authored
+witness, with benign `.py`/`.sh` files as the known-divergence controls. A test that
+still passes after the detection is neutered would be vacuous and would not
+discharge the slice. The corpus is extended — not duplicated — with one new
+`defense-in-isolation` guard class in `examples/eh15b-must-fire-corpus/corpus.py`.
+
+## External review (B.1, round 1) corrections
+
+The B.1 advisory board (codex/OpenAI produced a countable `Request changes`;
+gemini/AGY version-gated infeasible; glm/NeuralWatt route-ready but its agentic
+tool calls were permission-limited in the read-only seat, so it emitted no
+countable verdict) surfaced four sound findings, all addressed on a fresh
+immutable target:
+
+- **F1 (multi-hop / reordered alias evasion):** alias resolution now iterates to
+  a **fixpoint**; must-fire cases `j.py`/`k.py` cover forward and reordered chains.
+- **F2 (`sqlite3` treated as module without import / no shadowing → false
+  positive):** module names are now **import-derived only**; a rebound
+  `sqlite3 = object(); sqlite3.connect()` is a negative control that does not fire.
+- **F3 (parse/read failures did not fail closed):** an unreadable/unparseable
+  tracked source file is now a **blocking** scan error; fixture proves it fails closed.
+- **F4 (file-granular authorization enabled laundering):** the allowlist now binds
+  an **expected connect count** per path; a count drift fails closed (fixture proves).
+
+GLM's additional candidate vectors were triaged: the **`sqlite3.Connection(...)`
+constructor** is now detected (must-fire `h.py`/`i.py`; `isinstance(x,
+sqlite3.Connection)` is a negative control), while `exec(...)` / `__import__(...)`
+dynamic construction is recorded as an explicit out-of-scope limitation (it would
+require runtime/dataflow analysis the syntactic promotion bar forbids).
+
+**Round 2 (D.2)** ran two route-ready advisory families: glm/NeuralWatt (alignment)
+returned a countable **Approve** (no findings; it cross-checked every B.1 fix against
+this spec); codex/OpenAI (adversarial) returned one narrow **P2** — the alias fixpoint
+ignored **annotated** assignments (`f: Callable = sqlite3.connect`). Fixed: the
+fixpoint now covers `ast.AnnAssign` (must-fire `l.py`), plus a Connection-via-alias
+must-fire (`m.py`) for witness symmetry (glm NB1) and a corrected shell double-quote
+`-c` unescape (glm NB3). gemini/AGY remained version-gated (1.0.8 < 1.1.1). Quorum
+(≥3 certifying families) stayed infeasible → certification **HELD**.
+
+## Verification
+
+Local, credential-free: the fixture; the guard over the repo (16 connects, all
+allowlisted); `verify-eh15b-must-fire-corpus.sh`; `verify-schema.sh`, `verify-p3.sh`,
+`review-seats.sh` on the manifest; `verify-frontmatter.sh`; `verify-portability.sh`;
+`verify-changed-path-scope.sh` vs the base; the frozen-surface `git diff --quiet`;
+`git diff --check`; `bash -n` / `py_compile`; `verify-shellcheck.sh` (or honest
+git: warning: confstr() failed with code 5: couldn't get path of DARWIN_USER_TEMP_DIR; using /tmp instead
+all_allowlisted_surfaces_rc=0
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+Confirmed exact SHA, inspected both historical diffs and all scanner/fixture changes, verified frozen allowlisted surfaces byte-identical to base, and ran all permitted repository checks. The fixture-based commands are blocked only by the read-only seat's lack of a writable temp directory.
+  ✓ Confirm target SHA/worktree and inspect prior diffs
+  ✓ Review scanner implementation, tests, allowlist, and frozen surfaces
+  ✓ Run allowed verification commands and targeted read-only vectors
+  ✓ Assess regressions and issue final verdict
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+VERDICT: Approve
+FINDINGS:
+- none
+NON-BLOCKING-NOTES:
+- Repository scan passed with exactly 16 detections across eight count-bound allowlisted paths. Frozen allowlisted surfaces are byte-unchanged from `6ab43b8`.
+- Fixture execution was environment-blocked because the read-only verifier seat had no writable temporary directory; static inspection confirmed the required vectors are present.
+hook: Stop
+hook: Stop Completed
+tokens used
+53,515
+VERDICT: Approve
+FINDINGS:
+- none
+NON-BLOCKING-NOTES:
+- Repository scan passed with exactly 16 detections across eight count-bound allowlisted paths. Frozen allowlisted surfaces are byte-unchanged from `6ab43b8`.
+- Fixture execution was environment-blocked because the read-only verifier seat had no writable temporary directory; static inspection confirmed the required vectors are present.

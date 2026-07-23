@@ -91,6 +91,7 @@ checks=(
   "verify-artifact-library.sh"
   "verify-c4-shadow-equivalence.sh"
   "verify-eh15b-must-fire-corpus.sh"
+  "verify-defense-in-isolation.sh"
   "verify-fix-summary-regressions.sh"
 )
 
