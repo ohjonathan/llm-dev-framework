@@ -151,10 +151,11 @@ break.
 ## Review posture
 
 Full verifier **Board C**. Author family Claude excluded from every countable
-certifying seat. Maintainer authorized external transmission 2026-07-22; an advisory,
-provider-limited **B.1 (round 1 of 3) ran** — codex advisory `Request changes` (F1/F2
-fixed, F3 confirmed); glm route-blocked (`auth-401-403`); gemini/AGY version-gated
-(1.0.8 < 1.1.1). Strict-P3's ≥3-family quorum was never reached → certification **HELD**;
-none claimed. Board halted after B.1 + corrections (D.2/D.5 not consumed; quorum
-structurally infeasible). Hard round ceiling = 3; never a Round 4. See
-`review-board/i87-lean/` + `docs/reviews/i87-lean-B.1-advisory-verdict.md`.
+certifying seat. Maintainer authorized external transmission 2026-07-22; the advisory, provider-limited
+board ran the full lifecycle **B.1 → D.2 → D.5 (3 of 3 rounds; ceiling reached, no Round
+4)**. Only codex produced advisory verdicts (arc `Request changes` → `Request changes` →
+`Approve`); glm route-blocked (`auth-401-403`) and gemini/AGY version-gated (1.0.8 < 1.1.1)
+throughout → strict-P3's ≥3-family quorum never reached → certification **HELD**; none
+claimed. All advisory findings fixed (F1/F1b) or resolved (F2→F2b) between rounds and
+D.5-verified. Hard round ceiling = 3; never a Round 4. See `review-board/i87-lean/` +
+`docs/reviews/i87-lean-{B.1,D.2,D.5}-advisory-verdict.md`.

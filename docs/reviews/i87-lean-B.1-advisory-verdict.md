@@ -1,7 +1,7 @@
 ---
 id: i87-lean-B.1-advisory-verdict
 type: review
-status: advisory
+status: complete
 source: claude
 created: 2026-07-22
 ---

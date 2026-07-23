@@ -1,7 +1,7 @@
 ---
 id: i87-lean-local-self-review
 type: review
-status: advisory
+status: complete
 source: claude
 created: 2026-07-22
 ---
@@ -16,13 +16,14 @@ transmission is authorized and zero external rounds have run.
 ## Posture
 
 Move 6 slice 6 of 7 (V2-I87 / issue #87), full verifier **Board C**. Maintainer
-**authorized external transmission 2026-07-22**; an **ADVISORY, provider-limited B.1
-(round 1 of 3) ran**. Only codex produced an advisory verdict (`Request changes` → F1/F2
-fixed, F3 confirmed); glm/NeuralWatt was route-blocked (`auth-401-403`) and gemini/AGY was
-version-gated (1.0.8 < 1.1.1) — so strict-P3's ≥3 route-ready non-author family quorum was
-never reached. Certification **HELD**; none claimed. Board halted after B.1 + local
-corrections (D.2/D.5 not consumed; quorum structurally infeasible this session —
-i124-fb precedent).
+**authorized external transmission 2026-07-22**; the **ADVISORY, provider-limited board ran
+the full lifecycle B.1 → D.2 → D.5 (3 of 3 external rounds; ceiling reached, no Round 4)**.
+Only codex produced advisory verdicts (arc `Request changes` → `Request changes` →
+`Approve`); glm/NeuralWatt was route-blocked (`auth-401-403`) and gemini/AGY was
+version-gated (1.0.8 < 1.1.1) throughout — so strict-P3's ≥3 route-ready non-author family
+quorum was never reached. Certification **HELD**; none claimed. All advisory findings were
+fixed (F1/F1b) or correctly resolved (F2→F2b revert + documented trust boundary) between
+rounds and confirmed by the D.5 verifier.
 
 ## Scope implemented (frozen #87 target — roadmap decision-complete row)
 
@@ -85,7 +86,8 @@ resolved route stays `full`. `full`/`agentic-lean` are explicit overrides.
 
 ## Next maintainer decision
 
-The advisory board ran (B.1, HELD; quorum structurally infeasible). Either **merge PR
-#250 under explicit maintainer authority with certification HELD** (i150 / i122 / i124-fb /
-i129 precedent), or **provision a valid NeuralWatt credential + AGY ≥ 1.1.1** and re-run a
-strict-P3 board against a fresh immutable target.
+The advisory board ran the full lifecycle (B.1 → D.2 → D.5, ceiling; HELD — quorum
+structurally infeasible). Either **merge PR #250 under explicit maintainer authority with
+certification HELD** (i150 / i122 / i124-fb / i129 precedent), or **provision a valid
+NeuralWatt credential + AGY ≥ 1.1.1** and re-run a strict-P3 board against a fresh
+immutable target.

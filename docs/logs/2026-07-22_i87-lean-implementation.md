@@ -84,12 +84,16 @@ link-check are recorded in the tracker's verification row / the PR.
 ## Posture
 
 Board C; certification **HELD**. Maintainer authorized external transmission 2026-07-22;
-an advisory, provider-limited **B.1 (round 1 of 3) ran**: codex completed an advisory
-`Request changes` (first attempt timed out on the full-review workload — the #87 failure
-mode — then a lean re-dispatch completed), yielding 3 findings (F1 case/whitespace
-normalization + F2 mode↔bytes structural bind FIXED; F3 firewall confirmed by design);
-glm/NeuralWatt was route-blocked (`auth-401-403`); gemini/AGY was version-gated (1.0.8 <
-1.1.1). Strict-P3's ≥3-family quorum was never reached → HELD. Board halted after B.1 +
-local corrections (D.2/D.5 not consumed; quorum structurally infeasible — i124-fb
-precedent). Not merged; draft PR with `Closes #87`; #87 stays OPEN. Move 6 is not
-complete — this implementation PR plus a subsequent docs-only closeout are both required.
+the advisory, provider-limited board ran the full lifecycle **B.1 → D.2 → D.5 (3 of 3
+rounds; ceiling reached, no Round 4)**. Only codex completed each round (advisory; on
+lean prompts — the full-review workload timed out, the #87 failure mode), arc `Request
+changes` → `Request changes` → `Approve`: B.1 raised F1 (case/whitespace) + F2 (mode↔bytes
+bind) + F3 (firewall); D.2 raised F1b (`via_agy` strict-truthy) + F2b (the B.1 byte-grep
+was buggy — false-positives on prompts quoting the delimiter). Corrections: F1 normalize,
+F1b coerce, **F2/F2b: the byte-grep was reverted**, keeping the stamp binding + documenting
+the trust boundary (render() fails closed on a surviving delimiter; byte-digest attestation
+= future work); F3 confirmed by design + the frozen-surface gate. D.5 verifier **Approve**
+(all addressed, no regression). glm/NeuralWatt `auth-401-403`; gemini/AGY 1.0.8 throughout →
+≥3-family quorum never reached → HELD. Fixture 114 PASS, non-vacuous. Not merged; draft PR
+with `Closes #87`; #87 stays OPEN. Move 6 is not complete — this implementation PR plus a
+subsequent docs-only closeout are both required.

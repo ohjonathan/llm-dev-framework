@@ -20,12 +20,15 @@
 deliverable_id: i87-lean
 board_tier: board-c-strict-p3
 external_transmission_authorized: true      # maintainer-authorized 2026-07-22
-external_rounds_consumed: 1                  # B.1 (round 1); D.2/D.5 not consumed (quorum infeasible)
-round_ceiling: 3                             # never a Round 4
-strict_p3_certified: false                   # HELD — quorum structurally infeasible
+external_rounds_consumed: 3                  # B.1 (r1) -> D.2 (r2) -> D.5 (r3); CEILING reached
+ceiling_reached: true                        # never a Round 4
+round_ceiling: 3
+strict_p3_certified: false                   # HELD — quorum structurally infeasible (all 3 rounds)
 board_outcome: HELD
 provider_wide_availability_boolean: forbidden
-target_sha: f1439fa1f4d3218b00c361f8213913b8e8cbca3e   # B.1 reviewed target (corrections committed on top)
+# Per-round immutable targets: B.1=f1439fa; D.2=d4851c5; D.5=5f82d3f (a NEW target after
+# each substantive correction). codex advisory arc: RequestChanges -> RequestChanges -> Approve.
+target_sha: 5f82d3f7a1577ed740f59151e0db600a23e4e42a   # final (D.5) reviewed target
 
 seats:
   - phase: B.1
@@ -71,9 +74,11 @@ seats:
       note: "AGY 1.0.8 < certifying gate 1.1.1 (never a certifying Gemini seat); AGY 1.0.8 direct advisory non-interactive-TTY-blocked and not separately authorized. Not dispatched."
 
 notes: >-
-  Board ran B.1 (round 1) advisory only; certification HELD (quorum structurally
-  infeasible). D.2/D.5 not consumed — no route can advance the >=3-family quorum this
-  session (glm auth-401-403; gemini AGY 1.0.8; codex advisory-only). A future strict-P3
-  board requires a valid NeuralWatt credential + AGY >= 1.1.1 + codex review-workload
-  recovery, against a fresh immutable target. Never invent, upgrade, or silently
-  substitute evidence, and never create a Round 4.
+  Board ran the full advisory lifecycle B.1 -> D.2 -> D.5 (3 of 3 external rounds; CEILING
+  reached, no Round 4). Only codex completed (advisory) each round; glm auth-401-403 and
+  gemini AGY 1.0.8 throughout, so the >=3-family quorum was never reached -> certification
+  HELD. codex advisory arc: B.1 RequestChanges -> D.2 RequestChanges -> D.5 Approve, with
+  all findings fixed/resolved between rounds against fresh immutable targets. A future
+  strict-P3 board requires a valid NeuralWatt credential + AGY >= 1.1.1 + codex
+  review-workload recovery, against a fresh immutable target. Never invent, upgrade, or
+  silently substitute evidence, and never create a Round 4.
