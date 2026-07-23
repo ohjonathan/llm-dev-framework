@@ -2003,10 +2003,31 @@ review-prose/input-provenance gap while confirming the numbered precedence and
 matched-pattern rules remain correct, so #198 remains open pending a
 remediation scope amendment); **GPT-Codex
 dispatch host hardening** (#204). Post-tag
-(Unreleased): OpenCode offset-500 failure classification (#210 → PR #211),
+work included in v2.0.3: OpenCode offset-500 failure classification
+(#210 → PR #211),
 AGY terminal-review transcript-sidecar binding (#212 → PR #213), and the
 advisory falsifier capability benchmark (#201 → PR #216 — merged
 maintainer-authorized, D.6 `withheld`, advisory-only).
+
+---
+
+## v2.0.3 — Release candidate 2026-07-23 (backlog-close tooling + route hardening)
+
+Planned third v2 patch release. Packages the post-v2.0.2 OpenCode/AGY hardening and
+advisory falsifier benchmark together with all seven Move 6 backlog-close
+slices: route-state carryover; the first-party dispatch→receipt fixture and
+EH-12 runner; dispatch telemetry; per-seat fallback-state timelines; capture
+hygiene; substrate-aware lean prompts; and the raw-SQLite
+defense-in-isolation guard plus EH-15-C.
+
+The release is additive: `manifest_version` widens to `"2.0.3"` while existing
+v1.0.0–v2.0.2 manifests remain valid. No capability, route, prompt-mode,
+capture, run-state, or fallback metadata becomes receipt evidence or changes
+strict-P3 family cardinality. All seven Move 6 slices merged under explicit
+maintainer authority with certification **HELD**; the release does not
+represent them as strict-P3 certified. The V2-I127 board debt must still clear
+before any v2.1.0 tag. This entry is a release candidate record, not a claim
+that the v2.0.3 tag or GitHub release already exists.
 
 ---
 

@@ -416,7 +416,6 @@ run_verify "$R13" --run-state-store "$STORE" > "$R13/v" 2>&1 && \
 # (b) a matching-looking run_id does NOT substitute for the hash: a wrong hash
 #     still fails even when run_id lines up.
 R13b="$tmp/runid_substitute"; cp -R "$G" "$R13b"
-rid="$(python3 -c 'import sys,yaml;print((yaml.safe_load(open(sys.argv[1]))or{})["receipts"][0]["run_id"])' "$R13b/review-board/receipts.yaml")"
 mutate_yaml "$R13b/review-board/receipts.yaml" "doc['receipts'][0]['route_resolution_sha256']='$VALID_A'"
 run_verify "$R13b" --run-state-store "$STORE" > "$R13b/v" 2>&1 && \
   { fail "[P13b] a matching run_id wrongly substituted for the content hash"; } || \
