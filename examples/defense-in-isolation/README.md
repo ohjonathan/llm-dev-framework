@@ -22,11 +22,12 @@ in-process and proves:
 
 | Test | Proves |
 |------|--------|
-| `test_must_fire` | Every supported connect/alias form fires at the exact hand-authored line: `sqlite3.connect`, `import sqlite3 as A` → `A.connect`, `from sqlite3 import connect` → `connect`, `from sqlite3 import connect as C` → `C`, a local alias `x = sqlite3.connect` → `x`, plus shell-embedded Python in a here-doc and in `python3 -c`. |
-| `test_negative_controls` | A comment, a docstring, an ordinary string literal, Markdown prose, a bare `import sqlite3`, and a here-doc whose embedded Python mentions the call only in a comment/string never fire (AST code-awareness). |
+| `test_must_fire` | Every supported connect/alias form fires at the exact hand-authored line: `sqlite3.connect`, the `sqlite3.Connection(...)` constructor, `import sqlite3 as A` → `A.connect`, `from sqlite3 import connect\|Connection` → `connect`, `from sqlite3 import connect as C` → `C`, a local alias `x = sqlite3.connect` → `x`, **multi-hop and reordered** alias chains (fixpoint), plus shell-embedded Python in a here-doc and in `python3 -c`. |
+| `test_negative_controls` | A comment, a docstring, an ordinary string literal, Markdown prose, a bare `import sqlite3`, a here-doc whose embedded Python mentions the call only in a comment/string, a **rebound `sqlite3` name with no import** (`sqlite3 = object()`), and `isinstance(x, sqlite3.Connection)` never fire (AST code-awareness + import-derived module names). |
 | `test_allowed_boundary` | Each exact allowlisted production-style site (a `.py` connect and a shell-heredoc connect) passes. |
-| `test_malformed_policy` | The policy fails closed on malformed exception data: bad arity, unknown class, glob path, trailing-slash directory. |
-| `test_allowlist_rot` | A missing allowlisted path, or one with no detected connect, fails closed (the allowlist cannot rot into a silent pass). |
+| `test_malformed_policy` | The policy fails closed on malformed exception data: wrong arity, unknown class, glob path, trailing-slash directory, non-integer count, zero count. |
+| `test_allowlist_rot` | A missing allowlisted path, one with no detected connect, or one whose detected **count drifts** from the policy's expected count fails closed (the allowlist cannot rot into a silent pass, and an extra laundered connect cannot ride an existing justification). |
+| `test_parse_failure_fail_closed` | An unreadable/unparseable tracked source file is a blocking scan error — an unauthorized connect cannot escape behind it. |
 | `test_non_vacuity_mutation` | **Production mutation:** neutering the guard's detection lets an unauthorized connect through, while the real guard rejects the same input — so a neutered guard makes this fixture (and the governed suite) fail. A guard that still passes after its detection is removed would be vacuous and would NOT discharge V2-I125. |
 | `test_defense_in_isolation` | The two detection layers fire **in isolation**: with the shell layer disabled the `.py` layer alone still catches a `.py` connect; with the `.py` layer disabled the shell layer alone still catches a here-doc connect. The expected witness is **hand-authored** (derived by construction, not by re-running the scanner), and benign `.py`/`.sh` files that mention the call only in comments are the known-divergence controls. |
 

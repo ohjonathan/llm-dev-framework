@@ -54,23 +54,34 @@ The scanner parses every tracked `*.py` — and the Python **embedded** in `*.sh
 here-docs (`python3 - <args> <<'PY' … PY`) and single-line `python3 -c '…'`/`"…"`
 — to a Python **AST**. Because docstrings, string literals, and comments are never
 `Call` nodes, and Markdown is not parsed at all, prose references never match. It
-detects raw connection construction in five forms:
+detects raw connection construction (both `connect(...)` and the `Connection(...)`
+constructor) in these forms:
 
-1. `sqlite3.connect(...)`;
+1. `sqlite3.connect(...)` / `sqlite3.Connection(...)`;
 2. `import sqlite3 as A` then `A.connect(...)`;
-3. `from sqlite3 import connect` then `connect(...)`;
+3. `from sqlite3 import connect|Connection` then `connect(...)`;
 4. `from sqlite3 import connect as C` then `C(...)`;
-5. a simple local alias the code binds directly — `x = sqlite3.connect` (or
-   `x = <connect-name>`) then `x(...)`.
+5. simple local aliases resolved to a **fixpoint**, so multi-hop / reordered
+   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order) are covered.
 
-**Not covered (documented, no semantic guessing):** indirection beyond that single
-direct alias; `.connect` on any object that is not the `sqlite3` module / a tracked
+The `sqlite3` module name is recognized **only from an actual `import sqlite3` /
+`import sqlite3 as A`** (including comma imports like `import os, sqlite3`) in the
+same module or snippet — a rebound name (`sqlite3 = SomeClient(); sqlite3.connect()`)
+is **not** treated as the module, so it is not a false positive.
+
+A tracked source file that cannot be **read or parsed** is a **blocking error
+(fail closed)** — an unauthorized connect must not escape behind an
+unreadable/unparseable file.
+
+**Not covered (documented, no semantic guessing, no dataflow):** attribute chains
+(`self.mod.connect`), `getattr`/`importlib`/`__import__("sqlite3").connect` dynamic
+access, and connects built from runtime strings (`exec("… sqlite3.connect …")`);
+`.connect`/`.Connection` on any object that is not the `sqlite3` module / a tracked
 alias (`socket.connect`, `pool.connect` are intentionally NOT matched, keeping
-false positives at zero); `getattr`/`importlib`/runtime-string construction;
-embedded Python assembled from shell variables or piped into `python` without
-`python` on the here-doc opener line. When an extracted shell snippet cannot be
-parsed, the scanner falls back to a comment-stripped textual match on that snippet
-(fail-toward-firing for the here-doc bypass vector only).
+false positives at zero); embedded Python assembled from shell variables or piped
+into `python` without `python` on the here-doc opener line. When an extracted shell
+snippet cannot be parsed, the scanner falls back to a comment-stripped textual match
+on that snippet (fail-toward-firing for the here-doc bypass vector only).
 
 The guard makes **no** semantic judgement about read vs write or `mode=ro` vs RW;
 read-only sites are preserved simply by being allowlisted by exact path.
@@ -78,12 +89,17 @@ read-only sites are preserved simply by being allowlisted by exact path.
 ### The allowlist policy (fail closed)
 
 `manifest/raw-sqlite-connect-allowlist.tsv` is a strict, dependency-free,
-tab-separated policy (`<class>\t<exact-path>\t<justification>`). The scanner fails
-closed (non-zero) on **any** malformed exception data — wrong field count, unknown
-class, glob/`?`/trailing-slash path, blank field, duplicate — and on **allowlist
-rot** (a listed path that does not exist or has no detected connect). No
-directory-wide exemption is possible; **no `production_authorized` entry may live
-under `review-board/`**. Classes:
+tab-separated policy — four fields:
+`<class>\t<exact-path>\t<expected_connect_count>\t<justification>`. The scanner
+fails closed (non-zero) on **any** malformed exception data — wrong arity, unknown
+class, glob/`?`/trailing-slash path, non-integer/zero count, blank field,
+duplicate — and on **allowlist rot**: a listed path that does not exist, has no
+detected connect, or whose detected connect **count drifts** from the policy's
+expected count. The count binding means a newly-added or moved connect in an
+already-allowlisted file (e.g. a second RW connect laundered into
+`run_state_store.py`) fails closed rather than riding the existing file-level
+justification. No directory-wide exemption is possible; **no `production_authorized`
+entry may live under `review-board/`**. Classes:
 
 - `production_authorized` — supported production connect site (exact path);
 - `negative_fixture` — intentional-injection test fixture; **non-production**, may
@@ -155,6 +171,30 @@ witness, with benign `.py`/`.sh` files as the known-divergence controls. A test 
 still passes after the detection is neutered would be vacuous and would not
 discharge the slice. The corpus is extended — not duplicated — with one new
 `defense-in-isolation` guard class in `examples/eh15b-must-fire-corpus/corpus.py`.
+
+## External review (B.1, round 1) corrections
+
+The B.1 advisory board (codex/OpenAI produced a countable `Request changes`;
+gemini/AGY version-gated infeasible; glm/NeuralWatt route-ready but its agentic
+tool calls were permission-limited in the read-only seat, so it emitted no
+countable verdict) surfaced four sound findings, all addressed on a fresh
+immutable target:
+
+- **F1 (multi-hop / reordered alias evasion):** alias resolution now iterates to
+  a **fixpoint**; must-fire cases `j.py`/`k.py` cover forward and reordered chains.
+- **F2 (`sqlite3` treated as module without import / no shadowing → false
+  positive):** module names are now **import-derived only**; a rebound
+  `sqlite3 = object(); sqlite3.connect()` is a negative control that does not fire.
+- **F3 (parse/read failures did not fail closed):** an unreadable/unparseable
+  tracked source file is now a **blocking** scan error; fixture proves it fails closed.
+- **F4 (file-granular authorization enabled laundering):** the allowlist now binds
+  an **expected connect count** per path; a count drift fails closed (fixture proves).
+
+GLM's additional candidate vectors were triaged: the **`sqlite3.Connection(...)`
+constructor** is now detected (must-fire `h.py`/`i.py`; `isinstance(x,
+sqlite3.Connection)` is a negative control), while `exec(...)` / `__import__(...)`
+dynamic construction is recorded as an explicit out-of-scope limitation (it would
+require runtime/dataflow analysis the syntactic promotion bar forbids).
 
 ## Verification
 

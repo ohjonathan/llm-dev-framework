@@ -125,6 +125,12 @@ def test_must_fire():
         "e.py": ("import sqlite3\n_c = sqlite3.connect\n_c(\"x\")\n", 3),
         "f.sh": ("python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n", 3),
         "g.sh": ("python3 -c 'import sqlite3; sqlite3.connect(\"x\")'\n", 1),
+        # Connection constructor (B.1: glm vector) — same raw-connection risk.
+        "h.py": ("import sqlite3\nsqlite3.Connection(\"x\")\n", 2),
+        "i.py": ("from sqlite3 import Connection\nConnection(\"x\")\n", 2),
+        # multi-hop and REORDERED alias chains (B.1: codex F1) — fixpoint.
+        "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+        "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
     }
     for rel, (content, expected_line) in cases.items():
         root = mkroot({rel: content})
@@ -155,6 +161,11 @@ def test_negative_controls():
                 "# sqlite3.connect(x) in embedded comment\n"
                 "s = \"sqlite3.connect(x)\"\nPY\n"
             ),
+            # B.1 codex F2: a rebound `sqlite3` name with NO import is not the
+            # module -> must not fire (module names are import-derived only).
+            "rebound.py": "sqlite3 = object()\nsqlite3.connect()\n",
+            # Connection referenced only as a type (isinstance) -> must not fire.
+            "isinstance.py": "import sqlite3\ndef f(x):\n    return isinstance(x, sqlite3.Connection)\n",
         }
     )
     allow = write_allowlist(root, EMPTY_ALLOW)
@@ -178,8 +189,8 @@ def test_allowed_boundary():
     allow = write_allowlist(
         root,
         [
-            "production_authorized\tscripts/_lib/store.py\tsupported store open",
-            "production_authorized\tscripts/probe.sh\tread-only probe in heredoc",
+            "production_authorized\tscripts/_lib/store.py\t1\tsupported store open",
+            "production_authorized\tscripts/probe.sh\t1\tread-only probe in heredoc",
         ],
     )
     rc, _parsed, _err = run_guard(root, allow)
@@ -193,10 +204,12 @@ def test_malformed_policy():
     print("test_malformed_policy (fail closed on bad exception data)")
     root = mkroot({"x.py": "import sqlite3\nsqlite3.connect(\"x\")\n"})
     cases = {
-        "bad arity (2 fields)": ["production_authorized\tx.py"],
-        "unknown class": ["mystery\tx.py\tjust"],
-        "glob path": ["production_authorized\t*.py\tjust"],
-        "trailing-slash dir": ["production_authorized\tscripts/\tjust"],
+        "wrong arity (3 fields)": ["production_authorized\tx.py\tjust"],
+        "unknown class": ["mystery\tx.py\t1\tjust"],
+        "glob path": ["production_authorized\t*.py\t1\tjust"],
+        "trailing-slash dir": ["production_authorized\tscripts/\t1\tjust"],
+        "non-integer count": ["production_authorized\tx.py\tNaN\tjust"],
+        "zero count": ["production_authorized\tx.py\t0\tjust"],
     }
     for label, lines in cases.items():
         allow = write_allowlist(root, lines)
@@ -208,20 +221,18 @@ def test_malformed_policy():
 # 5. Allowlist rot fails closed.
 # --------------------------------------------------------------------------- #
 def test_allowlist_rot():
-    print("test_allowlist_rot (missing / connect-free entries fail closed)")
+    print("test_allowlist_rot (missing / connect-free / count-drift entries fail closed)")
     root = mkroot(
         {
-            "real.py": "import sqlite3\nsqlite3.connect(\"x\")\n",
-            "noconnect.py": "import sqlite3\nx = 1\n",
+            "real.py": "import sqlite3\nsqlite3.connect(\"x\")\n",  # 1 connect
+            "noconnect.py": "import sqlite3\nx = 1\n",  # 0 connects
+            "two.py": "import sqlite3\nsqlite3.connect(\"a\")\nsqlite3.connect(\"b\")\n",  # 2
         }
     )
     # (a) entry pointing at a file that does not exist
     allow = write_allowlist(
         root,
-        [
-            "production_authorized\treal.py\tok",
-            "production_authorized\tghost.py\tstale",
-        ],
+        ["production_authorized\treal.py\t1\tok", "production_authorized\tghost.py\t1\tstale"],
     )
     rc, parsed, _err = run_guard(root, allow)
     rot = (parsed or {}).get("rot") or []
@@ -232,10 +243,7 @@ def test_allowlist_rot():
     # (b) entry for an existing file with no detected connect
     allow = write_allowlist(
         root,
-        [
-            "production_authorized\treal.py\tok",
-            "production_authorized\tnoconnect.py\tvacuous",
-        ],
+        ["production_authorized\treal.py\t1\tok", "production_authorized\tnoconnect.py\t1\tvacuous"],
     )
     rc, parsed, _err = run_guard(root, allow)
     rot = (parsed or {}).get("rot") or []
@@ -243,10 +251,37 @@ def test_allowlist_rot():
         rc == 1 and any("noconnect.py" in r for r in rot),
         f"connect-free allowlisted path -> rot fail (rc={rc}, rot={rot})",
     )
+    # (c) count drift (F4): two.py has 2 connects but the policy authorizes 1 —
+    # a laundered extra connect must fail, not ride an existing justification.
+    allow = write_allowlist(
+        root,
+        ["production_authorized\treal.py\t1\tok", "production_authorized\ttwo.py\t1\tundercount"],
+    )
+    rc, parsed, _err = run_guard(root, allow)
+    rot = (parsed or {}).get("rot") or []
+    check(
+        rc == 1 and any("two.py" in r and "count drift" in r for r in rot),
+        f"count drift -> rot fail (rc={rc}, rot={rot})",
+    )
 
 
 # --------------------------------------------------------------------------- #
-# 6. Production mutation / non-vacuity: neutering detection lets a bad connect
+# 6. Fail closed on an unparseable tracked source file (B.1 codex F3).
+# --------------------------------------------------------------------------- #
+def test_parse_failure_fail_closed():
+    print("test_parse_failure_fail_closed (unparseable tracked .py fails closed)")
+    root = mkroot({"broken.py": "def (:\n    pass\n"})  # deliberate syntax error
+    allow = write_allowlist(root, EMPTY_ALLOW)
+    rc, parsed, _err = run_guard(root, allow)
+    scan_errors = (parsed or {}).get("scan_errors") or []
+    check(
+        rc == 1 and any("broken.py" in e for e in scan_errors),
+        f"unparseable .py -> fail closed (rc={rc}, scan_errors={scan_errors})",
+    )
+
+
+# --------------------------------------------------------------------------- #
+# 7. Production mutation / non-vacuity: neutering detection lets a bad connect
 #    through. The real guard must reject the same input.
 # --------------------------------------------------------------------------- #
 def test_non_vacuity_mutation():
@@ -276,7 +311,7 @@ def test_non_vacuity_mutation():
 
 
 # --------------------------------------------------------------------------- #
-# 7. Defense-in-isolation: each layer fires with the other disabled.
+# 8. Defense-in-isolation: each layer fires with the other disabled.
 # --------------------------------------------------------------------------- #
 def test_defense_in_isolation():
     print("test_defense_in_isolation (each layer fires in isolation)")
@@ -325,6 +360,7 @@ def main():
     test_allowed_boundary()
     test_malformed_policy()
     test_allowlist_rot()
+    test_parse_failure_fail_closed()
     test_non_vacuity_mutation()
     test_defense_in_isolation()
 
