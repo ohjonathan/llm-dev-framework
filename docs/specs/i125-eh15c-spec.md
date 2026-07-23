@@ -62,7 +62,8 @@ constructor) in these forms:
 3. `from sqlite3 import connect|Connection` then `connect(...)`;
 4. `from sqlite3 import connect as C` then `C(...)`;
 5. simple local aliases resolved to a **fixpoint**, so multi-hop / reordered
-   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order) are covered.
+   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order, plain or
+   annotated `x: T = …`) are covered.
 
 The `sqlite3` module name is recognized **only from an actual `import sqlite3` /
 `import sqlite3 as A`** (including comma imports like `import os, sqlite3`) in the
@@ -195,6 +196,15 @@ constructor** is now detected (must-fire `h.py`/`i.py`; `isinstance(x,
 sqlite3.Connection)` is a negative control), while `exec(...)` / `__import__(...)`
 dynamic construction is recorded as an explicit out-of-scope limitation (it would
 require runtime/dataflow analysis the syntactic promotion bar forbids).
+
+**Round 2 (D.2)** ran two route-ready advisory families: glm/NeuralWatt (alignment)
+returned a countable **Approve** (no findings; it cross-checked every B.1 fix against
+this spec); codex/OpenAI (adversarial) returned one narrow **P2** — the alias fixpoint
+ignored **annotated** assignments (`f: Callable = sqlite3.connect`). Fixed: the
+fixpoint now covers `ast.AnnAssign` (must-fire `l.py`), plus a Connection-via-alias
+must-fire (`m.py`) for witness symmetry (glm NB1) and a corrected shell double-quote
+`-c` unescape (glm NB3). gemini/AGY remained version-gated (1.0.8 < 1.1.1). Quorum
+(≥3 certifying families) stayed infeasible → certification **HELD**.
 
 ## Verification
 

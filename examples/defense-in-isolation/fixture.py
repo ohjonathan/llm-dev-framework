@@ -131,6 +131,10 @@ def test_must_fire():
         # multi-hop and REORDERED alias chains (B.1: codex F1) — fixpoint.
         "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
         "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
+        # ANNOTATED assignment in the alias chain (D.2: codex F1).
+        "l.py": ("import sqlite3\nf: object = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+        # Connection reached via a local alias (D.2: glm NB1 — witness symmetry).
+        "m.py": ("import sqlite3\nx = sqlite3.Connection\nx(\"y\")\n", 3),
     }
     for rel, (content, expected_line) in cases.items():
         root = mkroot({rel: content})

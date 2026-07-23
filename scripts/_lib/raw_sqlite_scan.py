@@ -200,13 +200,16 @@ def _connect_bindings(tree):
                     if alias.name in _CONNECT_ATTRS:
                         connect_names.add(alias.asname or alias.name)
     # simple local aliasing to a FIXPOINT: x = <mod>.connect|Connection, or
-    # x = <connect-name>. Iterating handles chained/reordered assignments.
-    assigns = [n for n in ast.walk(tree) if isinstance(n, ast.Assign)]
+    # x = <connect-name>. Iterating handles chained/reordered assignments, and
+    # both plain (``x = ...``) and annotated (``x: T = ...``) assignments.
+    assigns = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
     changed = True
     while changed:
         changed = False
         for node in assigns:
             val = node.value
+            if val is None:  # bare annotation (``x: T``) binds nothing
+                continue
             bound = (
                 isinstance(val, ast.Attribute)
                 and val.attr in _CONNECT_ATTRS
@@ -214,7 +217,10 @@ def _connect_bindings(tree):
                 and val.value.id in module_names
             ) or (isinstance(val, ast.Name) and val.id in connect_names)
             if bound:
-                for tgt in node.targets:
+                targets = (
+                    node.targets if isinstance(node, ast.Assign) else [node.target]
+                )
+                for tgt in targets:
                     if isinstance(tgt, ast.Name) and tgt.id not in connect_names:
                         connect_names.add(tgt.id)
                         changed = True
@@ -327,7 +333,10 @@ def scan_shell(text, rel_path, diagnostics):
             if cm:
                 code = cm.group(2)
                 if code is None:
-                    code = (cm.group(3) or "").encode().decode("unicode_escape")
+                    # double-quoted -c: undo shell double-quote escaping only
+                    # (\" \\ \$ \`) — NOT unicode_escape, which would mangle
+                    # legitimate backslashes / non-ASCII in the snippet.
+                    code = re.sub(r"\\([\"\\$`])", r"\1", cm.group(3) or "")
                 hits.extend(
                     _scan_snippet(code, rel_path, i, "python -c", diagnostics)
                 )
