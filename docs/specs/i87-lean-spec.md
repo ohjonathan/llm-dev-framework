@@ -151,8 +151,10 @@ break.
 ## Review posture
 
 Full verifier **Board C**. Author family Claude excluded from every countable
-certifying seat. As of the implementation PR, no external transmission is authorized
-and zero external rounds have run; certification is **HELD**; the immutable review
-packet + proposed per-seat routes + feasibility record are prepared under
-`review-board/i87-lean/`, and the slice **halts at the external-transmission
-authority boundary**. Hard round ceiling = 3; never a Round 4.
+certifying seat. Maintainer authorized external transmission 2026-07-22; an advisory,
+provider-limited **B.1 (round 1 of 3) ran** — codex advisory `Request changes` (F1/F2
+fixed, F3 confirmed); glm route-blocked (`auth-401-403`); gemini/AGY version-gated
+(1.0.8 < 1.1.1). Strict-P3's ≥3-family quorum was never reached → certification **HELD**;
+none claimed. Board halted after B.1 + corrections (D.2/D.5 not consumed; quorum
+structurally infeasible). Hard round ceiling = 3; never a Round 4. See
+`review-board/i87-lean/` + `docs/reviews/i87-lean-B.1-advisory-verdict.md`.

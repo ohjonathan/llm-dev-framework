@@ -1,86 +1,79 @@
 # i87-lean — per-seat route readiness + board outcome (feasibility record).
 #
-# STATE (implementation PR): external transmission is NOT authorized and ZERO
-# external rounds have run. This file is the proposed exact per-seat route plan +
-# feasibility record prepared for the maintainer's transmission decision. There is
-# NO provider-wide or slice-wide availability boolean — readiness is recorded per
-# exact account / provider / family / model / connector, per seat, per attempt.
-# Every retry or substitution, once authorized, MUST create a NEW attempt + a NEW
-# route-resolution record; the review packet is immutable and content-addressed.
+# STATE: the maintainer AUTHORIZED external Board-C transmission (2026-07-22). A fresh
+# route probe + B.1 (round 1) advisory dispatch ran. Readiness is recorded per exact
+# account / provider / family / model / connector, per seat, per attempt. There is NO
+# provider-wide / slice-wide availability boolean.
 #
-# AGY constraint: AGY must be freshly probed every session with a hard timeout
-# (availability is volatile). On the MacBook Pro review host, AGY 1.0.8 may perform
-# a useful DIRECT ADVISORY (non-certifying) review only under explicit maintainer
-# authorization, captured verbatim; it CANNOT fill a receipt-bearing / strict-P3
-# Gemini certifying seat. A certifying Gemini seat requires AGY >= 1.1.1. Never
-# bypass or weaken that version gate.
+# OUTCOME: strict-P3 quorum (>=3 route-ready non-author CERTIFYING families) is
+# STRUCTURALLY INFEASIBLE this session — the Gemini certifying seat requires AGY >= 1.1.1
+# (only 1.0.8 present) and the GLM/NeuralWatt route is auth-401-403 (key rejected). Only
+# codex produced an ADVISORY (non-certifying) verdict. Certification is HELD; none claimed.
+# Board halted after B.1 + local corrections (i124-fb precedent: halt with rounds
+# remaining when quorum is infeasible); D.2/D.5 not consumed because no additional route
+# can advance quorum this session.
 #
-# The author family (claude / Anthropic) is EXCLUDED from every countable
-# certifying seat and is not listed as a review seat.
+# AGY constraint honored: AGY freshly probed (1.0.8, non-interactive TTY-blocked for auth);
+# a CERTIFYING Gemini seat requires AGY >= 1.1.1; AGY 1.0.8 direct advisory was NOT run
+# (not separately authorized + TTY-blocked). The author family (claude) is EXCLUDED from
+# every countable certifying seat.
 deliverable_id: i87-lean
 board_tier: board-c-strict-p3
-external_transmission_authorized: false   # HALT: pending explicit maintainer authorization
-external_rounds_consumed: 0               # expected to remain 0 until authorization
-round_ceiling: 3                          # never a Round 4
-strict_p3_certified: false                # HELD — no board has run
+external_transmission_authorized: true      # maintainer-authorized 2026-07-22
+external_rounds_consumed: 1                  # B.1 (round 1); D.2/D.5 not consumed (quorum infeasible)
+round_ceiling: 3                             # never a Round 4
+strict_p3_certified: false                   # HELD — quorum structurally infeasible
 board_outcome: HELD
 provider_wide_availability_boolean: forbidden
-target_sha: <the branch head at authorization time — a NEW immutable SHA after any correction>
+target_sha: f1439fa1f4d3218b00c361f8213913b8e8cbca3e   # B.1 reviewed target (corrections committed on top)
 
-# Proposed exact per-seat routes (feasibility to be freshly probed at authorization).
 seats:
   - phase: B.1
     role: peer
     family: codex
     provider: openai
-    account: <maintainer-provisioned at authorization>
     connector: codex-cli
-    model: <resolved at probe>
+    cli_version: "0.144.6"
+    model: gpt-5.6-sol
     readiness:
-      observed: false
-      observation_time: <probe at authorization>
-      route_ready_review: <probe>
-      retry_policy: re-observe per round
-      expiry: re-observe per round
-      note: "not yet probed; transmission not authorized."
-  - phase: B.1
-    role: alignment
-    family: gemini
-    provider: google
-    account: <maintainer-provisioned at authorization>
-    connector: agy   # Gemini-family work runs on the AGY execution-CLI substrate
-    model: <resolved at probe>
-    readiness:
-      observed: false
-      observation_time: <fresh AGY probe with hard timeout at authorization>
-      route_ready_review: <probe>
-      retry_policy: re-observe per round
-      expiry: re-observe per round
-      note: "CERTIFYING gemini seat requires AGY >= 1.1.1 (gated); AGY 1.0.8 direct review is advisory/non-certifying only, and only under explicit maintainer authorization."
+      observed: true
+      observation_time: "2026-07-23T03:2x..03:3xZ"
+      route_ready_review: partial   # times out on full-review workloads; a LEAN prompt completed (advisory)
+      countable_certifying_seat: false
+      note: "attempt 1 timed out (exit 124) on the full-review workload; attempt 2 (lean prompt) completed an ADVISORY 'Request changes' verdict. 3 findings; F1+F2 fixed, F3 confirmed by design. Advisory only; certifies nothing."
   - phase: B.1
     role: adversarial
     family: glm
     provider: neuralwatt
-    account: <maintainer-provisioned at authorization>
-    connector: opencode   # GLM via the attested OpenCode/NeuralWatt route
-    model: <resolved at probe>
+    connector: opencode
+    cli_version: "1.18.3"
+    model: glm-5.2
+    route: opencode-advisory-self-asserted-router
     readiness:
-      observed: false
-      observation_time: <probe at authorization>
-      route_ready_review: <probe>
-      retry_policy: maintainer-provisioned-credentials-required
-      expiry: re-observe when creds provisioned
-      note: "route depends on NeuralWatt credentials being provisioned."
+      observed: true
+      observation_time: "2026-07-23T03:3xZ"
+      route_ready_review: false     # auth-401-403
+      countable_certifying_seat: false
+      retry_policy: maintainer-provisioned-valid-credentials-required
+      note: "OpenCode advisory route connected but opencode_dispatch_failure_class=auth-401-403 (NeuralWatt key present in env + opencode credential configured, but rejected by the endpoint). No verdict."
+  - phase: B.1
+    role: alignment
+    family: gemini
+    provider: google
+    connector: agy
+    cli_version: "1.0.8"
+    readiness:
+      observed: true
+      observation_time: "2026-07-23T03:2xZ"
+      route_ready_review: false     # version-gated (+ non-interactive TTY-blocked)
+      countable_certifying_seat: false
+      retry_policy: maintainer-provisioned-AGY>=1.1.1-required
+      note: "AGY 1.0.8 < certifying gate 1.1.1 (never a certifying Gemini seat); AGY 1.0.8 direct advisory non-interactive-TTY-blocked and not separately authorized. Not dispatched."
 
-# D.2 and D.5 reuse the same three non-author families (roles permuted per the
-# manifest model_assignments); each round MUST bind a NEW immutable target SHA and
-# a NEW per-seat execution attempt / route resolution.
 notes: >-
-  This prompt does NOT authorize external transmission. Prepare the immutable
-  review packet, proposed exact routes, and this feasibility record, then HALT for
-  explicit maintainer authorization before sending material to any external
-  reviewer. Once authorized: drive B.1 -> D.2 -> D.5 continuously; at most three
-  external rounds; never a Round 4; a new immutable target SHA after substantive
-  corrections; keep certification HELD if quorum is infeasible or findings remain
-  unresolved after Round 3. Never fabricate or upgrade evidence, verdicts, routes,
-  or certification. Capability scores are not certification evidence.
+  Board ran B.1 (round 1) advisory only; certification HELD (quorum structurally
+  infeasible). D.2/D.5 not consumed — no route can advance the >=3-family quorum this
+  session (glm auth-401-403; gemini AGY 1.0.8; codex advisory-only). A future strict-P3
+  board requires a valid NeuralWatt credential + AGY >= 1.1.1 + codex review-workload
+  recovery, against a fresh immutable target. Never invent, upgrade, or silently
+  substitute evidence, and never create a Round 4.

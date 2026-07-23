@@ -219,7 +219,13 @@ def derive_prompt_mode(requested, *, family, via_agy, effective_cap):
         raise UsageError(
             f"--prompt-mode must be one of {', '.join(VALID_MODES)} (got {requested!r})"
         )
-    cap = effective_cap or None
+    # B.1 advisory finding (codex): normalize the resolved-route signals so a
+    # non-canonical family/cap (casing or surrounding whitespace) cannot silently
+    # select the WRONG shape (e.g. `Gemini` / ` static-inspection ` mis-deriving to
+    # full). The framework's tokens are already lowercase, so this is defensive; it
+    # never WIDENS the predicate — only the canonical values match after normalization.
+    fam = (family or "").strip().lower()
+    cap = (effective_cap or "").strip().lower() or None
     if requested == "full":
         return "full", "override-full"
     if requested == "agentic-lean":
@@ -227,7 +233,7 @@ def derive_prompt_mode(requested, *, family, via_agy, effective_cap):
         # changes the seat's cap, trust tier, countability, or certification.
         return "agentic-lean", "override-agentic-lean"
     # requested == "auto": derive, ROLE-INDEPENDENTLY, from the resolved dispatch.
-    if family == "gemini" and via_agy and cap == "static-inspection":
+    if fam == "gemini" and via_agy and cap == "static-inspection":
         return "agentic-lean", "auto-gemini-agy-static-inspection"
     return "full", "auto-default-full"
 

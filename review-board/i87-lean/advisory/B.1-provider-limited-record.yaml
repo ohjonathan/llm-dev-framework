@@ -1,0 +1,64 @@
+# i87-lean B.1 (round 1) — ADVISORY, provider-limited route-feasibility + verdict record.
+# Mechanical, NON-EVIDENTIARY. No strict-P3 receipt is appended (quorum never reached).
+# No provider-wide / slice-wide availability boolean — readiness is per exact account /
+# provider / family / model / connector, per seat, per attempt.
+deliverable_id: i87-lean
+phase: B.1
+external_review_round: 1
+external_review_round_ceiling: 3
+reviewed_target_sha: f1439fa1f4d3218b00c361f8213913b8e8cbca3e
+strict_p3_certified: false
+strict_p3_reason: >-
+  Quorum (>=3 route-ready non-author certifying families) structurally infeasible this
+  session: the Gemini certifying seat requires AGY >= 1.1.1 and only AGY 1.0.8 is present;
+  the GLM/NeuralWatt route is auth-401-403 (key rejected); only codex produced an ADVISORY
+  (non-certifying) verdict. Certification HELD.
+provider_wide_availability_boolean: forbidden
+observation_time_utc: "2026-07-23T03:3x (session probe + dispatch attempts)"
+seats:
+  - role: peer
+    family: codex
+    provider: openai
+    connector: codex-cli
+    cli_version: "0.144.6"
+    model: gpt-5.6-sol
+    attempts:
+      - attempt: 1
+        prompt: review-board/i87-lean/advisory/B.1-codex-peer.prompt.md
+        outcome: failed
+        failure_reason: "timed_out (exit 124) on the full-review workload — codex route-degraded on heavy review prompts (the #87 failure mode)"
+        dispatch_timeout_seconds: 420
+      - attempt: 2
+        prompt: review-board/i87-lean/advisory/B.1-codex-peer.lean.prompt.md
+        outcome: completed_advisory
+        verdict: "Request changes"
+        evidence_class: static-inspection
+        note: "LEAN re-dispatch completed; verdict recovered from raw stdout (not promoted as an F35 artifact — lean prompt did not require full verdict frontmatter). 3 findings; F1+F2 fixed, F3 confirmed by design. Advisory only; certifies nothing."
+        raw_capture: "review-board/i87-lean/advisory/.raw/B.1-codex-peer.raw.txt"
+    countable_certifying_seat: false
+  - role: adversarial
+    family: glm
+    provider: neuralwatt
+    connector: opencode
+    cli_version: "1.18.3"
+    model: glm-5.2
+    route: opencode-advisory-self-asserted-router
+    attempts:
+      - attempt: 1
+        outcome: failed
+        failure_reason: "opencode_dispatch_failure_class=auth-401-403 — NeuralWatt key present in env + opencode credential configured, but rejected (401/403) by the endpoint"
+        retry_policy: maintainer-provisioned-valid-credentials-required
+    countable_certifying_seat: false
+  - role: alignment
+    family: gemini
+    provider: google
+    connector: agy
+    cli_version: "1.0.8"
+    attempts:
+      - attempt: 0
+        outcome: infeasible-not-dispatched
+        failure_reason: "AGY 1.0.8 < certifying gate 1.1.1 (never a certifying Gemini seat); AGY 1.0.8 direct advisory also non-interactive-TTY-blocked and not separately authorized"
+        retry_policy: maintainer-provisioned-AGY>=1.1.1-required
+    countable_certifying_seat: false
+re_adjudication_queue:
+  - "A future strict-P3 board requires: a valid NeuralWatt credential (unblock glm) + AGY >= 1.1.1 (certifying gemini seat) + codex review-workload recovery, against a fresh immutable target."

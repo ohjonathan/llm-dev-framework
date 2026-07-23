@@ -83,9 +83,13 @@ link-check are recorded in the tracker's verification row / the PR.
 
 ## Posture
 
-Board C; certification **HELD**; no external transmission authorized; **0 external
-rounds**. The immutable review packet + proposed per-seat routes + feasibility record
-are prepared under `review-board/i87-lean/`; the slice halts at the
-external-transmission authority boundary for explicit maintainer authorization. Not
-merged; draft PR with `Closes #87`; #87 stays OPEN. Move 6 is not complete — this
-implementation PR plus a subsequent docs-only closeout are both required.
+Board C; certification **HELD**. Maintainer authorized external transmission 2026-07-22;
+an advisory, provider-limited **B.1 (round 1 of 3) ran**: codex completed an advisory
+`Request changes` (first attempt timed out on the full-review workload — the #87 failure
+mode — then a lean re-dispatch completed), yielding 3 findings (F1 case/whitespace
+normalization + F2 mode↔bytes structural bind FIXED; F3 firewall confirmed by design);
+glm/NeuralWatt was route-blocked (`auth-401-403`); gemini/AGY was version-gated (1.0.8 <
+1.1.1). Strict-P3's ≥3-family quorum was never reached → HELD. Board halted after B.1 +
+local corrections (D.2/D.5 not consumed; quorum structurally infeasible — i124-fb
+precedent). Not merged; draft PR with `Closes #87`; #87 stays OPEN. Move 6 is not
+complete — this implementation PR plus a subsequent docs-only closeout are both required.

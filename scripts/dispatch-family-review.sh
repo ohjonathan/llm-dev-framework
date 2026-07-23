@@ -2425,6 +2425,16 @@ if [[ -n "$intent_prompt_mode" ]]; then
     echo "dispatch-family-review: prompt-mode binding mismatch — transmitted prompt was rendered '$_pm_stamp_applied' but the resolved dispatch derives '$prompt_mode_applied'; re-render the prompt against the resolved family/execution-cli/evidence-cap" >&2
     exit 1
   fi
+  # B.1 advisory finding (codex): bind the applied mode to the ACTUAL transmitted
+  # bytes, not only the stamp's self-assertion. A properly rendered review prompt
+  # never retains a raw EXEC-ENVELOPE delimiter; its presence means the prompt was
+  # not (fully) rendered even though a stamp is present. Refuse before provider
+  # execution. (Structural sanity bind: the orchestrator that renders + dispatches
+  # remains trusted for the prompt bytes themselves — see the spec trust-boundary note.)
+  if grep -qF 'LLM-DEV:EXEC-ENVELOPE' "$canonical_prompt_abs"; then
+    echo "dispatch-family-review: dispatch-intent declares prompt_mode=$intent_prompt_mode but the transmitted prompt at $prompt_path_rel retains an unrendered EXEC-ENVELOPE delimiter; render it with scripts/_lib/prompt_render.py before dispatch" >&2
+    exit 1
+  fi
 fi
 
 # ---- R-2 / R-9: resolve --model auto via per-family selection rule --

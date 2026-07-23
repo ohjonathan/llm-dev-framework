@@ -15,11 +15,14 @@ transmission is authorized and zero external rounds have run.
 
 ## Posture
 
-Move 6 slice 6 of 7 (V2-I87 / issue #87), full verifier **Board C**. Certification
-**HELD**; none claimed. The immutable review packet + proposed per-seat routes +
-route-feasibility record are prepared under `review-board/i87-lean/`; the slice
-**halts at the external-transmission authority boundary** for explicit maintainer
-authorization.
+Move 6 slice 6 of 7 (V2-I87 / issue #87), full verifier **Board C**. Maintainer
+**authorized external transmission 2026-07-22**; an **ADVISORY, provider-limited B.1
+(round 1 of 3) ran**. Only codex produced an advisory verdict (`Request changes` → F1/F2
+fixed, F3 confirmed); glm/NeuralWatt was route-blocked (`auth-401-403`) and gemini/AGY was
+version-gated (1.0.8 < 1.1.1) — so strict-P3's ≥3 route-ready non-author family quorum was
+never reached. Certification **HELD**; none claimed. Board halted after B.1 + local
+corrections (D.2/D.5 not consumed; quorum structurally infeasible this session —
+i124-fb precedent).
 
 ## Scope implemented (frozen #87 target — roadmap decision-complete row)
 
@@ -82,6 +85,7 @@ resolved route stays `full`. `full`/`agentic-lean` are explicit overrides.
 
 ## Next maintainer decision
 
-Authorize external Board-C transmission (then drive B.1 → D.2 → D.5, ceiling 3), or
-merge under explicit maintainer authority with certification HELD. No transmission
-has occurred; the packet is prepared and the slice is halted at the boundary.
+The advisory board ran (B.1, HELD; quorum structurally infeasible). Either **merge PR
+#250 under explicit maintainer authority with certification HELD** (i150 / i122 / i124-fb /
+i129 precedent), or **provision a valid NeuralWatt credential + AGY ≥ 1.1.1** and re-run a
+strict-P3 board against a fresh immutable target.
