@@ -226,6 +226,12 @@ def derive_prompt_mode(requested, *, family, via_agy, effective_cap):
     # never WIDENS the predicate — only the canonical values match after normalization.
     fam = (family or "").strip().lower()
     cap = (effective_cap or "").strip().lower() or None
+    # D.2 advisory finding (codex): treat via_agy as a STRICT truthy signal so a
+    # non-empty falsey string (e.g. "false"/"0") cannot select lean via Python
+    # string-truthiness. Every caller passes a real bool; this hardens the function
+    # against a string caller without widening the predicate.
+    agy = via_agy is True or (isinstance(via_agy, str)
+                              and via_agy.strip().lower() in ("1", "true", "yes"))
     if requested == "full":
         return "full", "override-full"
     if requested == "agentic-lean":
@@ -233,7 +239,7 @@ def derive_prompt_mode(requested, *, family, via_agy, effective_cap):
         # changes the seat's cap, trust tier, countability, or certification.
         return "agentic-lean", "override-agentic-lean"
     # requested == "auto": derive, ROLE-INDEPENDENTLY, from the resolved dispatch.
-    if fam == "gemini" and via_agy and cap == "static-inspection":
+    if fam == "gemini" and agy and cap == "static-inspection":
         return "agentic-lean", "auto-gemini-agy-static-inspection"
     return "full", "auto-default-full"
 

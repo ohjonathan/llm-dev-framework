@@ -1,0 +1,11 @@
+## Verdict
+
+Request changes
+
+F1 is sound: normalizing `family` and `effective_cap` before comparison removes case/whitespace-dependent derivation. This assumes `via_agy` is already a strict boolean; if it can be a string, `"false"` is truthy and must be rejected or normalized explicitly.
+
+F2 does not fully bind the selected mode to the transmitted bytes. Stamp equality plus absence of a shared delimiter proves only that *some* rendering occurred. A renderer could remove the delimiter, stamp `agentic-lean`, but accidentally retain or insert the full envelope; the guard would pass. This is an honest mis-render of exactly the kind the guard claims to detect. Compare the transmitted prompt with an independently rendered expected result, or include and validate a mode/version-specific marker or digest derived from the substituted region.
+
+The unrestricted fixed-string grep also introduces a false-positive path: quoted source, user content, or review material containing `LLM-DEV:EXEC-ENVELOPE` anywhere in the canonical prompt will fail despite correct rendering. Conversely, deletion or mutation of only the delimiter can false-negative while leaving incorrect envelope content.
+
+The dispatch-result-only, presence-gated recording described here raises no new firewall concern, and F1 itself is deterministic. The remaining determinism/integrity gap is F2’s inability to distinguish the two rendered byte forms.

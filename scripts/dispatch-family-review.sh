@@ -2425,16 +2425,18 @@ if [[ -n "$intent_prompt_mode" ]]; then
     echo "dispatch-family-review: prompt-mode binding mismatch — transmitted prompt was rendered '$_pm_stamp_applied' but the resolved dispatch derives '$prompt_mode_applied'; re-render the prompt against the resolved family/execution-cli/evidence-cap" >&2
     exit 1
   fi
-  # B.1 advisory finding (codex): bind the applied mode to the ACTUAL transmitted
-  # bytes, not only the stamp's self-assertion. A properly rendered review prompt
-  # never retains a raw EXEC-ENVELOPE delimiter; its presence means the prompt was
-  # not (fully) rendered even though a stamp is present. Refuse before provider
-  # execution. (Structural sanity bind: the orchestrator that renders + dispatches
-  # remains trusted for the prompt bytes themselves — see the spec trust-boundary note.)
-  if grep -qF 'LLM-DEV:EXEC-ENVELOPE' "$canonical_prompt_abs"; then
-    echo "dispatch-family-review: dispatch-intent declares prompt_mode=$intent_prompt_mode but the transmitted prompt at $prompt_path_rel retains an unrendered EXEC-ENVELOPE delimiter; render it with scripts/_lib/prompt_render.py before dispatch" >&2
-    exit 1
-  fi
+  # Trust boundary (B.1 + D.2 advisory findings, codex). The stamp binding above
+  # verifies the RENDERER's declared applied-mode equals the mode derived from the
+  # RESOLVED dispatch (catching e.g. a cap strengthened after render, or a
+  # prompt_mode-declared-but-unrendered prompt). It does NOT independently attest the
+  # prompt BYTES match that mode: the orchestrator that renders + dispatches is
+  # trusted for the prompt content, and scripts/_lib/prompt_render.py's render()
+  # itself fails closed if an EXEC-ENVELOPE delimiter survives, so a renderer-produced
+  # prompt is structurally clean by construction. An earlier byte-grep check here was
+  # REVERTED at D.2: an unrestricted delimiter grep false-positives on any prompt that
+  # legitimately quotes the delimiter (e.g. a review OF this slice) and still did not
+  # fully bind bytes to mode. A true byte attestation — a renderer-emitted digest of
+  # the rendered region, recomputed and compared at dispatch — is noted as future work.
 fi
 
 # ---- R-2 / R-9: resolve --model auto via per-family selection rule --

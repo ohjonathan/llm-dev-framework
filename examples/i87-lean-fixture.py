@@ -172,6 +172,14 @@ def section_module():
     ck(D("auto", family="Gemini", via_agy=True, effective_cap=" static-inspection ")
        == ("agentic-lean", "auto-gemini-agy-static-inspection"),
        "[A-derive] B.1-fix: non-canonical family/cap (casing+whitespace) still derives lean")
+    # D.2 advisory finding (codex): via_agy must be a STRICT truthy signal — a falsey
+    # string must NOT select lean via Python string-truthiness; a "1"/"true" string does.
+    ck(D("auto", family="gemini", via_agy="false", effective_cap="static-inspection")
+       == ("full", "auto-default-full"),
+       "[A-derive] D.2-fix: truthy STRING via_agy ('false') does NOT select lean")
+    ck(D("auto", family="gemini", via_agy="1", effective_cap="static-inspection")
+       == ("agentic-lean", "auto-gemini-agy-static-inspection"),
+       "[A-derive] D.2-fix: string via_agy '1' selects lean (strict truthy)")
 
     ck(pr.select_lean_variant("static-inspection") == "lean-static"
        and pr.select_lean_variant("direct-run") == "lean-run-enumerated"
@@ -453,17 +461,20 @@ def section_dispatch(work: Path):
     proc = _run_dispatch(r)
     ck(proc.returncode == 1, "[B-mismatch] dispatch fails closed on stamp/derivation mismatch")
 
-    print("--- [dispatch] B.1-fix (codex F2): rendered+stamped prompt retaining a raw delimiter -> exit 1 ---")
-    r = work / "delim"
-    # A full-rendered prompt (stamp=full, delimiters stripped) doctored to retain a
-    # raw EXEC-ENVELOPE delimiter: the stamp still matches the derived mode, but the
-    # transmitted bytes are not properly rendered -> the byte-structural bind refuses.
+    print("--- [dispatch] D.2-fix (codex): a stamped prompt that QUOTES the delimiter is NOT false-rejected ---")
+    r = work / "quoted-delim"
+    # A correctly full-rendered prompt (stamp=full) whose reviewed CONTENT legitimately
+    # quotes the delimiter string (e.g. a review OF this slice). The B.1 byte-grep guard
+    # was REVERTED at D.2 because it false-failed exactly this case; dispatch must now
+    # complete and record full. (The stamp-vs-derived binding + prompt_render.render()'s
+    # own fail-closed-on-surviving-delimiter remain the guards.)
     body = _rendered(peer_tpl, "full", "direct-run", "auto-default-full")
-    body += b"\n<!-- LLM-DEV:EXEC-ENVELOPE role=peer BEGIN -->\nleftover\n<!-- LLM-DEV:EXEC-ENVELOPE END -->\n"
+    body += b"\nReviewed content quoting the marker: `<!-- LLM-DEV:EXEC-ENVELOPE role=peer BEGIN -->`.\n"
     _build_repo(r, body, prompt_mode="auto", evidence_cap="direct-run")
     proc = _run_dispatch(r)
-    ck(proc.returncode == 1,
-       "[B-F2] dispatch binds mode to BYTES: fails closed when a stamped prompt retains a raw EXEC-ENVELOPE delimiter")
+    row = _result_row(r)
+    ck(proc.returncode == 0 and row is not None and row.get("prompt_mode_applied") == "full",
+       "[B-D2fix] a stamped prompt legitimately quoting the delimiter is NOT false-rejected (buggy byte-grep reverted)")
 
 
 # --------------------------------------------------------------------------- #
@@ -475,7 +486,7 @@ def section_mutation(work: Path):
 
     # M1: derivation neutered to always-full. The headline lean derivation collapses.
     m1 = load_mutant(work, [(
-        'if fam == "gemini" and via_agy and cap == "static-inspection":\n'
+        'if fam == "gemini" and agy and cap == "static-inspection":\n'
         '        return "agentic-lean", "auto-gemini-agy-static-inspection"',
         'if False:\n'
         '        return "agentic-lean", "auto-gemini-agy-static-inspection"',
