@@ -114,6 +114,7 @@ closure.
 `Approve`, `Request changes`, `Reject`, or `Concur`. Do not write
 `Verified`; use `Approve` when the verified gate passes.
 
+<!-- LLM-DEV:EXEC-ENVELOPE role=verifier BEGIN -->
 For each preserved blocker in `<CANONICAL_VERDICT_PATH>`:
 
 1. Reproduce the original failure against the pre-fix commit. Record the
@@ -195,6 +196,7 @@ agnostic; only the test command changes.
   pass.
 - Inspect the diff for touches outside the scope-lock allowed paths —
   any such touch is a regression finding.
+<!-- LLM-DEV:EXEC-ENVELOPE END -->
 
 **Output.** Write to the single path in `<ARTIFACT_OUTPUT_PATHS>`.
 

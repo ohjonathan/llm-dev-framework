@@ -405,6 +405,7 @@ files co-located with the deliverable's review-board:
       expected_model:    auto                        # v1.3+ default under P14 (see below); for family=gpt MUST be a gpt-* literal
       expected_artifact: <path relative to repo root>
       evidence_cap:      <direct-run | orchestrator-preflight | static-inspection>
+      prompt_mode:       <auto | full | agentic-lean>  # v2-I87 (i87-lean), OPTIONAL. auto (the default when the field is present) DERIVES the execution-envelope shape from the RESOLVED route: agentic-lean iff family=gemini + execution_cli=agy + effective evidence_cap=static-inspection, else full. full / agentic-lean force the shape. Absent = legacy behavior (no rendering, no recorded prompt_mode). When set, the dispatched prompt MUST be produced by scripts/_lib/prompt_render.py (it carries the inert renderer stamp the wrapper binds to prompt_mode_applied). Shapes only the ASK; never changes evidence cap, trust tier, countability, or certification.
       dispatch_method:   <external-cli | orchestrator-consolidation>  # default external-cli
       # v1.13.0+ R-13 (optional): typed prompt-input declaration for
       # blind-review isolation. When present on a dispatch to a NON-author
@@ -584,6 +585,9 @@ files co-located with the deliverable's review-board:
       evidence_cap:                  <cap or null>
       evidence_labels_used:          [<labels from verdict frontmatter + body>]
       evidence_cap_violations:       <int; MUST be 0 or verify-family-dispatch fails>
+      prompt_mode:                   <auto | full | agentic-lean | null>  # v2-I87 (i87-lean): requested mode carried from the intent; null/absent on legacy rows
+      prompt_mode_applied:           <full | agentic-lean | null>  # v2-I87: shape the wrapper derived from the resolved route and bound to the transmitted prompt's renderer stamp. ADVISORY dispatch provenance ONLY — never an evidence label, trust tier, or certification input. Absent on legacy rows.
+      prompt_mode_reason:            <auto-gemini-agy-static-inspection | auto-default-full | override-full | override-agentic-lean | null>
       artifact_path:                 <matches intent.expected_artifact>
       artifact_sha256:               sha256:<hash>
       status:                        <completed | failed | shape_invalid>  # v1.7.0 F35 adds shape_invalid

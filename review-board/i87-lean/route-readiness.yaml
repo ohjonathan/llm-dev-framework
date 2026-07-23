@@ -1,0 +1,86 @@
+# i87-lean — per-seat route readiness + board outcome (feasibility record).
+#
+# STATE (implementation PR): external transmission is NOT authorized and ZERO
+# external rounds have run. This file is the proposed exact per-seat route plan +
+# feasibility record prepared for the maintainer's transmission decision. There is
+# NO provider-wide or slice-wide availability boolean — readiness is recorded per
+# exact account / provider / family / model / connector, per seat, per attempt.
+# Every retry or substitution, once authorized, MUST create a NEW attempt + a NEW
+# route-resolution record; the review packet is immutable and content-addressed.
+#
+# AGY constraint: AGY must be freshly probed every session with a hard timeout
+# (availability is volatile). On the MacBook Pro review host, AGY 1.0.8 may perform
+# a useful DIRECT ADVISORY (non-certifying) review only under explicit maintainer
+# authorization, captured verbatim; it CANNOT fill a receipt-bearing / strict-P3
+# Gemini certifying seat. A certifying Gemini seat requires AGY >= 1.1.1. Never
+# bypass or weaken that version gate.
+#
+# The author family (claude / Anthropic) is EXCLUDED from every countable
+# certifying seat and is not listed as a review seat.
+deliverable_id: i87-lean
+board_tier: board-c-strict-p3
+external_transmission_authorized: false   # HALT: pending explicit maintainer authorization
+external_rounds_consumed: 0               # expected to remain 0 until authorization
+round_ceiling: 3                          # never a Round 4
+strict_p3_certified: false                # HELD — no board has run
+board_outcome: HELD
+provider_wide_availability_boolean: forbidden
+target_sha: <the branch head at authorization time — a NEW immutable SHA after any correction>
+
+# Proposed exact per-seat routes (feasibility to be freshly probed at authorization).
+seats:
+  - phase: B.1
+    role: peer
+    family: codex
+    provider: openai
+    account: <maintainer-provisioned at authorization>
+    connector: codex-cli
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: <probe at authorization>
+      route_ready_review: <probe>
+      retry_policy: re-observe per round
+      expiry: re-observe per round
+      note: "not yet probed; transmission not authorized."
+  - phase: B.1
+    role: alignment
+    family: gemini
+    provider: google
+    account: <maintainer-provisioned at authorization>
+    connector: agy   # Gemini-family work runs on the AGY execution-CLI substrate
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: <fresh AGY probe with hard timeout at authorization>
+      route_ready_review: <probe>
+      retry_policy: re-observe per round
+      expiry: re-observe per round
+      note: "CERTIFYING gemini seat requires AGY >= 1.1.1 (gated); AGY 1.0.8 direct review is advisory/non-certifying only, and only under explicit maintainer authorization."
+  - phase: B.1
+    role: adversarial
+    family: glm
+    provider: neuralwatt
+    account: <maintainer-provisioned at authorization>
+    connector: opencode   # GLM via the attested OpenCode/NeuralWatt route
+    model: <resolved at probe>
+    readiness:
+      observed: false
+      observation_time: <probe at authorization>
+      route_ready_review: <probe>
+      retry_policy: maintainer-provisioned-credentials-required
+      expiry: re-observe when creds provisioned
+      note: "route depends on NeuralWatt credentials being provisioned."
+
+# D.2 and D.5 reuse the same three non-author families (roles permuted per the
+# manifest model_assignments); each round MUST bind a NEW immutable target SHA and
+# a NEW per-seat execution attempt / route resolution.
+notes: >-
+  This prompt does NOT authorize external transmission. Prepare the immutable
+  review packet, proposed exact routes, and this feasibility record, then HALT for
+  explicit maintainer authorization before sending material to any external
+  reviewer. Once authorized: drive B.1 -> D.2 -> D.5 continuously; at most three
+  external rounds; never a Round 4; a new immutable target SHA after substantive
+  corrections; keep certification HELD if quorum is infeasible or findings remain
+  unresolved after Round 3. Never fabricate or upgrade evidence, verdicts, routes,
+  or certification. Capability scores are not certification evidence.

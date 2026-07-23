@@ -4692,6 +4692,42 @@ for d in dispatches:
                 except (TypeError, ValueError):
                     add_problem(f"result.evidence_cap_violations invalid: {rv!r}", advisory_ok=True)
 
+        # B9.1 (Issue #87 / i87-lean). Prompt-mode provenance is ADVISORY dispatch
+        # metadata that shapes only the ASK sent to the reviewer; it is NEVER an
+        # evidence label, trust tier, or certification input. Validate the shape of
+        # the three optional result fields when present. Field-presence-gated: a
+        # legacy result row without prompt_mode_applied is passed through unchanged
+        # (no reinterpretation of historical dispatches).
+        pm_applied = res.get("prompt_mode_applied", None)
+        if pm_applied is not None:
+            if pm_applied not in ("full", "agentic-lean"):
+                add_problem(
+                    f"result.prompt_mode_applied invalid: {pm_applied!r} "
+                    f"(expected full|agentic-lean)"
+                )
+            pm_req = res.get("prompt_mode", None)
+            if pm_req is not None and pm_req not in ("auto", "full", "agentic-lean"):
+                add_problem(
+                    f"result.prompt_mode invalid: {pm_req!r} "
+                    f"(expected auto|full|agentic-lean)"
+                )
+            pm_reason = res.get("prompt_mode_reason", None)
+            _pm_reasons = {
+                "auto-gemini-agy-static-inspection", "auto-default-full",
+                "override-full", "override-agentic-lean",
+            }
+            if pm_reason is not None and pm_reason not in _pm_reasons:
+                add_problem(f"result.prompt_mode_reason invalid: {pm_reason!r}")
+            # Firewall: a prompt_mode value must never be laundered into an evidence
+            # label. (The value sets are disjoint by construction; this is a
+            # belt-and-suspenders guard against a corrupted / hand-forged row.)
+            _pm_vals = {str(v) for v in (pm_applied, pm_req, pm_reason) if v is not None}
+            _leaked = _pm_vals & set(fm.get("evidence_labels_used") or [])
+            if _leaked:
+                add_problem(
+                    f"prompt-mode value(s) leaked into evidence_labels_used: {sorted(_leaked)}"
+                )
+
     # B6. Exit code.
     if not is_orch_consolidation:
         ec = res.get("exit_code", None)

@@ -95,6 +95,7 @@ A fallback Peer review is warning-only. It does NOT count as strict-P3
 peer evidence and does NOT certify framework lifecycle closure. The
 banner makes that explicit to every downstream reader and verifier.
 
+<!-- LLM-DEV:EXEC-ENVELOPE role=peer BEGIN -->
 **File-existence verification (v1.3+).** Before claiming a file, path,
 or section is absent — or that any `grep`/`ls` came up empty — run
 this three-command attestation and cite the output in your finding:
@@ -150,6 +151,7 @@ should have halted, but did not.
 Skip on Phase B (no Phase-C code yet). Addresses folio F-062 (caught
 by 2-lens at D.2 — both Peer and Adversarial surfaces benefit from
 this audit).
+<!-- LLM-DEV:EXEC-ENVELOPE END -->
 
 **Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The fixed
 scaffolding below is mandatory; attack vectors within each section are
