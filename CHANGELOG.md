@@ -61,6 +61,40 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
   reviews are bound to their transcript sidecars, keeping receipt-bearing
   review evidence hash-anchored to the captured transcript.
 
+The seven **Move 6** (post-v2.0.2 backlog-close) slices below all merged one at a
+time under explicit maintainer merge authority with **strict-P3 certification
+HELD** — none is strict-P3 certified (provider-limited boards; quorum never reached).
+
+- **Route-state carryover (#94 / PR #239).** Completes the `i94-route` route-state
+  carryover half; #94 CLOSED/COMPLETED. Certification HELD (0 external rounds).
+- **First-party dispatch→receipt round-trip fixture + EH-12 runner (#138 / PR #241).**
+  Adds the EH-9 plain first-party dispatch→receipt round-trip fixture and the EH-12
+  table-driven `verify-all` Python-fixture runner (`python_fixtures=()` + order
+  regression); #138 CLOSED, **EH-12 complete**. Certification HELD (provider-limited).
+- **Advisory dispatch-telemetry roll-up (#123 / PR #243).** Read-only, advisory
+  `scripts/llm-dev dispatch-telemetry` roll-up of existing dispatch-result
+  wall-clock timestamps; #123 CLOSED. Light/advisory — not certified.
+- **Per-seat provider/route fallback-state timeline (#124 / PR #245).** Read-only
+  `scripts/llm-dev provider-fallback-state` per-phase/round/seat timeline + fixture;
+  #124 CLOSED. Board-C maintainer merge-override, certification HELD.
+- **Opt-in capture hygiene (#129 / PR #248).** Default-off deterministic head/tail
+  truncation + gzip, finalized/hashed before the receipt append, plus additive
+  `transcript_or_log_sha256`/`capture_hygiene` receipt metadata; historical receipts
+  unchanged, no schema bump; #129 CLOSED. Advisory board, certification HELD.
+- **Substrate-aware lean-prompt mode (#87 / PR #250).** `prompt_mode:
+  auto|full|agentic-lean` — a route-derived lean review prompt for Gemini/AGY
+  static-inspection seats (versioned renderer + inert template delimiters + dispatch
+  stamp binding), advisory-only recording that never changes evidence cap/trust/
+  certification; #87 CLOSED. Advisory Board-C, certification HELD.
+- **Raw-sqlite guard + defense-in-isolation convention + EH-15-C (#125 / PR #253).**
+  A deterministic, code-aware (AST) guard against unauthorized raw `sqlite3.connect`
+  construction (`scripts/verify-defense-in-isolation.sh` + `scripts/_lib/raw_sqlite_scan.py`,
+  exact-path count-bound fail-closed allowlist), the general defense-in-isolation
+  convention + a non-vacuous fixture, and the **EH-15-C** decision (the raw-connect
+  guard PROMOTED to a global lint; the swallowed-capability-probe REJECTED); #125
+  CLOSED, **EH-15-C complete**. Advisory board (3 rounds) + a maintainer PR-review
+  falsification pass; certification HELD.
+
 ## v2.0.2 — Falsification review and dispatch reliability (released 2026-07-10; main @ `14ae340f`)
 
 Publishes the second v2 patch release. v2.0.2 adds an advisory

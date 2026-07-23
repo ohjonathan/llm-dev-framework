@@ -2010,27 +2010,39 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 ---
 
-## Next — post-v2.0.2 backlog close (2026-07-11; updated 2026-07-17)
+## Next — post-v2.0.2 backlog close (2026-07-11; COMPLETE 2026-07-23)
 
-The backlog-close cycle executes strict Moves 0–6: preflight, #205 substrate
+The backlog-close cycle executed strict Moves 0–6 (preflight, #205 substrate
 hardening, restarted/owed boards, verifier correctness, isolated WIP salvage,
-design/governance freeze, and the remaining implementation bundle. A later
-maintainer ruling requires exactly one slice at a time, with no row-level
-parallelism. As of 2026-07-17, `i150-token` (#150/#207) has **merged as
-PR #229** (`12b89388`) under an **explicit maintainer merge override** —
-governed fixtures passed and advisory falsification cleared, but **strict P3
-remained held / not certified** (B.1 r4 incomplete 2/3, D.2 0/3, D.5 board not
-dispatched, round-4 ceiling); #150/#207 stay open and A/C/D are deferred to
-#230/#231/#232. **Move 5 (design/governance freeze) was then closed by
-maintainer disposition** — #208, PR #74, #126, #66, and #214 all remain
-open/deferred, none implemented or certified. Move 6 (`i94-route` and the rest)
-is **not authorized or started**.
-The preceding maintainer-inserted `i198-remediation` and Move-3 `grandfather`
-slices are both `maintainer_deferred`; their evidence and unmerged branches
-remain preserved. #201 is already closed through PR #216 (`5841ea00`); its
-D.6-withheld verifier residual remains assigned to the maintainer-deferred
-V2-I127 board. The canonical plan and one-item-per-row disposition register
-live in
+design/governance freeze, and the remaining implementation bundle), one slice at a
+time. **Move 6 — the remaining implementation bundle — is COMPLETE (seven of
+seven):** `i94-route` (#94, PR #239), `eh9-eh12` (#138 / EH-12, PR #241), `i123-tele`
+(#123, PR #243), `i124-fb` (#124, PR #245), `i129-capture` (#129, PR #248),
+`i87-lean` (#87, PR #250), and `i125-eh15c` (#125 / EH-15-C, PR #253, `main` @
+`5d449b2`) all merged and their issues CLOSED/COMPLETED; **EH-12 and EH-15-C are
+complete.** Every Move 6 slice merged under **explicit maintainer merge authority
+with strict-P3 certification HELD** — provider-limited boards (AGY 1.0.8 <
+certifying 1.1.1; intermittent GLM route failures) meant a ≥3-family quorum was
+never reached, so **no Move 6 slice is strict-P3 certified.** Each board honored the
+hard three-round ceiling (never a Round 4).
+
+**11 scoped issues remain OPEN/deferred** — #66, #126, #149, #150, #153, #198, #205,
+#206, #207, #208, #214 — every one with an explicit maintainer disposition
+(design-only #66/#208/#214; maintainer-deferred #126/#149/#153/#206; merged-but-open
+cert-HELD #150/#205/#207; blocked-on-shipped-defect #198). Earlier Move-5 items
+(#208, PR #74, #126, #66, #214) and the Move-3 `grandfather`/`i198-remediation`
+slices remain `maintainer_deferred` with evidence preserved; #201 closed via PR #216,
+its D.6-withheld residual still on the deferred V2-I127 board.
+
+**Cycle closeout artifacts:** Phase-E retrospective
+[`docs/v2/retros/move-6-backlog-close-retrospective.md`](docs/v2/retros/move-6-backlog-close-retrospective.md),
+closure report + 11-issue audit
+[`docs/v2/handoffs/2026-07-23_move-6-cycle-closure-report.md`](docs/v2/handoffs/2026-07-23_move-6-cycle-closure-report.md),
+and the superseding continuation prompt
+[`docs/v2/handoffs/2026-07-23_post-move-6-meta-orchestrator-prompt.md`](docs/v2/handoffs/2026-07-23_post-move-6-meta-orchestrator-prompt.md)
+(freezes the next cycle's order, authority, and three-round ceiling; **no next-cycle
+build is authorized by this closeout**). The canonical plan and one-item-per-row
+disposition register live in
 [`docs/trackers/post-v2.0.1-sequencing-roadmap.md`](docs/trackers/post-v2.0.1-sequencing-roadmap.md).
 
 ---
