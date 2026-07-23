@@ -1,0 +1,229 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit rev-parse HEAD
+a665e017db263379aea1dd79d23e912b1c95c027
+[0m
+[0m→ [0mRead scripts/_lib/raw_sqlite_scan.py
+[0m→ [0mRead manifest/raw-sqlite-connect-allowlist.tsv
+[0m→ [0mRead examples/defense-in-isolation/fixture.py
+[0m→ [0mRead docs/specs/i125-eh15c-spec.md
+[0m
+[0m$ [0mgit diff --stat 6ab43b8 HEAD 2>/dev/null | tail -40; echo "---SHOW ADDED--"; git show --stat --oneline HEAD 2>/dev/null | head -40
+docs/logs/2026-07-23_i125-eh15c-implementation.md |  97 ++++
+ docs/specs/i125-eh15c-spec.md                     | 237 +++++++++
+ docs/trackers/engineering-health.md               |   2 +-
+ docs/trackers/i125-eh15c.md                       |  57 +++
+ docs/trackers/post-v2.0.1-sequencing-roadmap.md   |  10 +-
+ docs/v2/trackers/implementation.md                |   2 +-
+ examples/defense-in-isolation/README.md           |  45 ++
+ examples/defense-in-isolation/fixture.py          | 382 +++++++++++++++
+ examples/eh15b-must-fire-corpus/corpus.py         |  30 ++
+ examples/eh15b-must-fire-corpus/fixture.py        |   3 +-
+ manifest/raw-sqlite-connect-allowlist.tsv         |  38 ++
+ manifests/i125-eh15c.yaml                         | 276 +++++++++++
+ review-board/i125-eh15c/lifecycle-receipts.yaml   |  11 +
+ review-board/i125-eh15c/local-self-review.md      |  31 ++
+ review-board/i125-eh15c/route-readiness.yaml      |  88 ++++
+ scripts/_lib/raw_sqlite_scan.py                   | 558 ++++++++++++++++++++++
+ scripts/verify-all.sh                             |   1 +
+ scripts/verify-defense-in-isolation.sh            |  96 ++++
+ 18 files changed, 1956 insertions(+), 8 deletions(-)
+---SHOW ADDED--
+a665e01 i125-eh15c: D.2 board corrections — annotated-alias fixpoint + witness symmetry (V2-I125 / #125)
+ docs/specs/i125-eh15c-spec.md            | 12 +++++++++++-
+ examples/defense-in-isolation/fixture.py |  4 ++++
+ scripts/_lib/raw_sqlite_scan.py          | 17 +++++++++++++----
+ 3 files changed, 28 insertions(+), 5 deletions(-)
+[0m
+[0m✱ [0mGrep "sqlite3\.(connect|Connection)|from sqlite3 import|import sqlite3"[90m in scripts/_lib/run_state_store.py · 22 matches[0m
+[0m✱ [0mGrep "sqlite3\.(connect|Connection)|from sqlite3 import|import sqlite3"[90m in scripts/_lib/run_state_posture.py · 22 matches[0m
+[0m✱ [0mGrep "sqlite3\.(connect|Connection)|from sqlite3 import|import sqlite3"[90m in scripts/verify-family-dispatch.sh · 25 matches[0m
+The SHA matches the D.5 target. Let me verify the boundary against the actual production files and the diff scope.
+[0m
+[0m$ [0mgit ls-files '*.py' '*.sh' '*.bash' | xargs rg -n -- 'sqlite3\.(connect|Connection)\b|from sqlite3 import (connect|Connection)|import sqlite3' 2>/dev/null | rg -v 'raw_sqlite_scan\.py' | rg -v '^\S+:\d+:\s*#'
+examples/defense-in-isolation/fixture.py:9:    sqlite3.connect, `import sqlite3 as A` -> A.connect, `from sqlite3 import
+examples/defense-in-isolation/fixture.py:10:    connect` -> connect, `from sqlite3 import connect as C` -> C, a simple local
+examples/defense-in-isolation/fixture.py:11:    alias `x = sqlite3.connect` -> x, plus shell-embedded Python in a here-doc
+examples/defense-in-isolation/fixture.py:14:    literal, Markdown prose, a bare `import sqlite3`, and a here-doc whose
+examples/defense-in-isolation/fixture.py:121:        "a.py": ("import sqlite3\nsqlite3.connect(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:122:        "b.py": ("import sqlite3 as sq\nsq.connect(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:123:        "c.py": ("from sqlite3 import connect\nconnect(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:124:        "d.py": ("from sqlite3 import connect as co\nco(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:125:        "e.py": ("import sqlite3\n_c = sqlite3.connect\n_c(\"x\")\n", 3),
+examples/defense-in-isolation/fixture.py:126:        "f.sh": ("python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n", 3),
+examples/defense-in-isolation/fixture.py:127:        "g.sh": ("python3 -c 'import sqlite3; sqlite3.connect(\"x\")'\n", 1),
+examples/defense-in-isolation/fixture.py:129:        "h.py": ("import sqlite3\nsqlite3.Connection(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:130:        "i.py": ("from sqlite3 import Connection\nConnection(\"x\")\n", 2),
+examples/defense-in-isolation/fixture.py:132:        "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+examples/defense-in-isolation/fixture.py:133:        "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
+examples/defense-in-isolation/fixture.py:135:        "l.py": ("import sqlite3\nf: object = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
+examples/defense-in-isolation/fixture.py:137:        "m.py": ("import sqlite3\nx = sqlite3.Connection\nx(\"y\")\n", 3),
+examples/defense-in-isolation/fixture.py:157:            "comment.py": "import sqlite3\n# sqlite3.connect(\"x\")\n",
+examples/defense-in-isolation/fixture.py:158:            "docstring.py": '"""mentions sqlite3.connect(path) here"""\nimport sqlite3\n',
+examples/defense-in-isolation/fixture.py:159:            "string.py": "import sqlite3\ns = \"sqlite3.connect(x)\"\n",
+examples/defense-in-isolation/fixture.py:160:            "bare_import.py": "import sqlite3\nx = 1\n",
+examples/defense-in-isolation/fixture.py:161:            "prose.md": "Call `sqlite3.connect(path)` in Markdown prose.\n",
+examples/defense-in-isolation/fixture.py:162:            "shell_comment.sh": "# sqlite3.connect in a comment\necho hi\n",
+examples/defense-in-isolation/fixture.py:164:                "python3 - <<'PY'\nimport sqlite3\n"
+examples/defense-in-isolation/fixture.py:165:                "# sqlite3.connect(x) in embedded comment\n"
+examples/defense-in-isolation/fixture.py:166:                "s = \"sqlite3.connect(x)\"\nPY\n"
+examples/defense-in-isolation/fixture.py:170:            "rebound.py": "sqlite3 = object()\nsqlite3.connect()\n",
+examples/defense-in-isolation/fixture.py:172:            "isinstance.py": "import sqlite3\ndef f(x):\n    return isinstance(x, sqlite3.Connection)\n",
+examples/defense-in-isolation/fixture.py:189:            "scripts/_lib/store.py": "import sqlite3\nsqlite3.connect(\"p\")\n",
+examples/defense-in-isolation/fixture.py:190:            "scripts/probe.sh": "python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"file:p?mode=ro\", uri=True)\nPY\n",
+examples/defense-in-isolation/fixture.py:209:    root = mkroot({"x.py": "import sqlite3\nsqlite3.connect(\"x\")\n"})
+examples/defense-in-isolation/fixture.py:231:            "real.py": "import sqlite3\nsqlite3.connect(\"x\")\n",  # 1 connect
+examples/defense-in-isolation/fixture.py:232:            "noconnect.py": "import sqlite3\nx = 1\n",  # 0 connects
+examples/defense-in-isolation/fixture.py:233:            "two.py": "import sqlite3\nsqlite3.connect(\"a\")\nsqlite3.connect(\"b\")\n",  # 2
+examples/defense-in-isolation/fixture.py:293:    root = mkroot({"bypass.py": "import sqlite3\nsqlite3.connect(\"x\")\n"})
+examples/defense-in-isolation/fixture.py:324:            "pyA.py": "import sqlite3\nsqlite3.connect(\"x\")\n",  # layer A domain
+examples/defense-in-isolation/fixture.py:325:            "shB.sh": "python3 - <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n",  # layer B
+examples/defense-in-isolation/fixture.py:326:            "benign.py": "import sqlite3\n# sqlite3.connect only in a comment\n",
+examples/defense-in-isolation/fixture.py:327:            "benign.sh": "# sqlite3.connect only in a comment\necho hi\n",
+examples/i94-route-fixture.sh:52:if ! python3 -c "import sqlite3" >/dev/null 2>&1; then echo "i94-route-fixture: SKIP (sqlite3 missing)"; exit 0; fi
+examples/i94-route-fixture.sh:546:import sqlite3, sys
+examples/i94-route-fixture.sh:547:con = sqlite3.connect(sys.argv[1])
+examples/i94-route-fixture.sh:563:trig_after="$(python3 -c 'import sqlite3,sys;con=sqlite3.connect("file:%s?mode=ro"%sys.argv[1],uri=True);print(con.execute("SELECT count(*) FROM sqlite_master WHERE type=\"trigger\"").fetchone()[0]);con.close()' "$SCOPY")"
+examples/i94-route-fixture.sh:585:import sqlite3, sys
+examples/i94-route-fixture.sh:586:con = sqlite3.connect(sys.argv[1])
+examples/v2-wave1-c1-run-state-store-fixture.py:75:fires now open a SEPARATE raw `sqlite3.connect(path)` to the SAME durable file
+examples/v2-wave1-c1-run-state-store-fixture.py:82:import sqlite3
+examples/v2-wave1-c1-run-state-store-fixture.py:162:    c = sqlite3.connect(path)
+examples/v2-wave1-c1-run-state-store-fixture.py:618:    conn_in_attrs = any(isinstance(v, sqlite3.Connection) for v in slot_values)
+examples/v2-wave1-c1-run-state-store-fixture.py:620:           "br31 no sqlite3.Connection in any instance slot (held in closure)",
+examples/v2-wave1-c1-run-state-store-fixture.py:736:    _check(not any(isinstance(v, sqlite3.Connection) for v in slot_values),
+examples/v2-wave1-c1-run-state-store-fixture.py:737:           "br41 no sqlite3.Connection in store.__slots__ values", failures)
+examples/v2-wave1-c1-run-state-store-fixture.py:758:        store._conn = sqlite3.connect(":memory:")
+examples/v2-wave1-c1-run-state-store-fixture.py:1054:            other = sqlite3.connect(path)
+examples/v2-wave2-rp2-eh4-run-state-gate-edges-fixture.py:33:     sqlite3.connect at all).
+examples/v2-wave3-c3-recovery-posture-fixture.py:34:import sqlite3
+examples/v2-wave3-c3-recovery-posture-fixture.py:222:        raw = sqlite3.connect(path)
+examples/v2-wave3-c3-recovery-negative-fixtures.py:53:import sqlite3
+examples/v2-wave3-c3-recovery-negative-fixtures.py:154:        raw = sqlite3.connect(path)
+examples/v2-wave3-c3-recovery-negative-fixtures.py:254:        raw = sqlite3.connect(path)
+examples/v2-wave3-c3-recovery-negative-fixtures.py:441:        raw = sqlite3.connect(path)
+examples/v2-wave3-c3-recovery-negative-fixtures.py:475:    raw = sqlite3.connect(path)
+scripts/_lib/run_state_store.py:52:import sqlite3
+scripts/_lib/run_state_store.py:461:    After construction `store.__dict__` contains NO `sqlite3.Connection` and NO
+scripts/_lib/run_state_store.py:569:        conn = sqlite3.connect(path)
+scripts/_lib/run_state_posture.py:38:import sqlite3
+scripts/_lib/run_state_posture.py:76:    `sqlite3.connect(path)`, which CREATES a missing file and then applies the
+scripts/_lib/run_state_posture.py:85:      * empty (zero-byte — sqlite3.connect would materialize the schema into
+scripts/_lib/run_state_posture.py:110:        ro = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py:5:import sqlite3
+review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py:25:        raw = sqlite3.connect(path)
+review-board/v2-wave3-C3-D.2-codex-adversarial-repros.py:93:        raw = sqlite3.connect(path)
+scripts/verify-family-dispatch.sh:516:        con = sqlite3.connect(uri, uri=True)
+scripts/check-handoff.sh:175:            f"pydantic from forbidden_symbols (keep sqlite3.connect and "
+[0m
+[0m$ [0mgit diff 6ab43b8 HEAD -- scripts/verify-all.sh
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index 3132d87..c092e25 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -91,6 +91,7 @@ checks=(
+   "verify-artifact-library.sh"
+   "verify-c4-shadow-equivalence.sh"
+   "verify-eh15b-must-fire-corpus.sh"
++  "verify-defense-in-isolation.sh"
+   "verify-fix-summary-regressions.sh"
+ )
+[0m
+Production-file connect lines match the allowlist (run_state_store.py:569, run_state_posture.py:110, verify-family-dispatch.sh:516). Frozen-engine files (run_state_store.py, run_state_posture.py, verify-family-dispatch.sh) are absent from the diff — preserved. Now let me confirm the negative-fixture counts and rule out any unaccounted connect elsewhere in the repo.
+[0m→ [0mRead review-board/i125-eh15c/route-readiness.yaml
+[0m→ [0mRead review-board/i125-eh15c/lifecycle-receipts.yaml
+[0m
+[0m$ [0mgit diff 6ab43b8 HEAD -- examples/eh15b-must-fire-corpus/corpus.py examples/eh15b-must-fire-corpus/fixture.py
+diff --git a/examples/eh15b-must-fire-corpus/corpus.py b/examples/eh15b-must-fire-corpus/corpus.py
+index 8ccaa6a..3966caf 100644
+--- a/examples/eh15b-must-fire-corpus/corpus.py
++++ b/examples/eh15b-must-fire-corpus/corpus.py
+@@ -105,6 +105,36 @@ CONTROL_CLASSES = {
+             },
+         ],
+     },
++    "defense-in-isolation": {
++        # V2-I125 / EH-15-C: a declared defense that no test exercises in
++        # isolation is treated as absent. A deliverable that declares or relies
++        # on a layered/defense-in-depth control, or adds a raw sqlite3
++        # connection construction, exercises these controls.
++        "trigger": (
++            "a deliverable declares or relies on a layered/defense-in-depth "
++            "control, or adds a raw sqlite3 connection construction"
++        ),
++        "controls": [
++            {
++                "kind": "raw-connect-must-fire",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_must_fire",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++            {
++                "kind": "guard-non-vacuity-mutation",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_non_vacuity_mutation",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++            {
++                "kind": "layer-in-isolation",
++                "path": "examples/defense-in-isolation/fixture.py",
++                "needle": "test_defense_in_isolation",
++                "registered_verifier": "verify-defense-in-isolation.sh",
++            },
++        ],
++    },
+ }
+ 
+ 
+diff --git a/examples/eh15b-must-fire-corpus/fixture.py b/examples/eh15b-must-fire-corpus/fixture.py
+index e8312cb..73d0c21 100644
+--- a/examples/eh15b-must-fire-corpus/fixture.py
++++ b/examples/eh15b-must-fire-corpus/fixture.py
+@@ -145,9 +145,10 @@ def test_corpus_metadata():
+         "fail-closed input guard",
+         "verify-* gate vacuity",
+         "reimplemented-unit",
++        "defense-in-isolation",
+     }
+     controls = corpus.all_control_classes()
+-    check(set(controls) == expected, "all four guard classes are recorded")
++    check(set(controls) == expected, "all five guard classes are recorded")
+     check(
+         "guard-class touched" in corpus.SCOPE_RULE,
+         "scope rule is guard-class based",
+[0m
+Allowlist counts reconcile exactly with the repo (16 connects / 8 files: 1+1+1 prod, 3+4+1+3 negative, 2 archived). Note line 563 of i94-route-fixture.sh is a `python3 -c '...'` single-liner — detected via the `-c` path, sound. Let me check the EH-15-B corpus extension and the review-board artifacts (the spec says certification is HELD), to rule out any inconsistency.
+[0m→ [0mRead scripts/verify-defense-in-isolation.sh
+[0m→ [0mRead examples/defense-in-isolation/README.md
+The EH-15-B corpus extension is sound (3 controls pointing at real test functions `test_must_fire`/`test_non_vacuity_mutation`/`test_defense_in_isolation`, verifier wired). Review-board artifacts are NEW (not modifications of frozen surfaces) and explicitly disclaim certification (HELD, 0 rounds). Let me read the production runner and the README the fixture references, to confirm code/spec/fixture consistency.
+[0m→ [0mRead scripts/verify-family-dispatch.sh[90m [offset=505, limit=20][0m
+The runner and README are consistent with the scanner and fixture. One load-bearing check remains: the production heredoc connect in `verify-family-dispatch.sh:516` (the spec's central narrative — the discarded grep approach missed this; the AST+heredoc approach must catch it). Let me confirm the heredoc opener carries `python3` so the scanner extracts it.
+[0m
+[0m$ [0mrg -n 'python3? -? ?<<|<<-?[A-Z]' scripts/verify-family-dispatch.sh | head -30
+(no output)
+[0m
+[0m✱ [0mGrep "python|<<|PY|EOF"[90m in scripts/verify-family-dispatch.sh · 100 matches[0m
+[0m→ [0mRead scripts/verify-family-dispatch.sh[90m [limit=30, offset=478][0m
+[0m✱ [0mGrep "<<['\"]?\w+|python3?(\s|$)"[90m in scripts/verify-family-dispatch.sh · 100 matches[0m
+[0m→ [0mRead scripts/verify-family-dispatch.sh[90m [limit=25, offset=465][0m
+[0m✱ [0mGrep "python3?.*<<|<<[-]?\s*['"]?[A-Za-z_]"[90m 2 matches[0m
+[0m✱ [0mGrep "sqlite3|^(import|from)"[90m 8 matches[0m
+Heredoc opener at line 191 carries `python3` + `<<'PY'`, so the scanner extracts the body. But my earlier repo grep showed only line 516 referencing `sqlite3.connect` in this file — I need to confirm `sqlite3` is imported inside the heredoc body, otherwise the connect won't fire. Let me check all `sqlite3` mentions and imports in the file.
+All required checks confirmed. Key findings from static inspection:
+
+- **Prior findings resolved**: alias fixpoint incl. `AnnAssign` (raw_sqlite_scan.py:205-227), import-derived module names / no shadow FP (190-201, rebound.py control), fail-closed on parse/read (406-418, 507), count-bound allowlist (150-154, 492-505), `Connection` incl. via alias detected + `isinstance` not fired (175, 256-257) — all witnessed in fixture.py:118-178.
+- **Comma imports handled**: `verify-family-dispatch.sh:194` (`import os, ... re, sqlite3, unicodedata`) feeds `module_names`, so the production heredoc connect at `:516` fires — validating the AST>grep narrative (a contiguous-substring grep misses `:194`). All 16 connects/8 files reconcile against the allowlist counts (1,1,1,3,4,1,3,2).
+- **Boundary minimal/justified**; no directory suppression (145-149); no `production_authorized` under `review-board/` enforced (161-166); `archived_excluded` used for the repro.
+- **Frozen surface preserved**: `run_state_store.py`, `run_state_posture.py`, `verify-family-dispatch.sh`, `strict_p3_core.py`, schemas absent from the diff; only +1 wiring line in `verify-all.sh`.
+- **EH-15-C promote/reject sound** (spec:132-158); runner/README/fixture consistent.
+- **One tangential inconsistency**: `review-board/i125-eh15c/route-readiness.yaml:34` records `reviewed_target_sha: b8a142685…`, but the actual final reviewed target (D.5 prompt + HEAD) is `a665e017d…` (post-D.2-corrections). The file explicitly disclaims certification (`strict_p3_certified: false`, 0 rounds, HELD), so it does not inflate any claim — non-blocking.
+
+```
+VERDICT: Approve
+FINDINGS:
+- none
+NON-BLOCKING-NOTES:
+- review-board/i125-eh15c/route-readiness.yaml:34 records reviewed_target_sha b8a142685b8c6ae88608c21328cf070c6d448757, which does not match the actual final reviewed target a665e017db263379aea1dd79d23e912b1c95c027 (post-D.2-corrections). This is pre-transmission bookkeeping only — the file honestly holds certification (strict_p3_certified: false, 0 external rounds, external_transmission_authorized: false), so no certification claim is inflated — but a future authorized dispatch should bind to the corrected a665e01 target (with the annotated-alias fixpoint + Connection-via-alias witness), not the pre-fix b8a1426. Reconcile the SHA (or note re-stamping at dispatch authorization). Could not confirm via git ancestry under the static-inspection constraint.
+- examples/defense-in-isolation/fixture.py:56 imports raw_sqlite_scan via sys.path injection of scripts/_lib; this is intentional (drives the REAL scanner in-process for non-vacuity) and the production runner uses the script directly — fine as-is.
+```

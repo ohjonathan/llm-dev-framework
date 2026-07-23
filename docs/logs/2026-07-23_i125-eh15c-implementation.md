@@ -86,12 +86,33 @@ env-dependent (honest skip if shellcheck absent). No run-state / SQLite / receip
 trust / route / evidence / certification / schema-version / tag / release semantics
 changed (frozen-surface `git diff --quiet` clean vs the base).
 
-## Posture / halt
+## External board (authorized) — advisory, provider-limited, HELD
 
-Full verifier board; author family Claude excluded from certifying seats.
-**No external transmission is authorized; ZERO external rounds have run;
-certification is HELD and none is claimed.** The immutable review packet + proposed
-routes + route-feasibility record are prepared under `review-board/i125-eh15c/`. The
-slice HALTS at the external-transmission / maintainer-authority boundary. A draft PR
-is opened with `Closes #125`; #125 stays OPEN; Move 6 remains 6 of 7 complete until a
-separate post-merge docs-only closeout reconciles #125 / EH-15-C / the 7-of-7 status.
+The maintainer authorized external transmission. The advisory board ran the full
+lifecycle **B.1 → D.2 → D.5 (3 of 3 rounds; ceiling reached, no Round 4)**, each
+against a fresh immutable target (B.1 `b8a1426` → D.2 `443a7fe` → D.5 `a665e01`).
+Verbatim provider responses are under `review-board/i125-eh15c/advisory/.raw/`; the
+per-seat, per-round feasibility + outcome record is `route-readiness.yaml`.
+
+- **codex/OpenAI** (route-ready all 3 rounds, advisory): `Request changes` (B.1, 4
+  P2s) → `Request changes` (D.2, 1 P2: annotated-alias) → **`Approve`** (D.5, none).
+- **glm/NeuralWatt** (route-ready; opencode+NeuralWatt connected, NOT auth-blocked):
+  B.1 permission-limited in the no-`--auto` seat → no countable verdict (surfaced the
+  `Connection`-ctor + alias vectors) → **`Approve`** (D.2, none) → **`Approve`** (D.5, none).
+- **gemini/AGY**: version-gated INFEASIBLE all 3 rounds (AGY 1.0.8 < certifying 1.1.1;
+  gate never bypassed).
+
+All findings (B.1 F1–F4 + Connection; D.2 annotated-alias) were fixed on fresh
+targets and D.5-verified. Only TWO route-ready non-author certifying families ever
+completed, so strict-P3's ≥3-family quorum was **never reached** →
+**certification HELD**, none claimed (no `strict_p3_review_complete`). Prereq for a
+future strict-P3 board: **AGY ≥ 1.1.1** (the sole missing quorum member).
+
+## Halt
+
+The slice **HALTS at D.5**. A draft PR ([#253](https://github.com/ohjonathan/llm-dev-framework/pull/253))
+is open with `Closes #125` (final reviewed target `a665e01`); it is **not** marked
+ready and **not** merged — merge is the maintainer's decision. #125 stays **OPEN**;
+Move 6 remains **6 of 7** complete until a separate post-merge docs-only closeout
+reconciles #125 / EH-15-C / the 7-of-7 status. No receipt / evidence / trust / route /
+certification / schema-version / tag / release semantics changed.

@@ -26,6 +26,10 @@ Certification is HELD; none is claimed.
 
 Recorded in `docs/logs/2026-07-23_i125-eh15c-implementation.md` and the tracker verification row: guard PASS over the repo (16 connects, all allowlisted); fixture PASS; `verify-eh15b-must-fire-corpus.sh` PASS; schema / p3 / seats OK; frozen-surface + changed-path + `git diff --check` clean; `bash -n` / `py_compile` clean; full `verify-all.sh`; Ontos validation vs base.
 
+## Board outcome (authorized advisory board ran)
+
+The maintainer authorized transmission; the advisory board ran B.1 → D.2 → D.5 (3 of 3 rounds, ceiling). codex/OpenAI: `Request changes` → `Request changes` → **`Approve`**; glm/NeuralWatt: no-verdict (permission-limited) → **`Approve`** → **`Approve`**; gemini/AGY version-gated infeasible. All findings fixed + D.5-verified. Only two route-ready certifying families → **strict-P3 quorum never reached → certification HELD** (none claimed). Final reviewed target `a665e01`.
+
 ## Next required decision
 
-Maintainer decision: **authorize external verifier-board transmission** for this slice (against the pushed draft-PR head as the immutable reviewed target), or hold. No transmission has occurred.
+Maintainer decision: **merge the draft PR** (advisory board HELD, not strict-P3 certified — mirrors the i87-lean / i129-capture / i124-fb precedents), or hold for a future strict-P3 board (which requires AGY ≥ 1.1.1 to fill the certifying Gemini seat). This session **halts at D.5** and does not merge.

@@ -1,88 +1,142 @@
-# i125-eh15c — per-seat route readiness + feasibility record (whole-lifecycle
-# feasibility check). Readiness is recorded per exact account / provider / family
-# / model / connector, per seat, per phase. There is NO provider-wide / slice-wide
-# availability boolean.
+# i125-eh15c — per-seat route readiness + board outcome (feasibility record).
+# Mechanical, NON-EVIDENTIARY. No strict-P3 receipt is appended (quorum never
+# reached). No provider-wide / slice-wide availability boolean — readiness is per
+# exact account / provider / family / model / connector, per seat, per attempt.
 #
-# STATE: external transmission is NOT authorized by the kickoff. ZERO external
-# review rounds have run. This record is a pre-transmission FEASIBILITY PROBE only
-# — no review material has been sent to any external provider. Certification is
-# HELD; none is claimed. The slice HALTS at the external-transmission /
-# maintainer-authority boundary for explicit authorization.
+# STATE: the maintainer AUTHORIZED external verifier-board transmission for this
+# slice (against reviewed target b8a1426). The ADVISORY, provider-limited board
+# ran the full lifecycle B.1 -> D.2 -> D.5 (3 of 3 external rounds; CEILING
+# reached, never a Round 4), each against a fresh immutable target after the
+# substantive corrections between rounds.
 #
-# AGY constraint (freshly probed, hard-bounded, NOT inherited): agy --version =>
-# 1.0.8 on this MacBook Pro. A CERTIFYING Gemini strict-P3 seat requires AGY >=
-# 1.1.1; AGY 1.0.8 is advisory / NON-CERTIFYING only and cannot fill a
-# receipt-bearing strict-P3 Gemini seat. Direct AGY advisory review is NOT run
-# (not separately authorized). That gate is never bypassed or weakened.
+# OUTCOME: strict-P3 quorum (>=3 route-ready non-author CERTIFYING families) is
+# STRUCTURALLY INFEASIBLE this session — the Gemini certifying seat requires
+# AGY >= 1.1.1 (only 1.0.8 present), so at most TWO certifying families
+# (codex/OpenAI, glm/NeuralWatt) were ever route-ready. Certification is HELD;
+# none is claimed (no canonical verdict / strict_p3_review_complete).
 #
+# AGY constraint honored (freshly probed, hard-bounded, NOT inherited): agy
+# --version => 1.0.8. A CERTIFYING Gemini seat requires AGY >= 1.1.1; AGY 1.0.8
+# is advisory / non-certifying only and was NOT run as a direct advisory (not
+# separately authorized). That gate is never bypassed or weakened.
 # Author family (claude) is EXCLUDED from every countable certifying seat.
 deliverable_id: i125-eh15c
 board_tier: full-verifier-strict-p3
-external_transmission_authorized: false
-external_rounds_consumed: 0
+external_transmission_authorized: true       # maintainer-authorized this session
+external_rounds_consumed: 3                   # B.1 -> D.2 -> D.5; CEILING reached
+ceiling_reached: true                         # never a Round 4
 round_ceiling: 3
-ceiling_reached: false
-strict_p3_certified: false            # HELD — no rounds run; quorum not reached
-board_outcome: NOT_RUN_PENDING_AUTHORIZATION
+strict_p3_certified: false                    # HELD — quorum structurally infeasible
+board_outcome: HELD
 provider_wide_availability_boolean: forbidden
+# Per-round immutable targets (a NEW target after each substantive correction):
+#   B.1 = b8a1426 (initial)
+#   D.2 = 443a7fe (after B.1 corrections: fixpoint, import-derived names,
+#                  fail-closed parse/read, count-bound allowlist, Connection)
+#   D.5 = a665e01 (after D.2 corrections: AnnAssign fixpoint, Connection-alias
+#                  witness, corrected -c unescape)  <-- FINAL reviewed target
 base_sha: 6ab43b8109ac6efaa46635deafb8898336ffe8aa
-# The immutable reviewed code target is the implementation commit
-# b8a142685b8c6ae88608c21328cf070c6d448757. This route-readiness file's own
-# stamping commit is SEPARATE bookkeeping, kept distinguishable from the reviewed
-# code target (no review round has run; this only records the target a future
-# authorized dispatch would bind to).
-reviewed_target_sha: b8a142685b8c6ae88608c21328cf070c6d448757
+reviewed_target_sha: a665e017db263379aea1dd79d23e912b1c95c027  # FINAL (D.5)
+per_round_targets:
+  B.1: b8a142685b8c6ae88608c21328cf070c6d448757
+  D.2: 443a7fe744673e9e376deb7971159801ef556aad
+  D.5: a665e017db263379aea1dd79d23e912b1c95c027
 
-# Candidate non-author certifying families. observation_time is the fresh-probe
-# time; no dispatch attempt was made (transmission unauthorized), so per-seat
-# failure_classification is the FEASIBILITY status, not a dispatch outcome.
 seats:
-  - phase: B.1
-    role: peer
-    family: codex
+  - family: codex
     provider: openai
-    account: codex-cli-managed
+    account: codex-cli-managed (chatgpt tokens)
     connector: codex-cli
     cli_version: "0.144.6"
     model: gpt-5.6-sol
-    feasibility:
-      tooling_present: true
-      env_api_key_present: false     # OPENAI_API_KEY / CODEX_API_KEY unset in env; codex-cli may self-manage auth (not probed — no transmission)
-      route_ready_review: unknown-not-probed
-      countable_certifying_seat_possible: true
-      observation_time: "2026-07-23 (fresh CLI-version probe only)"
-      failure_classification: pending-authorization
-      retry_or_expiry: on maintainer transmission authorization
-  - phase: B.1
-    role: alignment
-    family: gemini
-    provider: google
-    account: agy-managed
-    connector: agy
-    cli_version: "1.0.8"
-    model: gemini (via AGY)
-    feasibility:
-      tooling_present: true
-      route_ready_review: false
-      countable_certifying_seat_possible: false
-      observation_time: "2026-07-23 (fresh `agy --version` probe; hard-bounded; not inherited)"
-      failure_classification: agy-version-gate  # AGY 1.0.8 < certifying 1.1.1 -> non-certifying; cannot fill a receipt-bearing strict-P3 Gemini seat
-      retry_or_expiry: requires AGY >= 1.1.1 (gate never bypassed)
-  - phase: B.1
-    role: adversarial
-    family: glm
+    certifying_family: true
+    rounds:
+      - phase: B.1
+        role: peer
+        target_sha: b8a142685b8c6ae88608c21328cf070c6d448757
+        observation_time_utc: "2026-07-23 (session dispatch)"
+        outcome: completed_advisory
+        verdict: "Request changes"
+        failure_classification: none-route-ready
+        raw_capture: review-board/i125-eh15c/advisory/.raw/B.1-codex-peer.raw.txt
+        note: "4 P2 findings (alias evasion, sqlite3-shadow FP, parse/read not fail-closed, file-granular laundering); all fixed."
+        countable_certifying_seat: false
+      - phase: D.2
+        role: adversarial
+        target_sha: 443a7fe744673e9e376deb7971159801ef556aad
+        outcome: completed_advisory
+        verdict: "Request changes"
+        failure_classification: none-route-ready
+        raw_capture: review-board/i125-eh15c/advisory/.raw/D.2-codex-adversarial.raw.txt
+        note: "B.1 fixes verified to hold; 1 new P2 (annotated-assignment alias); fixed."
+        countable_certifying_seat: false
+      - phase: D.5
+        role: verifier
+        target_sha: a665e017db263379aea1dd79d23e912b1c95c027
+        outcome: completed_advisory
+        verdict: "Approve"
+        failure_classification: none-route-ready
+        raw_capture: review-board/i125-eh15c/advisory/.raw/D.5-codex-verifier.raw.txt
+        note: "All prior findings verified resolved; no findings. Advisory only; certifies nothing."
+        countable_certifying_seat: false
+  - family: glm
     provider: neuralwatt
     account: neuralwatt-api
     connector: opencode
     cli_version: "1.18.4"
-    model: glm
-    feasibility:
-      tooling_present: true
-      env_credentials_present: true  # NEURALWATT_API_KEY + NEURALWATT_BASE_URL SET
-      route_ready_review: unknown-not-probed  # credentials present; route NOT exercised (no transmission)
-      countable_certifying_seat_possible: true
-      observation_time: "2026-07-23 (fresh CLI-version + credential-presence probe only)"
-      failure_classification: pending-authorization
-      retry_or_expiry: on maintainer transmission authorization
-# D.2 and D.5 seats mirror the B.1 roster (codex/gemini/glm) per the manifest
-# model_assignments; not enumerated separately because ZERO rounds are authorized.
+    model: neuralwatt/glm-5.2
+    certifying_family: true
+    rounds:
+      - phase: B.1
+        role: adversarial
+        target_sha: b8a142685b8c6ae88608c21328cf070c6d448757
+        outcome: route_ready_incomplete
+        verdict: none
+        failure_classification: permission-limited-no-verdict
+        raw_capture: review-board/i125-eh15c/advisory/.raw/B.1-glm-adversarial.raw.txt
+        note: "Route READY (opencode+NeuralWatt connected; NOT auth-blocked). Agentic tool calls (write /tmp, run bash) auto-rejected in the no-auto read-only seat; ended without a countable VERDICT block. Surfaced candidate vectors (Connection ctor, alias chains) that were folded into the corrections."
+        countable_certifying_seat: false
+      - phase: D.2
+        role: alignment
+        target_sha: 443a7fe744673e9e376deb7971159801ef556aad
+        outcome: completed_advisory
+        verdict: "Approve"
+        failure_classification: none-route-ready
+        raw_capture: review-board/i125-eh15c/advisory/.raw/D.2-glm-alignment.raw.txt
+        note: "Static-inspection verdict (no findings); cross-checked every B.1 fix against the spec; 4 non-blocking notes (2 adopted: Connection-via-alias witness, -c unescape)."
+        countable_certifying_seat: false
+      - phase: D.5
+        role: verifier
+        target_sha: a665e017db263379aea1dd79d23e912b1c95c027
+        outcome: completed_advisory
+        verdict: "Approve"
+        failure_classification: none-route-ready
+        raw_capture: review-board/i125-eh15c/advisory/.raw/D.5-glm-verifier.raw.txt
+        note: "Static-inspection verdict (no findings); verified all prior findings resolved; 1 non-blocking note (route-readiness SHA staleness) reconciled in this file."
+        countable_certifying_seat: false
+  - family: gemini
+    provider: google
+    account: agy-managed
+    connector: agy
+    cli_version: "1.0.8"
+    certifying_family: true
+    rounds:
+      - phase: B.1
+        role: alignment
+        outcome: infeasible-not-dispatched
+        failure_classification: agy-version-gate  # 1.0.8 < certifying 1.1.1
+        retry_or_expiry: requires AGY >= 1.1.1 (gate never bypassed)
+        countable_certifying_seat: false
+      - phase: D.2
+        role: peer
+        outcome: infeasible-not-dispatched
+        failure_classification: agy-version-gate
+        countable_certifying_seat: false
+      - phase: D.5
+        role: verifier
+        outcome: infeasible-not-dispatched
+        failure_classification: agy-version-gate
+        countable_certifying_seat: false
+
+re_adjudication_queue:
+  - "A future strict-P3 board requires AGY >= 1.1.1 to fill the certifying Gemini seat (the sole missing quorum member; codex + glm both route-ready and Approved at D.5), against a fresh immutable target."
