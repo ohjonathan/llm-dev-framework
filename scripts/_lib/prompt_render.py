@@ -250,8 +250,13 @@ def select_lean_variant(effective_cap):
     static-inspection -> lean-static (results are preflight context; do NOT run).
     anything else (reached only by an agentic-lean override on a capable seat)
       -> lean-run-enumerated (MAY run ONLY the enumerated focused checks in-budget).
+
+    Falsification finding [P2]: normalize the cap the SAME way derive_prompt_mode does
+    (strip + lower) so a non-canonical cap (e.g. ' static-inspection ') cannot split the
+    decision — deriving lean-static while the variant selects lean-run-enumerated.
     """
-    return LEAN_STATIC if (effective_cap or None) == "static-inspection" else LEAN_RUN_ENUMERATED
+    cap = (effective_cap or "").strip().lower() or None
+    return LEAN_STATIC if cap == "static-inspection" else LEAN_RUN_ENUMERATED
 
 
 # --------------------------------------------------------------------------- #

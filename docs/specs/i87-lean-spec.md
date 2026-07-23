@@ -89,12 +89,22 @@ review-role meta-prompt, and the dispatch wrapper DERIVES + BINDS + RECORDS the 
 ### 3. Dispatch — `scripts/dispatch-family-review.sh`
 
 Reads the optional intent `prompt_mode` (same intent-file lookup pattern as
-`evidence_cap`). When declared: validates the enum (exit 64 before provider execution
-on a malformed value); derives the applied mode from the **resolved** route via
+`evidence_cap`), distinguishing **key absence** from **key presence** (falsification
+finding [P1]): an absent key is the byte-for-byte legacy no-op, while a *present* key
+whose value is falsey / non-string (`false`, `0`, `null`, `[]`, `{}`, `""`) is NOT
+silently treated as absent — it flows to enum validation and **fails closed (exit 64)
+before provider execution**, like any non-enum value. When present: validates the enum
+(exit 64 on malformed); derives the applied mode from the **resolved** route via
 `prompt_render.py derive`; reads the transmitted canonical prompt's stamp
-(`prompt_render.py stamp`) and **fails closed (exit 1) before provider execution** if
-the prompt carries no stamp or the stamp's applied mode disagrees with the derivation;
-and records `prompt_mode` / `prompt_mode_applied` / `prompt_mode_reason` on the
+(`prompt_render.py stamp`) and **fails closed (exit 1) before provider execution** on a
+missing stamp OR any mismatch of the **full rendered shape** — `prompt_mode_applied`,
+`prompt_mode_reason`, `renderer_version`, and `lean_variant` (derived vs stamped) plus
+`role` (stamped vs the dispatch lens). Comparing only `prompt_mode_applied` is
+insufficient ([P1]): a stale render (e.g. `lean_variant=lean-run-enumerated` rendered for
+a `direct-run` seat, then the intent tightened to `static-inspection` without
+re-rendering) would otherwise keep `applied` matching while the transmitted "MAY run"
+variant contradicts the static-seat contract and re-opens the #87 mismatch. It then
+records `prompt_mode` / `prompt_mode_applied` / `prompt_mode_reason` on the
 dispatch-**result** row. The transform runs before the canonical copy's `prompt_sha256`
 is computed, so the recorded hash binds the applied (lean-or-full) bytes the provider
 sees. Intents omitting `prompt_mode` are a byte-for-byte no-op (legacy result rows

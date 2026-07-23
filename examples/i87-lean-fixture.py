@@ -185,6 +185,19 @@ def section_module():
        and pr.select_lean_variant("direct-run") == "lean-run-enumerated"
        and pr.select_lean_variant(None) == "lean-run-enumerated",
        "[A-variant] lean-static for static-inspection; lean-run-enumerated otherwise")
+    # P2 (falsification): a non-canonical cap must select — and RENDER + STAMP — lean-static,
+    # not split (derive lean-static while the variant/prompt says lean-run-enumerated "MAY run").
+    ck(pr.select_lean_variant(" static-inspection ") == "lean-static"
+       and pr.select_lean_variant("Static-Inspection") == "lean-static",
+       "[A-variant] P2-fix: non-canonical cap (casing/whitespace) normalizes to lean-static")
+    _p2_txt, _p2_meta = pr.render(
+        (TEMPLATES / ROLE_TEMPLATES["verifier"]).read_text(encoding="utf-8"),
+        role="verifier", applied_mode="agentic-lean",
+        effective_cap=" static-inspection ", reason="auto-gemini-agy-static-inspection")
+    ck(pr.read_stamp(_p2_txt)["lean_variant"] == "lean-static"
+       and _p2_meta["lean_variant"] == "lean-static"
+       and FOCUSED_STATIC in _p2_txt and FOCUSED_RUN not in _p2_txt,
+       "[A-lean:verifier] P2-fix: non-canonical cap RENDERS lean-static (preflight, not run-enumerated)")
 
     print("--- [module] structural full/lean swap for every review role ---")
     for role, fname in ROLE_TEMPLATES.items():
@@ -317,6 +330,9 @@ exit 0
 """
 
 
+_OMIT = object()  # sentinel: OMIT the prompt_mode key (distinct from a present None/false/0)
+
+
 def _intent_yaml(prompt_mode, evidence_cap):
     d = {
         "manifest_version": "1.13.0",
@@ -341,7 +357,7 @@ def _intent_yaml(prompt_mode, evidence_cap):
             "status": "pending",
         }],
     }
-    if prompt_mode is not None:
+    if prompt_mode is not _OMIT:
         d["dispatches"][0]["prompt_mode"] = prompt_mode
     return yaml.safe_dump(d, sort_keys=False)
 
@@ -398,12 +414,32 @@ def section_dispatch(work: Path):
 
     print("--- [dispatch] legacy: intent omits prompt_mode -> no prompt_mode fields ---")
     r = work / "legacy"
-    _build_repo(r, b"Review please.\n", prompt_mode=None, evidence_cap="static-inspection")
+    _build_repo(r, b"Review please.\n", prompt_mode=_OMIT, evidence_cap="static-inspection")
     proc = _run_dispatch(r)
     row = _result_row(r)
     ck(proc.returncode == 0 and row is not None, "[B-legacy] dispatch completes")
     ck(row is not None and "prompt_mode_applied" not in row and "prompt_mode" not in row,
        "[B-legacy] result row carries NO prompt_mode fields (byte-compatible)")
+
+    print("--- [dispatch] P1-fix: a PRESENT falsey/non-string prompt_mode -> exit 64 (not silently legacy) ---")
+    for badval in (False, 0, None, "banana", ""):
+        r = work / f"present-bad-{str(badval)!r}".replace("/", "_").replace(" ", "")
+        _build_repo(r, b"Review please.\n", prompt_mode=badval, evidence_cap="direct-run")
+        proc = _run_dispatch(r)
+        ck(proc.returncode == 64 and _result_row(r) is None,
+           f"[B-P1b] present prompt_mode={badval!r} -> exit 64 before provider execution (no result row)")
+
+    print("--- [dispatch] P1-fix: stale render (variant mismatch after cap tightened) -> exit 1 ---")
+    r = work / "stale"
+    # Render agentic-lean for a DIRECT-RUN seat -> stamp lean_variant=lean-run-enumerated
+    # ('MAY run ONLY ...'); dispatch with prompt_mode=agentic-lean but evidence_cap tightened
+    # to static-inspection WITHOUT re-rendering -> derived variant=lean-static != stamped
+    # lean-run-enumerated -> the full-shape bind fails closed before provider execution.
+    body = _rendered(peer_tpl, "agentic-lean", "direct-run", "override-agentic-lean")
+    _build_repo(r, body, prompt_mode="agentic-lean", evidence_cap="static-inspection")
+    proc = _run_dispatch(r)
+    ck(proc.returncode == 1,
+       "[B-P1a] stale render (stamped lean-run-enumerated vs derived lean-static) fails closed on the full-shape bind")
 
     print("--- [dispatch] auto -> full recorded; prompt_sha256 binds rendered bytes ---")
     r = work / "autofull"
