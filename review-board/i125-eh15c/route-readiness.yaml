@@ -26,10 +26,12 @@ strict_p3_certified: false            # HELD — no rounds run; quorum not reach
 board_outcome: NOT_RUN_PENDING_AUTHORIZATION
 provider_wide_availability_boolean: forbidden
 base_sha: 6ab43b8109ac6efaa46635deafb8898336ffe8aa
-# The immutable reviewed target is the pushed draft-PR head; recorded at push time
-# in the decision packet / implementation log. Later review bookkeeping is kept
-# distinguishable from the reviewed code target.
-reviewed_target_sha: PENDING_AT_PUSHED_HEAD
+# The immutable reviewed code target is the implementation commit
+# b8a142685b8c6ae88608c21328cf070c6d448757. This route-readiness file's own
+# stamping commit is SEPARATE bookkeeping, kept distinguishable from the reviewed
+# code target (no review round has run; this only records the target a future
+# authorized dispatch would bind to).
+reviewed_target_sha: b8a142685b8c6ae88608c21328cf070c6d448757
 
 # Candidate non-author certifying families. observation_time is the fresh-probe
 # time; no dispatch attempt was made (transmission unauthorized), so per-seat
