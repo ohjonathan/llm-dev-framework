@@ -128,13 +128,18 @@ def test_must_fire():
         # Connection constructor (B.1: glm vector) — same raw-connection risk.
         "h.py": ("import sqlite3\nsqlite3.Connection(\"x\")\n", 2),
         "i.py": ("from sqlite3 import Connection\nConnection(\"x\")\n", 2),
-        # multi-hop and REORDERED alias chains (B.1: codex F1) — fixpoint.
+        # FORWARD multi-hop alias chain (B.1: codex F1) — scope/order-aware.
         "j.py": ("import sqlite3\nf = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
-        "k.py": ("import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n", 4),
         # ANNOTATED assignment in the alias chain (D.2: codex F1).
         "l.py": ("import sqlite3\nf: object = sqlite3.connect\ng = f\ng(\"x\")\n", 4),
         # Connection reached via a local alias (D.2: glm NB1 — witness symmetry).
         "m.py": ("import sqlite3\nx = sqlite3.Connection\nx(\"y\")\n", 3),
+        # PR-review P1: path-qualified interpreter is recognized.
+        "n.sh": ("#!/usr/bin/env bash\n/usr/bin/python3 <<'PY'\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n", 4),
+        # PR-review P1: stacked heredocs — the real (2nd) body is scanned.
+        "o.sh": ("#!/usr/bin/env bash\npython3 <<'DECOY' <<'PY'\npass\nDECOY\nimport sqlite3\nsqlite3.connect(\"x\")\nPY\n", 6),
+        # PR-review P2: <<- body tabs are stripped so it parses (two connects here).
+        "p.sh": ("#!/usr/bin/env bash\npython3 <<-'PY'\n\timport sqlite3\n\tfirst = sqlite3.connect(\":memory:\"); second = sqlite3.connect(\":memory:\")\nPY\n", 4),
     }
     for rel, (content, expected_line) in cases.items():
         root = mkroot({rel: content})
@@ -170,6 +175,14 @@ def test_negative_controls():
             "rebound.py": "sqlite3 = object()\nsqlite3.connect()\n",
             # Connection referenced only as a type (isinstance) -> must not fire.
             "isinstance.py": "import sqlite3\ndef f(x):\n    return isinstance(x, sqlite3.Connection)\n",
+            # PR-review P3: rebinding an imported `sqlite3` name kills it (order-aware).
+            "rebound_after_import.py": "import sqlite3\nsqlite3 = object()\nsqlite3.connect()\n",
+            # PR-review P3: a parameter named `sqlite3` shadows the module (scope-aware).
+            "param_shadow.py": "import sqlite3\ndef f(sqlite3):\n    return sqlite3.connect()\n",
+            # PR-review P3: a BACKWARD alias captured the old (non-connect) binding.
+            "backward_alias.py": "import sqlite3\nf = print\ng = f\nf = sqlite3.connect\ng(\"hello\")\n",
+            # PR-review P3: REORDERED alias — g bound f BEFORE f became connect.
+            "reordered.py": "import sqlite3\ng = f\nf = sqlite3.connect\ng(\"x\")\n",
         }
     )
     allow = write_allowlist(root, EMPTY_ALLOW)
@@ -270,6 +283,29 @@ def test_allowlist_rot():
 
 
 # --------------------------------------------------------------------------- #
+# 5b. Count-binding is COUNT-DRIFT ONLY (PR-review P4 — documented boundary).
+#     The allowlist binds the per-file connect COUNT, not per-site identity: an
+#     ADDED/REMOVED connect (count drift) fails closed, but a same-count MOVE or
+#     replacement WITHIN an already-authorized file is not distinguished. This
+#     test pins that honest boundary (matching the spec's narrowed claim).
+# --------------------------------------------------------------------------- #
+def test_count_move_limitation():
+    print("test_count_move_limitation (count-drift only; same-count in-file move not flagged)")
+    allow_lines = ["production_authorized\tsite.py\t1\tone authorized connect"]
+    root_a = mkroot({"site.py": "import sqlite3\nsqlite3.connect(\"a\")\ndef later():\n    pass\n"})
+    rc_a, _p, _e = run_guard(root_a, write_allowlist(root_a, allow_lines))
+    check(rc_a == 0, f"one connect at count 1 passes (rc={rc_a})")
+    # same file, connect MOVED to a different line — still exactly one connect.
+    root_b = mkroot({"site.py": "import sqlite3\ndef later():\n    return sqlite3.connect(\"a\")\n"})
+    rc_b, _p, _e = run_guard(root_b, write_allowlist(root_b, allow_lines))
+    check(
+        rc_b == 0,
+        f"DOCUMENTED LIMIT: a same-count in-file move still passes (rc={rc_b}) — "
+        f"the guard binds count, not site identity",
+    )
+
+
+# --------------------------------------------------------------------------- #
 # 6. Fail closed on an unparseable tracked source file (B.1 codex F3).
 # --------------------------------------------------------------------------- #
 def test_parse_failure_fail_closed():
@@ -364,6 +400,7 @@ def main():
     test_allowed_boundary()
     test_malformed_policy()
     test_allowlist_rot()
+    test_count_move_limitation()
     test_parse_failure_fail_closed()
     test_non_vacuity_mutation()
     test_defense_in_isolation()

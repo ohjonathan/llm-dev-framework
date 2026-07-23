@@ -12,8 +12,10 @@
 #   archived_excluded      archived, non-shipping artifact (exact path).
 #
 # expected_connect_count binds the entry to the exact number of raw connects in
-# that file: a newly-added or moved connect (a count drift) fails closed rather
-# than being laundered through an existing file-level justification.
+# that file: an ADDED or REMOVED connect (a count drift) fails closed rather than
+# being laundered through an existing file-level justification. This is count-drift
+# only — a same-count MOVE/replacement within an already-authorized file is not
+# distinguished (the guard binds count, not per-site identity).
 #
 # Rules enforced by the scanner (fail closed on violation):
 #   * exact file paths only — no globs, no trailing "/" directory exemptions;

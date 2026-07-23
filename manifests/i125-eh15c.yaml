@@ -41,13 +41,16 @@ lifecycle_mode: "framework lifecycle"
 # deliverable-manifest schema is additionalProperties:false). Recorded
 # truthfully here + in the tracker + spec + log:
 #   * Board tier = full verifier BOARD (roadmap i125-eh15c row: "Full verifier
-#     board; close #125 and complete EH-15-C"). As of this implementation PR NO
-#     external transmission is authorized and ZERO external review rounds have
-#     run; strict-P3 certification is HELD and none is claimed (no canonical
-#     verdict / strict_p3_review_complete). The immutable review packet + proposed
-#     routes + route-feasibility record are prepared under review-board/i125-eh15c/
-#     and the slice HALTS at the external-transmission authority boundary for
-#     explicit maintainer authorization.
+#     board; close #125 and complete EH-15-C"). The maintainer AUTHORIZED external
+#     transmission; the ADVISORY, provider-limited board ran the full lifecycle
+#     B.1 -> D.2 -> D.5 (3 of 3 rounds; ceiling reached, no Round 4), each against
+#     a fresh immutable target. Only two route-ready non-author certifying families
+#     completed (codex all three rounds; glm at D.2+D.5) — gemini/AGY was
+#     version-gated (1.0.8 < 1.1.1) throughout — so strict-P3's >=3-family quorum
+#     was NEVER reached; certification is HELD and none is claimed (no canonical
+#     verdict / strict_p3_review_complete). Verbatim provider responses + the
+#     per-seat route-feasibility record are under review-board/i125-eh15c/. The
+#     slice HALTS at D.5 (merge is the maintainer's decision).
 #   * The model_assignments board below is the REAL board composition (it also
 #     satisfies verify-p3.sh, which unconditionally requires >=3 non-author
 #     families on B.1/D.2/D.5). Declaring it manufactures no receipt or
@@ -155,8 +158,9 @@ authorship:
 
 # Board composition DECLARED for schema + verify-p3.sh conformance only (see the
 # comment block above). Author family (claude) is EXCLUDED from every non-author
-# reviewing seat. Full verifier board; ZERO external rounds run before maintainer
-# transmission authorization; certification HELD and none claimed.
+# reviewing seat. Full verifier board; the advisory board ran B.1->D.2->D.5 (3 of 3
+# rounds, ceiling), quorum never reached (gemini/AGY version-gated); certification
+# HELD and none claimed.
 model_assignments:
   - phase: "A"
     assignments:
@@ -237,9 +241,9 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-verdict-1
     category: verdict-presence
-    description: "Certification HELD: no external transmission is authorized and ZERO external rounds have run, so strict-P3's >=3-family quorum is not reached and no canonical verdict / strict_p3_review_complete exists. This gate confirms the spec + tracker exist; the immutable review packet + proposed routes + feasibility record are prepared under review-board/i125-eh15c/ pending maintainer transmission authorization."
+    description: "Certification HELD: the advisory board ran B.1->D.2->D.5 (3 of 3 rounds, ceiling) but only two route-ready non-author certifying families completed (codex all rounds; glm at D.2+D.5) while gemini/AGY was version-gated (1.0.8 < 1.1.1), so strict-P3's >=3-family quorum was never reached and no canonical verdict / strict_p3_review_complete exists. This gate confirms the spec, tracker, AND the board-outcome record (route-readiness.yaml, which records external_rounds_consumed and board_outcome: HELD) all exist; verbatim provider responses are under review-board/i125-eh15c/advisory/.raw/."
     verification:
-      command: "test -f docs/specs/i125-eh15c-spec.md && test -f docs/trackers/i125-eh15c.md"
+      command: "test -f docs/specs/i125-eh15c-spec.md && test -f docs/trackers/i125-eh15c.md && grep -q 'board_outcome: HELD' review-board/i125-eh15c/route-readiness.yaml"
       expect: "exit-0"
   - id: G-branch-1
     category: branch

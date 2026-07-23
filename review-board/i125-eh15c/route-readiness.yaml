@@ -138,5 +138,8 @@ seats:
         failure_classification: agy-version-gate
         countable_certifying_seat: false
 
+post_board_local_corrections:
+  - "After the board (final target a665e01), a maintainer PR-review falsification pass reproduced 5 defects (P1 shell-extraction gaps; P2 <<- under-count; P3 scope/order-unsound binding; P4 count-drift-only claim; P5 posture inconsistency). All addressed as LOCAL PR-review corrections — NOT a Round 4; the 3-round board ceiling stands. These advanced the code beyond the board's reviewed target a665e01; a FUTURE strict-P3 board binds to the new head."
+
 re_adjudication_queue:
-  - "A future strict-P3 board requires AGY >= 1.1.1 to fill the certifying Gemini seat (the sole missing quorum member; codex + glm both route-ready and Approved at D.5), against a fresh immutable target."
+  - "A future strict-P3 board requires AGY >= 1.1.1 to fill the certifying Gemini seat (the sole missing quorum member; codex + glm both route-ready and Approved at D.5), against a fresh immutable target (the current head, post PR-review corrections)."

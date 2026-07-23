@@ -61,14 +61,21 @@ constructor) in these forms:
 2. `import sqlite3 as A` then `A.connect(...)`;
 3. `from sqlite3 import connect|Connection` then `connect(...)`;
 4. `from sqlite3 import connect as C` then `C(...)`;
-5. simple local aliases resolved to a **fixpoint**, so multi-hop / reordered
-   chains (`x = sqlite3.connect` … `y = x` … `y(...)`, in any order, plain or
-   annotated `x: T = …`) are covered.
+5. simple local aliases via **lexical scope- and order-aware** resolution:
+   `x = sqlite3.connect` (or `x = <connect-name>`, plain or annotated `x: T = …`)
+   then `x(...)`, including **forward** multi-hop chains.
 
-The `sqlite3` module name is recognized **only from an actual `import sqlite3` /
-`import sqlite3 as A`** (including comma imports like `import os, sqlite3`) in the
-same module or snippet — a rebound name (`sqlite3 = SomeClient(); sqlite3.connect()`)
-is **not** treated as the module, so it is not a false positive.
+Binding is scope- and order-aware (**not** full type/value dataflow): the `sqlite3`
+module name is recognized **only from an actual `import sqlite3` / `import sqlite3
+as A`** (including comma imports) in the enclosing lexical scope, and a name is
+**killed** when rebound to a non-connect value, shadowed by a function parameter /
+comprehension target, or reused as a def/class name. So a rebound name
+(`sqlite3 = SomeClient(); sqlite3.connect()`), a parameter shadow
+(`def f(sqlite3): sqlite3.connect()`), and a **backward/reordered** alias (`g = f`
+before `f = sqlite3.connect`, where `g` captured the old `f`) do **not** fire —
+preserving the zero-benign-hit bar. Cross-function `global`/`nonlocal` connect
+bindings and comprehension first-generator-iter subtleties are documented
+not-covered (rare; erring toward not-firing).
 
 A tracked source file that cannot be **read or parsed** is a **blocking error
 (fail closed)** — an unauthorized connect must not escape behind an
@@ -96,11 +103,14 @@ fails closed (non-zero) on **any** malformed exception data — wrong arity, unk
 class, glob/`?`/trailing-slash path, non-integer/zero count, blank field,
 duplicate — and on **allowlist rot**: a listed path that does not exist, has no
 detected connect, or whose detected connect **count drifts** from the policy's
-expected count. The count binding means a newly-added or moved connect in an
+expected count. The count binding means an **added or removed** connect in an
 already-allowlisted file (e.g. a second RW connect laundered into
-`run_state_store.py`) fails closed rather than riding the existing file-level
-justification. No directory-wide exemption is possible; **no `production_authorized`
-entry may live under `review-board/`**. Classes:
+`run_state_store.py`, count 1→2) fails closed rather than riding the existing
+file-level justification. This is **count-drift only**: a same-count MOVE or
+replacement *within* an already-authorized file is not distinguished (the guard
+binds count, not per-site identity — a documented limitation exercised by
+`test_count_move_limitation`). No directory-wide exemption is possible; **no
+`production_authorized` entry may live under `review-board/`**. Classes:
 
 - `production_authorized` — supported production connect site (exact path);
 - `negative_fixture` — intentional-injection test fixture; **non-production**, may
@@ -181,8 +191,9 @@ tool calls were permission-limited in the read-only seat, so it emitted no
 countable verdict) surfaced four sound findings, all addressed on a fresh
 immutable target:
 
-- **F1 (multi-hop / reordered alias evasion):** alias resolution now iterates to
-  a **fixpoint**; must-fire cases `j.py`/`k.py` cover forward and reordered chains.
+- **F1 (multi-hop alias evasion):** local-alias resolution covers forward
+  multi-hop chains (must-fire `j.py`; annotated `l.py`). (Initially a module-wide
+  fixpoint; later made scope- and order-aware under PR-review P3 below.)
 - **F2 (`sqlite3` treated as module without import / no shadowing → false
   positive):** module names are now **import-derived only**; a rebound
   `sqlite3 = object(); sqlite3.connect()` is a negative control that does not fire.
@@ -196,6 +207,34 @@ constructor** is now detected (must-fire `h.py`/`i.py`; `isinstance(x,
 sqlite3.Connection)` is a negative control), while `exec(...)` / `__import__(...)`
 dynamic construction is recorded as an explicit out-of-scope limitation (it would
 require runtime/dataflow analysis the syntactic promotion bar forbids).
+
+## PR-review falsification corrections (local; NOT a lifecycle round)
+
+A maintainer falsification review of the pushed head reproduced five defects; all
+were addressed as local PR-review corrections (the 3-round board ceiling stands —
+this is not a Round 4):
+
+- **P1 — shell extraction gaps.** A path-qualified interpreter
+  (`/opt/homebrew/bin/python3 <<'PY'`) and **stacked** here-docs
+  (`python3 <<'DECOY' <<'PY'`) bypassed detection. Fixed: the interpreter token is
+  matched path-safely, and **all** here-docs opened on a python line are scanned in
+  Bash order (must-fire `n.sh`, `o.sh`).
+- **P2 — `<<-` under-count.** A `<<-` body's leading tabs were not stripped, so it
+  failed AST parse and the regex fallback under-counted two connects on one line as
+  one. Fixed: `<<-` body tabs are stripped (so it parses), and the fallback counts
+  every match per line (must-fire `p.sh`).
+- **P3 — unsound binding model.** The module-wide monotonic fixpoint false-positived
+  on parameter shadowing, backward/reordered aliases, and post-import rebinding.
+  Replaced with **lexical scope- and order-aware** binding resolution (see the
+  coverage section); negative controls `param_shadow.py`, `backward_alias.py`,
+  `reordered.py`, `rebound_after_import.py`. (The earlier `k.py` "reordered"
+  must-fire was itself unsound — a backward alias does not actually call connect —
+  and is reclassified as a negative control.)
+- **P4 — count binding is count-drift only.** Narrowed the claim: an added/removed
+  connect fails closed, but a same-count in-file move is not distinguished
+  (documented limitation; `test_count_move_limitation`).
+- **P5 — posture consistency.** Reconciled every active posture source (this spec,
+  the manifest, `lifecycle-receipts.yaml`) to the truthful board-ran/HELD state.
 
 **Round 2 (D.2)** ran two route-ready advisory families: glm/NeuralWatt (alignment)
 returned a countable **Approve** (no findings; it cross-checked every B.1 fix against
@@ -231,7 +270,14 @@ family/provider/trust/board substitution outside the declared board plan.
 Full verifier board; author family Claude is excluded from every countable
 certifying seat; candidate non-author families OpenAI/Codex, Google/Gemini via AGY
 (certifying seat requires AGY ≥ 1.1.1 — a MacBook Pro at AGY 1.0.8 is advisory /
-non-certifying), NeuralWatt/GLM via OpenCode. As of this implementation PR **no
-external transmission is authorized and ZERO external rounds have run**; strict-P3
-certification is **HELD** and none is claimed. #125 and EH-15-C are **not complete**
-until this PR merges and a separate docs-only closeout reconciles them.
+non-certifying), NeuralWatt/GLM via OpenCode. The maintainer **authorized external
+transmission**; the advisory, provider-limited board ran the full lifecycle
+**B.1 → D.2 → D.5 (3 of 3 rounds; ceiling reached, no Round 4)**, each against a
+fresh immutable target. Only two route-ready non-author certifying families ever
+completed (codex all three rounds; glm at D.2 + D.5) — gemini/AGY was version-gated
+throughout — so strict-P3's ≥3-family quorum was **never reached**; strict-P3
+certification is **HELD** and none is claimed (no `strict_p3_review_complete`). Both
+completing families converged to **Approve/Approve at D.5**; a subsequent maintainer
+PR-review falsification pass (P1–P5) was addressed as local corrections (not a
+Round 4). #125 and EH-15-C are **not complete** until this PR merges and a separate
+docs-only closeout reconciles them.

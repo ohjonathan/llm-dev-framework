@@ -22,13 +22,18 @@ dataflow analysis):
     2. ``import sqlite3 as A``  then ``A.connect(...)``  (import alias)
     3. ``from sqlite3 import connect|Connection``     then ``connect(...)``
     4. ``from sqlite3 import connect as C`` then ``C(...)``
-    5. simple local aliases, resolved to a FIXPOINT so multi-hop / reordered
-       chains are covered: ``x = sqlite3.connect`` (or ``x = <connect-name>``,
-       or ``g = f; f = sqlite3.connect``) then ``x(...)``.
-  The ``sqlite3`` module name is recognized ONLY from an actual ``import
-  sqlite3`` / ``import sqlite3 as A`` (incl. comma imports) in the same module
-  or snippet — a rebound name (``sqlite3 = SomeClient(); sqlite3.connect()``) is
-  NOT treated as the module, so it is not a false positive.
+    5. simple local aliases, via LEXICAL SCOPE- and ORDER-AWARE resolution:
+       ``x = sqlite3.connect`` (or ``x = <connect-name>``, plain or annotated
+       ``x: T = ...``) then ``x(...)``, including FORWARD multi-hop chains.
+  Binding is scope- and order-aware (NOT full type/value dataflow): the module
+  name is recognized ONLY from an actual ``import sqlite3`` / ``import sqlite3 as
+  A`` (incl. comma imports) in the enclosing lexical scope, and a name is KILLED
+  when rebound to a non-connect value, shadowed by a function parameter /
+  comprehension target, or reused as a def/class name. Consequently a rebound
+  name (``sqlite3 = SomeClient(); sqlite3.connect()``), a parameter shadow
+  (``def f(sqlite3): sqlite3.connect()``), and a BACKWARD/reordered alias
+  (``g = f`` before ``f = sqlite3.connect``, where ``g`` captured the old ``f``)
+  do NOT fire — preserving zero benign-corpus hits.
 
   Sources scanned (git-tracked, or every file under --root when not a git repo):
     * every ``*.py`` file  -> parsed as a Python module.
@@ -51,17 +56,22 @@ dataflow analysis):
     * embedded Python assembled from shell variables, base64, or piped into
       ``python`` without ``python`` on the here-doc opener line. When an
       extracted shell snippet cannot be parsed, the scanner falls back to a
-      comment-stripped textual match on that snippet (fail-toward-firing for
-      the here-doc bypass vector only).
+      comment-stripped textual match (all matches per line) on that snippet
+      (fail-toward-firing for the here-doc bypass vector only);
+    * cross-function ``global`` / ``nonlocal`` connect bindings (each function is
+      analyzed with the enclosing scope captured at def-time), and comprehension
+      first-generator-iter subtleties — rare, and erring toward not-firing.
 
 ALLOWLIST (``manifest/raw-sqlite-connect-allowlist.tsv``): a strict, dependency
 -free, tab-separated policy. Each entry is FOUR fields —
 ``<class>\t<exact-path>\t<expected_connect_count>\t<justification>``. Any
 malformed / wrong-arity / unknown-class / wildcard / non-integer-count / blank
 entry makes the scanner FAIL CLOSED (non-zero). The expected count binds the
-allowlist to the exact number of connects in that file, so a newly-added or
-moved connect (a count drift) fails closed rather than being laundered through
-an existing file-level justification. Classes:
+allowlist to the exact number of connects in that file, so an ADDED or REMOVED
+connect (a count drift) fails closed rather than being laundered through an
+existing file-level justification. This is COUNT-DRIFT ONLY: a same-count MOVE or
+replacement WITHIN an already-authorized file is not distinguished (the guard
+binds count, not per-site identity). Classes:
     production_authorized  — supported production connect site (exact path).
     negative_fixture       — intentional-injection test fixture (NON-production;
                              may never be cited as a production precedent).
@@ -88,13 +98,16 @@ ALLOWED_CLASSES = ("production_authorized", "negative_fixture", "archived_exclud
 
 # here-doc opener: capture optional `-` dash-mode and the delimiter word.
 _HEREDOC_RE = re.compile(r"<<(-?)\s*([\"']?)([A-Za-z_][A-Za-z0-9_]*)\2")
-# `python` / `python3` / `python3.12` token on a line.
-_PYTHON_TOKEN_RE = re.compile(r"(?<![\w./-])python[0-9.]*(?![\w])")
+# `python` / `python3` / `python3.12` token on a line — path-safe: only an
+# identifier char before/after disqualifies (so `/usr/bin/python3` matches, but
+# `mypython` does not).
+_PYTHON_TOKEN_RE = re.compile(r"(?<![A-Za-z0-9_])python[0-9.]*(?![A-Za-z0-9_])")
 # `-c 'code'` or `-c "code"` single-line form.
 _DASH_C_RE = re.compile(r"-c\s+('([^']*)'|\"((?:[^\"\\]|\\.)*)\")")
 # textual fallback for un-parseable snippets (comment tails stripped first).
 _FALLBACK_RE = re.compile(
-    r"(?<![\w.])sqlite3\s*\.\s*connect\s*\(|(?<![\w.])connect\s*\(",
+    r"(?<![\w.])sqlite3\s*\.\s*(?:connect|Connection)\s*\("
+    r"|(?<![\w.])(?:connect|Connection)\s*\(",
 )
 
 
@@ -173,90 +186,226 @@ def load_allowlist(path):
 # Python AST scanning
 # --------------------------------------------------------------------------- #
 _CONNECT_ATTRS = ("connect", "Connection")  # both construct a raw connection
+_SCOPE_DEFS = (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)
+_COMPS = (ast.ListComp, ast.SetComp, ast.DictComp, ast.GeneratorExp)
+
+# Binding resolution is LEXICAL SCOPE- and ORDER-AWARE (NOT full type/value
+# dataflow). Per scope, in statement order, we track a `state` dict name -> kind
+# where kind is "module" (an `import sqlite3[/as]`) or "connect" (a
+# `from sqlite3 import connect|Connection` name, or a local alias thereof). A name
+# is KILLED (removed) when it is rebound to a non-connect value, is a function
+# parameter / comprehension target / def/class name (shadowing), or is deleted.
+# This makes rebinding (`sqlite3 = SomeClient()`), parameter shadowing
+# (`def f(sqlite3): ...`), and temporal/backward aliasing
+# (`g = f` before `f = sqlite3.connect`) NOT fire — preserving the zero-benign-hit
+# promotion bar — while still covering forward multi-hop / annotated alias chains.
 
 
-def _connect_bindings(tree):
-    """Return (sqlite_module_names, connect_names) for a parsed module.
+def _param_names(args):
+    names = set()
+    for group in (getattr(args, "posonlyargs", []), args.args, args.kwonlyargs):
+        for a in group:
+            names.add(a.arg)
+    if args.vararg:
+        names.add(args.vararg.arg)
+    if args.kwarg:
+        names.add(args.kwarg.arg)
+    return names
 
-    Module names are derived ONLY from an actual ``import sqlite3`` / ``import
-    sqlite3 as X`` (including comma imports like ``import os, sqlite3``). A bare
-    ``sqlite3`` name with no such import is NOT treated as the module, so a
-    rebound name (``sqlite3 = SomeClient(); sqlite3.connect()``) is not a false
-    positive. connect_names collects ``from sqlite3 import connect|Connection
-    [as C]`` plus simple local aliases, resolved to a FIXPOINT so multi-hop /
-    reordered assignment chains (``g = f`` before ``f = sqlite3.connect``) are
-    still covered.
-    """
-    module_names = set()
-    connect_names = set()
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Import):
-            for alias in node.names:
-                if alias.name == "sqlite3":
-                    module_names.add(alias.asname or "sqlite3")
-        elif isinstance(node, ast.ImportFrom):
-            if node.module == "sqlite3":
-                for alias in node.names:
-                    if alias.name in _CONNECT_ATTRS:
-                        connect_names.add(alias.asname or alias.name)
-    # simple local aliasing to a FIXPOINT: x = <mod>.connect|Connection, or
-    # x = <connect-name>. Iterating handles chained/reordered assignments, and
-    # both plain (``x = ...``) and annotated (``x: T = ...``) assignments.
-    assigns = [n for n in ast.walk(tree) if isinstance(n, (ast.Assign, ast.AnnAssign))]
-    changed = True
-    while changed:
-        changed = False
-        for node in assigns:
-            val = node.value
-            if val is None:  # bare annotation (``x: T``) binds nothing
-                continue
-            bound = (
-                isinstance(val, ast.Attribute)
-                and val.attr in _CONNECT_ATTRS
-                and isinstance(val.value, ast.Name)
-                and val.value.id in module_names
-            ) or (isinstance(val, ast.Name) and val.id in connect_names)
-            if bound:
-                targets = (
-                    node.targets if isinstance(node, ast.Assign) else [node.target]
-                )
-                for tgt in targets:
-                    if isinstance(tgt, ast.Name) and tgt.id not in connect_names:
-                        connect_names.add(tgt.id)
-                        changed = True
-    return module_names, connect_names
+
+def _comp_targets(node):
+    names = set()
+    for gen in node.generators:
+        for t in ast.walk(gen.target):
+            if isinstance(t, ast.Name):
+                names.add(t.id)
+    return names
+
+
+def _rhs_is_connect(value, state):
+    """True iff ``value`` evaluates to the sqlite3 connect/Connection callable."""
+    if (
+        isinstance(value, ast.Attribute)
+        and value.attr in _CONNECT_ATTRS
+        and isinstance(value.value, ast.Name)
+        and state.get(value.value.id) == "module"
+    ):
+        return True
+    return isinstance(value, ast.Name) and state.get(value.id) == "connect"
+
+
+def _call_form(func, state):
+    if (
+        isinstance(func, ast.Attribute)
+        and func.attr in _CONNECT_ATTRS
+        and isinstance(func.value, ast.Name)
+        and state.get(func.value.id) == "module"
+    ):
+        return (
+            f"sqlite3.{func.attr}"
+            if func.value.id == "sqlite3"
+            else f"{func.value.id}.{func.attr} (import-alias)"
+        )
+    if isinstance(func, ast.Name) and state.get(func.id) == "connect":
+        return f"{func.id}(...) (from-import/local-alias)"
+    return None
+
+
+def _flag_expr(node, state, hits):
+    """Flag connect-calls within an expression subtree, entering lambda /
+    comprehension sub-scopes with their own (parameter/target-killed) state and
+    NOT crossing into def/class bodies (analyzed separately as statements)."""
+    if isinstance(node, ast.Call):
+        form = _call_form(node.func, state)
+        if form is not None:
+            hits.append((node.lineno, form))
+    for child in ast.iter_child_nodes(node):
+        if isinstance(child, _SCOPE_DEFS):
+            continue
+        if isinstance(child, ast.Lambda):
+            for d in list(child.args.defaults) + [x for x in child.args.kw_defaults if x]:
+                _flag_expr(d, state, hits)  # defaults evaluate in the enclosing scope
+            inner = dict(state)
+            for p in _param_names(child.args):
+                inner.pop(p, None)
+            _flag_expr(child.body, inner, hits)
+            continue
+        if isinstance(child, _COMPS):
+            inner = dict(state)
+            for name in _comp_targets(child):
+                inner.pop(name, None)  # comprehension targets shadow
+            _flag_expr(child, inner, hits)
+            continue
+        _flag_expr(child, state, hits)
+
+
+def _bind(name, is_connect, state):
+    if is_connect:
+        state[name] = "connect"
+    else:
+        state.pop(name, None)  # rebinding to a non-connect value kills the alias
+
+
+def _kill_targets(target, state):
+    for t in ast.walk(target):
+        if isinstance(t, ast.Name):
+            state.pop(t.id, None)
+
+
+def _analyze_stmts(stmts, state, hits):
+    for stmt in stmts:
+        _analyze_stmt(stmt, state, hits)
+
+
+def _analyze_stmt(stmt, state, hits):
+    if isinstance(stmt, ast.Import):
+        for alias in stmt.names:
+            if alias.name == "sqlite3":
+                state[alias.asname or "sqlite3"] = "module"
+            elif alias.asname:
+                state.pop(alias.asname, None)
+        return
+    if isinstance(stmt, ast.ImportFrom):
+        if stmt.module == "sqlite3":
+            for alias in stmt.names:
+                if alias.name in _CONNECT_ATTRS:
+                    state[alias.asname or alias.name] = "connect"
+                else:
+                    state.pop(alias.asname or alias.name, None)
+        return
+    if isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)):
+        for dec in stmt.decorator_list:
+            _flag_expr(dec, state, hits)
+        for d in list(stmt.args.defaults) + [x for x in stmt.args.kw_defaults if x]:
+            _flag_expr(d, state, hits)  # defaults evaluate in the enclosing scope
+        state.pop(stmt.name, None)  # the def binds a function object, not a connect
+        inner = dict(state)
+        for p in _param_names(stmt.args):
+            inner.pop(p, None)  # parameters shadow enclosing bindings
+        _analyze_stmts(stmt.body, inner, hits)
+        return
+    if isinstance(stmt, ast.ClassDef):
+        for dec in stmt.decorator_list:
+            _flag_expr(dec, state, hits)
+        for base in stmt.bases:
+            _flag_expr(base, state, hits)
+        state.pop(stmt.name, None)
+        inner = dict(state)
+        _analyze_stmts(stmt.body, inner, hits)
+        return
+    if isinstance(stmt, ast.Assign):
+        _flag_expr(stmt.value, state, hits)
+        is_c = _rhs_is_connect(stmt.value, state)
+        for tgt in stmt.targets:
+            if isinstance(tgt, ast.Name):
+                _bind(tgt.id, is_c, state)
+            else:
+                _kill_targets(tgt, state)  # tuple/attr/subscript targets
+        return
+    if isinstance(stmt, ast.AnnAssign):
+        if stmt.value is not None:
+            _flag_expr(stmt.value, state, hits)
+            if isinstance(stmt.target, ast.Name):
+                _bind(stmt.target.id, _rhs_is_connect(stmt.value, state), state)
+        return
+    if isinstance(stmt, ast.AugAssign):
+        _flag_expr(stmt.value, state, hits)
+        if isinstance(stmt.target, ast.Name):
+            state.pop(stmt.target.id, None)
+        return
+    if isinstance(stmt, (ast.For, ast.AsyncFor)):
+        _flag_expr(stmt.iter, state, hits)
+        _kill_targets(stmt.target, state)
+        _analyze_stmts(stmt.body, state, hits)
+        _analyze_stmts(stmt.orelse, state, hits)
+        return
+    if isinstance(stmt, (ast.With, ast.AsyncWith)):
+        for item in stmt.items:
+            _flag_expr(item.context_expr, state, hits)
+            if item.optional_vars is not None:
+                _kill_targets(item.optional_vars, state)
+        _analyze_stmts(stmt.body, state, hits)
+        return
+    if isinstance(stmt, ast.If):
+        _flag_expr(stmt.test, state, hits)
+        _analyze_stmts(stmt.body, state, hits)
+        _analyze_stmts(stmt.orelse, state, hits)
+        return
+    if isinstance(stmt, ast.While):
+        _flag_expr(stmt.test, state, hits)
+        _analyze_stmts(stmt.body, state, hits)
+        _analyze_stmts(stmt.orelse, state, hits)
+        return
+    if isinstance(stmt, ast.Try):
+        _analyze_stmts(stmt.body, state, hits)
+        for handler in stmt.handlers:
+            _analyze_stmts(handler.body, state, hits)
+        _analyze_stmts(stmt.orelse, state, hits)
+        _analyze_stmts(stmt.finalbody, state, hits)
+        return
+    if isinstance(stmt, ast.Delete):
+        for tgt in stmt.targets:
+            if isinstance(tgt, ast.Name):
+                state.pop(tgt.id, None)
+        return
+    # any other statement (Expr, Return, Raise, Assert, Global, Nonlocal, ...):
+    # flag connect-calls in its expressions using the current state.
+    _flag_expr(stmt, state, hits)
 
 
 def scan_python(source, rel_path, line_offset=0):
-    """Yield (line, form) for each raw-connect call in a Python source string.
+    """Return [(line, form)] for each raw sqlite connect/Connection call.
 
-    line_offset maps snippet-relative line numbers back onto the containing
-    file (0 for a real .py file; the file line of the snippet's first line - 1
-    for embedded shell Python).
+    Uses lexical scope- and order-aware binding resolution (see the notes above
+    _param_names). line_offset maps snippet line numbers back onto the containing
+    file (0 for a real .py; the 0-based file index of the snippet's first line for
+    embedded shell Python).
     """
     tree = ast.parse(source, filename=rel_path)
-    module_names, connect_names = _connect_bindings(tree)
     hits = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.Call):
-            continue
-        func = node.func
-        form = None
-        if (
-            isinstance(func, ast.Attribute)
-            and func.attr in _CONNECT_ATTRS
-            and isinstance(func.value, ast.Name)
-            and func.value.id in module_names
-        ):
-            form = (
-                f"sqlite3.{func.attr}"
-                if func.value.id == "sqlite3"
-                else f"{func.value.id}.{func.attr} (import-alias)"
-            )
-        elif isinstance(func, ast.Name) and func.id in connect_names:
-            form = f"{func.id}(...) (from-import/local-alias)"
-        if form:
-            hits.append((node.lineno + line_offset, form))
+    _analyze_stmts(tree.body, {}, hits)
+    if line_offset:
+        hits = [(ln + line_offset, form) for (ln, form) in hits]
     return hits
 
 
@@ -282,7 +431,13 @@ def _strip_hash_comments(text):
 
 
 def _scan_snippet(source, rel_path, line_offset, kind, diagnostics):
-    """Parse a shell-embedded Python snippet; fall back to text on parse error."""
+    """Parse a shell-embedded Python snippet; fall back to text on parse error.
+
+    The textual fallback counts EVERY match on a line (finditer), so multiple
+    connects on one physical line are not collapsed into one; it also covers the
+    ``Connection`` constructor. It is fail-toward-firing and used only for a
+    snippet the AST could not parse.
+    """
     try:
         return scan_python(source, rel_path, line_offset)
     except SyntaxError:
@@ -292,43 +447,53 @@ def _scan_snippet(source, rel_path, line_offset, kind, diagnostics):
         )
         hits = []
         for i, line in enumerate(_strip_hash_comments(source).splitlines(), start=1):
-            if _FALLBACK_RE.search(line) and "sqlite3" in line:
-                hits.append((i + line_offset, "sqlite3.connect (heredoc fallback)"))
+            if "sqlite3" in line:
+                for _mo in _FALLBACK_RE.finditer(line):
+                    hits.append((i + line_offset, "sqlite3.connect (heredoc fallback)"))
         return hits
 
 
 def scan_shell(text, rel_path, diagnostics):
-    """Extract embedded Python from a shell script and scan it."""
+    """Extract embedded Python from a shell script and scan it.
+
+    Handles one OR MORE here-docs opened on a line that invokes python
+    (``python3 <<'A' <<'B'`` — Bash stacks the bodies in source order and feeds
+    the last to stdin; we scan them all), including the ``<<-`` tab-stripping form
+    (leading tabs are removed from body lines and the terminator, as Bash delivers
+    them); and single-line ``python3 -c '...'`` / ``"..."``. The python token is
+    recognized path-safely (``/usr/bin/python3`` counts).
+    """
     hits = []
     lines = text.splitlines()
     i = 0
     n = len(lines)
     while i < n:
         line = lines[i]
-        # here-doc fed to python
-        m = _HEREDOC_RE.search(line)
-        if m and _PYTHON_TOKEN_RE.search(line):
-            dash, _q, delim = m.groups()
-            body = []
-            start_file_line = i + 2  # first body line is 1-based (i+1)+1
-            j = i + 1
-            while j < n:
-                cur = lines[j]
-                candidate = cur.lstrip("\t") if dash == "-" else cur
-                if candidate == delim:
-                    break
-                body.append(cur)
-                j += 1
-            snippet = "\n".join(body)
-            hits.extend(
-                _scan_snippet(
-                    snippet, rel_path, start_file_line - 1, "heredoc", diagnostics
-                )
-            )
-            i = j + 1
-            continue
-        # python -c '...' / "..."
         if _PYTHON_TOKEN_RE.search(line):
+            openers = list(_HEREDOC_RE.finditer(line))
+            if openers:
+                j = i + 1
+                for m in openers:
+                    dash = m.group(1)
+                    delim = m.group(3)
+                    body = []
+                    body_start = j  # 0-based index of this body's first line
+                    while j < n:
+                        cur = lines[j]
+                        term = cur.lstrip("\t") if dash == "-" else cur
+                        if term == delim:
+                            j += 1
+                            break
+                        body.append(cur.lstrip("\t") if dash == "-" else cur)
+                        j += 1
+                    hits.extend(
+                        _scan_snippet(
+                            "\n".join(body), rel_path, body_start, "heredoc", diagnostics
+                        )
+                    )
+                i = j
+                continue
+            # python -c '...' / "..."
             cm = _DASH_C_RE.search(line)
             if cm:
                 code = cm.group(2)
@@ -337,9 +502,7 @@ def scan_shell(text, rel_path, diagnostics):
                     # (\" \\ \$ \`) — NOT unicode_escape, which would mangle
                     # legitimate backslashes / non-ASCII in the snippet.
                     code = re.sub(r"\\([\"\\$`])", r"\1", cm.group(3) or "")
-                hits.extend(
-                    _scan_snippet(code, rel_path, i, "python -c", diagnostics)
-                )
+                hits.extend(_scan_snippet(code, rel_path, i, "python -c", diagnostics))
         i += 1
     return hits
 
@@ -501,7 +664,8 @@ def main(argv=None):
         elif actual != expected:
             rot.append(
                 f"allowlisted path {p}: policy expects {expected} raw connect(s), "
-                f"found {actual} (count drift — a new/moved connect must be re-justified)"
+                f"found {actual} (count drift — a connect was added or removed; "
+                f"re-justify the count)"
             )
 
     ok = not violations and not rot and not scan_errors
