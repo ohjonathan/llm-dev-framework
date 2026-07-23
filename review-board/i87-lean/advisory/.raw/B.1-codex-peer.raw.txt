@@ -1,0 +1,8 @@
+## Verdict
+Request changes
+
+1. Empty/`None` capability correctly defaults to `full`. However, derivation is case-sensitive and whitespace-sensitive: `Gemini`, `STATIC-INSPECTION`, or padded values silently select `full`. This is safe only if upstream canonicalization is guaranteed; otherwise normalize or reject non-canonical inputs.
+
+2. The guard binds the derived mode only to the stamp’s assertion, not to the actual prompt bytes. A full prompt carrying an `agentic-lean` stamp would pass, as could an incorrectly rendered prompt with the expected stamp. There is also a prompt-file check/use TOCTOU window. Bind a digest of the exact transmitted bytes, validate the rendered structure, or transmit the already-validated bytes without reopening a mutable file.
+
+3. Result-row-only, presence-gated enum validation is an appropriate advisory boundary. Its soundness still depends on receipt/evidence serializers and trust calculations explicitly excluding these fields; the excerpt establishes placement but not downstream non-use.

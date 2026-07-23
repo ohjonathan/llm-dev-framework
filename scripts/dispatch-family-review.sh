@@ -218,6 +218,13 @@ result_file=""
 manifest_file=""
 cli_binary_override=""
 cap_override=""
+# Issue #87 (i87-lean): resolved prompt-mode provenance. Empty unless the dispatch
+# intent declares prompt_mode; set authoritatively in the resolution/binding block
+# after the evidence-cap gate. Kept default-empty so legacy result rows are
+# byte-for-byte unchanged.
+prompt_mode_requested=""
+prompt_mode_applied=""
+prompt_mode_reason=""
 orchestrator_family=""
 artifact_root_arg=""
 adopter_root_arg=""
@@ -1844,6 +1851,35 @@ PY
 intent_cap="${intent_check#OK }"
 intent_cap="${intent_cap## }"
 
+# Issue #87 (i87-lean): read the OPTIONAL dispatch-intent prompt_mode for this
+# dispatch entry. Read from the already-validated intent, never from worker text.
+# Falsification finding [P1]: distinguish KEY ABSENCE (legacy behavior: nothing is
+# derived, guarded, or recorded — byte-compatible) from KEY PRESENCE. A present key
+# whose value is falsey / non-string (false, 0, null, [], {}, "") must NOT collapse to
+# the legacy path — it is a malformed prompt_mode and must fail closed (exit 64) before
+# provider execution, like any other non-enum value.
+_pm_intent_json="$(python3 - "$intent_file" "$dispatch_id" <<'PY'
+import sys, json, yaml
+intent_path, dispatch_id = sys.argv[1:3]
+with open(intent_path, encoding="utf-8") as handle:
+    intent = yaml.safe_load(handle) or {}
+entries = [d for d in (intent.get("dispatches") or []) if d.get("dispatch_id") == dispatch_id]
+if len(entries) != 1:
+    raise SystemExit(1)
+d = entries[0]
+if "prompt_mode" not in d:
+    print(json.dumps({"present": False, "value": ""}))
+else:
+    v = d["prompt_mode"]
+    print(json.dumps({"present": True, "value": v.strip() if isinstance(v, str) else str(v)}))
+PY
+)" || {
+  echo "dispatch-family-review: unable to read intent prompt_mode" >&2
+  exit 1
+}
+intent_prompt_mode_present="$(printf '%s' "$_pm_intent_json" | python3 -c 'import sys,json; print("1" if json.load(sys.stdin)["present"] else "0")')"
+intent_prompt_mode="$(printf '%s' "$_pm_intent_json" | python3 -c 'import sys,json; print(json.load(sys.stdin)["value"])')"
+
 # The AGY transcript-final recovery binds its terminal model response to the
 # same frontmatter identity that the normal F35 artifact gate requires. Read
 # this from the already-validated intent rather than trusting any worker text.
@@ -2358,6 +2394,78 @@ sys.exit(0 if 0 <= o_rank <= i_rank else 1)
     exit 64
   fi
   intent_cap="$cap_override"
+fi
+
+# ---- Issue #87 (i87-lean): substrate-aware prompt-mode resolution + binding ----
+# When the dispatch intent declares prompt_mode, DERIVE the applied mode from the
+# RESOLVED dispatch (family / AGY substrate / effective evidence cap after any
+# --evidence-cap strengthening above), then BIND the transmitted prompt bytes to
+# that decision via the renderer's inert stamp. Fail closed BEFORE any provider
+# execution on a malformed mode, an unrendered prompt, or a stamp that disagrees
+# with the resolved derivation. When the intent OMITS prompt_mode this is a
+# byte-for-byte no-op (legacy dispatches unchanged). prompt_mode is ADVISORY
+# dispatch provenance only: it never changes the seat's evidence cap, trust tier,
+# countability, or certification (computed elsewhere and untouched here). The
+# `auto` derivation lives in scripts/_lib/prompt_render.py (the single seam a
+# future effective_route_capabilities engine swaps into).
+if [[ "$intent_prompt_mode_present" == "1" ]]; then
+  _pm_via_agy=0
+  [[ "${gemini_via_agy_substrate:-0}" == "1" ]] && _pm_via_agy=1
+  if ! _pm_derive_json="$(python3 "$script_dir/_lib/prompt_render.py" derive \
+      --prompt-mode "$intent_prompt_mode" \
+      --family "$canonical_family" \
+      --via-agy "$_pm_via_agy" \
+      --evidence-cap "${intent_cap:-}")"; then
+    echo "dispatch-family-review: invalid dispatch-intent prompt_mode='$intent_prompt_mode' (expected auto|full|agentic-lean)" >&2
+    exit 64
+  fi
+  prompt_mode_requested="$intent_prompt_mode"
+  prompt_mode_applied="$(printf '%s' "$_pm_derive_json" | python3 -c 'import sys,json; print(json.load(sys.stdin)["prompt_mode_applied"])')"
+  prompt_mode_reason="$(printf '%s' "$_pm_derive_json" | python3 -c 'import sys,json; print(json.load(sys.stdin)["prompt_mode_reason"])')"
+  # Binding guard: the transmitted canonical prompt MUST carry a renderer stamp, and its
+  # FULL rendered shape must equal what the RESOLVED dispatch derives. Comparing only
+  # prompt_mode_applied is insufficient (falsification finding [P1]): a stale render — e.g.
+  # rendered agentic-lean for a direct-run seat (lean_variant=lean-run-enumerated), then the
+  # intent tightened to evidence_cap=static-inspection WITHOUT re-rendering — keeps
+  # applied=agentic-lean while the transmitted variant (and its "MAY run" instruction)
+  # contradicts the static-seat contract and can recreate the #87 timeout/capability
+  # mismatch. So bind prompt_mode_applied, prompt_mode_reason, renderer_version, and
+  # lean_variant (derived vs stamped) AND the role (stamped vs the dispatch lens). Fail
+  # closed BEFORE provider execution on a missing stamp or any shape mismatch.
+  if ! _pm_stamp_json="$(python3 "$script_dir/_lib/prompt_render.py" stamp --prompt-file "$canonical_prompt_abs")"; then
+    echo "dispatch-family-review: dispatch-intent declares prompt_mode=$intent_prompt_mode but the prompt at $prompt_path_rel carries no valid renderer stamp; render it with scripts/_lib/prompt_render.py before dispatch" >&2
+    exit 1
+  fi
+  if ! _pm_bind_diag="$(python3 - "$_pm_derive_json" "$_pm_stamp_json" "$lens" <<'PY'
+import sys, json
+derive = json.loads(sys.argv[1]); stamp = json.loads(sys.argv[2]); lens = sys.argv[3]
+problems = []
+for k in ("prompt_mode_applied", "prompt_mode_reason", "renderer_version", "lean_variant"):
+    if str(derive.get(k)) != str(stamp.get(k)):
+        problems.append(f"{k}: derived={derive.get(k)!r} != stamped={stamp.get(k)!r}")
+# A prompt rendered for another role must not be dispatched here. Tolerate an empty
+# lens (not every caller sets one) and an absent stamp role.
+if lens and stamp.get("role") not in (None, "", lens):
+    problems.append(f"role: stamped={stamp.get('role')!r} != dispatch-lens={lens!r}")
+if problems:
+    print("; ".join(problems))
+    sys.exit(1)
+PY
+)"; then
+    echo "dispatch-family-review: prompt-mode binding mismatch — the transmitted prompt's renderer stamp disagrees with the mode derived from the resolved dispatch [$_pm_bind_diag]; re-render the prompt against the resolved family/execution-cli/evidence-cap/role" >&2
+    exit 1
+  fi
+  # Trust boundary (B.1 / D.2 advisory + [P1] falsification findings). The binding above
+  # verifies the RENDERER's declared shape (applied mode + reason + renderer_version +
+  # lean_variant + role) equals what the RESOLVED dispatch derives — catching stale
+  # renders (e.g. a cap strengthened after render) and prompt_mode-declared-but-unrendered
+  # prompts. It does NOT cryptographically attest the prompt BYTES: the orchestrator that
+  # renders + dispatches is trusted for the prompt content, and scripts/_lib/
+  # prompt_render.py's render() itself fails closed if an EXEC-ENVELOPE delimiter survives,
+  # so a renderer-produced prompt is structurally clean by construction. A renderer-emitted
+  # digest of the rendered region, recomputed and compared at dispatch, is noted as future
+  # work. (An earlier unrestricted delimiter byte-grep was reverted at D.2: it
+  # false-positived on any prompt legitimately quoting the delimiter.)
 fi
 
 # ---- R-2 / R-9: resolve --model auto via per-family selection rule --
@@ -5514,6 +5622,7 @@ python3 - \
   "$dispatch_timeout_seconds" \
   "$dispatch_timed_out" \
   "${intent_route_resolution_sha256:-}" \
+  "${prompt_mode_requested:-}" "${prompt_mode_applied:-}" "${prompt_mode_reason:-}" \
 <<'PY'
 import sys, yaml, os, json, tempfile, shutil
 (_script, result_file,
@@ -5564,7 +5673,8 @@ import sys, yaml, os, json, tempfile, shutil
  opencode_promoted_artifact_path, opencode_promoted_artifact_sha256,
  route_attestation_profile_id, route_attestation_evidence_json,
  dispatch_timeout_seconds_arg, dispatch_timed_out_arg,
- route_resolution_sha256_arg) = sys.argv
+ route_resolution_sha256_arg,
+ prompt_mode_requested_arg, prompt_mode_applied_arg, prompt_mode_reason_arg) = sys.argv
 
 entry = {
     "dispatch_id": dispatch_id,
@@ -5640,6 +5750,17 @@ if dispatch_timeout_seconds_arg:
 # presence never changes exit_code/status (a failed dispatch stays failed).
 if route_resolution_sha256_arg:
     entry["route_resolution_sha256"] = route_resolution_sha256_arg
+
+# Issue #87 (i87-lean): record the resolved prompt-mode provenance on the
+# dispatch-RESULT row. Emitted ONLY when the intent declared prompt_mode
+# (prompt_mode_applied set), so legacy result shapes stay byte-compatible and
+# historical dispatches are never reinterpreted. ADVISORY dispatch provenance
+# only: NEVER evidence, trust, receipt, routing, or certification semantics, and
+# deliberately absent from the lifecycle receipt (see the receipt writer below).
+if prompt_mode_applied_arg:
+    entry["prompt_mode"] = prompt_mode_requested_arg or None
+    entry["prompt_mode_applied"] = prompt_mode_applied_arg
+    entry["prompt_mode_reason"] = prompt_mode_reason_arg or None
 
 # Issue #129 (opt-in capture hygiene) — record the finalized-capture metadata
 # and the committed-transcript hash on the dispatch-result row. Present only

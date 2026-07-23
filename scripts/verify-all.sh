@@ -1717,6 +1717,8 @@ python_fixtures=(
   "i124-fb-provider-fallback-state-fixture.py|I124"
   # I129 (#129): opt-in capture hygiene (truncation/gzip) round-trip + verifier rejections.
   "i129-capture-fixture.py|I129"
+  # I87 (#87): substrate-aware prompt-mode renderer + dispatch binding (derive/render/record).
+  "i87-lean-fixture.py|I87"
 )
 for entry in "${python_fixtures[@]}"; do
   IFS='|' read -r py_fixture py_label <<<"$entry"

@@ -92,6 +92,7 @@ file:line in a copy/error-message resource, a test-run reproduction of a
 user-visible failure path. Inspection-only findings without live user-
 facing evidence downgrade to should-fix per P5.
 
+<!-- LLM-DEV:EXEC-ENVELOPE role=product BEGIN -->
 **File-existence verification (v1.3+).** Before claiming a user-visible
 surface, copy resource, or error-message file is absent — or that any
 `grep`/`ls` came up empty — run this three-command attestation and
@@ -110,6 +111,7 @@ and cannot gate phase advance on their own. Addresses folio F-052
 reviewer read the wrong tree state) + F-053 (reviewer reported "file
 missing" when it could not `ls` from its working directory, without
 verifying via git).
+<!-- LLM-DEV:EXEC-ENVELOPE END -->
 
 **Output.** Write to the path in `<ARTIFACT_OUTPUT_PATHS>`. The
 scaffolding below is mandatory; attack vectors within each section are

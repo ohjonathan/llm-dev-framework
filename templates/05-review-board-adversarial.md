@@ -161,6 +161,7 @@ evidence exceeds the cap, so an inflated claim does not survive
 consolidation; declaring the correct class on your side avoids the
 reactive downgrade.
 
+<!-- LLM-DEV:EXEC-ENVELOPE role=adversarial BEGIN -->
 **File-existence verification (v1.3+).** Before claiming a file, path,
 or section is absent -- or that any `grep`/`ls` came up empty -- run
 this three-command attestation and cite the output in your finding:
@@ -222,6 +223,7 @@ upgrade -- the v1.3 meta-consolidator fast-path blocker-count-parity
 rule (Phase 6.1 clarification) does not hide this.
 
 Skip on Phase B (no Phase-C code yet). Addresses folio F-062.
+<!-- LLM-DEV:EXEC-ENVELOPE END -->
 
 ## Provider-limited fallback labeling
 

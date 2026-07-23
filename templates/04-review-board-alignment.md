@@ -61,9 +61,11 @@ deviation and cites authority to override.
   the implementation touched X and Y; the Y touch lacks spec
   authority). The gate catches raw path violations on its own.
 
+<!-- LLM-DEV:EXEC-ENVELOPE role=alignment BEGIN -->
 **Evidence.** Every finding carries an evidence label. An alignment blocker
 cites the exact approved document and line range being violated AND the
 file:line in the artifact that violates it.
+<!-- LLM-DEV:EXEC-ENVELOPE END -->
 
 **Provider-limited fallback labeling (v1.5.x+).** When this Alignment
 review is authored under the user-authorized
