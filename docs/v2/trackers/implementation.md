@@ -165,7 +165,7 @@ be complete.
 | #201 / PR #216 | Advisory falsifier capability benchmark merged and issue closed at `5841ea00`. D.6 remains honestly `withheld`; the verifier-adjacent residual is assigned to the V2-I127 strict-P3 board rather than treated as open route-planner implementation. | `docs/v2/specs/issue-201-falsifier-capability-spec.md`; `manifest/issue-201-falsifier-capability.yaml`; `review-board/issue-201-falsifier-capability-D.6-final-approval.md`; RPUX-2 |
 | #66 | `V2-I66` signed-provenance RFC and threat model. | `V2-I66` row; `docs/r28-r29-signed-provenance-design.md` |
 | #86 | `V2-C2` reviewed-tree coverage binding. | `V2-C2` row; `docs/v2/v2-proposal.md` §§7.1, 7.3, 9 |
-| #87 | Route/capability lean-prompt follow-up. **Move 6 `i87-lean`: implementation drafted 2026-07-22 (branch `claude/i87-lean`, draft PR `Closes #87`; NOT merged; Board C, 0 external rounds, cert HELD; #87 OPEN).** | `V2-RP-2` / route-planner rows; `docs/v2/v2-proposal.md` §§5, 7.2 |
+| #87 | Route/capability lean-prompt follow-up. **Move 6 `i87-lean`: MERGED 2026-07-23 via PR #250 (squash `ee0aab1`); #87 CLOSED/COMPLETED. Board C ADVISORY lifecycle B.1→D.2→D.5 (3/3 rounds), maintainer merge authority, cert HELD.** | `V2-RP-2` / route-planner rows; `docs/v2/v2-proposal.md` §§5, 7.2 |
 | #88, #89, #93 | `V2-C3` state bug closures. | `V2-C3` row; `docs/v2/v2-proposal.md` §7.1 |
 | #90 | `V2-I90` retro-shaped artifact class. | `V2-I90` row; `docs/v2/v2-proposal.md` §§7.4, 14 |
 | #91 | `V2-I91` comment-aware/code-aware grep parser. | `V2-I91` row; `docs/v2/v2-proposal.md` §§7.2, 14 |
