@@ -31,7 +31,7 @@ depends_on:
 | Repository | `ohjonathan/llm-dev-framework` (visibility: **private** — verified via `gh repo view` + anonymous HEAD 404) |
 | Live `origin/main` (base SHA for all Wave-1 lanes) | `66425afb32bf6f2e3290c342add691429e478477` |
 | Release state | **v2.0.3** tagged at `66425af` (annotated tag `v2.0.3`); release is additive; V2-I127 board debt must clear before any v2.1.0 tag |
-| Issue totals (excluding PRs) | **75 total · 57 closed · 18 open** |
+| Issue totals (excluding PRs) | **75 total · 57 closed · 18 open** at the 2026-07-23 reconciliation baseline; **75 · 58 closed · 17 open** live after the Wave-0 #218 closure |
 | Prior 11-issue framing | stale; undercounted by 7 (see below) |
 | Wave-0 authority | local preflight + scoped commit + **#218 closure only**; external transmission, push, PR, merge, tag, release NOT granted |
 
@@ -49,14 +49,15 @@ Live truth adds **`#217, #218, #228, #230, #231, #232, #246`**. Of these:
 - **#230 / #231 / #232** appeared only as *narrative deferrals* of #150 (the PR #229 A/C/D
   follow-ups) with no register rows of their own.
 
-## 57-issue closure audit conclusion
+## Closure audit conclusion (57 at baseline → 58 live)
 
-The 57 closed issues carry sufficient merged implementation and coverage evidence and are **not**
-reopened. One bookkeeping gap is recorded and accepted: **#86 has no GitHub closeout comment**, but
+At the 2026-07-23 reconciliation baseline, **57** issues were closed; the audit finds they carry
+sufficient merged implementation and coverage evidence and are **not** reopened. Wave 0 then closes
+**#218**, so the live closed count is **58** (open drops 18 → **17**). One bookkeeping gap is recorded and accepted: **#86 has no GitHub closeout comment**, but
 its implementation is merged with adequate coverage evidence — it is treated as correctly closed and
 is **not** reopened. No other closed issue requires action.
 
-## Full open-issue register (18) — current source of truth
+## Full open-issue register (18 at the 2026-07-23 baseline; #218 now closed → 17 live open) — current source of truth
 
 URLs are `https://github.com/ohjonathan/llm-dev-framework/issues/<n>`.
 

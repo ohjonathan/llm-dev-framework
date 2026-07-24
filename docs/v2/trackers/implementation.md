@@ -34,8 +34,9 @@ Updated 2026-07-23: `origin/main` is `66425afb` (**v2.0.3** tagged; release-prep
 **Move 6 is COMPLETE (7 of 7 slices merged, all certification HELD).** The current authoritative
 open-issue register is the
 [Wave-0 issue-closure execution ledger](../handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md)
-— **18** open issues (75 total / 57 closed); the earlier 11-issue framing is superseded. #218 is
-closed in issue-closure Wave 0. (Note: "issue-closure Wave 0" is a distinct program from the v2
+— **18** open issues (75 total / 57 closed) at the 2026-07-23 reconciliation baseline; after this
+cycle's #218 closure the live state is **17 open / 58 closed / 75 total**. The earlier 11-issue
+framing is superseded. (Note: "issue-closure Wave 0" is a distinct program from the v2
 contract-freeze wave documented in the "Wave 0 — Contract Freeze" section below — do not conflate
 them.) The V2-I127 board debt must clear before any v2.1.0 tag.
 

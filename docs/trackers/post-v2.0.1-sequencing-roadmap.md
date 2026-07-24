@@ -2,8 +2,9 @@
 
 > **2026-07-23 — Issue-closure Wave 0 supersession.** The current authoritative open-issue
 > register is the [Wave-0 issue-closure execution ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md).
-> Live truth is **18 open issues** (75 total / 57 closed) at `origin/main@66425afb` (v2.0.3
-> tagged). The earlier "11 open issues" framing in this preamble and in the Move-6 closure report
+> The 2026-07-23 reconciliation baseline was **18 open** (75 total / 57 closed) at
+> `origin/main@66425afb` (v2.0.3 tagged); after the Wave-0 #218 closure the live state is
+> **17 open / 58 closed / 75 total**. The earlier "11 open issues" framing in this preamble and in the Move-6 closure report
 > is **stale** — it omitted `#217, #218, #228, #230, #231, #232, #246`. See the ledger for the full
 > register, closure criteria, and the approved four-lane Wave-1 program. (#218 closed in Wave 0.)
 
@@ -68,7 +69,7 @@ the Move-4 closeout note below,
 Scope: **18 open GitHub issues** (this cycle's original framing counted **11** and is now
 superseded — the authoritative register is the
 [Wave-0 issue-closure ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md);
-the 11-issue count omitted #217, #218, #228, #230, #231, #232, #246, and #218 is closed in Wave 0).
+the 11-issue count omitted #217, #218, #228, #230, #231, #232, #246; #218 is closed in Wave 0, leaving **17 live open / 58 closed**).
 The original cycle's 11-issue set was (#66, #126,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
 #216, #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4), #94 closed 2026-07-18 as completed via PR #239 (Move 6 slice 1), #138 closed 2026-07-19 as completed via PR #241 (Move 6 slice 2), #123 closed 2026-07-20 as completed via PR #243 (Move 6 slice 3), #124 closed 2026-07-22 as completed via PR #245 (Move 6 slice 4), #129 closed 2026-07-22 as completed via PR #248 (Move 6 slice 5), #87 closed 2026-07-23 as completed via PR #250 (Move 6 slice 6), and #125 closed 2026-07-23 as completed via PR #253 (Move 6 slice 7 — final; source head `ecd477eb`, squash `67c4d376`); #205–#207 are the 2026-07-09

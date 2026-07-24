@@ -64,6 +64,13 @@ bounded pass; AGY is `blocked` because the framework refuses receipt-bearing dis
 build that was deliberately replaced by the 1.0.8 wrapper). Fewer than three eligible non-author
 families are route-ready → strict-P3 quorum is **not met** (provider-limited).
 
+Note: GLM's `route_ready` status is a *dispatch-path* signal (the live-probe verdict + S6a sidecar).
+The advisory capability probe separately scores GLM's **falsifier role a failure**
+(`5/avoid`, `fixture-workspace-mutated`, ×3) and **builder role a failure** (`39/avoid`,
+`cli-missing`); it scores well only as orchestrator/reviewer/advisor (~81–90). Route-readiness ≠
+role-capability, and advisory scores never count as strict-P3 evidence (SC-2). A reviewer/advisor
+seat is the defensible GLM use; do not read `route_ready` as falsifier-capable.
+
 ## 4. Prepared probe packet (NOT sent)
 
 If bounded external transmission is later authorized, the minimal synthetic probe is:
@@ -116,3 +123,10 @@ actions remain maintainer-deferred; no evidence was upgraded or relabeled. This 
 `input_missing` — provider unavailability was recorded, not treated as a halt. To make strict-P3
 quorum feasible, a certifying AGY (≥1.1.1, with the #198 sandbox regression resolved) or a third
 distinct eligible non-author route would be required.
+
+**`verify-all.sh` reproducibility note.** `verify-all.sh` PASSED in this NeuralWatt-configured
+environment, but `examples/model-routing-opencode-fixture.py` runs **un-gated** — it is not behind
+`LLM_DEV_VERIFY_LIVE_PROBES=1` like its sibling `model-routing-neuralwatt-opencode-live-probe.py` —
+so a default `verify-all.sh` makes a live network call and can hang on a host without provider
+config. This is a **pre-existing framework robustness gap**, not introduced by Wave 0, and gating it
+is product/harness code outside Wave 0's docs-only scope; recommended to track as its own issue.
