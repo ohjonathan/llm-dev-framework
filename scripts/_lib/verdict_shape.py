@@ -297,17 +297,44 @@ def _has_h1_heading(body: str) -> bool:
 def strip_bounded_leading_preamble(
     text: str,
     *,
-    max_lines: int = 8,
-    max_chars: int = 500,
+    max_lines: int = 64,
+    max_chars: int = 6000,
 ) -> Tuple[str, Dict[str, Any]]:
-    """Strip a small Claude-style preamble before YAML frontmatter.
+    """Strip a bounded leading prose preamble before YAML frontmatter.
 
     This is intentionally narrow and side-effect free. It only strips
-    prose before the first standalone `---` when that prose is short and
-    contains no markdown/code-fence shape that could itself be an
+    prose before the first standalone `---` when that prose is bounded
+    and contains NO markdown/code-fence shape that could itself be an
     artifact. Callers use it for raw-transcript promotion candidacy; the
     canonical verifier still requires the promoted bytes themselves to be
     verdict-shaped after stripping.
+
+    Issue #217: the original caps (8 lines / 500 chars) were tuned for a
+    terse "Claude-style" preamble and silently discarded genuine
+    opencode/GLM verdicts wrapped in agent-loop narration. An agentic CLI
+    narrates each read/tool step before emitting the canonical artifact,
+    so a real non-author concurrence or dissent routinely carried tens of
+    lines of leading prose and failed the fence search ("no bounded
+    frontmatter fence") — the F36 `raw_transcript_promoted` path then
+    dropped it as `malformed-output`. The caps are widened to admit that
+    narration while keeping the strip BOUNDED (never unbounded).
+
+    The security posture is unchanged and is what keeps this safe to
+    widen:
+      * Only PROSE is strippable. Any preamble line opening with `#`,
+        ```` ``` ````, or `~~~` fails the markdown-artifact guard and the
+        whole strip is refused — so a smuggled `## Verdict` heading, a
+        code-fenced tool-output impersonation, or any heading-bearing
+        artifact in the discarded region fails CLOSED (a verdict requires
+        a `## Verdict` heading, i.e. a `#` line, which the guard rejects).
+      * The strip targets only the FIRST standalone `---`; the bytes from
+        that fence onward are what the caller re-classifies. Ambiguity,
+        truncation, or a second plausible verdict in the retained region
+        is caught by the full `classify_verdict_shape` gate the caller
+        applies next (and, for AGY, by the transcript terminal binding),
+        never by this helper guessing.
+      * A preamble exceeding the (widened) caps, or with no bounded fence,
+        still returns the input unchanged and unstripped — fail closed.
     """
     if not isinstance(text, str):
         return text, {

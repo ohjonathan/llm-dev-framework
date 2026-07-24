@@ -3559,6 +3559,27 @@ is_promotable_raw_verdict_output() {
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
 }
 
+# Issue #198: true when AGY dispatch STDOUT itself carries a recoverable
+# model review — either a direct verdict-shaped stream or a multiplexed
+# narrated stream whose bounded leading agent-loop preamble (F35 #217
+# widening) strips to a verdict-shaped, H1-bearing artifact. Such a stream
+# is review OUTPUT, so auth/sandbox/listener-shaped text inside it is the
+# reviewer's own prose (a self-referential review OF the health-classifier
+# code), NOT a provider startup failure. A genuine startup failure never
+# produces a review stream — AGY emits an error and no artifact — so its
+# stdout fails this predicate and stays subject to the fatal-stream scan.
+# This is the "recover the multiplexed channel BEFORE classifying provider
+# failure" ordering: it only gates the STDOUT contribution to the fatal
+# classification; STDERR and the wrapper-owned LOG (where real auth/listener/
+# filesystem faults surface) are always scanned, and the promotion path still
+# fully validates F35 + intent binding + hashes before any artifact is used.
+agy_stdout_is_review_stream() {
+  [[ -f "$1" ]] || return 1
+  local shape_json
+  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble,require-h1)"
+  [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+}
+
 # Issue #122 (tactical half): route one provider-CLI attempt either
 # through the process-group timeout watchdog (when --timeout was given)
 # or, by default, exactly as before. scripts/_lib/process_timeout.py
@@ -3888,7 +3909,19 @@ fi
 # these paths.
 agy_fatal_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+  # Issue #198: AGY's dispatch STDOUT is the (possibly multiplexed) model
+  # review stream. When that stream is itself a recoverable review, exclude
+  # it from the fatal-stream scan so a completed self-referential review whose
+  # prose mentions auth/sandbox/listener shapes is not misclassified as a
+  # provider startup failure (which would force exit_code=1 and suppress the
+  # transcript-final recovery below). STDERR and the wrapper-owned LOG are
+  # always scanned, so genuine stdout-only startup auth/listener/filesystem
+  # failures — which never produce a review stream — remain fatal.
+  _agy_fatal_stdout="$raw_stdout"
+  if [[ -f "$raw_stdout" ]] && agy_stdout_is_review_stream "$raw_stdout"; then
+    _agy_fatal_stdout=""
+  fi
+  if class="$(agy_dispatch_fatal_class "$_agy_fatal_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
     agy_fatal_class="$class"
     if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
       exit_code=1

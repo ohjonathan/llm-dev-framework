@@ -265,6 +265,18 @@ case "$1" in
         echo "CLI failed to start - listen tcp 127.0.0.1:0: bind: operation not permitted" >&2
         exit 1
         ;;
+      auth_stdout_only_startup)
+        # Issue #198 (preserve genuine failures): AGY fails to authenticate
+        # at dispatch startup and emits the auth error ONLY on stdout — no
+        # stderr, no log auth line, and NO model review. Because stdout is
+        # not a recoverable review stream, the fatal-stream scan still reads
+        # it and must classify auth-unavailable. This proves the review-
+        # stream exclusion does NOT over-recover a true startup-auth failure.
+        write_agy_log "agy fixture log: auth_stdout_only_startup"
+        echo "error getting token source: You are not logged into Antigravity."
+        echo "login required"
+        exit 1
+        ;;
       auth_noise_recovered|auth_failure_after_success|auth_stderr_after_log_recovery)
         if [[ "$mode" == "auth_noise_recovered" || "$mode" == "auth_stderr_after_log_recovery" ]]; then
           write_agy_log "error getting token source: You are not logged into Antigravity."
@@ -407,10 +419,45 @@ Approve
 '''
 if mode == "multiplexed_bad_frontmatter":
     terminal = terminal.replace("role: peer", "role: adversarial")
+if mode == "multiplexed_self_referential_authprose":
+    # Issue #198: a COMPLETED self-referential review whose own prose (and
+    # agent-loop narration) quote the exact auth-failure shapes it is
+    # reviewing. Those strings are review CONTENT, not a provider startup
+    # failure. The dispatch must recover this as agy_transcript_final and
+    # must NEVER classify it auth-unavailable off its own review stdout.
+    terminal = '''---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-substrate-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+# AGY health-classifier review
+
+## Summary
+
+This review covers the auth-unavailable classification path. The classifier
+must treat a provider "authentication required" line, a "You are not logged
+into Antigravity" line, and "credentials unavailable" as startup failures, and
+must keep a "login required" line fatal when it comes from stderr or the log.
+This prose deliberately quotes those shapes; it is review content, not a
+provider failure, and the wrapper must recover it as a terminal review.
+
+## Verdict
+
+Approve
+'''
 prefix = [
     "I will inspect the bounded fixture surfaces.",
     "I will validate the final response contract.",
 ]
+if mode == "multiplexed_self_referential_authprose":
+    prefix = [
+        "I will inspect the auth-unavailable classification path.",
+        "I will confirm login required and credentials unavailable stay fatal on stderr and the log.",
+    ]
 rows = [
     {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[0]},
     {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[1]},
@@ -1496,6 +1543,58 @@ def case_transcript_final_sidecar(tmp: Path, agy_bin: Path) -> None:
     passed("transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed")
 
 
+def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -> None:
+    """Issue #198 (input-provenance): a COMPLETED self-referential review whose
+    own prose and agent-loop narration quote auth-failure shapes must recover
+    as agy_transcript_final and never be misclassified auth-unavailable off its
+    own review stdout. Before the fix, the AGY fatal-stream scan read the
+    review stdout, matched the auth pattern in the reviewer's prose, forced
+    exit_code=1, and suppressed the transcript-final recovery — dropping a
+    genuine completed review as a provider failure."""
+    reviews = tmp / "transcript-final-authprose" / "reviews"
+    home = tmp / "transcript-final-authprose" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_self_referential_authprose",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("self-referential-authprose wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("self-referential-authprose result", "expected one result row", proc)
+    problems: list[str] = []
+    if entry.get("status") != "completed":
+        problems.append(f"status={entry.get('status')!r} (auth-shaped review prose must not fail the review)")
+    if entry.get("artifact_source") != "agy_transcript_final":
+        problems.append(f"source={entry.get('artifact_source')!r} (expected agy_transcript_final recovery)")
+    if entry.get("agy_dispatch_fatal_class") == "auth-unavailable":
+        problems.append("review prose was misclassified as an auth-unavailable provider failure")
+    if entry.get("agy_dispatch_fatal_class"):
+        problems.append(f"unexpected fatal class {entry.get('agy_dispatch_fatal_class')!r} on a completed review")
+    if "agy auth login" in proc.stderr:
+        problems.append("a completed self-referential review must not recommend auth login")
+    # The recovered artifact must be the reviewer's prose (proving a REVIEW was
+    # recovered), not an empty/failure surface.
+    if artifact.is_file():
+        body = artifact.read_text(encoding="utf-8", errors="replace")
+        if "authentication required" not in body or "## Verdict" not in body:
+            problems.append("recovered artifact is not the self-referential review prose")
+    else:
+        problems.append("recovered artifact missing")
+    if problems:
+        fail("self-referential-authprose", "; ".join(problems), proc)
+    shutil.rmtree(home, ignore_errors=True)
+    passed("self-referential-authprose: completed review recovered, not misclassified auth-unavailable")
+
+
 def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
     """Auth-status output cannot pollute print transcript marker evidence."""
     reviews = tmp / "auth-status-log-isolation" / "reviews"
@@ -1993,6 +2092,7 @@ def main() -> int:
         case_transient_auth_noise_recovered(tmp, agy_bin)
         case_transcript_path_safety(tmp)
         case_transcript_final_sidecar(tmp, agy_bin)
+        case_transcript_final_self_referential_authprose(tmp, agy_bin)
         case_auth_status_log_isolation(tmp, agy_bin)
         case_log_replacement_after_capture(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)
@@ -2046,6 +2146,13 @@ def main() -> int:
         case_dispatch_fatal_class(
             tmp, agy_bin, "auth_stderr_after_log_recovery",
             "auth-unavailable", "auth-stderr-after-log-recovery",
+        )
+        # Issue #198 (preserve genuine failures / don't over-recover): a
+        # startup-auth failure that emits auth text ONLY on stdout, produces
+        # no review stream, must stay auth-unavailable.
+        case_dispatch_fatal_class(
+            tmp, agy_bin, "auth_stdout_only_startup",
+            "auth-unavailable", "auth-stdout-only-startup",
         )
         case_literal_model_rejected(tmp, agy_bin)
         case_forged_snapshot_rejected(tmp)
