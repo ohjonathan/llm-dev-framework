@@ -28,7 +28,7 @@ depends_on:
 
 | Fact | Value |
 |---|---|
-| Repository | `ohjonathan/llm-dev-framework` (visibility: **public**) |
+| Repository | `ohjonathan/llm-dev-framework` (visibility: **private** — verified via `gh repo view` + anonymous HEAD 404) |
 | Live `origin/main` (base SHA for all Wave-1 lanes) | `66425afb32bf6f2e3290c342add691429e478477` |
 | Release state | **v2.0.3** tagged at `66425af` (annotated tag `v2.0.3`); release is additive; V2-I127 board debt must clear before any v2.1.0 tag |
 | Issue totals (excluding PRs) | **75 total · 57 closed · 18 open** |
@@ -122,10 +122,12 @@ URLs are `https://github.com/ohjonathan/llm-dev-framework/issues/<n>`.
 
 ## Authority boundaries (binding on the whole program)
 
-- **External transmission** of prompts/repository context to any provider (AGY, OpenCode/NeuralWatt,
-  Codex) is **not authorized** in Wave 0; all external provider routes are
-  `unprobed_authorization_required` (see the provider preflight). Bounded probes require an explicit
-  later authorization.
+- **External transmission** of prompts/repository context to any provider was later authorized as
+  **bounded synthetic probes (2026-07-24, no secrets)**. Probes ran (see the provider preflight):
+  GLM via opencode/NeuralWatt is `route_ready` (S6a sidecar), codex is CLI-ready but
+  route-dispatch-unverified, and AGY is `blocked` (`version_incompatible`; no ≥1.1.1 available).
+  **Fewer than three eligible non-author families are route-ready → strict-P3 quorum is NOT met**;
+  Wave 0 is on the **provider-limited** path (maintainer-accepted 2026-07-24), certification HELD.
 - **Release authority is maintainer-deferred:** no push, no draft PR, no PR ready/merge, no tag, no
   release, no force-push. The only GitHub write authorized in Wave 0 is the closure of **#218**.
 - No issue other than #218 is modified or closed in Wave 0.

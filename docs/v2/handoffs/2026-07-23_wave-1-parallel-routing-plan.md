@@ -60,10 +60,13 @@ contract set, not a stale branch.
 
 ## Authorization gates
 
-- **External transmission** (prompts/repo context to AGY, OpenCode/NeuralWatt, Codex) is **not yet
-  authorized**; all provider routes are `unprobed_authorization_required` (see the
-  [provider preflight](../../../review-board/issue-closure-wave-0-provider-capability-preflight.md)).
-  Strict-P3 quorum feasibility is undetermined until bounded probes are authorized and run.
+- **External transmission** (bounded synthetic probes, no secrets) was authorized 2026-07-24 and the
+  probes ran (see the
+  [provider preflight](../../../review-board/issue-closure-wave-0-provider-capability-preflight.md)):
+  **GLM `route_ready`, codex CLI-ready/route-unverified, AGY `blocked` (version_incompatible)**.
+  Fewer than three eligible non-author families are route-ready, so **strict-P3 quorum is not met**
+  and the lanes run on the provider-limited fallback path with certification HELD until a certifying
+  AGY (≥1.1.1) or a third eligible route becomes available.
 - **Strict-P3 quorum** requires ≥ 3 distinct route-ready non-author families; AGY at 1.0.8 is below
   the 1.1.1 certifying gate and is a known readiness risk. Where quorum is not met, lanes take the
   provider-limited fallback path (`provider_limited_fallback_complete; …`) with certification HELD.

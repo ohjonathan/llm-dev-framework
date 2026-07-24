@@ -2,14 +2,16 @@
 
 `deliverable_id: issue-closure-wave-0`
 `base_sha: 66425afb32bf6f2e3290c342add691429e478477`
-`external_transmission_authorization: not_granted`
-`date: 2026-07-23`
+`external_transmission_authorization: granted_bounded_synthetic (2026-07-24)`
+`date: 2026-07-23 (probes executed 2026-07-24)`
 
-This preflight records **local** provider tooling state and prepares — but does **not** execute —
-external capability probes. No prompt or repository content was transmitted to any provider. Per
+This preflight records local provider tooling state and, after the maintainer authorized bounded
+synthetic probes (2026-07-24), the results of those probes. Only synthetic, non-secret data was
+transmitted; no repository source, credential value, `.env`, or private configuration was sent. Per
 Addendum 3 §1, route health is recorded **per account/provider/family/model/connector**; a
 provider-wide or slice-wide availability boolean is forbidden and is not used here. Capability
-probes are **not** lifecycle reviews and never count as strict-P3 evidence.
+probes are **not** lifecycle reviews and never count as strict-P3 evidence (SC-2: capability scores
+never promote trust). **Terminal disposition: provider-limited** (maintainer-accepted 2026-07-24).
 
 ## 1. Local tooling inventory (versions; no credential values)
 
@@ -52,13 +54,15 @@ because external transmission is unauthorized). A successful bare-CLI response a
 
 | Route key | Family | Model | Connector / dispatch path | Account/creds | Local health signal | Status |
 |---|---|---|---|---|---|---|
-| `codex` | GPT / OpenAI (codex-cli) | (per board plan) | direct-exec via `codex` CLI | `OPENAI_API_KEY` unset locally; codex-cli 0.144.6 present | CLI present; not exercised | **`unprobed_authorization_required`** |
-| `gemini_via_agy` | Gemini | (per board plan) | `agy` CLI → `dispatch-family-review.sh` | AGY 1.0.8 (**< 1.1.1 gate**) | CLI present but version-gated | **`unprobed_authorization_required`** (readiness risk: version below certifying gate) |
-| `glm_via_opencode_neuralwatt` | GLM (attested-third-party; S6a profile `neuralwatt-opencode-glm-5-2-v1`) | glm-5.2 | `opencode` → NeuralWatt → `dispatch-family-review.sh` | `NEURALWATT_API_KEY` + `NEURALWATT_BASE_URL` configured | opencode 1.18.4 present; creds present | **`unprobed_authorization_required`** |
+| `codex` | GPT / OpenAI (codex-cli) | (per board plan) | direct-exec via `codex` CLI | codex-cli 0.144.6 present | cli-probe: canonical flags confirmed; capability-assess is NeuralWatt-catalog-only so codex was not route-dispatched | **`cli_ready — route dispatch unverified`** |
+| `gemini_via_agy` | Gemini | (per board plan) | `agy` CLI → `dispatch-family-review.sh` | AGY 1.0.8 (**< 1.1.1 gate**) | cli-probe HALT `google-family-agy-unavailable` (`agy_status=version_incompatible`); framework refuses receipt-bearing dispatch below 1.1.1 | **`blocked`** |
+| `glm_via_opencode_neuralwatt` | GLM (attested-third-party; S6a profile `neuralwatt-opencode-glm-5-2-v1`) | glm-5.2 | `opencode` → NeuralWatt → `dispatch-family-review.sh` | `NEURALWATT_API_KEY` + `NEURALWATT_BASE_URL` configured | live-probe PASS: glm-5.2 produced a verdict + S6a sidecar via the supported path | **`route_ready`** |
 
-Every external route is `unprobed_authorization_required` — **not** `unavailable`. The AGY version
-shortfall is recorded as a readiness risk, not as the route's status, because the route was not
-probed.
+Route-ready count = **1** (GLM). codex is CLI-ready but produced no board-dispatch evidence in this
+bounded pass; AGY is `blocked` because the framework refuses receipt-bearing dispatch at 1.0.8 and
+**no ≥1.1.1 build exists locally** (highest on disk is 1.1.0 — below the gate and the #198-buggy
+build that was deliberately replaced by the 1.0.8 wrapper). Fewer than three eligible non-author
+families are route-ready → strict-P3 quorum is **not met** (provider-limited).
 
 ## 4. Prepared probe packet (NOT sent)
 
@@ -88,9 +92,27 @@ If bounded external transmission is later authorized, the minimal synthetic prob
 - Strict-P3 quorum requires **≥ 3 distinct route-ready non-author families**. With zero routes
   probed, quorum feasibility is **undetermined** (not "infeasible", not "feasible").
 
-## 6. Disposition
+## 6. Executed bounded probes (2026-07-24)
 
-`external_transmission_authorization: not_granted` → all three routes remain
-`unprobed_authorization_required`; no probe was executed; strict-P3 quorum feasibility is
-undetermined pending authorization. This is the authorization-limited path — provider unavailability
-was **not** treated as `input_missing`.
+Maintainer authorized bounded synthetic probes; the following ran in the Wave-0 worktree. Only
+synthetic, non-secret data was transmitted.
+
+| Probe | Scope | Result |
+|---|---|---|
+| `scripts/cli-probe.sh` | local, no transmission | exit 1 — codex/opencode canonical flags OK; **AGY HALT `google-family-agy-unavailable` (`version_incompatible`)** |
+| `examples/model-routing-neuralwatt-opencode-live-probe.py` | GLM/qwen via opencode→NeuralWatt (synthetic) | **exit 0 — glm-5.2 + S6a sidecar PASS**, qwen PASS |
+| `scripts/llm-dev capability assess --mode live` | advisory NeuralWatt-catalog capability scoring | exit 0 — GLM/Kimi/Qwen ~90 (advisory); **falsification recommendation `unavailable`, 0/3 families** completed the seeded contracts. Report of record: `docs/reports/model-capability/cap-20260724T063514Z.md` (committed); raw `.json` + transcripts preserved locally under `.llm-dev/capability-runs/` (uncommitted). Note: the `llm-dev capability assess` run scaffolded untracked helper files `scripts/model-capability-cli.py` + `examples/model-capability-cli-fixture.py` — left untracked, out of Wave-0 scope. |
+
+Advisory capability scores never promote trust (SC-2) and are not lifecycle evidence.
+
+## 7. Disposition
+
+`external_transmission_authorization: granted_bounded_synthetic`. GLM (`route_ready`) is the only
+family with verifier-recognized route evidence; codex is CLI-ready but route-dispatch-unverified;
+AGY is `blocked` (`version_incompatible`, no ≥1.1.1 available). **Fewer than three eligible
+non-author families are route-ready → strict-P3 quorum is NOT met.** Per the maintainer decision
+(2026-07-24), Wave 0 takes the **provider-limited** path: certification is HELD and all release
+actions remain maintainer-deferred; no evidence was upgraded or relabeled. This is not
+`input_missing` — provider unavailability was recorded, not treated as a halt. To make strict-P3
+quorum feasible, a certifying AGY (≥1.1.1, with the #198 sandbox regression resolved) or a third
+distinct eligible non-author route would be required.
