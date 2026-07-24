@@ -1,5 +1,13 @@
 # Tracker — post-v2.0.1 open-issue sequencing roadmap
 
+> **2026-07-23 — Issue-closure Wave 0 supersession.** The current authoritative open-issue
+> register is the [Wave-0 issue-closure execution ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md).
+> The 2026-07-23 reconciliation baseline was **18 open** (75 total / 57 closed) at
+> `origin/main@66425afb` (v2.0.3 tagged); after the Wave-0 #218 closure the live state is
+> **17 open / 58 closed / 75 total**. The earlier "11 open issues" framing in this preamble and in the Move-6 closure report
+> is **stale** — it omitted `#217, #218, #228, #230, #231, #232, #246`. See the ledger for the full
+> register, closure criteria, and the approved four-lane Wave-1 program. (#218 closed in Wave 0.)
+
 Authored: 2026-07-09 (holistic post-v2.0.0 review session).
 Updated: 2026-07-10 — v2.0.2 released (PR #209; absorbs V2-I127/#198/#204);
 #210→#211 and #212→#213 landed post-tag; #214 RFC filed. 2026-07-11:
@@ -58,7 +66,11 @@ the Move-4 closeout note below,
 [`docs/logs/2026-07-22_close-i124-fb-move6-slice4.md`](../logs/2026-07-22_close-i124-fb-move6-slice4.md),
 [`docs/logs/2026-07-22_archive-i129-capture-move-6-slice-5-248-merge.md`](../logs/2026-07-22_archive-i129-capture-move-6-slice-5-248-merge.md), and
 [`docs/logs/2026-07-22_close-i129-capture-move-6-slice-5-248-docs-only-co.md`](../logs/2026-07-22_close-i129-capture-move-6-slice-5-248-docs-only-co.md).
-Scope: the 11 open GitHub issues (#66, #126,
+Scope: **18 open GitHub issues** (this cycle's original framing counted **11** and is now
+superseded — the authoritative register is the
+[Wave-0 issue-closure ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md);
+the 11-issue count omitted #217, #218, #228, #230, #231, #232, #246; #218 is closed in Wave 0, leaving **17 live open / 58 closed**).
+The original cycle's 11-issue set was (#66, #126,
 #149, #150, #153, #198, #205–#208, #214 — #201 closed 2026-07-11 via PR
 #216, #121/#122 closed 2026-07-18 via PRs #234/#235 (Move 4), #94 closed 2026-07-18 as completed via PR #239 (Move 6 slice 1), #138 closed 2026-07-19 as completed via PR #241 (Move 6 slice 2), #123 closed 2026-07-20 as completed via PR #243 (Move 6 slice 3), #124 closed 2026-07-22 as completed via PR #245 (Move 6 slice 4), #129 closed 2026-07-22 as completed via PR #248 (Move 6 slice 5), #87 closed 2026-07-23 as completed via PR #250 (Move 6 slice 6), and #125 closed 2026-07-23 as completed via PR #253 (Move 6 slice 7 — final; source head `ecd477eb`, squash `67c4d376`); #205–#207 are the 2026-07-09
 review findings, #208 is the V2-LCP umbrella, #214 the evidence-relocation
@@ -130,6 +142,19 @@ State vocabulary: `pending`, `in_progress`, `awaiting_merge`, `merged`,
 | #129 | 6 / `i129-capture` | **CLOSED/COMPLETED — MERGED via PR #248** (squash `a67f42a`, source head `9e710ad`); advisory board ran (3 rounds), strict-P3 HELD | done — receipt/verifier board slice merged; #129 closed | Orthogonal to #214's relocation RFC. Opt-in, default-off capture hygiene (deterministic head/tail truncation + gzip, finalized & hashed before the receipt append) + additive `transcript_or_log_sha256`/`capture_hygiene` receipt metadata + additive `verify-lifecycle`/`verify-family-dispatch` checks; default-off byte-for-byte compatible; every historical receipt/artifact unchanged; no schema-version bump. Full receipt/verifier Board C — maintainer-authorized ADVISORY, provider-limited board ran **B.1 → D.2 → D.5 (3 external rounds, ceiling)**; only gemini/AGY (advisory, 1.0.8) completed, codex route-degraded every round, glm/NeuralWatt creds-absent → **strict-P3 quorum never reached, HELD / not claimed** (no `strict_p3_review_complete`). All advisory findings + two maintainer PR-review falsification passes (R1: 4 P1 + 3 P2; R2: 3 residual) fixed on the branch (local corrections, NOT lifecycle-board rounds). **MERGED 2026-07-22 under explicit maintainer merge authority, certification HELD; #129 CLOSED/COMPLETED** (auto-closed by `Closes #129`). | **MERGED — cert HELD; #129 closed** |
 | #87 | 6 / `i87-lean` | closed | Board-C prompt-mode slice merged; close | Explicit implementation target | **MERGED 2026-07-23 — PR #250 squash `ee0aab1`; #87 CLOSED/COMPLETED.** Board C ADVISORY lifecycle B.1→D.2→D.5 ran (3 of 3 rounds, ceiling; codex arc RequestChanges→RequestChanges→Approve; glm auth-401-403, gemini AGY-1.0.8 → quorum never reached) + 1 falsification correction pass (P1a/P1b/P2); maintainer merge authority, cert HELD (not certified) |
 | EH-15-C | 6 / `i125-eh15c` | open | Selected low-false-positive lints merged; mark complete | Shares one verifier slice with #125. **2026-07-23: implemented in the `i125-eh15c` draft PR — the crisp raw-`sqlite3.connect` guard is PROMOTED to a global `verify-*` lint; the fuzzy swallowed-capability-probe is REJECTED (semantic guessing / ubiquitous benign idioms), left as a per-deliverable fixture + convention. MERGED in PR #253 (squash `67c4d37`); EH-15-C COMPLETE.** | complete (PR #253 `67c4d37`); cert HELD |
+| #218 | Wave 0 / `issue-closure-wave-0` | open | Redaction fix verified on main; close | **CLOSED (completed) in Wave 0.** Fix landed at commit `dc11fb5d` via PR #216 (`route_redaction.py` `RECORD_HIGH_ENTROPY_SUPPRESSED_FIELDS` gains `superseded_by_run_id`/`supersedes_run_ids` + fixture cases); `examples/model-routing-redaction-fixture.py` passes (suppresses both run-lineage fields, still rejects `sk-live-*`); evidence closeout comment posted. | closed |
+| #217 | Wave 1 / route-reliability (Lane A) | open | Verdict-extraction fix merged; close | Registered by the [Wave-0 ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md). Companion to #218; widen `strip_bounded_leading_preamble` caps so genuine opencode/GLM verdicts are not dropped as `malformed-output`. Paired with #198. | pending |
+| #228 | Wave 1 / dispatch-controls (Lane B) | open | Treadmill-convergence guard merged; close | Registered by the Wave-0 ledger. Bound the unbounded new-blocker review treadmill so diminishing-value iterations cannot be represented as convergence. Paired with #246. Governs later certification waves. | pending |
+| #246 | Wave 1 / dispatch-controls (Lane B) | open | Concurrency-by-construction merged; close | Registered by the Wave-0 ledger. Unique `dispatch_batch_id` per concurrent wave + mechanically-truthful overlap proof (follow-up to #16/F37). Paired with #228. Governs later certification waves. | pending |
+| #230 | later wave / scanner cluster | open | YAML `#`-boundary slice merged; close | Registered by the Wave-0 ledger (previously only narrative under #150). PR #229 A/C/D deferral: separate YAML/TOML/INI hash-comment boundaries from shell; `(#token` YAML-scalar regression. | pending |
+| #231 | later wave / scanner cluster | open | Engine-parity slice merged; close | Registered by the Wave-0 ledger. PR #229 deferral: make code-region re-test engine-equivalent to `git grep` for GNU escapes; host-dependent regression. | pending |
+| #232 | later wave / scanner cluster | open | Command-substitution boundary slice merged; close | Registered by the Wave-0 ledger. PR #229 deferral: preserve shell word content after `$(...)`/`$((...))` before `#`; `)#token` regression. | pending |
+
+> **2026-07-23 (Wave 0 reclassification):** #126 (row above, Move-5 `i126-advr`) and #214 (Move-5
+> `i214-rfc`) are re-scoped as **Wave-1 Lane C (production-path gate)** and **Wave-1 Lane D
+> (evidence-location RFC)** respectively; their existing rows stand as history and the
+> [Wave-0 ledger](../v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md) is
+> authoritative for their current placement.
 
 The evidence cell must ultimately contain the merge SHA or decision record,
 literal lifecycle status, D.6 result, and issue/PR terminal state.

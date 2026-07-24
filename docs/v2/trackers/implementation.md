@@ -30,6 +30,16 @@ above the route-planner tracker and keeps two things explicit:
 
 ## Status Summary
 
+Updated 2026-07-23: `origin/main` is `66425afb` (**v2.0.3** tagged; release-prep PR #256).
+**Move 6 is COMPLETE (7 of 7 slices merged, all certification HELD).** The current authoritative
+open-issue register is the
+[Wave-0 issue-closure execution ledger](../handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md)
+— **18** open issues (75 total / 57 closed) at the 2026-07-23 reconciliation baseline; after this
+cycle's #218 closure the live state is **17 open / 58 closed / 75 total**. The earlier 11-issue
+framing is superseded. (Note: "issue-closure Wave 0" is a distinct program from the v2
+contract-freeze wave documented in the "Wave 0 — Contract Freeze" section below — do not conflate
+them.) The V2-I127 board debt must clear before any v2.1.0 tag.
+
 Updated 2026-07-11: `main` and `origin/main` are `35e97bb3`; v2.0.2 is
 `14ae340f`. V2-I96 merged through PR #177 (`c74398a6`), V2-I127 merged through
 PR #199 (`a2832fb3`) and shipped in v2.0.2, and #201 closed through PR #216
@@ -244,6 +254,11 @@ resolver FSM and must be reconciled against the §6.5 "three separate mechanisms
 before acceptance.
 
 ## Wave 0 — Contract Freeze (complete; certified 2026-06-27)
+
+> **Disambiguation:** this "Wave 0" is the **v2 contract-freeze** wave (the gated barrier that froze
+> the five v2 state contracts, certified 2026-06-27). It is **not** the later **issue-closure
+> Wave 0** (2026-07-23) whose scope is inventory reconciliation + #218 closure + Wave-1 handoffs; see
+> the [Wave-0 issue-closure execution ledger](../handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md).
 
 **Mode label:** `framework lifecycle`. The per-wave Orchestrator owns these rows; workers author the
 deliverables (P1). Canonical runbook: `docs/v2/orchestrator-prompts/wave-0-contract-freeze.md`.
