@@ -1,0 +1,79 @@
+# Wave 1 · Lane B — Dispatch Controls — EXTERNAL REVIEW-PACKET MANIFEST
+#
+# PREPARED, NOT SENT. This manifest is an immutable description of the external
+# review packet that WOULD be dispatched for #228 / #246. The implementation
+# orchestrator's authority envelope FORBIDS any external/provider transmission,
+# so this packet is staged for a maintainer / meta-orchestrator to dispatch
+# under a satisfied authorization gate. Nothing here has been transmitted.
+#
+# Provider posture at preparation time (HARD): provider-limited — only GLM is
+# route_ready; the strict-P3 non-author quorum (≥3 eligible families) is
+# UNAVAILABLE; certification is HELD. This packet therefore CANNOT satisfy
+# strict-P3 and MUST NOT be relabeled as such.
+review_packet:
+  deliverable_id: wave-1-dispatch-controls
+  lane: "Lane B — Dispatch Controls"
+  issues: ["#228", "#246"]
+  prepared_by_role: implementation-orchestrator
+  prepared_by_family: claude   # author family — EXCLUDED from every countable review seat
+  transmission_status: not-sent
+  transmission_authorization: required   # maintainer / meta-orchestrator gate
+  private_context: true                  # repo is private working context; do not expose to public routes without GIT_GUARD_REASON
+
+  source:
+    branch: codex/wave-1-dispatch-controls
+    base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a   # live main (PR #257 merged)
+    commit: "<single lane commit HEAD at dispatch time>"   # recorded by the meta-orchestrator when the packet is dispatched
+    diff: "git diff 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..codex/wave-1-dispatch-controls"
+
+  # Exact files under review (the whole lane diff).
+  files:
+    - path: scripts/verify-circuit-breaker.sh
+      role: implementation
+      note: "#228 bounded circuit breaker — review-cycle + attempt budgets, treadmill exhaustion (exit 3), single non-renewing human override"
+    - path: scripts/dispatch-family-review.sh
+      role: implementation
+      note: "#246 per-invocation wave nonce on auto dispatch_batch_id (collision fix); ~lines 283, 6072"
+    - path: scripts/verify-dispatch-wave.sh
+      role: implementation
+      note: "#246 new verifier — mechanical overlap proof + batch-id-collision + seat/parent-window/receipt reconciliation"
+    - path: scripts/verify-all.sh
+      role: registration
+      note: "registers the two deterministic fixture drivers"
+    - path: examples/circuit-breaker-bound-fixture.sh
+      role: fixture-driver
+    - path: examples/circuit-breaker-bound-fixtures/
+      role: fixture-data
+    - path: examples/dispatch-wave-fixture.sh
+      role: fixture-driver
+    - path: examples/dispatch-wave-fixtures/
+      role: fixture-data
+    - path: manifests/wave-1-dispatch-controls-review-packet.yaml
+      role: review-packet-manifest
+
+  # Provider/family routing intent. GLM is the only route_ready family; codex
+  # and gemini routes are recorded as blocked so 2-of-3 is NOT upgraded to
+  # strict-P3.
+  intended_routes:
+    - family: glm
+      route_ready: true
+      seat: external-review
+    - family: codex
+      route_ready: false
+      blockage: "route not ready at preparation time (provider-limited)"
+    - family: gemini
+      route_ready: false
+      blockage: "route not ready at preparation time (provider-limited)"
+
+  # Expected evidence paths the dispatch would produce (none exist yet — no
+  # dispatch has occurred).
+  expected_capture_paths:
+    intent: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-intent.yaml
+    result: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-result.yaml
+    receipt: review-board/receipts.yaml
+    raw_output: review-board/captures/wave-1-dispatch-controls-B.1-<family>.<capture-id>.txt
+
+  terminal_note: >-
+    External transmission is NOT authorized for this role. Terminal state is
+    local implementation + deterministic local validation + one scoped local
+    commit. strict-P3 is NOT claimed; certification remains HELD.

@@ -2137,6 +2137,33 @@ else
 fi
 echo
 
+# V2-I228 (#228): bounded circuit breaker. Drives verify-circuit-breaker.sh
+# over a must-fire/must-pass corpus proving an UNBOUNDED new-blocker treadmill
+# is detected and halts (exit 3) instead of silently "converging"; new blocker
+# IDs cannot reset the review-cycle/attempt budgets; and exactly one narrow,
+# attributable, non-renewing human override extends the budget once.
+echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
+if bash "$bundle/examples/circuit-breaker-bound-fixture.sh"; then
+  :
+else
+  failed+=("circuit-breaker-bound-fixture.sh")
+fi
+echo
+
+# V2-I246 (#246): concurrency-by-construction. Drives verify-dispatch-wave.sh
+# over a wave-ledger corpus (a claimed concurrent wave that actually overlapped
+# passes; a label-only claim fires; batch-id collision / seat-mismatch /
+# parent-window / receipt reconciliation gaps fire) AND drives the real
+# dispatch-family-review.sh (provider-free) to prove separate sequential
+# invocations no longer share an auto dispatch_batch_id.
+echo "::: dispatch-wave-fixture.sh (V2-I246) :::"
+if bash "$bundle/examples/dispatch-wave-fixture.sh"; then
+  :
+else
+  failed+=("dispatch-wave-fixture.sh")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

@@ -283,6 +283,17 @@ receipt_round=""
 dispatch_batch_id=""
 sequential_dispatch_caveat_reason=""
 sequential_dispatch_caveat_timestamp=""
+# V2-I246 (#246): per-INVOCATION wave nonce. A genuinely concurrent wave is
+# owned by ONE parent that passes a shared --dispatch-batch-id to every
+# sibling; the auto-derivation below is only a single-invocation fallback and
+# must NEVER masquerade as a cross-invocation concurrency claim. Before #246
+# the fallback was `auto-<deliverable>-<phase>-round-<n>`, which is byte-
+# identical across separate sequential invocations — two independent runs
+# collided on one batch id and falsely satisfied the parallelism attestation.
+# The nonce (distinct PID per process + timestamp + entropy) guarantees that
+# separate invocations never share an auto batch id; only an explicit parent-
+# supplied --dispatch-batch-id links true siblings.
+wave_invocation_nonce="${LLM_DEV_WAVE_NONCE_OVERRIDE:-$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)}"
 # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
 # the receipt + dispatch_result, while --family stays constrained to
 # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
@@ -6065,7 +6076,13 @@ PY
      && -z "${sequential_dispatch_caveat_reason:-}" ]]; then
     case "$receipt_phase" in
       B.1|B.2|D.2|D.5)
-        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
+        # V2-I246 (#246): append the per-invocation wave nonce so that two
+        # separate sequential invocations of the SAME deliverable/phase/round
+        # can NEVER collide on one auto batch id (the old collision that made
+        # sequential runs look like one concurrent wave). Genuine siblings
+        # still share a batch id only when the parent passes an explicit
+        # --dispatch-batch-id.
+        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}-inv-${wave_invocation_nonce}"
         ;;
     esac
   fi

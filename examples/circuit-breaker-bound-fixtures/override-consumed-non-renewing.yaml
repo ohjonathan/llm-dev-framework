@@ -1,0 +1,28 @@
+# V2-I228 / #228 — a CONSUMED override is non-renewing (grants 0).
+#
+# Identical to override-extends-once.yaml except the single override is
+# marked `consumed: true` — it has already been spent on an earlier
+# extension. A non-renewing override CANNOT buy budget a second time, so it
+# grants 0 additional cycles and the three-round treadmill EXHAUSTS on the
+# review-cycle budget. This proves the override cannot be recycled to run an
+# unbounded treadmill.
+#
+# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
+#   CB-STATE=exhausted ... reason=review-cycle-budget
+circuit_breaker:
+  review_cycle_budget: 3
+  human_override:
+    authorized_by: "operator-jonathan-2026-07-24"
+    reason: "already used on the prior extension; recorded for audit"
+    grants_additional_cycles: 1
+    consumed: true
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["A-1"]
+  - phase: "B.1"
+    round: 2
+    preserved_blocker_ids: ["A-2"]
+  - phase: "B.1"
+    round: 3
+    preserved_blocker_ids: ["A-3"]
