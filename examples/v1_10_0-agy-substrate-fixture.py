@@ -26,6 +26,19 @@ provenance loop does not cover:
      may recover only from a log-bound, fresh transcript_full terminal model
      response that reconstructs raw stdout exactly and independently passes
      F35 plus intent binding.
+  7. Issue #198 review-stream exclusion (AGY stdout provenance). Two cases
+     cover it and they are NOT interchangeable — B.1 review finding P2-2
+     flagged that conflating them overstates the evidence:
+       * LOAD-BEARING fix verifier —
+         case_transcript_final_self_referential_authprose. Its stdout IS a
+         verdict-shaped review, so it takes the exclusion branch; reverting
+         the fix flips it to a failed auth-unavailable dispatch.
+       * NEGATIVE over-permissiveness guard — the auth_stdout_only_startup
+         stub mode. It passes with or without the fix (an auth-only stdout is
+         never F35 verdict_shaped, so the exclusion branch is never taken).
+         It guards forward against agy_stdout_is_review_stream() being
+         loosened until a real startup failure gets over-recovered.
+     Only the first is evidence that the #198 fix works.
 
 The fixture stubs the AGY binary as a small shell script whose
 behavior is selected by AGY_FIXTURE_MODE. The wrapper resolves the
@@ -266,12 +279,27 @@ case "$1" in
         exit 1
         ;;
       auth_stdout_only_startup)
-        # Issue #198 (preserve genuine failures): AGY fails to authenticate
-        # at dispatch startup and emits the auth error ONLY on stdout — no
-        # stderr, no log auth line, and NO model review. Because stdout is
-        # not a recoverable review stream, the fatal-stream scan still reads
-        # it and must classify auth-unavailable. This proves the review-
-        # stream exclusion does NOT over-recover a true startup-auth failure.
+        # Issue #198 — NEGATIVE OVER-PERMISSIVENESS GUARD (NOT a fix
+        # verifier). AGY fails to authenticate at dispatch startup and emits
+        # the auth error ONLY on stdout — no stderr, no log auth line, and NO
+        # model review. Because stdout is not a recoverable review stream, the
+        # fatal-stream scan still reads it and must classify auth-unavailable.
+        #
+        # HONEST SCOPE (B.1 review finding P2-2): this case passes WITH OR
+        # WITHOUT the #198 exclusion applied, so it does not verify the
+        # inserted fix. agy_stdout_is_review_stream() requires full F35
+        # verdict_shaped and an auth-only stdout is never verdict_shaped, so
+        # the exclusion branch is simply never taken for this input and the
+        # fatal scan sees the unmodified stdout exactly as it did pre-fix.
+        # Its value is FORWARD-looking: it fails if
+        # agy_stdout_is_review_stream() is ever loosened (e.g. to a substring
+        # or "looks like a review" heuristic) to the point that a genuine
+        # stdout-only startup failure gets excluded from the scan and
+        # over-recovered. Keep it.
+        #
+        # The LOAD-BEARING #198 fix verifier is
+        # case_transcript_final_self_referential_authprose() — that one does
+        # take the exclusion branch and does fail if the fix is reverted.
         write_agy_log "agy fixture log: auth_stdout_only_startup"
         echo "error getting token source: You are not logged into Antigravity."
         echo "login required"
@@ -1544,13 +1572,27 @@ def case_transcript_final_sidecar(tmp: Path, agy_bin: Path) -> None:
 
 
 def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -> None:
-    """Issue #198 (input-provenance): a COMPLETED self-referential review whose
-    own prose and agent-loop narration quote auth-failure shapes must recover
-    as agy_transcript_final and never be misclassified auth-unavailable off its
-    own review stdout. Before the fix, the AGY fatal-stream scan read the
-    review stdout, matched the auth pattern in the reviewer's prose, forced
-    exit_code=1, and suppressed the transcript-final recovery — dropping a
-    genuine completed review as a provider failure."""
+    """Issue #198 (input-provenance) — THE LOAD-BEARING #198 FIX VERIFIER.
+
+    A COMPLETED self-referential review whose own prose and agent-loop
+    narration quote auth-failure shapes must recover as agy_transcript_final
+    and never be misclassified auth-unavailable off its own review stdout.
+    Before the fix, the AGY fatal-stream scan read the review stdout, matched
+    the auth pattern in the reviewer's prose, forced exit_code=1, and
+    suppressed the transcript-final recovery — dropping a genuine completed
+    review as a provider failure.
+
+    NON-VACUITY: this is the ONLY #198 case that exercises the inserted
+    exclusion branch (`_agy_fatal_stdout=""` in dispatch-family-review.sh).
+    Its stdout IS a verdict-shaped review stream, so
+    agy_stdout_is_review_stream() returns true and the STDOUT contribution is
+    dropped from the fatal scan. Revert the fix and
+    agy_dispatch_fatal_class becomes "auth-unavailable", the wrapper exits
+    non-zero, and the artifact_source assertion below fails.
+
+    Contrast with the auth_stdout_only_startup stub mode, which is a NEGATIVE
+    over-permissiveness guard and passes with or without the fix (B.1 review
+    finding P2-2). Do not read that case as evidence the fix works."""
     reviews = tmp / "transcript-final-authprose" / "reviews"
     home = tmp / "transcript-final-authprose" / "home"
     intent, result, prompt, artifact = make_intent(reviews)
@@ -2092,6 +2134,10 @@ def main() -> int:
         case_transient_auth_noise_recovered(tmp, agy_bin)
         case_transcript_path_safety(tmp)
         case_transcript_final_sidecar(tmp, agy_bin)
+        # Issue #198 review-stream exclusion — LOAD-BEARING fix verifier.
+        # Fails if the exclusion branch in dispatch-family-review.sh is
+        # reverted. The paired negative guard (auth_stdout_only_startup, which
+        # does NOT verify the fix) is dispatched further down.
         case_transcript_final_self_referential_authprose(tmp, agy_bin)
         case_auth_status_log_isolation(tmp, agy_bin)
         case_log_replacement_after_capture(tmp, agy_bin)
@@ -2147,9 +2193,15 @@ def main() -> int:
             tmp, agy_bin, "auth_stderr_after_log_recovery",
             "auth-unavailable", "auth-stderr-after-log-recovery",
         )
-        # Issue #198 (preserve genuine failures / don't over-recover): a
-        # startup-auth failure that emits auth text ONLY on stdout, produces
-        # no review stream, must stay auth-unavailable.
+        # Issue #198 review-stream exclusion — NEGATIVE GUARD (not a fix
+        # verifier; see finding P2-2). A startup-auth failure that emits auth
+        # text ONLY on stdout and produces no review stream must stay
+        # auth-unavailable. This passes with or without the #198 exclusion,
+        # because an auth-only stdout is never F35 verdict_shaped and so never
+        # takes the exclusion branch. It guards FORWARD against
+        # agy_stdout_is_review_stream() becoming over-permissive. The
+        # load-bearing fix verifier is
+        # case_transcript_final_self_referential_authprose above.
         case_dispatch_fatal_class(
             tmp, agy_bin, "auth_stdout_only_startup",
             "auth-unavailable", "auth-stdout-only-startup",

@@ -300,7 +300,10 @@ def strip_bounded_leading_preamble(
     max_lines: int = 64,
     max_chars: int = 6000,
 ) -> Tuple[str, Dict[str, Any]]:
-    """Strip a bounded leading prose preamble before YAML frontmatter.
+    r"""Strip a bounded leading prose preamble before YAML frontmatter.
+
+    (Raw docstring: the line-ending discussion below quotes backslash
+    escapes literally.)
 
     This is intentionally narrow and side-effect free. It only strips
     prose before the first standalone `---` when that prose is bounded
@@ -335,6 +338,43 @@ def strip_bounded_leading_preamble(
         never by this helper guessing.
       * A preamble exceeding the (widened) caps, or with no bounded fence,
         still returns the input unchanged and unstripped — fail closed.
+
+    Line endings (issue #217 B.1 review finding P2-1). The returned bytes
+    must be a byte-exact suffix of the input (the caller re-hashes them),
+    which is why the slice/rejoin operates on `splitlines(keepends=True)`.
+    But a retained `\r\n` broke fence matching: `_FRONTMATTER_OPEN` is
+    anchored with `$`, which does not match across `\r`, and `\r` is not
+    in `[ \t]` — so `match("---\r\n")` was None while `match("---\n")`
+    matched. A CRLF input therefore skipped the fence search entirely and
+    returned "no bounded frontmatter fence" (fail-closed, never a
+    promotion). Fence and blank-line detection now run against the
+    terminator-free `splitlines()` view, which is index-aligned with the
+    keepends view because both split at identical boundaries; the slice
+    and rejoin still use the keepends view. This mirrors
+    `_split_frontmatter`, which was already CRLF-correct for the same
+    reason, and it generalizes to every line boundary `str.splitlines`
+    recognizes (CR-only included), not just `\r\n`. The
+    markdown-artifact guard is unaffected — it uses `lstrip()`, which
+    already tolerated `\r`.
+
+    HONEST SCOPE of that fix: every current in-repo caller reads its
+    input through Python text mode with universal newlines enabled
+    (`open(path, encoding=...)` / `Path.read_text(...)` in
+    dispatch-family-review.sh's `classify_verdict_shape_file`,
+    `write_promotable_raw_transcript`, and the F36 candidate scan, and in
+    verify-dispatch-shape.sh), so `\r\n` was already translated to `\n`
+    BEFORE this function saw it. No shipped dispatch path was dropping
+    CRLF verdicts, and the review's stronger claim — that CRLF-emitting
+    providers still lose genuine narrated verdicts — does not hold
+    against those call sites. What was actually wrong is narrower and
+    still worth fixing: this is a documented public helper whose own
+    contract was silently newline-dependent, and its correctness rested
+    on an implicit side effect of how every caller happened to read
+    bytes. A future caller that reads bytes faithfully (`newline=""`,
+    `read_bytes().decode()`, or a direct subprocess capture) would have
+    reintroduced the drop with no test catching it. The fix makes the
+    helper self-sufficient instead of dependent on caller-side
+    normalization.
     """
     if not isinstance(text, str):
         return text, {
@@ -342,19 +382,23 @@ def strip_bounded_leading_preamble(
             "preamble_strip_reason": "non-string input",
         }
 
+    # `lines` keeps the terminators so the promoted bytes stay byte-exact;
+    # `bare` drops them so the `$`-anchored fence regex matches on CRLF.
+    # Both lists are index-aligned (same split boundaries, same length).
     lines = text.splitlines(keepends=True)
+    bare = text.splitlines()
     idx = 0
-    while idx < len(lines) and lines[idx].strip() == "":
+    while idx < len(bare) and bare[idx].strip() == "":
         idx += 1
-    if idx >= len(lines) or _FRONTMATTER_OPEN.match(lines[idx]):
+    if idx >= len(bare) or _FRONTMATTER_OPEN.match(bare[idx]):
         return text, {
             "preamble_stripped": False,
             "preamble_strip_reason": "frontmatter already first",
         }
 
     fence_idx: Optional[int] = None
-    for i in range(idx + 1, min(len(lines), idx + max_lines + 2)):
-        if _FRONTMATTER_OPEN.match(lines[i]):
+    for i in range(idx + 1, min(len(bare), idx + max_lines + 2)):
+        if _FRONTMATTER_OPEN.match(bare[i]):
             fence_idx = i
             break
     if fence_idx is None:
