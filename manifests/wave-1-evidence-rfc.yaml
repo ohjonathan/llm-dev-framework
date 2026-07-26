@@ -1,0 +1,331 @@
+manifest_version: "2.1.0"
+id: wave-1-evidence-rfc
+slug: wave-1-evidence-rfc
+
+summary: >-
+  Wave 1 Lane D — the DESIGN-ONLY RFC for #214 (relocating the lifecycle evidence corpus
+  out of the product tree), docs/v2/i214-evidence-location-rfc.md. Reviewed by an ADVISORY
+  provider-limited board across B.1 -> D.2 -> D.5 (3 of 3 rounds; hard ceiling; there is
+  never a Round 4) with two route-ready non-author families, codex and glm. The gemini/AGY
+  family was version-gated below the 1.1.1 certifying gate in every round under a standing
+  maintainer no-upgrade ruling, so strict-P3's >=3-family quorum was structurally
+  infeasible. The board CLOSED WITH ONE OPEN P1 (codex D.5: §4.6/A12 had no temporal or
+  snapshot binding); that finding was conceded post-board by RETRACTION in RFC revision 4.
+  The D.5 verdicts are NOT altered by that concession and stand as filed — codex "Request
+  changes", glm "Concur". Revision 4 is externally UNREVIEWED. strict-P3 is NOT certified;
+  certification is HELD. This lane ships no product code, moves no evidence file, and
+  claims no runtime migration.
+
+owners: ["Jonathan Oh"]
+
+# NOTE ON strict_p3_claim: the deliverable-manifest schema sets additionalProperties: false
+# at the root and REJECTS a literal `strict_p3_claim` key (that key belongs to dispatch
+# INTENT manifests, where every intent in this board carries strict_p3_claim: false). The
+# schema-sanctioned equivalent here is provider_limited_review_exception.strict_p3_certified,
+# which verify-lifecycle.sh independently requires to be literal false. No strict-P3 claim
+# is made anywhere in this deliverable.
+
+# NOTE: no `deliverable_type` is declared. The schema enum is
+# ['standard', 'closeout-proof'] and neither describes a design-only RFC lane honestly, so
+# the optional field is omitted rather than stamped with the nearest wrong value. The
+# deliverable's nature is stated in `summary` and enforced by `scope.forbidden_paths`.
+
+scope:
+  allowed_paths:
+    - "docs/v2/i214-evidence-location-rfc.md"
+    - "manifests/wave-1-evidence-rfc.yaml"
+    - "review-board/wave-1-evidence-rfc/"
+    - "review-board/wave-1-evidence-rfc/**"
+    - "docs/retros/wave-1-evidence-rfc-retro.md"
+  forbidden_paths:
+    # Design-only discipline (RFC N1, N2, N6) expressed as scope lock: this lane may not
+    # touch a resolver, ref tooling, capture hygiene, any verifier, any receipt schema, or
+    # any existing evidence file outside its own board directory.
+    - "scripts/_lib/capture_hygiene.py"
+    - "scripts/verify-lifecycle.sh"
+    - "scripts/verify-family-dispatch.sh"
+    - "scripts/verify-d6-gate.sh"
+    - "manifest/*.schema.yaml"
+    - "examples/*"
+
+artifacts:
+  spec: "docs/v2/i214-evidence-location-rfc.md"
+  family_verdict: "review-board/wave-1-evidence-rfc/<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/wave-1-evidence-rfc/route-readiness.yaml"
+  verification: "review-board/wave-1-evidence-rfc/D.5-<family>-verifier.md"
+  final_approval: "review-board/wave-1-evidence-rfc/final-approval.md"
+  retro: "docs/retros/wave-1-evidence-rfc-retro.md"
+  # `fix_summary` is REQUIRED by the deliverable-manifest schema, so it is declared — but
+  # read it for what it is. NO D.4 fix pass ran in this lane. B.1 and D.2 findings were
+  # answered by authoring a fresh RFC revision at a fresh immutable SHA per round (bcf3bbe ->
+  # eee01b3 -> 0e8146d), and the ONE finding still open when the board closed at its terminal
+  # round was dispositioned POST-BOARD in the record below. That record is the lane's fix
+  # record; it is not a D.4 artifact, it discharges no review seat, and it carries no
+  # external approval.
+  fix_summary: "review-board/wave-1-evidence-rfc/A12-post-board-disposition.md"
+
+lifecycle_receipt_inventory_path: "review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+  structural_orchestrator_families:
+    - claude
+  # The author family claude is excluded from every countable review seat (P3). The
+  # meta-orchestrator dispatched the board as operator but occupied no seat and authored no
+  # verdict; dispatching a review is not occupying the review seat.
+
+fallback_evidence_mode: provider_limited_fallback
+
+# model_assignments declares ONLY the seats that both completed AND carry wrapper-owned
+# dispatch-result provenance — the three codex seats. The three glm seats DID run and DID
+# return verdicts (B.1 Request changes, D.2 Concur, D.5 Concur); they are recorded as board
+# evidence in review-board/wave-1-evidence-rfc/route-readiness.yaml and hash-bound there,
+# but no glm dispatch-result entry was normalized into the canonical board under per-seat
+# worktree isolation, so no glm lifecycle receipt can be produced without hand-authoring a
+# wrapper artifact. That is disclosed in historical_receipt_gaps[] and in
+# blockage-evidence/glm-dispatch-result-not-normalized.txt rather than papered over. The
+# board is a TWO-family board; only ONE of the two families is receipt-attested.
+model_assignments:
+  - phase: A
+    assignments:
+      claude: spec-author
+  - phase: B.1
+    assignments:
+      codex: peer
+  - phase: D.2
+    assignments:
+      codex: peer
+  - phase: D.5
+    assignments:
+      codex: verifier
+
+harness_blocked_families:
+  - family: gemini
+    provider: google
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: cli_unavailable
+    blockage_evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt
+    blockage_evidence_sha256: "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"
+    first_observed: "2026-07-24T00:00:00Z"
+    retry_policy: >-
+      Not retried. AGY reports 1.0.8 against a required >= 1.1.1 certifying gate, so a
+      dispatch could not produce a certifying receipt regardless of retries. A standing
+      maintainer ruling of 2026-07-17 forbids the upgrade ("Not upgrading AGY. Approved to
+      move forward, as long as Codex and GLM concur."), reaffirmed 2026-07-18 and hardened
+      2026-07-23; no valid >= 1.1.1 build exists locally (the highest on disk is the
+      #198-buggy 1.1.0, deliberately replaced by the 1.0.8 wrapper).
+    fallback_route: >-
+      No substitute seat. The two remaining route-ready non-author families (codex, glm)
+      each held their own seats in every round; neither stood in for gemini, so the board
+      ran permanently at 2 of the >= 3 distinct non-author families strict-P3 requires.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-gemini-agy-version-gate
+
+provider_limited_review_exception:
+  scope: >-
+    The gemini/AGY certifying seat across B.1, D.2 and D.5. Two route-ready non-author
+    families (codex, glm) staffed every other seat and returned countable advisory
+    verdicts; the third distinct non-author family required by strict-P3 was never
+    available in any round. Additionally, only the codex half of that two-family board is
+    receipt-attested — see historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized].
+  strict_p3_roles_unsatisfied: [peer, alignment, adversarial, verifier]
+  fallback_roles_used: [peer, verifier]
+  evidence_type: framework_fallback_evidence
+  strict_p3_certified: false
+  authorization_ref: >-
+    Maintainer authorization 2026-07-25 (external transmission of Wave-1 review material to
+    codex/OpenAI and glm/NeuralWatt for an ADVISORY board with certification HELD), executed
+    under the standing maintainer 2-family ruling of 2026-07-17 recorded at
+    docs/trackers/post-v2.0.1-sequencing-roadmap.md:129. No transmission of RFC revision 4
+    is authorized, so the post-board correction is externally unreviewed.
+  caveat_text: >-
+    Strict-P3 is NOT certified for this deliverable and cannot be certified from this
+    evidence. Only two distinct non-author families (codex, glm) ever occupied seats; the
+    gemini/AGY family was version-gated at 1.0.8 below the 1.1.1 certifying gate in every
+    round, so the >= 3-family quorum was structurally infeasible. Only the codex seats are
+    receipt-attested. The board additionally CLOSED WITH ONE OPEN P1 at its terminal round
+    (codex D.5, §4.6/A12), conceded post-board by retraction in RFC revision 4 — a
+    correction no external seat has reviewed. The D.5 verdicts of record remain codex
+    "Request changes" and glm "Concur". This is provider-limited fallback evidence of
+    DESIGN review only. It must never be described as strict-P3 certified, as external-family
+    review complete, as provider diversity satisfied, as framework lifecycle complete, as
+    externally approved, or as authorizing implementation, evidence relocation, or runtime
+    migration. Merge, release, and design-complete closure of #214 remain maintainer-deferred.
+
+re_adjudication_queue:
+  - id: ra-gemini-agy-version-gate
+    artifact_under_judgment: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+    blocked_family_ref: gemini
+    reason: >-
+      The gemini/AGY certifying seat was never filled in any round (AGY 1.0.8 < the 1.1.1
+      certifying gate), so strict-P3's >= 3-distinct-non-author-family quorum was never
+      reached and the terminal D.5 adjudication rests on two families only. Every
+      provider_limited_fallback receipt in this deliverable discloses this blockage.
+    rerun_trigger: "AGY >= 1.1.1 provisioned (genuine build, not the local #198-buggy 1.1.0) AND the 2026-07-17 no-upgrade ruling reversed"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Re-pin a fresh immutable target, then replay the gemini seat across all three phases:
+      bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy --lens peer
+      --phase B.1 ... ; repeat for D.2 (alignment) and D.5 (verifier), then re-run
+      bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode strict-p3
+    status: pending
+
+  - id: ra-a12-rev4-unreviewed
+    artifact_under_judgment: review-board/wave-1-evidence-rfc/A12-post-board-disposition.md
+    blocked_family_ref: gemini
+    reason: >-
+      RFC revision 4 concedes the terminal D.5 P1 (§4.6/A12) by retracting the
+      pre-publication and publisher-unforgeability claims and restating A12 as a
+      verification-time history-existence check. That correction is a POST-BOARD author
+      action: it was reviewed by no external seat, and the closed board's 3-round ceiling
+      forbids a Round 4 under any circumstances. The D.5 verdicts of record are unchanged
+      (codex "Request changes", glm "Concur"). Re-review requires a NEW board on a freshly
+      pinned target under maintainer authorization; a CERTIFYING re-review additionally
+      requires the third route-ready non-author family this queue's gemini item covers,
+      which is why that family is the blocked_family_ref here.
+    rerun_trigger: "maintainer authorizes a new board on a freshly pinned target carrying RFC revision 4"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Cut a fresh immutable SHA carrying RFC revision 4, write new B.1/D.2/D.5 dispatch
+      intents against it, and dispatch a new board. Do NOT relabel this as Round 4 of the
+      closed board. Verify the retraction first with the recorded predicate:
+      bash -c 'python3 - < review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt'
+      is NOT the check — use the self-contained one-liner recorded in that file.
+    status: pending
+
+historical_receipt_gaps:
+  - id: hrg-glm-dispatch-result-not-normalized
+    affected_phase: "B.1, D.2, D.5"
+    artifact_paths:
+      - review-board/wave-1-evidence-rfc/B.1-glm-adversarial.md
+      - review-board/wave-1-evidence-rfc/D.2-glm-alignment.md
+      - review-board/wave-1-evidence-rfc/D.5-glm-verifier.md
+      - review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
+    evidence_summary: >-
+      All three glm seats ran, completed and returned verdicts (B.1 Request changes, D.2
+      Concur, D.5 Concur), and each verdict is hash-bound both in route-readiness.yaml and
+      in a wrapper-owned route attestation under .route-attestation/ carrying its
+      prompt_sha256 and artifact_sha256. What is missing is a wrapper-owned dispatch-RESULT
+      entry per glm seat: under the 2026-07-25 per-seat worktree isolation directive each
+      phase intent carried exactly one dispatch entry, and post-round normalization copied
+      the glm artifacts, prompts and route attestations but not the glm intent/result files.
+      verify-lifecycle.sh requires a matching dispatch-result entry for every receipt, so a
+      glm receipt could only be produced by hand-authoring a wrapper-owned artifact. In a
+      lane whose entire subject is receipt->artifact laundering that is the exact failure
+      mode under review, so it was not done. The glm seats are recorded as BOARD evidence
+      and are NOT asserted as lifecycle receipts. This gap does not change the strict-P3
+      posture, which was already structurally infeasible at 2 of 3 families because of
+      gemini.
+    disposition: replay-required
+    strict_p3_certified: false
+    owner: "Jonathan Oh"
+    replay_command: >-
+      Either recover the three per-seat dispatch-result files from the seat worktrees under
+      maintainer authority and normalize them into review-board/wave-1-evidence-rfc/, then
+      add the three glm receipts and re-run
+      bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback;
+      or replay the three glm seats on a freshly pinned target so the wrapper writes
+      canonical intent/result files directly.
+
+smoke_checks:
+  - phase: "D.5"
+    checks:
+      - name: "provider-limited fallback lifecycle verifier emits provider_limited_fallback_complete"
+        command: "bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+  - phase: "D.6"
+    checks:
+      - name: "A12 scope-retraction predicate passes at revision 4 and fails against the D.5-reviewed revision 3 blob"
+        command: "python3 -c \"import re,subprocess as s;n=lambda b:re.sub(r'\\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')\""
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: G-scope-1
+    category: scope
+    description: "Design-only discipline holds across the whole lane: the cumulative delta from the base SHA touches only the RFC document, this manifest, the board evidence directory and the Phase-E retro. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no evidence file outside this lane's own board directory."
+    verification:
+      command: "test -z \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a HEAD -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' ':(exclude)manifests/wave-1-evidence-rfc.yaml' ':(exclude)review-board/wave-1-evidence-rfc' ':(exclude)docs/retros/wave-1-evidence-rfc-retro.md')\""
+      expect: "exit-0"
+  - id: G-scope-2
+    category: scope
+    description: "The three immutable review targets are all still ancestors of HEAD — bcf3bbe (B.1), eee01b3 (D.2) and 0e8146d (D.5) were never amended, rebased or force-updated, so every verdict in this board still describes a commit in this branch's history."
+    verification:
+      command: "git merge-base --is-ancestor bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc HEAD && git merge-base --is-ancestor eee01b398a28eedbee18a2a2b5edb96b8e2e9626 HEAD && git merge-base --is-ancestor 0e8146d757b16d93950dde7462298abaebc12073 HEAD"
+      expect: "exit-0"
+  - id: G-verdict-presence-1
+    category: verdict-presence
+    description: "The board-outcome record exists and states HELD, and the terminal D.5 verdict artifact is present and F35 verdict-shaped."
+    verification:
+      command: "grep -q 'board_outcome: HELD' review-board/wave-1-evidence-rfc/route-readiness.yaml && bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-evidence-rfc/D.5-codex-verifier.md"
+      expect: "exit-0"
+  - id: G-verdict-presence-2
+    category: verdict-presence
+    description: "The terminal D.5 verdict is preserved verbatim and is NOT laundered into an approval: the codex verifier artifact still ends in 'Request changes', and the board record still declares one open finding at the terminal round."
+    verification:
+      command: "grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 1' review-board/wave-1-evidence-rfc/route-readiness.yaml"
+      expect: "exit-0"
+  - id: G-blocker-closure-1
+    category: blocker-closure
+    description: "The single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records d5_verdict_preserved: true with round_4_run: false."
+    verification:
+      command: "grep -q 'd5_verdict_preserved: true' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'round_4_run: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'classification: A-in-scope-design-blocker' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md"
+      expect: "exit-0"
+  - id: G-blocker-closure-2
+    category: blocker-closure
+    description: "The A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against 0e8146d, the exact blob the D.5 board reviewed."
+    verification:
+      command: "python3 -c \"import re,subprocess as s;n=lambda b:re.sub(r'\\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')\""
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: "The lifecycle receipt inventory carries exactly the three receipt-attested codex seats (B.1 peer, D.2 peer, D.5 verifier). The three glm seats are board evidence only and are deliberately absent — disclosed in historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized], never counted as receipts."
+    verification:
+      command: "test \"$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)\" = 3 && ! grep -q 'family: glm' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The provider-limited fallback lifecycle verifier exits 0 with status provider_limited_fallback_complete (NOT review_pending, NOT strict_p3_review_complete), and template frontmatter remains consistent."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh"
+      expect: "exit-0"
+  - id: G-test-1
+    category: test
+    description: "The full self-conformance suite passes at the terminal head with live probes gated off (LLM_DEV_VERIFY_LIVE_PROBES unset). This lane adds no fixture of its own (RFC N6), so the suite is exercised as a no-regression gate over a docs-and-evidence delta."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+
+merge_authority:
+  mode: recommendation_only
+  # Merge, push, PR, tag/release and closure of #214 are all maintainer-deferred. This
+  # board's terminal record is codex "Request changes" / glm "Concur" with one P1 conceded
+  # POST-board: it does not certify strict-P3, does not constitute external approval of RFC
+  # revision 4, and confers no merge authority. A future merge requires the
+  # repository-recognized explicit grant for the exact PR.
+
+# ROUND HISTORY
+# B.1 @ bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc: 2 of 3 countable — codex peer Request
+# changes (3xP1, 2xP2), glm adversarial Request changes (P1 laundering). BOTH seats
+# independently identified receipt->artifact laundering as P1 by DIFFERENT routes (codex via
+# historical SHA-only lookup, glm via duplicate-content join), which is treated as a
+# confirmed structural hole rather than a difference of opinion.
+# D.2 @ eee01b398a28eedbee18a2a2b5edb96b8e2e9626 (fresh immutable SHA, direct parent
+# bcf3bbe, never amended): SPLIT — glm alignment Concur, retracting three of its own B.1
+# framings; codex peer Request changes with two P1s, both conceded. The first falsified
+# revision 2's headline goal G6, which was RETRACTED rather than fixed.
+# D.5 @ 0e8146d757b16d93950dde7462298abaebc12073 (fresh immutable SHA, direct parent
+# eee01b3, never amended), TERMINAL: glm verifier Concur; codex verifier Request changes
+# with ONE remaining P1 (§4.6/A12 has no temporal or snapshot binding). Both seats accepted
+# the G6 retraction; glm additionally recorded on the record that its own D.2 Concur had
+# "discharged P1a prematurely."
+# THE BOARD CLOSED WITH THAT P1 OPEN. Three rounds consumed against a hard ceiling of three;
+# there was no Round 4 and none is permitted. RFC revision 4 concedes the finding
+# POST-BOARD by retraction (see review-board/wave-1-evidence-rfc/A12-post-board-disposition.md).
+# The D.5 verdicts are unchanged by that concession and revision 4 is externally unreviewed.
+# Author-side findings neither seat raised, all self-reported: A1-A10 were self-certifying on
+# bytes (fixed by A11); 1059 of 1743 slot citations carry no receipt sha256 at all; and the
+# §5.2 drift quantified at 42 citations across 15 paths mismatching at HEAD plus 2 absent.

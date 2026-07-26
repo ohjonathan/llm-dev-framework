@@ -1,0 +1,181 @@
+---
+id: wave-1-evidence-rfc-a12-post-board-disposition
+deliverable_id: wave-1-evidence-rfc
+phase: post-board
+role: author-disposition
+family: claude
+status: completed
+issue: 214
+reviewed_sha: 0e8146d757b16d93950dde7462298abaebc12073
+d5_verdicts:
+  codex: Request changes
+  glm: Concur
+d5_verdict_preserved: true
+round_4_run: false
+externally_reviewed: false
+classification: A-in-scope-design-blocker
+remedy: retraction
+---
+
+# A12 — post-board disposition (#214, Lane D)
+
+**Status of this record.** The D.5 board is **closed at its three-round ceiling**.
+Its verdicts stand exactly as filed: **codex (verifier) `Request changes`**, **glm
+(verifier) `Concur`**, both against `0e8146d`. This document and RFC revision 4 are
+a **post-board author correction** under maintainer authority. They are **not** a
+Round 4, **not** a dispatch, **not** a review, and **not** an external
+re-approval. Nothing here upgrades the D.5 verdict, and no claim of external
+approval of revision 4 is made or may be derived.
+
+## 1. The finding
+
+codex's one remaining P1, verbatim in substance:
+
+> **§4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no temporal
+> or snapshot binding.** A12 proves only that `origin.commit` is reachable from a
+> member of the product-ref set when verification occurs. It does not require that
+> commit, or the ref state making it reachable, to predate evidence publication. A
+> publisher (or collaborator) able to advance `main` or create a matching
+> `refs/tags/v*` ref can first publish substituted bytes, then make a new commit
+> containing those bytes at the receipt-recorded path and make that commit
+> reachable. No receipt rewrite, history rewrite, or force-push is necessary. A12
+> then passes. … The gap is especially material for the 1059 citations with no
+> receipt sha256, for which the RFC calls A12 the only pre-existing byte binding.
+> The design needs a normatively frozen, pre-publication product-ref
+> snapshot/cutoff (and verification against it), or it must retract the
+> pre-publication and publisher-unforgeability claims and acknowledge that A12 is
+> only a verification-time history-existence check.
+
+## 2. Classification: **(A) in-scope design blocker**
+
+The finding names a **contradiction internal to the RFC** between a normative
+acceptance condition and the security property claimed for it:
+
+- A12 is normative. §8.1 accepts a relocated artifact **iff all of A1–A12 hold**,
+  and A12's own cell requires only "`origin.commit` reachable from a declared
+  product ref" — a predicate evaluated when the resolver runs.
+- §4.6 (revision 3) claimed three things A12 does not verify: that the object
+  "already existed in committed history **before publication**"; that forging the
+  anchor costs "a history rewrite plus a force-push to a protected branch or tag";
+  and that "within the substitution threat model this RFC addresses, the anchor is
+  **publisher-unforgeable**." §13.1 repeated it ("Two bindings do predate
+  publication"), §13.2 repeated it ("the committed object this repository's
+  history **already holds**", "removes *publishing bytes that were never there*"),
+  and §3, §4.4.1, §1 and §0.2 carried the same wording.
+
+Why that is **in scope for a design-only lane** rather than deferrable:
+
+1. It is a **claim/mechanism mismatch, not an implementation detail.** No
+   implementation of H8 could repair it, because the property is absent from the
+   specification A12 states. Deferring it would defer a false sentence, not a
+   missing function.
+2. **#214's acceptance contract is design-complete review of this RFC's stated
+   properties.** The lane's whole board history — §7.1's crash-safety retraction,
+   G6's retraction, the 1059/1743 self-report — is the enforcement of the rule
+   that this document does not claim what it cannot verify. A surviving overclaim
+   in the security section is exactly what that contract exists to catch.
+3. It is **load-bearing**, not marginal. §4.6 itself designates A12 the only
+   pre-existing byte binding for 1059 of 1743 slot citations.
+
+Not **(B)**: a deferred implementation detail would leave the RFC internally
+complete, and it did not. Not **(C)**: there is no architecture fork — both
+dispositions the finding offers live inside the same architecture, and one of them
+is fully specifiable now.
+
+## 3. Independent verification of the attack
+
+Reproduced against the RFC's own text rather than taken on trust:
+
+- For the **1059** citations with no receipt sha256, the receipt constrains the
+  **path only**. §4.6's `origin.legacy_path` MUST equal the receipt's recorded
+  path — and that is the path the attacker writes to. There is nothing else to
+  satisfy: no receipt-side hash exists to contradict the substituted bytes.
+- Step (2) of the attack is an **ordinary fast-forward commit** on a declared ref.
+  Revision 3's asserted forging cost (history rewrite + force-push + receipt
+  rewrite) is simply not incurred. Its counter-argument — "that rewrite would have
+  to rewrite the receipt file the anchor is compared against" — is true **only**
+  where the receipt records a sha256, i.e. the 684 A11-evaluable citations. Those
+  are precisely the rows where **A11 already pins the exact bytes** and A12 adds
+  no substitution resistance.
+- Therefore A12's marginal strength was concentrated **entirely** in the 1059 rows
+  the withdrawn claim could not defend. The finding is not an edge case; it is the
+  main case.
+
+**Why glm's `Concur` did not reach it (and is not thereby wrong).** glm's
+reasoning rested on §8.1's "Neither A11 nor A12 restores G6" (§8.1, and §4.6
+line 1147 of revision 3) and on the observation that the RFC discloses A11/A12's
+ineffectiveness against the byte-identical publisher. Both are true. But **G6 was
+a different claim** — *production* provenance, i.e. which run produced
+byte-identical bytes. Pre-publication existence and publisher-unforgeability were
+a **separate, additional** claim about A12, and honest disclosure about G6 does
+not discharge it. glm also wrote "once the path is fixed, `origin.blob` is fixed
+by history, not by the publisher," which holds only if history is frozen; history
+grows forward. codex's continuation was the correct call, exactly as it was at
+D.2.
+
+## 4. Remedy chosen: **retraction**, not a frozen cutoff
+
+The cutoff option was evaluated first and rejected. Every candidate witness of
+"before" is written by the same actor:
+
+| Candidate | Why it fails at this rung |
+| --- | --- |
+| Product-ref tips snapshotted into the descriptor / `_index/MANIFEST.jcs` | Publisher-authored. Advance the ref first, record the advanced tip. |
+| A separate fast-forward-only "cutoff" ref | Fast-forward is the attack's own motion, and the ref is updated by the publishing authority. |
+| Git reflogs | Local-only, never fetched, not tamper-evident — invisible to a verifier. |
+| Committer / author dates on `origin.commit` | Attacker-chosen strings. |
+
+An unforgeable pre-publication ordering requires a **signed, independently
+timestamped attestation over ref state** — the #66 rung, fenced out of this RFC by
+§1, N3 and I4. A design-only RFC *can* write a cutoff down; it cannot write a
+**sound** one at the unsigned/consistency rung, and writing an unsound one would
+repeat the exact error the finding names. Retraction is the disposition the rung
+supports — and it is the disposition the same verifier had already accepted in the
+same review: *"P1a's honest retraction is an acceptable disposition."*
+
+## 5. What changed in RFC revision 4
+
+| Surface | Change |
+| --- | --- |
+| §0.3 (new) | Records revision 4 as a post-board correction, names the preserved D.5 verdicts, states no Round 4 and no external re-approval. |
+| §4.6 | Title changed from "Pre-publication origin anchor" to "Origin anchor (… SCOPE is RETRACTED in rev 4)". Explicit RETRACTED block quoting all three withdrawn claims. New `R4-A12-SCOPE` paragraph restating A12 as a verification-time history-existence check. The attack written out. The cutoff-rejection analysis. Residual force restated **conditionally** on authority separation. |
+| §8.1 | "only pre-existing byte binding" → "only history-side byte binding"; new paragraph stating A12 is weaker than revision 3 said and that the G6 disclosure never covered this claim. |
+| §12.2 | Eligibility bounded: the origin-anchor condition is a gate-time existence check, satisfiable by a post-publication commit for the 1059. |
+| §13.1 | "Two bindings do predate publication" → **one** does (A11, because I5 forbids rewriting the receipt); A12 removed from that sentence with the correction stated. |
+| §13.2 | G6′ restated ("a committed object that a declared product ref reaches … as observed at verification time"); the "removes publishing bytes that were never there" credit reassigned to A11 and bounded for A12; "no pre-publication anchor" → "no origin anchor" for `native`-kind. |
+| §3 (G6′), §4.4.1, §1, §0.2, Appendix C.1 | Same correction applied; revision 3's reviewed wording retained where it is a historical record and marked corrected rather than silently edited. |
+| §14 | **N12** (new): no temporal property and no publisher-unforgeability is claimed for A12; its residual force is conditional and assumed, not verified. |
+| §15 | **H8** bounded (must not report a pre-publication ordering result). **H9** (new): publish-authority separation preflight — the probe that would establish the assumption N12 records. |
+| §17 | D.5 outcome recorded with the verdict preserved; revision 4 marked externally unreviewed; the stale "transmission is not authorized" sentence retracted as factually wrong (transmission *was* authorized 2026-07-25 and three rounds ran). |
+| Appendix D (new) | Full finding disposition, the cutoff-rejection table, what did not change, and the falsification pointer. |
+| Frontmatter | `revision: 3` → `revision: 4`. |
+
+Nothing else changed. The delta is **one document**: no evidence file moved, no
+product code, resolver, ref tooling or verifier touched, no `verify-all` fixture
+added. N6 and the lane's design-only discipline are intact.
+
+## 6. Falsification evidence
+
+`review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt`
+records a whitespace-normalized, exact-substring predicate over the RFC with three
+negative signatures (revision 3's operative claims, quoted from the text codex
+filed against) and one positive signature (revision 4's replacement claim). It
+**exits 0 at revision 4** and **exits 1 at revision 3 (`0e8146d`) on all four
+signatures**. The correction is therefore mechanically distinguishable from the
+reviewed text, not merely asserted. That evidence proves the retraction landed in
+the text; it does not prove the design is correct and it is not review evidence.
+
+## 7. Residual obligation
+
+The RFC is internally consistent again and, on the A12 axis, states only what it
+verifies. Two obligations remain and are queued rather than closed:
+
+1. **Revision 4 is unreviewed.** Re-review requires a new board on a freshly
+   pinned target under maintainer authorization
+   (`re_adjudication_queue[ra-a12-rev4-unreviewed]`, priority `blocking`).
+2. **A certifying board is still impossible.** The strict-P3 quorum needs a third
+   route-ready non-author family; gemini/AGY is version-gated at 1.0.8
+   (`re_adjudication_queue[ra-gemini-agy-version-gate]`, priority `blocking`).
+
+Neither is an unresolved *design* obligation. Both are review-evidence
+obligations, and both are recorded in `manifests/wave-1-evidence-rfc.yaml`.

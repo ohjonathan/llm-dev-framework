@@ -1,0 +1,127 @@
+schema_version: 2
+deliverable_id: wave-1-evidence-rfc
+# Provider-limited fallback receipt inventory for Wave 1 Lane D (#214).
+#
+# Every field below is transcribed from wrapper-owned evidence in
+# B.1-dispatch-result.yaml / D.2-dispatch-result.yaml / D.5-dispatch-result.yaml, or is a
+# sha256 recomputed from the referenced on-disk artifact. Nothing is synthesized.
+#
+# `input_artifact_sha256` is the sha256 of the reviewed artifact
+# (docs/v2/i214-evidence-location-rfc.md) AS IT STOOD AT THAT ROUND'S IMMUTABLE TARGET —
+# revision 1 at bcf3bbe, revision 2 at eee01b3, revision 3 at 0e8146d. Each value is
+# recomputed from `git show <target>:docs/v2/i214-evidence-location-rfc.md`, so each receipt
+# is byte-bound to the text its seat actually read, not to the current head.
+#
+# WHY THERE ARE THREE RECEIPTS AND NOT SIX.
+# Six seats ran. All three codex seats and all three glm seats completed and returned
+# verdicts. Only the codex seats appear here, because verify-lifecycle.sh requires each
+# receipt to bind to a wrapper-owned dispatch-result entry and no glm dispatch-result entry
+# was normalized into this board under the 2026-07-25 per-seat worktree isolation protocol.
+# Fabricating one to make a verifier green is precisely the receipt->artifact laundering this
+# RFC is about, so it was not done. The glm verdicts are recorded as BOARD evidence in
+# route-readiness.yaml (hash-bound, with wrapper-owned route attestations under
+# .route-attestation/) and the gap is disclosed at
+# manifests/wave-1-evidence-rfc.yaml -> historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized]
+# and in blockage-evidence/glm-dispatch-result-not-normalized.txt.
+#
+# All three receipts are categorised `provider_limited_fallback: true` (NOT
+# strict_p3_candidate): the board never reached the strict-P3 >=3-distinct-non-author-family
+# quorum, because the gemini/AGY family was version-gated below the 1.1.1 certifying gate in
+# every round. Each receipt therefore discloses that blockage and points at the gemini
+# re-adjudication queue item.
+#
+# NOTE ON VERDICTS. Every codex receipt below records exit_code: 0 — the dispatch succeeded.
+# The VERDICT those artifacts carry is `Request changes` at all three rounds, including the
+# terminal one. A zero exit code is a successful dispatch, never an approval.
+receipts:
+  # ---- B.1 (target bcf3bbe, RFC revision 1) ----
+  - run_id: wave-1-evidence-rfc-b1-codex-peer
+    deliverable_id: wave-1-evidence-rfc
+    phase: B.1
+    role: peer
+    family: codex
+    provider: codex
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    prompt_sha256: "9bf156306042864a3171a49644055fb1ce45f17a18b3836fb57a0e54649d7fb9"
+    input_artifact_sha256: "ff0d2240a79a3c975ec502e5f33398770c46dc82d7821cf3702af38c8d9bfb1d"
+    output_artifact_path: review-board/wave-1-evidence-rfc/B.1-codex-peer.md
+    output_artifact_sha256: "ec5e0b64f541ee2d9dae6437bdc32aa153019bc9f5d5fb4b05b199d0347b2031"
+    transcript_or_log_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-b1-codex-peer.r1.c20260726T024259Z.63333.e00fa095d306d8d5e347484976f58cb3.raw.txt
+    started_at: '2026-07-26T02:43:01Z'
+    ended_at: '2026-07-26T02:44:47Z'
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: true
+    dispatch_intent_path: review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml
+    dispatch_result_path: review-board/wave-1-evidence-rfc/B.1-dispatch-result.yaml
+    fallback_disclosure:
+      blocked_family_ref: gemini
+      blocked_evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt
+      blocked_evidence_sha256: "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"
+      fallback_route: "codex direct-exec peer (non-author, route_ready); gemini seat unfillable at AGY 1.0.8"
+      re_adjudication_ref: ra-gemini-agy-version-gate
+
+  # ---- D.2 (target eee01b3, RFC revision 2) ----
+  # The wrapper recorded TWO round-1 captures for this seat. The first
+  # (c20260726T033645Z) has status: failed / artifact_sha256: missing and is marked
+  # superseded_by_capture_id in the result file; the second (c20260726T034137Z) completed and
+  # is the one this receipt binds to. The supersession is left visible in the result file
+  # rather than pruned.
+  - run_id: wave-1-evidence-rfc-d2-codex-peer
+    deliverable_id: wave-1-evidence-rfc
+    phase: D.2
+    role: peer
+    family: codex
+    provider: codex
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    prompt_sha256: "6b4c1cd65c7fe627f70f25ad08d202af1769a86a10453a230ad2f04894bb8221"
+    input_artifact_sha256: "ae53022b4205f25d7a9859b260809b3881e230d68d1c80f6a840bd6fe79be580"
+    output_artifact_path: review-board/wave-1-evidence-rfc/D.2-codex-peer.md
+    output_artifact_sha256: "b0c5ac262f67d0c9052f463f4ae09734eb993aca044bf07c9f4bf0fa48305ab0"
+    transcript_or_log_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede.raw.txt
+    started_at: '2026-07-26T03:41:38Z'
+    ended_at: '2026-07-26T03:45:00Z'
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: true
+    dispatch_intent_path: review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml
+    dispatch_result_path: review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml
+    fallback_disclosure:
+      blocked_family_ref: gemini
+      blocked_evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt
+      blocked_evidence_sha256: "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"
+      fallback_route: "codex direct-exec peer (non-author, route_ready); gemini seat unfillable at AGY 1.0.8"
+      re_adjudication_ref: ra-gemini-agy-version-gate
+
+  # ---- D.5 (target 0e8146d, RFC revision 3, TERMINAL) ----
+  # Verdict: Request changes, with one remaining P1 (§4.6 / A12). The board closed with that
+  # finding open. It was conceded POST-board by retraction in RFC revision 4; this receipt is
+  # unchanged by that concession and the verdict of record stays `Request changes`.
+  - run_id: wave-1-evidence-rfc-d5-codex-verifier
+    deliverable_id: wave-1-evidence-rfc
+    phase: D.5
+    role: verifier
+    family: codex
+    provider: codex
+    template_id: 06-review-board-verifier
+    template_version: 1.0.0
+    prompt_sha256: "1980fc3700425f82ff5f7f402322ba4ac437cfd33ff3b919a2dd76a08c1e1a8a"
+    input_artifact_sha256: "8c8d325e3db61dbc85853737cddb5cadaa8874bd259c400697f434f84f6559f4"
+    output_artifact_path: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+    output_artifact_sha256: "053e131a34831a6cb9c794729a287fc4cdccace5f0c08fd624a013af07ac56fa"
+    transcript_or_log_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba.raw.txt
+    started_at: '2026-07-26T04:35:25Z'
+    ended_at: '2026-07-26T04:37:22Z'
+    exit_code: 0
+    strict_p3_candidate: false
+    provider_limited_fallback: true
+    dispatch_intent_path: review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml
+    dispatch_result_path: review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml
+    fallback_disclosure:
+      blocked_family_ref: gemini
+      blocked_evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt
+      blocked_evidence_sha256: "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"
+      fallback_route: "codex direct-exec verifier (non-author, route_ready); gemini verifier seat unfillable at AGY 1.0.8"
+      re_adjudication_ref: ra-gemini-agy-version-gate

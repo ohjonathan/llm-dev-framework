@@ -1,0 +1,185 @@
+# Wave 1 Lane D (#214) — board-level route readiness and terminal outcome.
+# Mirrors the Lane A / i87-lean / i125-eh15c advisory-board precedents.
+#
+# This is the canonical BOARD record. It is deliberately WIDER than the lifecycle
+# receipt inventory: it records all six seats that actually ran, including the
+# three glm seats for which no wrapper-owned dispatch-result entry was normalized
+# (see families[glm].receipt_attested and blockage-evidence/
+# glm-dispatch-result-not-normalized.txt). Board participation and receipt
+# attestation are reported separately rather than collapsed.
+deliverable_id: wave-1-evidence-rfc
+issues: ["#214"]
+deliverable_type: design-only-rfc
+base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a
+reviewed_shas:
+  b1: bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc
+  d2: eee01b398a28eedbee18a2a2b5edb96b8e2e9626
+  d5: 0e8146d757b16d93950dde7462298abaebc12073
+final_reviewed_sha: 0e8146d757b16d93950dde7462298abaebc12073
+reviewed_artifact: docs/v2/i214-evidence-location-rfc.md
+reviewed_artifact_sha256_by_round:
+  b1: "ff0d2240a79a3c975ec502e5f33398770c46dc82d7821cf3702af38c8d9bfb1d"   # revision 1
+  d2: "ae53022b4205f25d7a9859b260809b3881e230d68d1c80f6a840bd6fe79be580"   # revision 2
+  d5: "8c8d325e3db61dbc85853737cddb5cadaa8874bd259c400697f434f84f6559f4"   # revision 3
+
+strict_p3_certified: false      # HELD — quorum structurally infeasible
+board_outcome: HELD
+strict_p3_review_complete_emitted: false
+author_family: claude           # excluded from every countable seat
+
+quorum:
+  required: 3
+  achieved_max: 2
+  status: structurally_infeasible
+
+families:
+  - family: codex
+    provider: codex / OpenAI
+    cli: codex-cli 0.144.6
+    model: gpt-5.6-sol
+    route_state: route_ready
+    seats_held: [B.1 peer, D.2 peer, D.5 verifier]
+    verdicts: {B.1: Request changes, D.2: Request changes, D.5: Request changes}
+    countable_certifying_seat: false
+    evidence_cap: direct-run
+    receipt_attested: true      # all three seats carry lifecycle receipts
+
+  - family: glm
+    provider: neuralwatt (openai-compatible wire) via opencode
+    model: glm-5.2
+    route_state: route_ready
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    seats_held: [B.1 adversarial, D.2 alignment, D.5 verifier]
+    verdicts: {B.1: Request changes, D.2: Concur, D.5: Concur}
+    countable_certifying_seat: false
+    evidence_cap: static-inspection
+    receipt_attested: false
+    receipt_gap_ref: hrg-glm-dispatch-result-not-normalized
+    receipt_gap_note: >-
+      glm was NOT blocked: all three seats ran, completed and returned verdicts, and
+      each verdict is hash-bound here and in a wrapper-owned route attestation. What
+      is missing is a wrapper-owned dispatch-RESULT entry per glm seat: under per-seat
+      worktree isolation each phase intent carried exactly one dispatch entry, and
+      post-round normalization copied the glm artifacts, prompts and route
+      attestations but not the glm intent/result files. verify-lifecycle.sh requires a
+      matching dispatch-result entry for every receipt, so a glm receipt could only be
+      produced by hand-authoring a wrapper artifact — which, in a lane whose subject is
+      receipt->artifact laundering, is the exact failure mode under review. It was not
+      done. The glm seats are therefore board evidence, not lifecycle receipts.
+      Evidence: review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
+
+  - family: gemini
+    provider: google via antigravity (agy)
+    cli_version_observed: 1.0.8
+    certifying_gate_required: 1.1.1
+    route_state: blocked
+    blocked_reason: version_incompatible
+    seats_held: []
+    receipt_attested: false
+    exclusion_authority: >-
+      Standing maintainer no-AGY-upgrade ruling of 2026-07-17 ("Not upgrading AGY.
+      Approved to move forward, as long as Codex and GLM concur."), reaffirmed
+      2026-07-18, gate hardened 2026-07-23, never reversed. Wave-0 preflight
+      additionally records that no valid >=1.1.1 build exists locally (highest on disk
+      is 1.1.0, the #198-buggy build deliberately replaced by the 1.0.8 wrapper).
+
+lifecycle:
+  phases_run: [B.1, D.2, D.5]
+  rounds_consumed: 3
+  round_ceiling: 3
+  round_4_run: false
+  terminal_verdicts: {codex: Request changes, glm: Concur}
+  open_findings_at_terminal: 1
+  open_findings_at_terminal_detail: >-
+    ONE P1 open at the terminal round: codex's §4.6 / A12 / §12.2 finding that the
+    claimed pre-publication origin anchor has no temporal or snapshot binding. The
+    board closed with that finding OPEN, which is the designed outcome of the 3-round
+    ceiling. It was conceded post-board by retraction in RFC revision 4 (see
+    post_board_correction below). The D.5 verdict is NOT altered by that concession.
+  round_history: >-
+    B.1 @ bcf3bbe — BOTH non-author seats returned Request changes, and both
+    independently identified receipt->artifact laundering as P1 by DIFFERENT routes
+    (codex via historical SHA-only lookup; glm via duplicate-content join). Treated as
+    a confirmed structural hole, not a difference of opinion.
+    D.2 @ eee01b3 (fresh immutable SHA, parent bcf3bbe) — SPLIT: glm alignment Concur
+    (retracting three of its own B.1 framings); codex peer Request changes with two
+    P1s, both conceded. The first P1 falsified revision 2's headline goal G6.
+    D.5 @ 0e8146d (fresh immutable SHA, parent eee01b3), TERMINAL — glm verifier
+    Concur; codex verifier Request changes with one remaining P1. G6's RETRACTION was
+    accepted by both seats; glm additionally recorded on the record that its own D.2
+    Concur had "discharged P1a prematurely."
+
+post_board_correction:
+  revision: 4
+  kind: author-correction-post-board
+  is_review_round: false
+  round_4_run: false
+  externally_reviewed: false
+  d5_verdict_preserved: true
+  d5_verdict_of_record: {codex: Request changes, glm: Concur}
+  finding_dispositioned: >-
+    codex D.5 P1 — §4.6 / A12 / §12.2, the claimed pre-publication origin anchor has
+    no temporal or snapshot binding.
+  classification: A-in-scope-design-blocker
+  remedy: retraction
+  remedy_note: >-
+    The overclaim is withdrawn rather than backed by a new mechanism. A12 is restated
+    as a verification-time history-existence check (RFC §4.6 R4-A12-SCOPE), with its
+    residual force stated conditionally on publish authority being separated from
+    product-ref write authority — recorded as non-claim N12 and bounded preflight
+    handle H9, never as a verified property. A frozen pre-publication cutoff was
+    evaluated and rejected: every candidate witness of "before" is authored by the
+    same actor, so an unforgeable one requires the #66 signed/timestamped rung.
+  disposition_record: review-board/wave-1-evidence-rfc/A12-post-board-disposition.md
+  falsification_evidence: review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt
+  falsification_result: >-
+    The four-signature predicate exits 0 at revision 4 and exits 1 at revision 3
+    (0e8146d, the D.5-reviewed blob) on all four signatures.
+  design_only_preserved: true
+  design_only_note: >-
+    Revision 4 changes exactly one document. No evidence file moved, no product code,
+    resolver, ref tooling or verifier changed, no verify-all fixture added.
+
+per_seat_isolation:
+  in_force: true
+  authority: maintainer directive 2026-07-25
+  protocol_ref: docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md
+  consequence: >-
+    Each seat ran in its own detached worktree pinned to the reviewed SHA, so every
+    phase dispatch intent carries exactly ONE dispatch entry and the wave is
+    reconciled by post-round normalization
+    (review-board/wave-1-evidence-rfc/per-seat-normalization.yaml). This eliminated the
+    Lane A hazard of a direct-run seat leaving mutation debris in a shared worktree. It
+    also produced the glm dispatch-result normalization gap recorded above — the cost
+    side of the same protocol, disclosed rather than smoothed over.
+
+transmission:
+  authorization_ref: maintainer authorization 2026-07-25
+  scope: codex + glm advisory board, certification HELD, no strict-P3 claim
+  material_sent: the #214 RFC and its diffs at the three reviewed SHAs
+  secrets_transmitted: false
+  further_transmission_authorized: false
+  further_transmission_note: >-
+    No transmission of RFC revision 4 is authorized, so revision 4 is externally
+    unreviewed. RFC §17's revision-3 sentence claiming transmission was never
+    authorized in this lane is factually wrong and is retracted in revision 4.
+
+next_authority_required:
+  - maintainer decision on the HELD board outcome and on the post-board A12 retraction
+  - >-
+    a NEW board on a freshly pinned target to review RFC revision 4 (queued as
+    ra-a12-rev4-unreviewed, priority blocking) — no Round 4 of the closed board is
+    permitted under any circumstances
+  - push / draft PR / mark-ready (not authorized)
+  - merge (maintainer-deferred)
+  - >-
+    closure of #214 (not authorized in-session; design-complete closure is a maintainer
+    act at the declared integration barrier, RFC §12.5)
+  - >-
+    a genuine third route-ready non-author family (AGY >= 1.1.1, or a verified third
+    route) before any strict-P3 re-adjudication; a fresh target must then be re-pinned
+    and full lifecycle evidence obtained
+  - >-
+    recovery or replay of the three glm dispatch-result files before the glm seats can
+    carry lifecycle receipts (queued as hrg-glm-dispatch-result-not-normalized)

@@ -1,0 +1,90 @@
+results:
+- dispatch_id: wave-1-evidence-rfc-d5-codex-verifier
+  capture_id: wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: verifier
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba.md
+  prompt_sha256: sha256:1980fc3700425f82ff5f7f402322ba4ac437cfd33ff3b919a2dd76a08c1e1a8a
+  stdin_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba.md
+  stdin_sha256: sha256:1980fc3700425f82ff5f7f402322ba4ac437cfd33ff3b919a2dd76a08c1e1a8a
+  exit_code: 0
+  started_at: '2026-07-26T04:35:25Z'
+  ended_at: '2026-07-26T04:37:22Z'
+  raw_output_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba.raw.txt
+  raw_output_hash: sha256:fb23b0dec5f47f2a04d693aca01b99950ff738f0f87cb1e4472e7fe555042a20
+  stderr_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d5-codex-verifier.r1.c20260726T043525Z.87719.f535623d691f8a3b1f67110aeb3a89ba.stderr.txt
+  stderr_hash: sha256:5b46d36aa2e9ddc6a0a65597828e4a6c0dd14925a8b811b28763daab4c302f6b
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+  artifact_sha256: sha256:053e131a34831a6cb9c794729a287fc4cdccace5f0c08fd624a013af07ac56fa
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T04:35:25Z'
+    ended_at: '2026-07-26T04:37:22Z'
+    detected_429: false
+    stderr_tail_200: 'acked `examples/.model-routing-opencode-nnetv3vv/` residue is
+      absent from
+
+      +the target commit and is not scope creep.
+
+      +
+
+      +## Verdict
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      63,592'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

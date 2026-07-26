@@ -1,0 +1,38 @@
+# Per-seat evidence normalization (isolation protocol item 6).
+# Each seat ran in its OWN detached worktree pinned to the reviewed SHA; evidence is
+# copied here with provenance. Hashes recomputed at this canonical location.
+deliverable_id: wave-1-evidence-rfc
+seats:
+  - seat_worktree: wt-seat-d-d1-codex
+    normalized:
+      - B.1-codex-peer.md  # sha256:ec5e0b64f541ee2d
+      - B.1-dispatch-intent.yaml  # sha256:1e07b5033eac83c4
+      - B.1-dispatch-result.yaml  # sha256:cbe08c7f0a57f087
+      - prompts/B.1-codex-peer.prompt.md  # sha256:9bf156306042864a
+  - seat_worktree: wt-seat-d-d1-glm
+    normalized:
+      - .route-attestation/wave-1-evidence-rfc-b1-glm-adv.r1.c20260726T024308Z.64359.bd852aa0243e12dc3de2b86dec297518.live-probe.yaml  # sha256:50a2aa9083fbdf55
+      - B.1-glm-adversarial.md  # sha256:fd502a25af6618f4
+      - prompts/B.1-glm-adversarial.prompt.md  # sha256:2610eac780b76bdd
+  - seat_worktree: wt-seat-d-d2-codex
+    normalized:
+      - D.2-codex-peer.md  # sha256:b0c5ac262f67d0c9
+      - D.2-dispatch-intent.yaml  # sha256:277ce2f53940666e
+      - D.2-dispatch-result.yaml  # sha256:5e18955ded29d1e8
+      - prompts/D.2-codex-peer.prompt.md  # sha256:6b4c1cd65c7fe627
+  - seat_worktree: wt-seat-d-d2-glm
+    normalized:
+      - .route-attestation/wave-1-evidence-rfc-d2-glm-align.r1.c20260726T033652Z.97390.951c8a1962e3ecce18fc39b12c44d7b5.live-probe.yaml  # sha256:bb3b8ba8a51d71c4
+      - D.2-glm-alignment.md  # sha256:bc74e02e2cb41509
+      - prompts/D.2-glm-alignment.prompt.md  # sha256:97399c6ffa3d5dd9
+  - seat_worktree: wt-seat-d-d5-codex
+    normalized:
+      - D.5-codex-verifier.md  # sha256:053e131a34831a6c
+      - D.5-dispatch-intent.yaml  # sha256:50eda72470d55e26
+      - D.5-dispatch-result.yaml  # sha256:85e6535912aadce2
+      - prompts/D.5-codex-verifier.prompt.md  # sha256:1980fc3700425f82
+  - seat_worktree: wt-seat-d-d5-glm
+    normalized:
+      - .route-attestation/wave-1-evidence-rfc-d5-glm-verifier.r1.c20260726T043533Z.89127.52638f3fb7566ac46f3afad68022c629.live-probe.yaml  # sha256:0f80ad64e203d8d7
+      - D.5-glm-verifier.md  # sha256:495aed14d20f00a3
+      - prompts/D.5-glm-verifier.prompt.md  # sha256:3447a1f7cea6bba6

@@ -4,7 +4,7 @@ type: atom
 role: design-rfc
 bundle: llm-dev-v2
 status: design
-revision: 3
+revision: 4
 date: 2026-07-25
 target_release: unassigned
 ship_now: false
@@ -141,6 +141,50 @@ Findings are dispositioned individually in **Appendix C**. D.5 is the terminal
 round for this lane: there is no Round 4, so anything still open at D.5 ends the
 board with open findings and a maintainer decision.
 
+*(Corrected in revision 4 — see §0.3. Item 1 above describes §4.6/A12 as a
+"**pre-publication** origin anchor rooted in committed history that a publisher
+cannot forge." That characterisation is **withdrawn**: A12 is a verification-time
+history-existence check with no ordering guarantee. Revision 3's text is left
+standing as the reviewed record; §4.6's `R4-A12-SCOPE` paragraph and Appendix D
+are the correction.)*
+
+### 0.3 Revision 4 — post-board correction (NOT a fourth round)
+
+Revision 3 (`0e8146d`) went to the **D.5 terminal** board. **glm (verifier)
+returned `Concur`. codex (verifier) returned `Request changes`** with one
+remaining P1: §4.6/A12's claimed pre-publication origin anchor has no temporal or
+snapshot binding. Three rounds is the hard ceiling; **there is no Round 4**, so
+that verdict stands as filed and is not superseded by this revision.
+
+Revision 4 is a **post-board author correction** made under maintainer authority
+after the board closed. It is **not** a review round, it was **not** dispatched
+to any provider, and it carries **no** external re-approval. The D.5 record
+remains: **codex `Request changes`, glm `Concur`**.
+
+**The single change:** the D.5 P1 is **conceded and dispositioned by retraction**
+of the overclaim, not by adding a mechanism. §4.6's title, its "already existed
+in committed history before publication" framing, its "history rewrite plus a
+force-push" forging cost, and its "publisher-unforgeable" conclusion are all
+withdrawn. A12 is restated as a **verification-time history-existence check**
+(`R4-A12-SCOPE`, §4.6) whose residual force holds only against an actor lacking
+write authority over the declared product-ref set — recorded as a non-claim
+(N12) and a bounded preflight handle (H9), never as a verified property. §4.6
+also records why a frozen pre-publication cutoff is *not* specifiable at this
+rung: every candidate witness of "before" is authored by the same actor, and an
+unforgeable one requires the #66 signed/timestamped rung.
+
+This is the third retraction in this RFC's history and the same move each time:
+§7.1's crash-safety guarantee (revision 2), G6 (revision 3), and now A12's scope
+(revision 4). An honest bounded claim beats an unachievable strong one — and the
+D.5 verifier said so directly ("P1a's honest retraction is an acceptable
+disposition"), which is the precedent this correction follows.
+
+Surfaces corrected: §0.2 (note above), §1 in-scope wording, §3 G6′, §4.4.1, §4.6,
+§8.1's A12 availability prose, §12.2, §13.2, N12 (§14), H8/H9 (§15), §17, and
+Appendix C.1's note. Appendix D dispositions the finding in full. Revision 3's
+reviewed text is retained wherever it is a historical record and is marked
+corrected rather than silently edited.
+
 ## 1. Status and scope
 
 - **Status:** `design`. `ship_now: false`. `target_release: unassigned` —
@@ -152,7 +196,7 @@ board with open findings and a maintainer decision.
   authority at the declared integration barrier.
 - **In scope (design only):** the evidence identity model; the occurrence
   allocation, collision-refusal, and retry/replay contract (§4.5); the
-  pre-publication origin anchor and its stated limits (§4.6); canonical logical
+  verification-time origin anchor and its stated limits (§4.6); canonical logical
   path grammar and derivation; the protected and fetchable reference
   namespaces and their forge preflight; the publication protocol and its
   honest crash-safety envelope; resolver acceptance/failure behavior;
@@ -283,8 +327,10 @@ weakened by adjective.
 only by an artifact whose **declared** provenance equals the receipt's, at the
 address **derived** from that provenance, and only when that artifact
 additionally agrees with (a) every byte binding the receipt itself already
-records (A11) and (b) for a migrated legacy row, the pre-existing committed object
-at the receipt's **own recorded path** in this repository's history (§4.6, A12).
+records (A11) and (b) for a migrated legacy row, a committed object that a
+declared product ref reaches at the receipt's **own recorded path** at
+verification time (§4.6, A12 — no pre-publication ordering is claimed; see
+`R4-A12-SCOPE` and N12).
 Where two runs produced byte-identical bytes, this RFC **cannot prove** which run
 produced the bytes it serves. Identical-byte origin is **declared and
 cross-checked, never proven.** Proving it requires signed capture-time
@@ -502,13 +548,19 @@ Two consequences are drawn rather than deferred:
   against. Tamper-evidence is not origin-evidence.
 - **A cross-check is still available, and revision 2 omitted it.** Two bindings
   exist that a publisher does *not* author: the sha256 the receipt itself already
-  recorded (A11), and the object this repository's committed history already holds
-  at the receipt's own recorded path (§4.6, A12). Neither proves production
-  provenance. Both remove the case that actually matters operationally —
-  publishing bytes that were *never* at B's path — and that case is not
-  hypothetical: with the empty-file hash spanning **110** receipt rows (§2.1), a
-  buggy migration could otherwise satisfy a row from any unrelated empty file and
-  report "every row resolves" (§12.1 step 4).
+  recorded (A11), and a committed object a declared product ref reaches at the
+  receipt's own recorded path (§4.6, A12). Neither proves production provenance.
+  A11 removes the case that actually matters operationally — publishing bytes that
+  were *never* at B's path — for the 684 citations that carry a receipt sha256,
+  and that case is not hypothetical: with the empty-file hash spanning **110**
+  receipt rows (§2.1), a buggy migration could otherwise satisfy a row from any
+  unrelated empty file and report "every row resolves" (§12.1 step 4).
+  **Corrected in revision 4:** revision 3 credited A12 with the same removal
+  unconditionally for the other 1059 citations. It does not hold unconditionally
+  — an actor able to write a declared product ref can create the anchor commit
+  after publishing (§4.6 `R4-A12-SCOPE`, N12). A12's removal is conditional on
+  publish authority being separated from product-ref write authority, which this
+  design assumes rather than verifies (H9).
 
 ### 4.5 Occurrence allocation, collision refusal, retry semantics (new in rev 3)
 
@@ -603,15 +655,71 @@ merge, and no typed failure exists to catch it. glm recorded this as P2-1 asking
 for exactly this qualification, and the qualification is adopted here. Under U3 the
 case never reaches publication: it is `E_RUN_ID_REUSE` at receipt-creation time.
 
-### 4.6 Pre-publication origin anchor (new in rev 3)
+### 4.6 Origin anchor (new in rev 3; its SCOPE is RETRACTED in rev 4)
 
-G6 is retracted and is not restored by this section. §4.6 adds the one
-cross-check that a publisher **cannot** author, states precisely what it proves,
-and states precisely what it does not.
+G6 is retracted and is not restored by this section. §4.6 adds a cross-check over
+a binding the publisher does not author, states precisely what it proves, and
+states precisely what it does not.
 
-**The anchor.** For a `migration`-kind publication, the descriptor's `origin`
-block binds the served bytes to an object that **already existed in committed
-history before publication**:
+**RETRACTED (revision 4, post-board).** Revision 3 titled this section the
+"pre-publication origin anchor" and made three claims about it: that the
+descriptor's `origin` block binds the served bytes to an object that "already
+existed in committed history before publication"; that forging a different
+`origin.commit` requires "a history rewrite plus a force-push to a protected
+branch or tag"; and that "within the substitution threat model this RFC
+addresses, the anchor is publisher-unforgeable." **All three are withdrawn.**
+A12 as specified verifies none of them. The D.5 codex verifier filed exactly this
+as its one remaining P1 and was right; the finding is dispositioned in Appendix D
+and the correction is recorded in §0.3.
+
+R4-A12-SCOPE: A12 is a **verification-time history-existence check**. What it
+verifies is that the served bytes are a Git object which some commit reachable
+from a declared product ref (§9.2) carries at the receipt's own recorded path,
+**evaluated at the moment verification runs**. It establishes **no ordering
+whatsoever** relative to publication, and it is **not unforgeable** against an
+actor whose write authority reaches the declared product-ref set.
+
+**The attack the withdrawn claim did not survive.** History grows forward. An
+actor that can publish evidence *and* land an ordinary commit on a declared
+product ref can (1) publish substituted bytes at the derived address with a
+minted descriptor, then (2) commit those same bytes at the receipt's recorded
+`legacy_path` on `main` or any other declared ref, then (3) point `origin.commit`
+at that commit. A12 then passes. No receipt is rewritten, no history is
+rewritten, and no force-push occurs — step (2) is a fast-forward. The gap is
+material exactly where A12 is load-bearing: for the **1059 of 1743** slot
+citations that carry no receipt sha256, the receipt constrains only the *path*,
+and the path is by construction the one the attacker writes to. Where the receipt
+*does* record a sha256 (684 citations), **A11** already pins the exact bytes and
+is untouched by this finding — so A12's marginal strength was concentrated
+precisely in the rows the withdrawn claim could not defend. Revision 3's
+counter-argument ("that rewrite would have to rewrite the receipt file the anchor
+is compared against") holds only for those 684 A11-evaluable rows, which is why
+it did not save the claim.
+
+**Why a frozen pre-publication cutoff is not specifiable at this rung.** The
+alternative disposition would be a normatively frozen, pre-publication
+product-ref snapshot verified against. It was considered and rejected, because
+every candidate witness of "before" is written by the same actor:
+
+- A snapshot of product-ref tips recorded in the publication descriptor or in
+  `_index/MANIFEST.jcs` is *publisher-authored*. The attacker advances the ref
+  first and records the advanced tip. The check moves; the gap does not.
+- A separate fast-forward-only "cutoff" ref does not help: fast-forward is
+  exactly the motion the attack uses, and at this rung that ref is updated by the
+  same authority that publishes.
+- No verifiable in-repo ordering fact exists to appeal to. Reflogs are local,
+  are never fetched, and are not tamper-evident. Committer and author dates are
+  attacker-chosen strings.
+
+An unforgeable "this existed before publication" therefore requires a signed,
+independently timestamped attestation over ref state — the #66 rung (I4, §13.2),
+fenced out of this RFC by §1 and N3. Consistent with §7.1's crash-safety
+retraction and §3's G6 retraction, the disposition is the bounded claim, not a
+mechanism dressed up as a proof.
+
+**The anchor (mechanics — unchanged from revision 3, and still exactly what A12
+checks).** For a `migration`-kind publication, the descriptor's `origin` block
+binds the served bytes to a committed object as follows:
 
 - `origin.legacy_path` MUST equal, by exact string comparison, the path **the
   receipt row itself records** for this slot (`output_artifact_path`,
@@ -631,24 +739,26 @@ Verification is A12 (§8.1); the tooling that would perform it is bounded handle
 publication `origin` fields are explicit `null`, A12 is not evaluable, and §13.2
 says so plainly.
 
-**Why a publisher cannot forge it.** `origin.legacy_path` is receipt-determined,
-so the publisher cannot point the anchor at a path of its choosing. Once the path
-is fixed, `origin.blob` is fixed by history, not by the publisher. Forging a
-different `origin.commit` requires writing a commit reachable from a **declared
-product ref** — a history rewrite plus a force-push to a protected branch or tag,
-detectable as divergence by every existing clone. And that rewrite would have to
-rewrite the receipt file the anchor is compared against, which makes it
-**fabrication of the receipt** (§13.2), not substitution of an artifact. Within
-the substitution threat model this RFC addresses, the anchor is
-publisher-unforgeable; against an actor who can rewrite protected history it is
-not, and that actor is already outside the model (§7.4 item 3 takes the same
-posture for GC authority).
+**What residual force the anchor keeps, and under exactly what condition.**
+`origin.legacy_path` is receipt-determined, so the publisher cannot point the
+anchor at a path of its choosing; it must produce a product-ref-reachable commit
+carrying its bytes at *that* path. Against an actor whose write authority is
+confined to the evidence namespace (`refs/evidence/pub/*`, create-only, §6.1) and
+does **not** reach the declared product-ref set of §9.2, that is a genuine
+barrier: the actor cannot manufacture the anchor commit, so A12 still removes
+publishing bytes that no declared product ref ever carried at the row's path.
+That authority separation is an **assumption about the deployment**, not a
+property this design verifies. It is recorded as a non-claim (N12) and as a
+bounded preflight handle (H9, §15), and it is the honest replacement for
+revision 3's unconditional "publisher-unforgeable."
 
-**What it proves.** The bytes served for a migrated row are **the exact Git object
-this repository's history recorded at that row's own recorded path**. For the
-**1059 of 1743** slot citations that carry no receipt sha256 at all (§2, Appendix
-B.6), this is the *only* pre-existing byte binding in the entire design — which is
-why A12 is load-bearing rather than decorative.
+**What it proves.** The bytes served for a migrated row are a Git object that a
+commit reachable from a declared product ref carries at that row's own recorded
+path, as observed **when verification runs**. For the **1059 of 1743** slot
+citations that carry no receipt sha256 at all (§2, Appendix B.6), this is the
+only history-side byte binding in the design — which is why A12 is load-bearing
+rather than decorative, and equally why the revision-3 overclaim about it
+mattered enough to retract rather than soften.
 
 **What it does NOT prove — stated because it is the whole point of the G6
 retraction.** It does **not** prove that the run named in `provenance` produced
@@ -658,6 +768,9 @@ origins**. No anchor rooted in bytes ever can: for byte-identical artifacts ther
 is no byte-level fact that distinguishes origin. Only a capture-time signature over
 provenance would, and that is #66. This is exactly why the honest disposition is
 retraction plus cross-check, not a stronger mechanism dressed up as a proof.
+
+It also does **not** prove *when* the anchor commit came into being relative to
+publication (R4-A12-SCOPE above, N12). Revision 3 claimed it did. It does not.
 
 **Measured availability, including where it fails** (Appendix B.6). Of 1743 slot
 citations, **1741** are present at `HEAD` and **2** are not (both `.raw/` captures
@@ -670,9 +783,10 @@ different-bytes drift §5.2 identified: rounds overwrote one working-tree path, 
 Two design consequences follow, and both are restrictions:
 
 1. **The anchor cannot be rooted at `HEAD`.** It is an *existence* check over
-   history — some commit reachable from a declared product ref whose tree maps the
-   receipt's recorded path to a blob whose sha256 equals the receipt's recorded
-   value. Rooting it at `HEAD` would strand 42 rows.
+   history **as history stands at verification time** — some commit reachable from
+   a declared product ref whose tree maps the receipt's recorded path to a blob
+   whose sha256 equals the receipt's recorded value, where the receipt records
+   one. Rooting it at `HEAD` would strand 42 rows.
 2. **A citation with no anchor commit makes its deliverable ineligible.** If no
    such commit exists — as for the 2 absent citations, unless a history-resident
    commit carries them — resolution is `E_ORIGIN_UNVERIFIABLE` and the deliverable
@@ -1140,13 +1254,21 @@ Availability is bounded and measured (Appendix B.6): A11 is evaluable for **684 
 1743** slot citations (353 `output_artifact` + 331 `stderr`) and is **vacuous for
 the other 1059** (`transcript`, `dispatch_intent`, `dispatch_result` carry no
 receipt sha256; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh` but
-appears on **0 of 353** rows). For those 1059, A12 is the only pre-existing byte
+appears on **0 of 353** rows). For those 1059, A12 is the only history-side byte
 binding — see §4.6. A condition that is vacuous for 61% of citations is stated as
 such rather than counted as coverage.
 
 **Neither A11 nor A12 restores G6.** Both are cross-checks against bindings the
 publisher did not author. Neither proves that the run named in `provenance`
 produced the bytes, and for byte-identical artifacts neither can (§4.6).
+
+**And A12 is weaker than revision 3 said (rev 4).** A12 is a verification-time
+history-existence check: it fixes no ordering relative to publication, so for the
+1059 no-sha256 citations it binds only against an actor that cannot write a
+declared product ref (§4.6 `R4-A12-SCOPE`, N12, H9). "Neither A11 nor A12
+restores G6" was true and remains true, but it was never the whole disclosure —
+the pre-publication/unforgeability claim was a *separate* claim about A12, and it
+is the one now retracted.
 
 ### 8.2 Failure taxonomy (typed, fail-closed)
 
@@ -1407,7 +1529,11 @@ E3; and every hygiene-bearing row can be validated through the R3 entry point.
   commit reachable from a declared product ref (§9.2) whose tree carries the
   receipt's own recorded path with bytes matching the receipt's recorded sha256
   where one exists (§4.6). Any citation without such a commit is
-  `E_ORIGIN_UNVERIFIABLE` and makes the deliverable ineligible.
+  `E_ORIGIN_UNVERIFIABLE` and makes the deliverable ineligible. **Bounded in
+  revision 4:** this is an existence check at gate time only. For the 1059
+  citations with no receipt sha256 it is satisfied by *any* product-ref-reachable
+  commit carrying the path, including one created after publication, so it is not
+  evidence of pre-publication existence (§4.6 `R4-A12-SCOPE`, N12).
 - **U2 domain fully enumerable.** If the uniqueness domain cannot be completely
   enumerated, the gate aborts with `E_DOMAIN_INCOMPLETE` rather than proceeding
   over the visible subset.
@@ -1505,10 +1631,14 @@ mutation flips A6/A7" therefore read as an origin guarantee and was not one;
 codex was right to name it alongside G6. **Tamper-evidence is not
 origin-evidence.**
 
-Two bindings do predate publication and are checked: the receipt's own recorded
-sha256 (A11, evaluable for 684 of 1743 citations) and the committed object at the
-receipt's own recorded path (A12, §4.6). Both are cross-checks, not attestations.
-Origin-evidence requires signing (#66, I4).
+**One** binding demonstrably predates publication and is checked: the receipt's
+own recorded sha256 (A11, evaluable for 684 of 1743 citations) — the receipt was
+written before the publication it is compared against, and I5 forbids rewriting
+it. **Corrected in revision 4:** revision 3 put A12 in that same sentence. It does
+not belong there. A12's anchor commit is only required to be product-ref-reachable
+*at verification time*, so it may postdate publication (§4.6 `R4-A12-SCOPE`, N12).
+Both are cross-checks, not attestations. Origin-evidence requires signing
+(#66, I4).
 
 ### 13.2 Trust boundary (corrected in revision 2, corrected again in revision 3)
 
@@ -1533,8 +1663,10 @@ The corrected boundary — the claim actually delivered (G6′, §3):
 > address: the descriptor's provenance must equal the receipt's field for field,
 > the bytes must hash-match the descriptor, they must hash-match **the receipt's
 > own recorded sha256 where the receipt records one** (A11), and for a migrated
-> legacy row they must be **the committed object this repository's history already
-> holds at the receipt's own recorded path** (A12, §4.6).
+> legacy row they must be **a committed object that a declared product ref reaches
+> at the receipt's own recorded path, as observed at verification time** (A12,
+> §4.6 — corrected in revision 4; revision 3 said "already holds," which asserted
+> an ordering A12 does not verify).
 >
 > It does **not** provide **authenticity**, and it does **not** prove
 > **production provenance**. Nothing here proves *who* wrote a descriptor, and
@@ -1542,15 +1674,20 @@ The corrected boundary — the claim actually delivered (G6′, §3):
 > covers. Where two runs produced byte-identical bytes, Git stores one object and
 > **origin cannot be established at all** — it is *declared and cross-checked,
 > never proven*. An actor authorized to publish can mint a descriptor asserting any
-> provenance; the §4.6 anchor constrains it to bytes already committed at the
-> receipt's own path, which removes *publishing bytes that were never there* but
-> not *declaring the wrong producer for bytes that were*.
+> provenance. **Corrected in revision 4:** revision 3 continued "the §4.6 anchor
+> constrains it to bytes already committed at the receipt's own path, which removes
+> *publishing bytes that were never there*." That removal is **A11's**, and only for
+> the 684 citations that carry a receipt sha256. A12 does not deliver it
+> unconditionally: an actor whose write authority reaches a declared product ref can
+> put the bytes at the row's path *after* publishing and A12 still passes (§4.6
+> `R4-A12-SCOPE`, N12, H9). What is *not* removed either way is *declaring the wrong
+> producer for bytes that were there*.
 >
-> For a `native`-kind (forward, first-time) publication there is **no**
-> pre-publication anchor at all: the bytes, the descriptor, and the receipt are all
-> produced inside one flow, so `origin` is `null`, A12 is not evaluable, and the
-> guarantee is declared-provenance consistency alone. This is stated plainly rather
-> than left to be inferred.
+> For a `native`-kind (forward, first-time) publication there is **no** origin
+> anchor at all: the bytes, the descriptor, and the receipt are all produced inside
+> one flow, so `origin` is `null`, A12 is not evaluable, and the guarantee is
+> declared-provenance consistency alone. This is stated plainly rather than left to
+> be inferred.
 >
 > Closing any of this requires signing — the separate #66 signed-provenance rung
 > (I4). No key material, signing, or attestation schema is introduced here.
@@ -1636,6 +1773,15 @@ presents a reconstructed middle as complete evidence.
   corpus measurement. Forward uniqueness rests solely on §4.5's U1–U4 contract,
   which is **not implemented** by this lane; the non-conformant fallback generator
   (`scripts/llm-dev:1295`) is named, not fixed (H7).
+- **N12 (new, rev 4).** Not claiming any **temporal** property for A12, and not
+  claiming it is publisher-unforgeable. A12 is a verification-time
+  history-existence check (§4.6 `R4-A12-SCOPE`). It does **not** establish that
+  `origin.commit`, or the ref state making it reachable, predates publication; an
+  actor whose write authority reaches the declared product-ref set can create the
+  anchor commit afterwards by fast-forward. A12's residual force is **conditional**
+  on publish authority being separated from product-ref write authority, and this
+  design **assumes** that separation rather than verifying it (H9). Revision 3
+  claimed the strong form; that claim is retracted (§0.3, Appendix D).
 
 ## 15. Bounded implementation handles
 
@@ -1684,7 +1830,17 @@ shipped by this lane:
   with the `E_ORIGIN_*` / `E_RECEIPT_HASH_MISMATCH` taxonomy. Must handle the
   measured boundary cases — 42 citations across 15 paths that do not hash-match at
   `HEAD`, and 2 citations absent from `HEAD` (Appendix B.6) — by searching history
-  rather than by relaxing the check.
+  rather than by relaxing the check. **Bounded in rev 4:** H8 implements an
+  existence search evaluated at verification time and MUST NOT report or imply a
+  pre-publication ordering result (§4.6 `R4-A12-SCOPE`, N12).
+- **H9 — publish-authority separation preflight (new, rev 4).** A12's residual
+  force depends on the publishing identity being unable to write the declared
+  product-ref set of §9.2. H9 is the probe that would *establish* that separation
+  for a given deployment — a §6.3-style forge capability check asserting that the
+  identity holding create-only authority over `refs/evidence/pub/*` has no write
+  authority over any declared product ref, emitting a dated capability artifact
+  that migration consumes as a gate. Until H9 ships and passes, the separation is
+  an assumption (N12) and A12 must be read as the bare existence check it is.
 
 Each handle ships only under its own review lifecycle with explicit maintainer
 authorization.
@@ -1729,12 +1885,34 @@ conceded). Advisory review is not certification, and a split verdict is not a
 pass. **D.5 is the terminal round: there is no Round 4**, so any finding still
 open at D.5 closes the board with open findings and a maintainer decision rather
 than with an author revision.
-External adversarial review of this RFC would require transmission, which is
-**not** authorized in this lane; the terminal state for the lane is: this RFC
-authored and revised, the doc-set validation gates run at honest exit codes, and
-scoped local commits. A prepared (unsent) external review-packet manifest
-accompanies the lane report. Design-complete disposition, issue closure, merge,
-tag, release, and any transmission remain maintainer-deferred.
+
+**D.5 outcome, and the status of revision 4 (rev 4).** D.5 returned **glm verifier
+`Concur`** and **codex verifier `Request changes`** with one remaining P1 — §4.6 /
+A12's missing temporal binding. **That verdict stands as filed.** The board is
+closed at its three-round ceiling and **no Round 4 was run, dispatched, or
+requested.** Revision 4 is a **post-board author correction** that concedes the P1
+by retraction (§0.3, Appendix D). It has been reviewed by **no** external seat and
+carries **no** re-approval: the terminal board record for this RFC remains
+`codex: Request changes` / `glm: Concur` against `0e8146d`. Any statement that this
+RFC is externally approved, or that its D.5 verdict was upgraded, would be false.
+Re-review of revision 4 requires a **new** board on a freshly pinned target under
+maintainer authorization; a *certifying* one additionally requires a third
+route-ready non-author family. Both are recorded as re-adjudication items in
+`manifests/wave-1-evidence-rfc.yaml`.
+
+**Transmission (corrected in rev 4).** Revision 3 still said external adversarial
+review "would require transmission, which is **not** authorized in this lane."
+That was true when revision 1 was drafted and is **no longer accurate**:
+transmission of Wave-1 review material to codex/OpenAI and glm/NeuralWatt for an
+ADVISORY board with certification HELD was authorized by the maintainer on
+2026-07-25, and three rounds (B.1, D.2, D.5) ran under that authorization. The
+sentence is retracted. What remains unauthorized is any *further* transmission,
+including a review of revision 4. The terminal state for the lane is: this RFC
+authored and revised through revision 4, a three-round advisory board consumed
+against its ceiling with one open P1 conceded post-board, the doc-set validation
+gates run at honest exit codes, and scoped local commits. Design-complete
+disposition, issue closure, merge, tag, release, and any further transmission
+remain maintainer-deferred.
 
 ---
 
@@ -2051,7 +2229,7 @@ is described as one rather than as coverage already achieved.
 
 | Finding | Disposition |
 | --- | --- |
-| **P1 — §§3, 4.4, 8.1, 13.1–13.2.** A publisher can copy A's byte-identical blob to B's derived address and mint B's descriptor/`aid`; all three barriers and A1–A10 pass | **Conceded; G6 RETRACTED.** codex's remedy option 2 is taken as the primary disposition: G6 is withdrawn (§3) and replaced by G6′, declared-provenance consistency, with the explicit statement that legacy identical-byte origin **cannot be proven, only declared and cross-checked**. §4.4.1 reproduces the walkthrough condition by condition and retracts "three independent barriers." §13.1 scopes tamper-evidence away from origin-evidence; §13.2 retracts "distinguishable and not interchangeable." Additionally — **not** as a way to keep G6 — revision 3 adds the two cross-checks revision 2 lacked: A11 (receipt-side hash) and A12 + §4.6 (pre-publication origin anchor rooted in committed history under a declared product ref, with `legacy_path` receipt-determined so a publisher cannot aim it). §4.6 states in terms why the anchor **cannot** separate byte-identical origins and therefore does not restore G6. |
+| **P1 — §§3, 4.4, 8.1, 13.1–13.2.** A publisher can copy A's byte-identical blob to B's derived address and mint B's descriptor/`aid`; all three barriers and A1–A10 pass | **Conceded; G6 RETRACTED.** codex's remedy option 2 is taken as the primary disposition: G6 is withdrawn (§3) and replaced by G6′, declared-provenance consistency, with the explicit statement that legacy identical-byte origin **cannot be proven, only declared and cross-checked**. §4.4.1 reproduces the walkthrough condition by condition and retracts "three independent barriers." §13.1 scopes tamper-evidence away from origin-evidence; §13.2 retracts "distinguishable and not interchangeable." Additionally — **not** as a way to keep G6 — revision 3 adds the two cross-checks revision 2 lacked: A11 (receipt-side hash) and A12 + §4.6 (origin anchor over a commit reachable from a declared product ref, with `legacy_path` receipt-determined so a publisher cannot aim it). §4.6 states in terms why the anchor **cannot** separate byte-identical origins and therefore does not restore G6. **Corrected in revision 4:** revision 3's wording here called A12 a "pre-publication origin anchor rooted in committed history"; that ordering claim is withdrawn (§0.3, §4.6 `R4-A12-SCOPE`, Appendix D). |
 | **P1 — §§2.1, 4.1–4.2, 5.3, 10.2.** Snapshot uniqueness treated as a forward invariant with no generation/collision/retry contract | **Conceded; contract specified.** New **§4.5**: U1 requires ≥128-bit CSPRNG entropy in every `run_id` and names the two generators — normal path conformant (`dispatch-family-review.sh:1466`/`:6079`), fallback path **not** (`scripts/llm-dev:1295`, no nonce in `run_id` **or** `capture_id`); U2 declares the uniqueness domain and makes incomplete enumeration a typed abort (`E_DOMAIN_INCOMPLETE`) so GC state and ref-discovery gaps never pick a winner; U3 requires collision refusal (`E_RUN_ID_REUSE`) before receipt creation and again at S2; U4 decides the semantics — **re-execution = new occurrence with a fresh `run_id`**, **re-publication = same occurrence, byte-identical descriptor required**, and `repair-redispatch` renames refused once published; U5 concedes "A10 failing closed is not uniqueness" verbatim and tabulates both reuse shapes. §2.1 and §10.2 now scope the measurement to bounded historical migration eligibility. N11 records that U1–U4 are **not implemented** by this lane. |
 | **§6 — R3's §11 wording is narrower than the dependency** | **Fixed as filed.** "truncated capture" → "hygiene-bearing capture" at §11 R3, §13.6, §15 H4, and A.3. glm filed the same defect as P2-2; one fix closes both. |
 | **§3 — §7.2's non-atomic-plus-hook procedure is never selected under §6.3** | **Fixed by explicit labelling**, taking codex's second option. The block is marked **INFORMATIVE (non-normative)** and states that all three of its branches are outside authorized migration under §6.3. Retained rather than deleted because §7.3 row 9 and §7.4 item 2 disclose the residual it explains; deleting it would leave those disclosures without a referent. |
@@ -2085,3 +2263,88 @@ Its two open minors are both closed:
 | **Receipt-side byte pinning is partial, and §2 misstated it.** Revision 2 wrote "`transcript_or_log_path` + its sha." Measured: **1059 of 1743** citations carry no receipt sha256 at all; the two dispatch slots have no such field in the schema; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh` but present on **0 of 353** rows | **Fixed:** §2 corrected, Appendix B.6 added. This is why A12 is load-bearing for 61% of citations rather than a redundancy on top of A11. |
 | **The §5.2 overwrite drift was acknowledged but never quantified**, and it determines whether an origin anchor can be rooted at `HEAD` | **Measured:** 42 citations across 15 paths do not hash-match at `HEAD`, plus 2 citations absent from `HEAD` (B.6). §4.6 therefore specifies an existence search over commits reachable from the declared product-ref set, and §12.2 makes an unanchorable citation an eligibility failure rather than a relaxation. |
 | **Forward (`native`-kind) publication has no anchor at all** — bytes, descriptor, and receipt are produced in one flow | **Disclosed:** §13.2's third paragraph. The anchor that helps migration does not exist going forward, so forward publication sits at the weakest of the three rungs. Neither seat asked for this; stating it is the point of the G6 retraction. |
+
+---
+
+## Appendix D — D.5 finding disposition (post-board, revision 4)
+
+D.5 was the **terminal** round of a hard three-round ceiling. **glm (verifier)
+returned `Concur`; codex (verifier) returned `Request changes`** with one open P1.
+Both verdicts are final as filed. Everything below is a **post-board author
+correction** made under maintainer authority after the board closed — **not** a
+Round 4, **not** externally reviewed, and **not** a re-approval.
+
+### D.1 — the open P1, and why it is conceded
+
+| Finding | Disposition |
+| --- | --- |
+| **codex P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no temporal or snapshot binding.** A12 proves only that `origin.commit` is reachable from a member of the product-ref set *when verification occurs*. It does not require that commit, or the ref state making it reachable, to predate evidence publication. A publisher (or collaborator) able to advance `main` or create a matching `refs/tags/v*` ref can publish substituted bytes first and then make a commit containing those bytes at the receipt-recorded path reachable — no receipt rewrite, no history rewrite, no force-push. A12 then passes. This contradicts §4.6's "already existed in committed history before publication," its "history rewrite plus force-push" forging cost, and its publisher-unforgeability conclusion, and the gap is especially material for the **1059** citations with no receipt sha256, for which the RFC calls A12 the only pre-existing byte binding. The design needs a normatively frozen pre-publication product-ref snapshot/cutoff (and verification against it), or it must retract the pre-publication and publisher-unforgeability claims and acknowledge that A12 is only a verification-time history-existence check. | **CONCEDED IN FULL; the retraction option is taken.** The finding is correct as stated and correct in its reasoning. Verified independently: the attack needs only a *fast-forward* commit at the receipt's own recorded path, because for the 1059 no-sha256 citations the receipt constrains the path and nothing else — and the path is by construction the one the attacker writes to. Revision 3's counter ("the rewrite would have to rewrite the receipt the anchor is compared against") is true **only** for the 684 A11-evaluable citations, which is exactly where A11 already pins the bytes and A12 adds no substitution resistance. So the withdrawn claim was weakest precisely where A12 was load-bearing. §4.6 now retracts the title, the ordering claim, the forging-cost claim, and the unforgeability claim, and restates A12 as `R4-A12-SCOPE`: a **verification-time history-existence check**. N12 records the non-claim; H9 records the preflight that would establish the authority separation A12's residual force depends on; §8.1, §12.2, §13.1, §13.2, §3, §4.4.1, §1 and §0.2 are corrected to match. |
+
+### D.2 — why retraction rather than a frozen cutoff
+
+The finding offers two dispositions. The cutoff was evaluated first and rejected,
+because no candidate witness of "before" survives an actor who both publishes and
+can write a declared product ref:
+
+| Candidate cutoff mechanism | Why it fails at this rung |
+| --- | --- |
+| Product-ref tips snapshotted into the publication descriptor or `_index/MANIFEST.jcs` | Publisher-authored. Advance the ref first, record the advanced tip. The check moves; the gap does not. |
+| A separate fast-forward-only "cutoff" ref | Fast-forward is the exact motion the attack uses, and the cutoff ref is updated by the same authority that publishes. |
+| Git reflogs | Local-only, never fetched, not tamper-evident. Not a verifier-visible fact at all. |
+| Committer / author dates on `origin.commit` | Attacker-chosen strings. |
+
+An unforgeable pre-publication ordering therefore requires a signed, independently
+timestamped attestation over ref state, which is the **#66** rung — fenced out of
+this RFC by §1, N3 and I4. A design-only RFC *can* specify a cutoff; it cannot
+specify one that is sound, and specifying an unsound one would repeat the exact
+error this finding names. The retraction is the disposition the consistency rung
+can actually support, and it is the same disposition the D.5 verifier accepted for
+P1a in the same review ("P1a's honest retraction is an acceptable disposition").
+
+### D.3 — what did NOT change, and what the seats concurred on
+
+- **A11 is untouched.** The finding does not reach it: the receipt predates the
+  publication it is compared against and I5 forbids rewriting it.
+- **A12 is not removed.** It keeps conditional force against an actor confined to
+  the evidence namespace, and it still catches honest migration bugs — including
+  the 110-row empty-hash class §4.4.1 names. What is removed is the claim that it
+  holds against a *product-ref-writing* publisher.
+- **The G6 retraction stands** and was accepted by both seats at D.5. glm
+  additionally recorded that its own D.2 `Concur` had discharged P1a prematurely.
+- **§8.1's "Neither A11 nor A12 restores G6" was always true** and is retained. It
+  was not, however, a disclosure of *this* gap: pre-publication existence and
+  publisher-unforgeability were a **separate** claim about A12, asserted in §4.6
+  and repeated in §13.1–§13.2, and honest disclosure about G6 did not cover it.
+  That is why glm's D.5 reasoning — honest as far as it went — did not reach the
+  finding codex filed.
+- **Design-only discipline holds.** Revision 4 changes one document. No evidence
+  file is moved, no product code, resolver, ref tooling, or verifier changes, and
+  no `verify-all` fixture is added.
+
+### D.4 — mechanical falsification of the correction
+
+The correction is checkable rather than asserted. A single prose-tolerant predicate
+over the RFC text (whitespace-normalized, exact-substring), with three negative
+signatures quoted verbatim from the text codex filed against and one positive
+signature for the replacement claim:
+
+1. **N1** — revision 3's §4.6 heading, in its full "Pre-publication origin
+   anchor" form including the parenthesised revision marker, must be **absent**;
+2. **N2** — revision 3's operative bolded assertion that the bound object already
+   existed in committed history before publication must be **absent**;
+3. **N3** — revision 3's operative assertion concluding that the anchor is
+   publisher-unforgeable, in its full clause including the "against an actor who
+   can rewrite protected history" continuation, must be **absent**;
+4. **P1** — revision 4's bolded replacement claim naming A12 a verification-time
+   history-existence check must be **present**.
+
+The three negative signatures are deliberately the longer *operative* forms, so
+that §4.6's RETRACTED block — which does quote the withdrawn wording, as honesty
+requires — does not itself trip them. The exact signature strings are recorded once,
+in the evidence file below, rather than reproduced here where they would falsify
+the predicate they define. The predicate **exits 0 at revision 4** and **exits 1
+against revision 3 (`0e8146d`) on all four signatures**. The runs, commands and
+exit codes are recorded in
+`review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt`,
+and the disposition narrative is
+`review-board/wave-1-evidence-rfc/A12-post-board-disposition.md`.

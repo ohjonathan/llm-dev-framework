@@ -1,0 +1,622 @@
+---
+id: wave-1-evidence-rfc-retrospective
+deliverable_id: wave-1-evidence-rfc
+phase: E
+role: retrospective
+family: claude
+status: completed
+artifact_class: retro
+retro_shaped: true
+date: 2026-07-25
+deliverable_manifest_path: manifests/wave-1-evidence-rfc.yaml
+fallback_evidence_mode: provider_limited_fallback
+merge_authority: recommendation_only
+authorship:
+  deliverable_author_families:
+    - claude
+  structural_orchestrator_families:
+    - claude
+post_d6_change_disposition: n/a
+---
+
+# Retrospective — wave-1-evidence-rfc (#214)
+
+Phase-E retrospective (Template 08, `retro_shaped` — NOT verdict-bearing). Lane D
+of Wave 1: the **design-only** RFC for #214, relocating the lifecycle evidence
+corpus (`review-board/` and its `.raw/`, `.prompts/`, `.route-attestation/`
+subtrees) out of the product tree while keeping it in-repo and mechanically
+verifiable. The lane ships **no** product code, moves **no** evidence file, and
+claims **no** runtime migration.
+
+**The story of this lane is what it gave up.** Three separate guarantees were
+**retracted** rather than patched, one of them the RFC's own headline security
+goal, and the terminal review round closed with a finding **open**. Every one of
+those is recorded below as an outcome, not softened into a success.
+
+## Lifecycle backing artifacts
+
+```yaml
+mode_label: framework lifecycle
+mode_label_qualifier: >-
+  ADVISORY provider-limited DESIGN board, B.1 -> D.2 -> D.5, 3 of 3 rounds against a hard
+  ceiling of 3 (there is never a Round 4). The board CLOSED WITH ONE OPEN P1. Certification
+  is HELD.
+user_facing: false
+author_family: claude          # excluded from every countable review seat (P3)
+implementation_sequencing: >-
+  Not declared in the manifest; absent = spec-first per Template 08. This lane is
+  design-only, so there is no implementation to sequence: no code-first-user-gated
+  declaration is made, none is mirrored, and no user_gate_ref is claimed.
+phase_a_spec_path: docs/v2/i214-evidence-location-rfc.md
+phase_a_spec_note: >-
+  The RFC IS the deliverable, and it is also the manifest's artifacts.spec. Unusually for
+  this repo, the reviewed artifact and the specification are the same document, which is why
+  each round was cut at a fresh immutable SHA carrying a new RFC revision rather than at a
+  code change.
+phase_b_canonical_verdict_path: review-board/wave-1-evidence-rfc/route-readiness.yaml
+phase_b_family_verdicts:
+  - review-board/wave-1-evidence-rfc/B.1-codex-peer.md        # codex / peer / Request changes (3xP1, 2xP2)
+  - review-board/wave-1-evidence-rfc/B.1-glm-adversarial.md   # glm / adversarial / Request changes (P1 laundering)
+phase_b_family_verdicts_gap: >-
+  TWO countable B.1 verdicts, not three. The gemini seat was version-gated (AGY 1.0.8 <
+  1.1.1), so the P3/P4 engineering role-set {peer, alignment, adversarial} across >= 3
+  distinct non-author families was never assembled at B.1 or at any later phase. This is the
+  disclosed strict-P3 gap. Separately, only the codex B.1 seat is receipt-attested — see
+  historical_receipt_gaps below.
+phase_b_product_verdict_paths: []          # user_facing: false
+phase_d2_product_verdict_path: "n/a (user_facing: false)"
+phase_d2_family_verdicts:
+  - review-board/wave-1-evidence-rfc/D.2-codex-peer.md      # codex / peer / Request changes (2xP1, both conceded)
+  - review-board/wave-1-evidence-rfc/D.2-glm-alignment.md   # glm / alignment / Concur
+phase_d3_canonical_verdict_path: >-
+  n/a — no D.3 consolidation round was dispatched. Each round's findings were adjudicated
+  directly into the next RFC revision at a fresh immutable SHA. The manifest declares no
+  consolidation_mode: fast-path; the absence is recorded here rather than papered over.
+phase_d4_fix_summary_path: >-
+  review-board/wave-1-evidence-rfc/A12-post-board-disposition.md — declared as the manifest's
+  artifacts.fix_summary because the schema requires that key, but it is NOT a D.4 artifact
+  and no D.4 fix pass ran. B.1 and D.2 findings were answered by authoring revisions 2 and 3;
+  the single P1 still open when the board closed was dispositioned POST-BOARD in this record.
+  It discharges no review seat and carries no external approval. See What broke #1.
+phase_d5_verifier_output_path: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+phase_d5_verifier_output_paths:
+  - review-board/wave-1-evidence-rfc/D.5-codex-verifier.md   # codex / verifier / Request changes (1 remaining P1)
+  - review-board/wave-1-evidence-rfc/D.5-glm-verifier.md     # glm / verifier / Concur
+phase_d6_final_approval_path: review-board/wave-1-evidence-rfc/final-approval.md
+required_dispatch_bundles:
+  - phase: B.1
+    intent_path: review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml
+    result_path: review-board/wave-1-evidence-rfc/B.1-dispatch-result.yaml
+    note: >-
+      passes verify-family-dispatch.sh --require-complete (1 dispatch verified — the codex
+      seat only; the glm seat's per-seat result file was never normalized)
+  - phase: D.2
+    intent_path: review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml
+    result_path: review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml
+    note: >-
+      passes verify-family-dispatch.sh --require-complete. Carries TWO round-1 captures for
+      the codex seat: the first is status failed / artifact_sha256 missing and is marked
+      superseded_by_capture_id; the second completed. The supersession is left visible rather
+      than pruned.
+  - phase: D.5
+    intent_path: review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml
+    result_path: review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml
+    note: passes verify-family-dispatch.sh --require-complete (1 dispatch verified — codex only)
+p3_exception: null
+p3_exception_note: >-
+  The v1.5.1 warning-only p3_exception form is NOT used. This deliverable uses the v1.8.0
+  form: manifest.provider_limited_review_exception with strict_p3_certified: false, plus
+  harness_blocked_families[] with hash-bound blockage evidence.
+lifecycle_claim_verifier_disposition: >-
+  scripts/verify-lifecycle-claim.sh --retro is NOT claimed to pass on this retro and was not
+  run as a gate. mode_label 'framework lifecycle' triggers the P3/P4 engineering role-set +
+  >= 3-distinct-non-author-family checks, and that role-set was structurally unreachable here
+  (see phase_b_family_verdicts_gap). Declaring a softer mode_label to make a verifier green
+  would be dishonest; the gap is disclosed instead.
+
+# v1.8.0 (Issue #10) — provider-limited fallback lifecycle disclosure.
+# MANDATORY because manifest.fallback_evidence_mode != strict_p3.
+fallback_evidence_mode: provider_limited_fallback
+harness_blocked_families:
+  - family: gemini
+    provider: google
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: cli_unavailable
+    evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt
+    evidence_sha256: "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"
+    first_observed: "2026-07-24T00:00:00Z"
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-gemini-agy-version-gate
+    summary: >-
+      AGY reports 1.0.8 against a required >= 1.1.1 certifying gate, so no dispatch could
+      produce a certifying receipt regardless of retries. A standing maintainer ruling of
+      2026-07-17 forbids the upgrade ("Not upgrading AGY. Approved to move forward, as long
+      as Codex and GLM concur."), reaffirmed 2026-07-18 and hardened 2026-07-23. No valid
+      >= 1.1.1 build exists locally; the highest on disk is the #198-buggy 1.1.0,
+      deliberately replaced by the 1.0.8 wrapper. No substitute seat was used: codex and glm
+      each held their own seats and neither stood in for gemini. This is the SOLE reason the
+      lifecycle runs under provider-limited fallback.
+re_adjudication_queue_open_items:
+  - id: ra-gemini-agy-version-gate
+    status: pending
+    priority: blocking
+    owner: "Jonathan Oh"
+    blocked_family_ref: gemini
+    artifact_under_judgment: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+    rerun_trigger: "AGY >= 1.1.1 provisioned (genuine build, not the local #198-buggy 1.1.0) AND the 2026-07-17 no-upgrade ruling reversed"
+    reason: >-
+      The gemini/AGY certifying seat was never filled in any round, so strict-P3's
+      >= 3-distinct-non-author-family quorum was never reached and the terminal D.5
+      adjudication rests on two families only.
+  - id: ra-a12-rev4-unreviewed
+    status: pending
+    priority: blocking
+    owner: "Jonathan Oh"
+    blocked_family_ref: gemini
+    artifact_under_judgment: review-board/wave-1-evidence-rfc/A12-post-board-disposition.md
+    rerun_trigger: "maintainer authorizes a new board on a freshly pinned target carrying RFC revision 4"
+    reason: >-
+      RFC revision 4 concedes the terminal D.5 P1 by retracting A12's pre-publication and
+      publisher-unforgeability claims. That correction is a POST-BOARD author action reviewed
+      by no external seat, and the closed board's 3-round ceiling forbids a Round 4. The D.5
+      verdicts of record are unchanged (codex "Request changes", glm "Concur"). Re-review
+      needs a NEW board on a fresh target; a certifying one additionally needs the third
+      family the gemini item covers.
+re_adjudication_queue_closed_items: []
+historical_receipt_gaps:
+  - id: hrg-glm-dispatch-result-not-normalized
+    affected_phase: "B.1, D.2, D.5"
+    disposition: replay-required
+    strict_p3_certified: false
+    owner: "Jonathan Oh"
+    evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
+    evidence_sha256: "0841f3622b3749456e5265218658f443c9dd90eb75680e6e9af298631431d968"
+    summary: >-
+      All three glm seats ran, completed and returned verdicts, and each verdict is hash-bound
+      in route-readiness.yaml and in a wrapper-owned route attestation carrying its
+      prompt_sha256 and artifact_sha256. But no glm dispatch-RESULT entry was normalized into
+      the canonical board, so verify-lifecycle.sh's dispatch-provenance contract cannot be
+      satisfied for a glm receipt without hand-authoring a wrapper artifact. In a lane whose
+      subject is receipt->artifact laundering that is the exact failure mode under review, so
+      the glm seats are recorded as BOARD evidence and NOT as lifecycle receipts. Six seats
+      ran; three receipts exist. See What broke #3.
+upgrade_path: |
+  To upgrade this evidence from provider-limited fallback to strict-P3, all of the following
+  must happen — none of it can be done from the artifacts already on disk:
+
+  1. Provision a GENUINE Antigravity build at >= 1.1.1. The highest build on this host is
+     1.1.0, the #198-buggy build deliberately replaced by the 1.0.8 wrapper; it does NOT
+     satisfy the certifying gate and must not be used to fake one. The standing maintainer
+     no-AGY-upgrade ruling of 2026-07-17 must also be reversed, since it currently forbids
+     the upgrade outright.
+  2. Re-pin a FRESH immutable review target carrying RFC revision 4. The existing board's
+     evidence is bound to bcf3bbe (B.1), eee01b3 (D.2) and 0e8146d (D.5), and revision 4 is
+     not any of them. Replaying against a stale target would produce receipts that do not
+     describe the reviewed text.
+  3. Dispatch a NEW board — B.1 / D.2 / D.5 — on that target, with a third distinct
+     non-author family holding a real seat in every round. This is NOT a Round 4 of the
+     closed board and must never be labelled as one. It must adjudicate the A12 scope
+     retraction, which no external seat has yet seen.
+  4. Recover or replay the three glm dispatch-result files
+     (hrg-glm-dispatch-result-not-normalized) so both non-author families are
+     receipt-attested rather than one.
+  5. Re-run `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode
+     strict-p3` and require exit 0 with status=strict_p3_review_complete. Until that command
+     exits 0, certification stays HELD and the D.6 certification statement stays the
+     provider-limited fallback one.
+
+  What would NOT count: a same-provider model variant standing in for gemini; a cross-family
+  substitute seat with no authorization back-link; the local 1.1.0 AGY build; hand-authored
+  verdicts or hand-authored dispatch results; re-labelling the existing two-family evidence;
+  or treating the author's own post-board A12 retraction as if a reviewer had accepted it.
+
+# v1.9.0 (Issues #10 + #11) — adopter-retro backlog hardening.
+cross_repo_dependencies: []        # none; the delta is one in-repo document plus board evidence
+merge_authority: recommendation_only
+gate_only_invariants: []           # every D.6 row is reproducible outside the gate
+convergence_metrics:
+  - cluster: "receipt->artifact laundering"
+    count: 2
+    families: [codex, glm]
+    detail: >-
+      Both non-author families independently identified receipt->artifact laundering as P1 at
+      B.1, by DIFFERENT routes: codex via historical SHA-only lookup, glm via
+      duplicate-content join. Two families reaching the same P1 from two directions is the
+      one genuine convergence signal this board produced, and it is why the finding was
+      treated as a confirmed structural hole rather than a difference of opinion. It then
+      recurred in a stronger form at D.2 as publisher-side laundering, which falsified the
+      revision-2 goal G6 outright.
+  - cluster: "overclaimed security property, retracted rather than patched"
+    count: 3
+    families: [codex, glm, claude]
+    detail: >-
+      Three distinct guarantees were withdrawn across the lane: §7.1's absolute crash-safety
+      property (revision 2, both B.1 seats), G6's non-substitution guarantee (revision 3,
+      codex at D.2), and A12's pre-publication / publisher-unforgeability claim (revision 4,
+      codex at D.5). The recurrence is the finding: this design's failure mode is not broken
+      mechanism, it is claims outrunning mechanism. No convergence claim is made from a
+      two-family board.
+
+# v1.10.3 (PR #160 adopter-retro remediation).
+authorship:
+  deliverable_author_families: [claude]
+  structural_orchestrator_families: [claude]
+actual_executed_family_notes:
+  - >-
+    D.6 (review-board/wave-1-evidence-rfc/final-approval.md), RFC revision 4, the A12
+    post-board disposition record and this retrospective were all authored by the claude
+    family — the same family that authored the RFC. Orchestrator-authored artifacts never
+    discharge a review seat and never count toward strict-P3; they are recorded as an
+    executor-vs-author break point, not as review evidence.
+  - >-
+    The meta-orchestrator occupied no review seat. It dispatched the board as operator and
+    independently reproduced the corpus measurement underpinning §2.1 (3965 files; 745 sha256
+    classes with >1 file; 1977 files / 49% in duplicate classes; empty-file class 293),
+    confirming it exactly. Dispatching a review and reproducing a measurement are not
+    occupying the review seat.
+  - >-
+    The glm seats carry evidence_cap: static-inspection with evidence_trust_tier:
+    attested-third-party (route attestation profile neuralwatt-opencode-glm-5-2-v1). The
+    codex seats carry evidence_cap: direct-run. No seat's cap was rounded up, and the glm
+    seats are not represented as receipt-attested.
+post_d6_change_disposition: n/a
+```
+
+## Context (2 sentences)
+
+#214 asks whether the lifecycle evidence corpus can be moved out of the product
+tree without breaking the receipt→artifact binding that every certified lifecycle
+in this repo depends on. The answer this RFC reaches, after three adversarial
+rounds, is *yes for location and no for authenticity* — and most of the lane's
+value is in how precisely it learned to say the "no".
+
+## Metrics
+
+| Metric | Value |
+|---|---|
+| Deliverable | 1 document, design-only (`docs/v2/i214-evidence-location-rfc.md`) |
+| RFC growth | revision 1: 385 lines → revision 3: 2087 lines → revision 4: ~2400 lines |
+| Rounds consumed / ceiling | 3 / 3 (no Round 4; none permitted) |
+| Seats that ran | 6 (codex ×3, glm ×3) |
+| Seats receipt-attested | 3 (codex only) |
+| Distinct non-author families | 2 of the ≥3 strict-P3 requires (structurally infeasible) |
+| Verdicts | B.1: `Request changes` ×2 · D.2: `Request changes` + `Concur` · D.5: `Request changes` + `Concur` |
+| Open findings at terminal round | **1** (codex P1 on §4.6 / A12) |
+| Guarantees RETRACTED | **3** (§7.1 crash-safety, G6, A12's scope) |
+| Findings the author self-reported that neither seat raised | 4 |
+| Reviewer framings the reviewers themselves retracted | 4 (glm: 3 at D.2 + 1 at D.5) |
+| Board outcome | HELD; strict-P3 NOT certified |
+| Product code / evidence files changed | 0 / 0 |
+
+## What worked (with evidence)
+
+**1. Two families found the same P1 by two different routes, and that convergence
+was treated as structural.** At B.1, codex reached receipt→artifact laundering via
+historical SHA-only lookup; glm reached it via a duplicate-content join. Neither
+saw the other's review. Revision 2 therefore redesigned identity as an
+*occurrence* identity keyed by `(run_id, slot)` sealed in an RFC-8785-canonical
+descriptor, rather than adding a convention on top of a hash join. Evidence:
+`B.1-codex-peer.md`, `B.1-glm-adversarial.md`, RFC §0.1.
+
+**2. The retraction discipline held three times, including on the RFC's own
+headline goal.** §7.1's absolute crash-safety guarantee ("orphan, never a dangling
+receipt") was withdrawn at revision 2 and replaced with scoped P-local / P-remote
+properties plus five explicit non-claims. **G6 was RETRACTED, not fixed**, at
+revision 3: codex showed at D.2 that all three of revision 2's "independent
+barriers" bind the *descriptor*, and the descriptor is authored by the publisher,
+so a publisher copying A's byte-identical blob to B's derived address and minting
+B's descriptor satisfies every barrier and all of A1–A10 by construction. That
+falsified revision 2's strongest stated goal. The RFC withdrew the claim instead of
+weakening it by adjective, and codex accepted the retraction at D.5 in terms:
+*"P1a's honest retraction is an acceptable disposition."* A12's scope was withdrawn
+the same way at revision 4. Evidence: RFC §3 (G6/G6′), §7.1, §0.2, §0.3,
+`D.5-codex-verifier.md`.
+
+**3. A11 and A12 were added while disclosing, in the same breath, that they do not
+stop the attacker.** §4.4.1 walks the publisher through **all twelve** acceptance
+conditions and marks A11 ✓ ("the premise of the attack is that A and B have *equal
+recorded* hashes") and A12 ✓ ("byte-identical artifacts are one Git object"). §8.1
+states flatly: **"Neither A11 nor A12 restores G6."** glm's D.5 review named this
+as the thing revision 1 would have buried and revision 3 did not. Adding a
+mitigation and disclosing its ineffectiveness in the same section is the behaviour
+this repo's board is supposed to produce.
+
+**4. Both seats retracted their own framings on the record — glm four times.** At
+D.2 glm withdrew three of its own B.1 framings. At D.5 it went further and recorded
+that its D.2 `Concur` had **"discharged P1a prematurely,"** and that *"codex's
+continuation was the correct call."* A reviewer marking its own earlier verdict as
+wrong, in the terminal round, is worth more to this board's credibility than a
+clean sweep would have been. Evidence: `D.2-glm-alignment.md`,
+`D.5-glm-verifier.md`.
+
+**5. Four findings the author raised that neither seat did.** (a) A1–A10 were
+**self-certifying on bytes** — A3 compared bytes only to `content.hash`, a field
+*inside the publisher-authored descriptor*; A11 adds the missing comparison against
+the receipt's own recorded sha256. (b) **1059 of 1743** slot citations carry **no
+receipt sha256 at all** (`transcript`, `dispatch_intent` and `dispatch_result` at
+0/353 each; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh:2110`
+but present on **0 of 353** rows) — which is precisely what made A12 load-bearing,
+and therefore precisely what made codex's D.5 finding material. (c) The §5.2
+overwrite drift **quantified**: 42 citations across 15 distinct paths do not
+hash-match at `HEAD`, plus 2 citations absent from `HEAD` — which is why the anchor
+cannot be rooted at `HEAD` and must be a history search. (d) Forward
+(`native`-kind) publication has **no anchor at all**, disclosed in §13.2 although
+no seat asked. Both D.5 seats verified all of these independently.
+
+**6. The corpus measurement was scoped down to what it actually supports.** codex's
+D.2 P1b was that a snapshot measurement was being used as a forward invariant. The
+353/353 `run_id` and 1743/1743 `(run_id, slot)` figures are now scoped **explicitly
+to bounded historical migration eligibility over a frozen, enumerated legacy
+corpus** (§2.1, §10.2, U5), and forward uniqueness rests solely on §4.5's U1–U4
+normative contract, which N11 records as **unimplemented by this lane**. The
+meta-orchestrator had independently reproduced the underlying numbers exactly
+(3965 files; 745 duplicate-sha256 classes; 1977/3965 files in duplicate classes;
+empty class 293), so the seats were asked to check the *inference*, not re-measure —
+and the inference is where the defect was.
+
+**7. The non-conformant fallback `run_id` path was disclosed and blocked, not
+noted.** §4.5 U1 requires ≥128 bits of dispatch-time CSPRNG entropy in every
+`run_id`. The normal path conforms (`dispatch-family-review.sh:1466` puts
+`secrets.token_hex(16)` in `capture_id`, inherited at `:6079`). The fallback
+generator at `scripts/llm-dev:1295` does **not**: neither `run_id` nor `capture_id`
+carries a nonce, so `capture_id` cannot rescue a retry. Rather than footnote it,
+§12.2 makes fallback-generated rows **migration-ineligible** until H7 ships. Both
+D.5 seats confirmed the block is real and read the source to do it.
+
+**8. Per-seat worktree isolation eliminated Lane A's shared-worktree hazard.** Each
+of the six seats ran in its own detached worktree pinned to the reviewed SHA, so
+every phase intent carried exactly **one** dispatch entry and the wave was
+reconciled by post-round normalization (`per-seat-normalization.yaml`). Lane A's
+D.2 had a concurrent direct-run seat leave mutation debris that a concurrent
+static-inspection seat then observed. That did not recur here.
+
+**9. All three immutable review targets survived the whole lane as ancestors.**
+`bcf3bbe` (B.1) → `eee01b3` (D.2) → `0e8146d` (D.5), each the direct parent of the
+next, none amended, rebased or force-updated, and all three still ancestors of HEAD
+after the revision-4 commit (D.6 row 2). Every verdict in this board still
+describes a commit in this branch's history.
+
+## What broke (with evidence)
+
+**1. The board closed with a P1 open, and the fix is unreviewed.** codex's D.5
+verifier finding: §4.6 / A12's claimed pre-publication origin anchor has **no
+temporal or snapshot binding**. A12 proves only that `origin.commit` is reachable
+from a declared product ref *at verification time*; an actor able to advance `main`
+can publish substituted bytes and *then* land an ordinary fast-forward commit
+carrying those bytes at the receipt's recorded path — no receipt rewrite, no
+history rewrite, no force-push — and A12 passes. That directly contradicted §4.6's
+"already existed in committed history before publication," its "history rewrite
+plus force-push" forging cost, and its "publisher-unforgeable" conclusion.
+
+The finding is correct and was conceded in full, by **retraction**, in RFC revision
+4 — a **post-board** correction. Three consequences are recorded honestly:
+
+- The D.5 verdicts are **unchanged**: codex `Request changes`, glm `Concur`. **No
+  Round 4 was run, dispatched or requested.**
+- Revision 4 has been reviewed by **no external seat**. It is queued as
+  `ra-a12-rev4-unreviewed` at priority `blocking`.
+- The concession was verified before it was claimed: a four-signature predicate
+  over the RFC text passes at revision 4 and fails against `0e8146d` on all four
+  signatures
+  (`post-board-evidence/a12-scope-retraction-falsification.txt`, D.6 row 6).
+
+**2. `Concur` was the wrong verdict twice, from the same seat, on the same axis.**
+glm returned `Concur` at D.2 on P1a and recorded at D.5 that it had discharged the
+finding prematurely. At D.5 it returned `Concur` again while codex filed the A12
+temporal gap. glm's D.5 reasoning is not careless — it leaned on §8.1's true
+statement that "neither A11 nor A12 restores G6," and on the RFC's honest
+disclosure of A11/A12's ineffectiveness against the byte-identical publisher. But
+**G6 was a different claim** (production provenance), and pre-publication existence
+plus publisher-unforgeability were a *separate, additional* claim about A12 that the
+G6 disclosure did not cover. glm also wrote "once the path is fixed, `origin.blob`
+is fixed by history, not by the publisher" — true only if history is frozen, and
+history grows forward. **Lesson: honest disclosure about claim X does not discharge
+claim Y stated in the same paragraph.** A retraction-heavy document is *harder* to
+review, not easier, because the reader starts crediting the author's candour
+instead of re-deriving each surviving claim.
+
+**3. Per-seat worktree isolation cost the lane three lifecycle receipts.** The
+protocol that fixed Lane A's shared-worktree hazard produced a new one: because each
+seat ran in its own worktree with its own single-entry intent, post-round
+normalization copied each glm seat's **artifact, prompt and route attestation** but
+**not** its dispatch intent/result files. `verify-lifecycle.sh` requires a matching
+dispatch-result entry for every receipt, so **six seats ran and only three receipts
+exist**. The glm verdicts are hash-bound board evidence, not lifecycle receipts.
+
+Hand-authoring the missing dispatch results would have made the verifier green.
+That option was rejected: synthesizing a wrapper-owned artifact to satisfy a
+receipt is *precisely* the receipt→artifact laundering this RFC exists to describe,
+and doing it inside this lane would have been self-refuting. Disposed as
+`hrg-glm-dispatch-result-not-normalized` / `replay-required`, with hash-bound
+evidence and a D.6 row.
+
+**Concrete input for #246:** the per-seat isolation protocol needs a normalization
+**checklist** that enumerates the wrapper-owned files a seat must contribute —
+intent, result, artifact, prompt, raw capture, route attestation — and fails the
+wave when one is missing. Isolation without a normalization contract trades a
+mutation hazard for an evidence hazard.
+
+**4. Concurrency could not be claimed for any round.** No phase has more than one
+receipt-bearing engineering seat, so `verify-lifecycle.sh` emits no F37
+parallelism-attestation lines at all — not because attestation was satisfied, but
+because there is nothing to attest. Single-entry intents are the cause. Recorded,
+not claimed.
+
+**5. `artifacts.fix_summary` had to be declared for a fix pass that never
+happened.** The deliverable-manifest schema makes the key required. This lane ran no
+D.4: findings were answered by authoring a new RFC revision per round, and the
+terminal finding was dispositioned post-board. The key points at
+`A12-post-board-disposition.md` with an explicit manifest comment stating it is not
+a D.4 artifact. **Schema gap:** a design-only lane whose "fix" is a document
+revision has nowhere honest to put that.
+
+**6. `deliverable_type` had no honest value.** The enum is `['standard',
+'closeout-proof']`; neither describes a design-only RFC lane. The optional field was
+omitted rather than stamped with the nearest wrong value.
+
+**7. `verify-artifact-paths.sh` structurally rejects this lane's manifest.** It
+requires a `<phase>` placeholder in `artifacts.canonical_verdict`, and this lane's
+canonical verdict is a single board-level `route-readiness.yaml`. It exits 1. Rather
+than invent a per-phase canonical-verdict path no seat produced, the failure is
+disclosed and no D.6 row claims that verifier. (Lane A has the same shape and the
+same omission.)
+
+**8. One D.2 codex capture failed before the one that counted.** The first round-1
+capture (`c20260726T033645Z`) has `status: failed` / `artifact_sha256: missing`; the
+redispatch (`c20260726T034137Z`) completed. The supersession is left visible in
+`D.2-dispatch-result.yaml` via `superseded_by_capture_id` / `supersedes_capture_ids`
+rather than pruned, and the receipt binds the completed capture.
+
+**9. Untracked fixture residue that could not be cleaned.**
+`examples/.model-routing-opencode-nnetv3vv/` is residue from a killed local fixture
+run. It is absent from all three reviewed commits — both D.5 seats independently
+confirmed this with `git ls-files --error-unmatch` and a `--name-only` delta — and
+from the closeout commit. A cleanup `rm` was **denied by the local permission
+system** and the denial was not worked around. It stays untracked and unstaged.
+
+**10. The RFC carried a stale falsehood about its own review posture into three
+rounds.** §17 said external adversarial review "would require transmission, which is
+**not** authorized in this lane." Transmission *was* authorized on 2026-07-25 and
+three rounds ran under that authorization. Neither seat flagged it; it was found
+during closeout and retracted in revision 4. **Lesson: posture prose written at
+revision 1 does not automatically get re-read at revision 3.** Reviewers audit the
+claims they are pointed at.
+
+**11. `verify-all.sh` flaked once under host load; both runs are disclosed.**
+`bash scripts/verify-all.sh` was run twice during closeout on the identical tree.
+
+| Run | Exit | Result |
+|---|---|---|
+| 1 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case A, `FAIL A grandchild survived` + `FAIL A result/diagnostic assertions`. Host load average was **13.40 / 18.12 / 16.07** from concurrent sibling sessions. |
+| 2 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)`. Load had dropped to ~6.9. |
+
+The named fixture was then re-run standalone on the same tree and passed all 12
+assertions (`dispatch-timeout-fixture: PASS`), including the two that failed in run
+1. This is the same load-sensitive process-group reap timing flake Lane A disclosed
+for the same fixture. **This deliverable's delta cannot affect it:** the delta is
+markdown and YAML under `docs/`, `manifests/` and `review-board/` only — nothing in
+`scripts/` changed, and nothing in `scripts/` reads any of these files. D.6 row 9's
+evidence is the exit-0 run; the flake is disclosed rather than filtered out. A
+maintainer re-running `verify-all.sh` on a busy host should expect this class of
+timing failure and re-run the named fixture standalone before treating it as a real
+regression.
+
+Two skips are disclosed rather than counted as passes in both runs: `shellcheck` is
+not installed on this host, and the NeuralWatt live probe is opt-in and stayed off
+because `LLM_DEV_VERIFY_LIVE_PROBES` is unset. Neither skip is a failure and neither
+is claimed as coverage.
+
+## Tracker reconciliation for #214
+
+**This lane does not edit the shared trackers, deliberately.** Both surfaces that
+carry a #214 row are cross-lane documents that the parallel Lane B / Lane C /
+integration branches also touch, and this lane's scope lock (D.6 row 1) asserts that
+its delta is confined to the RFC, its manifest, its board directory and this retro.
+Editing a shared tracker from one of four concurrent lane branches is the collision
+the per-seat / per-lane isolation protocol exists to prevent, and Lane A set the
+precedent by leaving trackers untouched. The reconciliation **content** is therefore
+delivered here for the integration layer to apply verbatim.
+
+**Authoritative surface** —
+`docs/v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md`, row `214`.
+
+- Current closure criterion, unchanged and still correct: *"RFC merged
+  design-complete (in-repo, mechanically verifiable relocation design); no product
+  relocation shipped in this lane; close design-complete."*
+- Reconciled state to record: **criterion MET on the lane side, pending merge.** The
+  RFC is at revision 4 on `codex/wave-1-evidence-rfc`; a three-round advisory board
+  (B.1 → D.2 → D.5) ran at the ceiling and **closed with one P1 open**; that P1 was
+  conceded post-board by retraction; D.5 verdicts of record are **codex `Request
+  changes` / glm `Concur`**; revision 4 is **externally unreviewed**; strict-P3 is
+  **NOT** certified and certification is **HELD**; **no** product relocation
+  shipped. The criterion's own operative word is *merged*, and merge is
+  maintainer-deferred — so **#214 stays OPEN until a maintainer merges**, at which
+  point a `Closes #214` PR body discharges it.
+
+**Historical surface** —
+`docs/trackers/post-v2.0.1-sequencing-roadmap.md`, the Move-5 `#214` row (line ~136)
+and the Move-5 closure list entry (line ~404, *"#214 (`i214-rfc`) — OPEN.
+Evidence-relocation RFC not merged."*).
+
+- Both remain **factually accurate as written**: the RFC is still not merged. No
+  correction is required, only an additive evidence note when the integration layer
+  next updates that table: *Wave-1 Lane D executed the design board on
+  `codex/wave-1-evidence-rfc` (targets `bcf3bbe` → `eee01b3` → `0e8146d`); D.6
+  provider-limited fallback gate PASSED; certification HELD; one terminal P1
+  conceded post-board in RFC revision 4; merge and design-complete closure remain
+  maintainer-deferred.*
+- The 2026-07-23 reclassification note (line ~153) already redirects #214's current
+  placement to the Wave-0 ledger, so the Move-5 row correctly stands as history.
+
+**Nothing in this lane closes #214, and no tracker row is edited by it.**
+
+## Lessons carried forward
+
+1. **An honest bounded claim beats an unachievable strong one — and that rule has
+   now paid off three times in one document.** §7.1, G6, and A12's scope were each
+   withdrawn rather than defended, and in each case the reviewer who filed the
+   finding accepted the retraction. Write the bound first.
+2. **State a mechanism's *temporal* scope explicitly.** A12's defect was not its
+   mechanics — those were correct and unchanged in revision 4 — but an unstated
+   "before publication" that the mechanism never checked. Any check evaluated at
+   verification time should say so in the sentence that introduces it.
+3. **"We disclosed the limitation" is scoped to the limitation disclosed.** §8.1's
+   true "neither A11 nor A12 restores G6" gave both the author and one reviewer
+   false comfort about a *different* claim in the same section.
+4. **Isolation protocols need an evidence-normalization contract.** Fixing the
+   shared-worktree hazard created the missing-dispatch-result hazard. Enumerate the
+   wrapper-owned files per seat and fail closed on absence (input for #246).
+5. **Never synthesize wrapper-owned evidence to make a verifier exit 0.** Three
+   receipts with a disclosed gap is worth more than six receipts with one
+   hand-authored dispatch result — and in *this* lane it would have been
+   self-refuting.
+6. **Re-read posture prose every revision.** Findings-driven editing touches the
+   sections reviewers point at; §17's stale transmission claim survived three
+   rounds because nobody was pointed at it.
+7. **A post-board correction must be labelled loudly and everywhere.** Revision 4
+   is marked as post-board and externally unreviewed in the RFC frontmatter, §0.3,
+   §17, Appendix D, the disposition record, `route-readiness.yaml`, the manifest,
+   D.6, and here. The failure mode to avoid is a future reader treating a conceded
+   finding as an accepted one.
+
+## Issue disposition
+
+**Recommendation: `Closes #214`.**
+
+#214's acceptance contract is **design-only**, and RFC §1 states it: *"this RFC is
+reviewed to design-complete; **no** evidence file is relocated by this lane; the
+issue is closed design-complete only under maintainer authority at the declared
+integration barrier."* Measured against that contract:
+
+- The design is **complete**: identity model, occurrence allocation and collision
+  refusal, path grammar and derivation, ref namespaces and forge preflight,
+  publication protocol with a bounded crash-safety envelope, resolver acceptance
+  A1–A12 with a typed fail-closed taxonomy, retention/GC/orphans, historical
+  dual-read, #129 composition, migration and rollback boundaries, security
+  properties, twelve explicit non-goals, nine bounded handles, and seven open
+  questions.
+- The design is **internally consistent** again. The one surviving contradiction —
+  A12's claimed pre-publication binding versus what A12 verifies — is the finding
+  codex filed, and it is now resolved by retraction, with the correction
+  mechanically falsifiable against the reviewed blob.
+- The remaining obligations are **review-evidence obligations, not design
+  obligations**: revision 4 is unreviewed (`ra-a12-rev4-unreviewed`), the quorum
+  needs a third family (`ra-gemini-agy-version-gate`), and one family's receipts
+  are missing (`hrg-glm-dispatch-result-not-normalized`). None of them names a
+  missing or contradictory RFC contract. Implementation obligations (H1–H9) are
+  bounded handles that the issue contract explicitly places *outside* this lane.
+
+**The counter-argument, stated fairly.** One could argue for `Refs #214` on the
+ground that the terminal verdict of record is `Request changes` and the fix is
+unreviewed, so nothing has *externally* certified the design as complete. That is
+true, and it is why this recommendation is deliberately narrow: `Closes #214`
+because the **design-only acceptance contract** is met, not because the board
+approved. If the maintainer's bar for closing #214 is "an external seat has seen
+the final text," then the honest wording is `Refs #214` and the exact remaining
+obligation is **a new board on a freshly pinned target carrying RFC revision 4** —
+which is `ra-a12-rev4-unreviewed`, already queued at priority `blocking`.
+
+Either way, `Closes #214` in a PR body only takes effect **on merge**, and merge is
+maintainer-deferred: `merge_authority.mode: recommendation_only`, certification
+HELD, and RFC §12.5 makes design-complete disposition a maintainer act at the
+declared integration barrier. Nothing in this session closes the issue.
