@@ -37,6 +37,7 @@ scope:
     - "review-board/wave-1-evidence-rfc/"
     - "review-board/wave-1-evidence-rfc/**"
     - "docs/retros/wave-1-evidence-rfc-retro.md"
+    - "docs/logs/2026-07-26_wave-1-evidence-rfc-closeout.md"
   forbidden_paths:
     # Design-only discipline (RFC N1, N2, N6) expressed as scope lock: this lane may not
     # touch a resolver, ref tooling, capture hygiene, any verifier, any receipt schema, or
@@ -246,9 +247,9 @@ smoke_checks:
 gate_prerequisites:
   - id: G-scope-1
     category: scope
-    description: "Design-only discipline holds across the whole lane: the cumulative delta from the base SHA touches only the RFC document, this manifest, the board evidence directory and the Phase-E retro. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no evidence file outside this lane's own board directory."
+    description: "Design-only discipline holds across the whole lane: the cumulative delta from the base SHA touches only the RFC document, this manifest, the board evidence directory, the Phase-E retro and this lane's Ontos closeout log. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no shared tracker, and no evidence file outside this lane's own board directory."
     verification:
-      command: "test -z \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a HEAD -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' ':(exclude)manifests/wave-1-evidence-rfc.yaml' ':(exclude)review-board/wave-1-evidence-rfc' ':(exclude)docs/retros/wave-1-evidence-rfc-retro.md')\""
+      command: "test -z \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a HEAD -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' ':(exclude)manifests/wave-1-evidence-rfc.yaml' ':(exclude)review-board/wave-1-evidence-rfc' ':(exclude)docs/retros/wave-1-evidence-rfc-retro.md' ':(exclude)docs/logs/2026-07-26_wave-1-evidence-rfc-closeout.md')\""
       expect: "exit-0"
   - id: G-scope-2
     category: scope

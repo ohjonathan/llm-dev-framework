@@ -1,0 +1,170 @@
+---
+id: log_20260726_wave-1-evidence-rfc-closeout
+type: log
+status: active
+event_type: decision
+source: cli
+branch: codex/wave-1-evidence-rfc
+created: '2026-07-26'
+---
+
+# wave-1-evidence-rfc-closeout
+
+## Context
+
+Wave 1 Lane D — the **design-only** RFC for issue #214 (relocating the lifecycle
+evidence corpus out of the product tree), `docs/v2/i214-evidence-location-rfc.md`.
+
+The external board was already **COMPLETE** when this closeout began. No provider was
+dispatched and no review was re-run. Three rounds ran against a hard ceiling of three
+on three immutable targets:
+
+| Round | Reviewed SHA | codex | glm |
+|---|---|---|---|
+| B.1 | `bcf3bbe` | Request changes (3×P1, 2×P2) | Request changes (P1 laundering) |
+| D.2 | `eee01b3` | Request changes (2×P1) | **Concur** |
+| D.5 | `0e8146d` | **Request changes (1 remaining P1)** | **Concur** |
+
+The board therefore **closed with one P1 open** — codex's D.5 finding that §4.6 /
+A12's claimed *pre-publication* origin anchor has no temporal or snapshot binding.
+`gemini`/AGY was version-gated at 1.0.8 below the 1.1.1 certifying gate in every
+round under the standing maintainer no-upgrade ruling of 2026-07-17, so only two
+distinct non-author families could ever hold seats and the strict-P3 ≥3-family quorum
+was **structurally infeasible**.
+
+Two jobs: dispose of the open A12 finding with evidence, and complete the local
+lifecycle so the canonical provider-limited verifier exits zero, plus D.6 and Phase E.
+
+## Decision
+
+**1. A12 is classified (A) — an in-scope design blocker — and is CONCEDED, by
+RETRACTION of the overclaim rather than by adding a mechanism.**
+
+codex is right. A12 as specified verifies only that `origin.commit` is reachable from
+a declared product ref **at verification time**, while §4.6 claimed the bound object
+"already existed in committed history before publication," that forging costs "a
+history rewrite plus a force-push," and that the anchor is "publisher-unforgeable."
+An actor that can publish evidence *and* land an ordinary **fast-forward** commit at
+the receipt's own recorded path defeats all three — no receipt rewrite, no history
+rewrite, no force-push. It bites hardest exactly where A12 is load-bearing: for the
+**1059 of 1743** citations with no receipt sha256 the receipt constrains only the
+*path*, and the path is the one the attacker writes to.
+
+A **frozen pre-publication cutoff** — the finding's other offered disposition — was
+evaluated first and rejected as unspecifiable at this rung.
+
+**2. RFC revision 4 is a POST-BOARD correction. The D.5 verdicts are preserved.**
+`codex: Request changes` / `glm: Concur` stand exactly as filed against `0e8146d`.
+**No Round 4** was run, dispatched, or requested. Revision 4 has been reviewed by
+**no** external seat and carries **no** re-approval.
+
+**3. Six seats ran; three receipts exist; the gap is disclosed, not closed by
+fabrication.** The three glm seats completed and returned verdicts, but per-seat
+worktree isolation meant no glm dispatch-**result** file was normalized into the
+canonical board. Hand-authoring one would have made `verify-lifecycle.sh` green — and
+would have been precisely the receipt→artifact laundering this RFC exists to
+describe. It was not done.
+
+**4. Recommendation for the PR body: `Closes #214`**, on the design-only acceptance
+contract, with the counter-argument stated fairly in the retro. Closure itself
+remains maintainer-deferred.
+
+## Rationale
+
+**Why retraction beats a cutoff.** Every candidate witness of "before publication" is
+written by the same actor: ref tips recorded in the publication descriptor or
+`_index/MANIFEST.jcs` are publisher-authored (advance the ref first, record the
+advanced tip); a fast-forward-only "cutoff" ref is updated by the publishing
+authority and fast-forward is the attack's own motion; reflogs are local, never
+fetched and not tamper-evident; committer and author dates are attacker-chosen
+strings. An unforgeable ordering requires a signed, independently timestamped
+attestation over ref state — the **#66** rung, fenced out of this RFC by §1, N3 and
+I4. A design-only RFC *can* write a cutoff down; it cannot write a **sound** one
+here, and writing an unsound one would repeat the exact error the finding names.
+
+**Why the finding is in scope and not deferrable.** It is a claim/mechanism mismatch,
+not an implementation detail: no implementation of H8 could repair a property absent
+from A12's specification. #214's acceptance contract is design-complete review of
+this RFC's stated properties, and this lane's whole board history — §7.1's
+crash-safety retraction, G6's retraction, the self-reported 1059/1743 — is the
+enforcement of the rule that the document does not claim what it cannot verify.
+
+**Why glm's `Concur` did not reach it.** glm leaned on §8.1's true statement that
+"neither A11 nor A12 restores G6" and on the RFC's honest disclosure of A11/A12's
+ineffectiveness against the byte-identical publisher. Both hold. But **G6 was a
+different claim** (production provenance); pre-publication existence and
+publisher-unforgeability were a *separate* claim about A12 that the G6 disclosure did
+not discharge. glm also wrote that "once the path is fixed, `origin.blob` is fixed by
+history" — true only if history is frozen, and history grows forward. Revision 3's
+own counter-argument ("the rewrite would have to rewrite the receipt") holds only for
+the 684 A11-evaluable rows, which is precisely where A11 already pins the bytes.
+
+**Precedent.** This is the third retraction in the RFC's history and the same move
+each time — §7.1 (revision 2), G6 (revision 3), A12's scope (revision 4). The D.5
+verifier had already accepted the pattern in the same review: *"P1a's honest
+retraction is an acceptable disposition."* An honest bounded claim beats an
+unachievable strong one.
+
+## Consequences
+
+**RFC revision 4 (`revision: 3` → `4`).** §4.6 retitled, with an explicit RETRACTED
+block quoting all three withdrawn claims, a new `R4-A12-SCOPE` paragraph restating
+A12 as a **verification-time history-existence check**, the attack written out, the
+cutoff-rejection analysis, and residual force restated **conditionally** on publish
+authority being separated from product-ref write authority. Corrected to match: §8.1,
+§12.2, §13.1, §13.2, §3 (G6′), §4.4.1, §1, §0.2, Appendix C.1. New: §0.3 (revision-4
+record), **N12** (no temporal and no unforgeability claim), **H9** (publish-authority
+separation preflight), bounded **H8**, §17 (D.5 outcome; plus retraction of a stale
+"transmission not authorized" sentence that had been factually wrong for three
+rounds), and **Appendix D** (full finding disposition). Revision 3's reviewed wording
+is retained wherever it is a historical record and marked corrected rather than
+silently edited.
+
+**Falsification, not assertion.** A four-signature prose-tolerant predicate over the
+RFC exits **0** at revision 4 and exits **1** against `0e8146d` — the exact blob the
+D.5 board reviewed — on all four signatures. Recorded at
+`review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt`
+and gated as D.6 row 6.
+
+**Lifecycle artifacts created.** `manifests/wave-1-evidence-rfc.yaml`;
+`review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` (3 codex receipts, schema
+v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seats);
+`A12-post-board-disposition.md`; `blockage-evidence/*.txt` (2, hash-bound);
+`post-board-evidence/*.txt`; `final-approval.md` (D.6, 24 rows, all PASSED);
+`docs/retros/wave-1-evidence-rfc-retro.md` (Phase E).
+
+**Validation (honest exit codes; `LLM_DEV_VERIFY_LIVE_PROBES` unset).**
+
+| Command | Exit |
+|---|---|
+| `verify-frontmatter.sh` | 0 |
+| `verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | 0 |
+| `verify-lifecycle.sh … --mode provider-limited-fallback` | **0** — `status=provider_limited_fallback_complete` |
+| `verify-lifecycle.sh … --mode strict-p3` | 1 — `status=manifest_valid` (certification mechanically refused) |
+| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows |
+| `git diff --check` | 0 |
+| `verify-all.sh` run 1 | **1** — `dispatch-timeout-fixture.sh` case A only, host load 13.4 / 18.1 / 16.1 |
+| `verify-all.sh` run 2 | **0** — PASSED (2 disclosed skips) |
+
+The run-1 failure is the documented load-sensitive process-group reap flake; the
+fixture passed standalone on the same tree (12/12). Both runs are disclosed in D.6
+and the retro. This delta touches nothing under `scripts/`.
+
+**Posture.** `provider_limited_fallback_complete`; **strict P3 NOT certified**;
+maintainer release actions deferred. Certification is **HELD**. Two `blocking`
+re-adjudication items pending — `ra-gemini-agy-version-gate` and
+`ra-a12-rev4-unreviewed` — plus one `replay-required` receipt gap,
+`hrg-glm-dispatch-result-not-normalized`.
+
+**Preserved.** `bcf3bbe`, `eee01b3` and `0e8146d` are all still ancestors of HEAD;
+nothing was amended, rebased or force-updated. Closeout commit `3daa350` is additive.
+
+**Not done, deliberately.** No push, PR, merge, tag, release, GitHub write, issue
+closure, provider dispatch, or `--no-verify`. Shared trackers were **not** edited —
+the reconciliation content for both #214 surfaces is delivered in the retro's
+`## Tracker reconciliation` section for the integration layer to apply, because
+editing a cross-lane tracker from one of four concurrent lane branches is the
+collision the isolation protocol exists to prevent. Two untracked
+`examples/.model-routing-opencode-*` fixture-residue directories are neither staged
+nor committed; a cleanup `rm` was denied locally and the denial was not worked
+around.
