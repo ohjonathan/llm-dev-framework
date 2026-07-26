@@ -274,9 +274,20 @@ gate_prerequisites:
     verification:
       command: "grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 1' review-board/wave-1-evidence-rfc/route-readiness.yaml"
       expect: "exit-0"
+  # IMPORTANT — neither blocker-closure prerequisite below is the CANONICAL closure
+  # predicate. templates/07-final-approval-gate.md defines the blocker-closure category as
+  # "No open / preserved blocker lines remain in any canonical verdict". G-blocker-closure-1
+  # asserts a DISPOSITION exists; G-blocker-closure-2 asserts the correction is mechanically
+  # falsifiable. Neither removes the open blocker line from the terminal D.5 codex verdict,
+  # and framework P5 makes that single evidence-carrying blocker override glm's Concur. The
+  # canonical predicate is carried as row 25 of
+  # review-board/wave-1-evidence-rfc/final-approval.md, where it is recorded as FAILED.
+  # D.6 is FAILED and verify-d6-gate.sh exits 1. Do not read either prerequisite below as
+  # closure; an earlier revision of the D.6 artifact did exactly that to obtain a PASS, and
+  # that redefinition is withdrawn.
   - id: G-blocker-closure-1
     category: blocker-closure
-    description: "The single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records d5_verdict_preserved: true with round_4_run: false."
+    description: "DISPOSITION RECORDED, WHICH IS NOT CLOSURE. The single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records d5_verdict_preserved: true with round_4_run: false. This asserts the disposition exists; the canonical blocker-closure predicate is final-approval.md row 25, which FAILS."
     verification:
       command: "grep -q 'd5_verdict_preserved: true' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'round_4_run: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'classification: A-in-scope-design-blocker' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md"
       expect: "exit-0"
@@ -335,3 +346,33 @@ merge_authority:
 # Author-side findings neither seat raised, all self-reported: A1-A10 were self-certifying on
 # bytes (fixed by A11); 1059 of 1743 slot citations carry no receipt sha256 at all; and the
 # §5.2 drift quantified at 42 citations across 15 paths mismatching at HEAD plus 2 absent.
+#
+# POST-BOARD CORRECTION PASS 2 — MAINTAINER FALSIFICATION REVIEW OF PR #260 (2026-07-26).
+# A maintainer falsification review of the CLOSEOUT (head 58412e3) returned `Request changes`
+# with four P1s and one P2. It is NOT a Round 4: no provider was dispatched, no review seat
+# was occupied, and RFC revision 4 remains externally unreviewed. All five findings were
+# CONCEDED; none was rebutted. Summary of effect on this manifest and its artifacts:
+#   P1-A  D.6 is now FAILED. The earlier PASSED was obtained by redefining the
+#         `blocker-closure` gate category to mean "dispositioned on the record"; that is
+#         withdrawn. final-approval.md carries the canonical predicate as row 25, marked
+#         FAILED, and `verify-d6-gate.sh` exits 1 BY DESIGN. See the note at
+#         gate_prerequisites[G-blocker-closure-1].
+#   P1-B  RFC §8.1's tier-1 predicate required a recorded size (no receipt carries one:
+#         0 of 1743) plus a sha256 that 1059 of 1743 citations lack — mandatory and
+#         unsatisfiable at once. Corrected in RFC §0.4 / §8.1 / §12.2 / §12.3 / §13.1.
+#   P1-C  RFC §12.1's migration preflight could pass entirely through the still-present
+#         legacy tier it was about to delete. Corrected by a new `relocated-only`
+#         verification mode (§12.1.1) and a step-5 removal gate.
+#   P1-D  The per-seat result merge was UNDER-BOUND: only prompt_sha256, artifact_sha256 and
+#         ended_at/captured_at were bound to pre-merge attestations. All six ORIGINAL per-seat
+#         `<phase>-dispatch-result.yaml` files are now committed BYTE-FOR-BYTE as
+#         `<phase>-dispatch-result.<seat>.yaml`, hash-recorded in per-seat-normalization.yaml
+#         `original_per_seat_dispatch_results[]`, and gate-checked for DEEP EQUALITY of every
+#         field of every record against the canonical merged results (rows 26-27). The
+#         receipt count that survives is SIX, across TWO families — unchanged.
+#   P2    route-readiness.yaml cited a protocol path absent at HEAD (now committed in-lane and
+#         redirected, row 29); row 24's bare `git diff --check` was vacuous and now inspects
+#         the committed range with one explicitly named archival exemption whose bytes are
+#         gate-proven unrewritten (rows 24, 28).
+# CERTIFICATION STAYS HELD. #214 STAYS OPEN — `Refs #214`, never a closing keyword. The
+# earlier `Closes #214` recommendation in final-approval.md and the retro is SUPERSEDED.

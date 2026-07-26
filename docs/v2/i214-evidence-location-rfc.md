@@ -185,6 +185,50 @@ Appendix C.1's note. Appendix D dispositions the finding in full. Revision 3's
 reviewed text is retained wherever it is a historical record and is marked
 corrected rather than silently edited.
 
+### 0.4 Revision 4 (continued) — maintainer falsification-review corrections (still NOT a round)
+
+A **maintainer falsification review of PR #260** (head `58412e3`) returned `Request
+changes` on the closeout, with two findings against this document. Like §0.3 these
+are **post-board author corrections under maintainer authority**: **no Round 4 was
+run**, no provider was contacted, and revision 4 remains externally unreviewed. Both
+findings are **conceded**; neither is rebutted, because both are correct and both
+were self-inflicted overclaims of the same kind §0.3 already retracted once.
+
+1. **§8.1 tier 1 — a predicate that was simultaneously mandatory and unsatisfiable.**
+   Revision 3 required "**A3, A4** — recorded sha256 and size match" at tier 1 and
+   called the contract "unchanged". But receipts record **no size field at any slot on
+   any row** (A4 satisfiable by 0 of 1743 citations), and **1059 of 1743** slot
+   citations carry no receipt sha256 (A3 satisfiable by 684). As written, mandatory
+   A3/A4 **reject the entire historical corpus** — the corpus this RFC exists to
+   migrate. §8.1 now states the legacy predicate honestly: **A4 is removed from the
+   tier-1 predicate**; **A3-legacy is mandatory wherever a hash exists and reported
+   `unevaluated` where none does**; the two row classes and what each does **not**
+   prove are tabulated; the claim that A11 is subsumed at tier 1 is corrected to
+   *subsumed only where A3-legacy is evaluable*; and a recorded **hash/size backfill**
+   procedure is specified as the route that makes the 1059 rows byte-verifiable, with
+   §12.2 forbidding any row from being counted byte-verified on a hash it does not
+   have. Conditionality at tier 1 does not reopen the §4.4.1 substitution gap — that
+   gap is *cross-address*, and tier 1 admits exactly one address — and A3/A4 stay
+   unconditionally mandatory at tiers 2–3.
+2. **§12.1 — migration preflight could pass entirely through the tier it is about to
+   delete.** Step 4 verified "every receipt row resolves under A1–A12" *before* the
+   legacy copies were removed, while §8.1's resolution order puts the still-present
+   legacy path **first**. So every row could resolve at tier 1, where A5–A8, A11 and
+   A12 are never exercised, and the first relocated-tier failure would surface only
+   **after** deletion removed the fallback. §12.1 now requires step 4 to run in a new
+   **`relocated-only` verification mode** (§12.1.1) that disables tier 1 outright,
+   treats tier-1-only resolvability as `E_RELOCATED_UNRESOLVED`, and treats any
+   `unevaluated` condition as a failure; and a new **step 5 removal gate** admits the
+   deletion commit only against a recorded relocated-only result covering 100% of
+   rows and slots with zero failures. A default-mode run does not gate.
+
+Surfaces corrected in this pass: §8.1 (tier-1 acceptance), §8.2 (new
+`E_RELOCATED_UNRESOLVED`), §12.1 (steps 4–6 plus new §12.1.1), §12.2 (byte-verified
+coverage condition). No goal is restored, no non-claim is withdrawn, and the design
+remains **design-only** — `relocated-only`, the backfill procedure and the removal
+gate are requirements on whoever implements migration, not behavior this lane ships
+(N1, N2, N6).
+
 ## 1. Status and scope
 
 - **Status:** `design`. `ship_now: false`. `target_release: unassigned` —
@@ -1190,34 +1234,104 @@ Conflating them would be incoherent: an unmigrated artifact sits at its legacy
 product-tree path with no publication ref and no `.evd` sibling, so the
 relocated-tier conditions are not evaluable against it.
 
-**Tier 1 — legacy, unmigrated (the existing contract, unchanged).** Accept iff
-all of:
+**Tier 1 — legacy, unmigrated.** Accept iff all of:
 
 - **A1-legacy** — the bytes are read from the *literal path the receipt itself
   recorded*, and from nowhere else.
 - **A2-legacy** — that path is a regular file, not a symlink, directory, or
   device (the working-tree analogue of A2, matching the symlink guard
   `dispatch-family-review.sh` already applies).
-- **A3, A4** — recorded sha256 and size match.
+- **A3-legacy** — **where the receipt row records a sha256 for this slot**,
+  `sha256(bytes)` MUST equal that recorded value. Where the row records no sha256
+  for the slot, the condition is **not evaluable** and MUST be reported as
+  `unevaluated`, never as satisfied. Mandatory wherever a hash exists; never
+  optional where one exists.
 - **A9** — where a #129 hygiene sub-block is present, `validate_capture_hygiene`
   passes. At tier 1 this is directly invocable, because a filesystem path exists
   (contrast R3, §11).
 
 A5–A8 do not apply: there is no descriptor and no `content` block to compare
 against, and format/extension consistency is already enforced inside A9 by
-#129's own compression/extension checks. **A11 and A12 do not apply either**, for
-opposite reasons: A11 is *subsumed* at tier 1, because A3-legacy already compares
-the bytes against the receipt's own recorded sha256 — that is precisely the
-independent binding A11 restores for tiers 2–3; and A12 is *inapplicable*, because
-nothing has been relocated, so the bytes are still at the very path an origin
-anchor would point to.
+#129's own compression/extension checks.
 
-Tier 1 needs no provenance seal because **the address is the receipt's own
-recorded string**: laundering requires serving bytes from an address the receipt
-did not name, and here the receipt names exactly one. This is why the laundering
-hole only ever existed for tiers 2–3 — precisely as glm scoped it ("whenever
-tiers 1 and 2 both miss") — and why pre-migration verification is preserved in
-full (§12.3) with no change to today's verifier behavior.
+**A4 is NOT in the tier-1 predicate, and revision 3 was wrong to put it there
+(corrected in rev 4, post-board maintainer falsification review).** Revision 3
+wrote "**A3, A4** — recorded sha256 and size match" and called the tier-1 contract
+"unchanged". Both halves erred in the same direction — they made the predicate look
+stronger than the corpus can support:
+
+- **No receipt records a size, for any slot, on any row.** The receipt schema has
+  no size field at all (§2.1, Appendix B.6) — contrast the *relocated* descriptor,
+  whose `content.size` exists precisely because §5.4 mints it. A mandatory A4 at
+  tier 1 is therefore satisfiable by **0 of 1743** citations: it would reject the
+  entire historical corpus. It is removed from the tier-1 predicate rather than
+  left standing as a condition that is simultaneously mandatory and unsatisfiable.
+- **A3 is evaluable for 684 of 1743 slot citations, not all of them.** 353
+  `output_artifact` + 331 `stderr` citations carry a receipt sha256; the other
+  **1059** (`transcript`, `dispatch_intent`, `dispatch_result`) carry none, and
+  `transcript_or_log_sha256` — which `verify-lifecycle.sh` does accept — appears on
+  **0 of 353** rows. An unconditional A3 would likewise reject 61% of the corpus.
+
+**What tier 1 therefore proves, and what it does not:**
+
+| Row class | Count | Bound by | NOT proven |
+| --- | --- | --- | --- |
+| Slot citations carrying a receipt sha256 | **684 of 1743** | A1-legacy + A2-legacy + A3-legacy (mandatory and evaluable) + A9 where present | Production provenance (§4.6, §13.2). Size is unbound, because no size was ever recorded. |
+| Slot citations carrying no receipt sha256 | **1059 of 1743** | A1-legacy + A2-legacy **only** | **Nothing binds the bytes now at that path to the bytes the run produced.** In-place rewriting of the file at its own recorded path is undetectable for these rows. |
+
+The second row is the honest legacy predicate. It is **not a gap this RFC
+introduces** — it is the measured state of today's contract, which is why §2.1
+counts it. What revision 4 retracts is the *claim* that the tier-1 predicate
+covered it.
+
+**Conditionality here does not reopen the same-path substitution gap, and the
+distinction is the whole point.** The gap A11 and §4.4.1 close is *cross-address*
+substitution: serving bytes from an address the receipt never named. Tier 1 is
+immune to that by construction — A1-legacy admits exactly one address, the
+receipt's own recorded string, and A2-legacy forbids redirecting it through a
+symlink. What A3-legacy's conditionality leaves open is *same-address*
+substitution for the 1059 unhashed rows, which is open **today** and cannot be
+closed by predicate wording, because there is no recorded hash to compare against.
+It closes only by backfill (below). And it must **never** be used to justify making
+A3 or A4 conditional at **tiers 2–3**, where the descriptor supplies both
+`content.hash` and `content.size`: there both stay unconditionally mandatory, with
+A11 the independent receipt-side comparison on top.
+
+**Backfill — the route that makes the 1059 rows byte-verifiable at tier 1.** A
+deliverable MAY require, and the migration eligibility gate (§12.2) MUST require
+for any row it treats as byte-verified, a recorded **hash/size backfill**:
+
+1. Freeze a named product commit `C` (a commit, never a working tree).
+2. For each slot citation lacking a receipt sha256, read the blob at the receipt's
+   own recorded legacy path in `C`'s tree and compute `sha256` and `size`.
+3. Write both into the receipt row as backfilled fields, each carrying `C` and the
+   backfill timestamp, and each explicitly labelled **backfilled at verification
+   time, not recorded by the wrapper at capture time**.
+4. Only then are A3-legacy and A4-legacy mandatory-and-evaluable for those rows.
+
+Backfill is a **receipt-schema change and is out of scope for this lane** (N1, N6):
+it is recorded here as an obligation on whoever implements migration, not as a
+mechanism this RFC ships. It is also weaker than a capture-time hash — it proves
+the bytes have not changed since `C`, not that they are the bytes the run emitted.
+The only rung that reaches capture-time binding is #66 (§13.2).
+
+**Where A11 and A12 stand at tier 1.** A12 is **inapplicable**: nothing has been
+relocated, so the bytes are still at the very path an origin anchor would point to.
+A11 is **subsumed only where A3-legacy is evaluable** — for the 684 hashed
+citations, A3-legacy *is* the receipt-side comparison A11 restores for tiers 2–3.
+Revision 3 said A11 was subsumed at tier 1 full stop; that is false for the 1059
+unhashed citations, where **neither** A3-legacy nor A11 binds anything and only
+A1-legacy's single-address property remains. Correcting this weakens no tier-2/3
+condition.
+
+Tier 1 needs no provenance *seal* because **the address is the receipt's own
+recorded string**: cross-address laundering requires serving bytes from an address
+the receipt did not name, and here the receipt names exactly one. This is why the
+laundering hole only ever existed for tiers 2–3 — precisely as glm scoped it
+("whenever tiers 1 and 2 both miss"). Pre-migration verifier behavior is
+**unchanged** by this RFC (§12.3): today's verifier already compares only the
+hashes that exist, and A3-legacy states that behavior honestly instead of
+overstating it.
 
 **Tiers 2–3 — relocated.** Accept iff **ALL** of A1–A12 hold. Byte-equality
 alone is never sufficient.
@@ -1294,6 +1408,7 @@ Beyond A1–A12:
 | `E_ORIGIN_UNVERIFIABLE` | No commit reachable from a declared product ref carries the receipt's recorded path with its recorded bytes (§4.6) |
 | `E_RUN_ID_REUSE` | `run_id` or `(run_id, slot)` already present in the U2 uniqueness domain (§4.5 U3) |
 | `E_DOMAIN_INCOMPLETE` | The U2 uniqueness domain could not be fully enumerated; the run aborts rather than narrowing to what is visible (§4.5 U2) |
+| `E_RELOCATED_UNRESOLVED` | In `relocated-only` verification mode (§12.1.1) the row did not satisfy A1–A12 through the relocated tier — including the case where it would have resolved at tier 1. Tier-1 resolvability is never a pass in that mode (new in rev 4) |
 
 codex's specific requirement is adopted: **`E_NOT_FOUND` is removed** as a
 catch-all. It collapsed "ordinary absence," "ref present but object missing,"
@@ -1490,22 +1605,76 @@ When authorized, migration is per-deliverable and monotonic:
    passes for the deliverable.
 2. **Dry run** produces a complete binding index (§10.3) with zero conflicts.
 3. **Publish** to `refs/evidence/pub/...` via §7.2, closure-verified.
-4. **Verify** that **every** receipt row resolves under §8.1 A1–A12 — including
-   A9 for hygiene-bearing rows, A11 wherever the receipt records a sha256, and
-   A12's origin anchor for every cited slot.
-5. **Only then** remove the product-tree copies in a separate, reviewable
-   commit.
+4. **Verify in `relocated-only` resolution mode** (§12.1.1) that **every** receipt
+   row resolves under §8.1 A1–A12 — including A9 for hygiene-bearing rows, A11
+   wherever the receipt records a sha256, and A12's origin anchor for every cited
+   slot. A run in the resolver's **default** mode does **not** satisfy this step.
+5. **Removal gate** — the removal commit is admissible only if a recorded
+   `relocated-only` verification result from step 4 covers **100%** of the
+   deliverable's receipt rows and slots, was produced at the publication that is
+   about to become authoritative, and reports zero `E_*` failures and zero
+   `unevaluated` A1–A12 conditions. Partial coverage does not gate; a default-mode
+   run does not gate.
+6. **Only then** remove the product-tree copies in a separate, reviewable commit.
 
-Bytes exist under a create-only protected ref, and every row is proven
-resolvable, before any working-tree copy is removed.
+Bytes exist under a create-only protected ref, and every row is proven resolvable
+**through the relocated tier**, before any working-tree copy is removed.
+
+#### 12.1.1 `relocated-only` verification mode (new in rev 4, and it fixes a real ordering defect)
+
+**The defect, stated plainly (post-board maintainer falsification review).**
+Revision 3's step 4 ran *before* deletion, and §8.1's resolution order puts
+**tier 1 — the still-present legacy product-tree path — first**. So every row could
+satisfy "resolves under A1–A12" by resolving at tier 1, where the relocated-tier
+conditions are *by definition not evaluable* (§8.1) and A5–A8, A11 and A12 are
+never exercised at all. Migration could therefore pass its own pre-deletion
+verification without a single byte being read through the published descriptor —
+and the first relocated-tier failure would surface only **after** step 6 deleted the
+fallback. That inverts the whole point of verifying before deleting.
+
+**The mode.** `relocated-only` is a resolver *verification* mode, not a new tier and
+not a change to the default resolution order:
+
+- **Tier 1 is disabled outright.** The working-tree/legacy path is not consulted,
+  not as a fallback and not as a tie-breaker, even when it exists and even when the
+  relocated resolution fails. A row that resolves only at tier 1 is a **failure** in
+  this mode, typed `E_RELOCATED_UNRESOLVED`.
+- **Every accepted row must satisfy the full relocated predicate** — A1–A12, no
+  exemptions, including A6's `.evd` descriptor, A7's field-for-field provenance
+  equality, A10's uniqueness, A11 wherever the receipt records a sha256, and A12's
+  origin anchor for every cited slot.
+- **`unevaluated` is a failure, not a pass.** A condition that cannot be evaluated
+  (a missing descriptor, an unreachable origin commit, a hygiene-bearing row with no
+  R3 entry point per §11) fails the row. This mode has no "not applicable" outcome:
+  that outcome exists only at tier 1, which is disabled.
+- **The result is a recorded artifact**, naming the publication `pub_id`, the ref
+  tip, the row/slot counts covered, and every `E_*` outcome. Step 5 gates on that
+  artifact; prose does not gate.
+- **It never runs on the deletion commit's tree.** The mode is defined so that the
+  legacy copies are still present on disk while it runs — it *declines* to read them.
+  Verification must never depend on deletion having already happened; that ordering
+  would be non-monotonic and would leave no fallback if it failed.
+
+**Why not simply delete first and then verify.** Because then a failure has no
+recovery path short of a revert, and the RFC's monotonicity property (§12) would be
+lost. Disabling tier 1 for the duration of the check achieves the same evidential
+force — the relocated tier must stand on its own — while keeping the legacy bytes on
+disk as a rollback (§12.4) until step 6.
+
+**Design-only.** No resolver, no CLI flag, and no verification mode is implemented in
+this lane (N1, N2, N6). `relocated-only` is a **requirement on the migration
+implementation**, and `E_RELOCATED_UNRESOLVED` is added to §8.2's taxonomy as part of
+that requirement, not as shipped behavior.
 
 **Step 4 is not self-certifying, and revision 2 read as though it were.** Before
 A11/A12, "every row resolves" was satisfiable by descriptors the migration itself
 minted — including from bytes that were never at the row's own path, which the
 110-row empty-hash class made concretely reachable (§4.4.1). With A11 and A12, step
 4 additionally proves receipt-side byte agreement where a hash exists and
-history-side object agreement for every cited slot. It still does **not** prove
-production provenance (§4.6, §13.2).
+history-side object agreement for every cited slot. With `relocated-only` it
+additionally proves that the agreement was reached **through the published
+descriptor rather than through the copy that is about to be deleted**. It still does
+**not** prove production provenance (§4.6, §13.2).
 
 ### 12.2 Eligibility gate (and the measured pre-#61 subset)
 
@@ -1538,6 +1707,21 @@ E3; and every hygiene-bearing row can be validated through the R3 entry point.
   enumerated, the gate aborts with `E_DOMAIN_INCOMPLETE` rather than proceeding
   over the visible subset.
 
+**One condition added in revision 4** (post-board maintainer falsification review),
+which is the §8.1 tier-1 correction carried into the gate:
+
+- **No row may be treated as byte-verified on a hash it does not have.** For every
+  slot citation the gate classifies as byte-verified, the receipt row MUST carry a
+  sha256 for that slot — either recorded by the wrapper at capture time, or supplied
+  by the recorded hash/size **backfill** procedure in §8.1 (frozen product commit,
+  labelled backfilled-at-verification-time). Citations with neither MUST be reported
+  as `unevaluated` in the gate's own output and MUST NOT be counted toward
+  byte-verified coverage. Measured today that is **1059 of 1743** citations, so a
+  deliverable that requires full byte-verified coverage is **not migration-eligible
+  until backfill runs**. The gate may still declare such a deliverable eligible under
+  an explicitly recorded reduced-coverage disposition; what it may not do is call
+  those rows verified.
+
 Measured against the current corpus, **the origin-anchor condition is the only one
 of the four that actually binds**, and it does not hold at `HEAD`: 2 of 1743
 citations are absent from `HEAD`, and 42 citations across 15 paths do not hash-match
@@ -1564,8 +1748,12 @@ covers them, which is why `run_id` is the primary key in §4.2. Their descriptor
 record both fields as explicit `null`, and A7 compares non-null fields only.
 
 An ineligible deliverable is **not migrated**; it stays in the product tree and
-remains fully verifiable there. Ineligibility is a recorded outcome, never a
-downgrade to a weaker check.
+remains verifiable there **to exactly the extent tier 1 verifies it** — which, per
+§8.1, is A1-legacy + A2-legacy for every row, plus A3-legacy for the 684 of 1743
+citations that carry a receipt sha256, and no byte binding at all for the other 1059
+until backfill runs. Revision 3 said "fully verifiable"; that overstated tier 1 in
+the same way the tier-1 predicate did, and it is corrected here (rev 4).
+Ineligibility is a recorded outcome, never a downgrade to a weaker check.
 
 ### 12.3 Verification preservation, bounded honestly
 
@@ -1618,9 +1806,13 @@ is design-complete disposition under maintainer authority.
 
 ### 13.1 Tamper-evidence — and its boundary (corrected in revision 3)
 
-Identity binds provenance **and** `sha256` + `size` + blob oid over stored
-bytes. Any byte mutation flips A3/A5; any provenance mutation flips A6/A7; any
-hygiene-metadata mutation flips A9. All fail closed (§8.2).
+**At tiers 2–3** identity binds provenance **and** `sha256` + `size` + blob oid over
+stored bytes. Any byte mutation flips A3/A5; any provenance mutation flips A6/A7; any
+hygiene-metadata mutation flips A9. All fail closed (§8.2). **The tier qualifier is
+new in revision 4 and it matters:** the `size` half of that binding exists only
+because the relocated descriptor mints `content.size` (§5.4). No receipt records a
+size, so at **tier 1** there is no size binding at all, and no byte binding whatever
+for the 1059 of 1743 citations carrying no receipt sha256 (§8.1).
 
 **The boundary revision 2 failed to state.** Those conditions detect mutation
 **after** publication, by comparing a later state against a sealed earlier one.

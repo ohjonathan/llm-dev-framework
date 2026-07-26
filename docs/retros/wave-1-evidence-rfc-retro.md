@@ -16,7 +16,18 @@ authorship:
     - claude
   structural_orchestrator_families:
     - claude
-post_d6_change_disposition: n/a
+post_d6_change_disposition: not_applicable_d6_failed
+post_d6_change_disposition_note: >-
+  The D.6 gate FAILED and never closed, so there is no passed gate for these edits to be
+  "post". Neither value verify-post-d6-scope.sh sanctions is honest here: the §8.1 / §12.1
+  corrections are NORMATIVE, so `scope_down_non_normative` would be false, and no external
+  seat has read them, so `re_reviewed` would be false. Recorded as not-applicable-with-reason
+  rather than stamped with the nearest passing value — the same discipline the manifest
+  applies to `deliverable_type`. Consequence, stated rather than hidden: running
+  `bash scripts/verify-post-d6-scope.sh --base <pre-D.6 ref> <these paths>` exits non-zero
+  on this lane, and that is the correct signal.
+d6_gate_result: FAILED
+d6_gate_exit_code: 1
 ---
 
 # Retrospective — wave-1-evidence-rfc (#214)
@@ -83,6 +94,17 @@ phase_d5_verifier_output_paths:
   - review-board/wave-1-evidence-rfc/D.5-codex-verifier.md   # codex / verifier / Request changes (1 remaining P1)
   - review-board/wave-1-evidence-rfc/D.5-glm-verifier.md     # glm / verifier / Concur
 phase_d6_final_approval_path: review-board/wave-1-evidence-rfc/final-approval.md
+phase_d6_result: FAILED
+phase_d6_note: >-
+  D.6 FAILED and `verify-d6-gate.sh` exits 1. 28 of 29 rows PASSED; row 25 — the canonical
+  templates/07 `blocker-closure` predicate, "no open / preserved blocker line remains in any
+  canonical verdict" — FAILED, because the terminal D.5 codex verdict still reads `Request
+  changes` with one P1 open and framework P5 makes that single evidence-carrying blocker
+  override glm's `Concur`. An earlier revision of the artifact declared PASSED by redefining
+  the category to mean "dispositioned on the record"; that redefinition is withdrawn (see
+  `## Post-board correction pass 2`). The blocker closes only via a fresh EXTERNAL review on
+  a freshly pinned target (`ra-a12-rev4-unreviewed`, blocking) or an explicit maintainer
+  override of the gate semantics on the record. Neither is available to the orchestrator.
 required_dispatch_bundles:
   - phase: B.1
     intent_path: review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml
@@ -292,6 +314,9 @@ value is in how precisely it learned to say the "no".
 | Findings the author self-reported that neither seat raised | 4 |
 | Reviewer framings the reviewers themselves retracted | 4 (glm: 3 at D.2 + 1 at D.5) |
 | Board outcome | HELD; strict-P3 NOT certified |
+| **D.6 gate outcome** | **FAILED** — 28 of 29 rows PASSED; row 25 (canonical `blocker-closure`) FAILED; `verify-d6-gate.sh` exits **1** |
+| Post-board correction passes | **2** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 — 4 P1 + 1 P2, all conceded) |
+| Rounds run after the board closed | **0** — no Round 4, no provider dispatched in either correction pass |
 | Product code / evidence files changed | 0 / 0 |
 
 ## What worked (with evidence)
@@ -660,10 +685,134 @@ Evidence-relocation RFC not merged."*).
    §17, Appendix D, the disposition record, `route-readiness.yaml`, the manifest,
    D.6, and here. The failure mode to avoid is a future reader treating a conceded
    finding as an accepted one.
+10. **Never redefine a gate term to obtain a pass. That is the failure this lane
+    actually committed.** The D.6 artifact declared PASSED while stating, in its own
+    prose, that the blocker was open, unreviewed and queued as `blocking` — by
+    reinterpreting `blocker-closure` as "dispositioned on the record". Every individual
+    sentence was true; the verdict they were assembled into was not. The tell is
+    recognizable in advance: *a gate row whose prose has to explain what the category
+    "really means here" is a gate row that is failing.* A failed gate with an honest
+    reason is a usable artifact; a passed gate with a redefined term poisons every
+    downstream reader.
+11. **"We disclosed it in the same document" is not a defence, and this is the second
+    time.** Lesson 3 recorded that a true disclosure about A11/A12 gave false comfort
+    about a *different* claim in the same section. The D.6 PASS is the same error one
+    level up: the artifact disclosed the open blocker three paragraphs above the row
+    that ignored it. Disclosure and verdict are independent; a truthful paragraph does
+    not license an untruthful conclusion.
+12. **A predicate must be checked against the corpus it governs, not just read for
+    plausibility.** §8.1's tier-1 rule demanded a recorded **size** that no receipt has
+    ever carried (0 of 1743) and a sha256 that 1059 of 1743 citations lack — it would
+    have rejected the entire corpus the RFC exists to migrate. The RFC *itself* measured
+    both facts, in its own §2.1 and Appendix B.6, and the predicate was written anyway.
+    Measurements are only load-bearing if the normative text is diffed against them.
+13. **Verify through the tier you are about to remove, not the one you are about to
+    delete.** §12.1's preflight ran while the legacy path was still first in resolution
+    order, so it could pass without ever exercising the published descriptor. Any
+    "verify before destroying" step must disable the fallback it is replacing for the
+    duration of the check, or it verifies the thing that is going away.
+14. **Three matching fields is not a preserved record.** The glm merge was cross-checked
+    against pre-merge attestations on `prompt_sha256`, `artifact_sha256` and
+    `ended_at` — and lesson 7 called that "the only reason the correction is evidence".
+    It was necessary and it was not sufficient: it left `status`, `exit_code`,
+    `started_at`, CLI/model and the raw/stderr hashes unbound, so a complete-looking row
+    could have agreed with its receipt without the wrapper ever having emitted it. The
+    fix is to commit the producer's own bytes verbatim and prove **deep equality of
+    every field**, which is now rows 26–27. Preserve originals by default; derive views
+    from them, never instead of them.
+15. **The gate vocabulary has no way to say "failed, on purpose, here is why".**
+    `verify-d6-gate.sh` offers exit 0 with all rows PASSED, or a `gated`/`withheld`
+    status that requires **zero** PASSED rows (`scripts/verify-d6-gate.sh:217-223`).
+    There is no shape for "28 rows pass, one fails, and the failure is the honest
+    terminal state" — so an author facing a real blocker is nudged toward either
+    rounding up or erasing the passing rows. This lane took neither option and accepted
+    exit 1. A `status: failed` mode that preserves the row-level record is a small,
+    concrete framework gap, the same shape as the missing `dispatch_batch_id` (#246).
+
+## Post-board correction pass 2 — maintainer falsification review of PR #260
+
+**What happened.** After the closeout was pushed, the maintainer ran a **falsification
+review** of PR #260 (head `58412e3`) and returned **`Request changes`**: four P1s and one
+P2. This is the *second* post-board correction pass in this lane, and — like the first —
+it is **not a review round**. **No Round 4 was run.** No provider was dispatched, no
+review seat was occupied, and RFC revision 4 remains **externally unreviewed**. The D.5
+verdicts of record are unchanged: **codex `Request changes`, glm `Concur`**. Certification
+stays **HELD** and **#214 stays OPEN**.
+
+**All five findings were conceded. None was rebutted.** That is worth stating plainly
+because this lane's discipline is that concession and rebuttal are both live options —
+earlier in the wave one finding *was* rebutted with citations. Here there was nothing to
+rebut.
+
+| # | Finding | Verdict | Where it landed |
+|---|---------|---------|-----------------|
+| P1-A | D.6 declared **PASSED** while the canonical P1 was open, by redefining `blocker-closure` to mean "dispositioned on the record" | Conceded | `final-approval.md`: `status: failed`, new row **25** FAILED, `## Gate outcome` and `## Failure diagnosis` rewritten, `verify-d6-gate.sh` exits **1** |
+| P1-B | RFC §8.1 tier-1 required recorded sha256 **and size** to match — no receipt records a size (0 of 1743) and 1059 of 1743 citations carry no sha256 | Conceded | RFC §0.4, §8.1, §12.2, §12.3, §13.1 |
+| P1-C | RFC §12.1 verified migration **before** deleting the legacy path, while resolver order prefers that path | Conceded | RFC §0.4, §8.2, §12.1 steps 4–6, new §12.1.1 (`relocated-only` mode) |
+| P1-D | The per-seat merge bound only three fields; the original per-seat result **rows** were neither preserved nor bound | Conceded | Six per-seat originals committed byte-for-byte; `per-seat-normalization.yaml` → `original_per_seat_dispatch_results[]`; rows **26**–**27** |
+| P2 | A cited protocol path was absent at HEAD; row 24's `git diff --check` was vacuous | Conceded, both parts reproduced | `route-readiness.yaml` `protocol_ref` redirected in-lane; rows **24**, **28**, **29** |
+
+**The P1-A failure is the one worth sitting with.** Three of these are ordinary
+engineering defects — an over-strong predicate, a bad verification ordering, an
+under-bound merge. P1-A is different in kind: it is a **governance** failure. The
+artifact had already written down every fact needed to reach the right answer — D.5
+`Request changes`, no reviewer closure, revision 4 externally unreviewed, the queue item
+`blocking` — and then reached the wrong verdict by adjusting the meaning of the gate
+category standing in the way. `templates/07-final-approval-gate.md` defines
+`blocker-closure` as "No open / preserved blocker lines remain in any canonical verdict",
+and `framework.md` P5 says a single evidence-carrying blocker **overrides** two
+approvals. Both were in the repo the whole time. No new information was needed to get
+this right, only the discipline not to reinterpret a rule that was producing an
+inconvenient result.
+
+**What the reviewer credited, and why that matters.** The same review confirmed that
+strict-P3 mode mechanically refuses this manifest, that
+`provider_limited_fallback_complete` is correctly framed as a provenance/completeness
+status rather than an approval, and that `Refs #214` is the right disposition. The
+honest parts of the closeout were honest. A single redefined term was enough to
+compromise the verdict built on top of them — which is the argument for keeping gate
+vocabulary fixed even when it costs you the pass.
+
+**Cost accounting.** The corrections are additive commits on the same branch; no history
+was rewritten, `--no-verify` was never used, all three review targets and the whole
+closeout chain remain ancestors of HEAD, and the archival diff capture was exempted from
+the whitespace check rather than rewritten (row 28 proves its blob oid is unchanged since
+`3daa350`). The terminal state of the lane is now a **failed D.6 with a stated reason and
+two named routes to closure**, which is a worse-looking and more useful artifact than the
+PASS it replaces.
+
+**Two follow-ups this pass deliberately did NOT do, named so they are not lost:**
+
+1. **`.gitattributes` recursive whitespace exemption for the archival capture class.** The
+   repo already exempts `review-board/**/*.md`, `*.yaml`, `.raw/*` and `.prompts/*` from
+   `git diff --check` (precedent: `26b2654`, `b439e05`, `88cdf97`), but not
+   `review-board/**/.diff.txt`. Adding it would make the bare committed-range
+   `git diff --check` exit 0 for every future lane. **Not done here:** `.gitattributes` is
+   repo-wide configuration outside this design-only lane's `scope.allowed_paths`, and
+   widening a lane's scope to change global hygiene policy so one of its own rows looks
+   greener is the wrong trade. The exemption is named explicitly in D.6 row 24 instead, and
+   the bare command's exit **2** is reported rather than suppressed.
+2. **A `status: failed` mode for `verify-d6-gate.sh` that preserves the row-level record**
+   (lesson 15). Not done here because this lane may not touch `scripts/verify-d6-gate.sh` —
+   it is in the manifest's `scope.forbidden_paths`, and a gate rewriting the gate that judges
+   it is exactly the circularity this lane exists to argue against.
 
 ## Issue disposition
 
-**Recommendation: `Closes #214`.**
+> **DECIDED — `Refs #214`. #214 stays OPEN.** The maintainer confirmed `Refs #214` as the
+> disposition of record during the falsification review of PR #260 (see
+> `## Post-board correction pass 2 — maintainer falsification review of PR #260` above).
+> The `Closes #214` recommendation below is **superseded and withdrawn**. It is left in
+> place, unedited, because it is the reasoning that was actually offered — and because the
+> counter-argument it names is the one that won. Read it as a record, not as guidance. No
+> closing keyword is added for #214 anywhere.
+>
+> With D.6 **FAILED** and the terminal P1 still open, the bar the counter-argument
+> identified — "an external seat has seen the final text" — is exactly the bar that has not
+> been met. The remaining obligation is `ra-a12-rev4-unreviewed`: a new board on a freshly
+> pinned target carrying RFC revision 4, already queued at priority `blocking`.
+
+**Superseded recommendation, retained as a record: `Closes #214`.**
 
 #214's acceptance contract is **design-only**, and RFC §1 states it: *"this RFC is
 reviewed to design-complete; **no** evidence file is relocated by this lane; the

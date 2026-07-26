@@ -4,7 +4,19 @@ deliverable_id: wave-1-evidence-rfc
 phase: D.6
 role: final-approval
 family: claude
-status: passed
+status: failed
+gate_result: FAILED
+blocker_open: true
+failed_rows: ["25"]
+gate_failure_reason: >-
+  templates/07-final-approval-gate.md defines the blocker-closure category as "No open /
+  preserved blocker lines remain in any canonical verdict". One P1 remains OPEN in the
+  terminal D.5 codex verdict; framework P5 makes a single evidence-carrying blocker
+  override the other family's Concur. No reviewer closed it, and the author-side
+  correction (RFC revision 4) is externally unreviewed. Row 25 states that predicate and
+  FAILS. D.6 is therefore not passed. An earlier revision of this artifact declared
+  PASSED by redefining blocker-closure to mean "dispositioned on the record"; that
+  redefinition is withdrawn.
 deliverable_manifest_path: manifests/wave-1-evidence-rfc.yaml
 reviewed_head: 0e8146d757b16d93950dde7462298abaebc12073
 base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a
@@ -12,19 +24,51 @@ fallback_evidence_mode: provider_limited_fallback
 merge_authority: recommendation_only
 ---
 
-# D.6 Final-Approval Gate — wave-1-evidence-rfc (#214)
+# D.6 Final-Approval Gate — wave-1-evidence-rfc (#214) — **FAILED**
+
+## Read this first: this gate FAILED, and that is the correct terminal state
+
+**`bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md`
+exits 1**, naming row 25. That non-zero exit is the intended, honest outcome of this
+lane, not a defect to be engineered around.
+
+An earlier revision of this artifact declared **PASSED** while admitting, in the same
+document, that D.5 remained `Request changes`, that no reviewer had closed the P1, that
+RFC revision 4 was externally unreviewed, and that the corresponding re-adjudication
+queue item was `priority: blocking`. It reached PASSED by **redefining** the
+`blocker-closure` gate category to mean "dispositioned on the record with its verdict
+preserved". That redefinition is **withdrawn**. It contradicted two things at once:
+
+- **`templates/07-final-approval-gate.md`** — the category table defines
+  `blocker-closure` as "**No open / preserved blocker lines remain in any canonical
+  verdict**". Disposition is not closure; the template's own loop-back map even says a
+  `blocker-closure` failure means "reopen the finding at D.2".
+- **`framework.md` P5 — Evidence-weighted consensus** — "A blocker raised by a single
+  reviewing family, carrying file:line evidence and a reproduction, **overrides two
+  approvals** from the other families." codex's terminal P1 carries both. glm's `Concur`
+  does not outvote it, and the author conceding it afterwards is not a reviewer closing
+  it.
+
+**This is a governance judgment and it is conceded, not rebutted.** Template 07 and P5
+do not permit a disposition-based PASS. The two available routes to closure — a fresh
+external review, or an explicit maintainer override of the gate semantics — are recorded
+under **Gate outcome** below. Neither is available to the orchestrator by self-assertion.
 
 **Certification statement (v1.8.0 one-of, per templates/07-final-approval-gate.md):**
 
 > **provider-limited fallback complete (v1.8.0); strict-P3 NOT certified**
 
-This is the single certification line for this deliverable. It is chosen because
-`manifests/wave-1-evidence-rfc.yaml` declares
+This is the single certification line for this deliverable, and it survives the gate
+failure because it is a statement about the **evidence mode**, not an approval. It is
+chosen because `manifests/wave-1-evidence-rfc.yaml` declares
 `fallback_evidence_mode: provider_limited_fallback` and
 `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode
 provider-limited-fallback` exits 0 with
-`status=provider_limited_fallback_complete`. No strict-P3 certification language
-appears anywhere in this artifact, and none may be derived from it.
+`status=provider_limited_fallback_complete`. That status records the **provenance and
+completeness of the fallback lifecycle** — six seats, all receipt-attested, two
+families, quorum structurally infeasible — and asserts nothing about whether the design
+was approved or whether this gate passed. It did not. No strict-P3 certification
+language appears anywhere in this artifact, and none may be derived from it.
 
 ## What this gate does and does not say about the board
 
@@ -41,9 +85,35 @@ concurrence**, and this gate does not pretend otherwise.
   revision 4. The concession is a **post-board author correction**: **no Round 4
   was run, dispatched, or requested**, no provider was contacted, and **revision 4
   has been reviewed by no external seat.**
-- This D.6 gate therefore certifies **lifecycle-side completeness under the
-  fallback evidence mode only**. It does **not** certify the design, does not
-  represent external approval of revision 4, and does not upgrade any verdict.
+- This D.6 gate therefore reports **lifecycle-side completeness under the fallback
+  evidence mode only**, and it **does not pass**. It does not certify the design, does
+  not represent external approval of revision 4, and does not upgrade any verdict.
+
+## Post-board correction pass 2 — maintainer falsification review of PR #260
+
+A **maintainer falsification review** of PR #260 (head `58412e3`) returned `Request
+changes` with four P1s and one P2. Like the RFC revision-4 concession, this is a
+**post-board correction, NOT a Round 4**: no provider was dispatched, no reviewer seat
+was occupied, and revision 4 remains externally unreviewed. All five findings are
+**conceded**; none is rebutted.
+
+| # | Finding | Disposition | Where the fix lives |
+|---|---------|-------------|---------------------|
+| P1-A | D.6 declared PASSED while the canonical P1 remained open, by redefining `blocker-closure` to mean "dispositioned on the record" | **Conceded** | This artifact: frontmatter `status: failed`, new row **25** FAILED, `## Gate outcome` rewritten, `## Failure diagnosis` rewritten |
+| P1-B | RFC §8.1's tier-1 predicate required recorded sha256 **and size** to match, while receipts record no size at all (0 of 1743) and 1059 of 1743 citations carry no sha256 — mandatory and unsatisfiable together | **Conceded** | `docs/v2/i214-evidence-location-rfc.md` §0.4, §8.1, §12.2, §12.3, §13.1 |
+| P1-C | RFC §12.1 verified migration **before** deleting the legacy path while resolver order prefers that path, so preflight could pass entirely through tier 1 | **Conceded** | RFC §0.4, §8.2 (`E_RELOCATED_UNRESOLVED`), §12.1 steps 4–6, new §12.1.1 |
+| P1-D | Row 17's reconciliation bound only three fields to pre-merge attestations and did not preserve or bind the original per-seat result **rows** | **Conceded** | Six per-seat originals committed verbatim; `per-seat-normalization.yaml` → `original_per_seat_dispatch_results[]`; new rows **26** and **27** |
+| P2 | `route-readiness.yaml` cited a path absent at HEAD; row 24's bare `git diff --check` was vacuous | **Conceded, both parts verified** | `route-readiness.yaml` → `per_seat_isolation.protocol_ref`; rows **24**, **28**, **29** |
+
+**What the reviewer credited as already correct, and which this pass does not touch:**
+strict-P3 mode mechanically refusing this manifest (row 11); `provider_limited_fallback_complete`
+being framed as a provenance/completeness status rather than an approval; and `Refs #214`
+as the correct disposition, with **#214 staying open**.
+
+**One recommendation in this artifact was wrong and is superseded.** An earlier revision
+recommended `Closes #214` for the PR body. The maintainer has confirmed **`Refs #214`**
+as the disposition of record: #214 stays OPEN, and no closing keyword is added for it.
+See `## Recommended next action for orchestrator` item 3.
 
 ## Fallback disclosure (v1.8.0, Issue #10)
 
@@ -106,10 +176,14 @@ concurrence**, and this gate does not pretend otherwise.
 
 The manifest declares no top-level `watch_item:`, so no row 0 watch-item row is
 present (v1.4+ behavior preserved). Rows 1–8 are the manifest's eight
-`gate_prerequisites` verbatim in id order; rows 9–24 are the additional D.6-side
-prerequisites this fallback lifecycle requires. Every row was executed locally
-with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No `static-inspection` and no `not-run`
-evidence appears in this table.
+`gate_prerequisites` verbatim in id order; rows 9–29 are the additional D.6-side
+prerequisites this fallback lifecycle requires — rows 25–29 added by the post-board
+correction pass. Every row was executed locally with `LLM_DEV_VERIFY_LIVE_PROBES`
+unset. No `static-inspection` and no `not-run` evidence appears in this table.
+
+**Row 25 is `FAILED`.** It is a real row with a real reproduction, not a placeholder, and
+it is the reason this gate does not pass. Rows 26–29 exist because the maintainer
+falsification review showed rows 17 and 24 were weaker than they read.
 
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|--------------|--------|----------------|--------------|
@@ -117,8 +191,8 @@ evidence appears in this table.
 | 2 | G-scope-2 (scope) — the three immutable review targets are all still ancestors of HEAD: `bcf3bbe` (B.1), `eee01b3` (D.2) and `0e8146d` (D.5) were never amended, rebased or force-updated, so every verdict in this board still describes a commit in this branch's history. | PASSED | command-exit-0 | `git merge-base --is-ancestor bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc HEAD && git merge-base --is-ancestor eee01b398a28eedbee18a2a2b5edb96b8e2e9626 HEAD && git merge-base --is-ancestor 0e8146d757b16d93950dde7462298abaebc12073 HEAD` |
 | 3 | G-verdict-presence-1 (verdict-presence) — the board-outcome record exists and states HELD, and the terminal D.5 verdict artifact is present and F35 verdict-shaped. | PASSED | command-exit-0 | `grep -q 'board_outcome: HELD' review-board/wave-1-evidence-rfc/route-readiness.yaml && bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-evidence-rfc/D.5-codex-verifier.md` |
 | 4 | G-verdict-presence-2 (verdict-presence) — the terminal D.5 verdict is preserved verbatim and is NOT laundered into an approval: the codex verifier artifact still ends in `Request changes`, and the board record still declares one open finding at the terminal round. | PASSED | command-exit-0 | `grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 1' review-board/wave-1-evidence-rfc/route-readiness.yaml` |
-| 5 | G-blocker-closure-1 (blocker-closure) — the single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records `d5_verdict_preserved: true` with `round_4_run: false`. | PASSED | command-exit-0 | `grep -q 'd5_verdict_preserved: true' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'round_4_run: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'classification: A-in-scope-design-blocker' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` |
-| 6 | G-blocker-closure-2 (blocker-closure) — the A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against `0e8146d`, the exact blob the D.5 board reviewed. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"` |
+| 5 | G-blocker-closure-1 (blocker-closure) — **DISPOSITION RECORDED, WHICH IS NOT CLOSURE.** The single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records `d5_verdict_preserved: true` with `round_4_run: false`. This row asserts the disposition exists. It does **not** assert the blocker is closed — see row 25, which states the canonical closure predicate and FAILS. | PASSED | command-exit-0 | `grep -q 'd5_verdict_preserved: true' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'round_4_run: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'classification: A-in-scope-design-blocker' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` |
+| 6 | G-blocker-closure-2 (blocker-closure) — the A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against `0e8146d`, the exact blob the D.5 board reviewed. **Scope of this row, stated because the earlier revision leaned on it too hard:** it proves the *author changed the prose in the specific way claimed*. It does **not** independently verify the corrected design, and it is not closure evidence. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"` |
 | 7 | G-cardinality-1 (cardinality) — the lifecycle receipt inventory carries exactly the **six** seats that ran: codex peer/peer/verifier and glm adversarial/alignment/verifier across B.1, D.2 and D.5 — three receipts per family, none claiming strict-P3 candidacy. Six receipts across **two** families is not the three distinct non-author families strict-P3 requires. | PASSED | count-eq | `test "$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 6 && test "$(grep -c '^    family: codex$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && test "$(grep -c '^    family: glm$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && ! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
 | 8 | G-branch-1 (branch) — the provider-limited fallback lifecycle verifier exits 0 with status `provider_limited_fallback_complete` (NOT `review_pending`, NOT `strict_p3_review_complete`), and template frontmatter remains consistent. | PASSED | command-exit-0 | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh` |
 | 9 | G-test-1 (test) — the full self-conformance suite passes at the terminal head with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset). This lane adds no fixture of its own (RFC N6), so the suite is exercised as a no-regression gate over a docs-and-evidence delta. | PASSED | test-pass | `bash scripts/verify-all.sh` |
@@ -129,27 +203,39 @@ evidence appears in this table.
 | 14 | D.2 wrapper dispatch bundle is complete for **both** seats — codex (two round-1 captures: the first `failed` and marked `superseded_by_capture_id`, left visible rather than pruned; the second completed and receipt-bound) plus glm alignment. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml` |
 | 15 | D.5 wrapper dispatch bundle is complete for **both** terminal verifier seats — codex and glm, with matching provider/CLI/model, existing artifacts and hash agreement. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml` |
 | 16 | gemini/AGY blockage evidence is hash-bound — the on-disk evidence file recomputes to the `blockage_evidence_sha256` declared in `harness_blocked_families[0]`. | PASSED | command-exit-0 | `test "$(shasum -a 256 review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt \| cut -d' ' -f1)" = "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"` |
-| 17 | The glm normalization correction is independently verified rather than self-certified — every merged glm result entry agrees with the wrapper-owned route attestation committed at `3daa350` (i.e. before the merge existed) on `prompt_sha256`, `artifact_sha256` and `ended_at`/`captured_at`; every codex entry committed at `3daa350` survives the merge unmutated; and glm is still never declared a `harness_blocked_families[]` entry. This is the RFC's own A11 condition applied to its own evidence. | PASSED | command-exit-0 | `python3 -c "import yaml,pathlib,subprocess as s;R=pathlib.Path('review-board/wave-1-evidence-rfc');n=lambda x:(x or '').replace('sha256:','');g=lambda ph:[x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results'] if x['family']=='glm'][0];a=lambda e:yaml.safe_load(open(R/'.route-attestation'/(e['capture_id']+'.live-probe.yaml')));old=lambda ph:yaml.safe_load(s.run(['git','show','3daa350:review-board/wave-1-evidence-rfc/'+ph+'-dispatch-result.yaml'],capture_output=True,text=True).stdout)['results'];cur=lambda ph:{(x['dispatch_id'],x['capture_id']):x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results']};P=('B.1','D.2','D.5');assert all(n(g(p)['prompt_sha256'])==n(a(g(p))['prompt_sha256']) and n(g(p)['artifact_sha256'])==n(a(g(p))['artifact_sha256']) and g(p)['ended_at']==a(g(p))['captured_at'] for p in P);assert all(cur(p).get((o['dispatch_id'],o['capture_id']))==o for p in P for o in old(p));print('glm-merge-verified')" && ! grep -qE '^[[:space:]]*- family: glm' manifests/wave-1-evidence-rfc.yaml` |
+| 17 | **THREE-FIELD pre-merge cross-check — retained, but NO LONGER the load-bearing binding (see rows 26–27).** The glm normalization correction is independently cross-checked rather than self-certified — every merged glm result entry agrees with the wrapper-owned route attestation committed at `3daa350` (i.e. before the merge existed) on `prompt_sha256`, `artifact_sha256` and `ended_at`/`captured_at`; every codex entry committed at `3daa350` survives the merge unmutated; and glm is still never declared a `harness_blocked_families[]` entry. This is the RFC's own A11 condition applied to its own evidence. | PASSED | command-exit-0 | `python3 -c "import yaml,pathlib,subprocess as s;R=pathlib.Path('review-board/wave-1-evidence-rfc');n=lambda x:(x or '').replace('sha256:','');g=lambda ph:[x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results'] if x['family']=='glm'][0];a=lambda e:yaml.safe_load(open(R/'.route-attestation'/(e['capture_id']+'.live-probe.yaml')));old=lambda ph:yaml.safe_load(s.run(['git','show','3daa350:review-board/wave-1-evidence-rfc/'+ph+'-dispatch-result.yaml'],capture_output=True,text=True).stdout)['results'];cur=lambda ph:{(x['dispatch_id'],x['capture_id']):x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results']};P=('B.1','D.2','D.5');assert all(n(g(p)['prompt_sha256'])==n(a(g(p))['prompt_sha256']) and n(g(p)['artifact_sha256'])==n(a(g(p))['artifact_sha256']) and g(p)['ended_at']==a(g(p))['captured_at'] for p in P);assert all(cur(p).get((o['dispatch_id'],o['capture_id']))==o for p in P for o in old(p));print('glm-merge-verified')" && ! grep -qE '^[[:space:]]*- family: glm' manifests/wave-1-evidence-rfc.yaml` |
 | 18 | The `historical_receipt_gaps[]` block is **retired** — the manifest declares no gap disposition, because there was no gap. The verifier confirms zero dispositions rather than a `replay-required` one, and the manifest carries the normalization-defect note in its place. | PASSED | command-exit-0 | `bash scripts/verify-historical-receipt-gaps.sh --manifest manifests/wave-1-evidence-rfc.yaml && ! grep -q 'hrg-glm-dispatch-result-not-normalized:' manifests/wave-1-evidence-rfc.yaml && grep -q 'historical_receipt_gaps: RETIRED' manifests/wave-1-evidence-rfc.yaml` |
 | 19 | Re-adjudication queue is structurally valid and non-empty — two blocking items, each with an artifact under judgment, a blocked-family ref, an owner, a rerun trigger and an expected rerun command. | PASSED | command-exit-0 | `bash scripts/verify-re-adjudication.sh manifests/wave-1-evidence-rfc.yaml` |
 | 20 | The unreviewed-revision-4 obligation is queued rather than waived — the queue carries `ra-a12-rev4-unreviewed` at priority `blocking`, so the post-board correction cannot be mistaken for reviewed work. | PASSED | count-gte | `test "$(grep -c 'ra-a12-rev4-unreviewed' manifests/wave-1-evidence-rfc.yaml)" -ge 1 && grep -q 'externally_reviewed: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` |
 | 21 | Merge authority is `recommendation_only` — this gate confers no authority to push, open or merge a PR, tag, release, or close #214. | PASSED | command-exit-0 | `bash scripts/verify-merge-authority.sh --manifest manifests/wave-1-evidence-rfc.yaml` |
 | 22 | The deliverable manifest validates against the frozen deliverable-manifest schema at `manifest_version: "2.1.0"`, and every `gate_prerequisites[]` category is in the allowed set. | PASSED | command-exit-0 | `bash scripts/verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml && bash scripts/verify-gate-categories.sh --manifest manifests/wave-1-evidence-rfc.yaml` |
 | 23 | The Phase E retrospective exists at the manifest's declared `artifacts.retro` path, and the A12 falsification evidence exists at the path Appendix D cites. | PASSED | file-exists | `test -f docs/retros/wave-1-evidence-rfc-retro.md && test -f review-board/wave-1-evidence-rfc/post-board-evidence/a12-scope-retraction-falsification.txt` |
-| 24 | Branch hygiene — no trailing whitespace and no conflict markers in the working diff. | PASSED | command-exit-0 | `git diff --check` |
+| 24 | Branch hygiene over the **COMMITTED RANGE** — no trailing whitespace and no conflict markers anywhere in `base..HEAD`, with exactly one explicitly named exemption: `review-board/wave-1-evidence-rfc/.diff.txt`, the verbatim archival capture of the reviewed diff (rewriting its bytes would destroy the evidence — row 28 proves they are unrewritten). An earlier revision used a bare `git diff --check`, which is **vacuous on a clean checkout** and is the defect this row now fixes; the bare form over the committed range exits **2** on that one archival file and on nothing else. | PASSED | command-exit-0 | `git diff --check 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..HEAD -- . ':(exclude)review-board/wave-1-evidence-rfc/.diff.txt'` |
+| 25 | **G-blocker-closure-canonical (blocker-closure) — the predicate `templates/07-final-approval-gate.md` actually defines: NO OPEN / PRESERVED BLOCKER LINE REMAINS IN ANY CANONICAL VERDICT.** It does not hold. The terminal D.5 codex verifier artifact still ends in `Request changes`, and the board record still declares `open_findings_at_terminal: 1`. Under framework P5 that single evidence-carrying blocker overrides glm's `Concur`. The closure assertion below exits non-zero; the inverse (proving the blocker is still open) exits 0. **This row is FAILED BY DESIGN and must stay FAILED** until a fresh external review closes the finding or the maintainer explicitly overrides the gate semantics on the record. | **FAILED** | command-exit-nonzero | closure assertion (**exits 1 — the row's failure evidence**): `! grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 0' review-board/wave-1-evidence-rfc/route-readiness.yaml` — and the open-blocker witness (exits 0): `grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 1' review-board/wave-1-evidence-rfc/route-readiness.yaml` |
+| 26 | The **original per-seat wrapper output files are committed BYTE-FOR-BYTE and hash-bound** — all six `<phase>-dispatch-result.<seat>.yaml` files recompute to the sha256 recorded in `per-seat-normalization.yaml` → `original_per_seat_dispatch_results[]`. These are the wrapper's own per-seat results, copied from the read-only seat worktrees with no re-serialization; the canonical merged files are a *derived* view of them. | PASSED | command-exit-0 | `python3 -c "import yaml,hashlib,pathlib;R=pathlib.Path('review-board/wave-1-evidence-rfc');E=yaml.safe_load(open(R/'per-seat-normalization.yaml'))['original_per_seat_dispatch_results'];assert len(E)==6;B={e['preserved_verbatim_as']:(R/e['preserved_verbatim_as']).read_bytes() for e in E};assert all(hashlib.sha256(B[e['preserved_verbatim_as']]).hexdigest()==e['sha256'] and len(B[e['preserved_verbatim_as']])==e['bytes'] for e in E);print('per-seat-originals-hash-bound:',len(E))"` |
+| 27 | The merge is **COMPLETE-RECORD bound, not three-field bound** — for all six seats, **every field of every record** in the byte-preserved per-seat original is deep-equal to its canonical merged counterpart, keyed by `(dispatch_id, capture_id)`: `status`, `started_at`/`ended_at`, `exit_code`, `execution_cli`/`resolved_executable`/`cli_version`, `model_id`/`resolved_model`, `raw_output_path`/`raw_output_hash`, `stderr_path`/`stderr_hash`, the `fallback_attempts[]` sub-record and every route-attestation field — 7 records across 3 phases (D.2 codex carries two captures). And **no canonical record lacks a per-seat original**, so the merge invented nothing. This is the binding row 17 was not: three agreeing fields cannot prove the wrapper emitted the complete row. | PASSED | command-exit-0 | `python3 -c "import yaml,pathlib;R=pathlib.Path('review-board/wave-1-evidence-rfc');L=lambda p:yaml.safe_load(open(R/p))['results'];E=yaml.safe_load(open(R/'per-seat-normalization.yaml'))['original_per_seat_dispatch_results'];K=lambda r:(r['dispatch_id'],r['capture_id']);C={p:{K(x):x for x in L(p+'-dispatch-result.yaml')} for p in ('B.1','D.2','D.5')};O={e['preserved_verbatim_as']:(e['phase'],L(e['preserved_verbatim_as'])) for e in E};assert all(K(r) in C[ph] and C[ph][K(r)]==r for ph,rs in O.values() for r in rs),'field-drift-or-missing';S={p:set() for p in C};[S[ph].add(K(r)) for ph,rs in O.values() for r in rs];assert all(S[p]==set(C[p]) for p in C),'canonical record with no per-seat original';N=sum(len(rs) for _,rs in O.values());assert N==7,N;print('complete-record-deep-equal:',N)"` |
+| 28 | **The archival capture exempted by row 24 was NOT rewritten** — `review-board/wave-1-evidence-rfc/.diff.txt` is byte-identical (same blob oid) at `3daa350`, where it first entered history, and at HEAD. The whitespace finding is exempted, never "fixed in place". | PASSED | command-exit-0 | `test "$(git rev-parse 3daa350:review-board/wave-1-evidence-rfc/.diff.txt)" = "$(git rev-parse HEAD:review-board/wave-1-evidence-rfc/.diff.txt)"` |
+| 29 | **No board artifact cites a protocol path that is absent at HEAD** — the per-seat isolation protocol reference in `route-readiness.yaml` resolves to a path present in the HEAD tree, and its bytes match the recorded sha256. The earlier value named an untracked control-plane file under `docs/v2/handoffs/`, unresolvable for any reader of this branch. | PASSED | command-exit-0 | `python3 -c "import yaml,hashlib,subprocess as s;d=yaml.safe_load(open('review-board/wave-1-evidence-rfc/route-readiness.yaml'))['per_seat_isolation'];p=d['protocol_ref'];assert s.run(['git','cat-file','-e','HEAD:'+p]).returncode==0,'absent at HEAD';assert hashlib.sha256(open(p,'rb').read()).hexdigest()==d['protocol_ref_sha256'],'sha mismatch';print('protocol-ref-resolves-at-HEAD:',p)"` |
 
 ## Category coverage
 
-| Category | Rows |
-|----------|------|
-| test | 9 |
-| scope | 1, 2 |
-| cardinality | 7, 12, 20 |
-| verdict-presence | 3, 4, 13, 14, 15 |
-| blocker-closure | 5, 6 |
-| branch | 8, 24 |
-| fallback disclosure (v1.8.0) | 10, 11, 16, 17, 18, 19, 21 |
-| manifest / artifact integrity | 22, 23 |
+| Category | Rows | Category result |
+|----------|------|-----------------|
+| test | 9 | passed |
+| scope | 1, 2 | passed |
+| cardinality | 7, 12, 20 | passed |
+| verdict-presence | 3, 4, 13, 14, 15 | passed |
+| blocker-closure | 5, 6, **25** | **FAILED** — row 25, the canonical predicate, does not hold. Rows 5 and 6 record disposition and falsifiability, which are not closure. |
+| branch | 8, 24 | passed |
+| fallback disclosure (v1.8.0) | 10, 11, 16, 17, 18, 19, 21 | passed |
+| manifest / artifact integrity | 22, 23 | passed |
+| evidence-provenance binding (added post-board) | 26, 27, 28, 29 | passed |
+
+**Category coverage is satisfied and the gate still fails.** All six mandatory
+categories carry at least one prerequisite, as the template requires. The template also
+requires each prerequisite to be "reproducibly yes — one no fails the gate. Do not round
+up." Row 25 is a no. Coverage is a *structural* requirement on the table; it is not a
+substitute for the rows passing.
 
 The manifest declares no `cardinality_assertions[]` block; rows 7, 12 and 20 are
 the D.6-side cardinality prerequisites and are counted directly from the receipt
@@ -278,44 +364,129 @@ were staged for the closeout commit, so no `git add -A` could have captured them
 
 ## Failure diagnosis
 
-No row is `FAILED`. Nothing to diagnose and no loop-back is triggered.
+**One row is FAILED: row 25, category `blocker-closure`.**
 
-For completeness, the loop-back map that *would* apply: `test` failure → D.4 fix
-pass; `scope` failure → D.4 fix pass; `verdict-presence` failure → re-dispatch the
-missing reviewer / verifier; `blocker-closure` failure → reopen the finding at
-D.2; `branch` failure → branch hygiene pass; fallback-disclosure failure → repair
-the manifest's `harness_blocked_families[]` / `re_adjudication_queue[]` evidence.
+- **What failed.** The canonical template-07 predicate: no open / preserved blocker
+  line remains in any canonical verdict. `review-board/wave-1-evidence-rfc/D.5-codex-verifier.md`
+  still ends in `Request changes` and `route-readiness.yaml` still declares
+  `open_findings_at_terminal: 1`.
+- **Why it is not repairable inside this lane.** The template's loop-back map for a
+  `blocker-closure` failure is **"reopen the finding at D.2"** — i.e. another review
+  round. This board consumed all three rounds against a hard ceiling; **there is no
+  Round 4**, and none may be invented. So the loop-back is not executable here: it
+  requires a *new* board on a freshly pinned target, which is exactly what
+  `ra-a12-rev4-unreviewed` queues at `priority: blocking`.
+- **Why the author's concession does not close it.** RFC revision 4 retracts the
+  overclaimed A12 property, and row 6 proves the prose changed as claimed. But an author
+  correcting their own document is not a reviewer discharging a finding, and no external
+  seat has read revision 4. Under P5, the blocker persists until a reviewer with evidence
+  releases it — or the maintainer overrides the rule.
+- **What was NOT done.** The gate term was not redefined; the D.5 verdict was not
+  upgraded; no row was deleted to make the table clean; and the artifact was not switched
+  to `status: gated` to obtain exit 0 (see the note under **Gate outcome**).
 
-Note what row 5 does and does not mean. `blocker-closure` here asserts that the
-terminal P1 is **dispositioned on the record with its verdict preserved** — not
-that a reviewer closed it. The reviewer did not close it; the board ended with it
-open.
+For completeness, the rest of the loop-back map: `test` failure → D.4 fix pass; `scope`
+failure → D.4 fix pass; `verdict-presence` failure → re-dispatch the missing
+reviewer / verifier; `branch` failure → branch hygiene pass; fallback-disclosure failure
+→ repair the manifest's `harness_blocked_families[]` / `re_adjudication_queue[]`
+evidence. None of those fired.
 
 ## Gate outcome
 
-**PASSED** — all 24 rows carry `Result = PASSED` with an evidence class in the
-allowed set, and every row's Reproduction was executed locally before this artifact
-was written.
+**FAILED.** 28 of 29 rows carry `Result = PASSED` with an evidence class in the allowed
+set. **Row 25 is FAILED**, so the gate is failed. Per `templates/07-final-approval-gate.md`:
+"Each must be reproducibly yes. One no fails the gate. **Do not round up.**"
 
-`bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md`
-exits 0.
+```
+$ bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md
+verify-d6-gate: review-board/wave-1-evidence-rfc/final-approval.md:214: row #25
+  ("**G-blocker-closure-canonical (blocker-closure) — the predicate ..."):
+  Result is '**FAILED**', expected 'PASSED'
+verify-d6-gate: FAILED — 1 row(s) did not satisfy PASSED + allowed-evidence-class.
+  See row-level diagnostics above.
+$ echo $?
+1
+```
 
-PASSED here means the lifecycle/session-side gate passed under the certification
-statement at the top of this file. It does not upgrade the evidence mode, does not
-certify strict-P3, does not constitute external approval of RFC revision 4, and
-does not confer merge authority.
+(The `:214:` line number is this artifact's row-25 line at the correction commit; the row
+number `#25` and the diagnostic are the stable part.)
+
+**Exit 1 is the correct terminal signal for this lane, and it is reported rather than
+engineered around.**
+
+**The gate script cannot express "failed by design", and that is recorded here rather
+than worked around.** `verify-d6-gate.sh` has exactly two non-error outcomes: exit 0 with
+every gate-table row `PASSED`, or — with frontmatter `status: gated`/`withheld` plus
+`--allow-gated` and a `halt_reason` — exit 0 as `GATED`. The second path explicitly
+requires that the artifact carry **no `PASSED` gate-table rows at all**
+(`scripts/verify-d6-gate.sh:217-223`). Using it would mean deleting the honest record of
+the 28 rows that genuinely do pass, in order to obtain a zero exit. That trade is
+refused. This artifact therefore declares frontmatter `status: failed`, keeps every
+passing row visible, and accepts **exit 1**. A gate vocabulary that can say "this row
+failed and here is why" without erasing the passing rows is a framework gap worth closing
+— recorded in the Phase E retro, and it is the same shape of gap as the missing
+`dispatch_batch_id` (#246).
+
+**The two routes to closure, neither available to the orchestrator:**
+
+1. **A fresh external review closes the blocker.** A NEW board on a freshly pinned
+   target carrying RFC revision 4, under maintainer authorization — queued as
+   `ra-a12-rev4-unreviewed`, `priority: blocking`. This is never a Round 4 of the closed
+   board.
+2. **The maintainer explicitly overrides the gate semantics on the record** — naming
+   `templates/07-final-approval-gate.md`'s `blocker-closure` definition and
+   `framework.md` P5's overriding-blocker rule, and accepting a disposition-based closure
+   for this deliverable. That is a maintainer act. The orchestrator cannot grant it to
+   itself, and the earlier PASSED amounted to doing exactly that.
+
+### Validation after the correction pass (honest exit codes; `LLM_DEV_VERIFY_LIVE_PROBES` unset)
+
+| Command | Exit | Note |
+|---|---|---|
+| `bash scripts/verify-frontmatter.sh` | **0** | template frontmatter ⇔ body for all templates |
+| `bash scripts/verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | **0** | schema `2.1.0` |
+| `bash scripts/verify-lifecycle.sh … --mode provider-limited-fallback` | **0** | `status=provider_limited_fallback_complete`; not regressed |
+| `bash scripts/verify-lifecycle.sh … --mode strict-p3` | **1** | `status=manifest_valid` — certification mechanically refused; not regressed |
+| `bash scripts/verify-d6-gate.sh … final-approval.md` | **1** | **CHANGED (was 0).** Row 25 FAILED. This is the intended outcome. |
+| `git diff --check 4e3330cc…..HEAD` | **2** | **Reported, not suppressed.** Every finding is trailing whitespace inside the one archival capture `review-board/wave-1-evidence-rfc/.diff.txt`, and nothing else. Row 24 exempts that path by name; row 28 proves its bytes are unrewritten. |
+| `git diff --check 4e3330cc…..HEAD -- . ':(exclude)review-board/wave-1-evidence-rfc/.diff.txt'` | **0** | row 24 as now written |
+| `bash scripts/verify-family-dispatch.sh --require-complete` × B.1 / D.2 / D.5 | **0 / 0 / 0** | not regressed |
+| `bash scripts/verify-historical-receipt-gaps.sh --manifest …` | **0** | retirement still verified as retirement |
+| `bash scripts/verify-re-adjudication.sh …` | **0** | two `blocking` items still pending |
+| `bash scripts/verify-merge-authority.sh --manifest …` | **0** | `recommendation_only` |
+| `bash scripts/verify-gate-categories.sh --manifest …` | **0** | all six categories covered |
+| `bash scripts/verify-all.sh` | see the run table below | disclosed run-by-run, including failures |
+
+**On the `git diff --check` exit 2.** It is left in the record deliberately. The durable
+repo-level fix would be a recursive `.gitattributes` whitespace exemption for the archival
+capture class (`review-board/**/.diff.txt`), matching the precedent this repo already has
+for `review-board/**/*.md`, `*.yaml`, `.raw/*` and `.prompts/*`. That was **not** taken
+here: `.gitattributes` is repo-wide configuration outside this design-only lane's
+scope-lock (`scope.allowed_paths`), and widening the lane to change global hygiene policy
+to make one of its own rows greener is the wrong trade. The exemption is instead named
+explicitly in row 24, where a reader can see it. The `.gitattributes` change is recorded as
+a follow-up in the Phase E retro.
+
+**What FAILED here does and does not mean.** It means the D.6 lifecycle/session gate did
+not pass, so nothing downstream of D.6 is unlocked: no merge authority, no closure of
+#214, no upgrade of the evidence mode, no strict-P3 certification, no external approval
+of revision 4. It does **not** invalidate the lifecycle evidence: the
+provider-limited fallback lifecycle is still complete and receipt-attested (rows 8, 10,
+13–15, 26, 27), strict-P3 is still mechanically refused (row 11), and the D.5 verdicts of
+record still stand as filed. Certification stays **HELD**.
 
 ## Release-action split (v1.5.x+)
 
-D.6 PASSED means the lifecycle / session gate passed. It does NOT mean release
-operations happened. The session author and orchestrator are forbidden from
+**D.6 FAILED, so there is even less here than usual.** A passed D.6 would have meant
+only that the lifecycle / session gate passed; a failed one means not even that. Either
+way it does NOT mean release operations happened. The session author and orchestrator are forbidden from
 committing, tagging, pushing, opening / merging PRs, creating GitHub releases, or
 closing issues unless the user has explicitly authorized those actions for this
 deliverable.
 
 | Action | Performed in session? | Deferred to maintainer? | Evidence reference |
 |-----------------|------------------------|--------------------------|--------------------|
-| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: the three reviewed targets `bcf3bbe` (revision 1), `eee01b3` (revision 2) and `0e8146d` (revision 3), plus **four** additive closeout commits — `3daa350` (RFC revision 4 + lifecycle artifacts + this file), `132aa73` (Ontos closeout log + scope-lock widening), `56a32b2` (four-run `verify-all` disclosure) and the commit carrying this row. All three review targets remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated. Authorized by the Lane D orchestrator prompt. |
+| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: the three reviewed targets `bcf3bbe` (revision 1), `eee01b3` (revision 2) and `0e8146d` (revision 3), plus additive closeout commits — `3daa350` (RFC revision 4 + lifecycle artifacts + this file), `132aa73` (Ontos closeout log + scope-lock widening), `56a32b2` (four-run `verify-all` disclosure), `869d001` (D.6 commit-provenance row), `3d6d9be` (receipts 3 → 6), `58412e3` (`verify-all` run 5 at the terminal commit), and the commit carrying this row — the post-board correction pass answering the maintainer falsification review of PR #260. Every one is **additive**: all three review targets and the whole closeout chain remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated, and `--no-verify` was never used. Authorized by the Lane D orchestrator prompt. |
 | `git tag` | no | yes | Not authorized; no tag exists for this deliverable. |
 | `git push` | no | yes | Explicitly forbidden by the Lane D orchestrator prompt; the branch is local-only. |
 | GitHub release | no | yes | Not authorized; no release drafted. |
@@ -355,19 +526,23 @@ direct-run evidence and do not inherit any seat's evidence cap.
 
 ## Recommended next action for orchestrator
 
-1. Treat the deliverable as **design-review-complete under the fallback evidence
-   mode, with the terminal finding conceded post-board**. Certification stays
-   **HELD**.
-2. Surface to the maintainer, for a decision, the two things this gate cannot
-   settle: whether the A12 retraction is the disposition they want, and whether
-   RFC revision 4 must be re-boarded before #214 is dispositioned
-   design-complete.
-3. Recommended PR wording: **`Closes #214`** — the issue's design-only acceptance
-   contract is satisfied. Reasoning and the counter-argument are in
-   `docs/retros/wave-1-evidence-rfc-retro.md` → `## Issue disposition`. Note that
-   `Closes #214` in a PR body still only takes effect on merge, and merge is
-   maintainer-deferred.
-4. Keep #214 OPEN until then. Nothing in this session closes it.
+1. Treat the deliverable as **design work with a FAILED D.6 gate and an open terminal
+   blocker**. Do **not** describe it as design-review-complete: an earlier revision of
+   this item did, on the strength of the redefined `blocker-closure` row, and that is
+   withdrawn. Certification stays **HELD**.
+2. Surface to the maintainer, for a decision, the three things this gate cannot settle:
+   whether the A12 retraction is the disposition they want; whether RFC revision 4 must be
+   re-boarded before #214 is dispositioned design-complete; and **which of the two
+   closure routes above they choose for the failed D.6** — a new external board, or an
+   explicit on-the-record override of the gate semantics.
+3. PR wording: **`Refs #214`** — confirmed by the maintainer as the disposition of
+   record. **#214 stays OPEN**, and no closing keyword is added for it. An earlier
+   revision of this item recommended `Closes #214` on the theory that the design-only
+   acceptance contract was satisfied; with D.6 failed and the terminal P1 open, that
+   recommendation is **superseded and withdrawn**. The reasoning and its counter-argument
+   remain readable in `docs/retros/wave-1-evidence-rfc-retro.md` → `## Issue disposition`,
+   now marked with the decision.
+4. Keep #214 OPEN. Nothing in this session closes it, and nothing should.
 5. Leave both `re_adjudication_queue[]` items pending. There is no
    `historical_receipt_gaps[]` item to leave — it is retired (row 18), because there
    was no receipt gap, only a normalization filename collision that has been corrected

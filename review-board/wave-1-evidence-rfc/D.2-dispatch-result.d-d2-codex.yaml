@@ -1,0 +1,177 @@
+results:
+- dispatch_id: wave-1-evidence-rfc-d2-codex-peer
+  capture_id: wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9.md
+  prompt_sha256: sha256:7939cc72c4141df1b5f9b1372a7c51c0526a9653b1b735023ab305bb502cf904
+  stdin_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9.md
+  stdin_sha256: sha256:7939cc72c4141df1b5f9b1372a7c51c0526a9653b1b735023ab305bb502cf904
+  exit_code: 0
+  started_at: '2026-07-26T03:36:46Z'
+  ended_at: '2026-07-26T03:40:06Z'
+  raw_output_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9.raw.txt
+  raw_output_hash: sha256:1dcb5c0108988ac04b1dfcfc896119fd96a58725c5740af197f5f15b85ac597e
+  stderr_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9.stderr.txt
+  stderr_hash: sha256:1b15a7ba20c499ad0046107468cd5584f9857b23e062d56ab3db2981622ecb52
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-evidence-rfc/D.2-codex-peer.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T03:36:46Z'
+    ended_at: '2026-07-26T03:40:06Z'
+    detected_429: false
+    stderr_tail_200: '.
+
+      - Worktree restored: `git diff eee01b3` is empty.
+
+      - Generated review file removed as required; pre-existing untracked prompt files
+      were preserved.
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      78,447'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede
+  superseded_at: '2026-07-26T03:45:00Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: wave-1-evidence-rfc-d2-codex-peer
+  capture_id: wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede.md
+  prompt_sha256: sha256:6b4c1cd65c7fe627f70f25ad08d202af1769a86a10453a230ad2f04894bb8221
+  stdin_path: review-board/wave-1-evidence-rfc/.prompts/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede.md
+  stdin_sha256: sha256:6b4c1cd65c7fe627f70f25ad08d202af1769a86a10453a230ad2f04894bb8221
+  exit_code: 0
+  started_at: '2026-07-26T03:41:38Z'
+  ended_at: '2026-07-26T03:45:00Z'
+  raw_output_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede.raw.txt
+  raw_output_hash: sha256:2db47341fe90c393444934beefc015ff17d003748cfd88083a85488c0fa665ec
+  stderr_path: review-board/wave-1-evidence-rfc/.raw/wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T034137Z.9338.fac2500eb3a2f9c83d83da1c97cdbede.stderr.txt
+  stderr_hash: sha256:441e22d8355630aa28ae7278bd9a9bdac09dba294fbd312b097bd8fec96d82d8
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-evidence-rfc/D.2-codex-peer.md
+  artifact_sha256: sha256:b0c5ac262f67d0c9052f463f4ae09734eb993aca044bf07c9f4bf0fa48305ab0
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T03:41:38Z'
+    ended_at: '2026-07-26T03:44:59Z'
+    detected_429: false
+    stderr_tail_200: 'cit idempotent-retry versus new-occurrence semantics; scope
+      measured uniqueness to historical migration eligibility.
+
+      +
+
+      +## Verdict
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      55,929'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - wave-1-evidence-rfc-d2-codex-peer.r1.c20260726T033645Z.96966.9afb5f5216719e46eaab5d83de3476b9

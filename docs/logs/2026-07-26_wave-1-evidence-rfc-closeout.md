@@ -76,6 +76,9 @@ No receipt and no dispatch result was hand-authored at any point.
 contract, with the counter-argument stated fairly in the retro. Closure itself
 remains maintainer-deferred.
 
+> **SUPERSEDED — see `## Amendment 1` at the end of this log.** The disposition of record
+> is **`Refs #214`**; #214 stays **OPEN**. D.6 is **FAILED**.
+
 ## Rationale
 
 **Why retraction beats a cutoff.** Every candidate witness of "before publication" is
@@ -139,6 +142,9 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 `A12-post-board-disposition.md`; `blockage-evidence/*.txt` (2, hash-bound);
 `post-board-evidence/*.txt`; `final-approval.md` (D.6, 24 rows, all PASSED);
 `docs/retros/wave-1-evidence-rfc-retro.md` (Phase E).
+> **Counts in this paragraph are the state at `3daa350` and are now stale.** The inventory
+> carries **6** receipts (see Consequences → Posture), and D.6 carries **29** rows of which
+> row 25 is **FAILED**. See `## Amendment 1`.
 
 **Validation (honest exit codes; `LLM_DEV_VERIFY_LIVE_PROBES` unset).**
 
@@ -148,8 +154,8 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 | `verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | 0 |
 | `verify-lifecycle.sh … --mode provider-limited-fallback` | **0** — `status=provider_limited_fallback_complete` |
 | `verify-lifecycle.sh … --mode strict-p3` | 1 — `status=manifest_valid` (certification mechanically refused) |
-| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows |
-| `git diff --check` | 0 |
+| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows — **SUPERSEDED: now 1, row 25 FAILED. See Amendment 1.** |
+| `git diff --check` | 0 — **SUPERSEDED: vacuous on a clean checkout. The committed-range form exits 2 on one archival file; see Amendment 1 and D.6 rows 24 / 28.** |
 | `verify-all.sh` run 1 (pre-commit, load 13.4) | **1** — `dispatch-timeout-fixture.sh` case A only |
 | `verify-all.sh` run 2 (pre-commit, load ~6.9) | **0** — PASSED (2 disclosed skips) |
 | `verify-all.sh` run 3 (at `132aa73`, load 25.8) | **1** — same fixture, cases A + E |
@@ -191,3 +197,74 @@ collision the isolation protocol exists to prevent. Two untracked
 `examples/.model-routing-opencode-*` fixture-residue directories are neither staged
 nor committed; a cleanup `rm` was denied locally and the denial was not worked
 around.
+
+## Amendment 1 — maintainer falsification review of PR #260 (2026-07-26)
+
+A **maintainer falsification review** of PR #260 (head `58412e3`) returned **`Request
+changes`**: four P1s and one P2. This amendment records the corrections. It is **not a
+Round 4**: no provider was dispatched, no review seat was occupied, and RFC revision 4
+remains **externally unreviewed**. The D.5 verdicts of record are unchanged. All five
+findings were **conceded**; none was rebutted.
+
+**The headline correction: D.6 is now FAILED, and the earlier PASSED is withdrawn.**
+`final-approval.md` had declared PASSED while stating, in the same document, that the
+terminal P1 was open, that no reviewer had closed it, that revision 4 was externally
+unreviewed and that its queue item was `blocking` — reaching PASSED by redefining the
+`blocker-closure` gate category to mean "dispositioned on the record".
+`templates/07-final-approval-gate.md` defines it as "no open / preserved blocker lines
+remain in any canonical verdict", and `framework.md` P5 makes a single evidence-carrying
+blocker override two approvals. The redefinition is withdrawn; the canonical predicate is
+now gate row **25**, marked **FAILED**, and `verify-d6-gate.sh` exits **1** by design.
+Closure requires either a **fresh external review** on a freshly pinned target
+(`ra-a12-rev4-unreviewed`, `blocking`) or an **explicit maintainer override of the gate
+semantics on the record**. Neither is available to the orchestrator.
+
+**The other four:**
+
+- **RFC §8.1 (P1-B).** The tier-1 predicate demanded recorded sha256 **and size**. No
+  receipt records a size on any row (**0 of 1743** citations), and **1059 of 1743**
+  citations carry no sha256 — so as written it rejected the whole corpus the RFC exists to
+  migrate. A4 is removed from the tier-1 predicate; A3-legacy is mandatory where a hash
+  exists and `unevaluated` where none does; both row classes and what each fails to prove
+  are tabulated; the A11-subsumption claim is narrowed to "only where A3-legacy is
+  evaluable"; a recorded **hash/size backfill** procedure is specified as the route to
+  byte-verifiability, and §12.2 now forbids counting any row byte-verified on a hash it
+  does not have. A3/A4 stay unconditional at tiers 2–3.
+- **RFC §12.1 (P1-C).** Migration verified "every row resolves under A1–A12" *before*
+  deleting the legacy copies, while §8.1's resolution order prefers that still-present
+  path — so preflight could pass entirely through tier 1 and the first relocated-tier
+  failure would surface only *after* deletion. New **§12.1.1 `relocated-only`
+  verification mode** disables tier 1 outright, types tier-1-only resolvability as
+  `E_RELOCATED_UNRESOLVED`, and fails any `unevaluated` condition; a new **step-5 removal
+  gate** admits the deletion commit only against a recorded relocated-only result covering
+  100% of rows and slots with zero failures.
+- **Per-seat evidence (P1-D).** The merge was **under-bound**: only `prompt_sha256`,
+  `artifact_sha256` and `ended_at`/`captured_at` were bound to pre-merge attestations,
+  leaving `status`, `started_at`, `exit_code`, CLI/model and the raw/stderr hashes
+  unbound. All six **original** per-seat `<phase>-dispatch-result.yaml` files are now
+  committed **byte-for-byte** as `<phase>-dispatch-result.<seat>.yaml`, hash-recorded in
+  `per-seat-normalization.yaml` → `original_per_seat_dispatch_results[]`, and gate-checked
+  for **deep equality of every field of every record** against the canonical merged
+  results (rows 26–27; 7 records across 3 phases). Receipt count that survives: **6**,
+  across **two** families — unchanged.
+- **P2, both parts reproduced.** `route-readiness.yaml` cited
+  `docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md`, which does not
+  exist at HEAD (an untracked control-plane file); the protocol is now committed verbatim
+  in-lane and the reference redirected (row 29). Row 24's bare `git diff --check` was
+  vacuous on a clean checkout; it now inspects `base..HEAD` with exactly one explicitly
+  named exemption — the archival `.diff.txt` capture — whose blob oid is gate-proven
+  unchanged since `3daa350` (row 28). **Archival bytes were not rewritten.**
+
+**Validation after the corrections (honest exit codes; `LLM_DEV_VERIFY_LIVE_PROBES`
+unset)** — see `final-approval.md` and the retro for the full table. The two changed
+outcomes are `verify-d6-gate.sh … final-approval.md` → **1** (was 0; correct, by design)
+and the bare `git diff --check 4e3330c..HEAD` → **2**, entirely from the one archival
+capture, which row 24 exempts by name and row 28 proves unrewritten.
+
+**Preserved.** `bcf3bbe`, `eee01b3`, `0e8146d` and the whole closeout chain through
+`58412e3` all remain ancestors of HEAD. The corrections are **additive commits**; nothing
+was amended, rebased or force-updated, and `--no-verify` was never used.
+
+**Posture unchanged where it should be.** Certification stays **HELD**; strict-P3 remains
+mechanically refused; both `blocking` re-adjudication items stay pending; **#214 stays
+OPEN** — `Refs #214`, never a closing keyword.

@@ -1,12 +1,14 @@
 # Wave 1 Lane D (#214) — board-level route readiness and terminal outcome.
 # Mirrors the Lane A / i87-lean / i125-eh15c advisory-board precedents.
 #
-# This is the canonical BOARD record. It is deliberately WIDER than the lifecycle
-# receipt inventory: it records all six seats that actually ran, including the
-# three glm seats for which no wrapper-owned dispatch-result entry was normalized
-# (see families[glm].receipt_attested and blockage-evidence/
-# glm-dispatch-result-not-normalized.txt). Board participation and receipt
-# attestation are reported separately rather than collapsed.
+# This is the canonical BOARD record. It records all six seats that actually ran, and
+# all six are receipt-attested. An earlier revision of this header said the three glm
+# seats had no normalized wrapper-owned dispatch-result entry; that was a normalization
+# DEFECT, not an evidence gap, and it is corrected in
+# families[glm].receipt_correction_note. Board participation and receipt attestation are
+# still reported separately rather than collapsed. The original per-seat result files are
+# preserved byte-for-byte (see per-seat-normalization.yaml
+# `original_per_seat_dispatch_results[]`).
 deliverable_id: wave-1-evidence-rfc
 issues: ["#214"]
 deliverable_type: design-only-rfc
@@ -67,12 +69,20 @@ families:
       wt-seat-d-d5-glm the whole time. They were merged into the canonical result files, the
       per-seat intents were merged symmetrically (otherwise every merged result entry became
       an orphan-result under verify-family-dispatch --require-complete), per-seat originals
-      are preserved as <phase>-dispatch-intent.<seat>.yaml, and three glm receipts were added
+      are preserved as <phase>-dispatch-intent.<seat>.yaml and — added in the post-board
+      correction pass — <phase>-dispatch-result.<seat>.yaml, byte-for-byte for all six seats,
+      and three glm receipts were added
       (inventory 3 -> 6) with every field transcribed programmatically from wrapper-owned
-      evidence. Independently verified: each merged glm entry agrees with the wrapper-owned
+      evidence. Independently verified TWICE, and the second check is the load-bearing one:
+      (a) each merged glm entry agrees with the wrapper-owned
       route attestation committed at 3daa350 — BEFORE the merge existed — on prompt_sha256,
       artifact_sha256 and ended_at/captured_at, every referenced path is present in that
-      commit, and no codex entry was mutated or dropped. NO receipt and NO dispatch result was
+      commit, and no codex entry was mutated or dropped; (b) EVERY FIELD of EVERY record in
+      the six byte-preserved per-seat originals is deep-equal to its canonical merged
+      counterpart, keyed by (dispatch_id, capture_id), with no canonical record lacking a
+      per-seat original. (a) alone binds three fields and is NOT sufficient — the maintainer
+      falsification review of PR #260 was right about that, which is why (b) exists.
+      NO receipt and NO dispatch result was
       hand-authored at any point. Evidence:
       review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
       (filename retained rather than renamed because moving an evidence file is forbidden in
@@ -164,10 +174,111 @@ post_board_correction:
     Revision 4 changes exactly one document. No evidence file moved, no product code,
     resolver, ref tooling or verifier changed, no verify-all fixture added.
 
+# SECOND post-board correction pass. Distinct from post_board_correction above (which
+# dispositions the codex D.5 P1); this one dispositions a MAINTAINER falsification review of
+# the CLOSEOUT itself. Recorded separately so neither is mistaken for the other, and neither
+# is mistaken for a review round.
+maintainer_falsification_review:
+  target: PR #260
+  reviewed_head: 58412e36e1cea248bed4ea748dd82f24144e143b
+  reviewer: maintainer
+  reviewer_verdict: Request changes
+  date: 2026-07-26
+  is_review_round: false
+  round_4_run: false
+  externally_reviewed: false          # a maintainer pass is not an external seat
+  provider_dispatched: false
+  d5_verdict_preserved: true
+  d5_verdict_of_record: {codex: Request changes, glm: Concur}
+  certification_state: HELD
+  findings:
+    - id: P1-A
+      surface: review-board/wave-1-evidence-rfc/final-approval.md
+      finding: >-
+        D.6 was declared PASSED while the canonical D.5 P1 remained open, by redefining the
+        template-07 `blocker-closure` category to mean "dispositioned on the record" rather
+        than "no open / preserved blocker remains in any canonical verdict".
+      disposition: conceded
+      remedy: >-
+        D.6 is marked FAILED. The canonical blocker-closure predicate is stated as its own
+        gate row and recorded as FAILED; the disposition and falsifiability rows remain
+        PASSED but are explicitly labelled as NOT closure. verify-d6-gate.sh exits 1 by
+        design. No gate term is redefined.
+    - id: P1-B
+      surface: docs/v2/i214-evidence-location-rfc.md §8.1
+      finding: >-
+        The tier-1 acceptance predicate required recorded sha256 AND size to match, while
+        receipts record no size at all (0 of 1743) and 1059 of 1743 slot citations carry no
+        sha256 — mandatory and unsatisfiable at once.
+      disposition: conceded
+      remedy: >-
+        A4 removed from the tier-1 predicate; A3-legacy mandatory where a hash exists and
+        `unevaluated` where none does; both row classes and what each does NOT prove
+        tabulated; the A11-subsumption claim narrowed; a recorded hash/size backfill
+        procedure specified as the route to byte-verifiability; §12.2 forbids counting a row
+        byte-verified on a hash it does not have. A3/A4 stay unconditional at tiers 2-3.
+    - id: P1-C
+      surface: docs/v2/i214-evidence-location-rfc.md §12.1
+      finding: >-
+        Migration verified before deleting the legacy path while resolver order prefers that
+        still-present path, so preflight could pass entirely through tier 1 and the first
+        relocated-tier failure could appear only after deletion.
+      disposition: conceded
+      remedy: >-
+        New `relocated-only` verification mode (§12.1.1) disables tier 1 outright, types
+        tier-1-only resolvability as E_RELOCATED_UNRESOLVED, and fails on any `unevaluated`
+        condition; new step-5 removal gate admits the deletion commit only against a
+        recorded relocated-only result covering 100% of rows/slots with zero failures.
+    - id: P1-D
+      surface: review-board/wave-1-evidence-rfc/final-approval.md:132 (row 17)
+      finding: >-
+        The load-bearing reconciliation bound only prompt_sha256, artifact_sha256 and
+        ended_at/captured_at to pre-merge attestations, and did not preserve or bind the
+        original per-seat result ROWS (status, start time, exit state, CLI/model, raw/stderr
+        references and hashes). The merge was under-bound.
+      disposition: conceded
+      remedy: >-
+        All six original per-seat `<phase>-dispatch-result.yaml` files are now committed
+        BYTE-FOR-BYTE as `<phase>-dispatch-result.<seat>.yaml`, hash-recorded in
+        per-seat-normalization.yaml `original_per_seat_dispatch_results[]`, and gate-checked
+        for DEEP EQUALITY of every field of every record against the canonical merged
+        results (final-approval.md rows 26-27). Receipt count that survives: 6.
+    - id: P2
+      surface: route-readiness.yaml (protocol_ref); final-approval.md (row 24)
+      finding: >-
+        (1) protocol_ref named a path absent at HEAD. (2) Row 24's bare `git diff --check`
+        is vacuous on a clean checkout; over the committed range it exits 2 with
+        trailing-whitespace findings in the archival .diff.txt capture.
+      disposition: conceded
+      remedy: >-
+        (1) Protocol committed verbatim in-lane and the reference redirected. (2) Row 24 now
+        inspects the committed range base..HEAD with ONE explicitly named exemption, the
+        archival diff capture, whose bytes are additionally gate-proven unchanged since
+        3daa350. Archival bytes are not rewritten.
+  credited_as_correct_by_reviewer:
+    - strict-P3 mode mechanically refuses this manifest (exit 1, status=manifest_valid)
+    - provider_limited_fallback_complete framed as provenance/completeness, not approval
+    - "`Refs #214` is the correct disposition; #214 stays open"
+  d6_state_after_corrections: FAILED
+  certification_after_corrections: HELD
+
 per_seat_isolation:
   in_force: true
   authority: maintainer directive 2026-07-25
-  protocol_ref: docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md
+  # CORRECTED (post-board, 2026-07-26). This field previously named
+  # `docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md`, which does NOT
+  # exist at HEAD — it is an UNTRACKED control-plane file in the maintainer's main worktree.
+  # An artifact citing a path absent at HEAD is unresolvable for any reader of this branch;
+  # that was my defect, found by the maintainer falsification review of PR #260. The protocol
+  # is now committed VERBATIM inside this lane and cited at its in-lane path.
+  protocol_ref: review-board/wave-1-evidence-rfc/per-seat-worktree-isolation-protocol.md
+  protocol_ref_sha256: f2468aa8299db1e64598444b1cdd154c92c2bc2db91a977d9bc69cf16473eaef
+  protocol_ref_provenance: >-
+    Byte-for-byte copy of the maintainer's 2026-07-25 per-seat worktree isolation protocol,
+    which lives UNTRACKED in the main worktree at docs/v2/handoffs/ and is therefore absent
+    from every commit on this branch. Copied, not moved; the control-plane original is
+    untouched. The in-lane copy is committed under this lane's own board directory so the
+    citation resolves at HEAD without widening this lane's scope-lock into docs/v2/handoffs/.
   consequence: >-
     Each seat ran in its own detached worktree pinned to the reviewed SHA, so every
     phase dispatch intent carries exactly ONE dispatch entry and the wave is
@@ -193,8 +304,41 @@ transmission:
     unreviewed. RFC §17's revision-3 sentence claiming transmission was never
     authorized in this lane is factually wrong and is retracted in revision 4.
 
+d6_gate:
+  state: FAILED
+  artifact: review-board/wave-1-evidence-rfc/final-approval.md
+  verify_d6_gate_exit: 1
+  failed_row: "G-blocker-closure-canonical (row 25)"
+  reason: >-
+    templates/07-final-approval-gate.md defines the blocker-closure category as "No open /
+    preserved blocker lines remain in any canonical verdict". One P1 remains open in the
+    terminal D.5 codex verdict; framework P5 makes a single evidence-carrying blocker
+    override the other family's Concur. No reviewer closed it, and RFC revision 4 — the
+    author-side correction — is externally unreviewed. D.6 therefore cannot pass, and
+    the earlier PASSED was obtained only by redefining the gate term.
+  routes_to_closure:
+    - >-
+      a FRESH EXTERNAL REVIEW on a freshly pinned target carrying RFC revision 4 closes the
+      blocker (queued as ra-a12-rev4-unreviewed, priority blocking). This is a NEW board,
+      never a Round 4.
+    - >-
+      the MAINTAINER explicitly overrides the gate semantics on the record — naming
+      templates/07-final-approval-gate.md's blocker-closure definition and framework P5's
+      overriding-blocker rule — and accepts a disposition-based closure. The orchestrator
+      may not grant this to itself.
+  not_a_route:
+    - redefining blocker-closure to mean "dispositioned on the record"
+    - marking the D.6 artifact gated/withheld to obtain exit 0 while 24 rows still pass
+    - >-
+      treating the text-difference falsification predicate as closure — it proves the author
+      changed the prose, not that the corrected design was verified by anyone
+
 next_authority_required:
   - maintainer decision on the HELD board outcome and on the post-board A12 retraction
+  - >-
+    maintainer decision on the FAILED D.6 gate: either authorize a NEW external board to
+    close the blocker, or explicitly override the gate semantics on the record. D.6 stays
+    FAILED until one of those happens.
   - >-
     a NEW board on a freshly pinned target to review RFC revision 4 (queued as
     ra-a12-rev4-unreviewed, priority blocking) — no Round 4 of the closed board is

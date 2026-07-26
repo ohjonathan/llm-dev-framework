@@ -179,3 +179,47 @@ verifies. Two obligations remain and are queued rather than closed:
 
 Neither is an unresolved *design* obligation. Both are review-evidence
 obligations, and both are recorded in `manifests/wave-1-evidence-rfc.yaml`.
+
+## 8. This disposition does NOT close the blocker, and D.6 is FAILED (added post-board, 2026-07-26)
+
+**Added after a maintainer falsification review of PR #260 (head `58412e3`) returned
+`Request changes`.** Its first P1 was that the D.6 gate had been declared **PASSED** on
+the strength of *this record* — by treating "the blocker is dispositioned on the record"
+as satisfying the `blocker-closure` gate category. That was wrong, it is conceded without
+rebuttal, and the correction is recorded here because this is the document that was
+leaned on.
+
+**What this record establishes:** that the author identified the finding as an in-scope
+design blocker, conceded it rather than arguing it away, chose retraction over an
+unachievable mechanism, and made the change mechanically distinguishable from the
+reviewed text (§6).
+
+**What this record does NOT establish, and never could:**
+
+- **It is not closure.** `templates/07-final-approval-gate.md` defines the
+  `blocker-closure` category as "**No open / preserved blocker lines remain in any
+  canonical verdict**." The terminal D.5 codex verdict still reads `Request changes` with
+  this P1 open. A disposition written by the author does not remove that line.
+- **`framework.md` P5 is explicit.** "A blocker raised by a single reviewing family,
+  carrying file:line evidence and a reproduction, **overrides two approvals** from the
+  other families." codex's P1 carries both. glm's `Concur` does not outvote it, and
+  neither does the author's agreement with it.
+- **The falsification predicate (§6) proves the prose changed, not that the design is
+  right.** §6 already said so; the D.6 gate nonetheless leaned on it as if it were
+  closure evidence. It is not.
+- **No external seat has read revision 4.** `ra-a12-rev4-unreviewed` remains `pending`
+  at `priority: blocking`.
+
+**Consequence, recorded in `review-board/wave-1-evidence-rfc/final-approval.md`:** D.6 is
+**FAILED**, with row 25 carrying the canonical closure predicate and failing, and
+`verify-d6-gate.sh` exiting **1**. The blocker closes only when a **fresh external
+review** discharges it (a new board on a freshly pinned target — never a Round 4), or
+when the **maintainer explicitly overrides the gate semantics on the record**. The
+orchestrator may not grant either to itself. Certification stays **HELD**, and #214 stays
+**OPEN** (`Refs #214`).
+
+**Also corrected in the same pass** — two RFC defects the same review found, both
+conceded, neither related to A12: §8.1's tier-1 predicate demanded a recorded **size**
+that no receipt carries and a sha256 that 1059 of 1743 citations lack (mandatory and
+unsatisfiable at once), and §12.1's migration preflight could pass entirely through the
+still-present legacy tier it was about to delete. See RFC §0.4.
