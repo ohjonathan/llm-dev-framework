@@ -32,3 +32,35 @@ dispatches:
     template_version: 1.0.0
     scope: "D.2 peer design review of the #214 RFC at eee01b3 (delta vs B.1 target bcf3bbe: one file, +1305/-260; RFC 385 -> 1430 lines). Adjudicate the author's response to B.1: (1) attack the new occurrence-identity scheme keyed by (run_id, slot) sealed in an RFC-8785-canonical descriptor with aid = sha256(descriptor) and derived-address resolution - try to defeat each of the three claimed barriers (address, seal, identity) independently and together; if any single barrier's failure suffices to launder a receipt onto a different-provenance artifact with identical bytes, that is a P1; (2) check the INFERENCE from the corpus measurement (the meta-orchestrator already reproduced the raw numbers exactly) - does (run_id, slot) uniqueness today guarantee occurrence-uniqueness under retries, replayed rounds, re-dispatched seats, and legacy rows where slot must be derived rather than read; (3) judge whether the RETRACTION of the orphan-never-dangling-receipt guarantee is honest and complete, whether P-local is actually provable as stated, and whether the residual dangling-receipt mode on forges lacking atomic push and a pre-receive hook is disclosed clearly enough; (4) verify create-only publication refs, FF-only index ref, update-ref --stdin CAS, non-forcing namespaced fetch, and the 8-probe forge preflight that fails migration rather than falling back; (5) adjudicate the 7 rebuttals on their merits and record where your own B.1 framing was too strong; (6) verify R3 (validate_capture_hygiene takes a filesystem path so it cannot be invoked on relocated bytes) is real and its declared restriction sufficient; (7) confirm residual design-only discipline. Do NOT run the full verify-all.sh. Restore the worktree so git diff eee01b3 is empty. Write the F35 artifact to the expected_artifact path and self-check with scripts/llm-dev lint-artifact --family codex until exit 0. Emit a BARE `## Verdict` line with exactly one canonical word."
     status: pending
+# ---- per-seat reconciliation (post-board, meta-orchestrator normalization fix) ----
+# The D.2 glm seat ran in its own worktree under per-seat isolation and had its OWN
+# single-entry intent, preserved verbatim at D.2-dispatch-intent.d-d2-glm.yaml. Its
+# top-level block is IDENTICAL to the codex seat's above (verified field-for-field), so
+# reconciliation appends only its dispatches[] entry, copied verbatim. Nothing invented.
+  - dispatch_id: wave-1-evidence-rfc-d2-glm-align
+    family: glm
+    role: alignment
+    phase: D.2
+    review_mode: code-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/wave-1-evidence-rfc/D.2-glm-alignment.md
+    prompt_path: review-board/wave-1-evidence-rfc/prompts/D.2-glm-alignment.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 04-review-board-alignment
+    template_version: 1.0.0
+    scope: "D.2 alignment design review of the #214 RFC at eee01b3 by IN-REPO STATIC INSPECTION ONLY (the opencode sandbox rejects external dirs /tmp and /var; do NOT run mktemp-based fixtures; do not modify any file). This seat filed the duplicate-content-join P1 at B.1, so the task is to judge whether eee01b3 genuinely discharges it. Assess: (1) whether the new occurrence identity ((run_id, slot) sealed in an RFC-8785-canonical descriptor, aid = sha256(descriptor), derived-address resolution, byte-equality demoted to a necessary condition, E_AMBIGUOUS fatal) actually closes the duplicate-content join, and whether any one of the three claimed barriers failing suffices to launder; (2) the inference from the corpus measurement under retries, replayed rounds, re-dispatched seats, and legacy rows needing a derived slot; (3) whether the retraction of the orphan-never-dangling-receipt guarantee is honest and complete and the residual dangling-receipt mode adequately disclosed; (4) the ref-discipline changes (create-only publication refs, FF-only index, CAS transaction, non-forcing namespaced fetch replacing the dangerous +refs/evidence/* refspec, 8-probe forge preflight failing closed); (5) the author's rebuttals of your B.1 findings - specifically that legacy receipts carry run_id / dispatch_id / capture_id / phase / round / role / family and that .raw/ paths embed capture_id by design per #61; that requiring (commit,tree,path) match is self-defeating because a full match makes the re-point a no-op; and that #129's other fields live in the receipt hygiene sub-block read by validate_capture_hygiene(sub, ...). Where a rebuttal is correct, state plainly that your B.1 framing was too strong; where it is wrong, cite specifics; (6) whether R3 is real and sufficiently bounded; (7) residual design-only discipline. Your verdict MUST be exactly one of the four canonical words Approve | Concur | Request changes | Reject as a BARE `## Verdict` line."
+    status: pending

@@ -61,8 +61,8 @@ phase_b_family_verdicts_gap: >-
   TWO countable B.1 verdicts, not three. The gemini seat was version-gated (AGY 1.0.8 <
   1.1.1), so the P3/P4 engineering role-set {peer, alignment, adversarial} across >= 3
   distinct non-author families was never assembled at B.1 or at any later phase. This is the
-  disclosed strict-P3 gap. Separately, only the codex B.1 seat is receipt-attested — see
-  historical_receipt_gaps below.
+  disclosed strict-P3 gap, and it is UNCHANGED by the receipt correction below: both B.1
+  seats are now receipt-attested, but two receipt-attested families is still two.
 phase_b_product_verdict_paths: []          # user_facing: false
 phase_d2_product_verdict_path: "n/a (user_facing: false)"
 phase_d2_family_verdicts:
@@ -88,20 +88,23 @@ required_dispatch_bundles:
     intent_path: review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml
     result_path: review-board/wave-1-evidence-rfc/B.1-dispatch-result.yaml
     note: >-
-      passes verify-family-dispatch.sh --require-complete (1 dispatch verified — the codex
-      seat only; the glm seat's per-seat result file was never normalized)
+      passes verify-family-dispatch.sh --require-complete (2 dispatches verified — codex peer
+      + glm adversarial, after the per-seat results AND intents were merged; it failed with
+      orphan-result until the intents were merged symmetrically)
   - phase: D.2
     intent_path: review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml
     result_path: review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml
     note: >-
-      passes verify-family-dispatch.sh --require-complete. Carries TWO round-1 captures for
-      the codex seat: the first is status failed / artifact_sha256 missing and is marked
-      superseded_by_capture_id; the second completed. The supersession is left visible rather
-      than pruned.
+      passes verify-family-dispatch.sh --require-complete (3 entries: codex round-1 attempt 1
+      status failed / artifact_sha256 missing and marked superseded_by_capture_id, codex
+      attempt 2 completed and receipt-bound, plus glm alignment). The supersession is left
+      visible rather than pruned.
   - phase: D.5
     intent_path: review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml
     result_path: review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml
-    note: passes verify-family-dispatch.sh --require-complete (1 dispatch verified — codex only)
+    note: >-
+      passes verify-family-dispatch.sh --require-complete (2 dispatches verified — both
+      terminal verifier seats, codex and glm)
 p3_exception: null
 p3_exception_note: >-
   The v1.5.1 warning-only p3_exception form is NOT used. This deliverable uses the v1.8.0
@@ -163,23 +166,23 @@ re_adjudication_queue_open_items:
       needs a NEW board on a fresh target; a certifying one additionally needs the third
       family the gemini item covers.
 re_adjudication_queue_closed_items: []
-historical_receipt_gaps:
-  - id: hrg-glm-dispatch-result-not-normalized
-    affected_phase: "B.1, D.2, D.5"
-    disposition: replay-required
-    strict_p3_certified: false
-    owner: "Jonathan Oh"
-    evidence_path: review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
-    evidence_sha256: "0841f3622b3749456e5265218658f443c9dd90eb75680e6e9af298631431d968"
-    summary: >-
-      All three glm seats ran, completed and returned verdicts, and each verdict is hash-bound
-      in route-readiness.yaml and in a wrapper-owned route attestation carrying its
-      prompt_sha256 and artifact_sha256. But no glm dispatch-RESULT entry was normalized into
-      the canonical board, so verify-lifecycle.sh's dispatch-provenance contract cannot be
-      satisfied for a glm receipt without hand-authoring a wrapper artifact. In a lane whose
-      subject is receipt->artifact laundering that is the exact failure mode under review, so
-      the glm seats are recorded as BOARD evidence and NOT as lifecycle receipts. Six seats
-      ran; three receipts exist. See What broke #3.
+historical_receipt_gaps: []          # RETIRED — there was no gap; see below
+historical_receipt_gaps_note: >-
+  An earlier revision of this retro carried hrg-glm-dispatch-result-not-normalized with
+  disposition replay-required, on the belief that the three glm seats could not be
+  receipt-attested. There was NO receipt gap. The cause was a meta-orchestrator normalization
+  defect: under per-seat worktree isolation every seat writes its own
+  <phase>-dispatch-result.yaml, and the normalization step copied with an
+  `if not tgt.exists()` guard, so codex won each filename and glm's result files were silently
+  skipped. A filename collision across per-seat worktrees, nothing more. It was corrected by
+  merging the REAL per-seat results (and the real per-seat intents, symmetrically), preserving
+  per-seat originals as <phase>-dispatch-intent.<seat>.yaml, and re-deriving the receipts;
+  every merged glm value was cross-checked against wrapper-owned evidence committed at 3daa350
+  BEFORE the merge (route attestations + .raw captures) and no codex entry was mutated. NO
+  receipt and NO dispatch result was hand-authored at any point, before or after. Evidence:
+  review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
+  (filename retained rather than renamed because moving an evidence file is forbidden in this
+  lane; its contents are now a correction record). The strict-P3 posture is unchanged.
 upgrade_path: |
   To upgrade this evidence from provider-limited fallback to strict-P3, all of the following
   must happen — none of it can be done from the artifacts already on disk:
@@ -197,9 +200,12 @@ upgrade_path: |
      non-author family holding a real seat in every round. This is NOT a Round 4 of the
      closed board and must never be labelled as one. It must adjudicate the A12 scope
      retraction, which no external seat has yet seen.
-  4. Recover or replay the three glm dispatch-result files
-     (hrg-glm-dispatch-result-not-normalized) so both non-author families are
-     receipt-attested rather than one.
+  4. (No longer required.) An earlier version of this list asked for the three glm
+     dispatch-result files to be recovered or replayed. They have been recovered: the
+     files were never missing, only skipped by a copy-if-absent normalization step, and
+     both non-author families are now receipt-attested at six receipts. Nothing about
+     the strict-P3 upgrade is easier as a result — the missing axis is a third FAMILY,
+     not more receipts from the same two.
   5. Re-run `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode
      strict-p3` and require exit 0 with status=strict_p3_review_complete. Until that command
      exits 0, certification stays HELD and the D.6 certification statement stays the
@@ -278,7 +284,7 @@ value is in how precisely it learned to say the "no".
 | RFC growth | revision 1: 385 lines → revision 3: 2087 lines → revision 4: ~2400 lines |
 | Rounds consumed / ceiling | 3 / 3 (no Round 4; none permitted) |
 | Seats that ran | 6 (codex ×3, glm ×3) |
-| Seats receipt-attested | 3 (codex only) |
+| Seats receipt-attested | **6** (3 codex + 3 glm) — 3 until a normalization defect was found and corrected |
 | Distinct non-author families | 2 of the ≥3 strict-P3 requires (structurally infeasible) |
 | Verdicts | B.1: `Request changes` ×2 · D.2: `Request changes` + `Concur` · D.5: `Request changes` + `Concur` |
 | Open findings at terminal round | **1** (codex P1 on §4.6 / A12) |
@@ -363,12 +369,14 @@ carries a nonce, so `capture_id` cannot rescue a retry. Rather than footnote it,
 §12.2 makes fallback-generated rows **migration-ineligible** until H7 ships. Both
 D.5 seats confirmed the block is real and read the source to do it.
 
-**8. Per-seat worktree isolation eliminated Lane A's shared-worktree hazard.** Each
-of the six seats ran in its own detached worktree pinned to the reviewed SHA, so
-every phase intent carried exactly **one** dispatch entry and the wave was
-reconciled by post-round normalization (`per-seat-normalization.yaml`). Lane A's
+**8. Per-seat worktree isolation eliminated Lane A's shared-worktree hazard — and
+introduced a new one.** Each of the six seats ran in its own detached worktree pinned to
+the reviewed SHA, so every phase intent carried exactly **one** dispatch entry and the
+wave was reconciled by post-round normalization (`per-seat-normalization.yaml`). Lane A's
 D.2 had a concurrent direct-run seat leave mutation debris that a concurrent
-static-inspection seat then observed. That did not recur here.
+static-inspection seat then observed; that did not recur. The protocol worked as designed
+for isolation. It then cost half the dispatch results at the reconciliation step — see
+*What broke* #3, which is the more important half of this entry.
 
 **9. All three immutable review targets survived the whole lane as ancestors.**
 `bcf3bbe` (B.1) → `eee01b3` (D.2) → `0e8146d` (D.5), each the direct parent of the
@@ -415,32 +423,73 @@ claim Y stated in the same paragraph.** A retraction-heavy document is *harder* 
 review, not easier, because the reader starts crediting the author's candour
 instead of re-deriving each surviving claim.
 
-**3. Per-seat worktree isolation cost the lane three lifecycle receipts.** The
-protocol that fixed Lane A's shared-worktree hazard produced a new one: because each
-seat ran in its own worktree with its own single-entry intent, post-round
-normalization copied each glm seat's **artifact, prompt and route attestation** but
-**not** its dispatch intent/result files. `verify-lifecycle.sh` requires a matching
-dispatch-result entry for every receipt, so **six seats ran and only three receipts
-exist**. The glm verdicts are hash-bound board evidence, not lifecycle receipts.
+**3. Per-seat isolation silently dropped half the dispatch results — a filename
+collision, not an evidence gap. This one is worth reading twice.**
 
-Hand-authoring the missing dispatch results would have made the verifier green.
-That option was rejected: synthesizing a wrapper-owned artifact to satisfy a
-receipt is *precisely* the receipt→artifact laundering this RFC exists to describe,
-and doing it inside this lane would have been self-refuting. Disposed as
-`hrg-glm-dispatch-result-not-normalized` / `replay-required`, with hash-bound
-evidence and a D.6 row.
+Under per-seat isolation every seat writes its **own** `<phase>-dispatch-result.yaml`.
+Six seats produced six result files across six worktrees, but only **three** canonical
+filenames exist (one per phase). The meta-orchestrator's normalization step copied seat
+files with an `if not tgt.exists()` guard, so codex — processed first — won all three
+filenames and the three glm result files were **silently skipped**: no error, no
+warning, no record. The glm wrapper-owned results were sitting in `wt-seat-d-d1-glm`,
+`wt-seat-d-d2-glm` and `wt-seat-d-d5-glm` the entire time.
 
-**Concrete input for #246:** the per-seat isolation protocol needs a normalization
-**checklist** that enumerates the wrapper-owned files a seat must contribute —
-intent, result, artifact, prompt, raw capture, route attestation — and fails the
-wave when one is missing. Isolation without a normalization contract trades a
-mutation hazard for an evidence hazard.
+**What the lane did while it believed the evidence was missing.** It disclosed the gap
+rather than filling it. `verify-lifecycle.sh` requires a matching dispatch-result entry
+per receipt, and hand-authoring three would have turned the verifier green in about a
+minute. That was refused: synthesizing a wrapper-owned artifact to satisfy a receipt is
+*precisely* the receipt→artifact laundering this RFC exists to describe, and doing it
+inside this lane would have been self-refuting. It was disposed as
+`hrg-glm-dispatch-result-not-normalized` / `replay-required`, hash-bound, with a D.6 row
+and a manifest stating plainly that six seats ran and three receipts existed.
 
-**4. Concurrency could not be claimed for any round.** No phase has more than one
-receipt-bearing engineering seat, so `verify-lifecycle.sh` emits no F37
-parallelism-attestation lines at all — not because attestation was satisfied, but
-because there is nothing to attest. Single-entry intents are the cause. Recorded,
-not claimed.
+**How it was actually resolved.** The real per-seat results were merged into the
+canonical files, and the real per-seat **intents** had to be merged symmetrically —
+without that, every merged result entry became an `orphan-result` under
+`verify-family-dispatch.sh --require-complete`, which is the failure that exposed the
+asymmetry. Per-seat originals are preserved verbatim as
+`<phase>-dispatch-intent.<seat>.yaml`. The inventory went **3 → 6** receipts, every glm
+field transcribed programmatically from wrapper evidence rather than typed, and
+`historical_receipt_gaps` was retired.
+
+**The part that makes the correction believable.** A merge performed by the same actor
+that wrote the normalization bug is self-certifying, and this lane spent three rounds
+learning why that is not evidence. So every merged glm value was cross-checked against
+artefacts **already committed at `3daa350`, before the merge existed**: the wrapper-owned
+route attestations under `.route-attestation/` and the committed `.raw` captures.
+`prompt_sha256`, `artifact_sha256` and `ended_at`/`captured_at` agree exactly for all
+three seats; every referenced path is present in `3daa350`; **no codex entry was mutated
+or dropped**. That is this RFC's own **A11** condition — compare the served bytes against
+a binding the rewriter did not author — applied to the RFC's own evidence. The design
+earned its keep on its own closeout.
+
+**Two lessons, not one.** The gap disposition was the *right call on the information
+available* and still *wrong about the world*. Refusing to fabricate is necessary but not
+sufficient — someone also has to go and look. And a disclosure is a *hypothesis* about
+why evidence is absent: this one blamed the protocol when the real cause was ten
+characters of copy logic.
+
+**Concrete input for #246 — the normalization contract.** (a) Reconciliation across
+per-seat worktrees must **merge by `(dispatch_id, capture_id)`, never copy-if-absent**:
+per-phase filenames collide *by construction* under per-seat isolation, so
+copy-if-absent silently drops every seat after the first. (b) The merge must be
+**symmetric across intents and results** — merging one without the other yields
+`orphan-result`. (c) The step needs a **per-seat checklist** (intent, result, artifact,
+prompt, raw capture, redacted stderr, route attestation) that **fails the wave** on any
+absence instead of succeeding quietly. Isolation without a normalization contract trades
+a mutation hazard for an evidence hazard, and the evidence hazard is worse because it is
+silent.
+
+**4. Concurrency is real but not mechanically attested.** With all six seats
+receipt-attested, every phase has two sibling receipts and `verify-lifecycle.sh` emits
+three advisory `F37-info` lines: no `dispatch_batch_id`, no
+`sequential_dispatch_caveat`. The seats **did** overlap in every round — B.1 by **98 s**,
+D.2 by **96 s**, D.5 by **108 s**, computed from wrapper-owned timestamps. So concurrency
+is demonstrable but **unattested**, and establishing it required comparing timestamps by
+hand. An earlier revision of this retro said concurrency "could not be claimed for any
+round" because no phase had more than one receipt-bearing seat; that was an artefact of
+the three-receipt undercount and is corrected here. Same #246 input as Lane A: an overlap
+that must be reconstructed by hand is not an attestation.
 
 **5. `artifacts.fix_summary` had to be declared for a fix pass that never
 happened.** The deliverable-manifest schema makes the key required. This lane ran no
@@ -578,17 +627,34 @@ Evidence-relocation RFC not merged."*).
 3. **"We disclosed the limitation" is scoped to the limitation disclosed.** §8.1's
    true "neither A11 nor A12 restores G6" gave both the author and one reviewer
    false comfort about a *different* claim in the same section.
-4. **Isolation protocols need an evidence-normalization contract.** Fixing the
-   shared-worktree hazard created the missing-dispatch-result hazard. Enumerate the
-   wrapper-owned files per seat and fail closed on absence (input for #246).
-5. **Never synthesize wrapper-owned evidence to make a verifier exit 0.** Three
-   receipts with a disclosed gap is worth more than six receipts with one
-   hand-authored dispatch result — and in *this* lane it would have been
-   self-refuting.
-6. **Re-read posture prose every revision.** Findings-driven editing touches the
+4. **Isolation protocols need an evidence-normalization contract, and the contract is
+   `merge`, not `copy`.** Fixing the shared-worktree hazard created a silent
+   evidence-loss hazard: per-seat isolation makes identically-named per-phase result files
+   collide by construction, so a copy-if-absent normalization step drops every seat after
+   the first without a word. Reconciliation must merge by `(dispatch_id, capture_id)`,
+   must be symmetric across intents and results (merging one alone yields
+   `orphan-result`), and must fail the wave on any missing per-seat file rather than
+   succeeding quietly. Input for #246.
+5. **Never synthesize wrapper-owned evidence to make a verifier exit 0.** Three receipts
+   with a disclosed gap is worth more than six receipts with one hand-authored dispatch
+   result — and in *this* lane it would have been self-refuting. The sequel makes the
+   point sharper: the honest disclosure held the line long enough for the real evidence
+   to be found, and the outcome was six **genuine** receipts. Fabrication would have
+   produced the same verifier exit code and permanently destroyed the ability to tell the
+   difference.
+6. **Refusing to fabricate is necessary, not sufficient — go and look.** The gap
+   disposition was correct on the information available and still wrong about the world.
+   A disclosure is a hypothesis about why evidence is absent, and it deserves the same
+   scepticism as any other claim; this one blamed the isolation protocol when the cause
+   was ten characters of copy logic.
+7. **Verify a correction against something the corrector did not author.** The glm merge
+   was checked against route attestations and raw captures committed *before* the merge
+   existed. That is the RFC's own A11 condition, and it is the only reason the correction
+   is evidence rather than an assertion.
+8. **Re-read posture prose every revision.** Findings-driven editing touches the
    sections reviewers point at; §17's stale transmission claim survived three
    rounds because nobody was pointed at it.
-7. **A post-board correction must be labelled loudly and everywhere.** Revision 4
+9. **A post-board correction must be labelled loudly and everywhere.** Revision 4
    is marked as post-board and externally unreviewed in the RFC frontmatter, §0.3,
    §17, Appendix D, the disposition record, `route-readiness.yaml`, the manifest,
    D.6, and here. The failure mode to avoid is a future reader treating a conceded
@@ -615,9 +681,10 @@ integration barrier."* Measured against that contract:
   codex filed, and it is now resolved by retraction, with the correction
   mechanically falsifiable against the reviewed blob.
 - The remaining obligations are **review-evidence obligations, not design
-  obligations**: revision 4 is unreviewed (`ra-a12-rev4-unreviewed`), the quorum
-  needs a third family (`ra-gemini-agy-version-gate`), and one family's receipts
-  are missing (`hrg-glm-dispatch-result-not-normalized`). None of them names a
+  obligations**: revision 4 is unreviewed (`ra-a12-rev4-unreviewed`) and the quorum
+  needs a third family (`ra-gemini-agy-version-gate`). The third obligation an earlier
+  version of this section listed — one family's receipts missing — no longer exists:
+  all six seats are receipt-attested. Neither remaining obligation names a
   missing or contradictory RFC contract. Implementation obligations (H1–H9) are
   bounded handles that the issue contract explicitly places *outside* this lane.
 

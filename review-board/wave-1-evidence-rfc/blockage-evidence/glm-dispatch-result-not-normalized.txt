@@ -1,95 +1,107 @@
-glm seats — RECEIPT-EVIDENCE gap (NOT a provider blockage)  (Wave 1 Lane D, #214)
-=================================================================================
+glm dispatch-result normalization defect — CORRECTION RECORD  (Wave 1 Lane D, #214)
+===================================================================================
 deliverable_id : wave-1-evidence-rfc
-family         : glm
-provider       : glm  (served via neuralwatt / opencode, profile
+family         : glm  (served via neuralwatt / opencode, profile
                  neuralwatt-opencode-glm-5-2-v1)
 affected phases: B.1 (adversarial), D.2 (alignment), D.5 (verifier)
-disposition    : historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized]
-                 -> replay-required
-first_observed : 2026-07-26 (during post-board lifecycle assembly)
+status         : CORRECTED — all three glm seats are now receipt-attested
+first observed : 2026-07-26 (during post-board lifecycle assembly)
+corrected      : 2026-07-26 (meta-orchestrator re-normalization + verification here)
 
-READ THIS FIRST
----------------
-glm was NOT blocked. All three glm seats RAN, COMPLETED, and RETURNED VERDICTS
-(B.1 Request changes; D.2 Concur; D.5 Concur). This file records an
-evidence-NORMALIZATION gap on the receipt side, not a provider failure, and glm
-is deliberately NOT declared in harness_blocked_families[]. The only
-harness-blocked family in this deliverable is gemini/google.
+READ THIS FIRST — THIS FILE'S NAME IS NOW A MISNOMER, DELIBERATELY KEPT
+----------------------------------------------------------------------
+This file was originally written to disclose what looked like a permanent evidence
+gap: three glm seats that ran but could not be receipt-attested. THAT WAS WRONG, and
+this file now records the correction instead. The filename is retained rather than
+renamed because moving or renaming an evidence file is forbidden in this lane; the
+content below supersedes the original disclosure completely.
 
-WHAT IS MISSING
----------------
-Under the 2026-07-25 per-seat worktree isolation directive, every seat ran in its
-own detached worktree and each phase's dispatch INTENT carried exactly ONE
-dispatch entry. Post-round normalization
-(review-board/wave-1-evidence-rfc/per-seat-normalization.yaml) copied each seat's
-artifacts into the canonical board. For the three glm seats it normalized:
+glm was never blocked. All three glm seats RAN, COMPLETED and RETURNED VERDICTS
+(B.1 Request changes; D.2 Concur; D.5 Concur), and glm is correctly absent from
+harness_blocked_families[]. The only harness-blocked family in this deliverable is
+gemini/google.
 
-    - the verdict artifact                 (B.1-glm-adversarial.md, ...)
-    - the rendered prompt                  (prompts/B.1-glm-adversarial.prompt.md, ...)
-    - the wrapper route attestation        (.route-attestation/*.live-probe.yaml)
+WHAT ACTUALLY HAPPENED — A FILENAME COLLISION, NOT AN EVIDENCE GAP
+-----------------------------------------------------------------
+Under the 2026-07-25 per-seat worktree isolation directive, every seat runs in its own
+detached worktree and writes its OWN `<phase>-dispatch-result.yaml`. Six seats
+therefore produced six result files across six worktrees, but only THREE distinct
+canonical filenames exist (one per phase).
 
-It did NOT normalize a glm dispatch-INTENT or dispatch-RESULT file. Confirmed:
+The meta-orchestrator's post-round normalization step copied seat files with an
+`if not tgt.exists()` guard. codex was processed first, so codex won
+`B.1-dispatch-result.yaml`, `D.2-dispatch-result.yaml` and `D.5-dispatch-result.yaml`,
+and the three glm result files were SILENTLY SKIPPED — no error, no warning, no
+record. The glm wrapper-owned results were never missing. They were sitting in
+wt-seat-d-d1-glm, wt-seat-d-d2-glm and wt-seat-d-d5-glm the entire time.
 
-    $ grep -rl 'wave-1-evidence-rfc-b1-glm-adv'      review-board/wave-1-evidence-rfc
-    review-board/wave-1-evidence-rfc/per-seat-normalization.yaml
-    $ grep -rl 'wave-1-evidence-rfc-d5-glm-verifier'  review-board/wave-1-evidence-rfc
-    review-board/wave-1-evidence-rfc/per-seat-normalization.yaml
+Copy-if-absent is the defect. Reconciliation across per-seat worktrees must MERGE by
+`(dispatch_id, capture_id)`, never copy-if-absent, because per-phase filenames collide
+by construction under per-seat isolation. That is concrete input for #246's
+normalization contract.
 
-The only match is the normalization ledger itself. The three canonical
-*-dispatch-result.yaml files each contain codex entries only:
+WHAT WAS DONE ABOUT IT
+----------------------
+1. The real per-seat glm result entries were MERGED into the canonical files:
+     B.1-dispatch-result.yaml  1 -> 2 entries  (codex, glm)
+     D.2-dispatch-result.yaml  2 -> 3 entries  (codex attempt 1 failed, codex
+                                                attempt 2 completed, glm)
+     D.5-dispatch-result.yaml  1 -> 2 entries  (codex, glm)
+2. The real per-seat INTENTS were merged symmetrically, because otherwise every
+   merged result entry became an `orphan-result` under
+   `verify-family-dispatch.sh --require-complete`. Each canonical
+   `<phase>-dispatch-intent.yaml` now carries both seats' dispatches[] entries,
+   copied verbatim; the committed codex prefix bytes are unchanged and only appended
+   to. The two per-seat top-level blocks were verified field-for-field identical
+   before merging.
+3. Per-seat originals are preserved verbatim as
+   `<phase>-dispatch-intent.<seat>.yaml` so per-seat provenance is not lost.
+4. Three glm receipts were added to lifecycle-receipts.yaml (3 -> 6), every field
+   transcribed PROGRAMMATICALLY from the merged wrapper-owned result entry and the
+   wrapper's own live-probe attestation. No field was typed by hand.
 
-    B.1-dispatch-result.yaml : 1 entry  (wave-1-evidence-rfc-b1-codex-peer)
-    D.2-dispatch-result.yaml : 2 entries (codex, r1 superseded + r1 completed)
-    D.5-dispatch-result.yaml : 1 entry  (wave-1-evidence-rfc-d5-codex-verifier)
+INDEPENDENT VERIFICATION — THE PART THAT MATTERS
+------------------------------------------------
+A merge performed by the same actor that wrote the normalization bug is not
+self-certifying. Every merged glm value was therefore cross-checked against evidence
+that was ALREADY COMMITTED AT 3daa350 — i.e. before the merge existed:
 
-WHY THAT BLOCKS A glm RECEIPT
------------------------------
-scripts/verify-lifecycle.sh routes every provider_limited_fallback receipt through
-the fallback dispatch-provenance check, which requires an entry in the receipt's
-dispatch_result_path matching on (family, role) or run_id AND agreeing on
-prompt_sha256, output_artifact_sha256 and artifact path. With no glm entry in any
-result file, a glm receipt could only be produced by HAND-AUTHORING a
-wrapper-owned artifact. In an RFC lane whose entire subject is receipt->artifact
-laundering, synthesizing a dispatch result to make a verifier green is exactly
-the failure mode under review. It was not done.
+  anchor A: the wrapper-owned route attestations under .route-attestation/
+            (producer: dispatch-family-review.sh), which independently record
+            prompt_sha256, artifact_sha256, family, model_id and captured_at
+  anchor B: the committed .raw capture and redacted-stderr files, re-hashed from disk
 
-DISPOSITION
------------
-The three glm seats are therefore recorded as BOARD evidence (verdicts,
-hash-bound artifacts, route attestations, route-readiness.yaml) but are NOT
-asserted as lifecycle receipts. manifests/wave-1-evidence-rfc.yaml declares only
-the three receipt-attested codex seats in model_assignments, and this gap is
-disclosed in historical_receipt_gaps[] with disposition replay-required. The
-board is still described everywhere as a TWO-family board, because it was; what
-is missing is wrapper-owned dispatch provenance for one of the two families, not
-the family's participation.
+Results (all three seats):
+  prompt_sha256    entry == attestation   MATCH
+  artifact_sha256  entry == attestation   MATCH
+  ended_at         entry == attestation.captured_at   MATCH
+  raw_output_hash / stderr_hash / prompt_sha256 / artifact_sha256
+                   recomputed from disk == entry      MATCH
+  every referenced path present in commit 3daa350     YES
+  codex entries mutated or dropped by the merge        NONE (0 of 4)
 
-WHAT THE glm EVIDENCE THAT DOES EXIST BINDS
--------------------------------------------
-Wrapper-owned route attestations (producer: dispatch-family-review.sh) carry
-prompt_sha256 + artifact_sha256 per glm seat, and each matches the on-disk bytes:
+  B.1 glm  prompt 2610eac7… artifact fd502a25… captured_at 2026-07-26T02:45:58Z
+  D.2 glm  prompt 97399c6f… artifact bc74e02e… captured_at 2026-07-26T03:43:14Z
+  D.5 glm  prompt 3447a1f7… artifact 495aed14… captured_at 2026-07-26T04:38:13Z
 
-  B.1 glm adversarial
-    prompt   sha256:2610eac780b76bdd85617d1a220bc045393a5078b191881ec38d02e5fb4ea97d
-    artifact sha256:fd502a25af6618f4470cb82b14c7d221db73b30131777079af2f89bd1f666c1e
-  D.2 glm alignment
-    prompt   sha256:97399c6ffa3d5dd9613b1acd0c2519d29ba806610ecf6c6a425612a7254b3f85
-    artifact sha256:bc74e02e2cb41509a01ab398d797252147e666af89b6f2f2af235c759ed5599e
-  D.5 glm verifier
-    prompt   sha256:3447a1f7cea6bba687fcc20acd7605258958ce98858b5c3b23faa81aa5bf3ab5
-    artifact sha256:495aed14d20f00a3a58b339032373f4215ebf994c24c167ca2a0bd0b65ad52ed
+That cross-check is this RFC's own A11 condition applied to its own evidence: compare
+the served bytes against a binding the rewriter did not author. It is the reason this
+correction can be believed rather than merely asserted.
 
-That is enough to bind the verdicts to bytes. It is not enough to satisfy the
-lifecycle verifier's dispatch-provenance contract, and it is not represented as
-though it were.
+WHAT WAS NOT DONE, AT ANY POINT
+-------------------------------
+NO receipt and NO dispatch result was ever hand-authored. When the glm results appeared
+to be missing, the gap was DISCLOSED rather than filled, precisely because fabricating
+a wrapper-owned artifact to turn a verifier green is the receipt->artifact laundering
+this RFC exists to describe. The earlier gap disposition was the correct call on the
+information then available; it is retired now because better information exists, not
+because the standard moved.
 
-CLOSURE CONDITION
------------------
-Either (a) recover the three per-seat dispatch-result files from the seat
-worktrees under maintainer authority and normalize them into the canonical board,
-then add the three glm receipts and re-run verify-lifecycle; or (b) replay the
-three glm seats on a freshly pinned target so the wrapper writes canonical
-intent/result files directly. Until one of those happens the glm seats stay
-board-evidence-only. This gap does NOT change the strict-P3 posture: the quorum
-was already structurally infeasible at 2 of 3 families because of gemini.
+POSTURE — UNCHANGED
+-------------------
+Six receipts across TWO families is not three families. The strict-P3
+>=3-distinct-non-author-family quorum remains STRUCTURALLY INFEASIBLE because
+gemini/AGY was version-gated at 1.0.8 below the 1.1.1 certifying gate in every round
+(see gemini-agy-version-gated.txt). strict_p3_certified stays false and certification
+stays HELD. The D.5 verdicts are unchanged: codex `Request changes`, glm `Concur`,
+with one P1 open at board close.

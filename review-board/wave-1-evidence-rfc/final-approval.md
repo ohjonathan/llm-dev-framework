@@ -54,16 +54,36 @@ concurrence**, and this gate does not pretend otherwise.
   hardened 07-23, never reversed), and no valid `>= 1.1.1` build exists locally.
   The strict-P3 `>= 3`-distinct-non-author-family quorum was therefore
   **structurally infeasible**, not merely unmet. Board outcome is **HELD**.
-- **Receipt attestation is narrower than board participation, and that is
-  disclosed, not smoothed.** Six seats ran; only the **three codex** seats carry
-  lifecycle receipts. The three glm seats returned verdicts (B.1 `Request
-  changes`, D.2 `Concur`, D.5 `Concur`) and are hash-bound in
-  `route-readiness.yaml` with wrapper-owned route attestations, but no glm
-  dispatch-**result** entry was normalized into this board under the per-seat
-  worktree isolation protocol, so a glm receipt could only exist by
-  hand-authoring a wrapper artifact. In a lane whose subject is receipt→artifact
-  laundering, that is the failure mode under review; it was not done. Disclosed at
-  `historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized]` and in row 16.
+- **All six seats that ran are receipt-attested — after a correction worth reading.**
+  An earlier revision of this gate reported only **three** receipts and disposed the
+  three glm seats as a permanent evidence gap. **There was no gap.** Under per-seat
+  worktree isolation each seat writes its own `<phase>-dispatch-result.yaml`, and the
+  meta-orchestrator's normalization step copied with an `if not tgt.exists()` guard —
+  so codex, processed first, won each filename and glm's result files were **silently
+  skipped**. The real wrapper-owned glm results were in the seat worktrees the whole
+  time. They were merged into the canonical result files; the per-seat intents were
+  merged symmetrically (per-seat originals preserved as
+  `<phase>-dispatch-intent.<seat>.yaml`, and required, or every merged result entry
+  became an `orphan-result` under `--require-complete`); and the inventory now carries
+  **six** receipts. Rows 7, 13–15 and 17 gate the corrected state.
+- **Why the correction is believable rather than self-certifying.** A merge performed
+  by the same actor that wrote the normalization bug proves nothing on its own. Every
+  merged glm value was therefore cross-checked against evidence **already committed at
+  `3daa350`** — before the merge existed: the wrapper-owned route attestations under
+  `.route-attestation/` (producer `dispatch-family-review.sh`) and the committed `.raw`
+  captures. `prompt_sha256`, `artifact_sha256` and `ended_at`/`captured_at` agree
+  exactly for all three seats, every referenced path is present in `3daa350`, and **no
+  codex entry was mutated or dropped**. That is this RFC's own **A11** condition applied
+  to its own evidence: compare against a binding the rewriter did not author. Row 17
+  gates it.
+- **No receipt and no dispatch result was ever hand-authored.** When the glm results
+  appeared to be missing, the gap was disclosed rather than filled, because fabricating
+  wrapper-owned evidence to turn a verifier green is exactly the receipt→artifact
+  laundering this RFC describes. The gap disposition was the right call on the
+  information then available; it is retired because better information exists, not
+  because the standard moved.
+- **Two receipt-attested families is still two.** Six receipts do not make three
+  families. The strict-P3 quorum remains structurally infeasible.
 - **Caveat preserved by reference, not restated.**
   `manifests/wave-1-evidence-rfc.yaml` →
   `provider_limited_review_exception.caveat_text` is the canonical caveat and is
@@ -99,18 +119,18 @@ evidence appears in this table.
 | 4 | G-verdict-presence-2 (verdict-presence) — the terminal D.5 verdict is preserved verbatim and is NOT laundered into an approval: the codex verifier artifact still ends in `Request changes`, and the board record still declares one open finding at the terminal round. | PASSED | command-exit-0 | `grep -qx 'Request changes' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md && grep -q 'open_findings_at_terminal: 1' review-board/wave-1-evidence-rfc/route-readiness.yaml` |
 | 5 | G-blocker-closure-1 (blocker-closure) — the single P1 open at the terminal round is dispositioned in writing as a post-board correction that preserves the D.5 verdict: the disposition record exists, classifies the finding, and records `d5_verdict_preserved: true` with `round_4_run: false`. | PASSED | command-exit-0 | `grep -q 'd5_verdict_preserved: true' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'round_4_run: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md && grep -q 'classification: A-in-scope-design-blocker' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` |
 | 6 | G-blocker-closure-2 (blocker-closure) — the A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against `0e8146d`, the exact blob the D.5 board reviewed. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"` |
-| 7 | G-cardinality-1 (cardinality) — the lifecycle receipt inventory carries exactly the three receipt-attested codex seats (B.1 peer, D.2 peer, D.5 verifier). The three glm seats are board evidence only and are deliberately absent, disclosed in `historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized]` and never counted as receipts. | PASSED | count-eq | `test "$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && ! grep -q 'family: glm' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
+| 7 | G-cardinality-1 (cardinality) — the lifecycle receipt inventory carries exactly the **six** seats that ran: codex peer/peer/verifier and glm adversarial/alignment/verifier across B.1, D.2 and D.5 — three receipts per family, none claiming strict-P3 candidacy. Six receipts across **two** families is not the three distinct non-author families strict-P3 requires. | PASSED | count-eq | `test "$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 6 && test "$(grep -c '^    family: codex$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && test "$(grep -c '^    family: glm$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && ! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
 | 8 | G-branch-1 (branch) — the provider-limited fallback lifecycle verifier exits 0 with status `provider_limited_fallback_complete` (NOT `review_pending`, NOT `strict_p3_review_complete`), and template frontmatter remains consistent. | PASSED | command-exit-0 | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh` |
 | 9 | G-test-1 (test) — the full self-conformance suite passes at the terminal head with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset). This lane adds no fixture of its own (RFC N6), so the suite is exercised as a no-regression gate over a docs-and-evidence delta. | PASSED | test-pass | `bash scripts/verify-all.sh` |
 | 10 | Provider-limited lifecycle status token present — the verifier's own stdout carries the literal `status=provider_limited_fallback_complete`, so the fallback outcome is read from verifier output rather than asserted by this gate. | PASSED | grep-match | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback > "${TMPDIR:-/tmp}/vl-status-i214.log" 2>&1 && grep -qF 'status=provider_limited_fallback_complete' "${TMPDIR:-/tmp}/vl-status-i214.log"` |
 | 11 | Strict-P3 mode mechanically refuses this manifest — the hold on certification is enforced by the verifier, not merely asserted in prose. `--mode strict-p3` exits non-zero and emits `status=manifest_valid`, never `strict_p3_review_complete`. | PASSED | command-exit-nonzero | `! bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode strict-p3` |
 | 12 | No receipt claims strict-P3 candidacy — every receipt is categorised `strict_p3_candidate: false` / `provider_limited_fallback: true`, so no receipt can be mistaken for certifying evidence. | PASSED | grep-empty | `! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
-| 13 | B.1 wrapper dispatch bundle is complete — the B.1 codex seat has intent/result entries with matching provider/CLI/model, an existing artifact, and hash agreement. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/B.1-dispatch-result.yaml` |
-| 14 | D.2 wrapper dispatch bundle is complete — the D.2 codex seat's completed round-1 capture binds correctly, with the superseded first capture left visible rather than pruned. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml` |
-| 15 | D.5 wrapper dispatch bundle is complete — the terminal codex verifier seat has intent/result entries with matching provider/CLI/model, an existing artifact, and hash agreement. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml` |
+| 13 | B.1 wrapper dispatch bundle is complete for **both** seats — the merged intent and merged result each carry the codex peer and glm adversarial entries, with matching provider/CLI/model, existing artifacts and hash agreement. Before the intents were merged symmetrically this failed with `orphan-result`. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/B.1-dispatch-result.yaml` |
+| 14 | D.2 wrapper dispatch bundle is complete for **both** seats — codex (two round-1 captures: the first `failed` and marked `superseded_by_capture_id`, left visible rather than pruned; the second completed and receipt-bound) plus glm alignment. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.2-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.2-dispatch-result.yaml` |
+| 15 | D.5 wrapper dispatch bundle is complete for **both** terminal verifier seats — codex and glm, with matching provider/CLI/model, existing artifacts and hash agreement. | PASSED | command-exit-0 | `bash scripts/verify-family-dispatch.sh --require-complete --intent review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml --result review-board/wave-1-evidence-rfc/D.5-dispatch-result.yaml` |
 | 16 | gemini/AGY blockage evidence is hash-bound — the on-disk evidence file recomputes to the `blockage_evidence_sha256` declared in `harness_blocked_families[0]`. | PASSED | command-exit-0 | `test "$(shasum -a 256 review-board/wave-1-evidence-rfc/blockage-evidence/gemini-agy-version-gated.txt \| cut -d' ' -f1)" = "bc2244c73df55794ae83c8dc62496f49635890b9ae6ab7e4ab1e3ac88821694f"` |
-| 17 | The glm receipt-evidence gap is recorded in a hash-bound file and is NOT misfiled as a provider blockage — glm is never declared as a `harness_blocked_families[]` entry, and `gemini` is the only family that is. | PASSED | command-exit-0 | `test "$(shasum -a 256 review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt \| cut -d' ' -f1)" = "0841f3622b3749456e5265218658f443c9dd90eb75680e6e9af298631431d968" && ! grep -qE '^[[:space:]]*- family: glm' manifests/wave-1-evidence-rfc.yaml && grep -qE '^[[:space:]]*- family: gemini' manifests/wave-1-evidence-rfc.yaml` |
-| 18 | The historical receipt-gap block is structurally valid and disposes the glm gap as `replay-required` with `strict_p3_certified: false`. | PASSED | command-exit-0 | `bash scripts/verify-historical-receipt-gaps.sh --manifest manifests/wave-1-evidence-rfc.yaml` |
+| 17 | The glm normalization correction is independently verified rather than self-certified — every merged glm result entry agrees with the wrapper-owned route attestation committed at `3daa350` (i.e. before the merge existed) on `prompt_sha256`, `artifact_sha256` and `ended_at`/`captured_at`; every codex entry committed at `3daa350` survives the merge unmutated; and glm is still never declared a `harness_blocked_families[]` entry. This is the RFC's own A11 condition applied to its own evidence. | PASSED | command-exit-0 | `python3 -c "import yaml,pathlib,subprocess as s;R=pathlib.Path('review-board/wave-1-evidence-rfc');n=lambda x:(x or '').replace('sha256:','');g=lambda ph:[x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results'] if x['family']=='glm'][0];a=lambda e:yaml.safe_load(open(R/'.route-attestation'/(e['capture_id']+'.live-probe.yaml')));old=lambda ph:yaml.safe_load(s.run(['git','show','3daa350:review-board/wave-1-evidence-rfc/'+ph+'-dispatch-result.yaml'],capture_output=True,text=True).stdout)['results'];cur=lambda ph:{(x['dispatch_id'],x['capture_id']):x for x in yaml.safe_load(open(R/(ph+'-dispatch-result.yaml')))['results']};P=('B.1','D.2','D.5');assert all(n(g(p)['prompt_sha256'])==n(a(g(p))['prompt_sha256']) and n(g(p)['artifact_sha256'])==n(a(g(p))['artifact_sha256']) and g(p)['ended_at']==a(g(p))['captured_at'] for p in P);assert all(cur(p).get((o['dispatch_id'],o['capture_id']))==o for p in P for o in old(p));print('glm-merge-verified')" && ! grep -qE '^[[:space:]]*- family: glm' manifests/wave-1-evidence-rfc.yaml` |
+| 18 | The `historical_receipt_gaps[]` block is **retired** — the manifest declares no gap disposition, because there was no gap. The verifier confirms zero dispositions rather than a `replay-required` one, and the manifest carries the normalization-defect note in its place. | PASSED | command-exit-0 | `bash scripts/verify-historical-receipt-gaps.sh --manifest manifests/wave-1-evidence-rfc.yaml && ! grep -q 'hrg-glm-dispatch-result-not-normalized:' manifests/wave-1-evidence-rfc.yaml && grep -q 'historical_receipt_gaps: RETIRED' manifests/wave-1-evidence-rfc.yaml` |
 | 19 | Re-adjudication queue is structurally valid and non-empty — two blocking items, each with an artifact under judgment, a blocked-family ref, an owner, a rerun trigger and an expected rerun command. | PASSED | command-exit-0 | `bash scripts/verify-re-adjudication.sh manifests/wave-1-evidence-rfc.yaml` |
 | 20 | The unreviewed-revision-4 obligation is queued rather than waived — the queue carries `ra-a12-rev4-unreviewed` at priority `blocking`, so the post-board correction cannot be mistaken for reviewed work. | PASSED | count-gte | `test "$(grep -c 'ra-a12-rev4-unreviewed' manifests/wave-1-evidence-rfc.yaml)" -ge 1 && grep -q 'externally_reviewed: false' review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` |
 | 21 | Merge authority is `recommendation_only` — this gate confers no authority to push, open or merge a PR, tag, release, or close #214. | PASSED | command-exit-0 | `bash scripts/verify-merge-authority.sh --manifest manifests/wave-1-evidence-rfc.yaml` |
@@ -161,26 +181,54 @@ inventory, the manifest, and the post-board disposition record.
   including row 9's `verify-all.sh`, so as a D.6 row it would nest a multi-minute
   suite inside a gate. Each non-`test` gate command was instead executed
   individually and appears as its own row above.
-- **No glm receipt rows and no glm dispatch-bundle row.** No glm dispatch-result
-  entry exists to verify. Row 17 records the gap hash-bound instead.
+- **No `historical_receipt_gaps` disposition row.** An earlier revision of this gate
+  carried one, asserting `replay-required` for the glm seats. It is retired: there was
+  no gap, only a normalization filename collision. Row 18 now asserts the block is
+  **absent** and that the manifest carries the normalization-defect note in its place —
+  a retired disposition is verified as retired, not silently dropped.
+- **No F37 parallelism-attestation row.** The seats provably overlapped in all three
+  rounds (see Verifier output notes), but no `dispatch_batch_id` exists, so the
+  mechanical attestation cannot be claimed. The overlap is reported as a measurement
+  rather than gated as an attestation.
 - **No self-receipting rows (G-self-receipt-1..5).** The receipt inventory is
   `schema_version: 2` and declares no `orchestrator_artifacts[]`, so the v1.9.5
   framework-slice self-receipting rows do not apply.
 
 ## Verifier output notes
 
-`verify-lifecycle.sh --mode provider-limited-fallback` exits 0 and prints exactly
-one line with no advisory diagnostics:
+`verify-lifecycle.sh --mode provider-limited-fallback` exits 0 and emits three
+advisory info lines:
 
 ```
+  ↳ F37-info: phase='B.1' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='2.1.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.2' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='2.1.0'; advisory under strict-P3 for v1.7.0+)
+  ↳ F37-info: phase='D.5' sibling receipts have no dispatch_batch_id / sequential_dispatch_caveat (manifest_version='2.1.0'; advisory under strict-P3 for v1.7.0+)
 verify-lifecycle: status=provider_limited_fallback_complete
 ```
 
-No F37 parallelism-attestation info lines appear, because no phase in this
-deliverable has more than one receipt-bearing engineering seat — a direct
-consequence of the per-seat worktree isolation protocol, under which each phase
-intent carried exactly one dispatch entry. Concurrency is therefore **not**
-claimed for any round of this board.
+All three are advisory under strict-P3 for v1.7.0+ and none changes the exit
+status. They are honest: the wrapper recorded **no** `dispatch_batch_id` for any
+phase, and no receipt carries a `sequential_dispatch_caveat`, so the **mechanical**
+parallelism attestation is absent.
+
+**Correction to an earlier revision of this gate.** It stated that no F37 lines
+appeared "because no phase has more than one receipt-bearing engineering seat" and
+that "concurrency is therefore not claimed for any round." Both statements were
+artefacts of the three-receipt undercount and are now wrong. With all six seats
+receipt-attested, every phase has two sibling receipts, and the seats **did
+demonstrably overlap** in all three rounds — computed from wrapper-owned timestamps:
+
+| Phase | codex window | glm window | Overlap |
+|---|---|---|---|
+| B.1 | 02:43:01–02:44:47Z | 02:43:09–02:45:58Z | **98 s** |
+| D.2 | 03:41:38–03:45:00Z | 03:36:54–03:43:14Z | **96 s** |
+| D.5 | 04:35:25–04:37:22Z | 04:35:34–04:38:13Z | **108 s** |
+
+So concurrency is **factually true and demonstrable**, but it is **not mechanically
+attested**, because no `dispatch_batch_id` exists to bind the siblings into one wave.
+This gate therefore records the overlap as a measurement and does **not** claim the
+F37 attestation. Establishing it required hand-comparing wrapper timestamps — the same
+gap Lane A recorded, and further concrete input for #246.
 
 **Row 9 flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
 was run **four** times during closeout. **All four runs are disclosed**, including the
@@ -293,9 +341,14 @@ RFC's own A12 retraction turns on.
 
 The codex seats carry `evidence_cap: direct-run`. The glm seats carry
 `evidence_cap: static-inspection` with `evidence_trust_tier:
-attested-third-party` (route attestation profile
-`neuralwatt-opencode-glm-5-2-v1`) and are board evidence only, not receipts. No
-seat's cap was rounded up. The gate rows above are the orchestrator's own
+attested-third-party` under route attestation profile
+`neuralwatt-opencode-glm-5-2-v1`, and each glm receipt now carries the full S6a
+route-attestation block — `opencode_model_ref`, `endpoint_origin_hash`,
+`command_env_redacted`, `provider_config_redacted` and a
+`route_attestation_evidence.live_probe` bound to the wrapper's own attestation file —
+every field transcribed programmatically from wrapper-owned evidence rather than typed.
+No seat's cap was rounded up, and the attested-third-party tier is **not** promoted by
+the presence of that block: the verifier derives and clamps the effective tier itself. The gate rows above are the orchestrator's own
 direct-run evidence and do not inherit any seat's evidence cap.
 
 ## Recommended next action for orchestrator
@@ -313,9 +366,15 @@ direct-run evidence and do not inherit any seat's evidence cap.
    `Closes #214` in a PR body still only takes effect on merge, and merge is
    maintainer-deferred.
 4. Keep #214 OPEN until then. Nothing in this session closes it.
-5. Leave both `re_adjudication_queue[]` items pending and the
-   `historical_receipt_gaps[]` item at `replay-required`. Upgrading this evidence
-   toward strict-P3 requires a genuine AGY `>= 1.1.1` build, a reversal of the
-   2026-07-17 no-upgrade ruling, a freshly re-pinned target, and a replayed Gemini
-   seat across B.1 / D.2 / D.5 — see
-   `docs/retros/wave-1-evidence-rfc-retro.md` → `upgrade_path`.
+5. Leave both `re_adjudication_queue[]` items pending. There is no
+   `historical_receipt_gaps[]` item to leave — it is retired (row 18), because there
+   was no receipt gap, only a normalization filename collision that has been corrected
+   with independent verification. Upgrading this evidence toward strict-P3 requires a
+   genuine AGY `>= 1.1.1` build, a reversal of the 2026-07-17 no-upgrade ruling, a
+   freshly re-pinned target, and a Gemini seat across B.1 / D.2 / D.5 — see
+   `docs/retros/wave-1-evidence-rfc-retro.md` → `upgrade_path`. Six receipts across two
+   families does not shorten that list.
+6. Carry the normalization lesson to #246 before the next multi-seat wave: reconcile
+   per-seat evidence by merging on `(dispatch_id, capture_id)`, symmetrically across
+   intents and results, failing the wave on any missing per-seat file. Copy-if-absent
+   loses evidence silently under per-seat isolation.

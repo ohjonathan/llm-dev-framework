@@ -54,21 +54,30 @@ families:
     verdicts: {B.1: Request changes, D.2: Concur, D.5: Concur}
     countable_certifying_seat: false
     evidence_cap: static-inspection
-    receipt_attested: false
-    receipt_gap_ref: hrg-glm-dispatch-result-not-normalized
-    receipt_gap_note: >-
-      glm was NOT blocked: all three seats ran, completed and returned verdicts, and
-      each verdict is hash-bound here and in a wrapper-owned route attestation. What
-      is missing is a wrapper-owned dispatch-RESULT entry per glm seat: under per-seat
-      worktree isolation each phase intent carried exactly one dispatch entry, and
-      post-round normalization copied the glm artifacts, prompts and route
-      attestations but not the glm intent/result files. verify-lifecycle.sh requires a
-      matching dispatch-result entry for every receipt, so a glm receipt could only be
-      produced by hand-authoring a wrapper artifact — which, in a lane whose subject is
-      receipt->artifact laundering, is the exact failure mode under review. It was not
-      done. The glm seats are therefore board evidence, not lifecycle receipts.
-      Evidence: review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
-
+    receipt_attested: true
+    receipt_correction_ref: glm-dispatch-result-not-normalized.txt
+    receipt_correction_note: >-
+      CORRECTED. An earlier revision of this record set receipt_attested: false and pointed at
+      a historical_receipt_gaps disposition, on the belief that the three glm seats could not
+      be receipt-attested. There was no gap. Under per-seat worktree isolation every seat
+      writes its own <phase>-dispatch-result.yaml, and the meta-orchestrator's normalization
+      step copied files with an `if not tgt.exists()` guard — so codex, processed first, won
+      all three canonical filenames and glm's three result files were silently skipped. The
+      real wrapper-owned glm results were in wt-seat-d-d1-glm / wt-seat-d-d2-glm /
+      wt-seat-d-d5-glm the whole time. They were merged into the canonical result files, the
+      per-seat intents were merged symmetrically (otherwise every merged result entry became
+      an orphan-result under verify-family-dispatch --require-complete), per-seat originals
+      are preserved as <phase>-dispatch-intent.<seat>.yaml, and three glm receipts were added
+      (inventory 3 -> 6) with every field transcribed programmatically from wrapper-owned
+      evidence. Independently verified: each merged glm entry agrees with the wrapper-owned
+      route attestation committed at 3daa350 — BEFORE the merge existed — on prompt_sha256,
+      artifact_sha256 and ended_at/captured_at, every referenced path is present in that
+      commit, and no codex entry was mutated or dropped. NO receipt and NO dispatch result was
+      hand-authored at any point. Evidence:
+      review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
+      (filename retained rather than renamed because moving an evidence file is forbidden in
+      this lane; its contents are now a correction record). glm remains correctly ABSENT from
+      harness_blocked_families[] — it was never blocked.
   - family: gemini
     provider: google via antigravity (agy)
     cli_version_observed: 1.0.8
@@ -86,6 +95,20 @@ families:
 
 lifecycle:
   phases_run: [B.1, D.2, D.5]
+  seats_run: 6
+  seats_receipt_attested: 6
+  distinct_non_author_families: 2
+  concurrency_demonstrated: true
+  concurrency_mechanically_attested: false
+  concurrency_note: >-
+    All three rounds ran their two seats CONCURRENTLY, demonstrable from wrapper-owned
+    timestamps: B.1 overlap 98s (codex 02:43:01-02:44:47Z, glm 02:43:09-02:45:58Z), D.2
+    overlap 96s (codex 03:41:38-03:45:00Z, glm 03:36:54-03:43:14Z), D.5 overlap 108s (codex
+    04:35:25-04:37:22Z, glm 04:35:34-04:38:13Z). But NO dispatch_batch_id was recorded and no
+    receipt carries a sequential_dispatch_caveat, so verify-lifecycle emits three advisory
+    F37-info lines and the MECHANICAL parallelism attestation is absent. Concurrency is
+    therefore reported as a measurement, never claimed as an attestation. Establishing it
+    required hand-comparing wrapper timestamps — concrete input for #246.
   rounds_consumed: 3
   round_ceiling: 3
   round_4_run: false
@@ -150,9 +173,14 @@ per_seat_isolation:
     phase dispatch intent carries exactly ONE dispatch entry and the wave is
     reconciled by post-round normalization
     (review-board/wave-1-evidence-rfc/per-seat-normalization.yaml). This eliminated the
-    Lane A hazard of a direct-run seat leaving mutation debris in a shared worktree. It
-    also produced the glm dispatch-result normalization gap recorded above — the cost
-    side of the same protocol, disclosed rather than smoothed over.
+    Lane A hazard of a direct-run seat leaving mutation debris in a shared worktree.
+    It then cost half the dispatch results at the RECONCILIATION step: per-phase result
+    filenames collide by construction under per-seat isolation, and a copy-if-absent
+    normalization step silently drops every seat after the first. Corrected by merging the
+    real per-seat results and intents (see families[glm].receipt_correction_note). The
+    durable fix is a normalization contract that merges by (dispatch_id, capture_id), is
+    symmetric across intents and results, and fails the wave on any missing per-seat file
+    instead of succeeding quietly — concrete input for #246.
 
 transmission:
   authorization_ref: maintainer authorization 2026-07-25
@@ -180,6 +208,3 @@ next_authority_required:
     a genuine third route-ready non-author family (AGY >= 1.1.1, or a verified third
     route) before any strict-P3 re-adjudication; a fresh target must then be re-pinned
     and full lifecycle evidence obtained
-  - >-
-    recovery or replay of the three glm dispatch-result files before the glm seats can
-    carry lifecycle receipts (queued as hrg-glm-dispatch-result-not-normalized)

@@ -79,15 +79,22 @@ authorship:
 
 fallback_evidence_mode: provider_limited_fallback
 
-# model_assignments declares ONLY the seats that both completed AND carry wrapper-owned
-# dispatch-result provenance — the three codex seats. The three glm seats DID run and DID
-# return verdicts (B.1 Request changes, D.2 Concur, D.5 Concur); they are recorded as board
-# evidence in review-board/wave-1-evidence-rfc/route-readiness.yaml and hash-bound there,
-# but no glm dispatch-result entry was normalized into the canonical board under per-seat
-# worktree isolation, so no glm lifecycle receipt can be produced without hand-authoring a
-# wrapper artifact. That is disclosed in historical_receipt_gaps[] and in
-# blockage-evidence/glm-dispatch-result-not-normalized.txt rather than papered over. The
-# board is a TWO-family board; only ONE of the two families is receipt-attested.
+# All SIX seats that ran are declared, and all six are receipt-attested.
+#
+# An earlier revision of this manifest declared only the three codex seats, because the three
+# glm dispatch-RESULT files were absent from the canonical board. That was a meta-orchestrator
+# NORMALIZATION DEFECT, not an evidence gap: under per-seat worktree isolation every seat
+# writes its own `<phase>-dispatch-result.yaml`, and the normalization step copied with an
+# `if not tgt.exists()` guard, so codex — processed first — won each filename and glm's files
+# were silently skipped. The real wrapper-owned glm results were in the seat worktrees the
+# whole time. They have been merged into the canonical result files, the per-seat intents have
+# been merged symmetrically (per-seat originals preserved verbatim as
+# `<phase>-dispatch-intent.<seat>.yaml`), and every merged glm value was cross-checked against
+# evidence committed BEFORE the merge — the wrapper-owned route attestations and .raw captures
+# at 3daa350. No receipt and no dispatch result was hand-authored at any point.
+#
+# This is still a TWO-family board. Six receipts across two families is not three families:
+# the strict-P3 quorum remains structurally infeasible because gemini was version-gated.
 model_assignments:
   - phase: A
     assignments:
@@ -95,12 +102,15 @@ model_assignments:
   - phase: B.1
     assignments:
       codex: peer
+      glm: adversarial
   - phase: D.2
     assignments:
       codex: peer
+      glm: alignment
   - phase: D.5
     assignments:
       codex: verifier
+      glm: verifier
 
 harness_blocked_families:
   - family: gemini
@@ -128,11 +138,10 @@ provider_limited_review_exception:
   scope: >-
     The gemini/AGY certifying seat across B.1, D.2 and D.5. Two route-ready non-author
     families (codex, glm) staffed every other seat and returned countable advisory
-    verdicts; the third distinct non-author family required by strict-P3 was never
-    available in any round. Additionally, only the codex half of that two-family board is
-    receipt-attested — see historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized].
+    verdicts, and all six of those seats are receipt-attested; the third distinct
+    non-author family required by strict-P3 was never available in any round.
   strict_p3_roles_unsatisfied: [peer, alignment, adversarial, verifier]
-  fallback_roles_used: [peer, verifier]
+  fallback_roles_used: [peer, adversarial, alignment, verifier]
   evidence_type: framework_fallback_evidence
   strict_p3_certified: false
   authorization_ref: >-
@@ -145,8 +154,9 @@ provider_limited_review_exception:
     Strict-P3 is NOT certified for this deliverable and cannot be certified from this
     evidence. Only two distinct non-author families (codex, glm) ever occupied seats; the
     gemini/AGY family was version-gated at 1.0.8 below the 1.1.1 certifying gate in every
-    round, so the >= 3-family quorum was structurally infeasible. Only the codex seats are
-    receipt-attested. The board additionally CLOSED WITH ONE OPEN P1 at its terminal round
+    round, so the >= 3-family quorum was structurally infeasible. All six seats that ran are
+    receipt-attested, but six receipts across TWO families is not three families. The board
+    additionally CLOSED WITH ONE OPEN P1 at its terminal round
     (codex D.5, §4.6/A12), conceded post-board by retraction in RFC revision 4 — a
     correction no external seat has reviewed. The D.5 verdicts of record remain codex
     "Request changes" and glm "Concur". This is provider-limited fallback evidence of
@@ -198,40 +208,35 @@ re_adjudication_queue:
       is NOT the check — use the self-contained one-liner recorded in that file.
     status: pending
 
-historical_receipt_gaps:
-  - id: hrg-glm-dispatch-result-not-normalized
-    affected_phase: "B.1, D.2, D.5"
-    artifact_paths:
-      - review-board/wave-1-evidence-rfc/B.1-glm-adversarial.md
-      - review-board/wave-1-evidence-rfc/D.2-glm-alignment.md
-      - review-board/wave-1-evidence-rfc/D.5-glm-verifier.md
-      - review-board/wave-1-evidence-rfc/blockage-evidence/glm-dispatch-result-not-normalized.txt
-    evidence_summary: >-
-      All three glm seats ran, completed and returned verdicts (B.1 Request changes, D.2
-      Concur, D.5 Concur), and each verdict is hash-bound both in route-readiness.yaml and
-      in a wrapper-owned route attestation under .route-attestation/ carrying its
-      prompt_sha256 and artifact_sha256. What is missing is a wrapper-owned dispatch-RESULT
-      entry per glm seat: under the 2026-07-25 per-seat worktree isolation directive each
-      phase intent carried exactly one dispatch entry, and post-round normalization copied
-      the glm artifacts, prompts and route attestations but not the glm intent/result files.
-      verify-lifecycle.sh requires a matching dispatch-result entry for every receipt, so a
-      glm receipt could only be produced by hand-authoring a wrapper-owned artifact. In a
-      lane whose entire subject is receipt->artifact laundering that is the exact failure
-      mode under review, so it was not done. The glm seats are recorded as BOARD evidence
-      and are NOT asserted as lifecycle receipts. This gap does not change the strict-P3
-      posture, which was already structurally infeasible at 2 of 3 families because of
-      gemini.
-    disposition: replay-required
-    strict_p3_certified: false
-    owner: "Jonathan Oh"
-    replay_command: >-
-      Either recover the three per-seat dispatch-result files from the seat worktrees under
-      maintainer authority and normalize them into review-board/wave-1-evidence-rfc/, then
-      add the three glm receipts and re-run
-      bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback;
-      or replay the three glm seats on a freshly pinned target so the wrapper writes
-      canonical intent/result files directly.
-
+# historical_receipt_gaps: RETIRED — deliberately absent, and this note replaces it.
+#
+# An earlier revision of this manifest carried
+# historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized] with disposition
+# `replay-required`, on the belief that the three glm seats could not be receipt-attested.
+# There was NO receipt gap. The cause was a meta-orchestrator normalization defect: under the
+# 2026-07-25 per-seat worktree isolation protocol each seat writes its own
+# `<phase>-dispatch-result.yaml`, and the normalization step copied files with an
+# `if not tgt.exists()` guard, so codex — processed first — won each filename and glm's result
+# files were silently skipped. A filename collision across per-seat worktrees, nothing more.
+#
+# It was corrected by MERGING THE REAL per-seat results into the canonical
+# `<phase>-dispatch-result.yaml` files (and the real per-seat intents into the canonical
+# intents, symmetrically), with per-seat originals preserved verbatim as
+# `<phase>-dispatch-intent.<seat>.yaml`. Every merged glm value was then cross-checked against
+# evidence that was ALREADY COMMITTED at 3daa350, before the merge: the wrapper-owned route
+# attestations under review-board/wave-1-evidence-rfc/.route-attestation/ (producer:
+# dispatch-family-review.sh) and the committed .raw captures. prompt_sha256, artifact_sha256
+# and ended_at/captured_at all agree exactly; no codex entry was mutated or dropped.
+#
+# NO RECEIPT AND NO DISPATCH RESULT WAS HAND-AUTHORED, at any point, before or after the
+# correction. When the results appeared to be missing, the gap was disclosed rather than
+# filled — fabricating wrapper-owned evidence to turn a verifier green is precisely the
+# receipt->artifact laundering this RFC exists to describe. The gap disposition was the right
+# call on the information available; it is retired now because better information exists, not
+# because the standard moved.
+#
+# The receipt inventory now carries SIX receipts for six seats. The strict-P3 posture is
+# UNCHANGED: two receipt-attested families is still two, not the three the quorum requires.
 smoke_checks:
   - phase: "D.5"
     checks:
@@ -283,9 +288,9 @@ gate_prerequisites:
       expect: "exit-0"
   - id: G-cardinality-1
     category: cardinality
-    description: "The lifecycle receipt inventory carries exactly the three receipt-attested codex seats (B.1 peer, D.2 peer, D.5 verifier). The three glm seats are board evidence only and are deliberately absent — disclosed in historical_receipt_gaps[hrg-glm-dispatch-result-not-normalized], never counted as receipts."
+    description: "The lifecycle receipt inventory carries exactly the six seats that ran — codex peer/peer/verifier and glm adversarial/alignment/verifier across B.1, D.2 and D.5 — with three receipts per family and no receipt claiming strict-P3 candidacy. Six receipts across TWO families is not the three distinct non-author families strict-P3 requires."
     verification:
-      command: "test \"$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)\" = 3 && ! grep -q 'family: glm' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml"
+      command: "test \"$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)\" = 6 && test \"$(grep -c '^    family: codex$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)\" = 3 && test \"$(grep -c '^    family: glm$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)\" = 3 && ! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml"
       expect: "exit-0"
   - id: G-branch-1
     category: branch

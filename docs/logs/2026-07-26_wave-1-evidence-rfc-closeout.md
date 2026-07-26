@@ -58,12 +58,19 @@ evaluated first and rejected as unspecifiable at this rung.
 **No Round 4** was run, dispatched, or requested. Revision 4 has been reviewed by
 **no** external seat and carries **no** re-approval.
 
-**3. Six seats ran; three receipts exist; the gap is disclosed, not closed by
-fabrication.** The three glm seats completed and returned verdicts, but per-seat
-worktree isolation meant no glm dispatch-**result** file was normalized into the
-canonical board. Hand-authoring one would have made `verify-lifecycle.sh` green — and
-would have been precisely the receipt→artifact laundering this RFC exists to
-describe. It was not done.
+**3. Six seats ran and all six are receipt-attested — after a correction.** Initially
+only three receipts existed, because the three glm dispatch-**result** files were absent
+from the canonical board, and the gap was DISCLOSED rather than filled: hand-authoring
+them would have made `verify-lifecycle.sh` green and would have been precisely the
+receipt→artifact laundering this RFC exists to describe. That refusal was right. The
+absence, however, was a meta-orchestrator NORMALIZATION DEFECT, not an evidence gap —
+per-seat isolation gives every seat its own `<phase>-dispatch-result.yaml`, and the
+normalization step copied with an `if not tgt.exists()` guard, so codex won each filename
+and glm's files were silently skipped. The real results were in the seat worktrees all
+along. They were merged (results and, symmetrically, intents — otherwise every merged
+result became an `orphan-result`), the inventory went 3 → 6, and every merged glm value
+was cross-checked against wrapper-owned evidence committed at `3daa350` BEFORE the merge.
+No receipt and no dispatch result was hand-authored at any point.
 
 **4. Recommendation for the PR body: `Closes #214`**, on the design-only acceptance
 contract, with the counter-argument stated fairly in the retro. Closure itself
@@ -156,11 +163,20 @@ in `scripts/_lib/process_timeout.py:86`, a host process-signalling condition und
 extreme contention. This delta touches nothing under `scripts/`, so it cannot affect
 that fixture.
 
-**Posture.** `provider_limited_fallback_complete`; **strict P3 NOT certified**;
-maintainer release actions deferred. Certification is **HELD**. Two `blocking`
-re-adjudication items pending — `ra-gemini-agy-version-gate` and
-`ra-a12-rev4-unreviewed` — plus one `replay-required` receipt gap,
-`hrg-glm-dispatch-result-not-normalized`.
+**Posture.** `provider_limited_fallback_complete` with **six** receipts across six seats;
+**strict P3 NOT certified**; maintainer release actions deferred. Certification is
+**HELD** — six receipts across TWO families is not the three distinct non-author families
+the quorum requires. Two `blocking` re-adjudication items pending:
+`ra-gemini-agy-version-gate` and `ra-a12-rev4-unreviewed`. The
+`hrg-glm-dispatch-result-not-normalized` gap disposition is **RETIRED**: there was no gap,
+only a normalization filename collision, and it is corrected with independent verification
+against pre-merge committed evidence.
+
+**Concurrency.** All three rounds ran their two seats concurrently — overlaps of 98 s
+(B.1), 96 s (D.2) and 108 s (D.5), computed from wrapper-owned timestamps. No
+`dispatch_batch_id` was recorded, so `verify-lifecycle` emits three advisory `F37-info`
+lines and the mechanical attestation is absent. Reported as a measurement, not claimed as
+an attestation.
 
 **Preserved.** `bcf3bbe`, `eee01b3` and `0e8146d` are all still ancestors of HEAD;
 nothing was amended, rebased or force-updated. Closeout commit `3daa350` is additive.
