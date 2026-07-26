@@ -988,6 +988,26 @@ message, even quoted, even as a recommendation about something else** — refer 
 hand-edited message; recorded in `route-readiness.yaml` → `closing_keyword_hazard` and in
 D.6's own `## Closing-keyword hazard` section.
 
+**And then I did it again, one commit later — which is the real lesson.** The commit that
+*added* that hazard record (`1f17cb9`) quoted `3daa350`'s offending sentence verbatim in its
+own commit message, reproducing the keyword in the very act of warning about it. **Two
+occurrences now, not one.** It could not be amended — amend/rebase/force-update are forbidden
+for this lane without exception, push state irrelevant — so it is disclosed additively. Two
+things generalise. First, **a warning that quotes its own trigger is a second trigger**: keep
+verbatim quotations of dangerous tokens in *files*, which GitHub does not scan, and never in
+commit messages. Second, and less comfortable: I wrote the rule and broke it inside the same
+minute — structurally the same failure as correction pass 2 spending a page repudiating
+redefined gate terms and then rewording row 9 to fit its evidence. **Knowing a rule is not a
+control; a mechanical check is.** The check is one line and belonged in the pre-commit path,
+not in the post-commit verification where it finally caught this:
+
+```
+for c in $(git rev-list <base>..HEAD); do
+  git log -1 --format=%B "$c" | grep -qiE '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b[[:space:]]*:?[[:space:]]*#?214' \
+    && echo "$c"
+done
+```
+
 **Cost accounting.** Additive commits only; no history rewritten, `--no-verify` never
 used, all twelve prior commits (`bcf3bbe` … `9bd52d8`) remain ancestors of HEAD. The
 terminal state is a D.6 failing on **two** rows with both reasons stated and both routes to

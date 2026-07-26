@@ -777,6 +777,16 @@ deliverable.
 message on this branch carries a closing keyword for #214, and it is reported because it
 contradicts the single most repeated instruction in this lane.**
 
+**Two commits are affected, and I created the second one while documenting the first.**
+`1f17cb9`, the commit that added this very section, quoted `3daa350`'s offending sentence
+verbatim in its own commit message — and so reproduced the keyword it was warning about.
+That is precisely the mistake retro lesson 20 states, committed in the same breath as the
+lesson. It is disclosed rather than amended, because amend/rebase/force-update are forbidden
+for this lane without exception, regardless of push state. The practical consequence is
+nil — the recommended recovery below is a squash-merge, which is unaffected by whether there
+are one or two occurrences — but the record must say two, and it must say who added the
+second.
+
 `3daa3509345e5e59a4758b79544c17d22333fd35` — one of the twelve preserved ancestors, already
 **published** — carries this in its commit message:
 
@@ -805,10 +815,11 @@ commit in the PR independently. This is genuinely unreachable from this lane.
 **Options, for the maintainer to choose:**
 
 1. **Squash-merge with a hand-edited squash message that omits the keyword.** Only the
-   curated squash commit lands on the default branch, so `3daa350`'s message never reaches
-   it. No history rewrite, branch and ancestry intact. **Recommended.**
-2. Merge-commit or rebase-merge — **both carry `3daa350`'s message onto the default branch
-   and leave the hazard live.**
+   curated squash commit lands on the default branch, so neither affected message reaches
+   it. No history rewrite, branch and ancestry intact, and **unaffected by there being two
+   occurrences.** **Recommended.**
+2. Merge-commit or rebase-merge — **both carry the affected messages onto the default branch
+   and leave the hazard live**, now in two commits rather than one.
 3. Accept the auto-closure and immediately reopen #214 — loses the "never closed" property
    this lane asserts throughout.
 4. Rewrite `3daa350`'s message and force-push — maintainer-only, and it breaks the

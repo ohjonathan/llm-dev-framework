@@ -389,6 +389,15 @@ are literal and do not break the word boundary before `Closes`. **Treat as capab
 auto-closing #214 on merge**, which contradicts the maintainer's confirmed `Refs #214`
 disposition.
 
+**Then I reproduced it while documenting it.** `1f17cb9`, the commit that added the hazard
+record, quoted `3daa350`'s offending sentence verbatim in its own message — so there are now
+**two** affected commits, and I authored the second. Not amended: amend/rebase/force-update
+are forbidden here without exception, push state irrelevant. Disclosed additively instead.
+The recommended recovery is unchanged and unaffected by the count, which is the practical
+reason it is the right recovery. The generalisable point is in retro lesson 20: a warning that
+quotes its own trigger is a second trigger, and the one-line pre-commit grep that finally
+caught this belonged before the commit, not after.
+
 **Not fixable from inside this lane:** repair means rewriting a published ancestor's message
 (amend/rebase/force-push — all forbidden, and `3daa350` must remain an ancestor, which D.6
 row 2 gates), and no additive commit can retract a keyword in an earlier commit message

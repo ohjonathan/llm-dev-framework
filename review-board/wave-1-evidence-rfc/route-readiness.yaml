@@ -350,14 +350,37 @@ maintainer_falsification_review_round_2:
 closing_keyword_hazard:
   present: true
   severity: blocks-merge-strategy-choice
-  commit: 3daa3509345e5e59a4758b79544c17d22333fd35
-  commit_is_preserved_ancestor: true
-  commit_is_published: true
-  location: commit message body (NOT the PR body, NOT any file)
-  literal_text: "Recommendation for the PR body is `Closes #214` on the design-only acceptance contract"
-  written_as: >-
-    a RECOMMENDATION ABOUT the PR body, wrapped in backticks. Still the literal closing
-    keyword, in a commit message, on a branch destined for a PR.
+  affected_commits: 2
+  commits:
+    - sha: 3daa3509345e5e59a4758b79544c17d22333fd35
+      is_preserved_ancestor: true
+      is_published: true
+      role: original occurrence
+      literal_text: "Recommendation for the PR body is `Closes #214` on the design-only acceptance contract"
+      written_as: >-
+        a RECOMMENDATION ABOUT the PR body, wrapped in backticks. Still the literal closing
+        keyword, in a commit message, on a branch destined for a PR.
+    - sha: 1f17cb9
+      is_preserved_ancestor: true
+      is_published: false
+      role: >-
+        SECOND OCCURRENCE, CREATED BY ME WHILE DOCUMENTING THE FIRST. The commit that added
+        this very hazard record quoted 3daa350's offending sentence verbatim in its own commit
+        message, thereby reproducing the keyword it was warning about — the exact mistake
+        retro lesson 20 states, committed in the same breath as the lesson.
+      written_as: >-
+        a quotation of the original defect, inside a message explaining the defect. Intent is
+        irrelevant to GitHub's parser.
+      not_amended_because: >-
+        amend/rebase/force-update are forbidden for this lane without exception, regardless of
+        push state. Disclosed additively instead, which is the only move available.
+  detection_command: >-
+    for c in $(git rev-list <base>..HEAD); do git log -1 --format=%B $c | grep -qiE
+    '\b(close[sd]?|fix(e[sd])?|resolve[sd]?)\b[[:space:]]*:?[[:space:]]*#?214' && echo $c; done
+  lesson: >-
+    Documenting a closing keyword by quoting it in a commit message re-arms it. Refer to it
+    indirectly — "the closing form of the issue reference" — and keep verbatim quotations in
+    FILES, which GitHub does not scan, never in commit messages.
   why_live: >-
     GitHub docs (Linking a pull request to an issue): "You can also use closing keywords in a
     commit message. The issue will be closed when you merge the commit into the default
@@ -375,7 +398,8 @@ closing_keyword_hazard:
     - >-
       RECOMMENDED — squash-merge with a hand-edited squash message that omits the keyword.
       Only the curated squash commit reaches the default branch; no history rewrite; branch
-      and ancestry intact.
+      and ancestry intact. This option is UNAFFECTED by there being two occurrences rather
+      than one, which is the main practical reason it is the right choice.
     - >-
       merge-commit or rebase-merge — BOTH carry 3daa350's message onto the default branch and
       leave the hazard live.
