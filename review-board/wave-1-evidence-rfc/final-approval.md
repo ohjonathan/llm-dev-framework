@@ -231,7 +231,7 @@ F37 attestation. Establishing it required hand-comparing wrapper timestamps — 
 gap Lane A recorded, and further concrete input for #246.
 
 **Row 9 flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
-was run **four** times during closeout. **All four runs are disclosed**, including the
+was run **five** times during closeout. **All five runs are disclosed**, including the
 two that failed. Every failure was in one fixture — `dispatch-timeout-fixture.sh` —
 and in no other.
 
@@ -241,6 +241,7 @@ and in no other.
 | 2 | pre-commit working tree | ~6.9 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
 | 3 | committed `132aa73` | 25.77 | **1** | same fixture, cases A + E (`FAIL E helper-signal: rc=1 (want 143)`) |
 | 4 | committed `132aa73` | ~10.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
+| 5 | committed `3d6d9be` (terminal) | ~7.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` — `dispatch-timeout-fixture: PASS` on the first attempt |
 
 `dispatch-timeout-fixture.sh` was also run **standalone** three times. It passed all
 12 assertions on the pre-commit tree and again at the committed `132aa73`
@@ -254,7 +255,8 @@ This deliverable's delta cannot affect that fixture: the delta is markdown and Y
 under `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/`
 changed**, and nothing under `scripts/` reads any of these files. It is also the same
 load-sensitive fixture Lane A disclosed for the same reason. Row 9's evidence is
-**run 4**, an exit-0 run at the terminal commit. The two failures are recorded rather
+**run 5**, an exit-0 run at the terminal commit `3d6d9be` in which the fixture passed on
+the first attempt with no re-run. The two failures are recorded rather
 than filtered out, and repeated in the Phase E retrospective. A maintainer re-running
 `verify-all.sh` on a loaded host should expect this class of failure and re-run the
 named fixture standalone on a quiet host before treating it as a regression.

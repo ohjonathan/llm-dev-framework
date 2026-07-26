@@ -154,8 +154,9 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 | `verify-all.sh` run 2 (pre-commit, load ~6.9) | **0** — PASSED (2 disclosed skips) |
 | `verify-all.sh` run 3 (at `132aa73`, load 25.8) | **1** — same fixture, cases A + E |
 | `verify-all.sh` run 4 (at `132aa73`, load ~10.8) | **0** — PASSED (2 disclosed skips) |
+| `verify-all.sh` run 5 (at `3d6d9be`, load ~7.8) | **0** — PASSED (2 disclosed skips); fixture passed first attempt |
 
-All four runs are disclosed in D.6 and the retro. Every failure was in exactly one
+All five runs are disclosed in D.6 and the retro. Every failure was in exactly one
 fixture and in no other. That fixture passed standalone (12/12) on the pre-commit tree
 and again at `132aa73`; its one standalone failure, at load average 40.13, named the
 cause outright — `PermissionError: [Errno 1] Operation not permitted` from `os.killpg`

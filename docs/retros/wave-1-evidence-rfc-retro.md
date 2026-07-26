@@ -531,8 +531,8 @@ during closeout and retracted in revision 4. **Lesson: posture prose written at
 revision 1 does not automatically get re-read at revision 3.** Reviewers audit the
 claims they are pointed at.
 
-**11. `verify-all.sh` flaked twice under host load; all four runs are disclosed.**
-`bash scripts/verify-all.sh` was run four times during closeout. Every failure was in
+**11. `verify-all.sh` flaked twice under host load; all five runs are disclosed.**
+`bash scripts/verify-all.sh` was run five times during closeout. Every failure was in
 exactly one fixture — `dispatch-timeout-fixture.sh` — and in no other.
 
 | Run | Tree | 1-min load | Exit | Result |
@@ -541,6 +541,7 @@ exactly one fixture — `dispatch-timeout-fixture.sh` — and in no other.
 | 2 | pre-commit | ~6.9 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
 | 3 | committed `132aa73` | 25.77 | **1** | same fixture, cases A + E (`FAIL E helper-signal: rc=1 (want 143)`) |
 | 4 | committed `132aa73` | ~10.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
+| 5 | committed `3d6d9be` (terminal) | ~7.8 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS` first attempt, no re-run |
 
 The fixture was also run standalone three times: it passed all 12 assertions on the
 pre-commit tree and again at the committed `132aa73`. The one standalone failure came
@@ -552,8 +553,8 @@ load-sensitive fixture Lane A disclosed for the same reason.
 
 **This deliverable's delta cannot affect it:** the delta is markdown and YAML under
 `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/` changed**,
-and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 4,
-an exit-0 run at the terminal commit. The two failures are recorded rather than
+and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 5, an
+exit-0 run at the terminal commit `3d6d9be` where the fixture passed first attempt. The two failures are recorded rather than
 filtered out. A maintainer re-running `verify-all.sh` on a loaded host should expect
 this class of failure and re-run the named fixture standalone on a quiet host before
 treating it as a regression.
