@@ -183,20 +183,33 @@ intent carried exactly one dispatch entry. Concurrency is therefore **not**
 claimed for any round of this board.
 
 **Row 9 flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
-was run **twice** during closeout on the identical tree, and both runs are
-disclosed. **Run 1 exited 1** with `verify-all: FAILED:
-dispatch-timeout-fixture.sh` — case A only, `FAIL A grandchild survived` and `FAIL A
-result/diagnostic assertions` — while the host carried load average **13.40 / 18.12
-/ 16.07** from concurrent sibling sessions. The named fixture was then re-run
-standalone on the same tree and passed all 12 assertions
-(`dispatch-timeout-fixture: PASS`), including the two that had failed. **Run 2
-exited 0** with `verify-all: PASSED (skipped: verify-shellcheck.sh
-model-routing-neuralwatt-opencode-live-probe.py)`. This is the same load-sensitive
-process-group reap timing flake Lane A disclosed for the same fixture. This
-deliverable's delta cannot affect it: the delta is markdown and YAML under `docs/`,
-`manifests/` and `review-board/` only — nothing in `scripts/` changed and nothing in
-`scripts/` reads any of these files. Row 9's evidence is the exit-0 run; the flake is
-recorded rather than filtered out, and is repeated in the Phase E retrospective.
+was run **four** times during closeout. **All four runs are disclosed**, including the
+two that failed. Every failure was in one fixture — `dispatch-timeout-fixture.sh` —
+and in no other.
+
+| Run | Tree | 1-min load | Exit | Result |
+|---|---|---|---|---|
+| 1 | pre-commit working tree | 13.40 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case A (`FAIL A grandchild survived`, `FAIL A result/diagnostic assertions`) |
+| 2 | pre-commit working tree | ~6.9 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
+| 3 | committed `132aa73` | 25.77 | **1** | same fixture, cases A + E (`FAIL E helper-signal: rc=1 (want 143)`) |
+| 4 | committed `132aa73` | ~10.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
+
+`dispatch-timeout-fixture.sh` was also run **standalone** three times. It passed all
+12 assertions on the pre-commit tree and again at the committed `132aa73`
+(`DTF_STANDALONE_AT_132aa73_EXIT=0`). The one standalone failure happened at load
+average **40.13** and surfaced the underlying cause explicitly:
+`PermissionError: [Errno 1] Operation not permitted` from `os.killpg` in
+`scripts/_lib/process_timeout.py:86`. That is a host process-signalling condition
+under extreme contention, not an assertion about behaviour.
+
+This deliverable's delta cannot affect that fixture: the delta is markdown and YAML
+under `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/`
+changed**, and nothing under `scripts/` reads any of these files. It is also the same
+load-sensitive fixture Lane A disclosed for the same reason. Row 9's evidence is
+**run 4**, an exit-0 run at the terminal commit. The two failures are recorded rather
+than filtered out, and repeated in the Phase E retrospective. A maintainer re-running
+`verify-all.sh` on a loaded host should expect this class of failure and re-run the
+named fixture standalone on a quiet host before treating it as a regression.
 
 Two skips are disclosed rather than counted as passes in both runs: `shellcheck` is
 not installed on this host, and the NeuralWatt live probe is opt-in and stayed off

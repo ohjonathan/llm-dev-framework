@@ -143,12 +143,18 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 | `verify-lifecycle.sh … --mode strict-p3` | 1 — `status=manifest_valid` (certification mechanically refused) |
 | `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows |
 | `git diff --check` | 0 |
-| `verify-all.sh` run 1 | **1** — `dispatch-timeout-fixture.sh` case A only, host load 13.4 / 18.1 / 16.1 |
-| `verify-all.sh` run 2 | **0** — PASSED (2 disclosed skips) |
+| `verify-all.sh` run 1 (pre-commit, load 13.4) | **1** — `dispatch-timeout-fixture.sh` case A only |
+| `verify-all.sh` run 2 (pre-commit, load ~6.9) | **0** — PASSED (2 disclosed skips) |
+| `verify-all.sh` run 3 (at `132aa73`, load 25.8) | **1** — same fixture, cases A + E |
+| `verify-all.sh` run 4 (at `132aa73`, load ~10.8) | **0** — PASSED (2 disclosed skips) |
 
-The run-1 failure is the documented load-sensitive process-group reap flake; the
-fixture passed standalone on the same tree (12/12). Both runs are disclosed in D.6
-and the retro. This delta touches nothing under `scripts/`.
+All four runs are disclosed in D.6 and the retro. Every failure was in exactly one
+fixture and in no other. That fixture passed standalone (12/12) on the pre-commit tree
+and again at `132aa73`; its one standalone failure, at load average 40.13, named the
+cause outright — `PermissionError: [Errno 1] Operation not permitted` from `os.killpg`
+in `scripts/_lib/process_timeout.py:86`, a host process-signalling condition under
+extreme contention. This delta touches nothing under `scripts/`, so it cannot affect
+that fixture.
 
 **Posture.** `provider_limited_fallback_complete`; **strict P3 NOT certified**;
 maintainer release actions deferred. Certification is **HELD**. Two `blocking`

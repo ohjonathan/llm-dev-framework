@@ -482,24 +482,39 @@ during closeout and retracted in revision 4. **Lesson: posture prose written at
 revision 1 does not automatically get re-read at revision 3.** Reviewers audit the
 claims they are pointed at.
 
-**11. `verify-all.sh` flaked once under host load; both runs are disclosed.**
-`bash scripts/verify-all.sh` was run twice during closeout on the identical tree.
+**11. `verify-all.sh` flaked twice under host load; all four runs are disclosed.**
+`bash scripts/verify-all.sh` was run four times during closeout. Every failure was in
+exactly one fixture — `dispatch-timeout-fixture.sh` — and in no other.
 
-| Run | Exit | Result |
-|---|---|---|
-| 1 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case A, `FAIL A grandchild survived` + `FAIL A result/diagnostic assertions`. Host load average was **13.40 / 18.12 / 16.07** from concurrent sibling sessions. |
-| 2 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)`. Load had dropped to ~6.9. |
+| Run | Tree | 1-min load | Exit | Result |
+|---|---|---|---|---|
+| 1 | pre-commit | 13.40 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case A (`FAIL A grandchild survived`, `FAIL A result/diagnostic assertions`) |
+| 2 | pre-commit | ~6.9 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
+| 3 | committed `132aa73` | 25.77 | **1** | same fixture, cases A + E (`FAIL E helper-signal: rc=1 (want 143)`) |
+| 4 | committed `132aa73` | ~10.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
 
-The named fixture was then re-run standalone on the same tree and passed all 12
-assertions (`dispatch-timeout-fixture: PASS`), including the two that failed in run
-1. This is the same load-sensitive process-group reap timing flake Lane A disclosed
-for the same fixture. **This deliverable's delta cannot affect it:** the delta is
-markdown and YAML under `docs/`, `manifests/` and `review-board/` only — nothing in
-`scripts/` changed, and nothing in `scripts/` reads any of these files. D.6 row 9's
-evidence is the exit-0 run; the flake is disclosed rather than filtered out. A
-maintainer re-running `verify-all.sh` on a busy host should expect this class of
-timing failure and re-run the named fixture standalone before treating it as a real
-regression.
+The fixture was also run standalone three times: it passed all 12 assertions on the
+pre-commit tree and again at the committed `132aa73`. The one standalone failure came
+at load average **40.13** and named the underlying cause outright —
+`PermissionError: [Errno 1] Operation not permitted` from `os.killpg` in
+`scripts/_lib/process_timeout.py:86`. That is a host process-signalling condition
+under extreme contention, not an assertion about behaviour, and it is the same
+load-sensitive fixture Lane A disclosed for the same reason.
+
+**This deliverable's delta cannot affect it:** the delta is markdown and YAML under
+`docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/` changed**,
+and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 4,
+an exit-0 run at the terminal commit. The two failures are recorded rather than
+filtered out. A maintainer re-running `verify-all.sh` on a loaded host should expect
+this class of failure and re-run the named fixture standalone on a quiet host before
+treating it as a regression.
+
+**Process lesson, not a code lesson:** four runs of a ~10-minute suite were needed to
+get two clean ones because sibling sessions were saturating the host. A gate whose
+outcome depends on machine load is a gate that will eventually be believed when it is
+wrong. The honest mitigation here was to disclose every run; the durable fix belongs
+to the fixture (a load-tolerant deadline, or an explicit skip when `killpg` is
+denied), which is out of scope for a design-only lane and is not patched here.
 
 Two skips are disclosed rather than counted as passes in both runs: `shellcheck` is
 not installed on this host, and the NeuralWatt live probe is opt-in and stayed off
