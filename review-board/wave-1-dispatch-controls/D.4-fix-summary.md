@@ -233,6 +233,65 @@ Both were found by the existing corpus and fixed before this record was written:
    because the same omission would recur: the governing manifest has **two**
    entry points, and any future work on this gate must sweep for both.
 
+## 9b. ROUND-2 POST-BOARD CORRECTIONS — maintainer falsification RE-REVIEW, 2026-07-26
+
+**Also NOT a Round 4.** The maintainer re-ran the falsification review of PR #259
+against head `d1cc7bd` — the head that carried §9 — and returned **Request
+changes / do not merge** with **three P1s still open**, each reproduced with this
+repo's own provider-free fake CLI. No provider was dispatched, no seat was
+occupied, no review round was opened; the ceiling of 3 and `round_4_run: false`
+are unchanged. `Closes #228` had been withdrawn again and is restorable only on
+this evidence. Certification remains **HELD**, strict-P3 is still not claimed, the
+`reviewer_overrule_record` and `board_outcome: HELD` are intact, and **#246 stays
+open with no closing keyword anywhere in this deliverable.**
+
+What §9 got wrong is worth stating plainly rather than softening: the P1-A fix
+bound the *identity* of the governing manifest but left the *history it reads* to
+a caller-chosen output path, and it counted only evidence that a SUCCESSFUL
+dispatch writes. Both gaps were reproduced, not argued.
+
+| # | Finding | Disposition |
+|---|---|---|
+| R2-P1-A | **The budget could be reset by PARTITIONING receipt history.** `dispatch-family-review.sh:1896-1954` reconciled only the inventory named by the current `--append-receipt`, and the history-less guard at `:1956-1971` ran only for a declared round ≥ 2. Reproduced: the SAME deliverable, SAME B.1/peer/claude seat, dispatched **three times with `--round 1`**, naming a **fresh nonexistent receipt inventory each time**, with **no manifest edit** — all three exited 0 with `CB-BIND=bound` / `CB-GATE=passed`, executed the provider stub and wrote a receipt, while the result inventory accumulated all three. The caller made every repeat look like the first by choosing which durable history the gate sees. | **FIXED.** Durable history is now the deduplicated union (keyed on capture id, falling back to run id) of FOUR sources: the **manifest-declared canonical inventory** (`lifecycle_receipt_inventory_path`; declared-but-unresolvable fails closed as `canonical-inventory-missing`), a **DERIVED CANONICAL SPEND LEDGER**, the caller-named `--append-receipt` inventory, and the caller-named `--result-file` attempt ledger. The spend ledger is the anchor that cannot be partitioned: its path is computed as *(directory of the dispatch intent)/(bound deliverable id)-cb-spend-ledger.yaml* — no flag names it, and the deliverable id is the one B1/B2 already proved the manifest and the intent agree on, so relocating it means relocating the whole dispatch bundle. **B6 ROUND FLOOR:** a declared round must strictly EXCEED the COMPLETED rounds that canonical history records for the seat, else the gate refuses with `CB-BIND=round-misdeclared` at exit 3 before any local or provider execution. Completed rounds come from spend-ledger rows stamped `outcome: completed`, receipts, and result rows with `status=completed` + `exit_code=0`; a failed attempt is an attempt only, so a transient failure may still be retried at the same round under the attempt budget. Fixture: case **17** — the maintainer's exact three-dispatch replay, plus a fourth run that partitions the RESULT ledger as well and is refused too. |
+| R2-P1-B | **Failed provider attempts never consumed the attempt budget.** Three same-seat malformed-artifact dispatches each passed the pre-spend gate, each reported `attempts_used=0` and each ran the provider; each wrapper invocation then failed and wrote **no receipt**, so the next again saw no attempt. #228 explicitly requires failed, aborted and no-verdict attempts to reach a machine-actionable boundary, and a success-only receipt inventory cannot enforce an attempt budget. | **FIXED.** The wrapper writes an **append-only PRE-SPEND attempt claim** to the canonical spend ledger on the last line before the first `invoke_cli_attempt`, so the attempt exists whether it then succeeds, fails, aborts, times out or kills the wrapper; a row with no completion is still a consumed attempt (the fail-closed direction). Failing to record the claim REFUSES the dispatch rather than spending unaccounted. `verify-circuit-breaker.sh` gains `--durable-attempts <n>` (gate mode only), folded in as a **floor** on the attempt count — never a substitute for the manifest's own accounting, so omitting it leaves every pre-existing path byte-identical — evaluated both per covering tuple and independently of the tuple loop, because a covering tuple that CONVERGED `continue`s before the exhaustion decision and a converged review cycle is not a licence for unbounded provider attempts. Exhaustion reports `CB-STATE=exhausted scope=durable-attempts reason=attempt-budget source=canonical-durable-history` and `CB-BUDGET` now carries `durable_attempts=`. Fixture: case **18** — `attempt_budget: 2`, attempts 1–2 reach the provider and write no receipt, attempt 3 refuses at exit 3 with BOTH markers absent; the control repeats the corpus at `attempt_budget: 4`, where the third attempt still dispatches. |
+| R2-P1-C | **"Exact" receipt reconciliation treated a MISSING seat/timing field as agreement.** `verify-dispatch-wave.sh:631-661` compared `role`/`family`/`started_at`/`ended_at` only when BOTH sides were present. A proven-concurrent ledger with three distinct captures and one matched receipt reduced to its batch and capture ids — `role`, `family`, `started_at`, `ended_at` all omitted — matched one-to-one, satisfied cardinality, disagreed with nothing, and exited **0** with `CONCURRENT proven`, `receipts reconciled` and `OK`. A capture-id stub was certifying a seat AND its overlap window. | **FIXED.** Every MATCHED receipt must now carry all four fields as **non-empty** and, for the timestamps, **parseable**; each field is checked individually (`wave-receipt-field-absent`, `wave-receipt-field-unparseable`) and only then are they compared — unconditionally. The legacy tolerance for receipts with an EMPTY capture id is unchanged: they are excluded from matching and cannot certify any seat precisely by being unmatchable. Fixtures: `receipt-field-absent-{role,family,started-at,ended-at}.yaml` drop the fields **one at a time** so a partial regression restoring three of four is still caught, `receipt-field-absent-all.yaml` is the maintainer's four-field stub, and `receipt-field-unparseable-started-at.yaml` covers present-but-unusable. The laundered `receipts reconciled` / `truthful` lines are asserted GONE. |
+| — | **Manifest self-consistency, surfaced by the same pass.** `manifests/wave-1-dispatch-controls.yaml` declared no `review_rounds` while its own `lifecycle_receipt_inventory_path` holds six receipts. Latent before; **load-bearing after R2-P1-A**, because the binding now reconciles the manifest-declared canonical inventory — all six seats were confirmed to trip `history-divergence` had this manifest ever governed a dispatch. | **FIXED TRUTHFULLY, not by relaxing the guard.** Three phase-only entries record the rounds the board actually ran: B.1 r1 carrying the seven P1s it left open, D.2 r2 carrying `codex-D2-P1`, D.5 r3 CONVERGED with zero findings. Phase-only is the correct shape — a 2-seat round is one review cycle, not two, and a phase-only entry covers every `(role, family)` in that phase. The breaker reads 1/3 cycles per tuple, D.5 `CONVERGED`, `treadmill clear`; the under-report simulation now reports no violations. |
+
+### Non-vacuity of the round-2 guards
+
+Each guard was neutered, the corresponding fixture case was confirmed to FAIL,
+and the guard was restored. Assertions are on the refusal **token**, not merely
+on a nonzero exit, because this lane already learned that cooperating branches
+mask one another and a wrong-reason refusal would otherwise read as success.
+
+* **R2-P1-A** round floor disabled → case 17 runs 2 and 3 return to exit 0, the
+  provider marker APPEARS and receipts are written for the reset rounds; **10
+  assertions fail**. Restored → 0 failures.
+* **R2-P1-B** durable-attempt bound disabled in BOTH branches → the third failed
+  attempt reaches the provider; **3 assertions fail**. Restored → 0 failures.
+* **R2-P1-C** completeness requirement removed and the two both-present guards
+  restored → all six field fixtures return to exit 0 and the stub wave is again
+  reported `receipts reconciled`, i.e. the exact pre-correction behaviour; **7
+  assertions fail**. Restored → 0 failures.
+* **PARTIAL-REGRESSION proof for R2-P1-C**: dropping ONLY `role` from the
+  completeness tuple fails **exactly one** case
+  (`receipt-field-absent-role-fires`, on the missing diagnostic). That is why the
+  four fields are tested individually and not only together.
+
+### Residual left standing after round 2, stated not overclaimed
+
+An operator with write access can still DELETE the canonical spend ledger and the
+committed inventory from the working tree. That is evidence destruction inside a
+git-tracked tree — visible and attributable — rather than the silent, edit-free
+path-choice the maintainer reproduced, and the governing manifest's own
+`review_rounds` (which B4 still reconciles in the under-report direction) survive
+it. Separately, if the wrapper is killed between the provider returning and the
+outcome stamp, the spend-ledger row keeps its pre-spend shape and counts as an
+ATTEMPT but not as a completed round; nothing is laundered in that window because
+no receipt was written either, but the round floor is permissive rather than
+fail-closed there. `review_rounds` remain unsigned; HMAC / attestation is still
+the CI hardening path. None of these is claimed as fixed.
+
 ## 10. What this summary is not
 
 It is not a certification. It is not a claim of strict-P3, of external-family

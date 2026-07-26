@@ -8,7 +8,10 @@
 # passes; a label-only "concurrent" claim that did not overlap FIRES; a
 # batch-id collision across separate waves FIRES; authorized-sequential,
 # one-seat-retry, and legacy-unknown are distinguished; seat / parent-window /
-# receipt reconciliation gaps FIRE.
+# receipt reconciliation gaps FIRE. Round-2 post-board (P1-C): a MATCHED receipt
+# that omits role, family, started_at or ended_at — individually or all four —
+# or that carries an unparseable timestamp, FIRES rather than reading as
+# agreement.
 #
 # Part B drives the REAL production wrapper (scripts/dispatch-family-review.sh)
 # provider-free (--test-mode + a fake --cli-binary) to prove the SOURCE fix:
@@ -158,6 +161,62 @@ assert_wave "duplicate-receipt-capture-fires" \
 # ledger declares for a different seat (the family a strict-P3 quorum counts).
 assert_wave "receipt-seat-mismatch-fires" \
   receipts-recon-ledger.yaml receipt-seat-mismatch.yaml -- 3 "wave-receipt-seat-mismatch"
+
+# ---------------------------------------------------------------------------
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26,
+# P1-C) — "EXACT" RECONCILIATION MUST NOT TREAT A MISSING FIELD AS AGREEMENT.
+#
+# THE DEFECT: scripts/verify-dispatch-wave.sh:631-661 compared role, family,
+# started_at and ended_at only when BOTH sides were present. The maintainer took
+# concurrent-proven.yaml — three distinct captures, a genuinely overlapping
+# window — and reduced ONE matched receipt to its batch id and capture id. It
+# matched one-to-one, satisfied cardinality, disagreed with nothing, and the
+# verifier exited 0 with "CONCURRENT proven", "receipts reconciled (3
+# receipt(s))" and "OK (1/1 wave(s) truthful)". A capture-id stub was certifying
+# a seat AND its overlap window: the same laundering class as the duplicate-
+# capture defect above, one layer down.
+#
+# THE RULE NOW: every MATCHED receipt must carry role, family, started_at and
+# ended_at as non-empty and (for the timestamps) parseable values; only then are
+# they compared, and the comparison is unconditional.
+#
+# WHY FOUR SEPARATE CASES AND NOT ONE: the four-field stub is the maintainer's
+# reproduction, but a corpus that only tested it would pass again the moment
+# three of the four requirements were restored and one dropped. Each field is
+# therefore dropped ALONE in its own fixture. Each asserts the specific refusal
+# TOKEN — this lane already learned that cooperating branches mask one another,
+# so a nonzero exit alone would let a wrong-reason refusal read as success.
+#
+# NON-VACUITY: the control is the byte-identical pairing on the very first
+# assert_wave line above — concurrent-proven.yaml + concurrent-proven-
+# receipts.yaml, the SAME ledger with the SAME three captures — which still
+# exits 0 with "CONCURRENT proven" and "receipts reconciled". So these six
+# refusals are the completeness requirement firing, not reconciliation breaking.
+# Verified by neutering: restoring the `if lv and rv` / `if lv is not None and rv
+# is not None` guards returns every case below to exit 0 "receipts reconciled".
+# ---------------------------------------------------------------------------
+for _wf in role family started-at ended-at; do
+  assert_wave "receipt-field-absent-${_wf}-fires" \
+    concurrent-proven.yaml "receipt-field-absent-${_wf}.yaml" -- 3 "wave-receipt-field-absent"
+done
+# The maintainer's original shape: all four omitted at once.
+assert_wave "receipt-field-absent-all-fires" \
+  concurrent-proven.yaml receipt-field-absent-all.yaml -- 3 "wave-receipt-field-absent"
+# PRESENT but UNUSABLE is its own refusal: a receipt may not corroborate an
+# overlap window with a timestamp that does not parse.
+assert_wave "receipt-field-unparseable-fires" \
+  concurrent-proven.yaml receipt-field-unparseable-started-at.yaml -- 3 "wave-receipt-field-unparseable"
+# Explicitly assert the laundered claims are GONE for the four-field stub: the
+# pre-correction run printed BOTH "receipts reconciled" and "wave(s) truthful".
+stub_out="$(bash "$WAVE" --ledger "$FX/concurrent-proven.yaml" \
+  --receipts "$FX/receipt-field-absent-all.yaml" 2>&1)"
+if ! grep -qF "receipts reconciled" <<<"$stub_out" \
+   && ! grep -qF "wave(s) truthful" <<<"$stub_out"; then
+  pass "the capture-id-stub wave is no longer reported reconciled or truthful"
+else
+  fail "the capture-id-stub wave still reports reconciliation/truthfulness"
+  echo "$stub_out" | sed 's/^/      /' | tail -3
+fi
 
 # ---------------------------------------------------------------------------
 # Part B — source-fix proof through the real wrapper (provider-free).

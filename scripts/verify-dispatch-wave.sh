@@ -631,17 +631,77 @@ for i, w in enumerate(waves):
         # (v) FIELD AGREEMENT per matched pair — role and family as well as the
         # timestamps. Without role/family a pair could match on capture id while
         # the receipt attests a DIFFERENT seat than the ledger claims for it.
+        #
+        # ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass,
+        # 2026-07-26, P1-C) — "EXACT" MAY NOT TREAT ABSENCE AS AGREEMENT.
+        #
+        # THE DEFECT: both comparisons below were guarded by "only if BOTH sides
+        # are present" (`if lv and rv and ...` / `if lv is not None and rv is not
+        # None and ...`). A receipt that retained its batch id and capture id but
+        # OMITTED role, family, started_at and ended_at therefore matched
+        # one-to-one, satisfied cardinality, disagreed with nothing, and the
+        # maintainer drove a proven-concurrent ledger with distinct captures to
+        # exit 0 with "CONCURRENT proven", "receipts reconciled" and "OK". A
+        # capture-id stub was certifying a seat AND its overlap window.
+        #
+        # THE RULE NOW: a receipt that is offered as the independent evidence for
+        # a declared capture must actually ATTEST something. Every matched
+        # receipt must carry role, family, started_at and ended_at as NON-EMPTY
+        # and — for the timestamps — PARSEABLE values; only then are they
+        # compared, and the comparison is unconditional. Each field is checked
+        # individually so a partial regression cannot hide behind the others.
+        #
+        # Scope note, deliberate: this requirement applies to receipts that
+        # MATCHED a declared child capture, i.e. the ones actually being used as
+        # certification. The pre-existing legacy tolerance for receipts carrying
+        # an EMPTY capture_id (excluded from matching above, and unable to certify
+        # any seat precisely because they cannot be matched) is unchanged.
+        _REQUIRED_RECEIPT_FIELDS = ("role", "family", "started_at", "ended_at")
         for cap in sorted(set(child_by_cap) & set(receipt_by_cap)):
             if len(child_by_cap[cap]) != 1 or len(receipt_by_cap[cap]) != 1:
                 continue  # already refused as a duplicate in (i)/(ii)
             c = child_by_cap[cap][0]
             r = receipt_by_cap[cap][0]
+            # (v-a) COMPLETENESS of the certifying receipt. Missing, blank or
+            # unparseable is a refusal in its own right, per field.
+            incomplete = False
+            for field in _REQUIRED_RECEIPT_FIELDS:
+                rv_raw = r.get(field)
+                present = isinstance(rv_raw, str) and rv_raw.strip() != ""
+                if not present and rv_raw is not None and not isinstance(rv_raw, str):
+                    # A non-string scalar (e.g. a YAML-native timestamp) still
+                    # counts as present; only timestamps must additionally parse.
+                    present = True
+                if not present:
+                    escalate(3); recon_ok = False
+                    incomplete = True
+                    problem(
+                        f"{ledger_path}: {label}: wave-receipt-field-absent — capture "
+                        f"{cap!r}: the matched receipt omits (or blanks) {field!r}; a "
+                        f"receipt that carries only a batch/capture id attests no seat "
+                        f"and no overlap window, so it cannot certify the child the "
+                        f"ledger declares for this capture. Every matched receipt must "
+                        f"carry non-empty role, family, started_at and ended_at"
+                    )
+                    continue
+                if field in ("started_at", "ended_at") and to_dt(rv_raw) is None:
+                    escalate(3); recon_ok = False
+                    incomplete = True
+                    problem(
+                        f"{ledger_path}: {label}: wave-receipt-field-unparseable — "
+                        f"capture {cap!r}: the matched receipt's {field}={rv_raw!r} is "
+                        f"not a parseable timestamp, so it cannot corroborate the "
+                        f"overlap window the ledger claims for this capture"
+                    )
+            if incomplete:
+                continue
+            # (v-b) AGREEMENT, now unconditional: both sides are known present.
             for field in ("role", "family"):
                 lv = c.get(field)
                 rv = r.get(field)
                 lv = lv.strip() if isinstance(lv, str) else ""
                 rv = rv.strip() if isinstance(rv, str) else ""
-                if lv and rv and lv != rv:
+                if lv != rv:
                     escalate(3); recon_ok = False
                     problem(
                         f"{ledger_path}: {label}: wave-receipt-seat-mismatch — capture "
@@ -652,7 +712,13 @@ for i, w in enumerate(waves):
             for field in ("started_at", "ended_at"):
                 lv = to_dt(c.get(field))
                 rv = to_dt(r.get(field))
-                if lv is not None and rv is not None and lv != rv:
+                if lv is None:
+                    # The LEDGER side is missing/unparseable. A `concurrent`
+                    # claim already requires usable child windows upstream; for
+                    # any other state this stays advisory rather than inventing
+                    # a new refusal class here.
+                    continue
+                if lv != rv:
                     escalate(3); recon_ok = False
                     problem(
                         f"{ledger_path}: {label}: wave-receipt-timing-mismatch — "

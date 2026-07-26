@@ -127,7 +127,19 @@
 # Usage:
 #   verify-circuit-breaker.sh [paths...]
 #   verify-circuit-breaker.sh --gate-phase B.1 [--gate-role peer]
-#                             [--gate-family codex] <manifest>
+#                             [--gate-family codex]
+#                             [--durable-attempts <n>] <manifest>
+#
+# --durable-attempts <n> (gate mode only; ROUND-2 post-board correction P1-B):
+# the number of attempts CANONICAL DURABLE HISTORY records for the gated seat,
+# including FAILED / ABORTED / NO-VERDICT attempts that wrote no receipt and
+# therefore never appear in review_rounds. It is a FLOOR on the attempt count,
+# never a substitute for the manifest's own accounting, so omitting it leaves
+# every code path byte-identical to before. The wrapper reconciles the count from
+# its canonical spend ledger + committed receipt inventory + result ledger; see
+# scripts/dispatch-family-review.sh (CB-BIND). Exhaustion on this bound reports
+# `CB-STATE=exhausted scope=durable-attempts reason=attempt-budget
+# source=canonical-durable-history`.
 #
 # --gate-phase enables GATE mode (used by the wrapper's pre-spend gate):
 # exit 3 is driven ONLY by (a) the deliverable-wide treadmill bound, or
@@ -177,12 +189,18 @@ bundle="$(cd "$here/.." && pwd)"
 gate_phase=""
 gate_role=""
 gate_family=""
+durable_attempts=""
 paths=()
 while [[ $# -gt 0 ]]; do
   case "$1" in
     --gate-phase)  shift; gate_phase="${1:-}" ;;
     --gate-role)   shift; gate_role="${1:-}" ;;
     --gate-family) shift; gate_family="${1:-}" ;;
+    # ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26,
+    # P1-B): the count of attempts the CALLER's canonical durable history records
+    # for the gated seat, including FAILED / ABORTED / NO-VERDICT attempts that
+    # wrote no receipt and therefore never reached review_rounds. Gate mode only.
+    --durable-attempts) shift; durable_attempts="${1:-}" ;;
     -h|--help)
       grep '^#' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
       exit 0
@@ -200,6 +218,16 @@ if [[ -n "$gate_role$gate_family" && -z "$gate_phase" ]]; then
   echo "verify-circuit-breaker: --gate-role/--gate-family require --gate-phase" >&2
   exit 1
 fi
+if [[ -n "$durable_attempts" ]]; then
+  if [[ -z "$gate_phase" ]]; then
+    echo "verify-circuit-breaker: --durable-attempts requires --gate-phase" >&2
+    exit 1
+  fi
+  if [[ ! "$durable_attempts" =~ ^[0-9]+$ ]]; then
+    echo "verify-circuit-breaker: --durable-attempts must be a nonnegative integer: $durable_attempts" >&2
+    exit 1
+  fi
+fi
 
 if [[ ${#paths[@]} -eq 0 ]]; then
   paths=(
@@ -213,14 +241,20 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-python3 - "$gate_phase" "$gate_role" "$gate_family" "${paths[@]}" <<'PY'
+python3 - "$gate_phase" "$gate_role" "$gate_family" "${durable_attempts:-0}" "${paths[@]}" <<'PY'
 import sys
 import yaml
 from collections import defaultdict, OrderedDict
 
-gate_phase, gate_role, gate_family = sys.argv[1:4]
-paths = sys.argv[4:]
+gate_phase, gate_role, gate_family, durable_attempts_s = sys.argv[1:5]
+paths = sys.argv[5:]
 gate_mode = bool(gate_phase)
+try:
+    DURABLE_ATTEMPTS = max(0, int(durable_attempts_s))
+except (TypeError, ValueError):
+    DURABLE_ATTEMPTS = 0
+if not gate_mode:
+    DURABLE_ATTEMPTS = 0
 
 overall_rc = 0            # 0 pass, 1 schema, 2 dep/read, 3 exhausted
 total_rounds = 0
@@ -444,22 +478,73 @@ for path in paths:
     # could not tell a first round from the last one before it halts.
     gate_budget = None
 
+    # ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26,
+    # P1-B) — DURABLE ATTEMPTS EXHAUST THE ATTEMPT BUDGET.
+    #
+    # THE DEFECT: attempts were counted ONLY from review_rounds' optional
+    # failed_calls / aborted_calls / no_verdict_attempts fields. Real failed
+    # dispatches write no receipt and never reach review_rounds, so the
+    # maintainer ran three same-seat malformed-artifact dispatches that each
+    # passed the pre-spend gate reporting attempts_used=0 and ran the provider.
+    # #228 explicitly requires failed, aborted and no-verdict attempts to reach a
+    # machine-actionable boundary; a success-only inventory cannot enforce one.
+    #
+    # The wrapper reconciles those attempts from canonical durable history and
+    # passes the count here. It is folded in as a FLOOR (max), never a
+    # substitute — a manifest that declares MORE attempts than durable evidence
+    # shows still governs, so this can only tighten the bound, and with
+    # --durable-attempts absent every code path below is byte-identical to before.
+    def durable_attempt_block(path, eff_budget, label):
+        """Refuse when durable attempts alone have reached the attempt budget."""
+        if not gate_mode or DURABLE_ATTEMPTS < eff_budget:
+            return False
+        escalate_rc(3)
+        print(
+            f"verify-circuit-breaker: {path}: CB-STATE=exhausted scope=durable-attempts "
+            f"tuple={label} reason=attempt-budget "
+            f"durable_attempts={DURABLE_ATTEMPTS} attempt_budget={eff_budget} "
+            f"source=canonical-durable-history gated=yes "
+            f"action=escalate-do-not-redispatch",
+            file=sys.stderr,
+        )
+        print(
+            f"verify-circuit-breaker: {path}: durable attempt bound — canonical "
+            f"durable history records {DURABLE_ATTEMPTS} attempt(s) for this seat against "
+            f"a budget of {eff_budget}. Failed, aborted and no-verdict attempts write no "
+            f"receipt but DO consume the attempt budget (V2-I228 / #228, P1-B)",
+            file=sys.stderr,
+        )
+        return True
+
+    gated_label = f"{gate_phase}[{gate_role or '-'}/{gate_family or '-'}]" if gate_mode else ""
+
     rounds = m.get("review_rounds") or []
     if not rounds:
         print(f"verify-circuit-breaker: {path}: no review_rounds declared (no-op, OK)")
         if gate_mode:
+            # A history-less manifest is NOT a history-less seat: durable
+            # evidence of prior attempts is still authoritative here.
+            # No review_rounds means no override window can be evaluated (a
+            # human override is scoped to a recorded round range), so the raw
+            # declared budget IS the effective one here.
+            _eff_ab = attempt_budget
+            _blocked = durable_attempt_block(path, _eff_ab, gated_label)
             # Still emit a report line: "no history" is itself the budget state
             # the caller needs to see before spending.
             print(
                 f"verify-circuit-breaker: {path}: CB-BUDGET "
                 f"tuple={gate_phase}[{gate_role or '-'}/{gate_family or '-'}] "
                 f"cycles_used=0 cycles_limit={cycle_budget} "
-                f"attempts_used=0 attempts_limit={attempt_budget} "
+                f"attempts_used={DURABLE_ATTEMPTS} attempts_limit={_eff_ab} "
+                f"durable_attempts={DURABLE_ATTEMPTS} "
                 f"unresolved_blockers=0 "
                 f"treadmill_used=0 treadmill_limit={treadmill_budget} "
                 f"treadmill_attempts_used=0 "
                 f"treadmill_attempts_limit={treadmill_attempt_budget} "
-                f"recorded_rounds=0 state=no-history next_action=dispatch-permitted"
+                f"recorded_rounds=0 "
+                f"state={'exhausted:attempt-budget' if _blocked else 'no-history'} "
+                f"next_action="
+                f"{'escalate-do-not-redispatch' if _blocked else 'dispatch-permitted'}"
             )
         continue
 
@@ -666,6 +751,11 @@ for path in paths:
             attempts += e.get("failed_calls", 0) or 0
             attempts += e.get("aborted_calls", 0) or 0
             attempts += e.get("no_verdict_attempts", 0) or 0
+        # P1-B: durable attempts are a FLOOR for any tuple covering the gated
+        # seat. With --durable-attempts absent (or lower than the manifest's own
+        # accounting) this is a no-op, so no pre-existing case changes.
+        if gate_mode and gate_covers(key) and DURABLE_ATTEMPTS > attempts:
+            attempts = DURABLE_ATTEMPTS
         latest = entries[-1]
         latest_unresolved = len(latest["preserved_blocker_ids"])
         converged = latest_unresolved == 0
@@ -799,6 +889,24 @@ for path in paths:
             f"cycle converged (0/{eff_treadmill_budget} consecutive unresolved cycles)"
         )
 
+    # --- P1-B: DURABLE-ATTEMPT BOUND, evaluated independently of the tuple
+    # loop. Two shapes need it and neither is reached by the per-tuple check
+    # above: (a) the manifest has history but NONE of it covers the gated seat,
+    # so there is no tuple to fold the floor into; (b) the covering tuple
+    # CONVERGED, which `continue`s before the exhaustion decision. Convergence
+    # of a review cycle is not a licence for unbounded provider attempts, so the
+    # attempt budget still binds. Idempotent with the per-tuple check: both
+    # escalate to the same rc and the CB-BUDGET state below reports it once.
+    durable_blocked = False
+    if gate_mode:
+        _gated_key = (gate_phase, gate_role, gate_family)
+        _eff_gated_ab = (
+            gate_budget["attempt_budget"] if gate_budget is not None
+            else attempt_budget + tuple_delta.get(_gated_key, 0)
+        )
+        if DURABLE_ATTEMPTS >= _eff_gated_ab:
+            durable_blocked = durable_attempt_block(path, _eff_gated_ab, gated_label)
+
     # --- P2-A: THE GOVERNED REVIEW-BUDGET REPORT --------------------------
     # One machine-readable line per gated manifest carrying everything #228
     # asked a pre-dispatch gate to disclose: cycles used/limit, attempts
@@ -813,22 +921,32 @@ for path in paths:
             # The manifest has history, but none of it covers the gated seat:
             # a genuinely first round for this tuple. Report the limits so the
             # caller still sees what it is spending against.
+            _seat_ab = attempt_budget + tuple_delta.get(
+                (gate_phase, gate_role, gate_family), 0)
             print(
                 f"verify-circuit-breaker: {path}: CB-BUDGET "
                 f"tuple={gate_phase}[{gate_role or '-'}/{gate_family or '-'}] "
                 f"cycles_used=0 cycles_limit={cycle_budget} "
-                f"attempts_used=0 attempts_limit={attempt_budget} "
+                f"attempts_used={DURABLE_ATTEMPTS} attempts_limit={_seat_ab} "
+                f"durable_attempts={DURABLE_ATTEMPTS} "
                 f"unresolved_blockers=0 "
                 f"treadmill_used={treadmill_cycles} treadmill_limit={eff_treadmill_budget} "
                 f"treadmill_attempts_used={treadmill_attempts} "
                 f"treadmill_attempts_limit={eff_treadmill_attempt_budget} "
-                f"recorded_rounds=0 state=no-history-for-this-seat "
-                f"next_action={'escalate-do-not-redispatch' if treadmill_reason else 'dispatch-permitted'}"
+                f"recorded_rounds=0 "
+                f"state={'exhausted:attempt-budget' if durable_blocked else 'no-history-for-this-seat'} "
+                f"next_action={'escalate-do-not-redispatch' if (treadmill_reason or durable_blocked) else 'dispatch-permitted'}"
             )
         else:
             gb = gate_budget
             if treadmill_reason:
                 state = f"treadmill-exhausted:{treadmill_reason}"
+            elif durable_blocked:
+                # P1-B: the durable-attempt bound has ALREADY refused (rc 3), so
+                # the report may not print `converged` / `within-budget` next to
+                # a gate that is blocking. Placed above the convergence branch
+                # only when it actually fired, so no pre-existing state changes.
+                state = "exhausted:attempt-budget"
             elif gb["converged"]:
                 state = "converged"
             elif gb["completed_cycles"] >= gb["cycle_budget"]:
@@ -843,6 +961,7 @@ for path in paths:
                 f"tuple={gb['label']} "
                 f"cycles_used={gb['completed_cycles']} cycles_limit={gb['cycle_budget']} "
                 f"attempts_used={gb['attempts']} attempts_limit={gb['attempt_budget']} "
+                f"durable_attempts={DURABLE_ATTEMPTS} "
                 f"unresolved_blockers={gb['unresolved']} "
                 f"treadmill_used={treadmill_cycles} treadmill_limit={eff_treadmill_budget} "
                 f"treadmill_attempts_used={treadmill_attempts} "

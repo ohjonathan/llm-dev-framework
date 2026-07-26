@@ -21,6 +21,15 @@
 #   5. Genuine convergence past the ceiling is never mislabeled exhausted.
 #   6. Legacy behavior is preserved (within-budget stagnation / no-carry-
 #      forward stay exit 0).
+#   7. (round-2 post-board, P1-A) The budget CANNOT be reset by partitioning
+#      receipt history: the maintainer's three-dispatch replay — same seat, same
+#      --round 1, a fresh receipt inventory each time, nothing edited — is
+#      refused on CB-BIND=round-misdeclared from run 2 onward, and refused again
+#      when the result ledger is partitioned too (case 17).
+#   8. (round-2 post-board, P1-B) FAILED attempts consume the attempt budget:
+#      N consecutive failed same-seat dispatches exhaust it and the next one is
+#      refused BEFORE the provider is reached, with both markers absent
+#      (case 18), while the same corpus under a larger budget still dispatches.
 
 set -uo pipefail
 
@@ -278,6 +287,10 @@ run_gated() {
       --no-receipt)            receipt=() ;;
       --gov-manifest)          shift; gov=(--circuit-breaker-manifest "$1") ;;
       --at-round)              shift; phase=(--phase B.1 --round "$1" --template-id 04-review-lens --template-version 1.0.0) ;;
+      # ROUND-2 post-board P1-A: name a DIFFERENT receipt inventory per
+      # invocation. That is the whole attack — partitioning durable history by
+      # choosing an output path — so the fixture has to be able to do it.
+      --receipt-at)            shift; receipt=(--append-receipt "$1") ;;
       *) break ;;
     esac
     shift
@@ -624,6 +637,212 @@ done
 grep -qE 'CB-BUDGET .*cycles_used=1 cycles_limit=3 ' <<<"$gout" \
   && pass "budget report states the seat's actual 1/3 cycle position" \
   || { fail "budget report counters are not the seat's real position"; grep -F 'CB-BUDGET' <<<"$gout" | sed 's/^/      /'; }
+
+# ---------------------------------------------------------------------------
+# 17 (ROUND-2 POST-BOARD CORRECTION, maintainer falsification pass 2026-07-26,
+# P1-A) — THE BUDGET CANNOT BE RESET BY PARTITIONING RECEIPT HISTORY.
+#
+# THE DEFECT that survived round 1: the binding reconciled ONLY the inventory
+# named by the CURRENT --append-receipt argument, and the history-less guard (16c)
+# ran only for a declared round >= 2. The maintainer dispatched the SAME
+# deliverable and the SAME B.1/peer/claude seat THREE times with --round 1,
+# naming a FRESH NONEXISTENT receipt inventory each time and editing NOTHING.
+# All three exited 0 with CB-BIND=bound / CB-GATE=passed, ran the provider and
+# wrote a receipt. The caller made every repeat look like the first by CHOOSING
+# WHICH DURABLE HISTORY THE GATE SEES — #228's missing-history false green, with
+# nothing forged and no manifest touched.
+#
+# THIS CASE IS THAT EXACT REPLAY. Same manifest (correct id, empty history), same
+# seat, same --round 1, a fresh inventory per invocation. Run 1 must dispatch;
+# runs 2 and 3 must REFUSE on the specific token CB-BIND=round-misdeclared, with
+# BOTH markers absent and no receipt. Markers are cleared between runs so
+# "the provider did not run AGAIN" is an observation about that run, not a stale
+# file from run 1.
+#
+# Run 1 is itself the non-vacuity control: it is byte-identical to runs 2 and 3
+# except for the inventory name, and it dispatches. So the refusals are the round
+# floor firing, not the harness being broken.
+# ---------------------------------------------------------------------------
+gate_repo "$gtmp/replay" "$FX/treadmill-multi-phase-converging.yaml"
+{
+  printf '%s\n' 'id: cbgate'
+  printf '%s\n' 'circuit_breaker:'
+  printf '%s\n' '  review_cycle_budget: 3'
+  printf '%s\n' '  attempt_budget: 6'
+  printf '%s\n' 'review_rounds: []'
+} > "$gtmp/replay/review-board/empty.yaml"
+
+run_gated "$gtmp/replay" --gov-manifest "$gtmp/replay/review-board/empty.yaml" \
+  --receipt-at "$gtmp/replay/review-board/receipts-run1.yaml"
+if [[ "$grc" -eq 0 ]] && grep -qF "CB-BIND=bound" <<<"$gout" \
+   && grep -qF "CB-GATE=passed" <<<"$gout" \
+   && [[ -f "$gtmp/replay/review-board/receipts-run1.yaml" ]]; then
+  pass "replay run 1 (the legitimate first round) DISPATCHES and writes its receipt"
+else
+  fail "replay run 1 did not dispatch (exit $grc) — case 17 would prove nothing"
+  echo "$gout" | sed 's/^/      /' | tail -6
+fi
+grep -qF "CB-SPEND=claimed" <<<"$gout" \
+  && pass "  └─ run 1 recorded a PRE-SPEND attempt claim in the canonical spend ledger" \
+  || fail "  └─ run 1 recorded no pre-spend attempt claim"
+replay_ledger="$gtmp/replay/review-board/cbgate-cb-spend-ledger.yaml"
+[[ -f "$replay_ledger" ]] \
+  && pass "  └─ the canonical spend ledger exists at a DERIVED path no flag named" \
+  || fail "  └─ no canonical spend ledger was created"
+
+for n in 2 3; do
+  rm -f "$gtmp/replay/PROVIDER-RAN" "$gtmp/replay/PROBE-RAN"
+  run_gated "$gtmp/replay" --gov-manifest "$gtmp/replay/review-board/empty.yaml" \
+    --receipt-at "$gtmp/replay/review-board/receipts-run$n.yaml"
+  if [[ "$grc" -eq 3 ]] && grep -qF "CB-GATE=unbound" <<<"$gout" \
+     && grep -qF "CB-BIND=round-misdeclared" <<<"$gout"; then
+    pass "replay run $n with a FRESH inventory is REFUSED (exit 3, CB-BIND=round-misdeclared)"
+  else
+    fail "replay run $n was not refused: exit $grc (want 3 + CB-BIND=round-misdeclared)"
+    echo "$gout" | sed 's/^/      /' | tail -6
+  fi
+  [[ ! -e "$gtmp/replay/PROVIDER-RAN" ]] \
+    && pass "  └─ run $n made NO provider call (marker absent after being cleared)" \
+    || fail "  └─ run $n reached the provider despite the reset attempt"
+  [[ ! -e "$gtmp/replay/PROBE-RAN" ]] \
+    && pass "  └─ run $n did not even execute the binary locally" \
+    || fail "  └─ run $n executed the binary locally before refusing"
+  [[ ! -f "$gtmp/replay/review-board/receipts-run$n.yaml" ]] \
+    && pass "  └─ run $n wrote no receipt" \
+    || fail "  └─ run $n wrote a receipt for a reset round"
+done
+# The refused runs must not have consumed attempt budget either: the claim is
+# written pre-spend, and they never got there.
+replay_rows="$(python3 -c 'import yaml,sys; print(len((yaml.safe_load(open(sys.argv[1])) or {}).get("attempts") or []))' "$replay_ledger" 2>/dev/null || echo BAD)"
+[[ "$replay_rows" == "1" ]] \
+  && pass "the canonical spend ledger holds exactly ONE attempt — the refusals spent nothing" \
+  || fail "canonical spend ledger holds $replay_rows attempt row(s) (want 1)"
+# And the refusal must be reachable EVEN IF the result ledger is partitioned too:
+# the spend-ledger path is derived from the intent, not from any flag.
+rm -f "$gtmp/replay/PROVIDER-RAN" "$gtmp/replay/PROBE-RAN"
+grc=0
+gout="$( cd "$gtmp/replay" && \
+  FIXTURE_ARTIFACT_ABS="$gtmp/replay/review-board/cbgate-B.1-peer.md" \
+  FIXTURE_PROVIDER_MARKER="$gtmp/replay/PROVIDER-RAN" \
+  FIXTURE_PROBE_MARKER="$gtmp/replay/PROBE-RAN" \
+  bash "$bundle/scripts/dispatch-family-review.sh" \
+    --family claude --lens peer \
+    --phase B.1 --round 1 --template-id 04-review-lens --template-version 1.0.0 \
+    --prompt-file "$gtmp/replay/review-board/.prompts/p.md" --model auto \
+    --dispatch-id cbgate-B.1-peer \
+    --artifact-path review-board/cbgate-B.1-peer.md \
+    --intent-file "$gtmp/replay/review-board/cbgate-dispatch-intent.yaml" \
+    --result-file "$gtmp/replay/review-board/partitioned-dispatch-result.yaml" \
+    --append-receipt "$gtmp/replay/review-board/receipts-run4.yaml" \
+    --artifact-root review-board --adopter-root "$gtmp/replay" \
+    --circuit-breaker-manifest "$gtmp/replay/review-board/empty.yaml" \
+    --cli-binary "$gtmp/replay/bin/claude" --test-mode 2>&1 )" || grc=$?
+if [[ "$grc" -eq 3 ]] && grep -qF "CB-BIND=round-misdeclared" <<<"$gout" \
+   && [[ ! -e "$gtmp/replay/PROVIDER-RAN" ]]; then
+  pass "partitioning the RESULT ledger as well still refuses — the anchor is derived, not argued"
+else
+  fail "a fully partitioned replay (fresh inventory AND fresh result ledger) was not refused (exit $grc)"
+  echo "$gout" | sed 's/^/      /' | tail -6
+fi
+
+# ---------------------------------------------------------------------------
+# 18 (ROUND-2 POST-BOARD CORRECTION, maintainer falsification pass 2026-07-26,
+# P1-B) — FAILED ATTEMPTS CONSUME THE ATTEMPT BUDGET.
+#
+# THE DEFECT: three same-seat malformed-artifact dispatches each passed the
+# pre-spend gate, each reported attempts_used=0 and each ran the provider. A
+# failed wrapper invocation writes NO receipt, so the next invocation again saw no
+# attempt. #228 explicitly requires failed, aborted and no-verdict attempts to
+# reach a machine-actionable boundary; a success-only receipt inventory cannot
+# enforce an attempt budget.
+#
+# THIS CASE: attempt_budget 2, a fake CLI that writes a NON-verdict-shaped
+# artifact so every dispatch FAILS and writes no receipt. Runs 1 and 2 must reach
+# the provider; run 3 must REFUSE BEFORE the provider is reached, on the specific
+# tokens CB-GATE=blocked / reason=attempt-budget / scope=durable-attempts, with
+# BOTH markers absent.
+#
+# NON-VACUITY: case 18d is the byte-identical corpus with attempt_budget 4, where
+# the third failed dispatch DOES reach the provider. That is what proves 18c
+# halts on the ATTEMPT BUDGET and not on some unrelated refusal.
+# ---------------------------------------------------------------------------
+malformed_cli() {   # <repo> — replace the fake CLI with one that fails the shape gate
+  cat > "$1/bin/claude" <<'SH'
+#!/usr/bin/env bash
+case "${1:-}" in
+  --version) : > "$FIXTURE_PROBE_MARKER"; echo "claude fake 1.0"; exit 0 ;;
+  --help) : > "$FIXTURE_PROBE_MARKER"; echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+esac
+: > "$FIXTURE_PROVIDER_MARKER"
+printf 'this artifact is not verdict-shaped\n' > "$FIXTURE_ARTIFACT_ABS"
+exit 0
+SH
+  chmod +x "$1/bin/claude"
+}
+attempt_budget_repo() {   # <repo> <attempt_budget>
+  gate_repo "$1" "$FX/treadmill-multi-phase-converging.yaml"
+  malformed_cli "$1"
+  {
+    printf '%s\n' 'id: cbgate'
+    printf '%s\n' 'circuit_breaker:'
+    printf '%s\n' '  review_cycle_budget: 3'
+    printf '%s\n' "  attempt_budget: $2"
+    printf '%s\n' 'review_rounds: []'
+  } > "$1/review-board/empty.yaml"
+}
+
+attempt_budget_repo "$gtmp/attempts" 2
+for n in 1 2; do
+  rm -f "$gtmp/attempts/PROVIDER-RAN" "$gtmp/attempts/PROBE-RAN"
+  run_gated "$gtmp/attempts" --gov-manifest "$gtmp/attempts/review-board/empty.yaml"
+  if [[ "$grc" -ne 0 ]] && grep -qF "CB-GATE=passed" <<<"$gout" \
+     && [[ -e "$gtmp/attempts/PROVIDER-RAN" ]] \
+     && [[ ! -f "$gtmp/attempts/review-board/receipts.yaml" ]]; then
+    pass "failed attempt $n reaches the provider, FAILS (exit $grc) and writes NO receipt"
+  else
+    fail "failed attempt $n did not behave as the defect requires (exit $grc)"
+    echo "$gout" | sed 's/^/      /' | tail -4
+  fi
+  grep -qF "CB-SPEND=claimed" <<<"$gout" \
+    && pass "  └─ attempt $n was claimed PRE-SPEND, so it accrues without a receipt" \
+    || fail "  └─ attempt $n recorded no pre-spend claim — it would not accrue"
+done
+# 18c — MUST FIRE: the third failed attempt is refused BEFORE the provider.
+rm -f "$gtmp/attempts/PROVIDER-RAN" "$gtmp/attempts/PROBE-RAN"
+run_gated "$gtmp/attempts" --gov-manifest "$gtmp/attempts/review-board/empty.yaml"
+if [[ "$grc" -eq 3 ]] && grep -qF "CB-GATE=blocked" <<<"$gout" \
+   && grep -qF "reason=attempt-budget" <<<"$gout" \
+   && grep -qF "scope=durable-attempts" <<<"$gout"; then
+  pass "N consecutive FAILED attempts exhaust the attempt budget (exit 3, reason=attempt-budget, scope=durable-attempts)"
+else
+  fail "the exhausted attempt budget did not refuse: exit $grc"
+  echo "$gout" | sed 's/^/      /' | tail -8
+fi
+[[ ! -e "$gtmp/attempts/PROVIDER-RAN" ]] \
+  && pass "  └─ refused BEFORE the provider was reached (marker absent)" \
+  || fail "  └─ the provider ran despite an exhausted attempt budget"
+[[ ! -e "$gtmp/attempts/PROBE-RAN" ]] \
+  && pass "  └─ the binary was not even executed locally" \
+  || fail "  └─ local-probe marker exists — the bound runs after the capability probe"
+grep -qE 'CB-BUDGET .*durable_attempts=2 ' <<<"$gout" \
+  && pass "  └─ the budget report discloses the durable attempt count it refused on" \
+  || { fail "  └─ budget report did not disclose durable_attempts=2"; grep -F 'CB-BUDGET' <<<"$gout" | sed 's/^/      /'; }
+
+# 18d — CONTROL (non-vacuity): the same three failed attempts against
+# attempt_budget 4. The third one must REACH the provider, proving 18c refused on
+# the attempt budget rather than on anything else in this corpus.
+attempt_budget_repo "$gtmp/attempts-ok" 4
+for n in 1 2; do
+  run_gated "$gtmp/attempts-ok" --gov-manifest "$gtmp/attempts-ok/review-board/empty.yaml"
+done
+rm -f "$gtmp/attempts-ok/PROVIDER-RAN" "$gtmp/attempts-ok/PROBE-RAN"
+run_gated "$gtmp/attempts-ok" --gov-manifest "$gtmp/attempts-ok/review-board/empty.yaml"
+if grep -qF "CB-GATE=passed" <<<"$gout" && [[ -e "$gtmp/attempts-ok/PROVIDER-RAN" ]]; then
+  pass "control: with attempt_budget 4 the THIRD failed attempt still dispatches — 18c is a budget refusal"
+else
+  fail "control: the third attempt was blocked under a budget of 4 (exit $grc) — 18c proves nothing"
+  echo "$gout" | sed 's/^/      /' | tail -6
+fi
 
 echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"
 [[ "$failures" -eq 0 ]] || exit 1

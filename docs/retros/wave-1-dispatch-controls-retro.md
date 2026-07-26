@@ -720,14 +720,88 @@ lane already hit once recurred exactly as predicted — neutering the
 `manifest-identity-absent` branch alone left exit 3 intact with the *wrong*
 token, which only the per-case token assertions caught.
 
+## Round-2 post-board corrections (maintainer falsification RE-REVIEW, 2026-07-26) — STILL NOT a Round 4
+
+The maintainer re-ran the falsification review against `d1cc7bd` — the head that
+carried the corrections in the previous section — and returned **Request changes
+/ do not merge** with **three P1s still open**, each reproduced with the
+provider-free fake CLI. `Closes #228` was withdrawn a second time. No provider
+was dispatched, no seat occupied, no round opened; the ceiling of 3 holds and
+`round_4_run: false` is unchanged. Certification stays **HELD**.
+
+**The lesson, stated without softening.** The first post-board pass fixed the
+*identity* of the governing manifest and stopped there. It left two things the
+maintainer went straight to:
+
+1. **A bound that reads caller-chosen evidence is not a bound.** The gate
+   reconciled the receipt inventory named by the current `--append-receipt`. The
+   attack needed no forgery, no manifest edit and no privilege: name a fresh file
+   and the same round replays forever. This is the *third* variant of one mistake
+   in this lane — D.2 found a bound a caller could decline by omitting a flag,
+   round-1 P1-A found a bound that accepted any file, and round 2 found a bound
+   whose *history* the caller supplies. The generalisation now recorded for later
+   waves: **for every input a guard reads, ask who chooses it.** Identity, path
+   and content are three separate questions and fixing one does not fix the
+   others. The fix anchors on a path derived from artifacts already identity-bound
+   (the intent directory plus the proved deliverable id), so there is nothing left
+   for a flag to choose.
+2. **Success-only evidence cannot bound failure.** The attempt budget was
+   computed from receipts, which exist only when a dispatch SUCCEEDS. Three
+   failed dispatches therefore cost nothing, which is the exact case #228 names
+   ("failed, aborted and no-verdict attempts"). The fix inverts the ordering: the
+   attempt is claimed BEFORE the provider is called, so it is durable regardless
+   of what happens next, and a claim with no completion counts as consumed. Where
+   a guard's evidence is written matters as much as what it says.
+
+A third finding was the same failure mode inside #246's verifier: the
+one-to-one receipt reconciliation added in the previous pass compared
+`role`/`family`/`started_at`/`ended_at` **only when both sides were present**, so
+a receipt reduced to its capture id agreed with everything and certified a seat
+and its overlap window. Writing "exact" in a comment does not make a comparison
+exact; **absence is not agreement** and the fix requires the fields to be present
+and parseable before comparing them.
+
+**What the corpus taught about corpus design.** The reviewer required each of the
+four omitted fields to have its OWN must-refuse fixture rather than one
+four-field stub, and that requirement immediately paid for itself: dropping only
+`role` from the completeness tuple fails exactly one case, which a
+four-fields-at-once corpus would have passed. A single fixture for a
+conjunctive guard tests the conjunction, not the terms.
+
+**Non-vacuity discipline held.** Every round-2 guard was neutered, watched to
+fail on its own token, and restored — 10 assertions for the round floor, 3 for
+the durable-attempt bound, 7 for receipt completeness. Token-level assertions
+again earned their keep.
+
+**One out-of-scope item became load-bearing and was fixed truthfully.** The
+deliverable manifest declared no `review_rounds` while its own receipt inventory
+held six receipts. Harmless before; after binding the manifest-declared canonical
+inventory, all six seats would have tripped the under-report guard. The rounds
+the board actually ran were recorded rather than the guard relaxed — which is the
+same call the previous pass made when `history-divergence` found a real defect in
+`model-routing-strict-p3-attestation-fixture.py`.
+
+**What is still not fixed, and is not claimed to be.** Deleting the canonical
+spend ledger and the committed inventory from the working tree still lowers the
+bound; it is visible, attributable evidence destruction rather than a silent
+path-choice, and the manifest's own `review_rounds` survive it. A kill between
+the provider returning and the outcome stamp leaves the row counted as an attempt
+but not as a completed round. `review_rounds` remain unsigned.
+
 ## Carry-forward (open items)
 
-1. **#228 — closable after merge, on the post-board corrections.** The board's
-   own basis for this conclusion did not hold: both terminal seats probed for a
-   bypass and found none, and the maintainer's falsification pass then found one
-   (P1-A). It is closable now because that bypass is closed and proved closed by
-   four must-fire fixtures with dual-marker no-provider-call proof — it was not
-   closable at the board's terminal head. Closure is maintainer-deferred.
+1. **#228 — closable after merge, on the post-board corrections of BOTH
+   passes.** The board's own basis for this conclusion did not hold twice over:
+   both terminal seats probed for a bypass and found none, the maintainer's first
+   falsification pass found one (P1-A), and the round-2 re-review found two more
+   in the fix itself (a budget resettable by partitioning receipt history, and an
+   attempt budget that failed attempts never touched) plus one in #246's
+   verifier. It is closable now because all three are closed and proved closed by
+   must-fire fixtures with dual-marker no-provider-call proof — case 17 replaying
+   the maintainer's own three-dispatch reset and refusing it, case 18 exhausting
+   the attempt budget on failed attempts alone before the provider is reached, and
+   six per-field receipt-completeness refusals. It was not closable at the
+   board's terminal head, nor at `d1cc7bd`. Closure is maintainer-deferred.
 2. **#246 — OPEN, and must stay open.** Parent-owned dispatch-wave
    construction is unimplemented because the repo-boundary /
    per-seat-isolation constraint prevents this lane from truthfully

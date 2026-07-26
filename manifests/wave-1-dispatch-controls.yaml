@@ -65,6 +65,48 @@ artifacts:
 
 lifecycle_receipt_inventory_path: "review-board/wave-1-dispatch-controls/lifecycle-receipts.yaml"
 
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26) —
+# THIS MANIFEST IS NOW SELF-CONSISTENT WITH ITS OWN DURABLE HISTORY.
+#
+# The out-of-scope item flagged during the round-2 review: this manifest declared
+# NO review_rounds while lifecycle_receipt_inventory_path above holds SIX
+# receipts. That was latent before, because the deliverable manifest is not the
+# governing breaker manifest for any dispatch in this lane. The P1-A fix makes it
+# LOAD-BEARING: the #228 binding now reconciles the manifest-declared canonical
+# receipt inventory as well as the caller-named one, so a manifest that
+# UNDER-REPORTS receipt-proven history refuses with CB-BIND=history-divergence.
+# Verified before this edit: all six seats would have tripped B4.
+#
+# Fixed TRUTHFULLY rather than by relaxing the guard — these are the three rounds
+# the board actually ran, exactly as recorded in ROUND HISTORY at the foot of this
+# file and in review-board/wave-1-dispatch-controls/D.4-fix-summary.md. Each entry
+# is PHASE-ONLY, which is the correct shape here: one round of a phase covers both
+# of its sibling seats (a 2-seat round is one review cycle, not two), and B4 counts
+# a phase-only entry as covering every (role, family) in that phase.
+#
+# preserved_blocker_ids are the findings each round left OPEN at the moment it
+# closed. D.5 is terminal and CONVERGED (both seats recorded zero findings), which
+# is why the deliverable-wide treadmill counter reads clear rather than
+# accumulating: a converged cycle resets the trailing unresolved run to zero.
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids:
+      - codex-B1-P1-1a
+      - codex-B1-P1-1b
+      - codex-B1-P1-1c
+      - codex-B1-P1-2
+      - codex-B1-P1-3
+      - glm-B1-P1-1
+      - glm-B1-P1-2
+  - phase: "D.2"
+    round: 2
+    preserved_blocker_ids:
+      - codex-D2-P1
+  - phase: "D.5"
+    round: 3
+    preserved_blocker_ids: []
+
 authorship:
   deliverable_author_family: claude
   deliverable_author_families:
@@ -215,10 +257,10 @@ advisory_falsification:
 smoke_checks:
   - phase: "C"
     checks:
-      - name: "#228 bounded circuit breaker + mandatory pre-spend gate fixture (31 assertions incl. the dual-marker must-fire case 15)"
+      - name: "#228 bounded circuit breaker + mandatory pre-spend gate fixture (95 assertions incl. the dual-marker must-fire cases 15/16, the round-2 P1-A three-dispatch replay refusal case 17 and the P1-B failed-attempt exhaustion case 18)"
         command: "bash examples/circuit-breaker-bound-fixture.sh"
         expect: "exit-0"
-      - name: "#246 dispatch-wave receipt-bound concurrency fixture (22 assertions incl. false-concurrency and non-advancing-clock refusals)"
+      - name: "#246 dispatch-wave receipt-bound concurrency fixture (34 assertions incl. false-concurrency and non-advancing-clock refusals, one-to-one receipt reconciliation, and the round-2 P1-C per-field receipt-completeness must-refuse set)"
         command: "bash examples/dispatch-wave-fixture.sh"
         expect: "exit-0"
   - phase: "D.5"

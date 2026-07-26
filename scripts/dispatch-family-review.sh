@@ -1823,11 +1823,13 @@ if [[ -n "$cb_gate_manifest" ]]; then
   if [[ "$cb_review_dispatch" -eq 1 ]]; then
   cb_bind_out="$(python3 - \
       "$cb_gate_manifest" "$intent_file" "$dispatch_id" "${append_receipt:-}" \
-      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "${receipt_round:-}" 2>&1 <<'PY'
+      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "${receipt_round:-}" \
+      "${result_file:-}" "$repo_root" "$capture_id" "$dispatch_round" 2>&1 <<'PY'
 import os, sys, yaml
 
 (mpath, intent_path, dispatch_id, receipts_path,
- gate_phase, gate_role, gate_family, round_s) = sys.argv[1:9]
+ gate_phase, gate_role, gate_family, round_s,
+ result_path, repo_root, this_capture_id, effective_round_s) = sys.argv[1:13]
 
 def die(token, msg, *extra):
     print(f"CB-BIND={token} — {msg}")
@@ -1894,24 +1896,119 @@ if mid != did:
         "authorize this deliverable's spend (V2-I228 / #228, P1-A).")
 
 # --- B3: the receipt inventory must be about the same deliverable ----------
+#
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26,
+# P1-A) — THE BUDGET IS BOUND TO CANONICAL DURABLE HISTORY, NOT TO A
+# PER-INVOCATION OUTPUT PATH.
+#
+# THE DEFECT that survived round 1: this block reconciled ONLY the inventory
+# named by the current --append-receipt argument, and B5 below ran only for a
+# declared round >= 2. The maintainer dispatched the SAME deliverable, the SAME
+# B.1/peer/claude seat THREE times with --round 1, naming a FRESH NONEXISTENT
+# receipt inventory each time and editing NOTHING. All three exited 0 with
+# CB-BIND=bound / CB-GATE=passed, ran the provider and wrote a receipt: the
+# caller made every repeat look like the first by CHOOSING WHICH DURABLE HISTORY
+# THE GATE SEES. That is the missing-history false green of #228, intact, with
+# nothing forged.
+#
+# THE FIX has three parts, all below:
+#   (1) CANONICAL SOURCES. Durable history is now the UNION of four sources,
+#       deduplicated by capture id (falling back to run id):
+#         * the lifecycle_receipt_inventory_path declared by the GOVERNING
+#           MANIFEST — the canonical committed receipt inventory of this
+#           deliverable. If the
+#           manifest declares one it MUST resolve, or the gate fails closed:
+#           a canonical inventory that cannot be read cannot be reconciled.
+#         * the DERIVED CANONICAL SPEND LEDGER (see below) — wrapper-owned,
+#           append-only, written PRE-SPEND, at a path derived from the dispatch
+#           own location of the dispatch intent plus the bound deliverable id.
+#           It is NOT
+#           nameable by any argument, so it cannot be partitioned by choosing an
+#           output path.
+#         * the caller-named --append-receipt inventory, round-1 behaviour kept.
+#         * the caller-named --result-file attempt ledger, which already records
+#           FAILED attempts that never produce a receipt (P1-B).
+#   (2) B6 ROUND FLOOR (P1-A). The declared round is no longer accepted
+#       independently: it must EXCEED the number of COMPLETED rounds canonical
+#       durable history already records for this seat. --round 1 against a
+#       history showing a completed round refuses.
+#   (3) B7 DURABLE ATTEMPT ACCRUAL (P1-B). Every attempt — including failed,
+#       aborted and no-verdict attempts that write no receipt — is counted and
+#       handed to the breaker as --durable-attempts, so the attempt budget
+#       actually binds.
+#
+# HONEST RESIDUAL, stated rather than overclaimed: an operator with write access
+# can still DELETE the canonical spend ledger and the committed inventory from
+# the working tree. That is evidence destruction inside a git-tracked tree — a
+# visible, attributable act — not the silent, edit-free path-choice the
+# maintainer reproduced, and the review_rounds carried by the governing manifest
+# itself — which B4 still reconciles in the under-report direction — survive it.
+# review_rounds
+# remain unsigned; HMAC / attestation stays the CI hardening path.
+canonical_declared = s(m.get("lifecycle_receipt_inventory_path"))
+canonical_path = ""
+if canonical_declared:
+    cands = []
+    p = os.path.expanduser(canonical_declared)
+    if os.path.isabs(p):
+        cands.append(p)
+    else:
+        cands.append(os.path.join(repo_root, p))
+        cands.append(os.path.join(os.path.dirname(os.path.abspath(mpath)), p))
+        cands.append(os.path.join(os.getcwd(), p))
+    canonical_path = next((c for c in cands if os.path.isfile(c)), "")
+    if not canonical_path:
+        die("canonical-inventory-missing",
+            f"the governing manifest {mpath} declares "
+            f"lifecycle_receipt_inventory_path={canonical_declared!r} but it does not "
+            f"resolve to an existing file (searched: {cands!r})",
+            "A manifest that names its canonical receipt inventory and then cannot "
+            "produce it offers no durable history to reconcile, so it cannot authorize "
+            "spend (V2-I228 / #228, P1-A). Fail closed.")
+
+# THE DERIVED CANONICAL SPEND LEDGER. Path = <dir of the dispatch intent> /
+# <bound deliverable id>-cb-spend-ledger.yaml. Derived, never argued: the
+# deliverable id is the one B1/B2 just proved the manifest and the intent agree
+# on, and the intent directory is the dispatch bundle the wrapper already
+# containment-checks. To point the gate at a different ledger a caller must
+# relocate the dispatch INTENT itself, which moves the whole bundle and is
+# visible in the tree — as opposed to renaming an output file, which is what
+# defeated round 1.
+spend_ledger_path = os.path.join(
+    os.path.dirname(os.path.realpath(intent_path)), f"{did}-cb-spend-ledger.yaml")
+
 history = {}
 receipts_seen = 0
 inventory_state = "absent"
-if receipts_path and os.path.exists(receipts_path):
-    inventory_state = "reconciled"
+_receipt_ids = set()          # dedup keys already ingested from receipt sources
+_receipt_rows = []            # (source_label, row) for every DISTINCT receipt
+
+def _rid(r):
+    """Stable dedup key for one durable-evidence row."""
+    for k in ("capture_id", "run_id"):
+        v = s(r.get(k))
+        if v:
+            return v
+    return ""
+
+def ingest_receipts(path, label, required_state=None):
+    """Ingest one receipt inventory into the deduplicated durable history."""
+    global inventory_state, receipts_seen
+    if not path or not os.path.exists(path):
+        return False
     try:
-        inv = load(receipts_path)
+        inv = load(path)
     except Exception as exc:
         die("receipt-inventory-unparseable",
-            f"the receipt inventory {receipts_path} is not parseable YAML: {exc}",
+            f"the {label} receipt inventory {path} is not parseable YAML: {exc}",
             "The gate cannot reconcile the manifest against unreadable durable history.")
     if not isinstance(inv, dict):
         die("receipt-inventory-unparseable",
-            f"the receipt inventory {receipts_path} is not a YAML mapping")
+            f"the {label} receipt inventory {path} is not a YAML mapping")
     inv_did = s(inv.get("deliverable_id"))
     if inv_did and inv_did != did:
         die("receipt-inventory-identity-mismatch",
-            f"the receipt inventory {receipts_path} declares deliverable_id={inv_did!r} "
+            f"the {label} receipt inventory {path} declares deliverable_id={inv_did!r} "
             f"but this dispatch is for {did!r}",
             "The manifest, the dispatch and the receipt inventory must all be about one "
             "deliverable, or none of them constrains the others.")
@@ -1921,13 +2018,29 @@ if receipts_path and os.path.exists(receipts_path):
         rdid = s(r.get("deliverable_id"))
         if rdid and rdid != did:
             die("receipt-identity-mismatch",
-                f"{receipts_path}: receipts[{i}] declares deliverable_id={rdid!r} but this "
+                f"{path}: receipts[{i}] declares deliverable_id={rdid!r} but this "
                 f"dispatch is for {did!r}",
                 "A receipt inventory mixing deliverables cannot be reconciled against one "
                 "deliverable's review_rounds.")
-        key = (s(r.get("phase")), s(r.get("role")), s(r.get("family")))
-        history[key] = history.get(key, 0) + 1
+        key = _rid(r)
+        if key:
+            if key in _receipt_ids:
+                continue
+            _receipt_ids.add(key)
+        _receipt_rows.append((label, r))
+        seat = (s(r.get("phase")), s(r.get("role")), s(r.get("family")))
+        history[seat] = history.get(seat, 0) + 1
         receipts_seen += 1
+    return True
+
+# The CANONICAL inventory is ingested FIRST so it, not a caller-chosen file, is
+# the reference the deduplication anchors on.
+canonical_state = "undeclared"
+if canonical_declared:
+    ingest_receipts(canonical_path, "canonical")
+    canonical_state = "reconciled"
+if ingest_receipts(receipts_path, "declared"):
+    inventory_state = "reconciled"
 
 # --- B4: reconcile review_rounds against that durable history --------------
 rounds = [e for e in (m.get("review_rounds") or []) if isinstance(e, dict)]
@@ -1970,9 +2083,145 @@ if gate_phase and rnd >= 2:
             "unbounded treadmill #228 exists to stop.",
             "Record the prior round(s) in review_rounds, or escalate.")
 
+# --- CANONICAL DURABLE HISTORY for THIS SEAT (P1-A / P1-B) ------------------
+#
+# Two counters, deliberately distinct, because #228 models them separately:
+#
+#   completed_rounds — review cycles that actually produced a verdict. Sourced
+#       from receipts (written only on a fully successful dispatch) and from
+#       result-ledger rows that record status=completed with exit_code=0. This is
+#       what the ROUND declaration must exceed.
+#   durable_attempts — EVERY attempt that reached the provider, whatever its
+#       outcome: completed, failed, aborted, no-verdict. Sourced from the
+#       pre-spend spend ledger plus the result ledger plus receipts. This is what
+#       the ATTEMPT budget must bind.
+#
+# A failed attempt therefore consumes attempt budget WITHOUT advancing the round
+# counter, which is exactly why the P1-B exhaustion fixture halts on the attempt
+# budget rather than on the round floor.
+gate_seat = (gate_phase, gate_role, gate_family)
+
+def _seat_of(r, default_phase=""):
+    return (s(r.get("phase")) or default_phase,
+            s(r.get("role")), s(r.get("family")))
+
+completed_ids = set()
+attempt_ids = set()
+
+# (a) receipts — success-only by construction, so they are both.
+for label, r in _receipt_rows:
+    if _seat_of(r) != gate_seat:
+        continue
+    key = _rid(r) or f"{label}:receipt:{len(attempt_ids)}"
+    if key == this_capture_id:
+        continue
+    completed_ids.add(key)
+    attempt_ids.add(key)
+
+# (b) the DERIVED CANONICAL SPEND LEDGER — the pre-spend claim log. Present for
+#     every review dispatch that reached the provider, so it is the only source
+#     that survives a caller who partitions both the receipt inventory AND the
+#     result ledger.
+spend_state = "absent"
+spend_rows = []
+if os.path.exists(spend_ledger_path):
+    spend_state = "reconciled"
+    try:
+        sl = load(spend_ledger_path)
+    except Exception as exc:
+        die("spend-ledger-unparseable",
+            f"the canonical spend ledger {spend_ledger_path} is not parseable YAML: {exc}",
+            "The gate cannot account for prior spend it cannot read; fail closed.")
+    if not isinstance(sl, dict):
+        die("spend-ledger-unparseable",
+            f"the canonical spend ledger {spend_ledger_path} is not a YAML mapping")
+    sl_did = s(sl.get("deliverable_id"))
+    if sl_did and sl_did != did:
+        die("spend-ledger-identity-mismatch",
+            f"the canonical spend ledger {spend_ledger_path} declares "
+            f"deliverable_id={sl_did!r} but this dispatch is for {did!r}")
+    spend_rows = [a for a in (sl.get("attempts") or []) if isinstance(a, dict)]
+    for a in spend_rows:
+        if _seat_of(a) != gate_seat:
+            continue
+        key = s(a.get("capture_id")) or s(a.get("attempt_uid"))
+        if not key or key == this_capture_id:
+            continue
+        attempt_ids.add(key)
+        # A row stamped outcome=completed is a round that actually produced a
+        # verdict. This is the source that survives a caller who partitions BOTH
+        # the receipt inventory AND the result ledger, because the spend-ledger
+        # path is derived rather than argued. A row with no outcome, or a failed
+        # one, is an attempt only — so a transient failure may legitimately be
+        # retried at the same round, bounded by the attempt budget.
+        if s(a.get("outcome")) == "completed":
+            completed_ids.add(key)
+
+# (c) the caller-named --result-file attempt ledger. A result file belongs to ONE
+#     dispatch bundle, so rows are scoped by dispatch_id; it records FAILED
+#     attempts that never produced a receipt, which is the P1-B evidence.
+result_state = "absent"
+if result_path and os.path.exists(result_path):
+    try:
+        rl = load(result_path)
+    except Exception:
+        rl = None          # a malformed result file is not a budget authority
+    if isinstance(rl, dict):
+        result_state = "reconciled"
+        for r in (rl.get("results") or []):
+            if not isinstance(r, dict):
+                continue
+            if s(r.get("dispatch_id")) != dispatch_id:
+                continue
+            key = s(r.get("capture_id")) or s(r.get("dispatch_id"))
+            if not key or key == this_capture_id:
+                continue
+            attempt_ids.add(key)
+            try:
+                rc_ok = int(r.get("exit_code")) == 0
+            except (TypeError, ValueError):
+                rc_ok = False
+            if s(r.get("status")) == "completed" and rc_ok:
+                completed_ids.add(key)
+
+completed_rounds = len(completed_ids)
+durable_attempts = len(attempt_ids)
+
+# --- B6: the ROUND DECLARATION IS CHECKED AGAINST DURABLE HISTORY ----------
+#
+# Round 1 is the ONE legitimate no-history case; it stops being legitimate the
+# moment canonical durable history records a completed round for this seat. A
+# caller-supplied round must therefore strictly EXCEED that count. `>` rather
+# than `==` deliberately: a LOWER declaration is the reset attack, while a higher
+# one is already bounded from above by B5, which requires the manifest to record
+# >= rnd-1 rounds, and by the cycle budget of the breaker itself.
+try:
+    eff_rnd = int(effective_round_s)
+except (TypeError, ValueError):
+    eff_rnd = 1
+if gate_phase and completed_rounds and eff_rnd <= completed_rounds:
+    die("round-misdeclared",
+        f"this dispatch declares --round {eff_rnd} for {gate_phase}"
+        f"[{gate_role or '-'}/{gate_family or '-'}] but canonical durable history already "
+        f"records {completed_rounds} COMPLETED round(s) for that seat "
+        f"(round must be > {completed_rounds})",
+        "The round is no longer accepted on trust: re-declaring round 1 against "
+        "a history that shows completed rounds is exactly how the budget was reset — every "
+        "repeat looked like the first, i.e. the unbounded treadmill #228 exists to stop "
+        "(V2-I228 / #228, "
+        "P1-A).",
+        f"Canonical sources reconciled: spend_ledger={spend_ledger_path} "
+        f"({spend_state}), canonical_inventory={canonical_path or '-'} ({canonical_state}), "
+        f"result_ledger={result_path or '-'} ({result_state}).",
+        f"Declare --round {completed_rounds + 1}, or escalate.")
+
 print(f"CB-BIND=bound deliverable={did} manifest_id_key={mkey} "
       f"recorded_rounds={len(rounds)} receipt_inventory={inventory_state} "
-      f"receipts_reconciled={receipts_seen} history_seats={len(history)}")
+      f"receipts_reconciled={receipts_seen} history_seats={len(history)} "
+      f"canonical_inventory={canonical_state} spend_ledger={spend_state} "
+      f"result_ledger={result_state} completed_rounds={completed_rounds} "
+      f"durable_attempts={durable_attempts} round={eff_rnd}")
+print(f"CB-SPEND-LEDGER={spend_ledger_path}")
 PY
 )" || cb_bind_rc=$?
   if [[ "$cb_bind_rc" -ne 0 ]]; then
@@ -1985,6 +2234,17 @@ PY
   # The deliverable the binding just PROVED this manifest governs; reused by the
   # budget report below so both lines name the same identity.
   cb_gate_deliverable_id="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]deliverable=\([^[:space:]]*\).*/\1/p' | head -1)"
+  # ROUND-2 POST-BOARD (P1-B): the durable attempt count the binding reconciled
+  # from canonical history, and the canonical spend-ledger path it derived. Both
+  # are carried out of the binding rather than recomputed, so the budget the
+  # breaker evaluates and the ledger the wrapper appends to are provably the same
+  # ones the identity binding just validated.
+  cb_durable_attempts="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]durable_attempts=\([0-9]*\).*/\1/p' | head -1)"
+  cb_spend_ledger="$(printf '%s' "$cb_bind_out" | sed -n 's/^CB-SPEND-LEDGER=\(.*\)$/\1/p' | head -1)"
+  if [[ -z "$cb_durable_attempts" || -z "$cb_spend_ledger" ]]; then
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the identity binding reported no durable_attempts / spend-ledger anchor, so prior spend cannot be accounted for). This is a gate defect, not a caller error; NO provider call was made (V2-I228 / #228, P1-A/P1-B)." >&2
+    exit 3
+  fi
   else
     echo "dispatch-family-review: CB-BIND=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt) naming a manifest: no review-cycle budget exists to bind, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat. The manifest is still evaluated below and ANY exhaustion blocks (V2-I228 / #228, P1-A)."
   fi
@@ -1995,10 +2255,18 @@ PY
     # Scope the tuple bound to THIS seat; the deliverable-wide treadmill
     # bound is always in scope (rotating phase/role/family is what it
     # exists to catch).
+    # ROUND-2 POST-BOARD CORRECTION (P1-B): --durable-attempts hands the breaker
+    # the attempt count reconciled from canonical durable history, so FAILED,
+    # ABORTED and NO-VERDICT attempts — which write no receipt and therefore
+    # never appeared in review_rounds — actually consume the attempt budget. The
+    # maintainer ran three same-seat malformed-artifact dispatches that each
+    # passed this gate reporting attempts_used=0 and ran the provider; a
+    # success-only receipt inventory cannot enforce an attempt budget.
     cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" \
       --gate-phase "$receipt_phase" \
       --gate-role "$lens" \
       --gate-family "${family_as:-$family}" \
+      --durable-attempts "${cb_durable_attempts:-0}" \
       "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
   else
     # No phase declared → cannot scope a tuple → ANY exhaustion blocks.
@@ -4362,6 +4630,128 @@ if [[ "$intent_sha256_pre_dispatch" == "sha256:missing" ]]; then
   exit 1
 fi
 
+# ---- #228 PRE-SPEND ATTEMPT CLAIM (P1-A / P1-B) --------------------------
+#
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26).
+#
+# THE DEFECT this closes: the review budget was reconciled only from evidence
+# written AFTER a SUCCESSFUL dispatch — the strict-P3 receipt inventory named by
+# --append-receipt. Two consequences the maintainer reproduced:
+#   P1-A a caller could name a FRESH inventory each time and every repeat looked
+#        like the first, with no manifest edit and nothing forged;
+#   P1-B a FAILED dispatch wrote no receipt at all, so three consecutive failed
+#        same-seat dispatches each reported attempts_used=0 and each ran the
+#        provider. #228 explicitly requires failed, aborted and no-verdict
+#        attempts to reach a machine-actionable boundary.
+#
+# THE CLAIM WRITTEN HERE is the fix for both. It is:
+#   * APPEND-ONLY and PRE-SPEND — written on the last line before the first
+#     invoke_cli_attempt, so it exists whether the attempt then succeeds, fails,
+#     aborts, times out, or kills the wrapper outright. A row with no matching
+#     completion is still a consumed attempt; that is the fail-closed direction.
+#   * AT A DERIVED, NON-ARGUABLE PATH — computed by the identity binding from the
+#     directory of the dispatch intent plus the deliverable id the binding
+#     PROVED the manifest and the intent agree on, and carried here in
+#     $cb_spend_ledger. No command-line flag names it, so it cannot be
+#     partitioned by choosing an output path, which is exactly what defeated
+#     round 1.
+#   * SEAT-SCOPED — phase, role and family are recorded, so the next dispatch
+#     reconciles the seat it is actually gating rather than a whole deliverable.
+#
+# Deliberately NOT recorded here: the outcome. The outcome is derivable at read
+# time by joining capture_id against the receipt inventory and the result ledger,
+# and leaving it out means there is no post-spend write that could fail and
+# silently lose an attempt. An attempt is counted the moment it is claimed.
+#
+# Scope: REVIEW DISPATCHES only, matching the gate exactly ($cb_spend_ledger is
+# empty for a NON-REVIEW-DISPATCH, which has no review-cycle budget to consume).
+if [[ -n "${cb_spend_ledger:-}" ]]; then
+  spend_lock="$cb_spend_ledger.lock"
+  spend_lock_attempts=50
+  while (( spend_lock_attempts > 0 )); do
+    if ( set -C; echo "$$" > "$spend_lock" ) 2>/dev/null; then break; fi
+    spend_owner="$(cat "$spend_lock" 2>/dev/null || true)"
+    if [[ -n "$spend_owner" ]] && ! kill -0 "$spend_owner" 2>/dev/null; then
+      rm -f "$spend_lock"
+    fi
+    sleep 0.1
+    (( spend_lock_attempts -= 1 ))
+  done
+  if (( spend_lock_attempts == 0 )); then
+    echo "dispatch-family-review: refusing — could not acquire the #228 spend-ledger lock at $spend_lock. The pre-spend attempt claim MUST be durable before the provider is called, so this fails closed rather than spending unaccounted (V2-I228 / #228, P1-B)." >&2
+    exit 3
+  fi
+  mkdir -p "$(dirname "$cb_spend_ledger")"
+  if ! python3 - \
+      "$cb_spend_ledger" "$cb_gate_deliverable_id" "$dispatch_id" "$capture_id" \
+      "$receipt_phase" "$lens" "${family_as:-$family}" "$dispatch_round" \
+      "$started_at" "$$" <<'PY'
+import os, sys, yaml
+
+(_s, path, did, dispatch_id, capture_id,
+ phase, role, family, round_s, claimed_at, pid) = sys.argv
+
+doc = {}
+if os.path.isfile(path):
+    with open(path) as f:
+        doc = yaml.safe_load(f) or {}
+    if not isinstance(doc, dict):
+        print(f"spend ledger {path} is not a YAML mapping", file=sys.stderr)
+        raise SystemExit(1)
+doc.setdefault("schema_version", 1)
+doc.setdefault("deliverable_id", did)
+doc.setdefault("ledger_kind", "cb-spend-pre-spend-attempt-claims")
+attempts = doc.get("attempts")
+if not isinstance(attempts, list):
+    attempts = []
+# APPEND-ONLY: prior rows are never rewritten or dropped. A repeat of the exact
+# same capture is the only idempotent case and is a no-op rather than a second
+# attempt, so a retried write cannot inflate the count either.
+if not any(isinstance(a, dict) and a.get("capture_id") == capture_id
+           for a in attempts):
+    attempts.append({
+        "capture_id": capture_id,
+        "deliverable_id": did,
+        "dispatch_id": dispatch_id,
+        "phase": phase,
+        "role": role,
+        "family": family,
+        "round": int(round_s or "1"),
+        "claimed_at": claimed_at,
+        "claimed_by_pid": int(pid),
+        "claim_stage": "pre-spend",
+    })
+doc["attempts"] = attempts
+
+tmp = path + ".tmp"
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
+    f.write(
+        "# CANONICAL #228 SPEND LEDGER (V2-I228 / #228, round-2 post-board P1-A/P1-B).\n"
+        "# APPEND-ONLY pre-spend attempt claims, one row per provider attempt for this\n"
+        "# deliverable, written by scripts/dispatch-family-review.sh BEFORE the provider\n"
+        "# is invoked. The path is DERIVED from the dispatch intent directory plus the\n"
+        "# bound deliverable id and is not nameable by any flag, so the review budget\n"
+        "# cannot be reset by pointing a dispatch at a fresh output file. A row with no\n"
+        "# matching receipt is a FAILED / ABORTED / NO-VERDICT attempt and still consumes\n"
+        "# the attempt budget. Do not edit or prune by hand.\n"
+    )
+    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
+os.replace(tmp, path)
+PY
+  then
+    rm -f "$spend_lock"
+    echo "dispatch-family-review: refusing — could not record the #228 pre-spend attempt claim at $cb_spend_ledger. NO provider call was made: an attempt that cannot be accounted for must not be spent (V2-I228 / #228, P1-B)." >&2
+    exit 3
+  fi
+  rm -f "$spend_lock"
+  echo "dispatch-family-review: CB-SPEND=claimed capture=$capture_id seat=${receipt_phase}[${lens}/${family_as:-$family}] round=$dispatch_round ledger=$cb_spend_ledger"
+fi
+
 attempt_started_at="$started_at"
 attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
 invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
@@ -6494,6 +6884,83 @@ PY
 
 rm -f "$lock_file"
 trap - EXIT
+
+# ---- #228 SPEND-LEDGER OUTCOME FINALIZE (P1-A) ---------------------------
+#
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26).
+# The pre-spend claim above deliberately says nothing about the outcome, because
+# the ATTEMPT budget must not depend on any post-spend write succeeding. The
+# ROUND floor, however, has to distinguish a COMPLETED round from a failed
+# attempt: an operator must be able to retry a failed attempt at the same round
+# (bounded by the attempt budget) while a round that actually produced a verdict
+# must never be re-declared. So the outcome is stamped onto the existing row
+# here, once, from the single point where both artifact_status and exit_code are
+# final — covering the success and the failure path with one call site.
+#
+# HONEST RESIDUAL, stated not overclaimed: if the wrapper is killed between the
+# provider returning and this write, the row keeps its pre-spend shape and counts
+# as an ATTEMPT but not as a completed round. Nothing is laundered by that — the
+# strict-P3 receipt below was not written either, so no evidence exists for the
+# round to be replayed against — but the round floor is, in that one window,
+# permissive rather than fail-closed. The attempt budget still binds.
+if [[ -n "${cb_spend_ledger:-}" && -f "$cb_spend_ledger" ]]; then
+  cb_spend_outcome="failed"
+  if [[ "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+    cb_spend_outcome="completed"
+  fi
+  python3 - "$cb_spend_ledger" "$capture_id" "$cb_spend_outcome" \
+    "$artifact_status" "$exit_code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" <<'PY' || \
+    echo "dispatch-family-review: WARNING — could not stamp the #228 spend-ledger outcome for capture $capture_id; the pre-spend attempt claim stands and still consumes the attempt budget." >&2
+import os, sys, yaml
+
+_s, path, capture_id, outcome, artifact_status, exit_code, stamped_at = sys.argv
+with open(path) as f:
+    doc = yaml.safe_load(f) or {}
+if not isinstance(doc, dict):
+    raise SystemExit(1)
+rows = doc.get("attempts")
+if not isinstance(rows, list):
+    raise SystemExit(1)
+touched = False
+for a in rows:
+    if isinstance(a, dict) and a.get("capture_id") == capture_id:
+        # APPEND-ONLY discipline: the outcome is stamped ONCE. A row that already
+        # carries one is never rewritten, so a replayed finalize cannot relabel a
+        # failed attempt as a completed round.
+        if a.get("outcome"):
+            break
+        a["outcome"] = outcome
+        a["artifact_status"] = artifact_status
+        try:
+            a["exit_code"] = int(exit_code)
+        except (TypeError, ValueError):
+            a["exit_code"] = None
+        a["outcome_stamped_at"] = stamped_at
+        touched = True
+        break
+if not touched:
+    raise SystemExit(0)
+tmp = path + ".tmp"
+try:
+    os.unlink(tmp)
+except FileNotFoundError:
+    pass
+fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
+with os.fdopen(fd, "w") as f:
+    f.write(
+        "# CANONICAL #228 SPEND LEDGER (V2-I228 / #228, round-2 post-board P1-A/P1-B).\n"
+        "# APPEND-ONLY pre-spend attempt claims, one row per provider attempt for this\n"
+        "# deliverable, written by scripts/dispatch-family-review.sh BEFORE the provider\n"
+        "# is invoked. The path is DERIVED from the dispatch intent directory plus the\n"
+        "# bound deliverable id and is not nameable by any flag, so the review budget\n"
+        "# cannot be reset by pointing a dispatch at a fresh output file. A row with no\n"
+        "# matching receipt is a FAILED / ABORTED / NO-VERDICT attempt and still consumes\n"
+        "# the attempt budget. Do not edit or prune by hand.\n"
+    )
+    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
+os.replace(tmp, path)
+PY
+fi
 
 # ---- issue #5: strict-P3 lifecycle receipt append ------------------
 #
