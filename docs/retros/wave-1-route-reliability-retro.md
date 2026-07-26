@@ -523,6 +523,16 @@ certification is HELD and strict-P3 is not certified.
   **Mitigation applied:** disclosed in this retro's backing block rather
   than back-filled. Writing a D.4 fix summary now would be a
   reconstruction, not a record.
+  **UPDATE (post-board correction, § 9).** A genuine fix pass has since
+  occurred, and `review-board/wave-1-route-reliability/D.4-fix-summary.md`
+  now exists as a CONTEMPORANEOUS record of THAT pass, written while it was
+  performed. It states explicitly that it does not retroactively document
+  the B.1 closure in `97a47a6`; the judgment above stands for that earlier
+  work, which still had no D.4 loop. So the declared
+  `artifacts.fix_summary` path now resolves, but for a different fix pass
+  than the one whose absence this observation reported. The § 6 item 7
+  framework request is unaffected: a manifest still cannot mark a declared
+  artifact `not-produced`.
   **Framework update:** either the schema should require declared
   artifact paths to resolve when the phase ran, or a manifest should be
   able to mark a declared artifact `not-produced: <reason>` so the gap is
@@ -817,4 +827,80 @@ ones for the framework maintainer:
    maintainer-deferred; this retro confers no authority over any of them.
 6. **Missing D.4 fix summary.** Recorded as a disclosed gap, not
    back-filled. Any future schema change per § 6 item 7 should treat this
-   deliverable as the motivating case.
+   deliverable as the motivating case. See the UPDATE on Observation (7):
+   a fix summary now exists for the § 9 post-board correction, but not for
+   the earlier B.1 closure.
+7. **OpenCode structured-event extraction remains NOT implemented**
+   (§ 9). The #217 fix is provider-agnostic and does not consume
+   `opencode run --format json`. Doing so needs a capability probe for
+   `--format`, an observed event schema, and an authorized scope change to
+   `docs/specs/i205-sboxfs-spec.md`, whose frozen contract makes any
+   OpenCode argv change a fail-closed violation. Not Lane A's to change.
+
+## 9. Post-board correction — maintainer falsification pass
+
+**This section records work performed AFTER the D.6 gate and after the
+board rounds closed. NO Round 4 was run.** No provider was dispatched, no
+external review was requested, and no board seat was re-run. The findings
+came from a **maintainer-run falsification review** of PR #258 at head
+`55d6cf5`, which returned **Request changes** with two reproducible P1s and
+two P2s. Certification remains **HELD**; nothing in this correction claims
+strict-P3, and the receipt inventory is unchanged (still exactly the five
+executed seats, all `strict_p3_candidate: false`).
+
+Both P1s were **reproduced before any code changed**, and both were real:
+
+- **P1-A (#217) — the board-approved fix was a threshold move, not a fix.**
+  Widening the preamble caps 8/500 → 64/6000 left a lexical allowlist that
+  still rejected the shapes #217 actually documents. All five documented
+  shapes were confirmed rejected at `55d6cf5`. The correction replaces the
+  bounded allowlist with structural, size-unbounded, fence-aware,
+  ambiguity-rejecting final-document extraction.
+- **P1-B (#198) — the same heuristic suppressed a bound transcript.** 65
+  narration lines defeated `agy_stdout_is_review_stream()`, so the
+  fatal-stream scan matched the reviewer's own auth prose, forced
+  `exit_code=1`, and the `exit_code -eq 0` guard dropped an
+  already-bindable terminal transcript. Reproduced exactly as
+  `agy_dispatch_fatal_class: auth-unavailable` with
+  `agy_transcript_final_path: null`. The correction reorders so the bound
+  capture is attempted BEFORE the scan.
+
+**What this says about the board.** The strict-P3 board is this repo's
+adversarial-review mechanism, and on these two findings it did not catch
+what a maintainer pass caught in one sitting. The mechanism was not
+bypassed — it was satisfied by fixtures that were **individually true but
+collectively vacuous**:
+
+- The #217 positive case used **12** narration lines against caps of
+  **64**, so it never probed the boundary it was widening.
+- The #217 negative controls asserted that a `#` heading or a fence
+  anywhere in the preamble refuses the strip. Those assertions **encoded
+  the defect as the contract**, which is why widening the caps looked
+  complete and why the documented heading/fence shapes stayed broken.
+- The #198 positive case used **2** prose-prefix rows, so it passed while
+  recovery still depended on a heuristic that 65 lines would defeat.
+
+**Carry-forward (framework):** a fixture that pins a *threshold* must
+assert against the threshold, not comfortably inside it; and a negative
+control must be re-derived from the issue's documented shapes, not from the
+current implementation's behavior. § 6 item 8 already asks for a
+neuter-and-observe-failure requirement on fix-summary claims — this
+correction is evidence that it should extend to *cap and allowlist* changes,
+where the vacuity is in the fixture's choice of input rather than in its
+assertions.
+
+**One hole the review did not name, found while fixing P1-A:** faced with
+two independently valid verdict documents in one stream, the pre-correction
+code silently stripped and **promoted the first**. That now fails CLOSED on
+ambiguity (`issue-217-ambiguous-two-verdicts`).
+
+**Rebuttal recorded.** The review prescribed extracting OpenCode's
+structured final assistant event via `opencode run --format json`. That
+prescription was **not implemented**, and the reasoning is recorded in
+`review-board/wave-1-route-reliability/D.4-fix-summary.md`: the flag's
+existence is corroborated in-repo but its event schema is not observable
+without a provider dispatch, the only captured help is from OpenCode 1.17.9
+while 1.18.4 is installed, and `docs/specs/i205-sboxfs-spec.md` plus the
+`historical-compat` fixture make any OpenCode argv change a fail-closed
+violation of a frozen contract. The defect is fixed provider-agnostically
+instead. The OpenCode argv is byte-for-byte unchanged.

@@ -77,6 +77,21 @@ VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 PYTHON_SITE = str(Path(yaml.__file__).resolve().parent.parent)
 
 
+def load_verdict_shape_module():
+    """Load the F35/F36 predicate helper for non-vacuity assertions."""
+    path = BUNDLE / "scripts" / "_lib" / "verdict_shape.py"
+    spec = importlib.util.spec_from_file_location("_verdict_shape_agy_fixture", path)
+    if spec is None or spec.loader is None:
+        raise RuntimeError("could not load verdict_shape helper")
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[spec.name] = module
+    spec.loader.exec_module(module)
+    return module
+
+
+strip_bounded_leading_preamble = load_verdict_shape_module().strip_bounded_leading_preamble
+
+
 def load_agy_transcript_module():
     """Load the helper directly for deterministic #212 path-race probes."""
     path = BUNDLE / "scripts" / "_lib" / "agy_transcript.py"
@@ -447,7 +462,7 @@ Approve
 '''
 if mode == "multiplexed_bad_frontmatter":
     terminal = terminal.replace("role: peer", "role: adversarial")
-if mode == "multiplexed_self_referential_authprose":
+if mode.startswith("multiplexed_self_referential_authprose"):
     # Issue #198: a COMPLETED self-referential review whose own prose (and
     # agent-loop narration) quote the exact auth-failure shapes it is
     # reviewing. Those strings are review CONTENT, not a provider startup
@@ -484,6 +499,61 @@ prefix = [
 if mode == "multiplexed_self_referential_authprose":
     prefix = [
         "I will inspect the auth-unavailable classification path.",
+        "I will confirm login required and credentials unavailable stay fatal on stderr and the log.",
+    ]
+elif mode == "multiplexed_self_referential_authprose_narrated":
+    # Issue #198 POST-BOARD CORRECTION (maintainer falsification pass,
+    # finding P1-B). Identical to the case above in every respect EXCEPT the
+    # length of the first planner narration: 65 ordinary lines instead of 2.
+    #
+    # That single change defeated the bounded-preamble heuristic that
+    # agy_stdout_is_review_stream() relied on (64 nonblank lines / 6000
+    # chars), so the stdout stopped reading as a "review stream", the AGY
+    # fatal-stream scan matched the reviewer's own auth prose, forced
+    # exit_code=1, and the `exit_code -eq 0` guard on transcript-final
+    # capture suppressed an ALREADY-BINDABLE terminal transcript. The
+    # dispatch reported auth-unavailable for a completed review.
+    #
+    # The fix is an ORDERING change, not a bigger bound: securely bound
+    # transcript-final capture is attempted BEFORE the fatal-stream scan, and
+    # a successfully bound terminal transcript withdraws stdout from that
+    # scan. Recovery therefore no longer depends on preamble size at all.
+    #
+    # NON-VACUITY vs the COMPANION #217 fix. The #217 correction makes the TEXT
+    # predicate structural, so plain long narration is now recoverable by text
+    # alone and would no longer isolate the ordering defect. The quoted prior
+    # verdict below restores isolation: it gives this stdout TWO independently
+    # valid top-level candidate documents, so the text predicate correctly fails
+    # CLOSED on ambiguity and CANNOT rescue this stream. Only the STRUCTURED
+    # transcript can — it selects the unique tool-call-free MODEL/DONE terminal
+    # row by row structure, never by text position — and that is reachable only
+    # if capture is attempted BEFORE the fatal-stream scan. This case therefore
+    # fails against the pre-correction wrapper for the ORDERING reason alone.
+    quoted_prior = '''---
+phase: B.1
+role: peer
+family: gemini
+deliverable_id: agy-substrate-fixture
+status: completed
+evidence_labels_used:
+  - static-inspection
+---
+# Quoted earlier verdict that I am NOT re-issuing
+
+## Verdict
+
+Approve
+'''
+    narration = [
+        f"Step {i:02d}: reading the health-classifier surface and taking notes."
+        for i in range(1, 65)
+    ]
+    prefix = [
+        "\n".join(
+            ["I will inspect the auth-unavailable classification path."]
+            + narration
+            + ["For context, the previous round's verdict read:", quoted_prior]
+        ),
         "I will confirm login required and credentials unavailable stay fatal on stderr and the log.",
     ]
 rows = [
@@ -1571,7 +1641,11 @@ def case_transcript_final_sidecar(tmp: Path, agy_bin: Path) -> None:
     passed("transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed")
 
 
-def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -> None:
+def case_transcript_final_self_referential_authprose(
+    tmp: Path,
+    agy_bin: Path,
+    mode: str = "multiplexed_self_referential_authprose",
+) -> None:
     """Issue #198 (input-provenance) — THE LOAD-BEARING #198 FIX VERIFIER.
 
     A COMPLETED self-referential review whose own prose and agent-loop
@@ -1592,9 +1666,21 @@ def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -
 
     Contrast with the auth_stdout_only_startup stub mode, which is a NEGATIVE
     over-permissiveness guard and passes with or without the fix (B.1 review
-    finding P2-2). Do not read that case as evidence the fix works."""
-    reviews = tmp / "transcript-final-authprose" / "reviews"
-    home = tmp / "transcript-final-authprose" / "home"
+    finding P2-2). Do not read that case as evidence the fix works.
+
+    POST-BOARD CORRECTION (maintainer falsification pass, finding P1-B): this
+    case only ever carried TWO prose-prefix rows, so it passed while recovery
+    still depended on the bounded-preamble heuristic. The
+    ``multiplexed_self_referential_authprose_narrated`` scope below is the
+    non-vacuous companion: 65 narration lines, which the heuristic rejected.
+    It fails against the pre-correction wrapper and passes only once
+    transcript-final capture is attempted BEFORE the fatal-stream scan."""
+    scope = "transcript-final-authprose"
+    if mode != "multiplexed_self_referential_authprose":
+        scope = "transcript-final-authprose-narrated"
+    label = scope
+    reviews = tmp / scope / "reviews"
+    home = tmp / scope / "home"
     intent, result, prompt, artifact = make_intent(reviews)
     proc = invoke_wrapper(
         intent=intent,
@@ -1602,16 +1688,16 @@ def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -
         prompt=prompt,
         artifact=artifact,
         agy_bin=agy_bin,
-        mode="multiplexed_self_referential_authprose",
+        mode=mode,
         extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
         test_mode=False,
         use_path_binary=True,
     )
     if proc.returncode != 0:
-        fail("self-referential-authprose wrapper exit", f"expected zero, got {proc.returncode}", proc)
+        fail(f"{label} wrapper exit", f"expected zero, got {proc.returncode}", proc)
     entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
     if not isinstance(entry, dict):
-        fail("self-referential-authprose result", "expected one result row", proc)
+        fail(f"{label} result", "expected one result row", proc)
     problems: list[str] = []
     if entry.get("status") != "completed":
         problems.append(f"status={entry.get('status')!r} (auth-shaped review prose must not fail the review)")
@@ -1631,10 +1717,46 @@ def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -
             problems.append("recovered artifact is not the self-referential review prose")
     else:
         problems.append("recovered artifact missing")
+    if mode.endswith("_narrated"):
+        # NON-VACUITY (post-board finding P1-B). Two independent properties must
+        # hold, or this case stops isolating the ORDERING defect:
+        #   1. the leading narration genuinely exceeds the 64-nonblank-line cap
+        #      the pre-correction review-stream heuristic depended on; and
+        #   2. the TEXT predicate cannot rescue this stdout even after the
+        #      companion #217 correction (it is ambiguous by construction), so
+        #      the recovery asserted above can only have come from the securely
+        #      bound STRUCTURED transcript reached before the fatal-stream scan.
+        raw_rel = str(entry.get("raw_output_path") or "")
+        raw_file = ROOT / raw_rel if raw_rel else None
+        if not raw_file or not raw_file.is_file():
+            problems.append("narrated non-vacuity: raw stdout capture not found")
+        else:
+            raw_text = raw_file.read_text(encoding="utf-8", errors="replace")
+            head = raw_text.split("---\n", 1)[0]
+            nonblank = len([ln for ln in head.splitlines() if ln.strip()])
+            if nonblank <= 64:
+                problems.append(
+                    "narrated non-vacuity: leading narration must exceed the "
+                    f"64-nonblank-line preamble cap (got {nonblank})"
+                )
+            if strip_bounded_leading_preamble(
+                raw_text, max_lines=64, max_chars=6000
+            )[1].get("preamble_stripped"):
+                problems.append(
+                    "narrated non-vacuity: the pre-correction 64/6000 caps "
+                    "already accepted this stdout"
+                )
+            _st, _meta = strip_bounded_leading_preamble(raw_text, require_h1=True)
+            if _meta.get("preamble_stripped"):
+                problems.append(
+                    "narrated non-vacuity: the TEXT predicate still recovers this "
+                    "stdout, so the case does not isolate the ordering fix "
+                    f"(reason={_meta.get('preamble_strip_reason')!r})"
+                )
     if problems:
-        fail("self-referential-authprose", "; ".join(problems), proc)
+        fail(label, "; ".join(problems), proc)
     shutil.rmtree(home, ignore_errors=True)
-    passed("self-referential-authprose: completed review recovered, not misclassified auth-unavailable")
+    passed(f"{label}: completed review recovered, not misclassified auth-unavailable")
 
 
 def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
@@ -2139,6 +2261,13 @@ def main() -> int:
         # reverted. The paired negative guard (auth_stdout_only_startup, which
         # does NOT verify the fix) is dispatched further down.
         case_transcript_final_self_referential_authprose(tmp, agy_bin)
+        # POST-BOARD CORRECTION (finding P1-B), non-vacuous companion: the same
+        # completed self-referential review behind 65 narration lines, which the
+        # bounded-preamble heuristic rejected. Proves recovery no longer depends
+        # on preamble size — capture is attempted BEFORE the fatal-stream scan.
+        case_transcript_final_self_referential_authprose(
+            tmp, agy_bin, mode="multiplexed_self_referential_authprose_narrated"
+        )
         case_auth_status_log_isolation(tmp, agy_bin)
         case_log_replacement_after_capture(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)

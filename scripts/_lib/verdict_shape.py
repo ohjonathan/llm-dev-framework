@@ -294,13 +294,192 @@ def _has_h1_heading(body: str) -> bool:
     return False
 
 
+_FENCE_LINE = re.compile(r"^[ \t]{0,3}(?P<marker>`{3,}|~{3,})[ \t]*(?P<info>.*?)[ \t]*$")
+
+# Resource guard, NOT a shape heuristic. A stream with more top-level `---`
+# delimiters than this is not classified line-by-line (each candidate costs a
+# full-suffix classification); the extraction fails CLOSED instead. Real
+# transcripts carry a handful of standalone `---` lines, so this never
+# discriminates against long narration — only against pathological input.
+_MAX_DOCUMENT_CANDIDATES = 200
+
+
+def _fenced_code_mask(bare: list) -> list:
+    """Mark which lines sit OUTSIDE a fenced code block.
+
+    A CommonMark-subset fence machine: a fence opens on ```` ``` ````/`~~~`
+    (3+ markers, up to 3 leading spaces; a backtick fence's info string may not
+    contain a backtick) and closes on a same-character marker of at least the
+    opening length with an empty info string. Fence delimiter lines and their
+    contents are marked False.
+
+    An UNCLOSED fence masks everything after it. That is deliberate: a stream
+    whose fence never terminates cannot be told apart from tool output that
+    swallowed the rest of the transcript, so nothing inside it is eligible.
+    """
+    mask = [True] * len(bare)
+    open_char: Optional[str] = None
+    open_len = 0
+    for i, line in enumerate(bare):
+        m = _FENCE_LINE.match(line)
+        if open_char is None:
+            if m:
+                marker = m.group("marker")
+                info = m.group("info") or ""
+                if marker[0] == "~" or "`" not in info:
+                    open_char = marker[0]
+                    open_len = len(marker)
+                    mask[i] = False
+            continue
+        mask[i] = False
+        if m:
+            marker = m.group("marker")
+            if (
+                marker[0] == open_char
+                and len(marker) >= open_len
+                and not (m.group("info") or "").strip()
+            ):
+                open_char = None
+                open_len = 0
+    return mask
+
+
+def extract_final_verdict_document(
+    text: str,
+    *,
+    require_h1: bool = False,
+) -> Tuple[str, Dict[str, Any]]:
+    r"""Extract the single valid F35 verdict document out of a narrated stream.
+
+    POST-BOARD CORRECTION (Issue #217, maintainer falsification pass, finding
+    P1-A). This REPLACES the bounded-preamble allowlist on the shipped
+    classification path. That allowlist rejected a preamble over 64 nonblank
+    lines, over 6000 characters, or containing any line opening with `#`,
+    ```` ``` ````, or `~~~` — so it still dropped the transcript shapes issue
+    #217 actually documents (102-line narrations, multi-kilobyte narrations,
+    and narration containing markdown headings or fenced tool output). Widening
+    the caps only moved the failure threshold; it never closed the issue.
+
+    This extractor has NO preamble size or lexical allowlist at all. It works
+    on the stream's BLOCK STRUCTURE:
+
+      1. A fenced-code mask is computed over the whole stream, so `#` headings
+         and fenced tool output in narration are simply not document
+         boundaries — they are no longer fatal.
+      2. Every standalone `---` line OUTSIDE a fenced block is a candidate
+         document start. Each candidate's full byte suffix is classified
+         through `classify_verdict_shape` (the same gate the caller applies).
+      3. Exactly ONE candidate may classify as `verdict_shaped`.
+
+    Security properties, all retained or strengthened relative to the caps:
+
+      * AMBIGUITY fails CLOSED. Two or more independently valid candidate
+        documents return the input unstripped with a `multiple candidate`
+        reason. The old caps had no such rule — they took the FIRST `---` and
+        left ambiguity to the caller.
+      * TOOL-OUTPUT IMPERSONATION fails CLOSED, and now for a structural
+        reason rather than a lexical one. A verdict smuggled inside a
+        ```` ``` ````/`~~~` block is masked out, so it is never a candidate; if
+        it is the only verdict in the stream, nothing is promoted. An unclosed
+        fence masks the remainder of the stream for the same reason.
+      * TRUNCATION fails CLOSED. A candidate is accepted only if its byte
+        suffix is a COMPLETE F35 document (closing frontmatter fence, H1 when
+        `require_h1`, `## Verdict`, bare verdict word). A cut-off stream has no
+        accepted candidate.
+      * NO FABRICATION. The returned bytes are always an exact byte suffix of
+        the input (the keepends line list is sliced, never rewritten), so the
+        promoted artifact is provably a substring of the captured transcript.
+
+    HONEST SCOPE — what this is NOT. The B.1/maintainer review asked for
+    extraction of OpenCode's *structured final assistant event* (`opencode run
+    --format json`). That is NOT what this does, and the argv is unchanged. See
+    the Issue #217 note in docs/ and the fix summary: the JSON event schema is
+    not observable from this repo, the only captured `run --help` is from
+    OpenCode 1.17.9 while 1.18.4 is what is installed, and `docs/specs/
+    i205-sboxfs-spec.md` plus the `historical-compat` fixture make any OpenCode
+    argv change a fail-closed violation of a frozen contract. A parser written
+    against a guessed event schema, validated by a stub emitting that same
+    guess, would prove nothing. This extractor is provider-agnostic and needs
+    no CLI capability that has not been observed.
+    """
+    if not isinstance(text, str):
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "non-string input",
+        }
+    lines = text.splitlines(keepends=True)
+    bare = text.splitlines()
+    first_nonblank = next((i for i, ln in enumerate(bare) if ln.strip()), None)
+    if first_nonblank is None:
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "empty input",
+        }
+    mask = _fenced_code_mask(bare)
+    open_indexes = [i for i, ln in enumerate(bare) if _FRONTMATTER_OPEN.match(ln)]
+    if len(open_indexes) > _MAX_DOCUMENT_CANDIDATES:
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "too many candidate document boundaries",
+        }
+    accepted = []
+    fenced_seen = 0
+    for i in open_indexes:
+        if not mask[i]:
+            fenced_seen += 1
+            continue
+        suffix = "".join(lines[i:])
+        if classify_verdict_shape(suffix, require_h1=require_h1).get("shape") == "verdict_shaped":
+            accepted.append(i)
+    if len(accepted) > 1:
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": (
+                "ambiguous: multiple candidate verdict documents "
+                f"({len(accepted)})"
+            ),
+        }
+    if not accepted:
+        reason = "no top-level verdict document"
+        if fenced_seen:
+            reason = "candidate verdict document appears only inside a code fence"
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": reason,
+        }
+    idx = accepted[0]
+    if idx == first_nonblank:
+        # Preserve the historical contract: an artifact that already begins with
+        # its frontmatter is NOT a promotion-by-strip, and callers branch on
+        # `preamble_stripped` to choose the promotion path and caveat wording.
+        return text, {
+            "preamble_stripped": False,
+            "preamble_strip_reason": "frontmatter already first",
+        }
+    return "".join(lines[idx:]), {
+        "preamble_stripped": True,
+        "preamble_stripped_lines": idx,
+        "preamble_strip_reason": "leading narration removed by final-document extraction",
+    }
+
+
 def strip_bounded_leading_preamble(
     text: str,
     *,
-    max_lines: int = 64,
-    max_chars: int = 6000,
+    max_lines: Optional[int] = None,
+    max_chars: Optional[int] = None,
+    require_h1: bool = False,
 ) -> Tuple[str, Dict[str, Any]]:
-    r"""Strip a bounded leading prose preamble before YAML frontmatter.
+    r"""Strip a leading narration preamble before YAML frontmatter.
+
+    POST-BOARD CORRECTION (finding P1-A): with no explicit caps — which is how
+    every shipped dispatch call site invokes this — the work is delegated to
+    `extract_final_verdict_document`, a structural, size-unbounded,
+    fence-aware, ambiguity-rejecting extraction. The LEGACY bounded algorithm
+    documented below runs ONLY when a caller passes `max_lines`/`max_chars`
+    explicitly, which in-repo is exclusively the fixtures that assert what the
+    historical 8/500 and 64/6000 caps used to reject. Those assertions are the
+    non-vacuity record for this correction; they are not a live code path.
 
     (Raw docstring: the line-ending discussion below quotes backslash
     escapes literally.)
@@ -376,6 +555,11 @@ def strip_bounded_leading_preamble(
     helper self-sufficient instead of dependent on caller-side
     normalization.
     """
+    if max_lines is None and max_chars is None:
+        return extract_final_verdict_document(text, require_h1=require_h1)
+    # ---- LEGACY bounded algorithm (explicit caps only; see docstring) -------
+    max_lines = 64 if max_lines is None else max_lines
+    max_chars = 6000 if max_chars is None else max_chars
     if not isinstance(text, str):
         return text, {
             "preamble_stripped": False,

@@ -3460,7 +3460,12 @@ preamble_meta = {
     "preamble_strip_reason": "",
 }
 if "strip-preamble" in modes:
-    text, preamble_meta = strip_bounded_leading_preamble(text)
+    # P1-A: candidate selection must use the SAME contract the caller is about
+    # to apply, so a require-h1 caller cannot have a non-H1 candidate chosen
+    # for it and then rejected.
+    text, preamble_meta = strip_bounded_leading_preamble(
+        text, require_h1=("require-h1" in modes)
+    )
 result = classify_verdict_shape(text, require_h1=("require-h1" in modes))
 # When an output path is provided, persist the normalized bytes that
 # were just classified (the promotion caller writes exactly what passed
@@ -3517,16 +3522,19 @@ predicate_bool_field() {
   printf '%s' "$json" | python3 -c 'import json,sys; field=sys.argv[1]; doc=json.loads(sys.stdin.read()); print("true" if doc.get(field) is True else "false")' "$field"
 }
 
+# Write the exact bytes the F36 gate accepted. The extraction MUST be invoked
+# with the same require_h1 contract the gate used, or the written bytes could
+# differ from the classified ones. Callers pass the mode they classified with.
 write_promotable_raw_transcript() {
-  local in_path="$1" out_path="$2"
-  python3 - "$bundle" "$in_path" "$out_path" <<'PY'
+  local in_path="$1" out_path="$2" require_h1="${3:-0}"
+  python3 - "$bundle" "$in_path" "$out_path" "$require_h1" <<'PY'
 import sys
 from pathlib import Path
-bundle_path, in_path, out_path = sys.argv[1:4]
+bundle_path, in_path, out_path, require_h1 = sys.argv[1:5]
 sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
 from verdict_shape import strip_bounded_leading_preamble
 text = Path(in_path).read_text(encoding="utf-8", errors="replace")
-text, _meta = strip_bounded_leading_preamble(text)
+text, _meta = strip_bounded_leading_preamble(text, require_h1=(require_h1 == "1"))
 Path(out_path).write_text(text, encoding="utf-8")
 PY
 }
@@ -3578,6 +3586,86 @@ agy_stdout_is_review_stream() {
   local shape_json
   shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble,require-h1)"
   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+}
+
+# Issue #198 POST-BOARD CORRECTION (maintainer falsification pass, finding
+# P1-B). agy_stdout_is_review_stream() above is a BOUNDED HEURISTIC: it only
+# recognizes a multiplexed review whose leading narration fits the F36 preamble
+# caps. 65 ordinary narration lines defeated it, so the fatal-stream scan read
+# the reviewer's own auth prose, forced exit_code=1, and the `exit_code -eq 0`
+# guard on transcript-final capture then suppressed an ALREADY-BINDABLE
+# terminal transcript. A completed review was reported auth-unavailable.
+#
+# The correction is the ORDERING the original #198/#212 contract asked for —
+# "recover multiplexed transcript-final output BEFORE classifying provider
+# failure" — not a larger bound. This probe attempts the securely bound
+# transcript-final capture FIRST, using the CLI's own genuine exit status (not a
+# wrapper-forced one), and a successful bind withdraws stdout from the
+# fatal-stream scan. Recovery therefore no longer depends on preamble size.
+#
+# WHY THIS CANNOT OVER-RECOVER. The probe is not a text heuristic: it delegates
+# to scripts/_lib/agy_transcript.py capture, which must (a) parse a conversation
+# id out of the WRAPPER-OWNED log, (b) open the home-state transcript through
+# fd-rooted, no-follow, identity-checked directory handles, (c) reconstruct raw
+# stdout from the transcript's planner responses and match it EXACTLY (any
+# truncation or unbound narration → raw-reconstruction-mismatch), (d) select
+# exactly ONE tool-call-free MODEL/DONE terminal response and fail closed on
+# ambiguity, tool-call impersonation, or a terminal that is not last, and
+# (e) validate that terminal against F35 plus the dispatch intent's
+# phase/role/family/deliverable_id. A genuine startup auth/listener/filesystem/
+# flag-drift failure produces no conversation and no transcript, so the probe
+# cannot bind and stdout stays fully subject to the fatal-stream scan. STDERR
+# and the wrapper-owned LOG are never withdrawn from that scan by this probe.
+agy_transcript_final_probe_ran=0
+agy_transcript_final_probe_ok=0
+agy_transcript_final_probe_diag=""
+agy_transcript_final_probe_reason=""
+
+agy_probe_transcript_final() {
+  [[ "$agy_transcript_final_probe_ran" == "1" ]] && return 0
+  [[ "$family" == "gemini" && "${gemini_via_agy_substrate:-0}" == "1" ]] || return 0
+  # The CLI's OWN exit status, read before any wrapper-forced demotion. This is
+  # the load-bearing ordering property: the fatal-stream scan has not run yet.
+  [[ $exit_code -eq 0 ]] || return 0
+  [[ "$primary_detected_429" != "true" ]] || return 0
+  [[ -f "$raw_stdout" ]] || return 0
+  # Only a NON-substantive raw stream needs recovery; a directly verdict-shaped
+  # stdout keeps its existing raw_stdout provenance untouched.
+  is_substantive_raw_output "$raw_stdout" && return 0
+  agy_transcript_final_probe_ran=1
+  if [[ -z "$intent_dispatch_phase" ]]; then
+    agy_transcript_final_probe_reason="dispatch-intent phase missing"
+    return 0
+  fi
+  if [[ -n "$receipt_phase" && "$receipt_phase" != "$intent_dispatch_phase" ]]; then
+    agy_transcript_final_probe_reason="receipt phase '$receipt_phase' disagrees with dispatch-intent phase '$intent_dispatch_phase'"
+    return 0
+  fi
+  if [[ "$agy_log_file_supported" != "1" \
+     || -z "${agy_dispatch_log_path_abs:-}" \
+     || ! -f "$agy_dispatch_log_path_abs" \
+     || -z "${HOME:-}" ]]; then
+    agy_transcript_final_probe_reason="wrapper log or HOME missing"
+    return 0
+  fi
+  agy_transcript_final_probe_diag="$(python3 "$bundle/scripts/_lib/agy_transcript.py" capture \
+    --artifact-root "$rb_lexical_abs" \
+    --evidence-dir "$raw_abs_dir" \
+    --raw "$raw_stdout" \
+    --agy-log "$agy_dispatch_log_path_abs" \
+    --sidecar "$raw_abs_dir/${capture_id}.agy-final.md" \
+    --home "$HOME" \
+    --started-ns "$attempt_started_ns" \
+    --phase "$intent_dispatch_phase" \
+    --role "$lens" \
+    --family "$canonical_family" \
+    --deliverable-id "$intent_deliverable_id" 2>/dev/null || true)"
+  if [[ "$(printf '%s' "$agy_transcript_final_probe_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("promoted") else "false")' 2>/dev/null || printf 'false')" == "true" ]]; then
+    agy_transcript_final_probe_ok=1
+  else
+    agy_transcript_final_probe_reason="$(printf '%s' "$agy_transcript_final_probe_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("reason", "capture-invalid"))' 2>/dev/null || printf 'capture-invalid')"
+  fi
+  return 0
 }
 
 # Issue #122 (tactical half): route one provider-CLI attempt either
@@ -3907,6 +3995,12 @@ fi
 # the M5 capacity classifier above so the existing fallback chain
 # still triggers honestly. F5, F6, F10, and F17 fixtures exercise
 # these paths.
+# Issue #198 POST-BOARD CORRECTION (finding P1-B): attempt the securely bound
+# transcript-final capture BEFORE the fatal-stream scan, so the scan can never
+# pre-empt an already-bindable terminal transcript. See
+# agy_probe_transcript_final() for why this cannot over-recover.
+agy_probe_transcript_final
+
 agy_fatal_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   # Issue #198: AGY's dispatch STDOUT is the (possibly multiplexed) model
@@ -3919,6 +4013,12 @@ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
   # failures — which never produce a review stream — remain fatal.
   _agy_fatal_stdout="$raw_stdout"
   if [[ -f "$raw_stdout" ]] && agy_stdout_is_review_stream "$raw_stdout"; then
+    _agy_fatal_stdout=""
+  fi
+  # POST-BOARD CORRECTION (P1-B): a SECURELY BOUND terminal transcript is
+  # positive proof this stdout is review output, independent of preamble size.
+  # It withdraws only the STDOUT contribution; stderr and the log still decide.
+  if [[ "$agy_transcript_final_probe_ok" == "1" ]]; then
     _agy_fatal_stdout=""
   fi
   if class="$(agy_dispatch_fatal_class "$_agy_fatal_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
@@ -4194,59 +4294,40 @@ fi
 # reconstruct raw stdout from transcript_full planner responses exactly, and
 # validate the final terminal MODEL response against F35 plus the intent.
 # A missing/unsafe transcript simply falls through to the existing F35 failure.
-if [[ "$family" == "gemini" \
-   && "$gemini_via_agy_substrate" == "1" \
-   && $exit_code -eq 0 \
-   && "$primary_detected_429" != "true" \
-   && -f "$raw_stdout" ]] && ! is_substantive_raw_output "$raw_stdout"; then
-  if [[ -z "$intent_dispatch_phase" ]]; then
-    problems+=("AGY transcript-final recovery unavailable: dispatch-intent phase missing")
-  elif [[ -n "$receipt_phase" && "$receipt_phase" != "$intent_dispatch_phase" ]]; then
-    problems+=("AGY transcript-final recovery unavailable: receipt phase '$receipt_phase' disagrees with dispatch-intent phase '$intent_dispatch_phase'")
-  elif [[ "$agy_log_file_supported" == "1" \
-     && -n "${agy_dispatch_log_path_abs:-}" \
-     && -f "$agy_dispatch_log_path_abs" \
-     && -n "${HOME:-}" ]]; then
-    _agy_final_sidecar="$raw_abs_dir/${capture_id}.agy-final.md"
-    _agy_final_diag="$(python3 "$bundle/scripts/_lib/agy_transcript.py" capture \
-      --artifact-root "$rb_lexical_abs" \
-      --evidence-dir "$raw_abs_dir" \
-      --raw "$raw_stdout" \
-      --agy-log "$agy_dispatch_log_path_abs" \
-      --sidecar "$_agy_final_sidecar" \
-      --home "$HOME" \
-      --started-ns "$attempt_started_ns" \
-      --phase "$intent_dispatch_phase" \
-      --role "$lens" \
-      --family "$canonical_family" \
-      --deliverable-id "$intent_deliverable_id" 2>/dev/null || true)"
-    _agy_final_promoted="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("promoted") else "false")' 2>/dev/null || printf 'false')"
-    if [[ "$_agy_final_promoted" == "true" ]]; then
-      agy_transcript_final_path="$agy_transcript_final_path_rel"
-      agy_transcript_final_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sidecar_sha256", ""))')"
-      agy_transcript_capture_log_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("agy_log_sha256", ""))')"
-      agy_transcript_full_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_sha256", ""))')"
-      agy_transcript_conversation_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conversation_sha256", ""))')"
-      agy_transcript_planner_response_count="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("planner_response_count", ""))')"
-      agy_transcript_raw_reconstruction_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("raw_reconstruction_sha256", ""))')"
-      agy_transcript_final_protocol="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
-      agy_transcript_final_phase="$intent_dispatch_phase"
-      # Fixture-only race seam: production dispatches ignore this environment
-      # variable.  It lets the deterministic substrate fixture replace the
-      # wrapper-owned log exactly after the secure capture and before the
-      # binding-time hash comparison.
-      if [[ "$test_mode" -eq 1 && -n "${LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK:-}" ]]; then
-        if ! "$LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK" "$agy_dispatch_log_path_abs"; then
-          artifact_status="failed"
-          problems+=("AGY transcript-final test capture hook failed")
-        fi
+#
+# POST-BOARD CORRECTION (finding P1-B): the capture itself no longer happens
+# HERE. It already ran in agy_probe_transcript_final(), BEFORE the fatal-stream
+# scan, so the scan could not pre-empt an already-bindable terminal transcript.
+# This block only CONSUMES that single capture — re-running it would collide
+# with the sidecar the probe already created. The gate is therefore "the probe
+# ran" rather than the post-scan `exit_code -eq 0`, which is exactly the
+# suppression the review reproduced; the probe's own entry conditions still
+# require the CLI's genuine exit 0, no 429, and a non-substantive raw stream.
+if [[ "$agy_transcript_final_probe_ran" == "1" ]]; then
+  if [[ "$agy_transcript_final_probe_ok" == "1" ]]; then
+    _agy_final_diag="$agy_transcript_final_probe_diag"
+    agy_transcript_final_path="$agy_transcript_final_path_rel"
+    agy_transcript_final_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sidecar_sha256", ""))')"
+    agy_transcript_capture_log_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("agy_log_sha256", ""))')"
+    agy_transcript_full_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_sha256", ""))')"
+    agy_transcript_conversation_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conversation_sha256", ""))')"
+    agy_transcript_planner_response_count="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("planner_response_count", ""))')"
+    agy_transcript_raw_reconstruction_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("raw_reconstruction_sha256", ""))')"
+    agy_transcript_final_protocol="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
+    agy_transcript_final_phase="$intent_dispatch_phase"
+    # Fixture-only race seam: production dispatches ignore this environment
+    # variable.  It lets the deterministic substrate fixture replace the
+    # wrapper-owned log after the secure capture and before the binding-time
+    # hash comparison.  The capture now happens earlier (P1-B), but the binding
+    # is still downstream of this hook, so the race it models is unchanged.
+    if [[ "$test_mode" -eq 1 && -n "${LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK:-}" ]]; then
+      if ! "$LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK" "$agy_dispatch_log_path_abs"; then
+        artifact_status="failed"
+        problems+=("AGY transcript-final test capture hook failed")
       fi
-    else
-      _agy_final_reason="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("reason", "capture-invalid"))' 2>/dev/null || printf 'capture-invalid')"
-      problems+=("AGY transcript-final recovery unavailable: $_agy_final_reason")
     fi
   else
-    problems+=("AGY transcript-final recovery unavailable: wrapper log or HOME missing")
+    problems+=("AGY transcript-final recovery unavailable: ${agy_transcript_final_probe_reason:-capture-invalid}")
   fi
 fi
 
