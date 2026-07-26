@@ -265,7 +265,7 @@ deliverable.
 
 | Action | Performed in session? | Deferred to maintainer? | Evidence reference |
 |-----------------|------------------------|--------------------------|--------------------|
-| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: `bcf3bbe` (revision 1), `eee01b3` (revision 2), `0e8146d` (revision 3), plus the additive revision-4 + closeout commit that adds this file. All three review targets remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated. Authorized by the Lane D orchestrator prompt. |
+| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: the three reviewed targets `bcf3bbe` (revision 1), `eee01b3` (revision 2) and `0e8146d` (revision 3), plus **four** additive closeout commits — `3daa350` (RFC revision 4 + lifecycle artifacts + this file), `132aa73` (Ontos closeout log + scope-lock widening), `56a32b2` (four-run `verify-all` disclosure) and the commit carrying this row. All three review targets remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated. Authorized by the Lane D orchestrator prompt. |
 | `git tag` | no | yes | Not authorized; no tag exists for this deliverable. |
 | `git push` | no | yes | Explicitly forbidden by the Lane D orchestrator prompt; the branch is local-only. |
 | GitHub release | no | yes | Not authorized; no release drafted. |
