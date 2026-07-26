@@ -1,0 +1,91 @@
+results:
+- dispatch_id: wave-1-dispatch-controls-d2-codex-adv
+  capture_id: wave-1-dispatch-controls-d2-codex-adv.r1.c20260726T033919Z.1905.20c2a163c70df37ed207d98085dbaf6b
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-d2-codex-adv.r1.c20260726T033919Z.1905.20c2a163c70df37ed207d98085dbaf6b.md
+  prompt_sha256: sha256:14119250862af99ce306140306a97d9cc44329d4921490fdd4e236328099d559
+  stdin_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-d2-codex-adv.r1.c20260726T033919Z.1905.20c2a163c70df37ed207d98085dbaf6b.md
+  stdin_sha256: sha256:14119250862af99ce306140306a97d9cc44329d4921490fdd4e236328099d559
+  exit_code: 0
+  started_at: '2026-07-26T03:39:19Z'
+  ended_at: '2026-07-26T03:43:48Z'
+  raw_output_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-d2-codex-adv.r1.c20260726T033919Z.1905.20c2a163c70df37ed207d98085dbaf6b.raw.txt
+  raw_output_hash: sha256:76be703c118306e05e2c15b49e9fd344de988edbaf2b913ff8afbeb01e602b3c
+  stderr_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-d2-codex-adv.r1.c20260726T033919Z.1905.20c2a163c70df37ed207d98085dbaf6b.stderr.txt
+  stderr_hash: sha256:61ee8a22c2e09eebac274ae394921d4ef46fa97c36434502ac40a9705a385f74
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-dispatch-controls/D.2-codex-adversarial.md
+  artifact_sha256: sha256:1df421b6beb004197b5bffc0133b7ac89686d98e14ad3b126f238cd0780bd558
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T03:39:19Z'
+    ended_at: '2026-07-26T03:43:48Z'
+    detected_429: false
+    stderr_tail_200: 'urrent corpus catches that mutation.
+
+      +
+
+      +No additional P1/P2 was reproduced beyond the optional pre-spend gate above.
+
+      +
+
+      +## Verdict
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      94,289'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

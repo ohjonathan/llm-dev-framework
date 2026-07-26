@@ -1,0 +1,90 @@
+results:
+- dispatch_id: wave-1-dispatch-controls-d5-codex-verifier
+  capture_id: wave-1-dispatch-controls-d5-codex-verifier.r1.c20260726T044016Z.98670.bb1af19d63e32843f6d61ff9335de739
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: verifier
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-d5-codex-verifier.r1.c20260726T044016Z.98670.bb1af19d63e32843f6d61ff9335de739.md
+  prompt_sha256: sha256:17ea8907adc88c5737f051813dbc8c161c351963da3bede56ed0ae5333a5147c
+  stdin_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-d5-codex-verifier.r1.c20260726T044016Z.98670.bb1af19d63e32843f6d61ff9335de739.md
+  stdin_sha256: sha256:17ea8907adc88c5737f051813dbc8c161c351963da3bede56ed0ae5333a5147c
+  exit_code: 0
+  started_at: '2026-07-26T04:40:17Z'
+  ended_at: '2026-07-26T04:44:52Z'
+  raw_output_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-d5-codex-verifier.r1.c20260726T044016Z.98670.bb1af19d63e32843f6d61ff9335de739.raw.txt
+  raw_output_hash: sha256:87a886c81da22db2eaebd71c1b20564d7815310510ba2a2b29870ae19ae827f9
+  stderr_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-d5-codex-verifier.r1.c20260726T044016Z.98670.bb1af19d63e32843f6d61ff9335de739.stderr.txt
+  stderr_hash: sha256:8fd9d2abf5c6b465d87db51c47d7b6d38f56298aa41ca9a0896f93db0efff720
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-dispatch-controls/D.5-codex-verifier.md
+  artifact_sha256: sha256:01efb09ef0bfce0fdbb1c12d4bcbb64fba072ec64651c0f2fef28cec36573ffe
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T04:40:17Z'
+    ended_at: '2026-07-26T04:44:52Z'
+    detected_429: false
+    stderr_tail_200: 'ture. The manifest-integrity boundary is a recorded pre-certification
+      blocker, not an approval of strict-P3 certification.
+
+      +
+
+      +## Verdict
+
+      +
+
+      +Approve
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      67,573'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

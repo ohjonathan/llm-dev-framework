@@ -1,0 +1,34 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/wave-1-dispatch-controls
+deliverable_id: wave-1-dispatch-controls
+strict_p3_claim: false
+review_target_commit: 39b68a0c254c13d1ab3019f6ee30c418cea7a9e6
+review_board_classification:
+  mode: wave_1_dispatch_controls_d5_advisory_provider_limited_two_family_terminal
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: "Wave 1 Lane B (issues #228, #246) D.5 TERMINAL verifier round at 39b68a0c254c13d1ab3019f6ee30c418cea7a9e6, a cumulative target: the corrected lane commit 68b41d5 (direct parent b1aa367, itself parented by the B.1 lane commit 63b3ea3; all in history unmodified) merged onto the post-board Lane A head 55d6cf5. Lane C excluded, held until Lane B integrates. Round 3 of a hard 3-round ceiling; there is NEVER a Round 4, so an unresolved P1 here closes the board with an open finding and a maintainer decision. Round history: B.1 both seats Request changes converging on the #228 budget not being on the provider dispatch path at all and #246's parent-owned wave not being delivered; D.2 split on severity, codex rating the ungated CB-GATE=not-enforced default a P1 after reproducing the bypass through Lane B's own run_auto_dispatch while glm rated it an acceptable P2 residual, with the meta-orchestrator siding with codex and requiring the fix. The author's response: a fail-closed mandatory governing manifest for any review dispatch (exit 64 CB-GATE=no-governing-manifest, keyed on any non-empty --phase or on --append-receipt, with no provider call and no local binary execution), a dual-marker must-fire fixture proving refusal before both the local probe and the provider call, 13 fixture invocation sites migrated off the bypass onto a live within-budget history, a narrow NON-REVIEW-DISPATCH carve-out claimed unreachable from a review dispatch via a two-step chain, the capability probe reordered ahead of CLI binary resolution, and two-phase batch-id binding. #246's parent-owned-wave requirement remains OPEN and explicitly unupgraded. The author discloses one residual limit for adjudication: naming a manifest that records no history still clears the gate, so what was removed is silent omission rather than manifest dishonesty. gemini/AGY is intentionally absent: AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never reversed) and no valid >=1.1.1 build exists locally. Only TWO non-author families can occupy seats, so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification is HELD, and no strict_p3_review_complete is or may be claimed. Author family claude is excluded from every seat; the meta-orchestrator dispatches but occupies no seat. PER-SEAT WORKTREE ISOLATION is in force per the 2026-07-25 maintainer directive, so this intent carries exactly ONE dispatch entry and the wave is reconciled by post-round normalization. Transmission authorized by the maintainer 2026-07-25 for a codex+glm advisory board with certification HELD."
+dispatches:
+  - dispatch_id: wave-1-dispatch-controls-d5-codex-verifier
+    family: codex
+    role: verifier
+    phase: D.5
+    review_mode: verifier
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/wave-1-dispatch-controls/D.5-codex-verifier.md
+    prompt_path: review-board/wave-1-dispatch-controls/prompts/D.5-codex-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 06-review-board-verifier
+    template_version: 1.0.0
+    scope: "TERMINAL D.5 verifier review of Wave 1 Lane B at 39b68a0. This seat filed the D.2 P1 that forced the fail-closed fix, so the disposition is its call. Verify the mandatory-manifest gate at dispatch-family-review.sh:1701-1712 is genuinely unbypassable - probe a non-enum phase, an empty-string phase, a nonexistent manifest path, an unreadable manifest, and --append-receipt without --phase. Reproduce the dual-marker must-fire fixture (case 15: neither FIXTURE_PROBE_MARKER nor FIXTURE_PROVIDER_MARKER on a manifestless review dispatch, no receipt written; 15b the byte-identical control with a manifest) and reproduce the claimed non-vacuity by swapping in the pre-correction wrapper from b1aa367, which should fail on exactly five assertions. Verify the 13 migrated fixture sites now use a LIVE within-budget history that is actually evaluated rather than trivially satisfied. Verify the NON-REVIEW-DISPATCH carve-out has no third door: --append-receipt requires --phase, and --phase requires a manifest, so no manifestless invocation can emit a strict-P3 receipt. Verify the capability-probe reordering precedes every local binary execution including the AGY probes and R-27. Confirm #246 cannot be mistakenly read as closed. THEN RULE DIRECTLY on the author's disclosed limit: naming a manifest that records no history still clears the gate - is that an acceptable boundary for a control governing every later certification wave, or must the gate verify the named manifest actually carries this deliverable's review history? Do NOT run the full verify-all.sh. Write the F35 artifact to the expected_artifact path, LEAVE IT IN PLACE, and self-check with scripts/llm-dev lint-artifact --family codex until exit 0. Emit a BARE `## Verdict` line with exactly one canonical word."
+    status: pending

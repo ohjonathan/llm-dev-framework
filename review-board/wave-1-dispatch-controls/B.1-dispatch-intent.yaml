@@ -1,0 +1,34 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/wave-1-dispatch-controls
+deliverable_id: wave-1-dispatch-controls
+strict_p3_claim: false
+review_target_commit: 31a5417dbfe1e81811597d9459a69a61a36d2ef1
+review_board_classification:
+  mode: wave_1_dispatch_controls_b1_advisory_provider_limited_two_family_per_seat_isolated
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: "Wave 1 Lane B (issues #228, #246) B.1 advisory spec-review at 31a5417dbfe1e81811597d9459a69a61a36d2ef1, a CUMULATIVE target: the scoped lane commit 63b3ea323fbcaa1b776b5d719292fa7c34d853b3 merged onto the post-board Lane A head 55d6cf5 so the board sees the corrected route/verdict-extraction substrate its own artifact depends on (A->B integration order). Lane C is deliberately excluded; it is held until Lane B integrates. gemini/AGY is intentionally absent: AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never reversed) and no valid >=1.1.1 build exists locally. Only TWO non-author families can occupy seats, so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification is HELD, and no strict_p3_review_complete is or may be claimed. Author family claude is excluded from every seat; the meta-orchestrator dispatches but occupies no seat. Hard 3-round ceiling (B.1 -> D.2 -> D.5); there is never a Round 4. PER-SEAT WORKTREE ISOLATION is in force per the 2026-07-25 maintainer directive: each seat runs in its own detached worktree pinned to this target, so this intent carries exactly ONE dispatch entry and the wave is reconciled by post-round normalization. That fragmentation is forced by the wrapper's repo-boundary containment plus the intent-sibling result-file rule, and is recorded as a design input to #246 rather than worked around. Transmission authorized by the maintainer 2026-07-25 for a codex+glm advisory board with certification HELD."
+dispatches:
+  - dispatch_id: wave-1-dispatch-controls-b1-codex-peer
+    family: codex
+    role: peer
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/wave-1-dispatch-controls/B.1-codex-peer.md
+    prompt_path: review-board/wave-1-dispatch-controls/prompts/B.1-codex-peer.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 03-review-board-peer
+    template_version: 1.0.0
+    scope: "Peer review of Wave 1 Lane B at 31a5417 (delta vs 55d6cf5: verify-circuit-breaker.sh +329 bounding the all-new-blocker treadmill for #228; new verify-dispatch-wave.sh +400 and the dispatch_batch_id auto-derivation fix for #246; fixtures and verify-all registration). Falsify: (1) whether the #228 bound is real or relabelled - can a treadmill still evade it via semantically-identical-but-textually-new blocker IDs, a non-blocker budget reset path, or a phase/round boundary that restarts the count (indefinite starvation is P1); (2) whether the single human override is genuinely non-renewing and attributable - try to consume it twice, without attribution, forged, or renewed; (3) whether budgets bind BEFORE the first provider call rather than after spend; (4) whether verify-dispatch-wave.sh PROVES overlap or merely trusts self-declared timestamps (trusting them reproduces the label-only claim #246 exists to remove - P1); (5) batch-id semantics across four states: sequential duplicate, genuinely concurrent siblings sharing one wave id, retry, non-advancing clock; (6) adjudicate whether a parent-owned wave is deliverable under PER-SEAT worktree isolation given the wrapper's repo-boundary containment (dispatch-family-review.sh:1385, realpath escape :2121-2122) and the adopter-root walk-up stopping at each worktree's own .git (adopter_root.py), which refuses a shared ledger path across seats; (7) non-vacuity - neuter each guard and confirm the matching fixture FAILS. Do NOT run the full verify-all.sh. Restore the worktree so git diff 31a5417 is empty. Write the F35 artifact to the expected_artifact path and self-check with scripts/llm-dev lint-artifact --family codex until exit 0. Emit a BARE `## Verdict` line with exactly one canonical word."
+    status: pending

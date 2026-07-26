@@ -1,0 +1,13 @@
+Review completed with verdict: **Request changes**.
+
+Remaining P1: review dispatches can omit both manifest flags, receive `CB-GATE=not-enforced`, and still invoke the provider—making #228 enforcement optional.
+
+Artifact: [D.2-codex-adversarial.md](/Users/Jonathan_Oh/Developer/wt-seat-b-d2-codex/review-board/wave-1-dispatch-controls/D.2-codex-adversarial.md)
+
+Validation:
+
+- Artifact lint: exit 0, `verdict_shaped`
+- Both targeted fixture drivers: exit 0
+- Mutation/masking checks completed
+- `git diff 45acba3`: empty
+- Full `verify-all.sh` was not run

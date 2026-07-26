@@ -1,0 +1,44 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/wave-1-dispatch-controls
+deliverable_id: wave-1-dispatch-controls
+strict_p3_claim: false
+review_target_commit: 31a5417dbfe1e81811597d9459a69a61a36d2ef1
+review_board_classification:
+  mode: wave_1_dispatch_controls_b1_advisory_provider_limited_two_family_per_seat_isolated
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: "Wave 1 Lane B (issues #228, #246) B.1 advisory spec-review at 31a5417dbfe1e81811597d9459a69a61a36d2ef1, a CUMULATIVE target: the scoped lane commit 63b3ea323fbcaa1b776b5d719292fa7c34d853b3 merged onto the post-board Lane A head 55d6cf5 so the board sees the corrected route/verdict-extraction substrate its own artifact depends on (A->B integration order). Lane C is deliberately excluded; it is held until Lane B integrates. gemini/AGY is intentionally absent: AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never reversed) and no valid >=1.1.1 build exists locally. Only TWO non-author families can occupy seats, so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification is HELD, and no strict_p3_review_complete is or may be claimed. Author family claude is excluded from every seat; the meta-orchestrator dispatches but occupies no seat. Hard 3-round ceiling (B.1 -> D.2 -> D.5); there is never a Round 4. PER-SEAT WORKTREE ISOLATION is in force per the 2026-07-25 maintainer directive: each seat runs in its own detached worktree pinned to this target, so this intent carries exactly ONE dispatch entry and the wave is reconciled by post-round normalization. That fragmentation is forced by the wrapper's repo-boundary containment plus the intent-sibling result-file rule, and is recorded as a design input to #246 rather than worked around. Transmission authorized by the maintainer 2026-07-25 for a codex+glm advisory board with certification HELD."
+dispatches:
+  - dispatch_id: wave-1-dispatch-controls-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/wave-1-dispatch-controls/B.1-glm-adversarial.md
+    prompt_path: review-board/wave-1-dispatch-controls/prompts/B.1-glm-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Adversarial review of Wave 1 Lane B at 31a5417 by IN-REPO STATIC INSPECTION ONLY (the opencode sandbox rejects external dirs /tmp and /var; do NOT run mktemp-based fixtures; do not modify any file). Review only the Lane B delta vs 55d6cf5. Attack: (1) whether the #228 treadmill bound is real or relabelled - semantically-identical-but-textually-new blocker IDs, non-blocker budget reset paths, phase/round boundaries restarting the count (indefinite starvation is P1); (2) override integrity - non-renewing, attributable, not forgeable or twice-consumable; (3) whether budgets bind BEFORE provider spend; (4) whether verify-dispatch-wave.sh PROVES overlap or trusts self-declared timestamps (the latter reproduces the label-only claim #246 removes - P1); (5) correct discrimination of concurrent / authorized-sequential / one-seat-retry / legacy-unknown; (6) judgment on whether a parent-owned wave is deliverable under PER-SEAT worktree isolation given the wrapper's repo-boundary containment and the per-worktree adopter root, which refuse a shared cross-seat ledger path; (7) vacuity sweep by reading - name any fixture assertion that cannot fail. These two issues govern every later certification wave, so a weak guard here weakens all subsequent boards. Your verdict MUST be exactly one of the four canonical words Approve | Concur | Request changes | Reject as a BARE `## Verdict` line."
+    status: pending

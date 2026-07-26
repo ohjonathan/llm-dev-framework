@@ -1,0 +1,1935 @@
+diff --git a/examples/circuit-breaker-bound-fixture.sh b/examples/circuit-breaker-bound-fixture.sh
+new file mode 100644
+index 0000000..e02f86f
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixture.sh
+@@ -0,0 +1,102 @@
++#!/usr/bin/env bash
++# circuit-breaker-bound-fixture.sh — deterministic must-fire/must-pass corpus
++# for the V2-I228 (#228) bounded circuit breaker.
++#
++# Drives the REAL production verifier (scripts/verify-circuit-breaker.sh)
++# against synthetic manifest-shaped fixtures and asserts, for each, both the
++# exit code AND a load-bearing diagnostic token. Provider-free and fully
++# deterministic (no network, no timestamps). Exits 0 iff every assertion holds.
++#
++# Proves:
++#   1. An UNBOUNDED new-blocker treadmill is DETECTED and halts (exit 3)
++#      instead of silently "converging" — the core #228 bug.
++#   2. New blocker IDs do NOT reset the budget (the treadmill fixture has
++#      all-new IDs every round yet still exhausts).
++#   3. The attempt budget (failed / aborted / no-verdict) exhausts
++#      independently of the review-cycle budget.
++#   4. Exactly ONE narrow, attributable, non-renewing human override: a
++#      valid single override extends the budget by exactly its grant; a
++#      CONSUMED override grants nothing (non-renewing); a LIST of overrides
++#      is a schema violation.
++#   5. Genuine convergence past the ceiling is never mislabeled exhausted.
++#   6. Legacy behavior is preserved (within-budget stagnation / no-carry-
++#      forward stay exit 0).
++
++set -uo pipefail
++
++bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++CB="$bundle/scripts/verify-circuit-breaker.sh"
++FX="$bundle/examples/circuit-breaker-bound-fixtures"
++LEGACY="$bundle/examples"
++
++failures=0
++pass() { echo "  PASS $*"; }
++fail() { echo "  FAIL $*"; failures=$((failures+1)); }
++
++if ! command -v python3 >/dev/null 2>&1; then echo "circuit-breaker-bound-fixture: SKIP (python3 missing)"; exit 0; fi
++if ! python3 -c "import yaml" >/dev/null 2>&1; then echo "circuit-breaker-bound-fixture: SKIP (pyyaml missing)"; exit 0; fi
++
++# run <fixture> -> sets $rc, $out
++run() {
++  out="$(bash "$CB" "$1" 2>&1)"; rc=$?
++}
++
++# assert_case <label> <fixture> <expected-rc> <expected-substring>
++assert_case() {
++  local label="$1" fixture="$2" want_rc="$3" want_sub="$4"
++  run "$fixture"
++  if [[ "$rc" -ne "$want_rc" ]]; then
++    fail "$label: exit $rc (want $want_rc)"; echo "$out" | sed 's/^/      /' | tail -4; return
++  fi
++  if [[ -n "$want_sub" ]] && ! grep -qF -- "$want_sub" <<<"$out"; then
++    fail "$label: missing diagnostic '$want_sub'"; echo "$out" | sed 's/^/      /' | tail -4; return
++  fi
++  pass "$label (exit $rc; '$want_sub')"
++}
++
++echo "circuit-breaker-bound-fixture: V2-I228 bounded circuit breaker"
++
++# 1 + 2: unbounded all-new treadmill halts on the review-cycle budget.
++assert_case "unbounded-new-id-treadmill-exhausts" \
++  "$FX/treadmill-unbounded-new-ids.yaml" 3 "CB-STATE=exhausted"
++run "$FX/treadmill-unbounded-new-ids.yaml"
++grep -qF "reason=review-cycle-budget" <<<"$out" \
++  && pass "treadmill exhausts on review-cycle-budget (new IDs did not reset it)" \
++  || fail "treadmill wrong reason token"
++
++# 3: attempt budget exhausts on failed/aborted/no-verdict accounting.
++assert_case "attempt-budget-exhausts" \
++  "$FX/treadmill-attempt-budget.yaml" 3 "reason=attempt-budget"
++
++# 4a: a valid single override extends the budget by exactly its grant.
++assert_case "single-override-extends-once" \
++  "$FX/override-extends-once.yaml" 0 "human override active"
++
++# 4b: a CONSUMED override is non-renewing (grants 0) -> still exhausts.
++assert_case "consumed-override-non-renewing" \
++  "$FX/override-consumed-non-renewing.yaml" 3 "reason=review-cycle-budget"
++run "$FX/override-consumed-non-renewing.yaml"
++grep -qF "already consumed" <<<"$out" \
++  && pass "consumed override reported non-renewing" \
++  || fail "consumed override missing non-renewing note"
++
++# 4c: a LIST of overrides is a schema violation (exactly ONE permitted).
++assert_case "multiple-overrides-rejected" \
++  "$FX/override-multiple-rejected.yaml" 1 "must be a single mapping, not a list"
++
++# 5: genuine convergence past the ceiling is not exhausted.
++assert_case "converged-past-ceiling-clean" \
++  "$FX/converged-past-ceiling.yaml" 0 "CONVERGED"
++
++# 6: legacy behavior preserved — within-budget states stay exit 0.
++assert_case "legacy-stagnation-within-budget" \
++  "$LEGACY/cb-fixture-same-ids.yaml" 0 "CB FIRES (stagnation)"
++assert_case "legacy-no-carry-forward-within-budget" \
++  "$LEGACY/cb-fixture-new-ids.yaml" 0 "no carry-forward"
++assert_case "legacy-missing-field-schema" \
++  "$LEGACY/cb-fixture-missing-field.yaml" 1 "missing required field"
++
++echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"
++[[ "$failures" -eq 0 ]] || exit 1
++echo "circuit-breaker-bound-fixture: OK"
++exit 0
+diff --git a/examples/circuit-breaker-bound-fixtures/converged-past-ceiling.yaml b/examples/circuit-breaker-bound-fixtures/converged-past-ceiling.yaml
+new file mode 100644
+index 0000000..baefe1b
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/converged-past-ceiling.yaml
+@@ -0,0 +1,23 @@
++# V2-I228 / #228 — genuine convergence is NEVER mislabeled exhausted.
++#
++# Four rounds — at/over the review-cycle ceiling — but the LATEST round
++# carries ZERO unresolved blockers: the board converged. The bound only
++# fires on diminishing-value iteration (unresolved blockers at/over
++# budget); a converged terminal is clean regardless of round count. This
++# guards against a false-positive that would block a legitimately finished
++# review.
++#
++# Expected: verify-circuit-breaker.sh exit 0, "CONVERGED".
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids: ["X-1", "X-2"]
++  - phase: "B.1"
++    round: 2
++    preserved_blocker_ids: ["X-3"]
++  - phase: "B.1"
++    round: 3
++    preserved_blocker_ids: ["X-4"]
++  - phase: "B.1"
++    round: 4
++    preserved_blocker_ids: []
+diff --git a/examples/circuit-breaker-bound-fixtures/override-consumed-non-renewing.yaml b/examples/circuit-breaker-bound-fixtures/override-consumed-non-renewing.yaml
+new file mode 100644
+index 0000000..008005a
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/override-consumed-non-renewing.yaml
+@@ -0,0 +1,28 @@
++# V2-I228 / #228 — a CONSUMED override is non-renewing (grants 0).
++#
++# Identical to override-extends-once.yaml except the single override is
++# marked `consumed: true` — it has already been spent on an earlier
++# extension. A non-renewing override CANNOT buy budget a second time, so it
++# grants 0 additional cycles and the three-round treadmill EXHAUSTS on the
++# review-cycle budget. This proves the override cannot be recycled to run an
++# unbounded treadmill.
++#
++# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
++#   CB-STATE=exhausted ... reason=review-cycle-budget
++circuit_breaker:
++  review_cycle_budget: 3
++  human_override:
++    authorized_by: "operator-jonathan-2026-07-24"
++    reason: "already used on the prior extension; recorded for audit"
++    grants_additional_cycles: 1
++    consumed: true
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids: ["A-1"]
++  - phase: "B.1"
++    round: 2
++    preserved_blocker_ids: ["A-2"]
++  - phase: "B.1"
++    round: 3
++    preserved_blocker_ids: ["A-3"]
+diff --git a/examples/circuit-breaker-bound-fixtures/override-extends-once.yaml b/examples/circuit-breaker-bound-fixtures/override-extends-once.yaml
+new file mode 100644
+index 0000000..7c1c1d7
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/override-extends-once.yaml
+@@ -0,0 +1,27 @@
++# V2-I228 / #228 — exactly ONE narrow, attributable, non-renewing override.
++#
++# A three-round all-new treadmill would hit the review-cycle budget (3) and
++# EXHAUST. A single human override, attributed to a named operator with a
++# narrow reason, raises the budget by exactly ONE cycle (3 → 4). With three
++# completed cycles the tuple is now within the extended budget, so the next
++# (fourth) dispatch is permitted — once. See override-consumed.yaml for the
++# non-renewing proof.
++#
++# Expected: verify-circuit-breaker.sh exit 0 (within extended budget).
++circuit_breaker:
++  review_cycle_budget: 3
++  human_override:
++    authorized_by: "operator-jonathan-2026-07-24"
++    reason: "one-time extension: D.2 spec ambiguity resolved out-of-band; single further round authorized"
++    grants_additional_cycles: 1
++    consumed: false
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids: ["A-1"]
++  - phase: "B.1"
++    round: 2
++    preserved_blocker_ids: ["A-2"]
++  - phase: "B.1"
++    round: 3
++    preserved_blocker_ids: ["A-3"]
+diff --git a/examples/circuit-breaker-bound-fixtures/override-multiple-rejected.yaml b/examples/circuit-breaker-bound-fixtures/override-multiple-rejected.yaml
+new file mode 100644
+index 0000000..cf95944
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/override-multiple-rejected.yaml
+@@ -0,0 +1,22 @@
++# V2-I228 / #228 — "exactly ONE" override is enforced: a list is rejected.
++#
++# Two overrides supplied as a list. The override is deliberately singular
++# (one narrow, attributable, non-renewing grant); a list would let an
++# unbounded stack of overrides renew the budget indefinitely. This is a
++# schema violation.
++#
++# Expected: verify-circuit-breaker.sh exit 1 (schema),
++#   "human_override must be a single mapping, not a list"
++circuit_breaker:
++  review_cycle_budget: 3
++  human_override:
++    - authorized_by: "operator-a"
++      reason: "first extension"
++      grants_additional_cycles: 1
++    - authorized_by: "operator-b"
++      reason: "second extension"
++      grants_additional_cycles: 1
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids: ["A-1"]
+diff --git a/examples/circuit-breaker-bound-fixtures/treadmill-attempt-budget.yaml b/examples/circuit-breaker-bound-fixtures/treadmill-attempt-budget.yaml
+new file mode 100644
+index 0000000..c0d9f1a
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/treadmill-attempt-budget.yaml
+@@ -0,0 +1,28 @@
++# V2-I228 / #228 — attempt budget exhausted (failed / aborted / no-verdict).
++#
++# Only two completed review cycles (under the 3-cycle budget), but the
++# tuple has burned many failed_calls / aborted_calls / no_verdict_attempts.
++# Total attempts = 2 completed + 3 failed + 2 aborted + 2 no-verdict = 9,
++# which is ≥ the default attempt budget (2 × 3 = 6), and the latest round
++# still carries unresolved blockers. The circuit breaker is EXHAUSTED on
++# the ATTEMPT budget BEFORE the next provider spend.
++#
++# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
++#   CB-STATE=exhausted ... reason=attempt-budget
++review_rounds:
++  - phase: "D.2"
++    role: "verifier"
++    family: "gemini"
++    round: 1
++    preserved_blocker_ids: ["D2-1"]
++    failed_calls: 2
++    aborted_calls: 1
++    no_verdict_attempts: 1
++  - phase: "D.2"
++    role: "verifier"
++    family: "gemini"
++    round: 2
++    preserved_blocker_ids: ["D2-2"]
++    failed_calls: 1
++    aborted_calls: 1
++    no_verdict_attempts: 1
+diff --git a/examples/circuit-breaker-bound-fixtures/treadmill-unbounded-new-ids.yaml b/examples/circuit-breaker-bound-fixtures/treadmill-unbounded-new-ids.yaml
+new file mode 100644
+index 0000000..ade72d3
+--- /dev/null
++++ b/examples/circuit-breaker-bound-fixtures/treadmill-unbounded-new-ids.yaml
+@@ -0,0 +1,27 @@
++# V2-I228 / #228 — UNBOUNDED new-blocker treadmill (the core bug).
++#
++# Four B.1 rounds. Every round surfaces ALL-NEW blocker IDs (zero overlap
++# with the prior round), so the pre-#228 stagnation rule reported this as
++# "quiescent / converging" forever — an unbounded review treadmill that
++# never halts and burns provider spend on diminishing-value iterations.
++#
++# The bound is structural: completed_review_cycles = 4 ≥ review-cycle
++# budget (default 3) AND the latest round still carries unresolved
++# blockers, so the circuit breaker is EXHAUSTED (exit 3). New blocker IDs
++# do NOT reset the counter — that is the whole point.
++#
++# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
++#   CB-STATE=exhausted ... reason=review-cycle-budget
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids: ["NEW-1", "NEW-2"]
++  - phase: "B.1"
++    round: 2
++    preserved_blocker_ids: ["NEW-3", "NEW-4"]
++  - phase: "B.1"
++    round: 3
++    preserved_blocker_ids: ["NEW-5", "NEW-6"]
++  - phase: "B.1"
++    round: 4
++    preserved_blocker_ids: ["NEW-7", "NEW-8"]
+diff --git a/examples/dispatch-wave-fixture.sh b/examples/dispatch-wave-fixture.sh
+new file mode 100644
+index 0000000..885363e
+--- /dev/null
++++ b/examples/dispatch-wave-fixture.sh
+@@ -0,0 +1,185 @@
++#!/usr/bin/env bash
++# dispatch-wave-fixture.sh — deterministic corpus for V2-I246 (#246):
++# concurrency-by-construction + the auto batch-id collision fix.
++#
++# Part A drives the REAL verifier (scripts/verify-dispatch-wave.sh) over
++# synthetic wave-ledger fixtures and asserts exit code + a load-bearing
++# diagnostic for each: a claimed concurrent wave that ACTUALLY overlapped
++# passes; a label-only "concurrent" claim that did not overlap FIRES; a
++# batch-id collision across separate waves FIRES; authorized-sequential,
++# one-seat-retry, and legacy-unknown are distinguished; seat / parent-window /
++# receipt reconciliation gaps FIRE.
++#
++# Part B drives the REAL production wrapper (scripts/dispatch-family-review.sh)
++# provider-free (--test-mode + a fake --cli-binary) to prove the SOURCE fix:
++# two SEPARATE sequential invocations of the same deliverable/phase/round
++# auto-derive DISTINCT dispatch_batch_ids (no collision), while two invocations
++# pinned to the SAME wave nonce collide — proving the per-invocation nonce is
++# exactly what prevents separate sequential runs from masquerading as one
++# concurrent wave.
++#
++# Fully deterministic, no network. Exits 0 iff every assertion holds.
++
++set -uo pipefail
++
++bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
++WAVE="$bundle/scripts/verify-dispatch-wave.sh"
++DISPATCH="$bundle/scripts/dispatch-family-review.sh"
++FX="$bundle/examples/dispatch-wave-fixtures"
++
++failures=0
++pass() { echo "  PASS $*"; }
++fail() { echo "  FAIL $*"; failures=$((failures+1)); }
++
++if ! command -v python3 >/dev/null 2>&1; then echo "dispatch-wave-fixture: SKIP (python3 missing)"; exit 0; fi
++if ! python3 -c "import yaml" >/dev/null 2>&1; then echo "dispatch-wave-fixture: SKIP (pyyaml missing)"; exit 0; fi
++
++tmp="$(mktemp -d)"
++trap 'rm -rf "$tmp"' EXIT
++
++echo "dispatch-wave-fixture: V2-I246 concurrency-by-construction"
++
++# ---------------------------------------------------------------------------
++# Part A — verifier corpus.
++# assert_wave <label> <ledger> [receipts] -- <expected-rc> <expected-substring>
++# ---------------------------------------------------------------------------
++assert_wave() {
++  local label="$1" ledger="$2"; shift 2
++  local receipts=""
++  if [[ "${1:-}" != "--" ]]; then receipts="$1"; shift; fi
++  shift # drop the "--"
++  local want_rc="$1" want_sub="$2"
++  local out rc
++  if [[ -n "$receipts" ]]; then
++    out="$(bash "$WAVE" --ledger "$FX/$ledger" --receipts "$FX/$receipts" 2>&1)"; rc=$?
++  else
++    out="$(bash "$WAVE" --ledger "$FX/$ledger" 2>&1)"; rc=$?
++  fi
++  if [[ "$rc" -ne "$want_rc" ]]; then
++    fail "$label: exit $rc (want $want_rc)"; echo "$out" | sed 's/^/      /' | tail -3; return
++  fi
++  if ! grep -qF -- "$want_sub" <<<"$out"; then
++    fail "$label: missing diagnostic '$want_sub'"; echo "$out" | sed 's/^/      /' | tail -3; return
++  fi
++  pass "$label (exit $rc; '$want_sub')"
++}
++
++assert_wave "concurrent-proven"           concurrent-proven.yaml                 -- 0 "CONCURRENT proven"
++assert_wave "false-concurrency-fires"     false-concurrency.yaml                 -- 3 "wave-concurrency-unproven"
++assert_wave "batch-id-collision-fires"    batch-id-collision.yaml                -- 3 "batch-id-collision"
++assert_wave "authorized-sequential-ok"    authorized-sequential.yaml             -- 0 "AUTHORIZED-SEQUENTIAL"
++assert_wave "sequential-caveat-missing"   authorized-sequential-missing-caveat.yaml -- 3 "sequential-caveat-missing"
++assert_wave "one-seat-retry-ok"           one-seat-retry.yaml                    -- 0 "ONE-SEAT-RETRY"
++assert_wave "one-seat-retry-multi-fires"  one-seat-retry-multi-seat.yaml         -- 3 "one-seat-retry-multi-seat"
++assert_wave "legacy-unknown-advisory"     legacy-unknown.yaml                    -- 0 "LEGACY-UNKNOWN"
++assert_wave "seat-mismatch-fires"         seat-mismatch.yaml                     -- 3 "wave-seat-mismatch"
++assert_wave "parent-window-fires"         parent-window-violation.yaml           -- 3 "wave-parent-window-violation"
++assert_wave "receipts-reconcile-ok"       receipts-recon-ledger.yaml receipts-recon-happy.yaml    -- 0 "receipts reconciled"
++assert_wave "receipts-reconcile-fires"    receipts-recon-ledger.yaml receipts-recon-mismatch.yaml -- 3 "wave-receipt-reconciliation"
++
++# ---------------------------------------------------------------------------
++# Part B — source-fix proof through the real wrapper (provider-free).
++# ---------------------------------------------------------------------------
++make_repo() {
++  local repo="$1"
++  rm -rf "$repo"; mkdir -p "$repo/review-board/.prompts" "$repo/bin"
++  printf 'Review please.\n' > "$repo/review-board/.prompts/p.md"
++  {
++    printf '%s\n' 'manifest_version: "1.13.0"'
++    printf '%s\n' 'authoring_session_family: codex'
++    printf '%s\n' 'meta_orchestrator_family: codex'
++    printf '%s\n' 'deliverable_author_family: codex'
++    printf '%s\n' 'artifact_root: review-board'
++    printf '%s\n' 'deliverable_id: wavedemo'
++    printf '%s\n' 'lifecycle_receipt_inventory_path: review-board/receipts.yaml'
++    printf '%s\n' 'dispatches:'
++    printf '%s\n' '  - dispatch_id: wavedemo-B.1-peer'
++    printf '%s\n' '    family: claude'
++    printf '%s\n' '    role: peer'
++    printf '%s\n' '    review_mode: phase-b-spec-review'
++    printf '%s\n' '    expected_provider: claude'
++    printf '%s\n' '    expected_cli: claude'
++    printf '%s\n' '    expected_model: auto'
++    printf '%s\n' '    expected_artifact: review-board/wavedemo-B.1-peer.md'
++    printf '%s\n' '    prompt_path: review-board/.prompts/p.md'
++    printf '%s\n' '    evidence_cap: static-inspection'
++    printf '%s\n' '    dispatch_method: external-cli'
++    printf '%s\n' '    status: pending'
++  } > "$repo/review-board/wavedemo-dispatch-intent.yaml"
++  cat > "$repo/bin/claude" <<'SH'
++#!/usr/bin/env bash
++case "${1:-}" in
++  --version) echo "claude fake 1.0"; exit 0 ;;
++  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
++esac
++cat > "$FIXTURE_ARTIFACT_ABS" <<'ART'
++---
++phase: B.1
++role: peer
++family: claude
++deliverable_id: wavedemo
++status: completed
++evidence_labels_used:
++  - static-inspection
++---
++
++# wave-demo verdict
++
++## Verdict
++
++Approve
++ART
++exit 0
++SH
++  chmod +x "$repo/bin/claude"
++}
++
++# One completed B.1 dispatch with NO --dispatch-batch-id (auto-derivation path).
++run_auto_dispatch() {
++  local repo="$1"
++  ( cd "$repo" && FIXTURE_ARTIFACT_ABS="$repo/review-board/wavedemo-B.1-peer.md" \
++    bash "$DISPATCH" \
++      --family claude --lens peer --phase B.1 --round 1 \
++      --template-id 04-review-lens --template-version 1.0.0 \
++      --prompt-file "$repo/review-board/.prompts/p.md" --model auto \
++      --dispatch-id wavedemo-B.1-peer \
++      --artifact-path review-board/wavedemo-B.1-peer.md \
++      --intent-file "$repo/review-board/wavedemo-dispatch-intent.yaml" \
++      --result-file "$repo/review-board/wavedemo-dispatch-result.yaml" \
++      --append-receipt "$repo/review-board/receipts.yaml" \
++      --artifact-root review-board --adopter-root "$repo" \
++      --cli-binary "$repo/bin/claude" --test-mode ) >/dev/null 2>&1
++}
++
++batch_id_of() {
++  python3 -c 'import sys,yaml; recs=(yaml.safe_load(open(sys.argv[1]))or{}).get("receipts",[]); print((recs[-1] if recs else {}).get("dispatch_batch_id","<NONE>"))' "$1"
++}
++
++# Two SEPARATE invocations (separate processes -> distinct PIDs/nonces).
++A="$tmp/invA"; make_repo "$A"; run_auto_dispatch "$A"; bidA="$(batch_id_of "$A/review-board/receipts.yaml")"
++B="$tmp/invB"; make_repo "$B"; run_auto_dispatch "$B"; bidB="$(batch_id_of "$B/review-board/receipts.yaml")"
++
++case "$bidA" in
++  auto-wavedemo-B.1-round-1-inv-*) pass "auto batch id keeps the deliverable/phase/round prefix ($bidA)" ;;
++  *) fail "unexpected auto batch id shape: $bidA" ;;
++esac
++if [[ "$bidA" != "<NONE>" && "$bidB" != "<NONE>" && "$bidA" != "$bidB" ]]; then
++  pass "separate sequential invocations do NOT share an auto batch id ($bidA != $bidB)"
++else
++  fail "separate invocations collided or missing (A=$bidA B=$bidB)"
++fi
++
++# Control (non-vacuity): pin BOTH invocations to the same wave nonce -> they
++# collide, proving the nonce is exactly the collision discriminator.
++C="$tmp/invC"; make_repo "$C"; ( export LLM_DEV_WAVE_NONCE_OVERRIDE=pinnednonce; run_auto_dispatch "$C" ); bidC="$(batch_id_of "$C/review-board/receipts.yaml")"
++D="$tmp/invD"; make_repo "$D"; ( export LLM_DEV_WAVE_NONCE_OVERRIDE=pinnednonce; run_auto_dispatch "$D" ); bidD="$(batch_id_of "$D/review-board/receipts.yaml")"
++if [[ "$bidC" == "$bidD" && "$bidC" != "<NONE>" ]]; then
++  pass "same pinned nonce reproduces a shared id ($bidC) — the nonce is the discriminator"
++else
++  fail "pinned-nonce control did not collide (C=$bidC D=$bidD)"
++fi
++
++echo "dispatch-wave-fixture: $failures failure(s)"
++[[ "$failures" -eq 0 ]] || exit 1
++echo "dispatch-wave-fixture: OK"
++exit 0
+diff --git a/examples/dispatch-wave-fixtures/authorized-sequential-missing-caveat.yaml b/examples/dispatch-wave-fixtures/authorized-sequential-missing-caveat.yaml
+new file mode 100644
+index 0000000..1a8990a
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/authorized-sequential-missing-caveat.yaml
+@@ -0,0 +1,31 @@
++# V2-I246 / #246 — sequential run WITHOUT authorization on every seat.
++#
++# Declared authorized-sequential, non-overlapping, but the second seat carries
++# no sequential_dispatch_caveat. Sequential execution is allowed only when it
++# is explicitly authorized on every seat; an un-attested sequential seat is a
++# truthfulness gap.
++#
++# Expected: exit 3, "sequential-caveat-missing".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-D.2-r1-20260724T010000Z-seqgap"
++    phase: "D.2"
++    declared_execution_state: authorized-sequential
++    expected_seats:
++      - {role: verifier, family: codex}
++      - {role: verifier, family: gemini}
++    parent:
++      started_at: "2026-07-24T01:00:00Z"
++      ended_at: "2026-07-24T01:02:00Z"
++    children:
++      - capture_id: "demo-D.2-codex"
++        role: verifier
++        family: codex
++        started_at: "2026-07-24T01:00:00Z"
++        ended_at: "2026-07-24T01:00:40Z"
++        sequential_dispatch_caveat:
++          reason: "codex dispatched first; sequential authorized by operator-2026-07-24"
++      - capture_id: "demo-D.2-gemini"
++        role: verifier
++        family: gemini
++        started_at: "2026-07-24T01:01:00Z"
++        ended_at: "2026-07-24T01:01:40Z"
+diff --git a/examples/dispatch-wave-fixtures/authorized-sequential.yaml b/examples/dispatch-wave-fixtures/authorized-sequential.yaml
+new file mode 100644
+index 0000000..8a273fc
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/authorized-sequential.yaml
+@@ -0,0 +1,33 @@
++# V2-I246 / #246 — authorized-sequential: honest non-overlapping execution.
++#
++# The seats did NOT overlap (a provider was capacity-limited), but every seat
++# carries a sequential_dispatch_caveat authorizing the sequential run. This is
++# a truthful non-concurrent wave — verify-dispatch-wave.sh accepts it BECAUSE
++# it is not claiming concurrency it cannot prove.
++#
++# Expected: exit 0, "AUTHORIZED-SEQUENTIAL".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-D.2-r1-20260724T010000Z-seqauth"
++    phase: "D.2"
++    declared_execution_state: authorized-sequential
++    expected_seats:
++      - {role: verifier, family: codex}
++      - {role: verifier, family: gemini}
++    parent:
++      started_at: "2026-07-24T01:00:00Z"
++      ended_at: "2026-07-24T01:02:00Z"
++    children:
++      - capture_id: "demo-D.2-codex"
++        role: verifier
++        family: codex
++        started_at: "2026-07-24T01:00:00Z"
++        ended_at: "2026-07-24T01:00:40Z"
++        sequential_dispatch_caveat:
++          reason: "gemini 429-exhausted; codex dispatched first, sequential authorized by operator-2026-07-24"
++      - capture_id: "demo-D.2-gemini"
++        role: verifier
++        family: gemini
++        started_at: "2026-07-24T01:01:00Z"
++        ended_at: "2026-07-24T01:01:40Z"
++        sequential_dispatch_caveat:
++          reason: "gemini re-dispatched after 429 window cleared; sequential authorized by operator-2026-07-24"
+diff --git a/examples/dispatch-wave-fixtures/batch-id-collision.yaml b/examples/dispatch-wave-fixtures/batch-id-collision.yaml
+new file mode 100644
+index 0000000..c92d7b4
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/batch-id-collision.yaml
+@@ -0,0 +1,39 @@
++# V2-I246 / #246 — the auto batch-id COLLISION across separate invocations.
++#
++# Two DISTINCT waves (separate sequential invocations, hours apart) both carry
++# the pre-#246 auto-derived batch id `auto-demo-B.1-round-1`. Each wave is
++# internally fine, but they collide on one batch id — exactly the bug that let
++# the parallelism attestation treat two independent sequential runs as one
++# concurrent wave. The per-invocation nonce added in dispatch-family-review.sh
++# prevents this at the source; this verifier catches any residual collision.
++#
++# Expected: exit 3, "batch-id-collision".
++dispatch_waves:
++  - dispatch_batch_id: "auto-demo-B.1-round-1"
++    phase: "B.1"
++    declared_execution_state: one-seat-retry
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:20Z"
++    children:
++      - capture_id: "demo-B.1-peer-invA"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:15Z"
++  - dispatch_batch_id: "auto-demo-B.1-round-1"
++    phase: "B.1"
++    declared_execution_state: one-seat-retry
++    expected_seats:
++      - {role: alignment, family: codex}
++    parent:
++      started_at: "2026-07-24T05:00:00Z"
++      ended_at: "2026-07-24T05:00:20Z"
++    children:
++      - capture_id: "demo-B.1-alignment-invB"
++        role: alignment
++        family: codex
++        started_at: "2026-07-24T05:00:00Z"
++        ended_at: "2026-07-24T05:00:15Z"
+diff --git a/examples/dispatch-wave-fixtures/concurrent-proven.yaml b/examples/dispatch-wave-fixtures/concurrent-proven.yaml
+new file mode 100644
+index 0000000..5ee3264
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/concurrent-proven.yaml
+@@ -0,0 +1,37 @@
++# V2-I246 / #246 — a CLAIMED concurrent wave that ACTUALLY overlapped.
++#
++# One parent-owned wave with a unique batch id and three sibling seats whose
++# in-flight intervals share a common instant [00:00:10, 00:00:20]. The parent
++# window envelopes every child. verify-dispatch-wave.sh proves the concurrency
++# from the timestamps, not from the shared batch-id label.
++#
++# Expected: exit 0, "CONCURRENT proven".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-a1b2c3"
++    deliverable_id: "demo"
++    phase: "B.1"
++    declared_execution_state: concurrent
++    mutex_scope: "review-board/demo-B.1"
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: alignment, family: codex}
++      - {role: adversarial, family: gemini}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:35Z"
++    children:
++      - capture_id: "demo-B.1-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:20Z"
++      - capture_id: "demo-B.1-alignment"
++        role: alignment
++        family: codex
++        started_at: "2026-07-24T00:00:05Z"
++        ended_at: "2026-07-24T00:00:25Z"
++      - capture_id: "demo-B.1-adversarial"
++        role: adversarial
++        family: gemini
++        started_at: "2026-07-24T00:00:10Z"
++        ended_at: "2026-07-24T00:00:30Z"
+diff --git a/examples/dispatch-wave-fixtures/false-concurrency.yaml b/examples/dispatch-wave-fixtures/false-concurrency.yaml
+new file mode 100644
+index 0000000..a368d18
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/false-concurrency.yaml
+@@ -0,0 +1,31 @@
++# V2-I246 / #246 — a wave that CLAIMS concurrency but actually ran sequentially.
++#
++# The two seats share one batch id and are declared `concurrent`, but their
++# intervals do NOT overlap (peer finished at 00:00:10, alignment did not start
++# until 00:00:20). Under the pre-#246 label-only attestation this passed as a
++# concurrent wave. verify-dispatch-wave.sh proves it is FALSE from the
++# timestamps: there is no common in-flight instant.
++#
++# Expected: exit 3, "wave-concurrency-unproven".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-falseclaim"
++    deliverable_id: "demo"
++    phase: "B.1"
++    declared_execution_state: concurrent
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: alignment, family: codex}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:35Z"
++    children:
++      - capture_id: "demo-B.1-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:10Z"
++      - capture_id: "demo-B.1-alignment"
++        role: alignment
++        family: codex
++        started_at: "2026-07-24T00:00:20Z"
++        ended_at: "2026-07-24T00:00:30Z"
+diff --git a/examples/dispatch-wave-fixtures/legacy-unknown.yaml b/examples/dispatch-wave-fixtures/legacy-unknown.yaml
+new file mode 100644
+index 0000000..f584d0f
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/legacy-unknown.yaml
+@@ -0,0 +1,29 @@
++# V2-I246 / #246 — legacy-unknown: a pre-feature wave with no concurrency claim.
++#
++# A wave recorded before the concurrency-by-construction feature existed. It
++# makes NO concurrency claim, so the verifier reports it advisory and does not
++# hard-fail (backward compatibility for historical inventories). It still must
++# satisfy the structural schema (seats, envelope, timestamps).
++#
++# Expected: exit 0, "LEGACY-UNKNOWN".
++dispatch_waves:
++  - dispatch_batch_id: "legacy-demo-B.1-2026-05"
++    phase: "B.1"
++    declared_execution_state: legacy-unknown
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: adversarial, family: gemini}
++    parent:
++      started_at: "2026-05-01T00:00:00Z"
++      ended_at: "2026-05-01T00:05:00Z"
++    children:
++      - capture_id: "legacy-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-05-01T00:00:00Z"
++        ended_at: "2026-05-01T00:02:00Z"
++      - capture_id: "legacy-adversarial"
++        role: adversarial
++        family: gemini
++        started_at: "2026-05-01T00:03:00Z"
++        ended_at: "2026-05-01T00:04:30Z"
+diff --git a/examples/dispatch-wave-fixtures/one-seat-retry-multi-seat.yaml b/examples/dispatch-wave-fixtures/one-seat-retry-multi-seat.yaml
+new file mode 100644
+index 0000000..fd093a2
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/one-seat-retry-multi-seat.yaml
+@@ -0,0 +1,28 @@
++# V2-I246 / #246 — one-seat-retry MISUSED to hide a multi-seat wave.
++#
++# Declared one-seat-retry but two DIFFERENT seats appear — the label is being
++# used to skip the concurrency/sequential attestation for what is really a
++# multi-seat wave.
++#
++# Expected: exit 3, "one-seat-retry-multi-seat".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-D.5-r2-20260724T020000Z-badretry"
++    phase: "D.5"
++    declared_execution_state: one-seat-retry
++    expected_seats:
++      - {role: verifier, family: gemini}
++      - {role: verifier, family: codex}
++    parent:
++      started_at: "2026-07-24T02:00:00Z"
++      ended_at: "2026-07-24T02:03:00Z"
++    children:
++      - capture_id: "demo-D.5-gemini"
++        role: verifier
++        family: gemini
++        started_at: "2026-07-24T02:00:00Z"
++        ended_at: "2026-07-24T02:00:30Z"
++      - capture_id: "demo-D.5-codex"
++        role: verifier
++        family: codex
++        started_at: "2026-07-24T02:02:00Z"
++        ended_at: "2026-07-24T02:02:40Z"
+diff --git a/examples/dispatch-wave-fixtures/one-seat-retry.yaml b/examples/dispatch-wave-fixtures/one-seat-retry.yaml
+new file mode 100644
+index 0000000..a9edfbb
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/one-seat-retry.yaml
+@@ -0,0 +1,28 @@
++# V2-I246 / #246 — one-seat-retry: a single seat re-dispatched after a failure.
++#
++# Exactly one seat (gemini verifier) dispatched twice — first attempt aborted,
++# second completed. A single-seat retry is neither concurrent nor a full
++# sequential wave; it is its own truthful category. Both children are the same
++# seat.
++#
++# Expected: exit 0, "ONE-SEAT-RETRY".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-D.5-r2-20260724T020000Z-retry"
++    phase: "D.5"
++    declared_execution_state: one-seat-retry
++    expected_seats:
++      - {role: verifier, family: gemini}
++    parent:
++      started_at: "2026-07-24T02:00:00Z"
++      ended_at: "2026-07-24T02:03:00Z"
++    children:
++      - capture_id: "demo-D.5-gemini-attempt1"
++        role: verifier
++        family: gemini
++        started_at: "2026-07-24T02:00:00Z"
++        ended_at: "2026-07-24T02:00:30Z"
++      - capture_id: "demo-D.5-gemini-attempt2"
++        role: verifier
++        family: gemini
++        started_at: "2026-07-24T02:02:00Z"
++        ended_at: "2026-07-24T02:02:40Z"
+diff --git a/examples/dispatch-wave-fixtures/parent-window-violation.yaml b/examples/dispatch-wave-fixtures/parent-window-violation.yaml
+new file mode 100644
+index 0000000..01066f7
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/parent-window-violation.yaml
+@@ -0,0 +1,29 @@
++# V2-I246 / #246 — parent window does not envelope a child it launched.
++#
++# The parent operation records ended_at=00:00:20 but the adversarial seat ran
++# until 00:00:30 — the parent claims to have finished before a seat it owns.
++# The parent-owned wave operation must envelope every child; a broken envelope
++# means the recorded timing is not trustworthy.
++#
++# Expected: exit 3, "wave-parent-window-violation".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-badenvelope"
++    phase: "B.1"
++    declared_execution_state: concurrent
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: adversarial, family: gemini}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:20Z"
++    children:
++      - capture_id: "demo-B.1-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:15Z"
++      - capture_id: "demo-B.1-adversarial"
++        role: adversarial
++        family: gemini
++        started_at: "2026-07-24T00:00:05Z"
++        ended_at: "2026-07-24T00:00:30Z"
+diff --git a/examples/dispatch-wave-fixtures/receipts-recon-happy.yaml b/examples/dispatch-wave-fixtures/receipts-recon-happy.yaml
+new file mode 100644
+index 0000000..666e9c6
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/receipts-recon-happy.yaml
+@@ -0,0 +1,17 @@
++# V2-I246 / #246 — receipts that reconcile cleanly with receipts-recon-ledger.
++#
++# Both declared children have a matching receipt (same batch id + capture id +
++# timestamps). Expected: exit 0, "receipts reconciled".
++receipts:
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    capture_id: "recon-B.1-peer"
++    role: peer
++    family: claude-sonnet
++    started_at: "2026-07-24T00:00:00Z"
++    ended_at: "2026-07-24T00:00:20Z"
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    capture_id: "recon-B.1-adv"
++    role: adversarial
++    family: gemini
++    started_at: "2026-07-24T00:00:10Z"
++    ended_at: "2026-07-24T00:00:30Z"
+diff --git a/examples/dispatch-wave-fixtures/receipts-recon-ledger.yaml b/examples/dispatch-wave-fixtures/receipts-recon-ledger.yaml
+new file mode 100644
+index 0000000..f35ed43
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/receipts-recon-ledger.yaml
+@@ -0,0 +1,26 @@
++# V2-I246 / #246 — ledger side of the receipt-reconciliation fixtures.
++#
++# A proven-concurrent wave whose two children carry capture_ids. Reconciled
++# against receipts-recon-happy.yaml (matches -> exit 0) and
++# receipts-recon-mismatch.yaml (an undeclared receipt -> exit 3).
++dispatch_waves:
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    phase: "B.1"
++    declared_execution_state: concurrent
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: adversarial, family: gemini}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:35Z"
++    children:
++      - capture_id: "recon-B.1-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:20Z"
++      - capture_id: "recon-B.1-adv"
++        role: adversarial
++        family: gemini
++        started_at: "2026-07-24T00:00:10Z"
++        ended_at: "2026-07-24T00:00:30Z"
+diff --git a/examples/dispatch-wave-fixtures/receipts-recon-mismatch.yaml b/examples/dispatch-wave-fixtures/receipts-recon-mismatch.yaml
+new file mode 100644
+index 0000000..eb275a4
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/receipts-recon-mismatch.yaml
+@@ -0,0 +1,25 @@
++# V2-I246 / #246 — receipts that do NOT reconcile with receipts-recon-ledger.
++#
++# The peer receipt matches, but a THIRD receipt (capture recon-B.1-ghost) is
++# present under the same batch id without any declared child — evidence of a
++# seat that ran but was omitted from the wave ledger. Expected: exit 3,
++# "wave-receipt-reconciliation".
++receipts:
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    capture_id: "recon-B.1-peer"
++    role: peer
++    family: claude-sonnet
++    started_at: "2026-07-24T00:00:00Z"
++    ended_at: "2026-07-24T00:00:20Z"
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    capture_id: "recon-B.1-adv"
++    role: adversarial
++    family: gemini
++    started_at: "2026-07-24T00:00:10Z"
++    ended_at: "2026-07-24T00:00:30Z"
++  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
++    capture_id: "recon-B.1-ghost"
++    role: peer
++    family: codex
++    started_at: "2026-07-24T00:00:00Z"
++    ended_at: "2026-07-24T00:00:18Z"
+diff --git a/examples/dispatch-wave-fixtures/seat-mismatch.yaml b/examples/dispatch-wave-fixtures/seat-mismatch.yaml
+new file mode 100644
+index 0000000..5fbffc4
+--- /dev/null
++++ b/examples/dispatch-wave-fixtures/seat-mismatch.yaml
+@@ -0,0 +1,29 @@
++# V2-I246 / #246 — declared seats do not match the seats that actually ran.
++#
++# The wave promised three seats but only two children executed (the adversarial
++# seat was silently dropped). A concurrency claim that quietly loses a seat is
++# a reconciliation failure — the verifier must not accept an under-run wave.
++#
++# Expected: exit 3, "wave-seat-mismatch".
++dispatch_waves:
++  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-dropseat"
++    phase: "B.1"
++    declared_execution_state: concurrent
++    expected_seats:
++      - {role: peer, family: claude-sonnet}
++      - {role: alignment, family: codex}
++      - {role: adversarial, family: gemini}
++    parent:
++      started_at: "2026-07-24T00:00:00Z"
++      ended_at: "2026-07-24T00:00:35Z"
++    children:
++      - capture_id: "demo-B.1-peer"
++        role: peer
++        family: claude-sonnet
++        started_at: "2026-07-24T00:00:00Z"
++        ended_at: "2026-07-24T00:00:20Z"
++      - capture_id: "demo-B.1-alignment"
++        role: alignment
++        family: codex
++        started_at: "2026-07-24T00:00:05Z"
++        ended_at: "2026-07-24T00:00:25Z"
+diff --git a/manifests/wave-1-dispatch-controls-review-packet.yaml b/manifests/wave-1-dispatch-controls-review-packet.yaml
+new file mode 100644
+index 0000000..904aaff
+--- /dev/null
++++ b/manifests/wave-1-dispatch-controls-review-packet.yaml
+@@ -0,0 +1,79 @@
++# Wave 1 · Lane B — Dispatch Controls — EXTERNAL REVIEW-PACKET MANIFEST
++#
++# PREPARED, NOT SENT. This manifest is an immutable description of the external
++# review packet that WOULD be dispatched for #228 / #246. The implementation
++# orchestrator's authority envelope FORBIDS any external/provider transmission,
++# so this packet is staged for a maintainer / meta-orchestrator to dispatch
++# under a satisfied authorization gate. Nothing here has been transmitted.
++#
++# Provider posture at preparation time (HARD): provider-limited — only GLM is
++# route_ready; the strict-P3 non-author quorum (≥3 eligible families) is
++# UNAVAILABLE; certification is HELD. This packet therefore CANNOT satisfy
++# strict-P3 and MUST NOT be relabeled as such.
++review_packet:
++  deliverable_id: wave-1-dispatch-controls
++  lane: "Lane B — Dispatch Controls"
++  issues: ["#228", "#246"]
++  prepared_by_role: implementation-orchestrator
++  prepared_by_family: claude   # author family — EXCLUDED from every countable review seat
++  transmission_status: not-sent
++  transmission_authorization: required   # maintainer / meta-orchestrator gate
++  private_context: true                  # repo is private working context; do not expose to public routes without GIT_GUARD_REASON
++
++  source:
++    branch: codex/wave-1-dispatch-controls
++    base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a   # live main (PR #257 merged)
++    commit: "<single lane commit HEAD at dispatch time>"   # recorded by the meta-orchestrator when the packet is dispatched
++    diff: "git diff 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..codex/wave-1-dispatch-controls"
++
++  # Exact files under review (the whole lane diff).
++  files:
++    - path: scripts/verify-circuit-breaker.sh
++      role: implementation
++      note: "#228 bounded circuit breaker — review-cycle + attempt budgets, treadmill exhaustion (exit 3), single non-renewing human override"
++    - path: scripts/dispatch-family-review.sh
++      role: implementation
++      note: "#246 per-invocation wave nonce on auto dispatch_batch_id (collision fix); ~lines 283, 6072"
++    - path: scripts/verify-dispatch-wave.sh
++      role: implementation
++      note: "#246 new verifier — mechanical overlap proof + batch-id-collision + seat/parent-window/receipt reconciliation"
++    - path: scripts/verify-all.sh
++      role: registration
++      note: "registers the two deterministic fixture drivers"
++    - path: examples/circuit-breaker-bound-fixture.sh
++      role: fixture-driver
++    - path: examples/circuit-breaker-bound-fixtures/
++      role: fixture-data
++    - path: examples/dispatch-wave-fixture.sh
++      role: fixture-driver
++    - path: examples/dispatch-wave-fixtures/
++      role: fixture-data
++    - path: manifests/wave-1-dispatch-controls-review-packet.yaml
++      role: review-packet-manifest
++
++  # Provider/family routing intent. GLM is the only route_ready family; codex
++  # and gemini routes are recorded as blocked so 2-of-3 is NOT upgraded to
++  # strict-P3.
++  intended_routes:
++    - family: glm
++      route_ready: true
++      seat: external-review
++    - family: codex
++      route_ready: false
++      blockage: "route not ready at preparation time (provider-limited)"
++    - family: gemini
++      route_ready: false
++      blockage: "route not ready at preparation time (provider-limited)"
++
++  # Expected evidence paths the dispatch would produce (none exist yet — no
++  # dispatch has occurred).
++  expected_capture_paths:
++    intent: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-intent.yaml
++    result: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-result.yaml
++    receipt: review-board/receipts.yaml
++    raw_output: review-board/captures/wave-1-dispatch-controls-B.1-<family>.<capture-id>.txt
++
++  terminal_note: >-
++    External transmission is NOT authorized for this role. Terminal state is
++    local implementation + deterministic local validation + one scoped local
++    commit. strict-P3 is NOT claimed; certification remains HELD.
+diff --git a/scripts/dispatch-family-review.sh b/scripts/dispatch-family-review.sh
+index d9c6e04..ee0bd01 100755
+--- a/scripts/dispatch-family-review.sh
++++ b/scripts/dispatch-family-review.sh
+@@ -283,6 +283,17 @@ receipt_round=""
+ dispatch_batch_id=""
+ sequential_dispatch_caveat_reason=""
+ sequential_dispatch_caveat_timestamp=""
++# V2-I246 (#246): per-INVOCATION wave nonce. A genuinely concurrent wave is
++# owned by ONE parent that passes a shared --dispatch-batch-id to every
++# sibling; the auto-derivation below is only a single-invocation fallback and
++# must NEVER masquerade as a cross-invocation concurrency claim. Before #246
++# the fallback was `auto-<deliverable>-<phase>-round-<n>`, which is byte-
++# identical across separate sequential invocations — two independent runs
++# collided on one batch id and falsely satisfied the parallelism attestation.
++# The nonce (distinct PID per process + timestamp + entropy) guarantees that
++# separate invocations never share an auto batch id; only an explicit parent-
++# supplied --dispatch-batch-id links true siblings.
++wave_invocation_nonce="${LLM_DEV_WAVE_NONCE_OVERRIDE:-$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)}"
+ # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+ # the receipt + dispatch_result, while --family stays constrained to
+ # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+@@ -6098,7 +6109,13 @@ PY
+      && -z "${sequential_dispatch_caveat_reason:-}" ]]; then
+     case "$receipt_phase" in
+       B.1|B.2|D.2|D.5)
+-        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
++        # V2-I246 (#246): append the per-invocation wave nonce so that two
++        # separate sequential invocations of the SAME deliverable/phase/round
++        # can NEVER collide on one auto batch id (the old collision that made
++        # sequential runs look like one concurrent wave). Genuine siblings
++        # still share a batch id only when the parent passes an explicit
++        # --dispatch-batch-id.
++        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}-inv-${wave_invocation_nonce}"
+         ;;
+     esac
+   fi
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index c092e25..27338fc 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -2137,6 +2137,33 @@ else
+ fi
+ echo
+ 
++# V2-I228 (#228): bounded circuit breaker. Drives verify-circuit-breaker.sh
++# over a must-fire/must-pass corpus proving an UNBOUNDED new-blocker treadmill
++# is detected and halts (exit 3) instead of silently "converging"; new blocker
++# IDs cannot reset the review-cycle/attempt budgets; and exactly one narrow,
++# attributable, non-renewing human override extends the budget once.
++echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
++if bash "$bundle/examples/circuit-breaker-bound-fixture.sh"; then
++  :
++else
++  failed+=("circuit-breaker-bound-fixture.sh")
++fi
++echo
++
++# V2-I246 (#246): concurrency-by-construction. Drives verify-dispatch-wave.sh
++# over a wave-ledger corpus (a claimed concurrent wave that actually overlapped
++# passes; a label-only claim fires; batch-id collision / seat-mismatch /
++# parent-window / receipt reconciliation gaps fire) AND drives the real
++# dispatch-family-review.sh (provider-free) to prove separate sequential
++# invocations no longer share an auto dispatch_batch_id.
++echo "::: dispatch-wave-fixture.sh (V2-I246) :::"
++if bash "$bundle/examples/dispatch-wave-fixture.sh"; then
++  :
++else
++  failed+=("dispatch-wave-fixture.sh")
++fi
++echo
++
+ echo "-----------------------------------------------------------------"
+ if [[ ${#failed[@]} -gt 0 ]]; then
+   echo "verify-all: FAILED: ${failed[*]}"
+diff --git a/scripts/verify-circuit-breaker.sh b/scripts/verify-circuit-breaker.sh
+index ef4344e..0567c94 100755
+--- a/scripts/verify-circuit-breaker.sh
++++ b/scripts/verify-circuit-breaker.sh
+@@ -1,19 +1,62 @@
+ #!/usr/bin/env bash
+ # verify-circuit-breaker.sh — validate review_rounds schema and report
+-# per-phase circuit-breaker state on a manifest-shaped YAML.
++# per-(phase[,role,family]) circuit-breaker state on a manifest-shaped YAML.
+ #
+-# v1.2+ circuit-breaker rule: for any phase with ≥2 rounds, CB fires
+-# if round N+1's preserved_blocker_ids OVERLAPS round N's (same blockers
+-# cycling = stagnation). If all round N+1 IDs are NEW (no overlap), CB
+-# is quiescent (a converging review in an improved artifact).
++# STAGNATION rule (v1.2+): for any tuple with ≥2 rounds, the classic CB
++# reports a "fire" when round N+1's preserved_blocker_ids OVERLAPS round
++# N's (same blockers cycling = stagnation). A fire is a REPORTED state
++# (exit 0) that the orchestrator acts on — not an exit failure.
++#
++# BOUND rule (V2-I228 / #228): the stagnation rule alone cannot detect an
++# UNBOUNDED new-blocker treadmill — a review loop that surfaces ALL-NEW
++# blocker IDs every round has zero overlap and was therefore mislabeled
++# "quiescent / converging" forever, letting diminishing-value iterations
++# masquerade as progress. This verifier now enforces a machine-actionable
++# bound BEFORE the next provider spend:
++#
++#   * review-cycle budget — completed review cycles per tuple (default 3,
++#     the playbook 3-round ceiling; "no Round 4"). New blocker IDs CANNOT
++#     reset it: the counter is the number of recorded rounds, not a
++#     function of which IDs changed.
++#   * attempt budget — completed cycles + failed_calls + aborted_calls +
++#     no_verdict_attempts per tuple (default 2 × review-cycle budget).
++#   * human override — EXACTLY ONE narrow, attributable, NON-RENEWING
++#     override may raise both budgets once (see `circuit_breaker`).
++#
++# A tuple whose LATEST round has zero preserved_blocker_ids has CONVERGED
++# (clean terminal) and is never exhausted. A tuple at/over budget whose
++# latest round still carries unresolved blockers is EXHAUSTED — a NONZERO,
++# machine-actionable terminal state (do NOT dispatch again; escalate).
++#
++# Optional schema (all backward compatible; omit for legacy behavior):
++#   circuit_breaker:
++#     review_cycle_budget: 3          # int ≥1 (default 3)
++#     attempt_budget: 6               # int ≥1 (default 2×review_cycle_budget)
++#     human_override:                 # AT MOST ONE mapping
++#       authorized_by: "operator-2026-07-24"   # required non-empty
++#       reason: "one narrow, attributable extension"  # required non-empty
++#       grants_additional_cycles: 1   # int ≥1
++#       consumed: false               # true => already spent (non-renewing)
++#   review_rounds:
++#     - phase: "B.1"
++#       role: "peer"                  # optional; default "" (phase-only tuple)
++#       family: "gemini"              # optional; default ""
++#       round: 1
++#       preserved_blocker_ids: [...]
++#       failed_calls: 0               # optional int ≥0
++#       aborted_calls: 0              # optional int ≥0
++#       no_verdict_attempts: 0        # optional int ≥0
+ #
+ # Inputs: one or more YAML paths. Default (no args): the two bundled
+ # example manifests.
+ #
+-# Exits 0 on validation pass (CB state reported; a fire is NOT an exit
+-# failure — it's a state the orchestrator acts on). Exit 1 on schema
+-# violation (missing field, wrong type, bad round number). Exit 2 on
+-# missing dep / unreadable file.
++# Exit codes:
++#   0  validation pass; CB state reported (a stagnation fire / converged /
++#      quiescent is a state, not a failure).
++#   1  schema violation (missing field, wrong type, bad round/budget/override).
++#   2  missing dependency / unreadable file.
++#   3  circuit-breaker EXHAUSTED — a bounded budget was reached with
++#      unresolved blockers (machine-actionable: escalate, do not re-dispatch).
+ 
+ set -euo pipefail
+ 
+@@ -37,10 +80,93 @@ import yaml
+ from collections import defaultdict
+ 
+ paths = sys.argv[1:]
+-overall_rc = 0
++overall_rc = 0            # 0 pass, 1 schema, 2 dep/read, 3 exhausted
+ total_rounds = 0
+ total_fires = 0
+ total_quiescent = 0
++total_converged = 0
++total_exhausted = 0
++
++DEFAULT_CYCLE_BUDGET = 3  # playbook 3-round ceiling ("no Round 4")
++
++
++def escalate_rc(new):
++    # Precedence: dep-read (2) and schema (1) dominate the exhausted state
++    # (3) — a file we cannot trust must not silently report "exhausted".
++    global overall_rc
++    order = {0: 0, 3: 1, 1: 2, 2: 3}
++    if order[new] > order[overall_rc]:
++        overall_rc = new
++
++
++def _nonneg_int(value):
++    return isinstance(value, int) and not isinstance(value, bool) and value >= 0
++
++
++def _pos_int(value):
++    return isinstance(value, int) and not isinstance(value, bool) and value >= 1
++
++
++def validate_circuit_breaker_block(path, cb):
++    """Return (cycle_budget, attempt_budget, override_grant) or None on a
++    schema violation (which sets overall_rc=1). Enforces EXACTLY ONE
++    attributable, non-renewing human override."""
++    if not isinstance(cb, dict):
++        print(f"verify-circuit-breaker: {path}: circuit_breaker must be a mapping", file=sys.stderr)
++        escalate_rc(1)
++        return None
++    ok = True
++    cycle_budget = DEFAULT_CYCLE_BUDGET
++    if "review_cycle_budget" in cb:
++        if _pos_int(cb["review_cycle_budget"]):
++            cycle_budget = cb["review_cycle_budget"]
++        else:
++            print(f"verify-circuit-breaker: {path}: circuit_breaker.review_cycle_budget must be integer ≥ 1", file=sys.stderr)
++            ok = False
++    attempt_budget = 2 * cycle_budget
++    if "attempt_budget" in cb:
++        if _pos_int(cb["attempt_budget"]):
++            attempt_budget = cb["attempt_budget"]
++        else:
++            print(f"verify-circuit-breaker: {path}: circuit_breaker.attempt_budget must be integer ≥ 1", file=sys.stderr)
++            ok = False
++
++    override_grant = 0
++    ov = cb.get("human_override")
++    if ov is not None:
++        # Exactly one override: a list of overrides is rejected outright —
++        # the override is deliberately singular and non-renewing.
++        if isinstance(ov, list):
++            print(f"verify-circuit-breaker: {path}: circuit_breaker.human_override must be a single mapping, not a list (exactly one non-renewing override permitted)", file=sys.stderr)
++            ok = False
++        elif not isinstance(ov, dict):
++            print(f"verify-circuit-breaker: {path}: circuit_breaker.human_override must be a mapping", file=sys.stderr)
++            ok = False
++        else:
++            authorized_by = ov.get("authorized_by")
++            reason = ov.get("reason")
++            grants = ov.get("grants_additional_cycles")
++            if not (isinstance(authorized_by, str) and authorized_by.strip()):
++                print(f"verify-circuit-breaker: {path}: human_override.authorized_by must be a non-empty string (override must be attributable)", file=sys.stderr)
++                ok = False
++            if not (isinstance(reason, str) and reason.strip()):
++                print(f"verify-circuit-breaker: {path}: human_override.reason must be a non-empty string (override must be narrow + attributable)", file=sys.stderr)
++                ok = False
++            if not _pos_int(grants):
++                print(f"verify-circuit-breaker: {path}: human_override.grants_additional_cycles must be integer ≥ 1", file=sys.stderr)
++                ok = False
++            consumed = ov.get("consumed", False)
++            if consumed is True:
++                # Non-renewing: a spent override cannot buy more budget.
++                print(f"verify-circuit-breaker: {path}: human_override already consumed — non-renewing, grants 0 additional cycles")
++                override_grant = 0
++            elif ok:
++                override_grant = grants
++    if not ok:
++        escalate_rc(1)
++        return None
++    return cycle_budget, attempt_budget, override_grant
++
+ 
+ for path in paths:
+     try:
+@@ -48,19 +174,40 @@ for path in paths:
+             m = yaml.safe_load(f)
+     except FileNotFoundError:
+         print(f"verify-circuit-breaker: {path}: file not readable", file=sys.stderr)
+-        overall_rc = 2
++        escalate_rc(2)
+         continue
+ 
+-    rounds = (m or {}).get("review_rounds") or []
++    m = m or {}
++    cb_block = m.get("circuit_breaker")
++    if cb_block is not None:
++        budgets = validate_circuit_breaker_block(path, cb_block)
++        if budgets is None:
++            continue
++        cycle_budget, attempt_budget, override_grant = budgets
++    else:
++        cycle_budget, attempt_budget, override_grant = DEFAULT_CYCLE_BUDGET, 2 * DEFAULT_CYCLE_BUDGET, 0
++    eff_cycle_budget = cycle_budget + override_grant
++    eff_attempt_budget = attempt_budget + override_grant
++    if override_grant:
++        print(
++            f"verify-circuit-breaker: {path}: human override active — budgets raised "
++            f"by {override_grant} (cycle {cycle_budget}→{eff_cycle_budget}, "
++            f"attempt {attempt_budget}→{eff_attempt_budget})"
++        )
++
++    rounds = m.get("review_rounds") or []
+     if not rounds:
+         print(f"verify-circuit-breaker: {path}: no review_rounds declared (no-op, OK)")
+         continue
+ 
+-    # Schema validation: each entry must have phase, round, preserved_blocker_ids.
++    # Schema validation: each entry must have phase, round, preserved_blocker_ids;
++    # the optional attempt-accounting counters must be nonnegative integers.
++    schema_ok = True
+     for i, entry in enumerate(rounds):
+         if not isinstance(entry, dict):
+             print(f"verify-circuit-breaker: {path}: review_rounds[{i}] is not a mapping", file=sys.stderr)
+-            overall_rc = 1
++            escalate_rc(1)
++            schema_ok = False
+             continue
+         missing = [k for k in ("phase", "round", "preserved_blocker_ids") if k not in entry]
+         if missing:
+@@ -68,20 +215,23 @@ for path in paths:
+                 f"verify-circuit-breaker: {path}: review_rounds[{i}] missing required field(s) {missing}",
+                 file=sys.stderr,
+             )
+-            overall_rc = 1
++            escalate_rc(1)
++            schema_ok = False
+             continue
+-        if not isinstance(entry["round"], int) or entry["round"] < 1:
++        if not isinstance(entry["round"], int) or isinstance(entry["round"], bool) or entry["round"] < 1:
+             print(
+                 f"verify-circuit-breaker: {path}: review_rounds[{i}] round must be integer ≥ 1 (got {entry['round']!r})",
+                 file=sys.stderr,
+             )
+-            overall_rc = 1
++            escalate_rc(1)
++            schema_ok = False
+         if not isinstance(entry["preserved_blocker_ids"], list):
+             print(
+                 f"verify-circuit-breaker: {path}: review_rounds[{i}] preserved_blocker_ids must be list (got {type(entry['preserved_blocker_ids']).__name__})",
+                 file=sys.stderr,
+             )
+-            overall_rc = 1
++            escalate_rc(1)
++            schema_ok = False
+             continue
+         for j, bid in enumerate(entry["preserved_blocker_ids"]):
+             if not isinstance(bid, str):
+@@ -89,19 +239,40 @@ for path in paths:
+                     f"verify-circuit-breaker: {path}: review_rounds[{i}].preserved_blocker_ids[{j}] must be string",
+                     file=sys.stderr,
+                 )
+-                overall_rc = 1
++                escalate_rc(1)
++                schema_ok = False
++        for counter in ("failed_calls", "aborted_calls", "no_verdict_attempts"):
++            if counter in entry and not _nonneg_int(entry[counter]):
++                print(
++                    f"verify-circuit-breaker: {path}: review_rounds[{i}].{counter} must be integer ≥ 0 (got {entry[counter]!r})",
++                    file=sys.stderr,
++                )
++                escalate_rc(1)
++                schema_ok = False
++        for opt in ("role", "family"):
++            if opt in entry and not isinstance(entry[opt], str):
++                print(
++                    f"verify-circuit-breaker: {path}: review_rounds[{i}].{opt} must be a string",
++                    file=sys.stderr,
++                )
++                escalate_rc(1)
++                schema_ok = False
+ 
+-    if overall_rc != 0:
++    if not schema_ok:
+         continue
+ 
+-    # Group by phase, order by round.
+-    by_phase = defaultdict(list)
++    # Group by (phase, role, family) tuple, order by round.
++    by_tuple = defaultdict(list)
+     for entry in rounds:
+-        by_phase[entry["phase"]].append(entry)
+-    for phase, entries in by_phase.items():
++        key = (entry["phase"], (entry.get("role") or ""), (entry.get("family") or ""))
++        by_tuple[key].append(entry)
++
++    for key, entries in sorted(by_tuple.items(), key=lambda kv: kv[0]):
++        phase, role, family = key
++        label = phase if not (role or family) else f"{phase}[{role or '-'}/{family or '-'}]"
+         entries.sort(key=lambda e: e["round"])
+ 
+-        # Detect duplicate round numbers within a phase.
++        # Detect duplicate round numbers within a tuple.
+         seen_rounds = set()
+         dupes = set()
+         for e in entries:
+@@ -110,46 +281,98 @@ for path in paths:
+             seen_rounds.add(e["round"])
+         if dupes:
+             print(
+-                f"verify-circuit-breaker: {path}: phase {phase} has duplicate round numbers {sorted(dupes)}",
++                f"verify-circuit-breaker: {path}: tuple {label} has duplicate round numbers {sorted(dupes)}",
+                 file=sys.stderr,
+             )
+-            overall_rc = 1
++            escalate_rc(1)
+             continue
+ 
+-        # Report state and CB decision for this phase.
++        total_rounds += len(entries)
++
++        # --- BOUND accounting (V2-I228): counts are structural, so all-new
++        # blocker IDs cannot reset them. ---
++        completed_cycles = len(entries)
++        attempts = completed_cycles
++        for e in entries:
++            attempts += e.get("failed_calls", 0) or 0
++            attempts += e.get("aborted_calls", 0) or 0
++            attempts += e.get("no_verdict_attempts", 0) or 0
++        latest = entries[-1]
++        latest_unresolved = len(latest["preserved_blocker_ids"])
++        converged = latest_unresolved == 0
++
++        # --- classic stagnation reporting (unchanged; exit 0 state) ---
+         if len(entries) == 1:
+             single = entries[0]
+             print(
+-                f"verify-circuit-breaker: {path}: phase {phase} round {single['round']}: "
+-                f"{len(single['preserved_blocker_ids'])} preserved (single round — no CB comparison)"
++                f"verify-circuit-breaker: {path}: tuple {label} round {single['round']}: "
++                f"{len(single['preserved_blocker_ids'])} preserved (single round — no stagnation comparison)"
++            )
++        else:
++            for prev, curr in zip(entries, entries[1:]):
++                prev_ids = set(prev["preserved_blocker_ids"])
++                curr_ids = set(curr["preserved_blocker_ids"])
++                overlap = prev_ids & curr_ids
++                if overlap:
++                    total_fires += 1
++                    print(
++                        f"verify-circuit-breaker: {path}: tuple {label} round "
++                        f"{prev['round']}→{curr['round']}: CB FIRES (stagnation) — "
++                        f"{len(overlap)} blocker ID(s) cycling: {sorted(overlap)}"
++                    )
++                else:
++                    total_quiescent += 1
++                    print(
++                        f"verify-circuit-breaker: {path}: tuple {label} round "
++                        f"{prev['round']}→{curr['round']}: no carry-forward — "
++                        f"{len(curr_ids)} new blocker ID(s) surfaced"
++                    )
++
++        # --- BOUND decision: converged is clean; otherwise enforce budgets. ---
++        if converged:
++            total_converged += 1
++            print(
++                f"verify-circuit-breaker: {path}: tuple {label}: CONVERGED — "
++                f"latest round {latest['round']} carries 0 unresolved blockers "
++                f"({completed_cycles} cycle(s), {attempts} attempt(s))"
+             )
+-            total_rounds += 1
+             continue
+ 
+-        total_rounds += len(entries)
+-        for prev, curr in zip(entries, entries[1:]):
+-            prev_ids = set(prev["preserved_blocker_ids"])
+-            curr_ids = set(curr["preserved_blocker_ids"])
+-            overlap = prev_ids & curr_ids
+-            if overlap:
+-                total_fires += 1
+-                print(
+-                    f"verify-circuit-breaker: {path}: phase {phase} round "
+-                    f"{prev['round']}→{curr['round']}: CB FIRES — "
+-                    f"{len(overlap)} blocker ID(s) cycling: {sorted(overlap)}"
+-                )
+-            else:
+-                total_quiescent += 1
+-                print(
+-                    f"verify-circuit-breaker: {path}: phase {phase} round "
+-                    f"{prev['round']}→{curr['round']}: CB quiescent — "
+-                    f"{len(curr_ids)} new blocker ID(s) surfaced, zero carry-forward"
+-                )
++        exhausted_reason = None
++        if completed_cycles >= eff_cycle_budget:
++            exhausted_reason = "review-cycle-budget"
++        elif attempts >= eff_attempt_budget:
++            exhausted_reason = "attempt-budget"
++
++        if exhausted_reason:
++            total_exhausted += 1
++            escalate_rc(3)
++            # Machine-actionable, stable, greppable terminal line.
++            print(
++                f"verify-circuit-breaker: {path}: CB-STATE=exhausted "
++                f"tuple={label} reason={exhausted_reason} "
++                f"completed_cycles={completed_cycles} cycle_budget={eff_cycle_budget} "
++                f"attempts={attempts} attempt_budget={eff_attempt_budget} "
++                f"unresolved_blockers={latest_unresolved} "
++                f"action=escalate-do-not-redispatch",
++                file=sys.stderr,
++            )
++        else:
++            print(
++                f"verify-circuit-breaker: {path}: tuple {label}: within budget — "
++                f"{completed_cycles}/{eff_cycle_budget} cycle(s), "
++                f"{attempts}/{eff_attempt_budget} attempt(s), "
++                f"{latest_unresolved} unresolved blocker(s) (next dispatch permitted)"
++            )
+ 
+-if overall_rc == 0:
++if overall_rc in (0, 3):
+     print(
+-        f"verify-circuit-breaker: OK "
+-        f"(rounds analyzed: {total_rounds}; CB fires: {total_fires}; CB quiescent: {total_quiescent})"
++        f"verify-circuit-breaker: summary "
++        f"(rounds analyzed: {total_rounds}; stagnation fires: {total_fires}; "
++        f"no-carry-forward: {total_quiescent}; converged: {total_converged}; "
++        f"CB-STATE-exhausted: {total_exhausted})"
+     )
++    if overall_rc == 3:
++        print("verify-circuit-breaker: CB-STATE=exhausted (nonzero) — see stderr terminal line(s)", file=sys.stderr)
+ sys.exit(overall_rc)
+ PY
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+new file mode 100644
+index 0000000..07e63c1
+--- /dev/null
++++ b/scripts/verify-dispatch-wave.sh
+@@ -0,0 +1,400 @@
++#!/usr/bin/env bash
++# verify-dispatch-wave.sh — mechanically verify multi-model review-wave
++# concurrency claims (V2-I246 / #246).
++#
++# Multi-model review waves used to assert concurrency with a LABEL only: the
++# parallelism attestation in verify-lifecycle.sh accepts "all sibling receipts
++# share one dispatch_batch_id" and NEVER checks whether the seats actually ran
++# at the same time. Combined with the pre-#246 auto batch-id collision
++# (`auto-<deliverable>-<phase>-round-<n>`, byte-identical across separate
++# sequential invocations), two independent sequential runs could masquerade as
++# one concurrent wave.
++#
++# This verifier replaces the label-only claim with a mechanical proof read from
++# an append-only WAVE LEDGER of synthetic-or-real (intent/result/receipt)
++# evidence:
++#
++#   * a parent-owned wave operation with a UNIQUE dispatch_batch_id;
++#   * expected seats reconciled against the observed children (no seat may be
++#     silently added or dropped);
++#   * parent timing that ENVELOPES every child (the parent cannot claim to have
++#     finished before a seat it launched);
++#   * a truthful, mechanically-checked execution state:
++#       concurrent          — ≥2 seats whose in-flight intervals share a common
++#                             instant (proved by timestamp intersection);
++#       authorized-sequential — every seat carries a sequential_dispatch_caveat;
++#       one-seat-retry      — exactly one seat re-dispatched;
++#       legacy-unknown      — pre-feature wave; advisory, never a hard fail.
++#   * cross-wave UNIQUENESS: two ledger entries may not share a dispatch_batch_id
++#     (the collision that made sequential runs look concurrent).
++#   * optional reconciliation against a receipts inventory (--receipts): every
++#     declared child must have a matching receipt (batch id + capture id +
++#     timestamps) and vice-versa.
++#
++# Usage:
++#   verify-dispatch-wave.sh --ledger <wave-ledger.yaml> [--receipts <receipts.yaml>]
++#
++# Exit codes:
++#   0  all waves are truthful (reported state matches the evidence).
++#   1  usage / schema violation (bad shape, unknown execution state).
++#   2  missing dependency (python3 / PyYAML) — SKIP under verify-all.
++#   3  a concurrency/reconciliation claim is FALSE (machine-actionable:
++#      the recorded execution state is not supported by the evidence).
++
++set -euo pipefail
++
++here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++
++ledger=""
++receipts=""
++while [[ $# -gt 0 ]]; do
++  case "$1" in
++    --ledger)   shift; ledger="${1:-}" ;;
++    --receipts) shift; receipts="${1:-}" ;;
++    -h|--help)
++      grep '^#' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
++      exit 0
++      ;;
++    *)
++      echo "verify-dispatch-wave: unknown argument: $1" >&2
++      exit 1
++      ;;
++  esac
++  shift || true
++done
++
++if [[ -z "$ledger" ]]; then
++  echo "verify-dispatch-wave: --ledger <path> is required" >&2
++  exit 1
++fi
++
++if ! command -v python3 >/dev/null 2>&1; then
++  echo "verify-dispatch-wave: python3 is required" >&2
++  exit 2
++fi
++
++python3 - "$ledger" "$receipts" <<'PY'
++import sys
++import datetime as dt
++
++try:
++    import yaml
++except ImportError:
++    print("verify-dispatch-wave: PyYAML is required", file=sys.stderr)
++    raise SystemExit(2)
++
++ledger_path = sys.argv[1]
++receipts_path = sys.argv[2] if len(sys.argv) > 2 and sys.argv[2] else None
++
++VALID_STATES = {"concurrent", "authorized-sequential", "one-seat-retry", "legacy-unknown"}
++
++rc = 0  # 0 pass, 1 schema, 3 truthfulness/reconciliation
++
++
++def escalate(new):
++    global rc
++    order = {0: 0, 3: 1, 1: 2}
++    if order[new] > order[rc]:
++        rc = new
++
++
++def problem(msg):
++    print(f"verify-dispatch-wave: {msg}", file=sys.stderr)
++
++
++def to_dt(value):
++    """tz-aware datetime or None (naive/malformed/missing -> None)."""
++    if isinstance(value, dt.datetime):
++        return value if value.tzinfo is not None else None
++    if isinstance(value, str):
++        text = value.strip()
++        if not text:
++            return None
++        if text.endswith(("Z", "z")):
++            text = text[:-1] + "+00:00"
++        try:
++            parsed = dt.datetime.fromisoformat(text)
++        except ValueError:
++            return None
++        return parsed if parsed.tzinfo is not None else None
++    return None
++
++
++def seat_of(entry):
++    return ((entry.get("role") or "").strip(), (entry.get("family") or "").strip())
++
++
++try:
++    with open(ledger_path) as f:
++        doc = yaml.safe_load(f)
++except (OSError, yaml.YAMLError) as exc:
++    problem(f"{ledger_path}: could not read/parse ledger ({exc})")
++    raise SystemExit(2)
++
++doc = doc or {}
++waves = doc.get("dispatch_waves")
++if not isinstance(waves, list) or not waves:
++    problem(f"{ledger_path}: top-level dispatch_waves[] list required and non-empty")
++    raise SystemExit(1)
++
++# Optional receipts inventory for reconciliation.
++receipts_by_batch = {}
++if receipts_path:
++    try:
++        with open(receipts_path) as f:
++            rdoc = yaml.safe_load(f) or {}
++    except (OSError, yaml.YAMLError) as exc:
++        problem(f"{receipts_path}: could not read/parse receipts ({exc})")
++        raise SystemExit(2)
++    rlist = rdoc.get("receipts")
++    if not isinstance(rlist, list):
++        problem(f"{receipts_path}: top-level receipts[] list required")
++        raise SystemExit(1)
++    for r in rlist:
++        if not isinstance(r, dict):
++            continue
++        bid = (r.get("dispatch_batch_id") or "").strip() if isinstance(r.get("dispatch_batch_id"), str) else ""
++        if bid:
++            receipts_by_batch.setdefault(bid, []).append(r)
++
++# --- Cross-wave uniqueness: a dispatch_batch_id identifies exactly one wave. ---
++seen_batch = {}
++for i, w in enumerate(waves):
++    if not isinstance(w, dict):
++        continue
++    bid = (w.get("dispatch_batch_id") or "").strip() if isinstance(w.get("dispatch_batch_id"), str) else ""
++    if bid:
++        seen_batch.setdefault(bid, []).append(i)
++for bid, idxs in sorted(seen_batch.items()):
++    if len(idxs) > 1:
++        escalate(3)
++        problem(
++            f"{ledger_path}: batch-id-collision — dispatch_batch_id {bid!r} is "
++            f"claimed by {len(idxs)} distinct waves (indices {idxs}); a batch id "
++            f"must be unique per wave (this is the collision that made separate "
++            f"sequential invocations look like one concurrent wave)"
++        )
++
++total_ok = 0
++for i, w in enumerate(waves):
++    tag = f"wave[{i}]"
++    if not isinstance(w, dict):
++        escalate(1)
++        problem(f"{ledger_path}: {tag} is not a mapping")
++        continue
++
++    bid = (w.get("dispatch_batch_id") or "").strip() if isinstance(w.get("dispatch_batch_id"), str) else ""
++    state = (w.get("declared_execution_state") or "").strip()
++    label = f"{tag} batch={bid or '<none>'} state={state or '<none>'}"
++
++    if not bid:
++        escalate(1)
++        problem(f"{ledger_path}: {label}: dispatch_batch_id required (non-empty)")
++        continue
++    if state not in VALID_STATES:
++        escalate(1)
++        problem(
++            f"{ledger_path}: {label}: declared_execution_state must be one of "
++            f"{sorted(VALID_STATES)}"
++        )
++        continue
++
++    expected = w.get("expected_seats")
++    if not isinstance(expected, list) or not expected:
++        escalate(1)
++        problem(f"{ledger_path}: {label}: expected_seats[] required and non-empty")
++        continue
++    expected_seats = sorted(seat_of(s) for s in expected if isinstance(s, dict))
++    if len(expected_seats) != len(expected) or any("" in s for s in expected_seats):
++        escalate(1)
++        problem(f"{ledger_path}: {label}: each expected_seat needs non-empty role + family")
++        continue
++
++    children = w.get("children")
++    if not isinstance(children, list) or not children:
++        escalate(1)
++        problem(f"{ledger_path}: {label}: children[] required and non-empty")
++        continue
++
++    # Validate child timestamps + seats.
++    child_windows = []
++    child_seats = []
++    child_schema_ok = True
++    for j, c in enumerate(children):
++        if not isinstance(c, dict):
++            escalate(1); child_schema_ok = False
++            problem(f"{ledger_path}: {label}: children[{j}] is not a mapping"); continue
++        s = to_dt(c.get("started_at"))
++        e = to_dt(c.get("ended_at"))
++        if s is None or e is None:
++            escalate(1); child_schema_ok = False
++            problem(f"{ledger_path}: {label}: children[{j}] needs tz-aware started_at/ended_at"); continue
++        if e < s:
++            escalate(1); child_schema_ok = False
++            problem(f"{ledger_path}: {label}: children[{j}] ended_at precedes started_at"); continue
++        seat = seat_of(c)
++        if "" in seat:
++            escalate(1); child_schema_ok = False
++            problem(f"{ledger_path}: {label}: children[{j}] needs non-empty role + family"); continue
++        child_windows.append((s, e, c))
++        child_seats.append(seat)
++    if not child_schema_ok:
++        continue
++
++    # Seat reconciliation: expected seats must equal observed child seats
++    # (multiset). one-seat-retry legitimately repeats a single seat.
++    if state != "one-seat-retry":
++        if sorted(child_seats) != expected_seats:
++            escalate(3)
++            problem(
++                f"{ledger_path}: {label}: wave-seat-mismatch — expected {expected_seats} "
++                f"but children ran {sorted(child_seats)}"
++            )
++            continue
++    else:
++        if len(expected_seats) != 1:
++            escalate(3)
++            problem(
++                f"{ledger_path}: {label}: one-seat-retry-multi-seat — one-seat-retry "
++                f"must declare exactly one expected seat (got {expected_seats})"
++            )
++            continue
++        if any(cs != expected_seats[0] for cs in child_seats):
++            escalate(3)
++            problem(
++                f"{ledger_path}: {label}: one-seat-retry children must all be the single "
++                f"retried seat {expected_seats[0]} (got {sorted(set(child_seats))})"
++            )
++            continue
++
++    # Parent window must envelope every child window.
++    parent = w.get("parent") or {}
++    ps = to_dt(parent.get("started_at")) if isinstance(parent, dict) else None
++    pe = to_dt(parent.get("ended_at")) if isinstance(parent, dict) else None
++    if ps is None or pe is None:
++        escalate(1)
++        problem(f"{ledger_path}: {label}: parent.started_at/ended_at must be tz-aware")
++        continue
++    min_start = min(s for s, _, _ in child_windows)
++    max_end = max(e for _, e, _ in child_windows)
++    if ps > min_start or pe < max_end:
++        escalate(3)
++        problem(
++            f"{ledger_path}: {label}: wave-parent-window-violation — parent "
++            f"[{ps.isoformat()},{pe.isoformat()}] does not envelope children "
++            f"[{min_start.isoformat()},{max_end.isoformat()}]"
++        )
++        continue
++
++    # Mechanical overlap proof: a common instant where every seat was in-flight.
++    latest_start = max(s for s, _, _ in child_windows)
++    earliest_end = min(e for _, e, _ in child_windows)
++    overlap_all = len(child_windows) >= 2 and latest_start < earliest_end
++
++    all_have_caveat = True
++    for _, _, c in child_windows:
++        seq = c.get("sequential_dispatch_caveat") or {}
++        reason = (seq.get("reason") or "").strip() if isinstance(seq, dict) else ""
++        if not reason:
++            all_have_caveat = False
++            break
++
++    if state == "concurrent":
++        if not overlap_all:
++            escalate(3)
++            problem(
++                f"{ledger_path}: {label}: wave-concurrency-unproven — declared "
++                f"concurrent but the child intervals share no common in-flight "
++                f"instant (latest_start={latest_start.isoformat()} >= "
++                f"earliest_end={earliest_end.isoformat()}); a concurrent wave must "
++                f"actually overlap, not merely share a batch id"
++            )
++            continue
++        print(
++            f"verify-dispatch-wave: {label}: CONCURRENT proven — {len(child_windows)} "
++            f"seats overlap on [{latest_start.isoformat()},{earliest_end.isoformat()}]"
++        )
++    elif state == "authorized-sequential":
++        if not all_have_caveat:
++            escalate(3)
++            problem(
++                f"{ledger_path}: {label}: sequential-caveat-missing — declared "
++                f"authorized-sequential but not every child carries a non-empty "
++                f"sequential_dispatch_caveat.reason"
++            )
++            continue
++        print(
++            f"verify-dispatch-wave: {label}: AUTHORIZED-SEQUENTIAL — "
++            f"{len(child_windows)} seats, every seat caveat-attested"
++        )
++    elif state == "one-seat-retry":
++        print(
++            f"verify-dispatch-wave: {label}: ONE-SEAT-RETRY — single seat "
++            f"{expected_seats[0]} re-dispatched {len(child_windows)}×"
++        )
++    else:  # legacy-unknown
++        print(
++            f"verify-dispatch-wave: {label}: LEGACY-UNKNOWN (advisory) — "
++            f"pre-feature wave; concurrency not mechanically asserted"
++        )
++
++    # Optional receipt reconciliation.
++    if receipts_path:
++        wave_receipts = receipts_by_batch.get(bid, [])
++        recon_ok = True
++        declared_caps = []
++        for _, _, c in child_windows:
++            cap = (c.get("capture_id") or "").strip() if isinstance(c.get("capture_id"), str) else ""
++            declared_caps.append(cap)
++        receipt_caps = [
++            (r.get("capture_id") or "").strip()
++            for r in wave_receipts
++            if isinstance(r.get("capture_id"), str)
++        ]
++        for cap in declared_caps:
++            if cap and cap not in receipt_caps:
++                escalate(3); recon_ok = False
++                problem(
++                    f"{ledger_path}: {label}: wave-receipt-reconciliation — child "
++                    f"capture_id {cap!r} has no matching receipt under batch {bid!r}"
++                )
++        for cap in receipt_caps:
++            if cap and cap not in declared_caps:
++                escalate(3); recon_ok = False
++                problem(
++                    f"{ledger_path}: {label}: wave-receipt-reconciliation — receipt "
++                    f"capture_id {cap!r} under batch {bid!r} is not a declared child"
++                )
++        # Timing cross-check for matched captures.
++        by_cap = {}
++        for _, _, c in child_windows:
++            cap = (c.get("capture_id") or "").strip() if isinstance(c.get("capture_id"), str) else ""
++            if cap:
++                by_cap[cap] = c
++        for r in wave_receipts:
++            cap = (r.get("capture_id") or "").strip() if isinstance(r.get("capture_id"), str) else ""
++            c = by_cap.get(cap)
++            if not c:
++                continue
++            for field in ("started_at", "ended_at"):
++                lv = to_dt(c.get(field))
++                rv = to_dt(r.get(field))
++                if lv is not None and rv is not None and lv != rv:
++                    escalate(3); recon_ok = False
++                    problem(
++                        f"{ledger_path}: {label}: wave-receipt-timing-mismatch — "
++                        f"capture {cap!r} {field} ledger={lv.isoformat()} != "
++                        f"receipt={rv.isoformat()}"
++                    )
++        if recon_ok:
++            print(f"verify-dispatch-wave: {label}: receipts reconciled ({len(wave_receipts)} receipt(s))")
++
++    if rc == 0:
++        total_ok += 1
++
++if rc == 0:
++    print(f"verify-dispatch-wave: OK ({total_ok}/{len(waves)} wave(s) truthful)")
++elif rc == 3:
++    print("verify-dispatch-wave: WAVE-STATE=untruthful (nonzero) — see stderr", file=sys.stderr)
++raise SystemExit(rc)
++PY
