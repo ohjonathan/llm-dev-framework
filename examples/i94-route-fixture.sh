@@ -40,7 +40,7 @@ LIB="$bundle/scripts/_lib"
 # --phase / --append-receipt) MUST name the manifest governing its review-cycle
 # budget. Every wrapper invocation below names this real within-budget one, so
 # this fixture no longer demonstrates the opt-in bypass.
-CBGATE="$bundle/examples/cb-gate-within-budget.yaml"
+CBGATE="$bundle/examples/cb-gate-manifests/i94route.yaml"
 tmp="$(mktemp -d)"
 # The mutation test ([P15]) needs a copy of the wrapper that still resolves its
 # OWN bundle (dispatch-family-review.sh derives `bundle` from its own path), so
@@ -441,6 +441,11 @@ authoring_session_family: codex
 meta_orchestrator_family: codex
 deliverable_author_family: codex
 artifact_root: review-board
+# post-board P1-A: this is a REVIEW dispatch (it declares --phase), and the #228
+# gate now binds the governing manifest to the dispatched deliverable. The intent
+# must therefore declare that deliverable; before the correction it carried no
+# deliverable_id at all and nothing noticed.
+deliverable_id: i94route
 dispatches:
   - dispatch_id: i94route-glm-peer
     family: glm

@@ -178,8 +178,22 @@ bash "$CB" --gate-phase E.1 --gate-role peer --gate-family codex \
 gate_repo() {
   local repo="$1" manifest_src="$2"
   rm -rf "$repo"; mkdir -p "$repo/review-board/.prompts" "$repo/bin"
-  printf 'Review please.\n' > "$repo/review-board/.prompts/p.md"
+  # The prompt cites the artifact path because the wrapper's round-2+ redispatch
+  # guard requires it (prompt-artifact-path-drift). Case 16e dispatches at
+  # --round 2 to control the round >= 2 history requirement, and without the
+  # citation it would fail for that unrelated reason instead of proving the
+  # binding lets a correctly bound repeat round through.
+  printf 'Review please. Write the verdict to review-board/cbgate-B.1-peer.md\n' \
+    > "$repo/review-board/.prompts/p.md"
+  # post-board P1-A: the #228 gate now requires the governing manifest to declare
+  # `id` equal to the dispatch's deliverable_id, so a manifest for ANOTHER
+  # deliverable (or an anonymous one) can no longer authorize this spend. The
+  # breaker fixtures under $FX are deliberately id-less budget shapes, so bind
+  # each copy to this fixture repo's deliverable as it is materialized. The
+  # exhausted / schema-invalid sources still fail for their OWN reason (14a/14c),
+  # not for a binding mismatch — which is what makes those cases meaningful.
   cp "$manifest_src" "$repo/review-board/cb-manifest.yaml"
+  printf '%s\n' 'id: cbgate' >> "$repo/review-board/cb-manifest.yaml"
   {
     printf '%s\n' 'manifest_version: "1.13.0"'
     printf '%s\n' 'authoring_session_family: codex'
@@ -252,11 +266,18 @@ run_gated() {
   local -a receipt=(--append-receipt "$repo/review-board/receipts.yaml")
   local -a phase=(--phase B.1 --round 1 --template-id 04-review-lens --template-version 1.0.0)
   # Case switches let the no-manifest / carve-out cases reuse one invocation.
+  # --gov-manifest / --at-round are the post-board P1-A additions: they let a
+  # case name a DIFFERENT governing manifest (the unrelated-manifest attack) or
+  # declare a later round (the history-less attack) through the same invocation,
+  # so every binding case stays byte-identical to the control except the single
+  # thing under test.
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --no-governing-manifest) gov=() ;;
       --no-phase)              phase=() ;;
       --no-receipt)            receipt=() ;;
+      --gov-manifest)          shift; gov=(--circuit-breaker-manifest "$1") ;;
+      --at-round)              shift; phase=(--phase B.1 --round "$1" --template-id 04-review-lens --template-version 1.0.0) ;;
       *) break ;;
     esac
     shift
@@ -416,6 +437,193 @@ if [[ ! -f "$gtmp/nonreview/review-board/receipts.yaml" ]]; then
 else
   fail "carve-out leg 2: a manifestless dispatch produced a strict-P3 receipt — the carve-out IS reachable"
 fi
+
+# ---------------------------------------------------------------------------
+# 16 (POST-BOARD CORRECTION, maintainer falsification pass 2026-07-26, P1-A) —
+# THE GOVERNING MANIFEST MUST BE IDENTITY-BOUND AND HISTORY-BOUND.
+#
+# THE DEFECT: the gate accepted ANY readable manifest. Identity was never
+# compared to the dispatched deliverable and review_rounds were never reconciled
+# against durable evidence. The maintainer reproduced it with this very harness:
+# an EXHAUSTED real history for `cbgate` (independently exit 3 /
+# CB-STATE=exhausted) sat in the repo while the dispatch NAMED the within-budget
+# example manifest whose id is `currency-converter` — and the wrapper returned 0
+# with CB-GATE=passed, ran the provider marker, and wrote a `cbgate` receipt.
+# That is strictly worse than the manifest-dishonesty residual the board
+# accepted: you did not have to author a false manifest, you could point at an
+# unrelated TRUE one.
+#
+# Each case below asserts BOTH markers absent — no provider round-trip AND no
+# local execution of the binary — plus no receipt, so "the spend never happened"
+# stays an observation rather than a claim.
+#
+# NON-VACUITY is carried by 16e/16f: the byte-identical invocation with a
+# properly bound manifest still dispatches and still produces both markers, so
+# these refusals are the binding firing and not the harness being broken.
+# ---------------------------------------------------------------------------
+assert_unbound() {   # <label> <expected CB-BIND token> <repo>
+  local label="$1" token="$2" repo="$3"
+  if [[ "$grc" -eq 3 ]] && grep -qF "CB-GATE=unbound" <<<"$gout" && grep -qF "$token" <<<"$gout"; then
+    pass "$label (exit 3, CB-GATE=unbound, $token)"
+  else
+    fail "$label: exit $grc (want 3 with CB-GATE=unbound + $token)"
+    echo "$gout" | sed 's/^/      /' | tail -5
+    return
+  fi
+  [[ ! -e "$repo/PROVIDER-RAN" ]] \
+    && pass "  └─ no provider call (marker absent)" \
+    || fail "  └─ provider marker exists — spend happened despite an unbound manifest"
+  [[ ! -e "$repo/PROBE-RAN" ]] \
+    && pass "  └─ the binary was not even executed locally (no --version/--help probe)" \
+    || fail "  └─ local-probe marker exists — the binding check runs after the capability probe"
+  [[ ! -f "$repo/review-board/receipts.yaml" ]] \
+    && pass "  └─ no receipt was written" \
+    || fail "  └─ a receipt was written despite an unbound manifest"
+}
+
+# 16a — MUST FIRE: MISMATCHED ID. The decoy is a genuinely WITHIN-BUDGET and
+# entirely TRUTHFUL manifest — for a different deliverable. Meanwhile the repo's
+# own cb-manifest.yaml carries the exhausted `cbgate` history, exactly the
+# maintainer's reproduction.
+gate_repo "$gtmp/mismatch" "$FX/treadmill-phase-rotation.yaml"
+{ printf '%s\n' 'id: currency-converter'; cat "$LEGACY/cb-gate-within-budget.yaml"; } \
+  > "$gtmp/mismatch/review-board/decoy.yaml"
+# Confirm the decoy really is within budget on its own terms, so 16a proves the
+# BINDING refused it and not the budget.
+decoy_rc=0
+bash "$CB" --gate-phase B.1 --gate-role peer --gate-family claude \
+  "$gtmp/mismatch/review-board/decoy.yaml" >/dev/null 2>&1 || decoy_rc=$?
+[[ "$decoy_rc" -eq 0 ]] \
+  && pass "the decoy manifest is itself WITHIN budget (exit 0) — 16a is a binding refusal, not a budget refusal" \
+  || fail "the decoy manifest is not within budget (exit $decoy_rc) — 16a would prove the wrong thing"
+# ...and that the deliverable's REAL history independently says exhausted.
+real_rc=0
+bash "$CB" --gate-phase B.1 --gate-role peer --gate-family claude \
+  "$gtmp/mismatch/review-board/cb-manifest.yaml" >/dev/null 2>&1 || real_rc=$?
+[[ "$real_rc" -eq 3 ]] \
+  && pass "the deliverable's REAL history independently reports exhausted (exit 3) — the spend 16a blocks is unauthorized" \
+  || fail "the real history is not exhausted (exit $real_rc) — 16a's premise is gone"
+run_gated "$gtmp/mismatch" --gov-manifest "$gtmp/mismatch/review-board/decoy.yaml"
+assert_unbound "mismatched-id manifest is REFUSED" "CB-BIND=manifest-identity-mismatch" "$gtmp/mismatch"
+
+# 16b — MUST FIRE: ANONYMOUS manifest. Drop the id from the decoy and it can no
+# longer be shown to be ANY deliverable's history. Without this leg the whole
+# binding is one `sed` away from being bypassed: the attacker simply deletes the
+# id line rather than forging it.
+gate_repo "$gtmp/anon" "$FX/treadmill-phase-rotation.yaml"
+cp "$LEGACY/cb-gate-within-budget.yaml" "$gtmp/anon/review-board/anon.yaml"
+run_gated "$gtmp/anon" --gov-manifest "$gtmp/anon/review-board/anon.yaml"
+assert_unbound "anonymous (id-less) manifest is REFUSED" "CB-BIND=manifest-identity-absent" "$gtmp/anon"
+
+# 16c — MUST FIRE: HISTORY-LESS manifest at round >= 2. Correct id, no rounds:
+# with nothing on record every round looks like the first, which is the
+# unbounded treadmill #228 exists to stop.
+gate_repo "$gtmp/nohistory" "$FX/treadmill-multi-phase-converging.yaml"
+{
+  printf '%s\n' 'id: cbgate'
+  printf '%s\n' 'circuit_breaker:'
+  printf '%s\n' '  review_cycle_budget: 3'
+  printf '%s\n' '  attempt_budget: 6'
+  printf '%s\n' 'review_rounds: []'
+} > "$gtmp/nohistory/review-board/empty.yaml"
+run_gated "$gtmp/nohistory" --gov-manifest "$gtmp/nohistory/review-board/empty.yaml" --at-round 2
+assert_unbound "history-less manifest cannot authorize round 2" "CB-BIND=history-absent" "$gtmp/nohistory"
+
+# 16d — MUST FIRE: MANIFEST-vs-RECEIPT-HISTORY DIVERGENCE. The append-only
+# receipt inventory already records an executed B.1[peer/claude] attempt for this
+# deliverable; the named manifest carries the right id but declares no round
+# covering it. The gate trusts the receipts, not the manifest.
+gate_repo "$gtmp/divergent" "$FX/treadmill-multi-phase-converging.yaml"
+{
+  printf '%s\n' 'schema_version: 2'
+  printf '%s\n' 'deliverable_id: cbgate'
+  printf '%s\n' 'receipts:'
+  printf '%s\n' '  - run_id: cbgate-b1-claude-peer'
+  printf '%s\n' '    deliverable_id: cbgate'
+  printf '%s\n' '    phase: B.1'
+  printf '%s\n' '    role: peer'
+  printf '%s\n' '    family: claude'
+} > "$gtmp/divergent/review-board/receipts.yaml"
+{
+  printf '%s\n' 'id: cbgate'
+  printf '%s\n' 'circuit_breaker:'
+  printf '%s\n' '  review_cycle_budget: 3'
+  printf '%s\n' '  attempt_budget: 6'
+  printf '%s\n' 'review_rounds:'
+  printf '%s\n' '  - phase: "D.5"'
+  printf '%s\n' '    round: 1'
+  printf '%s\n' '    preserved_blocker_ids: []'
+} > "$gtmp/divergent/review-board/underreport.yaml"
+run_gated "$gtmp/divergent" --gov-manifest "$gtmp/divergent/review-board/underreport.yaml"
+if [[ "$grc" -eq 3 ]] && grep -qF "CB-BIND=history-divergence" <<<"$gout"; then
+  pass "manifest UNDER-REPORTING receipt-proven history is REFUSED (exit 3, CB-BIND=history-divergence)"
+else
+  fail "history divergence was not refused (exit $grc)"; echo "$gout" | sed 's/^/      /' | tail -5
+fi
+[[ ! -e "$gtmp/divergent/PROVIDER-RAN" ]] \
+  && pass "  └─ no provider call (marker absent)" \
+  || fail "  └─ provider marker exists — spend happened despite divergent history"
+[[ ! -e "$gtmp/divergent/PROBE-RAN" ]] \
+  && pass "  └─ the binary was not even executed locally" \
+  || fail "  └─ local-probe marker exists"
+
+# 16e — CONTROL (non-vacuity): the SAME shape, correctly bound. Same repo layout,
+# same flags, a manifest whose id matches AND whose rounds cover the receipt
+# history — dispatches, and both markers appear.
+gate_repo "$gtmp/bound" "$FX/treadmill-multi-phase-converging.yaml"
+{
+  printf '%s\n' 'schema_version: 2'
+  printf '%s\n' 'deliverable_id: cbgate'
+  printf '%s\n' 'receipts:'
+  printf '%s\n' '  - run_id: cbgate-b1-claude-peer'
+  printf '%s\n' '    deliverable_id: cbgate'
+  printf '%s\n' '    phase: B.1'
+  printf '%s\n' '    role: peer'
+  printf '%s\n' '    family: claude'
+} > "$gtmp/bound/review-board/receipts.yaml"
+{
+  printf '%s\n' 'id: cbgate'
+  printf '%s\n' 'circuit_breaker:'
+  printf '%s\n' '  review_cycle_budget: 3'
+  printf '%s\n' '  attempt_budget: 6'
+  printf '%s\n' 'review_rounds:'
+  printf '%s\n' '  - phase: "B.1"'
+  printf '%s\n' '    round: 1'
+  printf '%s\n' '    preserved_blocker_ids: ["cbgate-r1-open"]'
+} > "$gtmp/bound/review-board/honest.yaml"
+run_gated "$gtmp/bound" --gov-manifest "$gtmp/bound/review-board/honest.yaml" --at-round 2
+if [[ "$grc" -eq 0 ]] && grep -qF "CB-BIND=bound" <<<"$gout" && grep -qF "CB-GATE=passed" <<<"$gout"; then
+  pass "control: a correctly bound manifest with reconciled history DISPATCHES (exit 0, CB-BIND=bound)"
+else
+  fail "control: the bound invocation did not dispatch (exit $grc) — 16a-16d prove nothing"
+  echo "$gout" | sed 's/^/      /' | tail -6
+fi
+[[ -e "$gtmp/bound/PROVIDER-RAN" ]] \
+  && pass "control: the provider binary DID execute — the absent markers in 16a-16d are meaningful" \
+  || fail "control: provider never ran, so the marker assertions above prove nothing"
+grep -qF "receipts_reconciled=1" <<<"$gout" \
+  && pass "control: the binding line reports the receipt history it reconciled against" \
+  || fail "control: binding line did not report reconciled receipts"
+
+# 16f — P2-A: THE GOVERNED BUDGET REPORT IS EMITTED ON THE PASS PATH.
+# The reviewed head captured the successful verifier output and DISCARDED it,
+# printing only `CB-GATE=passed` — no used/limit counters, no attempt count, no
+# blocker count, no target SHA, no next action. #228 asked for mandatory
+# pre-dispatch budget reporting; it was absent.
+for tok in \
+  "CB-BUDGET" "cycles_used=" "cycles_limit=" "attempts_used=" "attempts_limit=" \
+  "unresolved_blockers=" "treadmill_used=" "next_action=dispatch-permitted" \
+  "CB-REPORT" "deliverable=cbgate" "target_sha=" "round=2"
+do
+  grep -qF "$tok" <<<"$gout" \
+    && pass "budget report carries '$tok'" \
+    || fail "budget report is missing '$tok'"
+done
+# The report must state the REAL counters, not placeholders: this control seat
+# has one recorded round against a budget of three.
+grep -qE 'CB-BUDGET .*cycles_used=1 cycles_limit=3 ' <<<"$gout" \
+  && pass "budget report states the seat's actual 1/3 cycle position" \
+  || { fail "budget report counters are not the seat's real position"; grep -F 'CB-BUDGET' <<<"$gout" | sed 's/^/      /'; }
 
 echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"
 [[ "$failures" -eq 0 ]] || exit 1

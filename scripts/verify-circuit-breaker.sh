@@ -136,6 +136,28 @@
 # of an unrelated tuple is still reported but does not block the gated
 # dispatch. Schema/read failures still fail closed (1/2).
 #
+# GATE mode also emits the GOVERNED BUDGET REPORT — one machine-readable
+# `CB-BUDGET` line per manifest, on the PASS path as well as the blocked one
+# (post-board correction 2026-07-26, P2-A: #228 asks for mandatory pre-dispatch
+# budget reporting, and the wrapper previously printed only `CB-GATE=passed`,
+# exposing no counters at all). Fields: cycles_used/cycles_limit,
+# attempts_used/attempts_limit, unresolved_blockers, the deliverable-wide
+# treadmill_used/treadmill_limit and treadmill_attempts_used/_limit that no
+# per-tuple line exposes, recorded_rounds, a `state` token, and next_action.
+# Where several tuples cover the gated seat (a phase-only tuple and a fully
+# qualified one both can) the report names the TIGHTEST — highest cycles used —
+# so it cannot flatter the caller. `state=no-history` / `no-history-for-this-seat`
+# distinguish "nothing on record at all" from "history exists, none for this
+# seat"; the wrapper treats a MISSING CB-BUDGET line as a gate defect and
+# refuses rather than dispatching unreported.
+#
+# NOTE the division of labour with the wrapper: this script evaluates BUDGET
+# only. Whether the manifest is the right manifest — identity-bound to the
+# dispatched deliverable and reconciled against the append-only receipt history —
+# is enforced in scripts/dispatch-family-review.sh (post-board P1-A,
+# CB-GATE=unbound / CB-BIND=<reason>), because only the wrapper holds the
+# dispatch intent and receipt inventory needed to make that comparison.
+#
 # Inputs: one or more YAML paths. Default (no args): the two bundled
 # example manifests.
 #
@@ -414,9 +436,31 @@ for path in paths:
     treadmill_attempt_budget = budgets["treadmill_attempt_budget"]
     override = budgets["override"]
 
+    # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P2-A):
+    # accumulator for the GATED tuple's counters, so gate mode can REPORT the
+    # budget it just evaluated instead of only saying "passed". #228 asks for
+    # mandatory pre-dispatch budget reporting; a bare CB-GATE=passed exposed no
+    # used/limit counters, no attempt count and no blocker count, so an operator
+    # could not tell a first round from the last one before it halts.
+    gate_budget = None
+
     rounds = m.get("review_rounds") or []
     if not rounds:
         print(f"verify-circuit-breaker: {path}: no review_rounds declared (no-op, OK)")
+        if gate_mode:
+            # Still emit a report line: "no history" is itself the budget state
+            # the caller needs to see before spending.
+            print(
+                f"verify-circuit-breaker: {path}: CB-BUDGET "
+                f"tuple={gate_phase}[{gate_role or '-'}/{gate_family or '-'}] "
+                f"cycles_used=0 cycles_limit={cycle_budget} "
+                f"attempts_used=0 attempts_limit={attempt_budget} "
+                f"unresolved_blockers=0 "
+                f"treadmill_used=0 treadmill_limit={treadmill_budget} "
+                f"treadmill_attempts_used=0 "
+                f"treadmill_attempts_limit={treadmill_attempt_budget} "
+                f"recorded_rounds=0 state=no-history next_action=dispatch-permitted"
+            )
         continue
 
     # Schema validation: each entry must have phase, round, preserved_blocker_ids;
@@ -653,6 +697,23 @@ for path in paths:
                         f"{len(curr_ids)} new blocker ID(s) surfaced"
                     )
 
+        # P2-A: record the counters of every tuple that COVERS the gated seat,
+        # keeping the TIGHTEST (highest cycles used) — a phase-only tuple and a
+        # fully-qualified tuple can both cover one seat, and the report must not
+        # flatter the caller by naming the looser of the two.
+        if gate_mode and gate_covers(key):
+            cand = {
+                "label": label,
+                "completed_cycles": completed_cycles,
+                "cycle_budget": eff_cycle_budget,
+                "attempts": attempts,
+                "attempt_budget": eff_attempt_budget,
+                "unresolved": latest_unresolved,
+                "converged": bool(converged),
+            }
+            if gate_budget is None or completed_cycles > gate_budget["completed_cycles"]:
+                gate_budget = cand
+
         # --- BOUND decision: converged is clean; otherwise enforce budgets. ---
         if converged:
             total_converged += 1
@@ -737,6 +798,58 @@ for path in paths:
             f"verify-circuit-breaker: {path}: treadmill clear — the latest review "
             f"cycle converged (0/{eff_treadmill_budget} consecutive unresolved cycles)"
         )
+
+    # --- P2-A: THE GOVERNED REVIEW-BUDGET REPORT --------------------------
+    # One machine-readable line per gated manifest carrying everything #228
+    # asked a pre-dispatch gate to disclose: cycles used/limit, attempts
+    # used/limit, unresolved blocker count, the deliverable-wide treadmill
+    # counters (which no per-tuple line exposes), how many rounds are on record
+    # for this seat, and the resulting next action. Emitted on the PASS path as
+    # well as the blocked path — the reviewed head printed nothing but
+    # `CB-GATE=passed`, so a caller two rounds from exhaustion looked identical
+    # to one on its first round.
+    if gate_mode:
+        if gate_budget is None:
+            # The manifest has history, but none of it covers the gated seat:
+            # a genuinely first round for this tuple. Report the limits so the
+            # caller still sees what it is spending against.
+            print(
+                f"verify-circuit-breaker: {path}: CB-BUDGET "
+                f"tuple={gate_phase}[{gate_role or '-'}/{gate_family or '-'}] "
+                f"cycles_used=0 cycles_limit={cycle_budget} "
+                f"attempts_used=0 attempts_limit={attempt_budget} "
+                f"unresolved_blockers=0 "
+                f"treadmill_used={treadmill_cycles} treadmill_limit={eff_treadmill_budget} "
+                f"treadmill_attempts_used={treadmill_attempts} "
+                f"treadmill_attempts_limit={eff_treadmill_attempt_budget} "
+                f"recorded_rounds=0 state=no-history-for-this-seat "
+                f"next_action={'escalate-do-not-redispatch' if treadmill_reason else 'dispatch-permitted'}"
+            )
+        else:
+            gb = gate_budget
+            if treadmill_reason:
+                state = f"treadmill-exhausted:{treadmill_reason}"
+            elif gb["converged"]:
+                state = "converged"
+            elif gb["completed_cycles"] >= gb["cycle_budget"]:
+                state = "exhausted:review-cycle-budget"
+            elif gb["attempts"] >= gb["attempt_budget"]:
+                state = "exhausted:attempt-budget"
+            else:
+                state = "within-budget"
+            blocked = state.startswith("exhausted") or state.startswith("treadmill-exhausted")
+            print(
+                f"verify-circuit-breaker: {path}: CB-BUDGET "
+                f"tuple={gb['label']} "
+                f"cycles_used={gb['completed_cycles']} cycles_limit={gb['cycle_budget']} "
+                f"attempts_used={gb['attempts']} attempts_limit={gb['attempt_budget']} "
+                f"unresolved_blockers={gb['unresolved']} "
+                f"treadmill_used={treadmill_cycles} treadmill_limit={eff_treadmill_budget} "
+                f"treadmill_attempts_used={treadmill_attempts} "
+                f"treadmill_attempts_limit={eff_treadmill_attempt_budget} "
+                f"recorded_rounds={gb['completed_cycles']} state={state} "
+                f"next_action={'escalate-do-not-redispatch' if blocked else 'dispatch-permitted'}"
+            )
 
 if overall_rc in (0, 3):
     if gate_mode:

@@ -40,3 +40,20 @@ review-board/**/*.yaml -whitespace
 review-board/**/*.yaml text=auto
 review-board/**/*-transcripts/* -whitespace
 review-board/**/*-transcripts/* text=auto
+# ARCHIVAL REVIEWED-INPUT CAPTURES (post-board correction, maintainer
+# falsification pass 2026-07-26, P2-B). `review-board/<deliverable>/
+# reviewed-input-<target>.diff` is the verbatim `git diff <base> <target>`
+# actually placed before each review seat, and its SHA-256 is recorded as
+# `input_artifact_sha256` in that seat's lifecycle receipt (see D.6 row 18).
+# A captured diff necessarily reproduces the source's own blank context lines
+# as "+ " — so a strict `git diff --check` over the committed range flags it —
+# and the bytes MUST NOT be rewritten to silence that, because rewriting them
+# would break the hash binding and destroy the evidence that the seats read
+# these exact bytes. This is the same reasoning that already exempts .raw/
+# transcripts and .prompts/ above, applied to the one capture extension those
+# patterns do not reach. The exemption is deliberately narrow: only *.diff, only
+# under review-board/, so ordinary source whitespace is still caught.
+review-board/*.diff -whitespace
+review-board/*.diff text=auto
+review-board/**/*.diff -whitespace
+review-board/**/*.diff text=auto

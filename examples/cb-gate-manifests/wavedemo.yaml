@@ -1,0 +1,42 @@
+# wavedemo.yaml — the governing #228 review-budget manifest for the FIXTURE
+# deliverable `wavedemo`.
+#
+# WHY THIS FILE EXISTS — post-board correction, maintainer falsification pass
+# 2026-07-26, P1-A. The wrapper's #228 pre-spend gate used to accept ANY
+# readable manifest: its identity was never compared to the dispatched
+# deliverable. The maintainer reproduced the consequence — an exhausted real
+# history for one deliverable, a dispatch that instead NAMED an unrelated
+# within-budget manifest, and the wrapper dispatched anyway with
+# `CB-GATE=passed`.
+#
+# The gate now requires the governing manifest to declare `id` equal to the
+# dispatch's `deliverable_id`. examples/cb-gate-within-budget.yaml was shared
+# verbatim by ten fixtures across ten different deliverable ids, which is
+# exactly the "any readable file will do" shape the binding forbids — so each
+# fixture now names the manifest for ITS OWN deliverable. That the fixtures had
+# to be split is the point: before the correction nothing noticed or cared which
+# deliverable a governing manifest was about.
+#
+# Like the file it replaces this is a LIVE history, not an empty stub: the gate
+# evaluates it on every run. One phase-only round with one unresolved blocker at
+# 1/3 cycles and 1/6 attempts — comfortably within budget, and a phase-only
+# tuple covers every (role, family) seat in that phase, so one file serves the
+# claude/glm/gemini/codex seats of its fixture alike. A phase-only B.1 round also
+# satisfies the gate's round >= 2 history requirement for the one fixture case
+# that dispatches --round 2.
+#
+# If a future edit pushed this to exhaustion, the fixture naming it would start
+# failing at the gate with exit 3 rather than silently losing coverage.
+#
+# Do NOT add fixture assertions against this file's exhaustion behaviour; the
+# must-fire/must-pass corpus for the breaker itself lives in
+# examples/circuit-breaker-bound-fixtures/ and is driven by
+# examples/circuit-breaker-bound-fixture.sh.
+id: wavedemo
+circuit_breaker:
+  review_cycle_budget: 3
+  attempt_budget: 6
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["fixture-round-1-open"]

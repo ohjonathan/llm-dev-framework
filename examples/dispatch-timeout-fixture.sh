@@ -226,6 +226,10 @@ authoring_session_family: codex
 meta_orchestrator_family: codex
 deliverable_author_family: codex
 artifact_root: review-board
+# post-board P1-A: Case G is a REVIEW dispatch (it declares --phase), and the
+# #228 gate now binds the governing manifest to the dispatched deliverable, so
+# the intent must declare one. Matches examples/cb-gate-manifests/gtimeout.yaml.
+deliverable_id: gtimeout
 dispatches:
   - dispatch_id: g-glm-peer
     family: glm
@@ -268,7 +272,7 @@ set +e
     --intent-file "$repoG/review-board/g-dispatch-intent.yaml" \
     --result-file "$repoG/review-board/g-dispatch-result.yaml" \
     --artifact-root review-board --adopter-root "$repoG" \
-    --circuit-breaker-manifest "$bundle/examples/cb-gate-within-budget.yaml" \
+    --circuit-breaker-manifest "$bundle/examples/cb-gate-manifests/gtimeout.yaml" \
     --expected-cli opencode --cli-binary "$tmp/Gbin/opencode" --test-mode \
     --timeout 1s ) > "$tmp/G.out" 2>&1
 set -e

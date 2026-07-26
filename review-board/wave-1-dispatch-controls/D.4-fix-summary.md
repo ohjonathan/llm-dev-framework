@@ -111,14 +111,17 @@ terminal seats stated they are **BLOCKERS under a strict-P3 certifying gate**.
 | `no-tamper-evidence-over-review_rounds` | `review_rounds` carries no signature and no hash chain. Deleting rounds, raising a declared budget, or fabricating a converged cycle defeats the #228 bound. | No signing substrate exists in this repo. The D.2 mandatory-manifest correction removes SILENT OMISSION, not manifest dishonesty. |
 | `no-signed-or-anchored-time-source` | No externally anchored or signed timestamp exists; receipt cross-checking raises the cost of forging a wave's timing claim but cannot make it unforgeable. | Requires an external time anchor the repo does not have. |
 | `unsigned-free-form-override-attribution` | `human_override.authorized_by` is an unsigned free-form string; the grant is single-tuple, capped and history-pinned, but anyone with manifest write access can author a fresh, differently-attributed override. | Same missing signing substrate. |
-| `manifest-integrity-boundary` | Naming a manifest that records no history still clears the gate. | Ruled directly by both terminal seats. codex: "a recorded pre-certification blocker, not an approval of strict-P3" — the current fix "closes silent omission; it does not establish trustworthy history." glm: naming a history-less manifest is "a visible, attributable lie" (durable, auditable) as against the silent omission that was removed, and requiring the gate to prove the manifest carries THIS deliverable's history would need a deliverable-to-manifest binding this architecture lacks and would block legitimate first dispatches of a new phase or round. |
+| `manifest-integrity-boundary` | ~~Naming a manifest that records no history still clears the gate.~~ **SUPERSEDED 2026-07-26 — see §9 (P1-A).** The board treated this as a disclosure gap; the maintainer's falsification pass proved it was a live bypass, because an *unrelated but entirely truthful* manifest could authorize spend while the deliverable's own history was exhausted. | **Board reasoning, preserved verbatim (this row's acceptance was OVERRULED, not deleted):** ruled directly by both terminal seats. codex: "a recorded pre-certification blocker, not an approval of strict-P3" — the then-current fix "closes silent omission; it does not establish trustworthy history." glm: naming a history-less manifest is "a visible, attributable lie" (durable, auditable) as against the silent omission that was removed, and requiring the gate to prove the manifest carries THIS deliverable's history would need a deliverable-to-manifest binding this architecture lacks and would block legitimate first dispatches of a new phase or round. **Post-board finding:** both of the glm seat's objections were answerable. The deliverable-to-manifest binding it called architecturally absent is now built (manifest `id` ↔ intent `deliverable_id` ↔ receipt-inventory `deliverable_id`), and it does NOT block legitimate first dispatches — round 1 against an empty history is explicitly permitted, and history is only *required* for round ≥ 2 or where durable receipts already record attempts the manifest omits. What survives is the narrower `no-tamper-evidence-over-review_rounds` residual above. |
 | `parent-window-wider-than-reality` | A parent window WIDER than reality still passes. | No parent-side receipt exists to bind it. |
 
 ## 6. Issue disposition produced by these fixes
 
-- **#228 — closable after merge.** The pre-spend bound is now fail-closed and
-  mandatory; both terminal seats probed for a bypass and found none. Closure
-  itself is maintainer-deferred and follows merge.
+- **#228 — closable after merge, on the §9 corrections rather than on the
+  board's finding.** The board's own conclusion here did NOT hold: both terminal
+  seats probed for a bypass and found none, and the maintainer's falsification
+  pass then found one (§9, P1-A). The bound is closable now because that bypass
+  is closed and proved closed by four must-fire fixtures; it was not closable at
+  the board's terminal head. Closure itself is maintainer-deferred.
 - **#246 — REMAINS OPEN.** Parent-owned dispatch-wave construction remains
   unimplemented because the repo-boundary / per-seat-isolation constraint
   prevents this lane from truthfully satisfying it. Steps i–iv stay
@@ -161,7 +164,76 @@ six existing fixtures migrated onto the governing manifest, and
 receipt-schema, trust-tier, route-attestation, certification or schema-version
 change was made in any pass.
 
-## 9. What this summary is not
+## 9. POST-BOARD CORRECTIONS — maintainer falsification pass, 2026-07-26
+
+**These are NOT a Round 4.** The round ceiling of 3 is unchanged and
+`round_4_run: false` still holds: no provider was dispatched, no seat was
+occupied, no review round was opened. A **maintainer-run falsification review**
+of PR #259 at head `6b9dceb` returned *Request changes* with two reproducible P1s
+and two P2s, and the implementation orchestrator discharged them directly.
+Certification remains **HELD**; strict-P3 is still not claimed; the
+reviewer-overrule record is intact and the board's superseded reasoning is
+preserved in §5 rather than rewritten.
+
+Every finding was **reproduced before being fixed**, and every fix carries a
+must-fire fixture that was proved non-vacuous by neutering the guard, watching
+the fixture fail, and restoring it.
+
+| # | Finding | Disposition |
+|---|---|---|
+| P1-A | **The circuit-breaker manifest was not identity-bound**, defeating #228. Any readable `--circuit-breaker-manifest` was accepted; its identity was never compared to the dispatch's `deliverable_id` and its `review_rounds` were never reconciled against durable history. Reproduced with this lane's own provider-free fake CLI: an EXHAUSTED real history for `cbgate` (independently exit 3 / `CB-STATE=exhausted`) while the dispatch NAMED the within-budget example manifest whose id is `currency-converter` — wrapper exit **0**, `CB-GATE=passed`, provider marker touched, `cbgate` receipt written. Strictly worse than the accepted manifest-dishonesty residual: no false manifest had to be authored, an unrelated TRUE one sufficed. | **FIXED.** `scripts/dispatch-family-review.sh` now runs a pre-spend, argument-and-file-derived binding above CLI binary resolution, refusing with wrapper exit 3 and a typed `CB-BIND=` token: **B1** the manifest must declare `id` (else `deliverable_id`) — an anonymous manifest cannot be shown to be this deliverable's evidence (`manifest-identity-absent`); **B2** that identity must equal the dispatched deliverable from the intent (`manifest-identity-mismatch`; a dispatch with no deliverable identity is refused as `dispatch-identity-unknown`); **B3** the `--append-receipt` inventory's top-level and per-receipt `deliverable_id` must agree (`receipt-inventory-identity-mismatch` / `receipt-identity-mismatch`); **B4** for every `(phase, role, family)` the receipts record, the manifest must declare at least as many covering rounds — UNDER-reporting refuses (`history-divergence`), over-reporting does not, because a manifest is cumulative while a per-seat inventory is legitimately a subset; **B5** round *N* ≥ 2 requires ≥ *N*−1 recorded rounds for the gated seat (`history-absent`), while round 1 against an empty history stays permitted so first dispatches are not blocked. Fixtures: `examples/circuit-breaker-bound-fixture.sh` cases 16a–16f. |
+| P1-B | **Duplicate capture ids let one receipt certify two seats** — a laundering-class defect in #246's own verifier. Capture ids were reconciled by set membership and `by_cap[cap] = c` silently overwrote duplicates, so a ledger declaring two overlapping children (`peer/codex` + `adversarial/glm`) sharing ONE capture id, against an inventory holding ONE receipt, exited **0** with `CONCURRENT proven — 2 seats overlap` / `receipts reconciled (1 receipt(s))` / `OK (1/1 wave(s) truthful)`. | **FIXED.** `scripts/verify-dispatch-wave.sh` reconciliation is now an EXACT ONE-TO-ONE match over non-empty capture ids: unique on the ledger side (`wave-duplicate-child-capture`), unique on the receipt side (`wave-duplicate-receipt-capture`), equal cardinality (`wave-receipt-cardinality` — N seats require N receipts), and per matched pair batch id, **role**, **family**, `started_at` and `ended_at` must all agree (`wave-receipt-seat-mismatch`; role/family were carried in both artifacts and previously never compared). Receipts with an EMPTY capture id remain tolerated and excluded from matching — the pre-existing legacy allowance `parent-window-receipt-violation-receipts.yaml` depends on — because they cannot certify a seat precisely by being unmatchable. Fixtures: `duplicate-child-capture{,-receipts}.yaml`, `duplicate-receipt-capture.yaml`, `receipt-seat-mismatch.yaml`. |
+| P2-A | **The governed review-budget report was absent.** On the pass path the verifier's output was captured into `$cb_gate_out` and DISCARDED; only `CB-GATE=passed` was printed, exposing no used/limit counters, no attempt count, no blocker count, no target SHA and no next action. #228's requested mandatory pre-dispatch budget reporting did not exist. | **FIXED.** `scripts/verify-circuit-breaker.sh` emits a machine-readable `CB-BUDGET` line in gate mode (cycles used/limit, attempts used/limit, unresolved blockers, deliverable-wide treadmill counters, recorded rounds, state, next action), reporting the TIGHTEST tuple that covers the gated seat so the report cannot flatter the caller. The wrapper surfaces it plus a `CB-REPORT` line naming deliverable, phase, role, family, round, **target SHA** (`intent.review_target_commit`, else checkout HEAD) and manifest, and echoes the verifier's full successful output instead of discarding it. The report is MANDATORY: absent a `CB-BUDGET` line the wrapper refuses with `CB-BUDGET=unavailable` rather than dispatching unreported. Fixture: case 16f. |
+| P2-B | **D.6 branch hygiene was vacuous.** Row 30 recorded a bare `git diff --check`, which passes trivially on any clean checkout and had never inspected a committed byte. The maintainer verified the ranged form `git diff --check 4e3330c..HEAD` exits **2** on trailing whitespace in `review-board/wave-1-dispatch-controls/reviewed-input-*.diff`. | **FIXED.** Row 30 now runs the committed base-to-head range *and* the working tree. The archival captures are handled honestly: their bytes are hash-bound as `input_artifact_sha256` (row 18) and were **NOT rewritten**; instead a narrow recursive `review-board/**/*.diff -whitespace` exemption was added to `.gitattributes`, extending the identical precedent already there for `.raw/` transcripts and `.prompts/`. Non-vacuity re-verified after the exemption: deliberate trailing whitespace in `scripts/verify-dispatch-wave.sh` still exits 2, and `git check-attr whitespace` reports `unset` only for `.diff` captures while `scripts/` and `README.md` stay `unspecified`. |
+| — | **Dangling artifact reference** (maintainer-disclosed as their own defect): four artifacts cite `docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md`, which existed only as an untracked control-plane file. | **FIXED** by committing a byte-identical copy into this lane (sha256 `f2468aa8…3eaef`), so no artifact cites a path absent at HEAD. The referencing artifacts' bytes were not edited. |
+
+### Collateral change the P1-A binding forced, and why it is the point
+
+`examples/cb-gate-within-budget.yaml` was shared verbatim by **ten** fixtures
+spanning ten different deliverable ids — which is precisely the "any readable
+file will do" shape the binding forbids. Each caller now names a governing
+manifest for its OWN deliverable under `examples/cb-gate-manifests/`, and two
+review-dispatch fixtures (`i94-route-fixture.sh` [P14], `dispatch-timeout-fixture.sh`
+Case G) turned out to declare no `deliverable_id` at all. That nothing had ever
+noticed or cared which deliverable a governing manifest was about is the
+clearest available statement of what P1-A was.
+
+Stronger still: on its **first run**, the new `history-divergence` check found a
+genuine under-reporting case in this repo's own corpus.
+`model-routing-strict-p3-attestation-fixture.py` carries a real pre-existing
+receipt inventory recording a complete 3-round / 9-seat board, and the
+single-B.1-round governing manifest was refused — "declares 0 review round(s)
+covering `D.2[adversarial/gemini]` but the append-only receipt history records 1
+executed attempt". The manifest was made truthful (three converged rounds)
+rather than the guard relaxed; see the header of
+`examples/cb-gate-manifests/lifecycle-strict-happy-fixture.yaml`. A guard that
+finds a real defect the moment it is switched on is not a theoretical guard.
+
+### Two defects in the first cut of these corrections, disclosed
+
+Both were found by the existing corpus and fixed before this record was written:
+
+1. **P2-A demanded a budget report where none is owed.** The first cut required a
+   `CB-BUDGET` line on every manifest-bearing dispatch. But the verifier only
+   emits one in GATE mode, which requires `--phase`, so
+   `examples/r27-version-signature-fixture.py` — whose `--manifest` dispatches are
+   NON-REVIEW and exist only to supply a `cli_capability_matrix` — was refused
+   with a spurious `CB-BUDGET=unavailable`. Both the binding and the report are
+   now scoped to REVIEW dispatches, exactly matching how the pre-existing
+   mandatory-manifest rule is already scoped. That scoping also makes the
+   "mandatory" claim sound rather than merely asserted: a review dispatch always
+   declares `--phase` (because `--append-receipt` requires it), so gate mode
+   always ran and a missing `CB-BUDGET` line really is a gate defect. A
+   non-review dispatch naming a manifest now reports `CB-BIND=not-applicable`,
+   and the pre-existing "any exhaustion blocks" evaluation still applies to it
+   unchanged.
+2. **A caller class was missed in the initial survey.** The sweep looked only for
+   `--circuit-breaker-manifest` and concluded no caller used `--manifest`; r27
+   does, and `--manifest` is a documented fallback into the same gate. Recorded
+   because the same omission would recur: the governing manifest has **two**
+   entry points, and any future work on this gate must sweep for both.
+
+## 10. What this summary is not
 
 It is not a certification. It is not a claim of strict-P3, of external-family
 review completeness, or of provider diversity. Only two distinct non-author

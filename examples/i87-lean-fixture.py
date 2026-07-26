@@ -51,9 +51,11 @@ ROOT = bundle_root(__file__)
 LIB = ROOT / "scripts" / "_lib"
 DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 # V2-I228 (#228), D.2 board correction: a review dispatch MUST name the
-# manifest governing its review-cycle budget (see examples/
-# cb-gate-within-budget.yaml).
-CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-within-budget.yaml"
+# manifest governing its review-cycle budget. Post-board P1-A: that manifest
+# must also be IDENTITY-BOUND — its `id` must equal this dispatch's
+# deliverable_id — so this names the per-deliverable manifest under
+# examples/cb-gate-manifests/ rather than a manifest shared across fixtures.
+CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-manifests" / "i87lean.yaml"
 PR_SRC = LIB / "prompt_render.py"
 TEMPLATES = ROOT / "templates"
 

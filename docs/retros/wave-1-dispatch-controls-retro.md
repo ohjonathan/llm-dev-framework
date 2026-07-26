@@ -657,11 +657,77 @@ A future provider-limited lane should inherit from
   family.
 - `merge_authority.mode: recommendation_only`.
 
+## Post-board corrections (maintainer falsification pass, 2026-07-26) — NOT a Round 4
+
+This is the most consequential entry in this retro, and it is a **negative**
+result about the board this retro retrospects.
+
+After the board closed at head `6b9dceb`, a **maintainer-run falsification
+review** of PR #259 returned *Request changes* with two reproducible P1s and two
+P2s. **No Round 4 was run**: no provider was dispatched, no seat was occupied,
+no review round was opened; `round_4_run: false` and the round ceiling of 3 both
+still hold. The implementation orchestrator discharged the findings directly.
+Certification remains **HELD** and strict-P3 is still not claimed. Full record:
+`review-board/wave-1-dispatch-controls/D.4-fix-summary.md` §9, and D.6 rows
+30–34.
+
+- **P1-A — the #228 governing manifest was not identity-bound.** Any readable
+  `--circuit-breaker-manifest` was accepted: its identity was never compared to
+  the dispatched deliverable and its `review_rounds` were never reconciled
+  against durable history. The maintainer reproduced spend authorized by an
+  *unrelated but entirely truthful* manifest while the deliverable's own history
+  was exhausted. Now bound on manifest `id` ↔ intent `deliverable_id` ↔ receipt
+  inventory, with `review_rounds` reconciled against the append-only receipt
+  history — four must-fire fixtures, each with dual-marker proof of no provider
+  call and no local execution of the binary.
+- **P1-B — one receipt could certify two seats** in #246's own verifier, via
+  set-membership reconciliation plus a silently-overwriting `by_cap[cap] = c`.
+  Now an exact one-to-one match including role, family and both timestamps.
+- **P2-A — the governed budget report did not exist.** The successful verifier
+  output was captured and then discarded; only `CB-GATE=passed` was printed. Now
+  a mandatory `CB-BUDGET` + `CB-REPORT` pair carrying used/limit counters,
+  blocker count, target SHA and next action.
+- **P2-B — D.6 branch hygiene was vacuous** (a bare `git diff --check`, which
+  passes on any clean checkout). Now ranged over the committed base-to-head span,
+  with the hash-bound archival captures exempted rather than rewritten.
+
+**The learning, stated bluntly.** Three rounds of a two-family board, four
+seats and a D.6 gate all passed over P1-A and P1-B, and the D.4 summary recorded
+#228 as closable on the strength of "both terminal seats probed for a bypass and
+found none." A maintainer found one in a single pass. Two lessons, both about
+*how* the board reasoned rather than how hard it worked:
+
+1. **An accepted residual was never re-tested as an attack.** The board accepted
+   `manifest-integrity-boundary` on the argument that a history-less manifest is
+   "a visible, attributable lie", and that a deliverable-to-manifest binding was
+   architecturally unavailable and would block legitimate first dispatches. Both
+   halves were wrong and neither was tested: the binding was buildable in one
+   pass, and first dispatches are not blocked by it (round 1 against an empty
+   history is explicitly permitted). When a residual's justification is an
+   architectural-impossibility claim, that claim is itself falsifiable and should
+   be attacked, not minuted.
+2. **Both P1s lived in reconciliation code that no fixture attacked
+   adversarially.** Every fixture asserted that honest inputs pass and that the
+   *headline* dishonest input fires. Neither corpus contained a **duplicate**, a
+   **wrong-identity**, or an **under-reporting** input — the three shapes
+   laundering actually takes. A must-fire corpus containing only the failure mode
+   named in the issue title will miss the failure mode sharing its plumbing.
+
+Two process notes worth carrying forward: the corpora *were* strong enough to
+prove the fixes non-vacuously once the right cases existed (every new guard was
+neutered, watched to fail, and restored), and the cooperating-branch trap this
+lane already hit once recurred exactly as predicted — neutering the
+`manifest-identity-absent` branch alone left exit 3 intact with the *wrong*
+token, which only the per-case token assertions caught.
+
 ## Carry-forward (open items)
 
-1. **#228 — closable after merge, not closed.** The pre-spend bound is
-   fail-closed and mandatory and both terminal seats probed for a bypass and
-   found none. Closure is maintainer-deferred and follows merge.
+1. **#228 — closable after merge, on the post-board corrections.** The board's
+   own basis for this conclusion did not hold: both terminal seats probed for a
+   bypass and found none, and the maintainer's falsification pass then found one
+   (P1-A). It is closable now because that bypass is closed and proved closed by
+   four must-fire fixtures with dual-marker no-provider-call proof — it was not
+   closable at the board's terminal head. Closure is maintainer-deferred.
 2. **#246 — OPEN, and must stay open.** Parent-owned dispatch-wave
    construction is unimplemented because the repo-boundary /
    per-seat-isolation constraint prevents this lane from truthfully

@@ -58,7 +58,7 @@ VLIFE = ROOT / "scripts" / "verify-lifecycle.sh"
 # --phase / --append-receipt) MUST name the manifest governing its review-cycle
 # budget, so this fixture names a real within-budget one rather than
 # demonstrating the opt-in bypass it exists alongside.
-CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-within-budget.yaml"
+CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-manifests" / "eh9fp.yaml"
 
 DELIVERABLE_ID = "eh9fp"
 DISPATCH_ID = "eh9fp-B.1-peer"

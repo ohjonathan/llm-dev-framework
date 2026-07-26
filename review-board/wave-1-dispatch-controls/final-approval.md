@@ -94,7 +94,13 @@ language appears anywhere in this artifact, and none may be derived from it.
 The manifest declares no top-level `watch_item:`, so no row 0 watch-item row
 is present (v1.4+ behavior preserved). Rows 1–8 are the manifest's eight
 `gate_prerequisites` verbatim in id order; rows 9–30 are the additional
-D.6-side prerequisites this fallback lifecycle requires. Every row was
+D.6-side prerequisites this fallback lifecycle requires. Rows 31–34 were added
+by the POST-BOARD CORRECTION pass of 2026-07-26 and record the four findings a
+MAINTAINER-RUN FALSIFICATION REVIEW returned against this artifact's own
+reviewed head `6b9dceb`. **NO ROUND 4 WAS RUN**: these are maintainer findings
+discharged by the implementation orchestrator, not a fourth review round, and
+the round ceiling of 3 (row 23) is unchanged. Certification remains **HELD**
+and strict-P3 is still not claimed. Every row was
 executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
 `static-inspection` and no `not-run` evidence appears in this table.
 
@@ -129,18 +135,23 @@ executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
 | 27 | Lane ancestry preserved — `63b3ea3` (B.1 target), `b1aa367` (D.2 target) and `68b41d5` (D.5 target) are all still ancestors of HEAD, so every round's reviewed bytes remain reachable and no history was rewritten. | PASSED | command-exit-0 | `git merge-base --is-ancestor 63b3ea3 HEAD && git merge-base --is-ancestor b1aa367 HEAD && git merge-base --is-ancestor 68b41d5 HEAD` |
 | 28 | The D.4 fix summary exists at the manifest's declared `artifacts.fix_summary` path and reconciles every board finding to a disposition. | PASSED | file-exists | `test -f review-board/wave-1-dispatch-controls/D.4-fix-summary.md` |
 | 29 | The Phase E retrospective exists at the manifest's declared `artifacts.retro` path. | PASSED | file-exists | `test -f docs/retros/wave-1-dispatch-controls-retro.md` |
-| 30 | Branch hygiene — no trailing whitespace and no conflict markers in the working diff. | PASSED | command-exit-0 | `git diff --check` |
+| 30 | Branch hygiene — no trailing whitespace and no conflict markers **in the committed base-to-head range**, not merely in the working tree. The maintainer's falsification pass established (P2-B) that the previous bare `git diff --check` was VACUOUS: it passes trivially on any clean checkout and had never inspected a single committed byte. The ranged form initially exited **2** on the archival `reviewed-input-*.diff` captures; those bytes are hash-bound (row 18) and were NOT rewritten — a narrow recursive `review-board/**/*.diff -whitespace` exemption was added to `.gitattributes` instead, extending the identical precedent already in that file for `.raw/` transcripts and `.prompts/`. Non-vacuity re-verified after the exemption: deliberate trailing whitespace introduced into `scripts/verify-dispatch-wave.sh` still exits 2, and `git check-attr whitespace` reports `unset` only for the `.diff` captures while `scripts/` and `README.md` stay `unspecified`. | PASSED | command-exit-0 | `git diff --check 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..HEAD && git diff --check` |
+| 31 | POST-BOARD P1-A — the #228 governing manifest is IDENTITY-BOUND and HISTORY-BOUND. Four must-fire cases each refuse with a typed `CB-BIND=` token at wrapper exit 3 and prove **no provider call and no local execution of the binary** via the dual-marker technique, plus no receipt written: a mismatched-id manifest (`manifest-identity-mismatch`), an anonymous id-less manifest (`manifest-identity-absent`), a history-less manifest at round 2 (`history-absent`), and a manifest under-reporting receipt-proven history (`history-divergence`). The 16a case additionally asserts that the decoy is itself within budget (exit 0) while the deliverable's real history independently reports exhausted (exit 3), so the refusal is provably the BINDING and not the budget. | PASSED | test-pass | `bash examples/circuit-breaker-bound-fixture.sh` |
+| 32 | POST-BOARD P1-B — the #246 wave verifier reconciles receipts ONE-TO-ONE. Duplicate child capture ids (`wave-duplicate-child-capture`), duplicate receipt capture ids (`wave-duplicate-receipt-capture`), a ledger/receipt seat disagreement on role or family (`wave-receipt-seat-mismatch`) and a seat/receipt count mismatch (`wave-receipt-cardinality`) all refuse at exit 3, and the two-seats-one-receipt wave the maintainer reproduced is asserted to be reported neither `receipts reconciled` nor `truthful`. | PASSED | test-pass | `bash examples/dispatch-wave-fixture.sh` |
+| 33 | POST-BOARD P2-A — the governed review-budget report is EMITTED on the pass path, not discarded. The gate prints a machine-readable `CB-BUDGET` line (cycles used/limit, attempts used/limit, unresolved blockers, deliverable-wide treadmill counters, recorded rounds, state, next action) plus a `CB-REPORT` line (deliverable, phase, role, family, round, **target SHA**, manifest), and echoes the verifier's full successful output. The report is MANDATORY: if the verifier emits no `CB-BUDGET` line the wrapper refuses rather than dispatching unreported. | PASSED | grep-match | `bash examples/circuit-breaker-bound-fixture.sh 2>&1 \| grep -qF 'budget report states the seat'` |
+| 34 | Every post-board guard is NON-VACUOUS by neutering. Each branch was disabled in a scratch copy, the corresponding fixture case was confirmed to FAIL, and the branch was restored: P1-A `manifest-identity-mismatch` → exit 0; `manifest-identity-absent`+`mismatch` as a unit → exit 0 (neutering `absent` alone leaves exit 3 with the WRONG token, which the token assertion catches — the cooperating-branch trap this lane hit once before); `history-absent` → exit 0; `history-divergence` → the provider marker APPEARS. P1-B child-uniqueness+cardinality → exit 0 `receipts reconciled (1 receipt(s))`, receipt-uniqueness+cardinality → exit 0, role/family agreement → exit 0. P2-A `CB-BUDGET` emission → the wrapper refuses with `CB-BUDGET=unavailable` and 17 fixture assertions fail. | PASSED | command-exit-0 | `bash examples/circuit-breaker-bound-fixture.sh && bash examples/dispatch-wave-fixture.sh` |
 
 ## Category coverage
 
 | Category | Rows |
 |----------|------|
-| test | 1, 2, 3 |
+| test | 1, 2, 3, 31, 32, 34 |
 | scope | 4 |
 | cardinality | 5, 11, 23, 24 |
 | verdict-presence | 6, 12, 13, 14, 15, 16 |
 | blocker-closure | 7 |
 | branch | 8, 30 |
+| post-board correction (2026-07-26, maintainer falsification; NO Round 4) | 30, 31, 32, 33, 34 |
 | fallback disclosure (v1.8.0) | 9, 10, 17, 18, 19, 20 |
 | manifest / artifact integrity | 21, 22, 25, 26, 27, 28, 29 |
 
@@ -296,9 +307,11 @@ fallback-disclosure failure → repair the manifest's
 
 ## Gate outcome
 
-**PASSED** — all 30 rows carry `Result = PASSED` with an evidence class in
+**PASSED** — all 34 rows carry `Result = PASSED` with an evidence class in
 the allowed set, and every row's Reproduction was executed locally before
-this artifact was written.
+this artifact was written. Rows 31–34 were executed after the post-board
+correction pass of 2026-07-26; row 30 was re-executed in its new ranged form,
+which is the row the maintainer proved vacuous in its previous shape.
 
 `bash scripts/verify-d6-gate.sh review-board/wave-1-dispatch-controls/final-approval.md`
 exits 0.

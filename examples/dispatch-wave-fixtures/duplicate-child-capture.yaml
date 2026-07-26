@@ -1,0 +1,50 @@
+# V2-I246 / #246 — MUST-FIRE: ONE RECEIPT MAY NOT CERTIFY TWO SEATS.
+#
+# Post-board correction (maintainer falsification pass, 2026-07-26, P1-B). This
+# is the laundering-class defect the maintainer reproduced against the reviewed
+# head 6b9dceb: the reconciliation compared capture ids by SET MEMBERSHIP and
+# indexed children with `by_cap[cap] = c`, silently overwriting duplicates. This
+# ledger — two genuinely overlapping children, `peer/codex` and
+# `adversarial/glm`, sharing ONE capture id — reconciled against
+# duplicate-child-capture-receipts.yaml (ONE receipt) exited 0 with:
+#
+#   CONCURRENT proven — 2 seats overlap
+#   receipts reconciled (1 receipt(s))
+#   OK (1/1 wave(s) truthful)
+#
+# i.e. #246's own verifier certified a two-seat concurrent wave on the evidence
+# of a single seat. Expected now: exit 3, `wave-duplicate-child-capture`.
+#
+# NOTE ON COOPERATING BRANCHES (why this fixture asserts the TOKEN, not just the
+# exit code): two children carrying one distinct capture id necessarily also
+# trips `wave-receipt-cardinality` (2 declared captures vs 1 receipt capture).
+# The two branches genuinely cooperate — there is no way to construct a
+# duplicate-child ledger that only the uniqueness branch can catch — so
+# neutering one alone leaves exit 3 intact. The token assertion is what pins the
+# uniqueness branch specifically; see the neutering note in
+# examples/dispatch-wave-fixture.sh.
+#
+# The timestamps are deliberately those of the maintainer's repro: the single
+# receipt matches the SECOND child, which is the one the old `by_cap` overwrite
+# retained, so the old timing cross-check found nothing to complain about.
+dispatch_waves:
+  - dispatch_batch_id: "wave-dup-B.1-r1-20260724T000000Z-dup001"
+    phase: "B.1"
+    declared_execution_state: concurrent
+    expected_seats:
+      - {role: peer, family: codex}
+      - {role: adversarial, family: glm}
+    parent:
+      started_at: "2026-07-24T00:00:00Z"
+      ended_at: "2026-07-24T00:00:35Z"
+    children:
+      - capture_id: "dup-B.1-shared"
+        role: peer
+        family: codex
+        started_at: "2026-07-24T00:00:00Z"
+        ended_at: "2026-07-24T00:00:20Z"
+      - capture_id: "dup-B.1-shared"
+        role: adversarial
+        family: glm
+        started_at: "2026-07-24T00:00:10Z"
+        ended_at: "2026-07-24T00:00:30Z"

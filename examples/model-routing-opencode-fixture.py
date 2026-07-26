@@ -25,7 +25,7 @@ DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
 # V2-I228 (#228), D.2 board correction: a review dispatch MUST name the
 # manifest governing its review-cycle budget.
-CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-within-budget.yaml"
+CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-manifests" / "i205-sboxfs-fixture.yaml"
 MODEL = "glm-5.2"
 MODEL_REF = "zai/glm-5.2"
 GLM_NEURALWATT_MODEL = "glm-5.2"
@@ -1700,7 +1700,9 @@ def _i205_dispatch(
             # V2-I228 (#228), D.2 board correction: declaring --phase /
             # --append-receipt makes this a REVIEW dispatch, and a review
             # dispatch must name the manifest governing its review-cycle
-            # budget (see examples/cb-gate-within-budget.yaml).
+            # budget. Post-board P1-A: that manifest must be IDENTITY-BOUND to
+            # this dispatch's deliverable_id, hence the per-deliverable file
+            # under examples/cb-gate-manifests/.
             "--circuit-breaker-manifest",
             str(CB_GATE_MANIFEST),
         ]

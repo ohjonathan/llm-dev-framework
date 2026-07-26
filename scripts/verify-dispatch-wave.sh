@@ -27,10 +27,13 @@
 #       legacy-unknown      — pre-feature wave; advisory, never a hard fail.
 #   * cross-wave UNIQUENESS: two ledger entries may not share a dispatch_batch_id
 #     (the collision that made sequential runs look concurrent).
-#   * reconciliation against a receipts inventory (--receipts): every declared
-#     child must have a matching receipt (batch id + capture id + timestamps)
-#     and vice-versa. REQUIRED for a `concurrent` claim (see below); optional
-#     for the other states.
+#   * reconciliation against a receipts inventory (--receipts): an EXACT
+#     ONE-TO-ONE match between declared children and receipts over non-empty
+#     capture ids — unique on the ledger side, unique on the receipt side, equal
+#     cardinality, and per matched pair batch id, role, family, started_at and
+#     ended_at must all agree. REQUIRED for a `concurrent` claim (see below);
+#     optional for the other states. N seats require N distinct receipts: no
+#     receipt may certify more than one seat.
 #
 # ---------------------------------------------------------------------------
 # B.1 CORRECTIONS (2026-07-25) — what the board changed here
@@ -517,43 +520,135 @@ for i, w in enumerate(waves):
         )
 
     # Optional receipt reconciliation.
+    #
+    # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26) — the
+    # laundering-class defect this block used to contain. Capture ids were
+    # reconciled by SET MEMBERSHIP (`cap not in receipt_caps`) and the timing
+    # cross-check indexed children with `by_cap[cap] = c`, which SILENTLY
+    # OVERWROTE duplicates. Consequence, reproduced by the maintainer: a ledger
+    # declaring two overlapping children (peer/codex and adversarial/glm) that
+    # share ONE capture id, against a receipts inventory holding ONE receipt,
+    # exited 0 with "CONCURRENT proven — 2 seats overlap" and "receipts
+    # reconciled (1 receipt(s))". ONE RECEIPT CERTIFIED TWO SEATS — in #246's
+    # own verifier, whose entire purpose is to stop a seat count from resting on
+    # its author's declaration.
+    #
+    # The reconciliation is now an EXACT ONE-TO-ONE MATCH over non-empty capture
+    # ids: unique on the ledger side, unique on the receipt side, equal
+    # cardinality, and for each matched pair every one of batch id (established
+    # by the grouping), role, family, started_at and ended_at must agree. Any
+    # duplicate, unmatched or disagreeing entry refuses the wave.
+    #
+    # Deliberately preserved: receipts carrying an EMPTY capture_id are still
+    # tolerated and are excluded from the one-to-one matching — the pre-existing
+    # legacy allowance that examples/dispatch-wave-fixtures/parent-window-
+    # receipt-violation-receipts.yaml depends on. Such a receipt cannot certify
+    # a seat precisely because it cannot be matched to one, and a `concurrent`
+    # claim independently requires every CHILD to carry a non-empty capture_id.
+    # It does still feed the parent-window receipt span below, which is the check
+    # that fixture exists to fire.
     if receipts_path:
         wave_receipts = receipts_by_batch.get(bid, [])
         recon_ok = True
-        declared_caps = []
+
+        def _cap_of(d):
+            v = d.get("capture_id")
+            return v.strip() if isinstance(v, str) else ""
+
+        declared_caps = [_cap_of(c) for _, _, c in child_windows]
+        receipt_caps = [_cap_of(r) for r in wave_receipts if isinstance(r.get("capture_id"), str)]
+
+        # (i) UNIQUENESS, ledger side. One capture is one provider round-trip by
+        # one seat, so two children sharing a capture id is either a copy-paste
+        # error or a fabricated seat count. Either way it must not certify.
+        child_by_cap = {}
         for _, _, c in child_windows:
-            cap = (c.get("capture_id") or "").strip() if isinstance(c.get("capture_id"), str) else ""
-            declared_caps.append(cap)
-        receipt_caps = [
-            (r.get("capture_id") or "").strip()
-            for r in wave_receipts
-            if isinstance(r.get("capture_id"), str)
-        ]
-        for cap in declared_caps:
-            if cap and cap not in receipt_caps:
-                escalate(3); recon_ok = False
-                problem(
-                    f"{ledger_path}: {label}: wave-receipt-reconciliation — child "
-                    f"capture_id {cap!r} has no matching receipt under batch {bid!r}"
-                )
-        for cap in receipt_caps:
-            if cap and cap not in declared_caps:
-                escalate(3); recon_ok = False
-                problem(
-                    f"{ledger_path}: {label}: wave-receipt-reconciliation — receipt "
-                    f"capture_id {cap!r} under batch {bid!r} is not a declared child"
-                )
-        # Timing cross-check for matched captures.
-        by_cap = {}
-        for _, _, c in child_windows:
-            cap = (c.get("capture_id") or "").strip() if isinstance(c.get("capture_id"), str) else ""
+            cap = _cap_of(c)
             if cap:
-                by_cap[cap] = c
+                child_by_cap.setdefault(cap, []).append(c)
+        dup_children = sorted(cap for cap, v in child_by_cap.items() if len(v) > 1)
+        if dup_children:
+            escalate(3); recon_ok = False
+            for cap in dup_children:
+                seats = ", ".join(
+                    f"{(c.get('role') or '?')}/{(c.get('family') or '?')}"
+                    for c in child_by_cap[cap]
+                )
+                problem(
+                    f"{ledger_path}: {label}: wave-duplicate-child-capture — capture_id "
+                    f"{cap!r} is declared by {len(child_by_cap[cap])} children ({seats}) "
+                    f"under batch {bid!r}; one capture is one provider round-trip by one "
+                    f"seat and can certify AT MOST ONE seat. Give each seat its own "
+                    f"capture_id, or do not claim it as a separate seat"
+                )
+
+        # (ii) UNIQUENESS, receipt side — otherwise the one-to-one match below
+        # could be satisfied ambiguously by whichever duplicate was indexed last.
+        receipt_by_cap = {}
         for r in wave_receipts:
-            cap = (r.get("capture_id") or "").strip() if isinstance(r.get("capture_id"), str) else ""
-            c = by_cap.get(cap)
-            if not c:
-                continue
+            cap = _cap_of(r)
+            if cap:
+                receipt_by_cap.setdefault(cap, []).append(r)
+        dup_receipts = sorted(cap for cap, v in receipt_by_cap.items() if len(v) > 1)
+        if dup_receipts:
+            escalate(3); recon_ok = False
+            for cap in dup_receipts:
+                problem(
+                    f"{ledger_path}: {label}: wave-duplicate-receipt-capture — "
+                    f"{len(receipt_by_cap[cap])} receipts under batch {bid!r} share "
+                    f"capture_id {cap!r}; capture ids must be unique within a batch or "
+                    f"the ledger-to-receipt match is ambiguous"
+                )
+
+        # (iii) EXACT ONE-TO-ONE over non-empty capture ids, both directions.
+        for cap in sorted(set(child_by_cap) - set(receipt_by_cap)):
+            escalate(3); recon_ok = False
+            problem(
+                f"{ledger_path}: {label}: wave-receipt-reconciliation — child "
+                f"capture_id {cap!r} has no matching receipt under batch {bid!r}"
+            )
+        for cap in sorted(set(receipt_by_cap) - set(child_by_cap)):
+            escalate(3); recon_ok = False
+            problem(
+                f"{ledger_path}: {label}: wave-receipt-reconciliation — receipt "
+                f"capture_id {cap!r} under batch {bid!r} is not a declared child"
+            )
+
+        # (iv) CARDINALITY. With (i)-(iii) holding this is implied, but it is the
+        # assertion that actually states the invariant #246 needs — N seats
+        # require N receipts — so it is checked explicitly rather than inferred.
+        n_child_caps = len([c for c in declared_caps if c])
+        n_receipt_caps = len([c for c in receipt_caps if c])
+        if n_child_caps != n_receipt_caps:
+            escalate(3); recon_ok = False
+            problem(
+                f"{ledger_path}: {label}: wave-receipt-cardinality — {n_child_caps} "
+                f"declared child capture(s) but {n_receipt_caps} receipt capture(s) "
+                f"under batch {bid!r}; a wave of N seats requires N distinct receipts, "
+                f"one per seat — no receipt may certify more than one seat"
+            )
+
+        # (v) FIELD AGREEMENT per matched pair — role and family as well as the
+        # timestamps. Without role/family a pair could match on capture id while
+        # the receipt attests a DIFFERENT seat than the ledger claims for it.
+        for cap in sorted(set(child_by_cap) & set(receipt_by_cap)):
+            if len(child_by_cap[cap]) != 1 or len(receipt_by_cap[cap]) != 1:
+                continue  # already refused as a duplicate in (i)/(ii)
+            c = child_by_cap[cap][0]
+            r = receipt_by_cap[cap][0]
+            for field in ("role", "family"):
+                lv = c.get(field)
+                rv = r.get(field)
+                lv = lv.strip() if isinstance(lv, str) else ""
+                rv = rv.strip() if isinstance(rv, str) else ""
+                if lv and rv and lv != rv:
+                    escalate(3); recon_ok = False
+                    problem(
+                        f"{ledger_path}: {label}: wave-receipt-seat-mismatch — capture "
+                        f"{cap!r} {field} ledger={lv!r} != receipt={rv!r}; the receipt "
+                        f"attests a different seat than the ledger declares for this "
+                        f"capture, so it cannot certify it"
+                    )
             for field in ("started_at", "ended_at"):
                 lv = to_dt(c.get(field))
                 rv = to_dt(r.get(field))

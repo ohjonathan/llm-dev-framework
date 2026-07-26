@@ -539,7 +539,7 @@ exit 2
             # make this a REVIEW dispatch, which must name the manifest
             # governing its review-cycle budget.
             "--circuit-breaker-manifest",
-            str(ROOT / "examples" / "cb-gate-within-budget.yaml"),
+            str(ROOT / "examples" / "cb-gate-manifests" / "lifecycle-strict-happy-fixture.yaml"),
         ],
         0,
         "wrapper S6a dispatch appends receipt",

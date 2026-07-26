@@ -61,7 +61,7 @@ ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
 # V2-I228 (#228), D.2 board correction: a review dispatch MUST name the
 # manifest governing its review-cycle budget.
-CB_GATE_MANIFEST = BUNDLE / "examples" / "cb-gate-within-budget.yaml"
+CB_GATE_MANIFEST = BUNDLE / "examples" / "cb-gate-manifests" / "agy-substrate-fixture.yaml"
 CLI_PROBE = BUNDLE / "scripts" / "cli-probe.sh"
 VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 PYTHON_SITE = str(Path(yaml.__file__).resolve().parent.parent)

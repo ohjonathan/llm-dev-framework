@@ -33,7 +33,7 @@ FX="$bundle/examples/dispatch-wave-fixtures"
 # through this file. Every wrapper invocation below now names a real,
 # within-budget governing manifest, so this corpus no longer demonstrates the
 # bypass it exists alongside.
-CBGATE="$bundle/examples/cb-gate-within-budget.yaml"
+CBGATE="$bundle/examples/cb-gate-manifests/wavedemo.yaml"
 
 failures=0
 pass() { echo "  PASS $*"; }
@@ -105,6 +105,59 @@ assert_wave "seat-mismatch-fires"         seat-mismatch.yaml                    
 assert_wave "parent-window-fires"         parent-window-violation.yaml           -- 3 "wave-parent-window-violation"
 assert_wave "receipts-reconcile-ok"       receipts-recon-ledger.yaml receipts-recon-happy.yaml    -- 0 "receipts reconciled"
 assert_wave "receipts-reconcile-fires"    receipts-recon-ledger.yaml receipts-recon-mismatch.yaml -- 3 "wave-receipt-reconciliation"
+
+# ---------------------------------------------------------------------------
+# POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P1-B) —
+# ONE RECEIPT MAY NOT CERTIFY TWO SEATS.
+#
+# The reviewed head reconciled capture ids by SET MEMBERSHIP and indexed
+# children with `by_cap[cap] = c`, silently overwriting duplicates. The
+# maintainer reproduced a ledger declaring two overlapping children
+# (peer/codex + adversarial/glm) sharing ONE capture id, against an inventory
+# holding ONE receipt, that exited 0 with "CONCURRENT proven — 2 seats overlap"
+# / "receipts reconciled (1 receipt(s))" / "OK (1/1 wave(s) truthful)". That is
+# a laundering-class defect in #246's own verifier. The reconciliation is now an
+# exact ONE-TO-ONE match: unique both sides, equal cardinality, and per matched
+# pair role, family, started_at and ended_at must all agree.
+#
+# NON-VACUITY, and the COOPERATING-BRANCH caveat this lane already learned once:
+# these three refusals rest on FIVE branches — (i) child uniqueness,
+# (ii) receipt uniqueness, (iii) one-to-one membership, (iv) cardinality,
+# (v) role/family+timestamp agreement — and they overlap by construction. Two
+# children carrying one distinct capture id ALWAYS also trips (iv), so
+# neutering (i) alone still leaves exit 3; there is no ledger shape that only
+# (i) can catch. Each case therefore asserts its OWN diagnostic token, which is
+# what pins the individual branch. Verified by neutering: with (i)+(iv) both
+# neutered the duplicate-child case returns to exit 0 "receipts reconciled
+# (1 receipt(s))" — the exact pre-correction behaviour — and with (ii)+(iv)
+# neutered the duplicate-receipt case returns to exit 0. Restored: both refuse.
+# The controls for these cases are the byte-identical valid pairings on lines
+# above: "concurrent-proven" (3 seats, 3 receipts) and "receipts-reconcile-ok"
+# (2 seats, 2 receipts) both still exit 0, so the guards did not simply break
+# reconciliation.
+# ---------------------------------------------------------------------------
+assert_wave "duplicate-child-capture-fires" \
+  duplicate-child-capture.yaml duplicate-child-capture-receipts.yaml -- 3 "wave-duplicate-child-capture"
+# The same case must ALSO be caught on cardinality — N seats require N receipts.
+assert_wave "duplicate-child-capture-cardinality-fires" \
+  duplicate-child-capture.yaml duplicate-child-capture-receipts.yaml -- 3 "wave-receipt-cardinality"
+# Explicitly assert the laundered claim is GONE: the old run printed
+# "receipts reconciled" and "OK (1/1 wave(s) truthful)" for this exact pair.
+dup_out="$(bash "$WAVE" --ledger "$FX/duplicate-child-capture.yaml" \
+  --receipts "$FX/duplicate-child-capture-receipts.yaml" 2>&1)"
+if ! grep -qF "receipts reconciled" <<<"$dup_out" \
+   && ! grep -qF "wave(s) truthful" <<<"$dup_out"; then
+  pass "the two-seats-one-receipt wave is no longer reported reconciled or truthful"
+else
+  fail "the duplicate-capture wave still reports reconciliation/truthfulness"
+  echo "$dup_out" | sed 's/^/      /' | tail -3
+fi
+assert_wave "duplicate-receipt-capture-fires" \
+  receipts-recon-ledger.yaml duplicate-receipt-capture.yaml -- 3 "wave-duplicate-receipt-capture"
+# Role/family are now part of the match: a receipt may not certify a capture the
+# ledger declares for a different seat (the family a strict-P3 quorum counts).
+assert_wave "receipt-seat-mismatch-fires" \
+  receipts-recon-ledger.yaml receipt-seat-mismatch.yaml -- 3 "wave-receipt-seat-mismatch"
 
 # ---------------------------------------------------------------------------
 # Part B — source-fix proof through the real wrapper (provider-free).

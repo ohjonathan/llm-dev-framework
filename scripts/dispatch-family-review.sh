@@ -32,6 +32,19 @@
 #                             Defaults to --manifest when that is supplied.
 #                             Fails closed on an unreadable or schema-invalid
 #                             manifest.
+#                             The manifest must also be IDENTITY-BOUND and
+#                             HISTORY-BOUND to this dispatch (post-board P1-A):
+#                             its `id`/`deliverable_id` must equal the intent's
+#                             deliverable_id and the receipt inventory's, and its
+#                             review_rounds must not under-report the append-only
+#                             receipt history. Refusals are exit 3 with a typed
+#                             CB-GATE=unbound / CB-BIND=<reason> token. An
+#                             anonymous (id-less) manifest is refused: any
+#                             readable file authorizing spend IS the #228 bypass.
+#                             On the pass path the gate EMITS the governed budget
+#                             report (CB-BUDGET + CB-REPORT); if the verifier
+#                             emits no CB-BUDGET line the dispatch is refused
+#                             rather than run unreported.
 #
 #                             MANDATORY on a REVIEW DISPATCH (D.2 board
 #                             correction, codex P1). A review dispatch is any
@@ -227,9 +240,21 @@
 #   0   — dispatch complete, result entry appended, caps respected
 #   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
 #   2   — prerequisite missing (python3/pyyaml/CLI binary)
-#   3   — (V2-I228 / #228) CB-GATE=blocked: the pre-spend circuit-breaker
-#         gate refused this dispatch. NO provider call was made. Escalate;
-#         do not re-dispatch. See --circuit-breaker-manifest.
+#   3   — (V2-I228 / #228) the pre-spend circuit-breaker gate refused this
+#         dispatch. NO provider call was made and the provider binary was not
+#         executed locally. Escalate; do not re-dispatch. Two classes, both
+#         fail-closed, distinguished by their stderr token:
+#           CB-GATE=blocked — the governing manifest is bound to this
+#             deliverable but its budget is exhausted (or it is unreadable /
+#             schema-invalid, which must not default to permitting spend).
+#           CB-GATE=unbound — the manifest is not bound to this dispatch at
+#             all, with a typed CB-BIND=<reason>: manifest-identity-absent,
+#             manifest-identity-mismatch, dispatch-identity-unknown,
+#             receipt-inventory-identity-mismatch, receipt-identity-mismatch,
+#             history-divergence, history-absent, or a *-unparseable read
+#             failure. Post-board P1-A: before this existed, ANY readable
+#             manifest authorized spend.
+#         See --circuit-breaker-manifest.
 #   64  — argument error. Includes (V2-I228 / #228)
 #         CB-GATE=no-governing-manifest: a REVIEW dispatch (one declaring
 #         --phase or --append-receipt) named no governing breaker manifest.
@@ -1718,6 +1743,252 @@ if [[ -n "$cb_gate_manifest" ]]; then
     echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
     exit 3
   fi
+
+  # ---- #228 IDENTITY + DURABLE-HISTORY BINDING -------------------------
+  #
+  # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P1-A).
+  # THE DEFECT: the gate accepted ANY readable manifest. Its identity was never
+  # compared to the dispatched deliverable and its review_rounds were never
+  # reconciled against durable execution evidence. The maintainer reproduced
+  # this with THIS repo's own provider-free fake CLI: an EXHAUSTED real history
+  # for deliverable `cbgate` sat in the repo (independently exit 3 /
+  # CB-STATE=exhausted), the dispatch instead NAMED the within-budget example
+  # manifest whose id is `currency-converter`, and the wrapper returned 0 with
+  # CB-GATE=passed, executed the provider marker, and wrote a `cbgate` receipt.
+  #
+  # That is #228's missing-history failure intact: a stale, unrelated or
+  # history-less manifest authorized further spend while durable evidence showed
+  # exhaustion. It is STRICTLY WORSE than the manifest-dishonesty residual both
+  # board seats accepted — you did not have to author a false manifest, you
+  # could point at an unrelated TRUE one.
+  #
+  # THE BINDING NOW ENFORCED, all of it pre-spend and argument/file-derived (no
+  # binary is executed, so this stays above CLI binary resolution):
+  #   B1 the governing manifest MUST declare an identity (`id`, else
+  #      `deliverable_id`). An anonymous manifest cannot be shown to be THIS
+  #      deliverable's durable evidence, so it may not authorize its spend.
+  #   B2 that identity MUST equal the dispatched deliverable, taken from the
+  #      dispatch intent. A dispatch with no deliverable identity at all cannot
+  #      be bound either, and is refused.
+  #   B3 the RECEIPT INVENTORY named by --append-receipt must agree: its
+  #      top-level deliverable_id and every receipt's deliverable_id must be the
+  #      same deliverable. Otherwise the manifest, the dispatch and the receipt
+  #      could each be about a different thing.
+  #   B4 the manifest's review_rounds are RECONCILED against that append-only
+  #      receipt history: for every (phase, role, family) the receipts record,
+  #      the manifest must declare AT LEAST as many covering rounds. UNDER-
+  #      reporting refuses (that is the attack — a manifest that forgets rounds
+  #      the receipts prove happened). OVER-reporting does not, because the
+  #      manifest is the deliverable's cumulative history while a receipt
+  #      inventory may legitimately be a subset (per-seat worktree isolation
+  #      means each seat appends its own).
+  #   B5 a HISTORY-LESS manifest fails closed for any round >= 2: round N must
+  #      find at least N-1 recorded rounds covering the gated seat. Round 1
+  #      against an empty history is the one legitimate no-history case, and B4
+  #      is what stops "claim round 1 forever" against a real inventory.
+  #
+  # HONEST RESIDUAL, unchanged and deliberately not overclaimed: an operator with
+  # write access can still author a manifest that carries the RIGHT id and
+  # under-reports rounds the receipt inventory does not (yet) contain, or fork the
+  # manifest and the inventory together. review_rounds still carries no signature
+  # or hash chain. Rewriting the INTENT's deliverable_id to match a stale manifest
+  # is likewise possible, but it does not launder spend onto the real
+  # deliverable's budget: the receipt this dispatch writes then records the OTHER
+  # deliverable too, so the forgery is self-consistent about being about
+  # something else.
+  #
+  # What P1-A removes is the ability to authorize spend with a manifest that is
+  # not even ABOUT this deliverable. The attack is back to forging THIS
+  # deliverable's own history — the manifest-integrity boundary both board seats
+  # saw and accepted — rather than pointing at an unrelated true file, which
+  # required forging nothing at all.
+  #
+  # SCOPE — the binding applies to REVIEW DISPATCHES, exactly matching how the
+  # mandatory-manifest rule above is already scoped (exit 64 fires only for a
+  # dispatch declaring --phase or --append-receipt). A NON-REVIEW-DISPATCH has no
+  # review-cycle budget to bind: it cannot emit a strict-P3 receipt and cannot
+  # occupy a board seat, proven by the carve-out fixture legs 15c/15d. Such a
+  # dispatch may still NAME a manifest — some fixtures pass --manifest purely for
+  # its cli_capability_matrix — and the pre-existing "any exhaustion blocks"
+  # evaluation below still applies to it unchanged. Binding it would refuse an
+  # anonymous capability manifest for no #228 benefit, since there is no budget
+  # there to launder.
+  #
+  # The scope also gives the P2-A report a clean precondition: a review dispatch
+  # always declares --phase (because --append-receipt REQUIRES --phase), so the
+  # verifier below always runs in GATE mode, so a CB-BUDGET line is always
+  # available to report. Outside that scope there is no gate mode and no report.
+  cb_bind_rc=0
+  cb_bind_out=""
+  if [[ "$cb_review_dispatch" -eq 1 ]]; then
+  cb_bind_out="$(python3 - \
+      "$cb_gate_manifest" "$intent_file" "$dispatch_id" "${append_receipt:-}" \
+      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "${receipt_round:-}" 2>&1 <<'PY'
+import os, sys, yaml
+
+(mpath, intent_path, dispatch_id, receipts_path,
+ gate_phase, gate_role, gate_family, round_s) = sys.argv[1:9]
+
+def die(token, msg, *extra):
+    print(f"CB-BIND={token} — {msg}")
+    for e in extra:
+        print(f"    {e}")
+    raise SystemExit(1)
+
+def load(p):
+    with open(p) as f:
+        return yaml.safe_load(f) or {}
+
+def s(v):
+    return v.strip() if isinstance(v, str) else ""
+
+# --- the governing manifest -------------------------------------------------
+try:
+    m = load(mpath)
+except Exception as exc:
+    die("manifest-unparseable",
+        f"the governing manifest {mpath} is not parseable YAML: {exc}",
+        "A governing manifest that cannot be read cannot bound anything; the gate fails closed.")
+if not isinstance(m, dict):
+    die("manifest-unparseable", f"the governing manifest {mpath} is not a YAML mapping")
+
+# --- B2: the dispatched deliverable ---------------------------------------
+try:
+    intent = load(intent_path)
+except Exception as exc:
+    die("dispatch-identity-unknown",
+        f"the dispatch intent {intent_path} is not parseable YAML: {exc}")
+did = s(intent.get("deliverable_id"))
+if not did:
+    for d in (intent.get("dispatches") or []):
+        if isinstance(d, dict) and s(d.get("dispatch_id")) == dispatch_id:
+            did = s(d.get("deliverable_id"))
+            break
+if not did:
+    die("dispatch-identity-unknown",
+        f"the dispatch intent {intent_path} declares no deliverable_id for dispatch "
+        f"{dispatch_id!r}, so there is no deliverable to bind the #228 budget to",
+        "Set intent.deliverable_id (or the entry's deliverable_id). A review dispatch "
+        "with no deliverable identity cannot have a governed review budget.")
+
+# --- B1 + B2: the manifest must name THIS deliverable ----------------------
+mid, mkey = "", ""
+for k in ("id", "deliverable_id"):
+    if s(m.get(k)):
+        mid, mkey = s(m.get(k)), k
+        break
+if not mid:
+    die("manifest-identity-absent",
+        f"the governing manifest {mpath} declares neither `id` nor `deliverable_id`, "
+        f"so it cannot be shown to be deliverable {did!r}'s durable review history",
+        "An anonymous manifest may not authorize spend: any readable file would do, "
+        "which is exactly the #228 bypass (V2-I228 / #228, P1-A).",
+        f"Remedy: add `id: {did}` to the manifest that carries this deliverable's "
+        f"review_rounds, or name the correct manifest.")
+if mid != did:
+    die("manifest-identity-mismatch",
+        f"the governing manifest {mpath} declares {mkey}={mid!r} but this dispatch is "
+        f"for deliverable {did!r}",
+        "A manifest for another deliverable carries another deliverable's budget; "
+        "naming it would let an unrelated — even entirely truthful — history "
+        "authorize this deliverable's spend (V2-I228 / #228, P1-A).")
+
+# --- B3: the receipt inventory must be about the same deliverable ----------
+history = {}
+receipts_seen = 0
+inventory_state = "absent"
+if receipts_path and os.path.exists(receipts_path):
+    inventory_state = "reconciled"
+    try:
+        inv = load(receipts_path)
+    except Exception as exc:
+        die("receipt-inventory-unparseable",
+            f"the receipt inventory {receipts_path} is not parseable YAML: {exc}",
+            "The gate cannot reconcile the manifest against unreadable durable history.")
+    if not isinstance(inv, dict):
+        die("receipt-inventory-unparseable",
+            f"the receipt inventory {receipts_path} is not a YAML mapping")
+    inv_did = s(inv.get("deliverable_id"))
+    if inv_did and inv_did != did:
+        die("receipt-inventory-identity-mismatch",
+            f"the receipt inventory {receipts_path} declares deliverable_id={inv_did!r} "
+            f"but this dispatch is for {did!r}",
+            "The manifest, the dispatch and the receipt inventory must all be about one "
+            "deliverable, or none of them constrains the others.")
+    for i, r in enumerate(inv.get("receipts") or []):
+        if not isinstance(r, dict):
+            continue
+        rdid = s(r.get("deliverable_id"))
+        if rdid and rdid != did:
+            die("receipt-identity-mismatch",
+                f"{receipts_path}: receipts[{i}] declares deliverable_id={rdid!r} but this "
+                f"dispatch is for {did!r}",
+                "A receipt inventory mixing deliverables cannot be reconciled against one "
+                "deliverable's review_rounds.")
+        key = (s(r.get("phase")), s(r.get("role")), s(r.get("family")))
+        history[key] = history.get(key, 0) + 1
+        receipts_seen += 1
+
+# --- B4: reconcile review_rounds against that durable history --------------
+rounds = [e for e in (m.get("review_rounds") or []) if isinstance(e, dict)]
+
+def covers(entry, ph, ro, fa):
+    if s(entry.get("phase")) != ph:
+        return False
+    er, ef = s(entry.get("role")), s(entry.get("family"))
+    return (not er or er == ro) and (not ef or ef == fa)
+
+for (ph, ro, fa), n in sorted(history.items()):
+    if not ph:
+        continue  # a receipt with no phase cannot be located in review_rounds
+    declared = sum(1 for e in rounds if covers(e, ph, ro, fa))
+    if declared < n:
+        die("history-divergence",
+            f"the governing manifest {mpath} declares {declared} review round(s) covering "
+            f"{ph}[{ro or '-'}/{fa or '-'}] but the append-only receipt history in "
+            f"{receipts_path} records {n} executed attempt(s) for that seat",
+            "The manifest UNDER-REPORTS history that durable evidence proves happened, so "
+            "its budget counters are lower than reality and would authorize spend the real "
+            "history has already consumed (V2-I228 / #228, P1-A).",
+            "The gate trusts the receipts, not the manifest: reconcile review_rounds with "
+            "the recorded receipts, or escalate.")
+
+# --- B5: a history-less manifest cannot authorize round >= 2 ---------------
+try:
+    rnd = int(round_s)
+except (TypeError, ValueError):
+    rnd = 0
+if gate_phase and rnd >= 2:
+    declared_gated = sum(1 for e in rounds if covers(e, gate_phase, gate_role, gate_family))
+    if declared_gated < rnd - 1:
+        die("history-absent",
+            f"this dispatch declares --round {rnd} for {gate_phase}"
+            f"[{gate_role or '-'}/{gate_family or '-'}] but the governing manifest {mpath} "
+            f"records only {declared_gated} round(s) for that seat (>= {rnd - 1} required)",
+            "A manifest carrying no history for the seat it governs cannot bound a repeat "
+            "round: with no recorded rounds every round looks like the first, which is the "
+            "unbounded treadmill #228 exists to stop.",
+            "Record the prior round(s) in review_rounds, or escalate.")
+
+print(f"CB-BIND=bound deliverable={did} manifest_id_key={mkey} "
+      f"recorded_rounds={len(rounds)} receipt_inventory={inventory_state} "
+      f"receipts_reconciled={receipts_seen} history_seats={len(history)}")
+PY
+)" || cb_bind_rc=$?
+  if [[ "$cb_bind_rc" -ne 0 ]]; then
+    printf '%s\n' "$cb_bind_out" | sed 's/^/  /' >&2
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the governing manifest is not bound to this dispatch's deliverable and durable history) on $cb_gate_manifest" >&2
+    echo "    NO provider call was made and the provider binary was not executed locally. Fix the binding or escalate; do NOT re-dispatch against an unbound manifest (V2-I228 / #228, P1-A)." >&2
+    exit 3
+  fi
+  printf '%s\n' "$cb_bind_out" | sed 's/^/dispatch-family-review: /'
+  # The deliverable the binding just PROVED this manifest governs; reused by the
+  # budget report below so both lines name the same identity.
+  cb_gate_deliverable_id="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]deliverable=\([^[:space:]]*\).*/\1/p' | head -1)"
+  else
+    echo "dispatch-family-review: CB-BIND=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt) naming a manifest: no review-cycle budget exists to bind, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat. The manifest is still evaluated below and ANY exhaustion blocks (V2-I228 / #228, P1-A)."
+  fi
+
   cb_gate_rc=0
   cb_gate_out=""
   if [[ -n "$receipt_phase" ]]; then
@@ -1739,6 +2010,56 @@ if [[ -n "$cb_gate_manifest" ]]; then
     exit 3
   fi
   echo "dispatch-family-review: CB-GATE=passed — circuit-breaker pre-spend gate cleared ($cb_gate_manifest)"
+
+  # ---- P2-A: THE GOVERNED REVIEW-BUDGET REPORT -------------------------
+  #
+  # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P2-A).
+  # THE DEFECT: on the pass path the verifier's output was captured into
+  # $cb_gate_out and then DISCARDED — only `CB-GATE=passed` was printed. So the
+  # successful probe exposed no used/limit counters, no attempt count, no
+  # blocker count, no target SHA and no next action, and #228's requested
+  # MANDATORY PRE-DISPATCH BUDGET REPORTING was simply absent. A caller one
+  # round from exhaustion saw the same single line as a caller on its first.
+  #
+  # The verifier now emits a machine-readable CB-BUDGET line in gate mode; it is
+  # surfaced here, together with the deliverable, the governing manifest, and the
+  # REVIEW TARGET SHA this dispatch is reviewing (intent.review_target_commit,
+  # else the checkout HEAD) so the report identifies WHAT the spend is against.
+  # The verifier's full successful output is echoed too, rather than discarded.
+  #
+  # SCOPED to REVIEW DISPATCHES, for the same reason as the binding above and with
+  # a precondition that makes the "mandatory" claim sound: a review dispatch always
+  # declares --phase, so the verifier always ran in GATE mode, so a CB-BUDGET line
+  # is guaranteed to exist and its absence really is a gate defect. A NON-REVIEW
+  # dispatch that merely names a manifest runs the verifier OUTSIDE gate mode,
+  # where no budget line is produced and none is owed — demanding one there was a
+  # real defect in the first cut of this correction, caught by
+  # examples/r27-version-signature-fixture.py, whose --manifest dispatches are
+  # non-review and were refused with a spurious CB-BUDGET=unavailable.
+  if [[ "$cb_review_dispatch" -eq 1 ]]; then
+  cb_target_sha="$(python3 - "$intent_file" <<'PY' 2>/dev/null || true
+import sys, yaml
+with open(sys.argv[1]) as f:
+    intent = yaml.safe_load(f) or {}
+v = intent.get("review_target_commit") or ""
+print(v.strip() if isinstance(v, str) else "")
+PY
+)"
+  if [[ -z "$cb_target_sha" ]]; then
+    cb_target_sha="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || echo unknown)"
+  fi
+  cb_budget_line="$(printf '%s\n' "$cb_gate_out" | grep -F 'CB-BUDGET' | head -1 || true)"
+  if [[ -n "$cb_budget_line" ]]; then
+    printf '%s\n' "dispatch-family-review: ${cb_budget_line#*: }"
+  else
+    # Fail loud rather than silently reporting nothing: the report is mandatory,
+    # so its absence is a defect in the gate, not an acceptable quiet path.
+    echo "dispatch-family-review: CB-BUDGET=unavailable — the governing verifier emitted no CB-BUDGET line; the #228 pre-dispatch budget report is MANDATORY, so this is a gate defect. Refusing rather than dispatching unreported." >&2
+    exit 3
+  fi
+  echo "dispatch-family-review: CB-REPORT deliverable=${cb_gate_deliverable_id:-unknown} phase=${receipt_phase:--} role=$lens family=${family_as:-$family} round=${receipt_round:--} target_sha=$cb_target_sha manifest=$cb_gate_manifest"
+  printf '%s\n' "$cb_gate_out" | sed 's/^/  cb-gate| /'
+  fi
 else
   echo "dispatch-family-review: CB-GATE=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt): no review-cycle tuple exists to bound, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat (V2-I228 / #228)."
 fi
