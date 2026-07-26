@@ -107,7 +107,7 @@ phase_d6_certification_note: >-
   lifecycle provenance and completeness, not approval. See follow-up 3 below for the template
   gap this exposes.
 phase_d6_note: >-
-  D.6 FAILED and `verify-d6-gate.sh` exits 1 on TWO rows: 28 of 30 rows PASSED, rows 9 and 25
+  D.6 FAILED and `verify-d6-gate.sh` exits 1 on TWO rows: 29 of 31 rows PASSED, rows 9 and 25
   FAILED. They are independent — closing one leaves the other failing.
 
   ROW 25 — the canonical templates/07 `blocker-closure` predicate, "no open / preserved
@@ -339,10 +339,10 @@ value is in how precisely it learned to say the "no".
 | Findings the author self-reported that neither seat raised | 4 |
 | Reviewer framings the reviewers themselves retracted | 4 (glm: 3 at D.2 + 1 at D.5) |
 | Board outcome | HELD; strict-P3 NOT certified |
-| **D.6 gate outcome** | **FAILED on TWO rows** — 28 of 30 rows PASSED; row 25 (canonical `blocker-closure`) and row 9 (`G-test-1`, `test`) FAILED; `verify-d6-gate.sh` exits **1** |
+| **D.6 gate outcome** | **FAILED on TWO rows** — 29 of 31 rows PASSED; row 25 (canonical `blocker-closure`) and row 9 (`G-test-1`, `test`) FAILED; `verify-d6-gate.sh` exits **1** |
 | Post-board correction passes | **3** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 @ `58412e3` — 4 P1 + 1 P2; ROUND-2 re-review @ `9bd52d8` — 2 P1. All eight findings conceded, none rebutted) |
 | Rounds run after the board closed | **0** — no Round 4, no provider dispatched in any of the three correction passes |
-| `verify-all.sh` runs / clean / failed / no-verdict | **9 / 4 / 4 / 1** — every failure in one load-sensitive fixture; all disclosed |
+| `verify-all.sh` runs / clean / failed / no-verdict | **10 / 4 / 5 / 1** — every failure in one load-sensitive fixture (`dispatch-timeout-fixture.sh`); all disclosed. Run 10 was solo, clean-tree, and deliberately deferred to a 1-min load of **9.54** — and still exited 1 |
 | Product code / evidence files changed | 0 / 0 |
 
 ## What worked (with evidence)
@@ -804,7 +804,7 @@ Evidence-relocation RFC not merged."*).
     rounding up or erasing the passing rows. This lane took neither option and accepted
     exit 1. A `status: failed` mode that preserves the row-level record is a small,
     concrete framework gap, the same shape as the missing `dispatch_batch_id` (#246).
-    (Row count updated by correction pass 3: **28 of 30** rows pass and **two** fail.)
+    (Row count updated by correction pass 3: **29 of 31** rows pass and **two** fail.)
 16. **A fix pass is a defect-injection opportunity — check every new mechanism against
     the invariant list before shipping it.** Correction pass 2's backfill procedure
     violated I5 in the same document, and re-created a capability the B.1 board had
@@ -955,12 +955,47 @@ choosing between a false PASS and a permanent FAIL. Related to lesson 15's `stat
 gap and to the `dispatch_batch_id` gap (#246): three cases now where the honest state has
 no vocabulary.
 
+**Lesson 19 — `dispatch-timeout-fixture.sh` is not merely flaky under load; it failed from
+a quiet start, and that changes what "disclosed" has to mean.** Run 10 was deliberately
+engineered to be the fairest possible test: solo, clean tree, deferred through **31 load
+polls** until the 1-minute average fell to **9.54** — comparable to the loads at which runs
+2, 4, 5 and 8 all passed. **It still failed**, cases A *and* E, with the same `os.killpg` →
+`PermissionError: Operation not permitted` cause. Load did climb to **45.18** across the
+16-minute run, so contention remains the best explanation, and the failing case **migrated
+again** (A+E here; E-only in runs 7 and 9; A-only in standalone B) which no deterministic
+regression does. But every earlier failure could be waved at a visibly loaded host *at
+start*; this one cannot. Five failures in ten runs, three distinct failing-case
+combinations, one recurring printed cause, across two lanes. It is out of scope to fix here
+(`scripts/` is in this manifest's `scope.forbidden_paths`) and it is now **escalated rather
+than disclosed again**: a load-sensitive fixture that cannot be re-run to green on a busy
+machine makes the `test` gate category unreachable for **every** deliverable on that
+machine. Combined with lesson 18, the `test` category is currently undischargeable for two
+independent reasons.
+
+**Lesson 20 — a closing keyword in a commit message is a merge-time landmine that no later
+commit can defuse.** While verifying that this branch carries no closing keyword for #214,
+I found one: commit **`3daa350`** — a preserved, published ancestor — says "Recommendation
+for the PR body is `` `Closes #214` ``…". It was written as a recommendation *about* the PR
+body, in backticks, and it is still the literal keyword. GitHub's docs are explicit that
+closing keywords **in commit messages** close the issue on merge to the default branch, and
+say nothing about backticks exempting them; a commit message is plain text, so the backticks
+are literal and do not break the word boundary. **Unfixable from inside the lane**: repair
+means rewriting a published ancestor (forbidden, and `3daa350` must stay an ancestor), and
+no additive commit can retract a keyword in an earlier message because GitHub reads each
+commit independently. The durable practice: **never write a closing keyword in a commit
+message, even quoted, even as a recommendation about something else** — refer to it as
+"the closing form of #NNN" instead. The recovery, for this branch, is a squash-merge with a
+hand-edited message; recorded in `route-readiness.yaml` → `closing_keyword_hazard` and in
+D.6's own `## Closing-keyword hazard` section.
+
 **Cost accounting.** Additive commits only; no history rewritten, `--no-verify` never
 used, all twelve prior commits (`bcf3bbe` … `9bd52d8`) remain ancestors of HEAD. The
 terminal state is a D.6 failing on **two** rows with both reasons stated and both routes to
 closure named — one needing a fresh external board or a maintainer override (row 25), one
-needing a single `verify-all` run by the maintainer at the published head (row 9). Two
-reviews were needed to reach it, and the second found a defect the first pass created.
+needing a single `verify-all` run by the maintainer at the published head (row 9) — plus
+**one merge-strategy decision** forced on the maintainer by lesson 20. Two reviews were
+needed to reach this state; the second found a defect the first pass created, and the pass
+answering it found a third the reviews had not reached.
 
 ## Issue disposition
 

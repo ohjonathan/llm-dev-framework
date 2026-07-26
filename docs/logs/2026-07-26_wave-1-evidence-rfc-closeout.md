@@ -154,7 +154,7 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 | `verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | 0 |
 | `verify-lifecycle.sh … --mode provider-limited-fallback` | **0** — `status=provider_limited_fallback_complete` |
 | `verify-lifecycle.sh … --mode strict-p3` | 1 — `status=manifest_valid` (certification mechanically refused) |
-| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows — **SUPERSEDED TWICE: now 1, on TWO rows — 25 (Amendment 1) and 9 (Amendment 2). 28 of 30 rows pass.** |
+| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows — **SUPERSEDED TWICE: now 1, on TWO rows — 25 (Amendment 1) and 9 (Amendment 2). 29 of 31 rows pass.** |
 | `git diff --check` | 0 — **SUPERSEDED: vacuous on a clean checkout. The committed-range form exits 2 on one archival file; see Amendment 1 and D.6 rows 24 / 28.** |
 | `verify-all.sh` run 1 (pre-commit, load 13.4) | **1** — `dispatch-timeout-fixture.sh` case A only |
 | `verify-all.sh` run 2 (pre-commit, load ~6.9) | **0** — PASSED (2 disclosed skips) |
@@ -351,6 +351,52 @@ at `9bd52d8`, and I5 / §10.2 / §12.3 / N5 are **byte-identical** to `9bd52d8`.
 RFC **§0.5**. Honest residual unchanged: the backfilled binding is weaker than a
 capture-time hash, the capture→`C` interval stays unbound for those 1059 citations, and only
 **#66** reaches capture-time binding.
+
+**`verify-all` run 10 — solo, clean tree, deferred to a quiet host, and still exit 1.**
+Disclosed in full. At commit `d8b0280`, the run waited through **31 load polls** (host
+between 19 and 72, driven by another workload on the same machine) until the 1-minute
+average fell to **9.54**, then ran alone against a clean tree (`TREE_DIRTY=0`). Duration
+20:45:45Z→21:02:24Z (**16m 39s**). Exit **1**, with exactly **3 `FAIL` lines**, all in
+`dispatch-timeout-fixture.sh`: cases **A** (`grandchild survived`,
+`result/diagnostic assertions`) and **E** (`helper-signal: rc=1 (want 143) survivor=YES
+marker=no`), the latter again printing `os.killpg(pgid, signal.SIGKILL)` →
+`PermissionError: [Errno 1] Operation not permitted`. Load had reached **45.18** by the end.
+Every other check passed. So there is **still no exit-0 run at the terminal head**, and D.6
+row 9 remains **FAILED** — run 10 does not change the gate outcome, it removes the last
+reason to think an exit-0 terminal-head run was one quiet host away. Contention is still the
+best explanation (the failing case migrated again, and load climbed fourfold during the
+run), but this is the first failure that cannot be attributed to a visibly loaded host at
+*start*, and it is escalated in the retro as lesson 19 rather than disclosed a fifth time.
+Running total: **10** runs — 4 clean, 5 failed, 1 aborted with no verdict.
+
+**Also added in this pass: gate row 31**, a mechanical reconciliation of the manifest's nine
+`gate_prerequisites` against gate-table rows 1–9 by id *and* declared command. Round-2 P1-A
+was possible because a prose preamble claimed "eight … verbatim" over a table whose ninth
+row stated something else; prose cannot catch that and a list diff can.
+
+## Closing-keyword hazard found in commit 3daa350 (not part of either review)
+
+While verifying that no commit message on this branch carries a closing keyword for #214, I
+found one. **`3daa350`** — a preserved, published ancestor — contains: "Recommendation for
+the PR body is `` `Closes #214` `` on the design-only acceptance contract…". Written as a
+recommendation *about* the PR body, in backticks; still the literal keyword, in a commit
+message, on a branch destined for a PR.
+
+GitHub's docs on linking a pull request to an issue state that closing keywords **in a
+commit message** close the issue when the commit is merged into the default branch, and say
+nothing about backticks exempting them — a commit message is plain text, so the backticks
+are literal and do not break the word boundary before `Closes`. **Treat as capable of
+auto-closing #214 on merge**, which contradicts the maintainer's confirmed `Refs #214`
+disposition.
+
+**Not fixable from inside this lane:** repair means rewriting a published ancestor's message
+(amend/rebase/force-push — all forbidden, and `3daa350` must remain an ancestor, which D.6
+row 2 gates), and no additive commit can retract a keyword in an earlier commit message
+because GitHub evaluates each commit independently. **Recommended recovery: squash-merge with
+a hand-edited message that omits the keyword** — only the curated squash commit reaches the
+default branch. Merge-commit and rebase-merge both carry `3daa350`'s message across and leave
+the hazard live. Recorded in `route-readiness.yaml` → `closing_keyword_hazard`, in D.6's
+`## Closing-keyword hazard in commit 3daa350`, and as retro lesson 20.
 
 **Preserved.** All twelve prior commits — `bcf3bbe`, `eee01b3`, `0e8146d`, `3daa350`,
 `132aa73`, `56a32b2`, `869d001`, `3d6d9be`, `58412e3`, `d3fa910`, `64c8bc6`, `9bd52d8` —

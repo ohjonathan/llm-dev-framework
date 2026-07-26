@@ -343,6 +343,53 @@ maintainer_falsification_review_round_2:
   d6_failed_rows_after_corrections: ["9", "25"]
   certification_after_corrections: HELD
 
+# Found during correction pass 3 while verifying that no commit message on this branch
+# carries a closing keyword for #214. NOT one of the two round-2 P1s; not in either
+# maintainer review. Recorded because it contradicts the lane's most repeated instruction
+# and because the orchestrator provably cannot fix it.
+closing_keyword_hazard:
+  present: true
+  severity: blocks-merge-strategy-choice
+  commit: 3daa3509345e5e59a4758b79544c17d22333fd35
+  commit_is_preserved_ancestor: true
+  commit_is_published: true
+  location: commit message body (NOT the PR body, NOT any file)
+  literal_text: "Recommendation for the PR body is `Closes #214` on the design-only acceptance contract"
+  written_as: >-
+    a RECOMMENDATION ABOUT the PR body, wrapped in backticks. Still the literal closing
+    keyword, in a commit message, on a branch destined for a PR.
+  why_live: >-
+    GitHub docs (Linking a pull request to an issue): "You can also use closing keywords in a
+    commit message. The issue will be closed when you merge the commit into the default
+    branch, but the pull request that contains the commit will not be listed as a linked
+    pull request." The docs say NOTHING about backticks exempting a keyword, and a commit
+    message is plain text — backticks are literal characters, not a code span, so they do not
+    break the word boundary before "Closes". Treat as capable of auto-closing #214 on merge.
+  orchestrator_can_fix: false
+  why_not_fixable_here: >-
+    Repair requires rewriting a published ancestor's message (amend/rebase/force-push), all
+    forbidden, and 3daa350 must remain an ancestor (D.6 row 2 gates that). No additive commit
+    can retract a keyword in an earlier commit message: GitHub evaluates each commit in the
+    PR independently.
+  maintainer_options:
+    - >-
+      RECOMMENDED — squash-merge with a hand-edited squash message that omits the keyword.
+      Only the curated squash commit reaches the default branch; no history rewrite; branch
+      and ancestry intact.
+    - >-
+      merge-commit or rebase-merge — BOTH carry 3daa350's message onto the default branch and
+      leave the hazard live.
+    - >-
+      accept auto-closure and immediately reopen #214 — loses the "never closed" property the
+      lane asserts throughout.
+    - >-
+      rewrite 3daa350's message and force-push — maintainer-only; breaks the
+      preserved-ancestor guarantee D.6 row 2 gates.
+  no_gate_row_added_because: >-
+    a row asserting "no commit message carries a closing keyword for #214" would FAIL, on a
+    defect unfixable from inside this lane — a third permanently-red row carrying no
+    information the maintainer cannot act on more directly from this record.
+
 per_seat_isolation:
   in_force: true
   authority: maintainer directive 2026-07-25
@@ -466,6 +513,11 @@ next_authority_required:
     ra-a12-rev4-unreviewed, priority blocking) — no Round 4 of the closed board is
     permitted under any circumstances
   - push / draft PR / mark-ready (not authorized)
+  - >-
+    MERGE-STRATEGY DECISION forced by closing_keyword_hazard above: commit 3daa350's message
+    contains the literal `Closes #214`, so a merge-commit or rebase-merge may AUTO-CLOSE #214.
+    Squash-merge with a hand-edited message is the only route that keeps #214 open without a
+    history rewrite. This must be settled BEFORE merge, not after.
   - merge (maintainer-deferred)
   - >-
     closure of #214 (not authorized in-session; design-complete closure is a maintainer

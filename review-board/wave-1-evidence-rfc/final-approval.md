@@ -269,9 +269,11 @@ present (v1.4+ behavior preserved).
 **rows 1–9 are those nine**, in id order, each carrying the manifest's own `id` and its
 declared `verification.command`: `G-scope-1`, `G-scope-2`, `G-verdict-presence-1`,
 `G-verdict-presence-2`, `G-blocker-closure-1`, `G-blocker-closure-2`, `G-cardinality-1`,
-`G-branch-1`, `G-test-1`. Rows **10–30** are the additional D.6-side prerequisites this
-fallback lifecycle requires — rows 25–29 added by correction pass 2, row 30 by
-correction pass 3. Counts and ids are checkable in both directions:
+`G-branch-1`, `G-test-1`. Rows **10–31** are the additional D.6-side prerequisites this
+fallback lifecycle requires — rows 25–29 added by correction pass 2, rows 30–31 by
+correction pass 3. **Row 31 gates this reconciliation mechanically**, so the claim in this
+paragraph is checked by the table rather than trusted. Counts and ids are checkable in
+both directions:
 
 ```
 $ grep -c '^  - id: G-' manifests/wave-1-evidence-rfc.yaml
@@ -292,15 +294,15 @@ An earlier revision of this preamble said **eight** and described row 9 as a D.6
 addition. That was wrong, and it was the cover under which row 9 came to state a weaker
 prerequisite than the manifest declares. Both are corrected.
 
-Rows 1–8 and 10–30 were executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
+Rows 1–8 and 10–31 were executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
 `static-inspection` and no `not-run` evidence appears in this table.
 
 **TWO rows are `FAILED`: row 9 (`test`) and row 25 (`blocker-closure`).** Both are real
 rows with real reproductions, not placeholders, and either one alone fails this gate.
 They are independent: closing one would not close the other. Rows 26–29 exist because
-correction pass 2 showed rows 17 and 24 were weaker than they read; row 30 exists because
-correction pass 3 required the RFC's backfill contract to be mechanically, not merely
-verbally, consistent with I5.
+correction pass 2 showed rows 17 and 24 were weaker than they read; rows 30–31 exist
+because correction pass 3 required the RFC's backfill contract and this table's own
+agreement with the manifest to be mechanically, not merely verbally, checkable.
 
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|--------------|--------|----------------|--------------|
@@ -334,6 +336,7 @@ verbally, consistent with I5.
 | 28 | **The archival capture exempted by row 24 was NOT rewritten** — `review-board/wave-1-evidence-rfc/.diff.txt` is byte-identical (same blob oid) at `3daa350`, where it first entered history, and at HEAD. The whitespace finding is exempted, never "fixed in place". | PASSED | command-exit-0 | `test "$(git rev-parse 3daa350:review-board/wave-1-evidence-rfc/.diff.txt)" = "$(git rev-parse HEAD:review-board/wave-1-evidence-rfc/.diff.txt)"` |
 | 29 | **No board artifact cites a protocol path that is absent at HEAD** — the per-seat isolation protocol reference in `route-readiness.yaml` resolves to a path present in the HEAD tree, and its bytes match the recorded sha256. The earlier value named an untracked control-plane file under `docs/v2/handoffs/`, unresolvable for any reader of this branch. | PASSED | command-exit-0 | `python3 -c "import yaml,hashlib,subprocess as s;d=yaml.safe_load(open('review-board/wave-1-evidence-rfc/route-readiness.yaml'))['per_seat_isolation'];p=d['protocol_ref'];assert s.run(['git','cat-file','-e','HEAD:'+p]).returncode==0,'absent at HEAD';assert hashlib.sha256(open(p,'rb').read()).hexdigest()==d['protocol_ref_sha256'],'sha mismatch';print('protocol-ref-resolves-at-HEAD:',p)"` |
 | 30 | **The RFC's hash/size backfill no longer writes into a historical receipt, and no invariant was re-scoped to permit it** (round-2 P1-B). A six-part predicate over the RFC text: (a) the append-only **sidecar** signatures are present now and absent at `9bd52d8`, the reviewed head — `3. **Append** an entry to a **hash-backfill sidecar**`, `schema: "evidence-hash-backfill/1"`, and "Backfill is therefore **not** a receipt-schema change"; (b) the receipt-writing signatures are absent now and present at `9bd52d8` — `3. Write both into the receipt row as backfilled fields` and "Backfill is a receipt-schema change"; (c) **all four invariant statements are byte-identical in BOTH revisions** — I5 (§3), §10.2, the §12.3 guarantee row and N5 — which is the load-bearing half: it proves option 1 was taken (fix the procedure) and **not** option 2 (re-scope the invariants); (d) the only two surviving mentions of writing into the receipt row are past-tense concessions, never an instruction. A predicate that only checked (a) would not distinguish the two options. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;Q=chr(34);n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','9bd52d8:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);NEW=['3. **Append** an entry to a **hash-backfill sidecar**','schema: '+Q+'evidence-hash-backfill/1'+Q,'Backfill is therefore **not** a receipt-schema change','round-2 maintainer falsification re-review'];OLD=['3. Write both into the receipt row as backfilled fields','Backfill is a **receipt-schema change and is out of scope for this lane** (N1, N6)'];INV=['No historical receipt is rewritten, restamped, re-hashed, or re-pointed.','No receipt field is added, changed, restamped, or re-hashed (I5).','No receipt is rewritten, restamped, or re-hashed, ever, in either direction','Not rewriting, restamping, re-pointing, or back-migrating any historical receipt'];assert all(x in a for x in NEW) and all(x not in b for x in NEW),'sidecar-signatures';assert all(x not in a for x in OLD) and all(x in b for x in OLD),'receipt-write-signatures';assert all(x in a and x in b for x in INV),'invariants-must-be-unchanged-in-both';assert a.count('into the receipt row')==2 and 'said '+Q+'write both into the receipt row as backfilled fields' in a and 'it wrote into the receipt row and so violated I5' in a,'residual-mentions-must-be-past-tense-concessions';print('backfill-sidecar-i5-consistent: OK')"` |
+| 31 | **The manifest's prerequisite list and this gate table are MECHANICALLY reconciled, not reconciled in prose** (round-2 P1-A). The predicate reads `gate_prerequisites[]` out of the manifest and rows 1–9 out of this table's own markdown, then asserts: the manifest declares exactly **9** prerequisites; row numbering is contiguous from 1 with no gaps; and for each `i` in 1–9, row `i`'s Prerequisite cell contains the manifest's `id` **and** row `i`'s Reproduction cell contains the manifest's declared `verification.command` **verbatim** after whitespace normalization. This is the row that makes P1-A non-recurrable: the earlier defect was a preamble claiming "eight … verbatim" over a table whose ninth row stated a different prerequisite, and **prose cannot catch that — a diff of the two lists can.** | PASSED | command-exit-0 | `python3 -c "import yaml,re;P=chr(124);B=chr(92);n=lambda s:re.sub(r'\s+',' ',s).strip();m=yaml.safe_load(open('manifests/wave-1-evidence-rfc.yaml'))['gate_prerequisites'];t=open('review-board/wave-1-evidence-rfc/final-approval.md').read();sec=t.split('## Gate table')[1].split('## Category coverage')[0];rows=[l.strip() for l in sec.splitlines() if l.strip().startswith(P) and l.strip().strip(P).split(P)[0].strip().isdigit()];c=[l.split(P) for l in rows];assert [x[1].strip() for x in c]==[str(i) for i in range(1,len(c)+1)],'row numbering not contiguous from 1';assert len(m)==9,len(m);assert all(m[i]['id'] in n(c[i][2]) and n(m[i]['verification']['command']) in n(c[i][5]).replace(B+P,P) for i in range(9)),'rows 1-9 do not carry the manifest ids+commands';print('manifest-d6-prereq-reconciled: 9 of 9; rows total',len(c))"` |
 
 ## Category coverage
 
@@ -346,7 +349,7 @@ verbally, consistent with I5.
 | blocker-closure | 5, 6, **25** | **FAILED** — row 25, the canonical predicate, does not hold. Rows 5 and 6 record disposition and falsifiability, which are not closure. |
 | branch | 8, 24 | passed |
 | fallback disclosure (v1.8.0) | 10, 11, 16, 17, 18, 19, 21 | passed |
-| manifest / artifact integrity | 22, 23 | passed |
+| manifest / artifact integrity | 22, 23, **31** | passed |
 | evidence-provenance binding (added post-board) | 26, 27, 28, 29, 30 | passed |
 
 **Category coverage is satisfied and TWO of the six mandatory categories fail.** All six
@@ -468,9 +471,9 @@ lane. Those facts are recorded as evidence, and they are no longer laundered int
 above.
 
 **Flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
-was run **nine** times across this lane — five during the original closeout, four more in
-the post-board correction pass. **All nine are disclosed**, including the four that
-failed and the one that never finished. Every failure was in one fixture —
+was run **ten** times across this lane — five during the original closeout, four in
+correction pass 2, and one in correction pass 3. **All ten are disclosed**, including the
+five that failed and the one that never finished. Every failure was in one fixture —
 `dispatch-timeout-fixture.sh` — and in no other.
 
 | Run | Tree | 1-min load | Exit | Result |
@@ -483,7 +486,8 @@ failed and the one that never finished. Every failure was in one fixture —
 | 6 | working tree of the correction pass | 17.59 | **n/a — no verdict** | **ABORTED by the orchestrator's own 10-minute tool timeout, not by the suite.** It had reached `pre-a-schema-gating-fixture` (all PASS to that point) when it was killed. Recorded as an incomplete run: it is **not** counted as a pass and **not** counted as a failure. |
 | 7 | committed `d3fa910` (correction) | 10.55 → 18.71 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case **E** only (`FAIL E helper-signal: rc=143 (want 143) survivor=YES marker=no`). Every other check in the suite passed. |
 | 8 | committed `d3fa910` (carries every substantive change) | 16.20 → 14.47 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` — `dispatch-timeout-fixture: PASS`, and **zero** `FAIL` lines anywhere in the run. **This is row 9's evidence.** |
-| 9 | committed `64c8bc6` (**terminal**) | 19.72 → 46.65 (peak **52.27**) | **1** | same fixture, case **E**, with the named cause printed: `os.killpg(pgid, signal.SIGKILL)` → `PermissionError: [Errno 1] Operation not permitted` → `FAIL E helper-signal: rc=1 (want 143) survivor=no marker=no`. One assertion; everything else in the suite passed. Load was **higher than the 40.13** at which this same cause was first captured during closeout. |
+| 9 | committed `64c8bc6` | 19.72 → 46.65 (peak **52.27**) | **1** | same fixture, case **E**, with the named cause printed: `os.killpg(pgid, signal.SIGKILL)` → `PermissionError: [Errno 1] Operation not permitted` → `FAIL E helper-signal: rc=1 (want 143) survivor=no marker=no`. One assertion; everything else in the suite passed. Load was **higher than the 40.13** at which this same cause was first captured during closeout. |
+| 10 | committed `d8b0280` (correction pass 3; **clean tree, run SOLO**) | **9.54** → 45.18 | **1** | **The quietest start of any run in this lane, and it still failed.** Deliberately deferred: the run waited through **31 load polls** (host between 19 and 72, driven by another session on the same machine) until the 1-minute average fell to **9.54**, then ran alone against a clean tree (`TREE_DIRTY=0`). Duration 20:45:45Z→21:02:24Z (**16m 39s**). Exit **1** with exactly **3 `FAIL` lines**, all in `dispatch-timeout-fixture.sh`: `FAIL A grandchild survived`, `FAIL A result/diagnostic assertions`, and `FAIL E helper-signal: rc=1 (want 143) survivor=YES marker=no` — the same `os.killpg(pgid, signal.SIGKILL)` → `PermissionError: [Errno 1] Operation not permitted` cause, printed again. Load had climbed to **45.18** by the end. Every other check in the suite passed. |
 
 **Two further standalone reproductions of the fixture during the correction pass, both
 disclosed:**
@@ -500,6 +504,42 @@ regression does not migrate between assertions; a contention-sensitive deadline 
 diagnosis is host contention, not this delta — and the delta remains markdown and YAML
 under `docs/`, `manifests/` and `review-board/` only, with **nothing under `scripts/`
 changed**.
+
+**Run 10 is the strongest test of that diagnosis, and it is reported without spin.** It
+was run **solo**, against a **clean tree**, after deliberately waiting out 31 load polls
+for the quietest window in the whole session — a 1-minute average of **9.54**, comparable
+to the loads at which runs 2, 4, 5 and 8 all passed. **It still failed**, on the same
+fixture, with cases **A and E** both failing. Two honest readings, and the artifact does
+not pick one for the reader:
+
+- **Contention still explains it.** Load at the *start* is not load *during*: the host
+  climbed to **45.18** by the end of a 16-minute run, because the other workload on this
+  machine was bursty throughout (polls ranged 19→72). The failing case **migrated again**
+  — A and E this time, E-only in runs 7 and 9, A-only in standalone B — and a
+  deterministic regression does not wander between assertions. The printed cause is a
+  host process-signalling refusal (`os.killpg` → `PermissionError: Operation not
+  permitted`), not a behavioural assertion.
+- **What weakens the contention story.** Every earlier failure could be waved at a
+  visibly loaded host at start; this one cannot. That is worth stating rather than
+  burying, and it is why the fixture's flakiness is escalated below rather than merely
+  disclosed again.
+
+**What neither reading changes.** This lane's delta is markdown and YAML under `docs/`,
+`manifests/` and `review-board/` only; **nothing under `scripts/` changed anywhere in the
+lane** (`git diff --name-only <base> HEAD -- scripts/` is empty), and nothing under
+`scripts/` reads any of these files. The fixture cannot be reached by this delta by any
+path. **Row 9 was already FAILED before run 10 and stays FAILED after it** — run 10 does
+not alter the gate outcome; it removes the last reason to imagine an exit-0 terminal-head
+run was one quiet host away.
+
+**Escalated, not just disclosed: `dispatch-timeout-fixture.sh` is unreliable on this host
+class and now blocks a gate row that nothing in this lane can fix.** Five failures across
+ten runs, three distinct failing-case combinations, one recurring printed cause. This is
+the second lane to disclose it. It is out of scope here — `scripts/` is in this manifest's
+`scope.forbidden_paths` — and it is carried to the Phase E retro as a framework-level
+follow-up, because a load-sensitive fixture that cannot be re-run to green on a busy
+machine makes the `test` gate category unreachable for **every** deliverable on that
+machine, not just this one.
 
 `dispatch-timeout-fixture.sh` was also run **standalone** three times. It passed all
 12 assertions on the pre-commit tree and again at the committed `132aa73`
@@ -611,23 +651,23 @@ the reason given under row 9 — recorded rather than performed as theatre.
 
 ## Gate outcome
 
-**FAILED on TWO rows.** 28 of 30 rows carry `Result = PASSED` with an evidence class in
+**FAILED on TWO rows.** 29 of 31 rows carry `Result = PASSED` with an evidence class in
 the allowed set. **Rows 9 and 25 are FAILED**, so the gate is failed twice over. Per
 `templates/07-final-approval-gate.md`: "Each must be reproducibly yes. One no fails the
 gate. **Do not round up.**"
 
-The count moved from "28 of 29, one failure" to "28 of 30, two failures" for two separate
-reasons, and both are corrections rather than drift: row **30** was added (the RFC backfill
-/ I5 consistency predicate, round-2 P1-B), and row **9** flipped `PASSED` → `FAILED`
-because the weaker prerequisite it had been rewritten to state is withdrawn (round-2
-P1-A).
+The count moved from "28 of 29, one failure" to "29 of 31, two failures" for three separate
+reasons, all corrections rather than drift: rows **30** and **31** were added (the RFC
+backfill / I5 consistency predicate, and the mechanical manifest↔gate-table reconciliation),
+and row **9** flipped `PASSED` → `FAILED` because the weaker prerequisite it had been
+rewritten to state is withdrawn (round-2 P1-A).
 
 ```
 $ bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md
-verify-d6-gate: …/final-approval.md:315: row #9 ("**G-test-1 (test) — the manifest's
+verify-d6-gate: …/final-approval.md:317: row #9 ("**G-test-1 (test) — the manifest's
   declared prerequisite, quoted, not paraphrased:** …"):
   Result is '**FAILED**', expected 'PASSED'
-verify-d6-gate: …/final-approval.md:331: row #25 ("**G-blocker-closure-canonical
+verify-d6-gate: …/final-approval.md:333: row #25 ("**G-blocker-closure-canonical
   (blocker-closure) — the predicate …"):
   Result is '**FAILED**', expected 'PASSED'
 verify-d6-gate: FAILED — 2 row(s) did not satisfy PASSED + allowed-evidence-class.
@@ -648,7 +688,7 @@ every gate-table row `PASSED`, or — with frontmatter `status: gated`/`withheld
 `--allow-gated` and a `halt_reason` — exit 0 as `GATED`. The second path explicitly
 requires that the artifact carry **no `PASSED` gate-table rows at all**
 (`scripts/verify-d6-gate.sh:217-223`). Using it would mean deleting the honest record of
-the 28 rows that genuinely do pass, in order to obtain a zero exit. That trade is
+the 29 rows that genuinely do pass, in order to obtain a zero exit. That trade is
 refused. This artifact therefore declares frontmatter `status: failed`, keeps every
 passing row visible, and accepts **exit 1**. A gate vocabulary that can say "this row
 failed and here is why" without erasing the passing rows is a framework gap worth closing
@@ -690,7 +730,7 @@ substitutes for the other.
 | `bash scripts/verify-re-adjudication.sh …` | **0** | two `blocking` items still pending |
 | `bash scripts/verify-merge-authority.sh --manifest …` | **0** | `recommendation_only` |
 | `bash scripts/verify-gate-categories.sh --manifest …` | **0** | all six categories covered |
-| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0 · run 9: 1** | All four disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` exits 0 with zero `FAIL` lines. Runs 7 and 9 failed only on the documented load-sensitive `dispatch-timeout-fixture.sh` — run 9 at load **46.65**, printing the `os.killpg` / `PermissionError` cause. **There is no exit-0 run at the terminal head, which is why row 9 is FAILED** rather than reworded. |
+| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0 · run 9: 1 · run 10: 1** | All five disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` exits 0 with zero `FAIL` lines. Runs 7, 9 and 10 failed only on the documented load-sensitive `dispatch-timeout-fixture.sh`, each printing the `os.killpg` / `PermissionError` cause. **Run 10 is correction pass 3's run: solo, clean tree, at commit `d8b0280`, deliberately deferred through 31 load polls to a 1-min load of 9.54 — and it still exited 1** (3 `FAIL` lines, cases A+E; load 45.18 by the end of a 16m39s run). **There is still no exit-0 run at the terminal head, which is why row 9 is FAILED** rather than reworded. |
 | `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` | **0** | The delta after the suite-verified commit is four markdown files and nothing under `scripts/`. Retained as **evidence that the suite result is not stale**, no longer as a conjunct of row 9's prerequisite. |
 | `python3 -c "…backfill-sidecar-i5-consistent…"` (row 30) | **0** | RFC backfill now lands in an append-only sidecar; I5 / §10.2 / §12.3 / N5 byte-identical to `9bd52d8`, so no invariant was re-scoped |
 | `grep -c '^  - id: G-' manifests/wave-1-evidence-rfc.yaml` | **9** | Manifest prerequisite count, reconciled against gate rows 1–9 (round-2 P1-A) |
@@ -728,8 +768,57 @@ deliverable.
 | `git tag` | no | yes | Not authorized; no tag exists for this deliverable. |
 | `git push` | no | yes | Explicitly forbidden by the Lane D orchestrator prompt; the branch is local-only. |
 | GitHub release | no | yes | Not authorized; no release drafted. |
-| Issue closure | no | yes | #214 remains OPEN. `manifests/wave-1-evidence-rfc.yaml` → `provider_limited_review_exception.caveat_text` and `route-readiness.yaml` → `next_authority_required` both record closure as maintainer-deferred. RFC §12.5 makes design-complete disposition a maintainer act at the declared integration barrier. |
+| Issue closure | no | yes | **⚠ A CLOSING KEYWORD FOR #214 ALREADY EXISTS IN A PRESERVED ANCESTOR'S COMMIT MESSAGE — see `## Closing-keyword hazard in commit 3daa350` below. Merging this branch could auto-close #214 against every instruction in this lane. The orchestrator cannot repair it; the maintainer must choose a merge strategy that does not carry that message onto the default branch.** #214 remains OPEN. `manifests/wave-1-evidence-rfc.yaml` → `provider_limited_review_exception.caveat_text` and `route-readiness.yaml` → `next_authority_required` both record closure as maintainer-deferred. RFC §12.5 makes design-complete disposition a maintainer act at the declared integration barrier. |
 | External dispatch / transmission | no | yes | No provider was contacted during closeout. RFC revision 4 is externally unreviewed; `ra-a12-rev4-unreviewed` is queued at priority `blocking`. |
+
+## Closing-keyword hazard in commit `3daa350` (found during correction pass 3; NOT one of the two P1s)
+
+**This was not in either maintainer review. I found it while verifying that no commit
+message on this branch carries a closing keyword for #214, and it is reported because it
+contradicts the single most repeated instruction in this lane.**
+
+`3daa3509345e5e59a4758b79544c17d22333fd35` — one of the twelve preserved ancestors, already
+**published** — carries this in its commit message:
+
+> Recommendation for the PR body is `` `Closes #214` `` on the design-only acceptance
+> contract; the reasoning and the fairly-stated counter-argument are in the retro's
+> `## Issue disposition`.
+
+It was written as a *recommendation about* the PR body, in backticks. It is nonetheless the
+literal closing keyword, in a commit message, on a branch destined for a PR.
+
+**Why this is a live hazard and not cosmetic.** GitHub's documentation on linking a pull
+request to an issue states: "You can also use closing keywords in a commit message. The
+issue will be closed when you merge the commit into the default branch, but the pull request
+that contains the commit will not be listed as a linked pull request." The documentation says
+**nothing** about keywords inside backticks being ignored, and a commit message is plain
+text — backticks are literal characters there, not a code span, so they do not break the
+word boundary before `Closes`. **This must be treated as capable of auto-closing #214 on
+merge** unless the maintainer establishes otherwise.
+
+**Why the orchestrator cannot fix it.** Repair requires rewriting the message of a
+published ancestor — `git commit --amend` / rebase / force-push — all explicitly forbidden
+here, and `3daa350` must remain an ancestor (D.6 row 2 gates exactly that). **No additive
+commit can retract a keyword in an earlier commit message**, because GitHub evaluates each
+commit in the PR independently. This is genuinely unreachable from this lane.
+
+**Options, for the maintainer to choose:**
+
+1. **Squash-merge with a hand-edited squash message that omits the keyword.** Only the
+   curated squash commit lands on the default branch, so `3daa350`'s message never reaches
+   it. No history rewrite, branch and ancestry intact. **Recommended.**
+2. Merge-commit or rebase-merge — **both carry `3daa350`'s message onto the default branch
+   and leave the hazard live.**
+3. Accept the auto-closure and immediately reopen #214 — loses the "never closed" property
+   this lane asserts throughout.
+4. Rewrite `3daa350`'s message and force-push — maintainer-only, and it breaks the
+   preserved-ancestor guarantee that D.6 row 2 gates.
+
+**Scope note.** No gate row is added for this. A row asserting "no commit message contains a
+closing keyword for #214" would **FAIL**, and it would fail on a defect that is unfixable
+from inside this lane — which is a third permanently-red row carrying no information the
+maintainer cannot act on more directly from this section. The honest state is recorded here
+and in `route-readiness.yaml` → `closing_keyword_hazard` instead.
 
 ## Merge-authority action grammar (v1.9.0+)
 
@@ -778,7 +867,11 @@ direct-run evidence and do not inherit any seat's evidence cap.
    closure routes above they choose for the failed D.6** — a new external board, or an
    explicit on-the-record override of the gate semantics.
 3. PR wording: **`Refs #214`** — confirmed by the maintainer as the disposition of
-   record. **#214 stays OPEN**, and no closing keyword is added for it. An earlier
+   record. **#214 stays OPEN**, and no closing keyword is added for it. **⚠ But see
+   `## Closing-keyword hazard in commit 3daa350`: a closing keyword for #214 is already
+   present in a published ancestor's commit message, so keeping the PR body clean is NOT
+   sufficient. Choose a squash-merge with a curated message, or #214 may auto-close on
+   merge.** An earlier
    revision of this item recommended `Closes #214` on the theory that the design-only
    acceptance contract was satisfied; with D.6 failed and the terminal P1 open, that
    recommendation is **superseded and withdrawn**. The reasoning and its counter-argument
