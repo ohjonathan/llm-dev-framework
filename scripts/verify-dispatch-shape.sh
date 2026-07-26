@@ -212,7 +212,10 @@ preamble_meta = {
     "preamble_strip_reason": "",
 }
 if "strip-preamble" in modes:
-    text, preamble_meta = strip_bounded_leading_preamble(text)
+    # P1-A: same require_h1 contract for candidate selection and final gate.
+    text, preamble_meta = strip_bounded_leading_preamble(
+        text, require_h1=("require-h1" in modes)
+    )
 result = classify_verdict_shape(text, require_h1=("require-h1" in modes))
 
 if json_mode == "1":

@@ -1,0 +1,161 @@
+# Wave 1 Lane A — B.1 advisory board, provider-limited dispatch record.
+# Authored by the meta-orchestrator in its DISPATCHER role only. Contains no verdict
+# and no verifier adjudication: every field below is copied from wrapper-owned result
+# evidence (B.1-dispatch-result.yaml) or is a mechanical statement of posture.
+deliverable_id: wave-1-route-reliability
+phase: B.1
+review_target_commit: 3989499367f98d1f1917c4bebe874fff9ff983eb
+base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a
+issues: ["#217", "#198"]
+
+board_posture:
+  mode: advisory_provider_limited_two_family
+  strict_p3_claim: false
+  strict_p3_certified: false
+  board_outcome: HELD
+  author_family: claude              # excluded from every seat
+  meta_orchestrator_role: dispatcher_only   # dispatching is not occupying a seat
+  round_ceiling: 3                   # B.1 -> D.2 -> D.5; never a Round 4
+  quorum_required: 3
+  quorum_available: 2                # codex + glm; gemini/AGY intentionally absent
+  quorum_status: structurally_infeasible
+  agy_exclusion_reason: >-
+    AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer
+    no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never
+    reversed); no valid >=1.1.1 build exists locally.
+  transmission_authorization_ref: user message 2026-07-25 (codex + GLM advisory board)
+
+attempts:
+  - attempt: 1
+    seat: codex / peer
+    dispatch_id: wave-1-route-reliability-b1-codex-peer
+    status: failed
+    countable_verdict: false
+    verdict: null
+    exit_code: 1
+    detected_429: true
+    fallback_reason: 429_no_fallback_models
+    wrapper_429_classification: failed-nonzero
+    resolved_model: gpt-5.6-sol
+    cli_version: codex-cli 0.144.6
+    started_at: '2026-07-25T16:27:48Z'
+    ended_at: '2026-07-25T16:30:33Z'
+    dispatch_timeout_seconds: 900.0
+    timed_out: false                 # ~2m45s elapsed, far inside the 900s bound
+    raw_stdout_bytes: 0              # raw_output_hash is the empty-string sha256
+    artifact_sha256: missing
+    classification: no_verdict_attempt_provider_rate_limited
+    consumes_review_round: false     # a failed/no-verdict call is not a completed review cycle
+    notes: >-
+      Genuine provider rate-limit (429) with no fallback models configured. Not a timeout,
+      not a shape failure, not an authority failure. Wrapper-owned captures preserved under
+      .raw/ (0-byte stdout + 73823-byte stderr).
+
+  - attempt: 1
+    seat: glm / adversarial
+    dispatch_id: wave-1-route-reliability-b1-glm-adv
+    status: not_dispatched
+    countable_verdict: false
+    verdict: null
+    classification: blocked_by_local_harness_permission
+    consumes_review_round: false
+    notes: >-
+      Never transmitted. The local agent harness permission classifier denied the
+      `--family glm` wrapper invocation. This is a LOCAL TOOLING block, not a provider
+      failure, not a route failure, and not an authority failure: NeuralWatt credentials
+      are present and GLM was recorded route_ready in the Wave-0 preflight.
+
+  - attempt: 2
+    seat: glm / adversarial
+    dispatch_id: wave-1-route-reliability-b1-glm-adv
+    status: completed
+    countable_verdict: true
+    verdict: Approve
+    verdict_shape: verdict_shaped        # scripts/llm-dev lint-artifact --family glm -> exit 0
+    exit_code: 0
+    execution_cli: opencode
+    resolved_model: neuralwatt/glm-5.2
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    artifact_path: review-board/wave-1-route-reliability/B.1-glm-adversarial.md
+    artifact_sha256: sha256:ee75a104b3cb9ab5d4c0b7e0b7ed38411c457284bd397852f2447c84abd1e5ca
+    artifact_source: worker_file
+    started_at: '2026-07-25T17:21:28Z'
+    dispatch_timeout_seconds: 900.0
+    timed_out: false
+    countable_certifying_seat: false     # advisory board; quorum infeasible
+    findings:
+      - id: P2-1
+        summary: >-
+          CRLF fence-matching gap in strip_bounded_leading_preamble. splitlines(keepends=True)
+          retains \r\n but _FRONTMATTER_OPEN = ^[ \t]*---[ \t]*$ does not match '---\r\n'
+          (\r is not in [ \t]), so a CRLF-terminated narrated verdict skips the fence search and
+          is dropped as malformed-output. Fail-CLOSED: no security regression, and the #217
+          markdown-artifact guard invariant HOLDS. But #217's stated goal does not extend to
+          CRLF-emitting providers/transports, and the widening enlarges the affected class.
+        severity: P2
+        security_regression: false
+        recommendation: strip \r before matching, or anchor with re.MULTILINE / \Z
+      - id: P2-2
+        summary: >-
+          examples/v1_10_0-agy-substrate-fixture.py auth_stdout_only_startup is VACUOUS as a
+          verifier of the inserted #198 fix: it passes with or without the fix, because
+          agy_stdout_is_review_stream requires full F35 verdict_shaped and an auth-only stdout is
+          never verdict_shaped, so the exclusion branch is never taken. It remains a valid FUTURE
+          regression guard against agy_stdout_is_review_stream becoming over-permissive. The
+          load-bearing #198 case is case_transcript_final_self_referential_authprose.
+        severity: P2
+        security_regression: false
+        recommendation: label the load-bearing vs negative-guard cases explicitly
+    soundness_cleared:
+      - markdown-artifact guard holds on CRLF, leading whitespace, and non-ASCII U+FF03 (symmetric rejection)
+      - 6000-char bound sums whole lines; cannot split a fence marker
+      - stray '---' horizontal-rule collision fails closed via classify_verdict_shape
+      - ambiguity handling preserved (only the FIRST standalone '---' is ever selected)
+      - '#198 over-recovery risk LOW: STDERR and wrapper-owned LOG are always scanned; exclusion zeroes only the STDOUT contribution'
+
+concurrency:
+  claimed: false
+  observed: sequential_not_concurrent
+  notes: >-
+    NO concurrency is claimed. The two seats did not overlap: codex ran 16:27:48Z-16:30:33Z
+    (rate-limited) and glm ran from 17:21:28Z, roughly 51 minutes later, because the glm
+    invocation had to be re-issued by the maintainer after a local harness block. Sibling-seat
+    concurrency was intended per the launch-all-before-awaiting rule but was not achieved.
+    Recording observed execution truth instead of a label-only concurrency claim is exactly the
+    #246 contract this wave is implementing.
+
+round_state:
+  review_rounds_consumed: 1
+  rounds_remaining: 2                   # D.2, D.5
+  countable_verdicts_this_round: 1      # glm Approve
+  quorum_this_round: 1_of_3
+  seat_outcomes:
+    glm: completed (Approve, verdict_shaped, countable advisory)
+    codex: failed (provider 429, no verdict; retryable as a new attempt at the next phase)
+    gemini_via_agy: infeasible (1.0.8 < 1.1.1 certifying gate; standing no-upgrade ruling)
+  rationale: >-
+    B.1 round 1 is CONSUMED because one seat produced a completed, verdict_shaped review.
+    Quorum was 1 of 3 — below the strict-P3 >=3-family requirement, so this is advisory
+    evidence only and no certification is claimed. The codex 429 was a no-verdict attempt and
+    does not itself consume a round; codex is retried at D.2 against the corrected head.
+  next_phase: D.2
+  next_phase_target: >-
+    a FRESH immutable SHA cut after Lane A addresses P2-1 and P2-2, per the
+    fresh-reviewed-SHA-after-substantive-corrections convention. Corrections are authored by the
+    Lane A implementation orchestrator, NOT by the meta-orchestrator.
+
+artifact_contract_correction:
+  discovered_via: scripts/llm-dev lint-artifact --family codex --print-contract
+  f35_requirements:
+    - leading YAML frontmatter fenced by --- lines
+    - frontmatter keys phase, role, family, deliverable_id, status (non-empty)
+    - status is completed or approved
+    - at least one ATX heading outside frontmatter
+    - a '## Verdict' heading
+    - first non-blank line under '## Verdict' is the BARE verdict word (Approve | Request changes | Reject | Concur)
+  note: >-
+    The initial prompts specified only the bare '## Verdict' word and omitted the frontmatter,
+    status, and ATX-heading requirements, and did not instruct the worker to write the artifact
+    file. Both prompts were corrected before any retry and the corrected skeleton was validated
+    against the linter (verdict_shaped, exit 0). The codex 429 occurred independently of this.

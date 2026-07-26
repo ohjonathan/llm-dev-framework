@@ -1,0 +1,269 @@
+manifest_version: "2.1.0"
+id: wave-1-route-reliability
+slug: wave-1-route-reliability
+
+summary: >-
+  Wave 1 Lane A route-reliability corrections for #217 (F36 raw_transcript_promoted silently
+  dropped genuine opencode/GLM verdicts because the strip_bounded_leading_preamble caps were
+  too tight for agent-loop narration) and #198 (AGY health misclassified a completed
+  self-referential review as an auth failure because the fatal-stream scan read review STDOUT,
+  suppressing transcript-final recovery). Reviewed by an ADVISORY provider-limited board across
+  B.1 -> D.2 -> D.5 (3 of 3 rounds; hard ceiling; no Round 4) with two route-ready non-author
+  families, codex and glm. The gemini/AGY family was version-gated below the 1.1.1 certifying
+  gate in every round under a standing maintainer no-upgrade ruling, so strict-P3's >=3-family
+  quorum was structurally infeasible. strict-P3 is NOT certified; certification is HELD.
+
+owners: ["Jonathan Oh"]
+
+# NOTE ON strict_p3_claim: the deliverable-manifest schema sets additionalProperties: false at
+# the root and rejects a literal `strict_p3_claim` key (that key belongs to dispatch INTENT
+# manifests, where every intent in this board carries strict_p3_claim: false). The
+# schema-sanctioned equivalent here is provider_limited_review_exception.strict_p3_certified,
+# which verify-lifecycle.sh independently requires to be literal false. No strict-P3 claim is
+# made anywhere in this deliverable.
+
+scope:
+  allowed_paths:
+    - "scripts/_lib/verdict_shape.py"
+    - "scripts/dispatch-family-review.sh"
+    - "examples/verdict-shape-predicate-fixture.py"
+    - "examples/v1_10_0-agy-substrate-fixture.py"
+    - "manifests/wave-1-route-reliability.yaml"
+    - "review-board/wave-1-route-reliability/"
+    - "review-board/wave-1-route-reliability/**"
+    - "docs/retros/wave-1-route-reliability-retro.md"
+  forbidden_paths:
+    - "scripts/_lib/run_state*"
+    - "scripts/verify-d6-gate.sh"
+    - "scripts/verify-coverage.sh"
+    - "scripts/_lib/route_trust.py"
+    - "manifest/*.schema.yaml"
+    - "scripts/_lib/agy-health.sh"
+
+artifacts:
+  spec: "review-board/wave-1-route-reliability/route-readiness.yaml"
+  family_verdict: "review-board/wave-1-route-reliability/<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/wave-1-route-reliability/route-readiness.yaml"
+  fix_summary: "review-board/wave-1-route-reliability/D.4-fix-summary.md"
+  verification: "review-board/wave-1-route-reliability/D.5-<family>-verifier.md"
+  final_approval: "review-board/wave-1-route-reliability/final-approval.md"
+  retro: "docs/retros/wave-1-route-reliability-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/wave-1-route-reliability/lifecycle-receipts.yaml"
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+  structural_orchestrator_families:
+    - claude
+  # The author family claude is excluded from every countable review seat (P3). The
+  # meta-orchestrator dispatched the board as operator but occupied no seat and authored no
+  # verdict; dispatching a review is not occupying the review seat.
+
+fallback_evidence_mode: provider_limited_fallback
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude: spec-author
+  - phase: B.1
+    assignments:
+      glm: adversarial
+  - phase: D.2
+    assignments:
+      codex: adversarial
+      glm: alignment
+  - phase: D.5
+    assignments:
+      codex: verifier
+      glm: verifier
+
+harness_blocked_families:
+  - family: gemini
+    provider: google
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: cli_unavailable
+    blockage_evidence_path: review-board/wave-1-route-reliability/blockage-evidence/gemini-agy-version-gated.txt
+    blockage_evidence_sha256: "fe6a8c8c3797957d5c19cfc1be7d8dc14ba5ce5ab32af54d78e6a64bc9b64599"
+    first_observed: "2026-07-24T00:00:00Z"
+    retry_policy: >-
+      Not retried. AGY reports 1.0.8 against a required >= 1.1.1 certifying gate, so a dispatch
+      could not produce a certifying receipt regardless of retries. A standing maintainer ruling
+      of 2026-07-17 forbids the upgrade ("Not upgrading AGY. Approved to move forward, as long as
+      Codex and GLM concur."), reaffirmed 2026-07-18 and hardened 2026-07-23; no valid >= 1.1.1
+      build exists locally.
+    fallback_route: >-
+      No substitute seat. The two remaining route-ready non-author families (codex, glm) each
+      held their own seats; neither stood in for gemini, so the board ran permanently at 2 of the
+      >= 3 distinct non-author families strict-P3 requires.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-gemini-agy-version-gate
+
+  - family: codex
+    provider: openai
+    affected_phases: [B.1]
+    affected_role: peer
+    blockage_category: capacity_exhausted
+    blockage_evidence_path: review-board/wave-1-route-reliability/blockage-evidence/codex-b1-capacity-exhausted.txt
+    blockage_evidence_sha256: "4e9f9092eb82cd642b87b2ecf5a8e2ad62725b013a58d3c14c4ca5341f131e7f"
+    first_observed: "2026-07-25T16:30:33Z"
+    retry_policy: >-
+      Provider 429 with fallback_models empty, so the wrapper had no configured route and
+      classified the attempt failed-nonzero rather than substituting a model. Not retried within
+      B.1; the family was re-attempted at the next phase and completed normally at both D.2
+      (Approve) and D.5 (Approve).
+    fallback_route: >-
+      None at B.1. The codex family recovered at D.2 and D.5 on the corrected head, so the rate
+      limit cost the board the codex B.1 seat only. This blockage is NOT the reason the lifecycle
+      runs under provider-limited fallback; the version-gated gemini family is.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-codex-b1-peer-429
+
+provider_limited_review_exception:
+  scope: >-
+    The gemini/AGY certifying seat across B.1, D.2 and D.5, plus the codex peer seat at B.1.
+    Two route-ready non-author families (codex, glm) staffed every other seat and returned
+    countable advisory verdicts; the third distinct non-author family required by strict-P3 was
+    never available in any round.
+  strict_p3_roles_unsatisfied: [peer, alignment, adversarial, verifier]
+  fallback_roles_used: [adversarial, alignment, verifier]
+  evidence_type: product_correctness_evidence
+  strict_p3_certified: false
+  authorization_ref: >-
+    Maintainer authorization 2026-07-25 (external transmission of Wave-1 review material to
+    codex/OpenAI and glm/NeuralWatt for an ADVISORY board with certification HELD), executed
+    under the standing maintainer 2-family ruling of 2026-07-17 recorded at
+    docs/trackers/post-v2.0.1-sequencing-roadmap.md:129.
+  caveat_text: >-
+    Strict-P3 is NOT certified for this deliverable and cannot be certified from this evidence.
+    Only two distinct non-author families (codex, glm) ever occupied seats; the gemini/AGY family
+    was version-gated at 1.0.8 below the 1.1.1 certifying gate in every round, so the >= 3-family
+    quorum was structurally infeasible. This is provider-limited fallback evidence of product
+    correctness only. It must never be described as strict-P3 certified, as external-family review
+    complete, as provider diversity satisfied, or as framework lifecycle complete. Merge, release,
+    and closure of #217 and #198 remain maintainer-deferred.
+
+re_adjudication_queue:
+  - id: ra-gemini-agy-version-gate
+    artifact_under_judgment: review-board/wave-1-route-reliability/D.5-codex-verifier.md
+    blocked_family_ref: gemini
+    reason: >-
+      The gemini/AGY certifying seat was never filled in any round (AGY 1.0.8 < the 1.1.1
+      certifying gate), so strict-P3's >= 3-distinct-non-author-family quorum was never reached
+      and the terminal D.5 concurrence rests on two families only. Every provider_limited_fallback
+      receipt in this deliverable discloses this blockage.
+    rerun_trigger: "AGY >= 1.1.1 provisioned (genuine build, not the local #198-buggy 1.1.0)"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Re-pin a fresh immutable target, then replay the gemini seat across all three phases:
+      bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy --lens adversarial
+      --phase B.1 ... ; repeat for D.2 (alignment) and D.5 (verifier), then re-run
+      bash scripts/verify-lifecycle.sh manifests/wave-1-route-reliability.yaml --mode strict-p3
+    status: pending
+
+  - id: ra-codex-b1-peer-429
+    artifact_under_judgment: review-board/wave-1-route-reliability/B.1-glm-adversarial.md
+    blocked_family_ref: codex
+    reason: >-
+      The codex B.1 peer seat returned no verdict due to a provider 429 with no fallback models
+      configured, leaving B.1 at 1 of 3 countable. The codex family subsequently completed both
+      D.2 and D.5 on the corrected head, so this affects round-history completeness rather than
+      terminal adjudication.
+    rerun_trigger: "codex provider capacity available"
+    owner: "Jonathan Oh"
+    priority: low
+    expected_rerun_command: >-
+      bash scripts/dispatch-family-review.sh --family codex --expected-cli codex --lens peer
+      --phase B.1 --intent-file review-board/wave-1-route-reliability/B.1-dispatch-intent.yaml
+      --result-file review-board/wave-1-route-reliability/B.1-dispatch-result.yaml
+    status: pending
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "#217 verdict-shape fixture (agent-loop narration accepted; CRLF parity; impersonation / smuggled heading / tilde fence fail CLOSED)"
+        command: "python3 examples/verdict-shape-predicate-fixture.py"
+        expect: "exit-0"
+      - name: "#198 AGY substrate fixture (self-referential review recovers as agy_transcript_final; genuine stdout-only startup auth failure stays fatal)"
+        command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+        expect: "exit-0"
+      - name: "model-routing redaction fixture stays green at the reviewed head"
+        command: "python3 examples/model-routing-redaction-fixture.py"
+        expect: "exit-0"
+  - phase: "D.5"
+    checks:
+      - name: "provider-limited fallback lifecycle verifier emits provider_limited_fallback_complete"
+        command: "bash scripts/verify-lifecycle.sh manifests/wave-1-route-reliability.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: "The #217 verdict-shape fixture passes at the reviewed head: an agent-loop-narrated verdict is extracted under the widened 64/6000 caps, CRLF parity holds against the byte-identical LF twin, and the negative controls (code-fence impersonation, smuggled '## Verdict' heading, tilde fence, no-fence garbage) still fail CLOSED."
+    verification:
+      command: "python3 examples/verdict-shape-predicate-fixture.py"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: "The #198 AGY substrate fixture passes at the reviewed head: a completed self-referential review whose own prose quotes auth shapes recovers as agy_transcript_final, while a genuine stdout-only startup auth failure remains fatal (the negative over-permissiveness guard)."
+    verification:
+      command: "python3 examples/v1_10_0-agy-substrate-fixture.py"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: "The full self-conformance suite passes at the reviewed head with live probes gated off (LLM_DEV_VERIFY_LIVE_PROBES unset)."
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: "The cumulative delta touches only scripts/_lib/verdict_shape.py, scripts/dispatch-family-review.sh, examples/verdict-shape-predicate-fixture.py and examples/v1_10_0-agy-substrate-fixture.py — no run-state, receipt-schema, trust-tier, route-attestation, certification or schema-version change."
+    verification:
+      command: "test \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a 97a47a6ed67b17b85802c3e2c865f0818458a65f | wc -l | tr -d ' ')\" = 4"
+      expect: "exit-0"
+  - id: G-verdict-presence-1
+    category: verdict-presence
+    description: "The board-outcome record exists and states HELD, and the terminal D.5 verdict artifact is present and F35 verdict-shaped."
+    verification:
+      command: "grep -q 'board_outcome: HELD' review-board/wave-1-route-reliability/route-readiness.yaml && bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-route-reliability/D.5-codex-verifier.md"
+      expect: "exit-0"
+  - id: G-blocker-closure-1
+    category: blocker-closure
+    description: "Both B.1 P2 findings are discharged at the terminal head: P2-1 fixed (CRLF-safe fence matching) with its overstated impact claim retracted by the filing seat at D.2, and P2-2 conceded with the load-bearing #198 fix verifier labelled distinctly from the negative guard. Neither D.2 nor D.5 raised any new finding."
+    verification:
+      command: "test \"$(grep -c 'findings: \\[\\]' review-board/wave-1-route-reliability/D.5-provider-limited-record.yaml)\" -ge 2"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: "The provider-limited fallback lifecycle verifier exits 0 with status provider_limited_fallback_complete (NOT review_pending, NOT strict_p3_review_complete), and template frontmatter remains consistent."
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifests/wave-1-route-reliability.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh"
+      expect: "exit-0"
+
+merge_authority:
+  mode: recommendation_only
+  # Merge, push, PR, tag/release and closure of #217 and #198 are all maintainer-deferred. The
+  # advisory board's terminal concurrence is a recommendation only: it does not certify strict-P3
+  # and confers no merge authority. A future merge requires the repository-recognized explicit
+  # grant for the exact PR.
+
+# ROUND HISTORY
+# Round history. B.1 at target 3989499367f98d1f1917c4bebe874fff9ff983eb: 1 of 3 countable — glm
+# Approve with two P2 findings; codex no verdict (provider 429, a no-verdict attempt that did not
+# consume a round); gemini infeasible. Seats ran ~51 minutes apart, so concurrency was NOT
+# claimed for B.1. D.2 at 97a47a6ed67b17b85802c3e2c865f0818458a65f (a fresh immutable SHA cut
+# after substantive corrections): 2 of 3 countable — codex Approve, glm Concur, zero new findings;
+# seats demonstrably overlapped (codex 18:03:25Z-18:08:23Z, glm 18:03:34Z-18:08:29Z) so
+# concurrency IS claimed. D.5 at the same head, terminal: 2 of 3 countable — codex Approve, glm
+# Concur, zero findings; glm's window nested inside codex's. Both B.1 findings are discharged:
+# P2-1 (CRLF fence match) was a real helper defect and is fixed, but its IMPACT claim was
+# overstated and was retracted by the filing seat itself at D.2 after both seats independently
+# verified that no shipped dispatch path could deliver CRLF to the helper; P2-2 (fixture vacuity)
+# was conceded by the author, who corrected the overstated claim and distinguished the
+# load-bearing fix verifier from the negative over-permissiveness guard. A methodological finding
+# is recorded, not patched here: at D.2 the concurrent direct-run seat left mutation debris in the
+# shared worktree that the concurrent static-inspection seat observed; D.5 required cleanup and
+# the tree ended byte-identical to the reviewed head. That hazard belongs to the #246 dispatch-wave
+# contract, which argues for a separate read-only worktree per external seat.

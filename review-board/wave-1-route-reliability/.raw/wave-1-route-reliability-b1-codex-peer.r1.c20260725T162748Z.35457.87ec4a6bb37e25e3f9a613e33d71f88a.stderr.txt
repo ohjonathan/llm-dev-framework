@@ -1,0 +1,1426 @@
+2026-07-25T16:27:48.890605Z ERROR codex_models_manager::cache: failed to load models cache: missing field `supports_reasoning_summaries` at line 86 column 5
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: none
+session id: 019f9a1a-b4b7-7c22-9ae1-10ac3795e098
+--------
+user
+# B.1 Peer Review — wave-1-route-reliability (#217, #198)
+
+You are the **codex** family in the **peer** role for phase **B.1** of an advisory review board.
+
+**Review target commit:** `3989499367f98d1f1917c4bebe874fff9ff983eb` (branch `codex/wave-1-route-reliability`)
+**Base:** `4e3330cc8d0ad4a7a98478dfafcab2afebf0507a`
+**You are running inside the repo at that commit.** Read the files directly. You MAY execute the
+fixtures (`evidence_cap: direct-run`).
+
+## Scope under review
+
+Two route-reliability defects. Inspect `git diff 4e3330cc8..HEAD` — 4 files, +284/-7:
+
+- `scripts/_lib/verdict_shape.py` — `strip_bounded_leading_preamble`
+- `scripts/dispatch-family-review.sh` — the F36 `raw_transcript_promoted` path
+- `examples/verdict-shape-predicate-fixture.py` (fixture, #217)
+- `examples/v1_10_0-agy-substrate-fixture.py` (fixture, #198)
+
+### #217 — F36 `raw_transcript_promoted` silently drops genuine opencode/GLM verdicts
+The preamble caps in `strip_bounded_leading_preamble` were 8 lines / 500 chars — too tight for
+agent-loop narration, so genuine non-author concurrences/dissents were discarded as
+`malformed-output`. The change **widens the caps to 64 lines / 6000 chars**.
+
+### #198 — AGY health misclassifies a completed review as an auth failure
+`agy_dispatch_fatal_class` scanned review STDOUT and matched an auth-shaped string inside a
+*completed self-referential review's own prose*, forcing `exit_code=1` and thereby suppressing
+transcript-final recovery. The change adds `agy_stdout_is_review_stream()`; when STDOUT is a
+recoverable review stream it is excluded from the fatal-stream scan. STDERR and the wrapper-owned
+LOG are still always scanned.
+
+## What I need you to falsify
+
+Attack these specifically — this is a security-sensitive relaxation:
+
+1. **Does widening 8/500 → 64/6000 open a verdict-spoofing hole?** The claim is that all guards are
+   preserved: any line starting with `#`, ```` ``` ````, or `~~~` fails the markdown-artifact guard, so a
+   smuggled `## Verdict` heading or a code-fenced tool-output impersonation inside the discarded
+   preamble still fails CLOSED. Try to construct a payload that survives the widened strip and
+   injects or alters a verdict. A `## Verdict` requires a `#` line — verify that is genuinely
+   rejected.
+2. **Truncation / ambiguity / multiple plausible final verdicts** — can the widened window now admit
+   two candidate verdicts where the old caps admitted one?
+3. **#198 over-recovery.** Can `agy_stdout_is_review_stream()` be made to return true for a *genuine*
+   stdout-only startup failure (auth, listener, filesystem, flag-drift), thereby masking a real
+   provider failure? That is the dangerous direction. Confirm STDERR/LOG scanning is not weakened.
+4. **Fixture non-vacuity.** Run `python3 examples/verdict-shape-predicate-fixture.py` and
+   `python3 examples/v1_10_0-agy-substrate-fixture.py`. Do they actually fail if the fix is reverted?
+   Neutralize the guard and confirm the fixture flips. A fixture that passes both ways is vacuous.
+
+## Provider / certification posture (read carefully)
+
+This board is **ADVISORY / provider-limited**, not strict-P3. Only two non-author families are
+route-ready (you = codex, and glm); gemini/AGY is version-gated at 1.0.8 (< the 1.1.1 certifying gate)
+per a standing maintainer no-upgrade ruling, so the ≥3-family quorum is structurally infeasible.
+`strict_p3_claim: false`. Do not describe this review as certifying.
+
+The author family is **claude** and is excluded from every seat. Do not defer to the author's reasoning.
+
+## Required output format (STRICT — a malformed verdict is discarded)
+
+Write your review as markdown. End with a **bare** verdict line — NOT inside a code fence:
+
+```
+## Verdict
+<one word>
+```
+
+`<one word>` MUST be exactly one of: `Approve` | `Concur` | `Request changes` | `Reject`.
+Do NOT write variants such as "Approve with nits" — a non-canonical verdict word is recorded as
+`shape_invalid` and does not count. Put nits in the body, then still choose one canonical word.
+
+Enumerate any blockers as `P1`/`P2` with file:line and a concrete reproduction.
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll inspect the exact diff and relevant parsing paths, then run both fixtures plus targeted adversarial/reversion checks. This is an advisory peer review, not a certification claim.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git status --short && git diff --stat 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..HEAD && git diff --unified=80 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..HEAD -- scripts/_lib/verdict_shape.py scripts/dispatch-family-review.sh' in /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+hook: PostToolUse
+hook: PostToolUse Completed
+ succeeded in 676ms:
+?? review-board/wave-1-route-reliability/
+ examples/v1_10_0-agy-substrate-fixture.py   | 107 ++++++++++++++++++++++++++
+ examples/verdict-shape-predicate-fixture.py | 112 +++++++++++++++++++++++++++-
+ scripts/_lib/verdict_shape.py               |  37 +++++++--
+ scripts/dispatch-family-review.sh           |  35 ++++++++-
+ 4 files changed, 284 insertions(+), 7 deletions(-)
+diff --git a/scripts/_lib/verdict_shape.py b/scripts/_lib/verdict_shape.py
+index d1def27..5fd3df6 100644
+--- a/scripts/_lib/verdict_shape.py
++++ b/scripts/_lib/verdict_shape.py
+@@ -220,171 +220,198 @@ def _check_status(fm: Dict[str, Any]) -> List[str]:
+         return []  # already reported by _check_required_keys
+     if status.strip().lower() not in ACCEPTED_STATUS_VALUES:
+         return [
+             f"frontmatter `status` is `{status}`; strict-P3 requires "
+             f"one of {list(ACCEPTED_STATUS_VALUES)}"
+         ]
+     return []
+ 
+ 
+ def _find_verdict_section(body: str) -> Tuple[Optional[int], List[str]]:
+     """Return (line_index_after_heading, missing)."""
+     lines = body.splitlines()
+     heading_idx: Optional[int] = None
+     for i, line in enumerate(lines):
+         if _VERDICT_HEADING.match(line):
+             heading_idx = i
+             break
+     if heading_idx is None:
+         return None, ["missing `## Verdict` section"]
+     return heading_idx + 1, []
+ 
+ 
+ def _has_retro_section(body: str) -> bool:
+     for line in body.splitlines():
+         if _RETRO_HEADING.match(line):
+             return True
+     return False
+ 
+ 
+ def _carries_bare_verdict(body: str) -> bool:
+     """True iff `body` has a `## Verdict` heading whose first non-blank
+     line beneath it is a bare verdict word.
+ 
+     This is the smuggling-guard probe: an artifact that satisfies this is
+     a verdict-bearing artifact and must NOT be accepted as a retro (it
+     would be skipping the verdict gate by mislabelling). A `## Verdict`
+     heading with no recognized verdict line beneath it does NOT count —
+     it is not a smuggled verdict, just a stray heading.
+     """
+     after_idx, missing = _find_verdict_section(body)
+     if after_idx is None or missing:
+         return False
+     candidate = _first_nonblank_below(body.splitlines(), after_idx)
+     if candidate is None:
+         return False
+     return _classify_verdict_text(candidate) is not None
+ 
+ 
+ def _classify_verdict_text(line: str) -> Optional[str]:
+     """Return normalized vocab key or None for unsupported verdict text."""
+     stripped = line.strip()
+     if not stripped:
+         return None
+     # Strip a trailing period (the most common artifact convention),
+     # any trailing colon or exclamation mark, and surrounding markdown
+     # emphasis markers. Do NOT split on space — "Request changes" is a
+     # two-word vocabulary.
+     cleaned = stripped.rstrip(".!:")
+     cleaned = cleaned.strip("*_`")
+     lowered = cleaned.lower()
+     return VERDICT_VOCAB.get(lowered)
+ 
+ 
+ def _has_any_heading(body: str) -> bool:
+     for line in body.splitlines():
+         if _ATX_HEADING.match(line):
+             return True
+     return False
+ 
+ 
+ def _has_h1_heading(body: str) -> bool:
+     for line in body.splitlines():
+         if _H1_HEADING.match(line):
+             return True
+     return False
+ 
+ 
+ def strip_bounded_leading_preamble(
+     text: str,
+     *,
+-    max_lines: int = 8,
+-    max_chars: int = 500,
++    max_lines: int = 64,
++    max_chars: int = 6000,
+ ) -> Tuple[str, Dict[str, Any]]:
+-    """Strip a small Claude-style preamble before YAML frontmatter.
++    """Strip a bounded leading prose preamble before YAML frontmatter.
+ 
+     This is intentionally narrow and side-effect free. It only strips
+-    prose before the first standalone `---` when that prose is short and
+-    contains no markdown/code-fence shape that could itself be an
++    prose before the first standalone `---` when that prose is bounded
++    and contains NO markdown/code-fence shape that could itself be an
+     artifact. Callers use it for raw-transcript promotion candidacy; the
+     canonical verifier still requires the promoted bytes themselves to be
+     verdict-shaped after stripping.
++
++    Issue #217: the original caps (8 lines / 500 chars) were tuned for a
++    terse "Claude-style" preamble and silently discarded genuine
++    opencode/GLM verdicts wrapped in agent-loop narration. An agentic CLI
++    narrates each read/tool step before emitting the canonical artifact,
++    so a real non-author concurrence or dissent routinely carried tens of
++    lines of leading prose and failed the fence search ("no bounded
++    frontmatter fence") — the F36 `raw_transcript_promoted` path then
++    dropped it as `malformed-output`. The caps are widened to admit that
++    narration while keeping the strip BOUNDED (never unbounded).
++
++    The security posture is unchanged and is what keeps this safe to
++    widen:
++      * Only PROSE is strippable. Any preamble line opening with `#`,
++        ```` ``` ````, or `~~~` fails the markdown-artifact guard and the
++        whole strip is refused — so a smuggled `## Verdict` heading, a
++        code-fenced tool-output impersonation, or any heading-bearing
++        artifact in the discarded region fails CLOSED (a verdict requires
++        a `## Verdict` heading, i.e. a `#` line, which the guard rejects).
++      * The strip targets only the FIRST standalone `---`; the bytes from
++        that fence onward are what the caller re-classifies. Ambiguity,
++        truncation, or a second plausible verdict in the retained region
++        is caught by the full `classify_verdict_shape` gate the caller
++        applies next (and, for AGY, by the transcript terminal binding),
++        never by this helper guessing.
++      * A preamble exceeding the (widened) caps, or with no bounded fence,
++        still returns the input unchanged and unstripped — fail closed.
+     """
+     if not isinstance(text, str):
+         return text, {
+             "preamble_stripped": False,
+             "preamble_strip_reason": "non-string input",
+         }
+ 
+     lines = text.splitlines(keepends=True)
+     idx = 0
+     while idx < len(lines) and lines[idx].strip() == "":
+         idx += 1
+     if idx >= len(lines) or _FRONTMATTER_OPEN.match(lines[idx]):
+         return text, {
+             "preamble_stripped": False,
+             "preamble_strip_reason": "frontmatter already first",
+         }
+ 
+     fence_idx: Optional[int] = None
+     for i in range(idx + 1, min(len(lines), idx + max_lines + 2)):
+         if _FRONTMATTER_OPEN.match(lines[i]):
+             fence_idx = i
+             break
+     if fence_idx is None:
+         return text, {
+             "preamble_stripped": False,
+             "preamble_strip_reason": "no bounded frontmatter fence",
+         }
+ 
+     preamble = lines[:fence_idx]
+     preamble_chars = sum(len(line) for line in preamble)
+     nonblank_preamble_lines = [line for line in preamble if line.strip()]
+     if len(nonblank_preamble_lines) > max_lines or preamble_chars > max_chars:
+         return text, {
+             "preamble_stripped": False,
+             "preamble_strip_reason": "preamble too large",
+         }
+     for line in nonblank_preamble_lines:
+         stripped = line.lstrip()
+         if stripped.startswith(("#", "```", "~~~")):
+             return text, {
+                 "preamble_stripped": False,
+                 "preamble_strip_reason": "preamble looked like markdown artifact",
+             }
+     return "".join(lines[fence_idx:]), {
+         "preamble_stripped": True,
+         "preamble_stripped_lines": fence_idx,
+         "preamble_strip_reason": "bounded leading preamble stripped",
+     }
+ 
+ 
+ def expected_shape_contract(require_h1: bool = False) -> list:
+     """Canonical operator-facing F35 contract, one requirement per item.
+ 
+     Single source of truth quoted by verify-dispatch-shape.sh,
+     dispatch-family-review.sh failure paths, and Template 02.
+ 
+     Returns the six verdict-shape requirements as plain strings with no
+     embedded numbering — callers number them for display. The wording
+     mirrors the module docstring's requirement list; requirement 4
+     tightens from "any ATX heading" to "an H1 heading" when
+     `require_h1=True` (Gemini stdout/dispatch parity).
+     """
+     heading_requirement = (
+         "at least one H1 heading (# ...) outside frontmatter"
+         if require_h1
+         else "at least one ATX heading (# ...) outside frontmatter"
+     )
+     return [
+         "leading YAML frontmatter fenced by --- lines",
+         "frontmatter keys phase, role, family, deliverable_id, status "
+         "(non-empty strings)",
+         "status is completed or approved",
+         heading_requirement,
+         "a ## Verdict heading",
+         "first non-blank line under ## Verdict is the BARE verdict word: "
+         "Approve | Request changes | Reject | Concur — no label prefix, "
+         "no punctuation, no Verified",
+     ]
+ 
+ 
+diff --git a/scripts/dispatch-family-review.sh b/scripts/dispatch-family-review.sh
+index 3055324..d9c6e04 100755
+--- a/scripts/dispatch-family-review.sh
++++ b/scripts/dispatch-family-review.sh
+@@ -3482,160 +3482,181 @@ PY
+ }
+ 
+ # (v1.11.0+, issue #64 item 2) Print the canonical F35 expected-shape
+ # contract to stderr so a shape_invalid outcome always NAMES what the
+ # wrapper expected — operators fix the prompt, not the bytes. Single
+ # source of truth: verdict_shape.expected_shape_contract(). Pass
+ # "require-h1" as $1 for Gemini-parity wording.
+ print_expected_shape_contract() {
+   local mode="${1:-}"
+   python3 - "$bundle" "$mode" <<'PY' >&2
+ import sys
+ from pathlib import Path
+ bundle_path, mode = sys.argv[1:3]
+ sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
+ from verdict_shape import expected_shape_contract
+ print("F35 verdict artifact shape contract:")
+ for i, req in enumerate(expected_shape_contract(require_h1=(mode == "require-h1")), 1):
+     print(f"  {i}. {req}")
+ print("preflight a captured artifact or candidate stdout with: scripts/llm-dev lint-artifact [--family <fam>] <path|->")
+ print("see templates/02-phase-dispatch-handoff.md § Verdict artifact shape contract (F35)")
+ PY
+ }
+ 
+ # Extract the "shape" field from a classifier JSON string.
+ predicate_shape() {
+   printf '%s' "$1" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["shape"])'
+ }
+ 
+ # Extract the "missing" list as a " | "-joined diagnostic string.
+ predicate_missing() {
+   printf '%s' "$1" | python3 -c 'import sys,json; print(" | ".join(json.loads(sys.stdin.read())["missing"]))'
+ }
+ 
+ predicate_bool_field() {
+   local json="$1" field="$2"
+   printf '%s' "$json" | python3 -c 'import json,sys; field=sys.argv[1]; doc=json.loads(sys.stdin.read()); print("true" if doc.get(field) is True else "false")' "$field"
+ }
+ 
+ write_promotable_raw_transcript() {
+   local in_path="$1" out_path="$2"
+   python3 - "$bundle" "$in_path" "$out_path" <<'PY'
+ import sys
+ from pathlib import Path
+ bundle_path, in_path, out_path = sys.argv[1:4]
+ sys.path.insert(0, str(Path(bundle_path) / "scripts" / "_lib"))
+ from verdict_shape import strip_bounded_leading_preamble
+ text = Path(in_path).read_text(encoding="utf-8", errors="replace")
+ text, _meta = strip_bounded_leading_preamble(text)
+ Path(out_path).write_text(text, encoding="utf-8")
+ PY
+ }
+ 
+ # Return 0 when a stdout transcript is verdict-shaped per the F35
+ # predicate (post-fence-strip). Used for the M5 Gemini 429 recovery
+ # path's `primary_stdout_substantive` flag. The predicate is the
+ # single source of truth: a verdict-shaped Gemini stdout passes here
+ # regardless of length heuristics, and a meta-commentary or
+ # summary-stub stdout fails. Drop-in replacement for the v1.6 length-
+ # heuristic implementation; F35 is stricter (requires
+ # phase/role/family/deliverable_id/status frontmatter explicitly).
+ is_substantive_raw_output() {
+   [[ -f "$1" ]] || return 1
+   local shape_json
+   shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,require-h1)"
+   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+ }
+ 
+ is_promotable_raw_verdict_output() {
+   # OpenCode-advisory substantiveness gate (used at the primary-attempt
+   # 429 classification). OpenCode (e.g. 1.17.9 + GLM) streams a valid
+   # verdict wrapped in a whole-artifact ```markdown fence, so strip the
+   # fence as well as a bounded preamble before classifying — otherwise a
+   # fenced-but-valid stdout reads as non-substantive. A genuine throttle
+   # ("HTTP 429 ...") has no verdict and stays non-substantive.
+   [[ -f "$1" ]] || return 1
+   local shape_json
+   shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble)"
+   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+ }
+ 
++# Issue #198: true when AGY dispatch STDOUT itself carries a recoverable
++# model review — either a direct verdict-shaped stream or a multiplexed
++# narrated stream whose bounded leading agent-loop preamble (F35 #217
++# widening) strips to a verdict-shaped, H1-bearing artifact. Such a stream
++# is review OUTPUT, so auth/sandbox/listener-shaped text inside it is the
++# reviewer's own prose (a self-referential review OF the health-classifier
++# code), NOT a provider startup failure. A genuine startup failure never
++# produces a review stream — AGY emits an error and no artifact — so its
++# stdout fails this predicate and stays subject to the fatal-stream scan.
++# This is the "recover the multiplexed channel BEFORE classifying provider
++# failure" ordering: it only gates the STDOUT contribution to the fatal
++# classification; STDERR and the wrapper-owned LOG (where real auth/listener/
++# filesystem faults surface) are always scanned, and the promotion path still
++# fully validates F35 + intent binding + hashes before any artifact is used.
++agy_stdout_is_review_stream() {
++  [[ -f "$1" ]] || return 1
++  local shape_json
++  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble,require-h1)"
++  [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
++}
++
+ # Issue #122 (tactical half): route one provider-CLI attempt either
+ # through the process-group timeout watchdog (when --timeout was given)
+ # or, by default, exactly as before. scripts/_lib/process_timeout.py
+ # launches the child in its own process group (start_new_session=True)
+ # and, on the deadline, SIGTERMs the whole group, waits a bounded grace
+ # period, then SIGKILLs any survivor, returning 124. With no --timeout
+ # the call is a byte-for-byte passthrough of the prior cwd/stdin/stdout/
+ # stderr redirection, so existing dispatch behavior is unchanged. Used by
+ # the direct-exec families (codex, gemini, claude, gpt); the OpenCode/glm
+ # path keeps its own supervisor (opencode_supervised_capture).
+ #
+ # Usage: run_dispatch_command <cwd-or-empty> <stdin-or-empty> <stdout> <stderr> <cmd> [args...]
+ run_dispatch_command() {
+   local run_cwd="$1" stdin_path="$2" stdout_path="$3" stderr_path="$4"
+   shift 4
+   local stdin_arg="${stdin_path:-/dev/null}"
+   # Reset the per-attempt timeout signal; only a genuine deadline kill sets it.
+   dispatch_timed_out=0
+   if [[ -n "$dispatch_timeout_seconds" ]]; then
+     # B.1 finding B2: signal a watchdog timeout out-of-band via a marker file
+     # (a path the child never receives a descriptor to), so `timed_out` keys on
+     # a genuine deadline kill rather than the ambiguous exit code 124 — which a
+     # provider may legitimately return on its own. Sidecar the stderr path.
+     local timeout_marker="${stderr_path}.timedout"
+     rm -f "$timeout_marker"
+     local -a runner_args=(
+       "$here/_lib/process_timeout.py"
+       --timeout-seconds "$dispatch_timeout_seconds"
+       --stdout "$stdout_path"
+       --stderr "$stderr_path"
+       --stdin "$stdin_arg"
+       --marker "$timeout_marker"
+     )
+     if [[ -n "$run_cwd" ]]; then
+       runner_args+=(--cwd "$run_cwd")
+     fi
+     runner_args+=(-- "$@")
+     python3 "${runner_args[@]}"
+     local _rdc_rc=$?
+     [[ -f "$timeout_marker" ]] && dispatch_timed_out=1
+     return "$_rdc_rc"
+   elif [[ -n "$run_cwd" ]]; then
+     ( cd "$run_cwd" && "$@" >"$stdout_path" 2>"$stderr_path" <"$stdin_arg" )
+   else
+     "$@" >"$stdout_path" 2>"$stderr_path" <"$stdin_arg"
+   fi
+ }
+ 
+ # Invoke the CLI once with the given model + raw path pair. Per-family
+ # argv branching identical to v1.3 behavior. Returns CLI exit code;
+ # does NOT inspect stderr for 429 (caller's responsibility).
+ invoke_cli_attempt() {
+   local model_to_use="$1" stdout_path="$2" stderr_path="$3"
+   local rc=0
+   # F22: remove any pre-existing symlink at the output paths before
+   # the shell redirects. `>` follows symlinks and truncates the
+   # target; `rm -f` deletes the symlink itself (not its target) so
+   # the redirect creates a fresh regular file.
+   rm -f "$stdout_path" "$stderr_path"
+   set +e
+   # R-2: when model_to_use is empty, omit -m/--model entirely so the
+   # CLI uses its own config default. Non-empty values are passed
+   # through — the CLI chooses whether to accept.
+   case "$family" in
+     codex)
+       # v1.6+: Codex CLI 0.130.0 retired `--full-auto`. The non-deprecated
+       # equivalent for non-interactive review dispatch is:
+       #   --dangerously-bypass-approvals-and-sandbox (no prompts in exec mode)
+       #   --sandbox workspace-write (write within the dispatch worktree)
+       #   --skip-git-repo-check (worktrees / fixtures may not be a git tree)
+       # Prompt delivery is unchanged (stdin via '-' sentinel) so the dispatch
+       # result schema (stdin_path / stdin_sha256) and existing artifact
+       # extraction from stdout are preserved. --output-last-message is
+       # deliberately omitted for codex-family to keep the artifact pipeline
+       # byte-compatible with v1.3-v1.5 receipts; gpt-family dispatch (PR #12)
+       # opts into --output-last-message because that family is new.
+       if [[ -n "$model_to_use" ]]; then
+         run_dispatch_command "" "$canonical_prompt_abs" "$stdout_path" "$stderr_path" \
+           "$resolved_realpath" exec \
+           --dangerously-bypass-approvals-and-sandbox \
+@@ -3811,161 +3832,173 @@ arr.append({
+ print(json.dumps(arr))
+ PY
+ )"
+ }
+ 
+ # Primary attempt.
+ fallback_attempts_json='[]'
+ fallback_reason="none"
+ wrapper_429_classification="none"
+ primary_model_requested="$pre_dispatch_model"
+ effective_model="$pre_dispatch_model"
+ 
+ # Snapshot the exact canonical prompt bytes before any worker opens the file.
+ # AGY receives a file reference rather than stdin, so accepting a post-run
+ # hash would create a TOCTOU gap between the receipt's claim and the bytes the
+ # worker could have read.  The post-dispatch comparison below fails closed.
+ prompt_sha256_pre_dispatch="$(file_hash "$canonical_prompt_abs")"
+ if [[ "$prompt_sha256_pre_dispatch" == "sha256:missing" ]]; then
+   echo "dispatch-family-review: canonical prompt disappeared before dispatch" >&2
+   exit 1
+ fi
+ 
+ # Issue #212 P1: the transcript-final binding records the exact intent bytes
+ # that supplied its phase. Snapshot them before the CLI runs so a later intent
+ # edit cannot be relabeled as the phase authority for a recovered terminal
+ # response. Ordinary raw-stdout routes retain their existing behavior; this
+ # snapshot becomes mandatory only when the narrow transcript-final path fires.
+ intent_sha256_pre_dispatch="$(file_hash "$intent_file")"
+ if [[ "$intent_sha256_pre_dispatch" == "sha256:missing" ]]; then
+   echo "dispatch-family-review: dispatch intent disappeared before dispatch" >&2
+   exit 1
+ fi
+ 
+ attempt_started_at="$started_at"
+ attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
+ invoke_cli_attempt "$pre_dispatch_model" "$raw_stdout" "$raw_stderr" && exit_code=0 || exit_code=$?
+ attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+ 
+ # i205 R3 — per attempt, AFTER `capture-stable` and BEFORE M5: the two RAW
+ # local passes already ran inside the supervisor (strong Bun/SQLite markers
+ # first, then this capture's exact capture-bound stderr signature). Only the
+ # CLOSED-enum value crosses back; the snapshot was sanitized before any
+ # downstream CONTENT use, and no raw byte, generated-root spelling, path,
+ # excerpt, diagnostic, or pre-sanitization hash is persisted (R4.7).
+ if [[ "$opencode_route" == "1" ]]; then
+   opencode_fail_closed_if_unstable
+   if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+     opencode_local_failure_class="$opencode_attempt_local_class"
+   fi
+ fi
+ 
+ primary_detected_429=false
+ primary_stdout_substantive=true
+ if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
+   primary_detected_429=true
+ fi
+ 
+ # v1.10.0 Slice 2: AGY stdout-emitted rate limit detection. AGY can
+ # emit `429` / `RESOURCE_EXHAUSTED` shapes on stdout with exit 0;
+ # elevate that to the existing provider-capacity classification so the
+ # wrapper's fallback chain + classification stay honest.
+ if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]; then
+   if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+     primary_detected_429=true
+   fi
+ fi
+ if [[ "$opencode_route" == "1" && "$primary_detected_429" != "true" ]]; then
+   if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
+     primary_detected_429=true
+   fi
+ fi
+ 
+ # v1.10.0 Slice 2: AGY dispatch-fatal class detection on both streams.
+ # Hard-fails timeout / auth-broken / sandbox-refused / interactive-
+ # prompt shapes even when AGY exited 0. Rate-limit class is left to
+ # the M5 capacity classifier above so the existing fallback chain
+ # still triggers honestly. F5, F6, F10, and F17 fixtures exercise
+ # these paths.
+ agy_fatal_class=""
+ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+-  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
++  # Issue #198: AGY's dispatch STDOUT is the (possibly multiplexed) model
++  # review stream. When that stream is itself a recoverable review, exclude
++  # it from the fatal-stream scan so a completed self-referential review whose
++  # prose mentions auth/sandbox/listener shapes is not misclassified as a
++  # provider startup failure (which would force exit_code=1 and suppress the
++  # transcript-final recovery below). STDERR and the wrapper-owned LOG are
++  # always scanned, so genuine stdout-only startup auth/listener/filesystem
++  # failures — which never produce a review stream — remain fatal.
++  _agy_fatal_stdout="$raw_stdout"
++  if [[ -f "$raw_stdout" ]] && agy_stdout_is_review_stream "$raw_stdout"; then
++    _agy_fatal_stdout=""
++  fi
++  if class="$(agy_dispatch_fatal_class "$_agy_fatal_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+     agy_fatal_class="$class"
+     if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
+       exit_code=1
+     fi
+   fi
+ fi
+ 
+ if [[ "$family" == "gemini" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+   primary_stdout_substantive=false
+ fi
+ if [[ "$opencode_route" == "1" ]] && ! is_promotable_raw_verdict_output "$raw_stdout"; then
+   primary_stdout_substantive=false
+ fi
+ append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
+ 
+ if [[ "$primary_detected_429" == true ]]; then
+   if [[ $exit_code -eq 0 && "$primary_stdout_substantive" == true ]]; then
+     wrapper_429_classification="recovered-internal-retry"
+   elif [[ $exit_code -eq 0 ]]; then
+     wrapper_429_classification="failed-exit0-non-substantive"
+   else
+     wrapper_429_classification="failed-nonzero"
+   fi
+ fi
+ 
+ should_try_fallback=false
+ # v1.10.0 Slice 2: AGY substrate refuses the M5 fallback chain. AGY
+ # ignores --model in v1.10.0 (docs/specs/v1.10.0-agy-google-dispatch-
+ # spec.md §7), so a fallback attempt would functionally re-invoke the
+ # same effective configuration. F10:79 names this as a non-goal. Under
+ # refusal the wrapper fails closed at the primary attempt; the receipt
+ # records fallback_reason=429_no_fallback_for_agy_substrate below.
+ #
+ # i205 R3: EITHER local class (local-cli-error or sandbox-filesystem-denied)
+ # suppresses wrapper fallback — a local substrate fault is not a provider
+ # capacity failure, and re-invoking the same broken substrate would only
+ # reproduce it. Otherwise the existing fallback behavior is unchanged: no
+ # fallback attempt runs, and the recorded fallback_reason stays inside the
+ # frozen closed set the verifier already accepts for a detected 429 with no
+ # recorded attempts (this slice adds no fallback-reason code; the honest
+ # substrate signal is the bound failure class plus wrapper_429_classification).
+ if [[ "$primary_detected_429" == true \
+       && "$fallback_models_json" != "[]" \
+       && "$gemini_via_agy_substrate" != "1" \
+       && -z "$opencode_local_failure_class" ]]; then
+   if [[ $exit_code -ne 0 || "$primary_stdout_substantive" == false ]]; then
+     should_try_fallback=true
+   fi
+ fi
+ 
+ # M5 retry loop: triggers on 429 + declared chain + primary failure.
+ # Gemini's headless CLI can return exit 0 on a failed 429 stream, so
+ # non-verdict Gemini stdout is treated as a provider-capacity failure.
+ # Bounded at 2 fallback attempts (3 total invocations).
+ fallback_success=false
+ if [[ "$should_try_fallback" == true ]]; then
+   fallback_reason="429_on_primary_${pre_dispatch_model:-cli-default}"
+   num_fallbacks="$(python3 -c 'import json, sys; print(min(len(json.loads(sys.argv[1])), int(sys.argv[2])))' "$fallback_models_json" 2)"
+   for i in $(seq 0 $((num_fallbacks - 1))); do
+     attempt_n=$((i + 2))
+     sleep_s=$((5 + 10 * i))  # 5s before attempt 2, 15s before attempt 3
+     echo "dispatch-family-review: primary dispatch 429; sleeping ${sleep_s}s before fallback attempt $attempt_n" >&2
+     sleep "$sleep_s"
+     candidate_model="$(python3 -c 'import json, sys; print(json.loads(sys.argv[1])[int(sys.argv[2])])' "$fallback_models_json" "$i")"
+     fallback_stdout="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.raw.txt"
+     fallback_stderr="$raw_abs_dir/${capture_id}.attempt-${attempt_n}.stderr.txt"
+     attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+     invoke_cli_attempt "$candidate_model" "$fallback_stdout" "$fallback_stderr" && attempt_exit=0 || attempt_exit=$?
+     attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+     # i205 R3: the same per-attempt raw local passes run for every EXISTING
+     # fallback attempt of this capture, before M5 evaluates the attempt.
+     if [[ "$opencode_route" == "1" ]]; then
+       opencode_fail_closed_if_unstable
+       if [[ -z "$opencode_local_failure_class" && -n "$opencode_attempt_local_class" ]]; then
+         opencode_local_failure_class="$opencode_attempt_local_class"
+       fi
+     fi
+     fallback_detected_429=false
+     if attempt_detects_capacity_429 "$fallback_stderr" "$attempt_exit"; then
+       fallback_detected_429=true
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'rg -n "def classify_verdict_shape|multiple|Verdict|agy_dispatch_fatal_class|agy_stdout_is_review_stream|F36|raw_transcript_promoted" scripts/_lib/verdict_shape.py scripts/dispatch-family-review.sh examples/verdict-shape-predicate-fixture.py examples/v1_10_0-agy-substrate-fixture.py | head -240
+python3 examples/verdict-shape-predicate-fixture.py
+python3 examples/v1_10_0-agy-substrate-fixture.py' in /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+2026-07-25T16:28:36.755531Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+codex
+The predicate fixture passes and its explicit `## Verdict` impersonation control is rejected. I’m now checking the broader AGY matrix and probing two subtler risks: alternate Markdown heading syntax and whether the classifier rejects duplicate verdict sections rather than merely taking the first.
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-25T16:29:04.693039Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 58024ms:
+::: v1.10.0 AGY substrate behavior fixture :::
+  PASS cli-probe: absent auth status command is unobservable, not broken
+  PASS cli-probe: ordered keyring recovery clears only earlier log noise
+  PASS cli-probe: AGY <1.1.1 is version-incompatible
+  PASS stdout-429: refuses M5 fallback + records 429 evidence from stdout
+  PASS prompt-file-reference: AGY receives only @prompt-path with detached stdin
+  PASS prompt-file-reference-no-log: optional log support does not alter @file delivery
+  PASS prompt-file-mutation: changed @file prompt fails and withholds receipt
+  PASS auth-noise-recovered: later silent auth clears only earlier log noise
+  PASS transcript-final: fd-relative symlink, stale, replacement, and swap guards fail closed
+  PASS transcript-final: raw transport is preserved and a bound terminal sidecar verifies portably
+  PASS transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed
+  PASS self-referential-authprose: completed review recovered, not misclassified auth-unavailable
+  PASS transcript-final: auth-status log is isolated from print conversation markers
+  PASS transcript-final: replacement between secure capture and binding fails closed
+  PASS round2 prompt preflight: stale artifact paths fail before dispatch
+  PASS version-incompatible: AGY version preflight halts before dispatch
+  PASS version-prerelease: AGY version preflight halts before dispatch
+  PASS version-extra-component: AGY version preflight halts before dispatch
+  PASS version-leading-zero: AGY version preflight halts before dispatch
+  PASS version-dangling-build: AGY version preflight halts before dispatch
+  PASS auth-broken preflight: preflight halts before AGY invocation
+  PASS auth-stdout-unauth preflight: preflight halts before AGY invocation
+  PASS flag-drift preflight: preflight halts before AGY invocation
+  PASS partial-drift preflight: preflight halts before AGY invocation
+  PASS help-broken preflight: preflight halts before AGY invocation
+  PASS no-env-bypass: LLM_DEV_AGY_SKIP_PREFLIGHT ignored: preflight halts before AGY invocation
+  PASS listener-bind-denial: dispatch records local-listener-blocked
+  PASS sandbox-filesystem-denial: dispatch records sandbox-filesystem-denied
+  PASS auth-stdout-listener-stderr-precedence: dispatch records local-listener-blocked
+  PASS sandbox-stdout-listener-stderr-precedence: dispatch records local-listener-blocked
+  PASS auth-failure-after-success: dispatch records auth-unavailable
+  PASS auth-stderr-after-log-recovery: dispatch records auth-unavailable
+  PASS auth-stdout-only-startup: dispatch records auth-unavailable
+  PASS literal-model: refuses non-auto --model before AGY interaction
+  PASS forged-snapshot: verifier rejects denied_models mismatch
+::: Issue #198 retired Gemini fallback cases :::
+  PASS expected-cli-gemini-override: direct Gemini override is retired
+  PASS fallback-policy-retired: active AGY fallback policy is rejected
+  PASS invalid-policy: active fallback policy rejected at arg-time
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '455,540p' scripts/_lib/verdict_shape.py
+sed -n '3270,3310p' scripts/dispatch-family-review.sh
+sed -n '250,370p' examples/verdict-shape-predicate-fixture.py
+sed -n '1545,1625p' examples/v1_10_0-agy-substrate-fixture.py
+sed -n '4310,4420p' scripts/dispatch-family-review.sh" in /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+ succeeded in 0ms:
+def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any]:
+    """Classify the strict-P3 verdict-shape of `text`.
+
+    Returns a dict with the keys documented in the module docstring.
+    Safe to call on any string (including empty, binary-decoded prose,
+    or markdown with a fenced artifact block); never raises.
+    """
+    if not isinstance(text, str):
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": ["input was not a string"],
+            "verdict_vocab": None,
+            "reason": "non-string input",
+        }
+
+    fm_yaml, body, fm_missing = _split_frontmatter(text)
+    if fm_yaml is None:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": fm_missing,
+            "verdict_vocab": None,
+            "reason": fm_missing[0] if fm_missing else "frontmatter not found",
+        }
+
+    fm, parse_missing = _parse_frontmatter(fm_yaml)
+    if fm is None:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": None,
+            "missing": parse_missing,
+            "verdict_vocab": None,
+            "reason": parse_missing[0] if parse_missing else "frontmatter parse failed",
+        }
+
+    missing: List[str] = []
+    missing.extend(_check_required_keys(fm))
+    if not any(m.startswith("frontmatter missing key `status`") for m in missing):
+        missing.extend(_check_status(fm))
+
+    assert body is not None  # _split_frontmatter contract
+    if not _has_any_heading(body):
+        missing.append("missing any markdown heading after frontmatter")
+    if require_h1 and not _has_h1_heading(body):
+        missing.append("missing H1 heading (`# ...`) required for Gemini stdout/dispatch parity")
+
+    after_heading_idx, verdict_missing = _find_verdict_section(body)
+    missing.extend(verdict_missing)
+
+    verdict_vocab: Optional[str] = None
+    if after_heading_idx is not None:
+        body_lines = body.splitlines()
+        candidate = _first_nonblank_below(body_lines, after_heading_idx)
+        if candidate is None:
+            missing.append("`## Verdict` section is empty")
+        else:
+            verdict_vocab = _classify_verdict_text(candidate)
+            if verdict_vocab is None:
+                if candidate.strip().rstrip(".!:").strip("*_`").lower() == "verified":
+                    missing.append(
+                        "verdict-verified-rejected: first non-blank line under "
+                        "`## Verdict` was `Verified`; use canonical `Approve`"
+                    )
+                elif candidate.strip().lower().startswith("verdict:"):
+                    missing.append(
+                        "verdict-line-labeled: first non-blank line under "
+                        "`## Verdict` must be bare {Approve | Request changes | Reject | Concur}, "
+                        "not a labeled sentence"
+                    )
+                else:
+                    missing.append(
+                        "first non-blank line under `## Verdict` is not in "
+                        "vocabulary {Approve | Request changes | Reject | Concur}"
+                    )
+
+    if missing:
+        return {
+            "shape": "shape_invalid",
+            "frontmatter": fm,
+            "missing": missing,
+            "verdict_vocab": verdict_vocab,
+            "reason": missing[0],
+        }
+
+    return {
+# Authentication / login / credential / permission / sandbox refusal /
+# interactive-confirmation shapes. Conservative match — we want to
+# fail closed when AGY clearly cannot complete a non-interactive
+# verdict run. F6 fixture exercises sandbox + interactive cases; F17
+# exercises broken auth.
+AGY_AUTH_PATTERN='auth(entication)?[ _-]?(expired|required|failed)|login required|please (log[ -]?in|sign[ -]?in)|credential(s)? (unavailable|missing|invalid)|permission denied|sandbox (refused|unavailable|disabled)|requires confirm(ation)?|interactive prompt|cannot prompt'
+
+is_agy_auth_or_sandbox_or_interactive() {
+  is_agy_stream_match "$AGY_AUTH_PATTERN" "$1" "$2"
+}
+
+# Combined dispatch-fatal classifier. Returns 0 with one of the
+# matched-class names printed to stdout when AGY should be hard-failed
+# regardless of exit code.
+agy_dispatch_fatal_class() {
+  local stdout_p="$1" stderr_p="$2" log_p="${3:-}" startup_class
+  startup_class="$(agy_classify_streams "$stdout_p" "$stderr_p" "$log_p" 2>/dev/null || true)"
+  if [[ -n "$startup_class" ]]; then
+    printf '%s' "$startup_class"
+    return 0
+  fi
+  if is_agy_timeout "$stdout_p" "$stderr_p"; then
+    printf 'timeout'
+    return 0
+  fi
+  if is_429_stderr "$stderr_p" \
+     || ( [[ -f "$stdout_p" ]] && grep -iqE "$M5_429_PATTERN" "$stdout_p" ); then
+    printf 'rate-limit'
+    return 0
+  fi
+  if is_agy_auth_or_sandbox_or_interactive "$stdout_p" "$stderr_p"; then
+    printf 'auth-or-sandbox-or-interactive'
+    return 0
+  fi
+  return 1
+}
+
+# Hash a file with sha256 and emit `sha256:<hex>`; emit `sha256:missing`
+# when the path does not exist. Used by the artifact-status block (F36
+# raw-transcript promotion records raw and post-write hashes) and by
+# the dispatch-result hashing step further below. Definition lifted
+    if r["shape"] != "shape_invalid" or not any("verdict-verified-rejected" in m for m in r["missing"]):
+        failures.append(f"verified-rejected: unexpected result {r!r}")
+    else:
+        print("  PASS verified-rejected -> shape_invalid")
+
+    labeled = HAPPY.replace("Approve\n", "Verdict: Approve\n")
+    r = classify_verdict_shape(labeled)
+    if r["shape"] != "shape_invalid" or not any("verdict-line-labeled" in m for m in r["missing"]):
+        failures.append(f"labeled-verdict: unexpected result {r!r}")
+    else:
+        print("  PASS labeled-verdict -> shape_invalid")
+
+    # ------------------------------------------------------------------
+    # Issue #217 — agent-loop-narrated verdict promotion candidacy.
+    #
+    # An agentic CLI (opencode/GLM) narrates each read/tool step before
+    # emitting the canonical artifact. Before the fix, the bounded
+    # preamble caps (8 lines / 500 chars) were too tight: this genuine
+    # concurrence failed the fence search and F36 dropped it as
+    # malformed-output. It must now strip to a verdict-shaped artifact,
+    # while true garbage and any artifact-shaped (heading/fence) preamble
+    # still fail CLOSED.
+    #
+    # NON-VACUITY: the narration below is 12 non-blank lines / >600 chars,
+    # i.e. it genuinely exceeds the OLD caps. We assert that too, so a
+    # regression that narrows the caps back re-breaks this case.
+    narration_lines = [
+        "I'll review the route-reliability slice now.",
+        "Reading scripts/_lib/verdict_shape.py to understand the predicate.",
+        "Checking scripts/dispatch-family-review.sh for the F36 promotion path.",
+        "Cross-checking the acceptance criteria against the handoff scope.",
+        "Inspecting the non-vacuous fixture and its negative control.",
+        "Verifying the frontmatter binding matches the dispatch intent.",
+        "Confirming the ## Verdict section uses a bare vocabulary word.",
+        "Re-reading the preamble-cap guard to confirm it fails closed.",
+        "Tracing the raw_transcript_promoted provenance fields.",
+        "Everything checks out; the caps are widened without a new hole.",
+        "I have finished my analysis and will emit the canonical artifact.",
+        "Here is my strict-P3 verdict:",
+    ]
+    AGENT_LOOP_NARRATED = "\n".join(narration_lines) + "\n" + HAPPY.replace(
+        "family: claude-sonnet", "family: glm"
+    ).replace("Approve\n", "Concur\n")
+
+    nonblank = len([ln for ln in narration_lines if ln.strip()])
+    chars_before = AGENT_LOOP_NARRATED.index("---")
+    if nonblank <= 8 or chars_before <= 500:
+        failures.append(
+            "agent-loop non-vacuity: narration must exceed the OLD 8-line / "
+            f"500-char caps (got {nonblank} lines / {chars_before} chars)"
+        )
+    # Old caps must have rejected this (proves the widening is load-bearing).
+    _old = strip_bounded_leading_preamble(
+        AGENT_LOOP_NARRATED, max_lines=8, max_chars=500
+    )[1]
+    if _old.get("preamble_stripped"):
+        failures.append(
+            "agent-loop non-vacuity: OLD caps unexpectedly stripped the "
+            "narration — the widened caps would not be load-bearing"
+        )
+    stripped, meta = strip_bounded_leading_preamble(AGENT_LOOP_NARRATED)
+    r = classify_verdict_shape(stripped, require_h1=True)
+    if not meta.get("preamble_stripped") or r["shape"] != "verdict_shaped" or r["verdict_vocab"] != "concur":
+        failures.append(
+            f"agent-loop-narrated: meta={meta!r} shape={r['shape']!r} "
+            f"vocab={r['verdict_vocab']!r} (expected stripped -> verdict_shaped/concur)"
+        )
+    else:
+        print("  PASS agent-loop-narrated -> stripped -> verdict_shaped (vocab=concur)")
+
+    # NEGATIVE CONTROL 1 — true garbage: long agent chatter with NO
+    # frontmatter fence at all must NOT be promotable (no bounded fence).
+    GARBAGE = "\n".join(
+        f"[step {i}] still working, no verdict emitted yet, just narration."
+        for i in range(20)
+    ) + "\n"
+    g_text, g_meta = strip_bounded_leading_preamble(GARBAGE)
+    g_res = classify_verdict_shape(g_text, require_h1=True)
+    if g_meta.get("preamble_stripped") or g_res["shape"] != "shape_invalid":
+        failures.append(
+            f"garbage-negative-control: meta={g_meta!r} shape={g_res['shape']!r} "
+            "(expected NOT stripped and shape_invalid)"
+        )
+    else:
+        print("  PASS garbage-negative-control -> not stripped -> shape_invalid")
+
+    # NEGATIVE CONTROL 2 — tool-output / artifact-shape impersonation: the
+    # preamble contains a code fence (a smuggled artifact / tool echo). The
+    # markdown-artifact guard must refuse the strip so nothing is promoted.
+    IMPERSONATION = (
+        "Here is the tool output I captured:\n"
+        "```markdown\n"
+        "---\nfake: frontmatter\n---\n"
+        "## Verdict\nApprove\n"
+        "```\n"
+        "And now my real answer:\n"
+    ) + HAPPY
+    i_text, i_meta = strip_bounded_leading_preamble(IMPERSONATION)
+    if i_meta.get("preamble_stripped") or "markdown artifact" not in i_meta.get("preamble_strip_reason", ""):
+        failures.append(
+            f"impersonation-negative-control: meta={i_meta!r} "
+            "(expected NOT stripped, reason names markdown artifact)"
+        )
+    else:
+        print("  PASS impersonation-negative-control -> not stripped (markdown-artifact guard)")
+
+    if failures:
+        print()
+        print("verdict-shape-predicate-fixture: FAIL")
+        for f in failures:
+            print(f"  {f}")
+        return 1
+
+    print()
+    print("verdict-shape-predicate-fixture: OK")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(run())
+
+def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -> None:
+    """Issue #198 (input-provenance): a COMPLETED self-referential review whose
+    own prose and agent-loop narration quote auth-failure shapes must recover
+    as agy_transcript_final and never be misclassified auth-unavailable off its
+    own review stdout. Before the fix, the AGY fatal-stream scan read the
+    review stdout, matched the auth pattern in the reviewer's prose, forced
+    exit_code=1, and suppressed the transcript-final recovery — dropping a
+    genuine completed review as a provider failure."""
+    reviews = tmp / "transcript-final-authprose" / "reviews"
+    home = tmp / "transcript-final-authprose" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_self_referential_authprose",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("self-referential-authprose wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("self-referential-authprose result", "expected one result row", proc)
+    problems: list[str] = []
+    if entry.get("status") != "completed":
+        problems.append(f"status={entry.get('status')!r} (auth-shaped review prose must not fail the review)")
+    if entry.get("artifact_source") != "agy_transcript_final":
+        problems.append(f"source={entry.get('artifact_source')!r} (expected agy_transcript_final recovery)")
+    if entry.get("agy_dispatch_fatal_class") == "auth-unavailable":
+        problems.append("review prose was misclassified as an auth-unavailable provider failure")
+    if entry.get("agy_dispatch_fatal_class"):
+        problems.append(f"unexpected fatal class {entry.get('agy_dispatch_fatal_class')!r} on a completed review")
+    if "agy auth login" in proc.stderr:
+        problems.append("a completed self-referential review must not recommend auth login")
+    # The recovered artifact must be the reviewer's prose (proving a REVIEW was
+    # recovered), not an empty/failure surface.
+    if artifact.is_file():
+        body = artifact.read_text(encoding="utf-8", errors="replace")
+        if "authentication required" not in body or "## Verdict" not in body:
+            problems.append("recovered artifact is not the self-referential review prose")
+    else:
+        problems.append("recovered artifact missing")
+    if problems:
+        fail("self-referential-authprose", "; ".join(problems), proc)
+    shutil.rmtree(home, ignore_errors=True)
+    passed("self-referential-authprose: completed review recovered, not misclassified auth-unavailable")
+
+
+def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
+    """Auth-status output cannot pollute print transcript marker evidence."""
+    reviews = tmp / "auth-status-log-isolation" / "reviews"
+    home = tmp / "auth-status-log-isolation" / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_auth_log_isolated",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode != 0:
+        fail("auth-status log isolation wrapper exit", f"expected zero, got {proc.returncode}", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail("auth-status log isolation result", "expected one result row", proc)
+    capture_id = str(entry.get("capture_id") or "")
+    dispatch_log = ROOT / str(entry.get("agy_log_path") or "")
+    auth_log = dispatch_log.parent / f"{capture_id}.agy-auth.log"
+    auth_conversation = "aaaaaaaa-bbbb-4ccc-8ddd-eeeeeeeeeeee"
+    problems: list[str] = []
+    if entry.get("status") != "completed" or entry.get("artifact_source") != "agy_transcript_final":
+        problems.append(f"unexpected completed transcript-final result: {entry!r}")
+# from stdout, so the mtime is always post-start by construction.
+if [[ "$family" != "gemini" && $exit_code -eq 0 && -f "$resolved_artifact" ]]; then
+  artifact_mtime="$(python3 -c 'import os,sys; print(int(os.path.getmtime(sys.argv[1])))' "$resolved_artifact")"
+  if (( artifact_mtime < started_epoch )); then
+    artifact_status="failed"
+    problems+=("stale artifact: mtime ($artifact_mtime) predates dispatch start ($started_epoch) — CLI did not write expected_artifact")
+  fi
+fi
+
+# F35 + F36 (v1.7.0, Issues #17, #18): post-write predicate gate, raw-
+# transcript promotion, and stderr-429 caveat. Sequence matters:
+#
+# (a) Compute the predicate result for the artifact (if it exists).
+# (b) Demote artifact_status from "completed" to "shape_invalid" when
+#     the predicate rejects. This must happen BEFORE the promotion
+#     branch so promotion treats shape_invalid as recoverable.
+# (c) Attempt raw-transcript promotion when artifact is missing or
+#     shape_invalid AND raw stdout is itself verdict-shaped. Records
+#     artifact_source: raw_transcript_promoted plus provenance hashes
+#     and a recovery_caveat naming the prior failure mode. Non-verdict
+#     raw content fails closed (no fabrication).
+# (d) Record stderr-throttle caveat (gemini_429_caveat) whenever a
+#     429 marker was detected and the dispatch ultimately completed
+#     with a verdict-shaped artifact. Captures both Gemini's internal
+#     retry success and v1.7.0 shape-gated recovery.
+artifact_shape="unknown"
+artifact_shape_missing=""
+if [[ -f "$resolved_artifact" ]]; then
+  _artifact_shape_mode="as-is"
+  [[ "$family" == "gemini" ]] && _artifact_shape_mode="require-h1"
+  _artifact_shape_json="$(classify_verdict_shape_file "$resolved_artifact" "$_artifact_shape_mode")"
+  artifact_shape="$(predicate_shape "$_artifact_shape_json")"
+  artifact_shape_missing="$(predicate_missing "$_artifact_shape_json")"
+fi
+
+# (b) F35 demotion: artifact would otherwise be completed but is
+#     shape-invalid. Mark as shape_invalid so the receipt-append gate
+#     refuses to write a strict-P3 receipt AND so the promotion
+#     branch below can attempt recovery.
+if [[ "$artifact_status" == "completed" && "$artifact_shape" == "shape_invalid" ]]; then
+  artifact_status="shape_invalid"
+  problems+=("F35 shape gate: artifact at $resolved_artifact is shape_invalid (${artifact_shape_missing:-no diagnostic available})")
+fi
+
+# (c) Raw-transcript promotion. Triggers only when:
+#       - exit_code==0 (CLI completed cleanly),
+#       - family != gemini (Gemini's stdout IS the artifact source
+#         already; the wrapper's earlier fence-strip path handled it),
+#       - artifact is missing or shape_invalid,
+#       - raw stdout is itself verdict-shaped.
+#     Promotion atomic-writes raw → artifact path and records
+#     provenance fields.
+if [[ $exit_code -eq 0 \
+   && "$family" != "gemini" \
+   && "$artifact_status" != "completed" \
+   && -f "$raw_stdout" ]]; then
+  # OpenCode (e.g. 1.17.9 + GLM) streams a valid verdict to stdout wrapped
+  # in a whole-artifact ```markdown fence. For the OpenCode advisory route,
+  # also strip that fence (the existing strip-gemini-fence transform) before
+  # classifying; other families keep the bounded-preamble-only behavior.
+  _raw_modes="strip-preamble"
+  [[ "$opencode_route" == "1" ]] && _raw_modes="strip-gemini-fence,strip-preamble"
+  _raw_shape_json="$(classify_verdict_shape_file "$raw_stdout" "$_raw_modes")"
+  _raw_shape="$(predicate_shape "$_raw_shape_json")"
+  if [[ "$_raw_shape" == "verdict_shaped" ]]; then
+    _raw_preamble_stripped="$(predicate_bool_field "$_raw_shape_json" preamble_stripped)"
+    _raw_missing_summary=""
+    case "$artifact_status" in
+      shape_invalid)
+        _raw_missing_summary="artifact was shape_invalid (${artifact_shape_missing:-no diagnostic})"
+        ;;
+      *)
+        if [[ -f "$resolved_artifact" ]]; then
+          _raw_missing_summary="artifact present but failed prior checks"
+        else
+          _raw_missing_summary="expected artifact not produced at ${artifact_caveat_path}"
+        fi
+        ;;
+    esac
+    mkdir -p "$(dirname "$resolved_artifact")"
+    raw_transcript_sha256="$(file_hash "$raw_stdout")"
+    # F22 / F23 alignment: remove any pre-existing symlink at the
+    # artifact path before copy so we never write through a symlink.
+    rm -f "$resolved_artifact"
+    if [[ "$opencode_route" == "1" ]]; then
+      # Write the EXACT bytes the gate just accepted: re-run the same
+      # classifier+modes with an output path so the promoted artifact is the
+      # fence/preamble-stripped verdict, not the fenced wrapper. No second
+      # copy of the transform to drift from the classification above.
+      classify_verdict_shape_file "$raw_stdout" "$_raw_modes" "$resolved_artifact" >/dev/null
+      recovery_caveat="raw_transcript_promoted_after_fence_or_preamble: ${_raw_missing_summary}"
+    elif [[ "$_raw_preamble_stripped" == "true" ]]; then
+      write_promotable_raw_transcript "$raw_stdout" "$resolved_artifact"
+      recovery_caveat="raw_transcript_promoted_after_bounded_preamble: ${_raw_missing_summary}"
+    else
+      cp "$raw_stdout" "$resolved_artifact"
+      recovery_caveat="raw_transcript_promoted: ${_raw_missing_summary}"
+    fi
+    promoted_artifact_sha256="$(file_hash "$resolved_artifact")"
+    artifact_source="raw_transcript_promoted"
+    artifact_status="completed"
+    # Clear prior problems related to the recovered artifact-miss /
+    # shape-invalid state; preserve unrelated problems for diagnostic
+    # surfaces (evidence-cap, frontmatter-execution_provider, etc.).
+    filtered_problems=()
+    for _p in "${problems[@]}"; do
+      case "$_p" in
+        "expected artifact not produced"*)            continue ;;
+        "F35 shape gate:"*)                            continue ;;
+      esac
+      filtered_problems+=("$_p")
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-25T16:29:13.701033Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '4135,4310p' scripts/dispatch-family-review.sh
+rg -n \"multiple.*Verdict|duplicate.*Verdict|_VERDICT_HEADING|_ATX_HEADING\" scripts/_lib/verdict_shape.py
+python3 - <<'PY'
+import sys
+sys.path.insert(0,'scripts/_lib')
+from verdict_shape import strip_bounded_leading_preamble, classify_verdict_shape
+artifact='''---\\nphase: B.1\\nrole: peer\\nfamily: glm\\ndeliverable_id: x\\nstatus: completed\\n---\\n# Review\\n## Verdict\\nApprove\\n## Verdict\\nReject\\n'''
+preamble='\\n'.join('ordinary narration line %d'%i for i in range(12))+'\\n'
+for label,text in [('duplicate',preamble+artifact),('hash','ordinary\\n  ## Verdict\\nReject\\n'+artifact),('fence','ordinary\\n  "'```text'"\\nReject\\n"'```'"\\n'+artifact)]:
+ s,m=strip_bounded_leading_preamble(text)
+ print(label,m,classify_verdict_shape(s,require_h1=True))
+PY" in /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+ succeeded in 0ms:
+# ---- artifact handling ----------------------------------------------
+
+# resolved_artifact was canonicalized + boundary-checked in the F19 pre-
+# dispatch block above. It is guaranteed to live under
+# $bundle/review-board/ (not _invalidated/); no further resolution needed.
+
+artifact_status="completed"
+problems=()
+artifact_source="worker_file"
+artifact_write_conflict=false
+artifact_prewrite_sha256=""
+
+# Issue #212: AGY's --print stream can multiplex planner narration and the
+# terminal model response.  Keep the raw stream immutable, and recover only
+# from a transcript-final sidecar whose home-state transcript reconstructs it
+# exactly.  These stay empty for ordinary raw-stdout AGY dispatches.
+agy_transcript_final_path=""
+agy_transcript_final_sha256=""
+agy_transcript_capture_log_sha256=""
+agy_transcript_full_sha256=""
+agy_transcript_conversation_sha256=""
+agy_transcript_planner_response_count=""
+agy_transcript_raw_reconstruction_sha256=""
+agy_transcript_final_protocol=""
+agy_transcript_final_phase=""
+agy_transcript_binding_path=""
+agy_transcript_binding_sha256=""
+agy_transcript_binding_protocol=""
+
+# F36 (v1.7.0, Issue #17): provenance fields for raw-transcript
+# promotion + Gemini stderr-429 shape-gating. Empty by default; set
+# only when the recovery paths fire.
+gemini_429_caveat=""
+raw_transcript_sha256=""
+promoted_artifact_sha256=""
+recovery_caveat=""
+artifact_caveat_path="<expected-artifact>"
+
+# F38 (Issue: OpenCode dogfood artifact path) — provenance for the
+# OpenCode advisory written-file promotion path below. Empty unless the
+# F38 recovery fires (an OpenCode advisory dispatch that wrote a verdict-
+# shaped sibling file instead of the expected --artifact-path).
+opencode_promoted_artifact_path=""
+opencode_promoted_artifact_sha256=""
+
+if [[ $exit_code -ne 0 ]]; then
+  artifact_status="failed"
+  problems+=("CLI exit_code=$exit_code")
+fi
+
+if [[ "$wrapper_429_classification" == "failed-exit0-non-substantive" ]]; then
+  # Provisional failure: a verdict-shaped artifact (resolved below) may
+  # reclassify this as a shape-gated stderr-throttle warning under F36.
+  artifact_status="failed"
+  problems+=("Gemini stderr matched 429 and stdout was not verdict-shaped despite exit_code=0")
+fi
+
+# AGY transcript-final recovery is deliberately narrow.  It is NOT a raw
+# preamble-strip: the helper must bind a conversation ID from the wrapper log,
+# reconstruct raw stdout from transcript_full planner responses exactly, and
+# validate the final terminal MODEL response against F35 plus the intent.
+# A missing/unsafe transcript simply falls through to the existing F35 failure.
+if [[ "$family" == "gemini" \
+   && "$gemini_via_agy_substrate" == "1" \
+   && $exit_code -eq 0 \
+   && "$primary_detected_429" != "true" \
+   && -f "$raw_stdout" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  if [[ -z "$intent_dispatch_phase" ]]; then
+    problems+=("AGY transcript-final recovery unavailable: dispatch-intent phase missing")
+  elif [[ -n "$receipt_phase" && "$receipt_phase" != "$intent_dispatch_phase" ]]; then
+    problems+=("AGY transcript-final recovery unavailable: receipt phase '$receipt_phase' disagrees with dispatch-intent phase '$intent_dispatch_phase'")
+  elif [[ "$agy_log_file_supported" == "1" \
+     && -n "${agy_dispatch_log_path_abs:-}" \
+     && -f "$agy_dispatch_log_path_abs" \
+     && -n "${HOME:-}" ]]; then
+    _agy_final_sidecar="$raw_abs_dir/${capture_id}.agy-final.md"
+    _agy_final_diag="$(python3 "$bundle/scripts/_lib/agy_transcript.py" capture \
+      --artifact-root "$rb_lexical_abs" \
+      --evidence-dir "$raw_abs_dir" \
+      --raw "$raw_stdout" \
+      --agy-log "$agy_dispatch_log_path_abs" \
+      --sidecar "$_agy_final_sidecar" \
+      --home "$HOME" \
+      --started-ns "$attempt_started_ns" \
+      --phase "$intent_dispatch_phase" \
+      --role "$lens" \
+      --family "$canonical_family" \
+      --deliverable-id "$intent_deliverable_id" 2>/dev/null || true)"
+    _agy_final_promoted="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("promoted") else "false")' 2>/dev/null || printf 'false')"
+    if [[ "$_agy_final_promoted" == "true" ]]; then
+      agy_transcript_final_path="$agy_transcript_final_path_rel"
+      agy_transcript_final_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("sidecar_sha256", ""))')"
+      agy_transcript_capture_log_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("agy_log_sha256", ""))')"
+      agy_transcript_full_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("transcript_sha256", ""))')"
+      agy_transcript_conversation_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("conversation_sha256", ""))')"
+      agy_transcript_planner_response_count="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("planner_response_count", ""))')"
+      agy_transcript_raw_reconstruction_sha256="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("raw_reconstruction_sha256", ""))')"
+      agy_transcript_final_protocol="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("protocol", ""))')"
+      agy_transcript_final_phase="$intent_dispatch_phase"
+      # Fixture-only race seam: production dispatches ignore this environment
+      # variable.  It lets the deterministic substrate fixture replace the
+      # wrapper-owned log exactly after the secure capture and before the
+      # binding-time hash comparison.
+      if [[ "$test_mode" -eq 1 && -n "${LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK:-}" ]]; then
+        if ! "$LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK" "$agy_dispatch_log_path_abs"; then
+          artifact_status="failed"
+          problems+=("AGY transcript-final test capture hook failed")
+        fi
+      fi
+    else
+      _agy_final_reason="$(printf '%s' "$_agy_final_diag" | python3 -c 'import json,sys; print(json.load(sys.stdin).get("reason", "capture-invalid"))' 2>/dev/null || printf 'capture-invalid')"
+      problems+=("AGY transcript-final recovery unavailable: $_agy_final_reason")
+    fi
+  else
+    problems+=("AGY transcript-final recovery unavailable: wrapper log or HOME missing")
+  fi
+fi
+
+if [[ "$family" == "gemini" && $exit_code -eq 0 \
+   && -z "$agy_transcript_final_path" ]] && ! is_substantive_raw_output "$raw_stdout"; then
+  artifact_status="failed"
+  problems+=("Gemini stdout was not verdict-shaped — completed Gemini dispatches must stream the FULL artifact to stdout: YAML frontmatter + H1 title (not a bare H1 alone, not a summary) + '## Verdict' with a bare verdict word")
+fi
+
+if [[ "$family" == "gemini" && -f "$raw_stdout" ]]; then
+  # Gemini's normal artifact source is raw stdout.  The sole exception is a
+  # successful Issue #212 transcript-final sidecar; it is copied exactly (no
+  # fence/preamble normalization) after its own F35 + intent validation.
+  gemini_artifact_input="$raw_stdout"
+  gemini_artifact_normalize="true"
+  artifact_source="raw_stdout"
+  if [[ -n "$agy_transcript_final_path" ]]; then
+    gemini_artifact_input="$raw_abs_dir/${capture_id}.agy-final.md"
+    gemini_artifact_normalize="false"
+    artifact_source="agy_transcript_final"
+  fi
+  if [[ -d "$resolved_artifact" ]]; then
+    artifact_status="failed"
+    problems+=("expected artifact path is a directory, not a file: $resolved_artifact")
+  else
+    _gemini_materialize_args=(
+      python3 "$bundle/scripts/_lib/agy_transcript.py" materialize
+      --artifact-root "$rb_lexical_abs"
+      --source "$gemini_artifact_input"
+      --artifact "$resolved_artifact"
+    )
+    if [[ "$gemini_artifact_normalize" == "true" ]]; then
+      _gemini_materialize_args+=(--normalize-gemini-fences)
+    fi
+    gemini_artifact_diag="$("${_gemini_materialize_args[@]}" 2>/dev/null || true)"
+    gemini_artifact_materialized="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import json,sys; print("true" if json.load(sys.stdin).get("materialized") else "false")' 2>/dev/null || printf 'false')"
+    gemini_artifact_error="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read()).get("error", ""))')"
+    if [[ "$gemini_artifact_materialized" != "true" || -n "$gemini_artifact_error" ]]; then
+      artifact_status="failed"
+      problems+=("Gemini wrapper refused artifact write: ${gemini_artifact_error:-materialize-invalid}")
+    else
+      artifact_write_conflict="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(str(json.loads(sys.stdin.read())["artifact_write_conflict"]).lower())')"
+      artifact_prewrite_sha256="$(printf '%s' "$gemini_artifact_diag" | python3 -c 'import sys,json; print(json.loads(sys.stdin.read())["artifact_prewrite_sha256"])')"
+    fi
+  fi
+fi
+
+if [[ $exit_code -eq 0 && ! -f "$resolved_artifact" ]]; then
+  # Codex/Claude are expected to have written artifact directly.
+  # Absent → fail the dispatch (no fabrication).
+  artifact_status="failed"
+  problems+=("expected artifact not produced at: $resolved_artifact")
+fi
+
+# F7: stale-artifact detection for codex/claude. If the CLI exited 0 but
+# did not actually write the expected artifact, and a stale file with that
+# name already existed, the wrapper would silently hash the old content
+# and record a "completed" dispatch. Compare artifact mtime against the
+# dispatch start epoch — any mtime older than start means the CLI didn't
+# touch it. Gemini is exempt: the wrapper writes gemini artifacts itself
+# from stdout, so the mtime is always post-start by construction.
+141:_ATX_HEADING = re.compile(r"^#{1,6}[ \t]+\S")
+143:_VERDICT_HEADING = re.compile(r"^[ \t]*##[ \t]+verdict\b", re.IGNORECASE)
+234:        if _VERDICT_HEADING.match(line):
+285:        if _ATX_HEADING.match(line):
+448:        if _ATX_HEADING.match(line):
+duplicate {'preamble_stripped': True, 'preamble_stripped_lines': 12, 'preamble_strip_reason': 'bounded leading preamble stripped'} {'shape': 'verdict_shaped', 'frontmatter': {'phase': 'B.1', 'role': 'peer', 'family': 'glm', 'deliverable_id': 'x', 'status': 'completed'}, 'missing': [], 'verdict_vocab': 'approve', 'reason': 'verdict_shaped'}
+hash {'preamble_stripped': False, 'preamble_strip_reason': 'preamble looked like markdown artifact'} {'shape': 'shape_invalid', 'frontmatter': None, 'missing': ['missing opening `---` frontmatter fence'], 'verdict_vocab': None, 'reason': 'missing opening `---` frontmatter fence'}
+fence {'preamble_stripped': False, 'preamble_strip_reason': 'preamble looked like markdown artifact'} {'shape': 'shape_invalid', 'frontmatter': None, 'missing': ['missing opening `---` frontmatter fence'], 'verdict_vocab': None, 'reason': 'missing opening `---` frontmatter fence'}
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-25T16:29:35.051516Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+codex
+I found a concrete ambiguity gap: after the widened strip, the full classifier accepts an artifact containing both `## Verdict / Approve` and `## Verdict / Reject`, choosing the first. That contradicts the new helper’s stated “ambiguity … is caught” invariant and makes the relaxation accept a conflicting payload the old bounds rejected when preceded by 12 narration lines. I’m validating severity and the requested revert non-vacuity before finalizing.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'tmpdir=$(mktemp -d /tmp/route-review-base.XXXXXX) && git worktree add --detach "$tmpdir" 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a >/dev/null && cp examples/verdict-shape-predicate-fixture.py "$tmpdir/examples/verdict-shape-predicate-fixture.py" && cp examples/v1_10_0-agy-substrate-fixture.py "$tmpdir/examples/v1_10_0-agy-substrate-fixture.py" && printf '"'%s\\n' \""'$tmpdir"' in /Users/Jonathan_Oh/Developer/wt-wave-1-lane-a
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-25T16:29:47.950253Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 960ms:
+/tmp/route-review-base.VCVP7l
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "python3 examples/verdict-shape-predicate-fixture.py; printf 'predicate_rc=%s\\n' \""'$?"; python3 examples/v1_10_0-agy-substrate-fixture.py; printf '"'agy_rc=%s\\n' \""'$?"' in /tmp/route-review-base.VCVP7l
+2026-07-25T16:30:23.330364Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 36072ms:
+  FAIL self-referential-authprose wrapper exit: expected zero, got 1
+    stderr:
+      dispatch-family-review: expected artifact shape — F35 verdict (frontmatter[phase,role,family,deliverable_id,status] + H1 title + '## Verdict' + bare verdict word); preflight with: scripts/llm-dev lint-artifact --family gemini <path|->
+      dispatch-family-review: FAILED — agy-substrate-fixture-peer
+          ↳ CLI exit_code=1
+::: v1.10.0 AGY substrate behavior fixture :::
+  PASS cli-probe: absent auth status command is unobservable, not broken
+  PASS cli-probe: ordered keyring recovery clears only earlier log noise
+  PASS cli-probe: AGY <1.1.1 is version-incompatible
+  PASS stdout-429: refuses M5 fallback + records 429 evidence from stdout
+  PASS prompt-file-reference: AGY receives only @prompt-path with detached stdin
+  PASS prompt-file-reference-no-log: optional log support does not alter @file delivery
+  PASS prompt-file-mutation: changed @file prompt fails and withholds receipt
+  PASS auth-noise-recovered: later silent auth clears only earlier log noise
+  PASS transcript-final: fd-relative symlink, stale, replacement, and swap guards fail closed
+  PASS transcript-final: raw transport is preserved and a bound terminal sidecar verifies portably
+  PASS transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed
+agy_rc=1
+
+ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. To get authorized for security work, join the Trusted Access for Cyber program: https://chatgpt.com/cyber
+ERROR: This content was flagged for possible cybersecurity risk. If this seems wrong, try rephrasing your request. To get authorized for security work, join the Trusted Access for Cyber program: https://chatgpt.com/cyber
+tokens used
+49,170
