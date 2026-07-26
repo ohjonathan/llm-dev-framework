@@ -107,15 +107,29 @@ phase_d6_certification_note: >-
   lifecycle provenance and completeness, not approval. See follow-up 3 below for the template
   gap this exposes.
 phase_d6_note: >-
-  D.6 FAILED and `verify-d6-gate.sh` exits 1. 28 of 29 rows PASSED; row 25 — the canonical
-  templates/07 `blocker-closure` predicate, "no open / preserved blocker line remains in any
-  canonical verdict" — FAILED, because the terminal D.5 codex verdict still reads `Request
-  changes` with one P1 open and framework P5 makes that single evidence-carrying blocker
-  override glm's `Concur`. An earlier revision of the artifact declared PASSED by redefining
-  the category to mean "dispositioned on the record"; that redefinition is withdrawn (see
-  `## Post-board correction pass 2`). The blocker closes only via a fresh EXTERNAL review on
-  a freshly pinned target (`ra-a12-rev4-unreviewed`, blocking) or an explicit maintainer
-  override of the gate semantics on the record. Neither is available to the orchestrator.
+  D.6 FAILED and `verify-d6-gate.sh` exits 1 on TWO rows: 28 of 30 rows PASSED, rows 9 and 25
+  FAILED. They are independent — closing one leaves the other failing.
+
+  ROW 25 — the canonical templates/07 `blocker-closure` predicate, "no open / preserved
+  blocker line remains in any canonical verdict" — FAILED, because the terminal D.5 codex
+  verdict still reads `Request changes` with one P1 open and framework P5 makes that single
+  evidence-carrying blocker override glm's `Concur`. An earlier revision of the artifact
+  declared PASSED by redefining the category to mean "dispositioned on the record"; that
+  redefinition is withdrawn (see `## Post-board correction pass 2`). It closes only via a
+  fresh EXTERNAL review on a freshly pinned target (`ra-a12-rev4-unreviewed`, blocking) or an
+  explicit maintainer override of the gate semantics on the record.
+
+  ROW 9 — the manifest's `G-test-1`, an exit-0 `bash scripts/verify-all.sh` AT THE TERMINAL
+  HEAD — FAILED, because no completed run covers the terminal head and none can be recorded
+  in-band: recording a run needs a commit, and that commit becomes the new terminal head. An
+  earlier revision kept it PASSED by rewording the row to a weaker prerequisite than the
+  manifest declares (exit-0 at d3fa910 plus a markdown-only later delta); that rewording is
+  withdrawn (round-2 P1-A, see `## Post-board correction pass 3`). FAILED does NOT mean the
+  suite regresses on this delta — it exits 0 at d3fa910, the commit carrying every substantive
+  change, with zero FAIL lines, and nothing under scripts/ changed anywhere in this lane. It
+  closes when the MAINTAINER runs the suite at the published head and records the exit code.
+
+  Neither row's route is available to the orchestrator.
 required_dispatch_bundles:
   - phase: B.1
     intent_path: review-board/wave-1-evidence-rfc/B.1-dispatch-intent.yaml
@@ -325,9 +339,9 @@ value is in how precisely it learned to say the "no".
 | Findings the author self-reported that neither seat raised | 4 |
 | Reviewer framings the reviewers themselves retracted | 4 (glm: 3 at D.2 + 1 at D.5) |
 | Board outcome | HELD; strict-P3 NOT certified |
-| **D.6 gate outcome** | **FAILED** — 28 of 29 rows PASSED; row 25 (canonical `blocker-closure`) FAILED; `verify-d6-gate.sh` exits **1** |
-| Post-board correction passes | **2** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 — 4 P1 + 1 P2, all conceded) |
-| Rounds run after the board closed | **0** — no Round 4, no provider dispatched in either correction pass |
+| **D.6 gate outcome** | **FAILED on TWO rows** — 28 of 30 rows PASSED; row 25 (canonical `blocker-closure`) and row 9 (`G-test-1`, `test`) FAILED; `verify-d6-gate.sh` exits **1** |
+| Post-board correction passes | **3** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 @ `58412e3` — 4 P1 + 1 P2; ROUND-2 re-review @ `9bd52d8` — 2 P1. All eight findings conceded, none rebutted) |
+| Rounds run after the board closed | **0** — no Round 4, no provider dispatched in any of the three correction passes |
 | `verify-all.sh` runs / clean / failed / no-verdict | **9 / 4 / 4 / 1** — every failure in one load-sensitive fixture; all disclosed |
 | Product code / evidence files changed | 0 / 0 |
 
@@ -790,6 +804,21 @@ Evidence-relocation RFC not merged."*).
     rounding up or erasing the passing rows. This lane took neither option and accepted
     exit 1. A `status: failed` mode that preserves the row-level record is a small,
     concrete framework gap, the same shape as the missing `dispatch_batch_id` (#246).
+    (Row count updated by correction pass 3: **28 of 30** rows pass and **two** fail.)
+16. **A fix pass is a defect-injection opportunity — check every new mechanism against
+    the invariant list before shipping it.** Correction pass 2's backfill procedure
+    violated I5 in the same document, and re-created a capability the B.1 board had
+    already forced out of handle H2 for that exact reason. Full write-up under
+    **correction pass 3**.
+17. **"The strongest claim the evidence supports" is not a prerequisite.** Rewriting a
+    gate row to match what was actually verified is rounding up, even when every
+    sentence in the rewrite is true. The definition must not move toward the evidence.
+    Full write-up under **correction pass 3**.
+18. **The `test` gate category is structurally undischargeable in-band.** Recording a
+    suite run needs a commit, and that commit becomes the terminal head — so "exit-0 at
+    the terminal head" can never be satisfied by the author, for any deliverable. Needs
+    framework vocabulary (`executor: maintainer`, or a `deferred` row result), not a
+    per-lane workaround. Full write-up under **correction pass 3**.
 
 ## Post-board correction pass 2 — maintainer falsification review of PR #260
 
@@ -867,6 +896,71 @@ PASS it replaces.
    with the fallback status preserved separately as a *status* — and records the tension
    rather than resolving it silently. Editing the template is out of this lane's scope; the
    gap is real and worth a one-line fix in the template's one-of table.
+
+## Post-board correction pass 3 — ROUND-2 maintainer falsification re-review of PR #260
+
+**What happened.** The maintainer ran a **second** falsification review of the same PR, at
+the later head `9bd52d8`, and returned **`Request changes — do not merge`** with **two
+P1s**. Both are **internal-consistency** blockers — not new design objections, but places
+where the artifacts contradict themselves or the manifest. Still **not a review round**:
+**no Round 4 was run**, no provider was dispatched, no seat was occupied, RFC revision 4
+remains **externally unreviewed**, the D.5 verdicts of record are unchanged (**codex
+`Request changes`, glm `Concur`**), certification stays **HELD**, **#214 stays OPEN**.
+Both findings **conceded**; neither rebutted.
+
+The re-review also **credited pass 2's governance repair as holding**: D.6 honestly
+failing row 25, the terminal blocker still open, `Refs #214` correct, the protocol
+reference resolving at HEAD, and rows 26–27 reproducing. Pass 3 regresses none of it.
+
+| # | Finding | Verdict | Where it landed |
+|---|---------|---------|-----------------|
+| round-2 P1-A | D.6 substituted a **weaker** test prerequisite than the manifest declares: the preamble said **eight** `gate_prerequisites` when nine are declared, and row 9 (`G-test-1`) was marked PASSED on a run at `d3fa910` plus a markdown-only delta — not on the declared exit-0 `verify-all` **at the terminal head** | Conceded | `final-approval.md`: preamble reconciled to **nine** manifest rows (1–9) with the counts greppable in both directions; **row 9 FAILED**; `failed_rows: ["9","25"]`; `## Category coverage`, `## Failure diagnosis`, `## Gate outcome` and the row-9 section rewritten to a **two-row** failure set |
+| round-2 P1-B | RFC §8.1's backfill — the only route offered to make the **1059** unhashed tier-1 citations byte-verifiable — wrote hash/size/commit/timestamp **into each historical receipt row**, contradicting **I5**, **§10.2**, the **§12.3** guarantee and **N5** in the same document | Conceded | RFC new **§0.5**; §8.1 rewritten onto an append-only **hash-backfill sidecar** (`evidence-hash-backfill/1`); §3 I5, §8.2, §10.2, §12.2, §12.3, §14 N5, §15 H2 made explicitly consistent; new D.6 row **30** proves it mechanically |
+
+**Lesson 16 — a fix pass is a defect-injection opportunity, and this one injected a
+defect into the invariant it was standing on.** Round-2 P1-B was **created by correction
+pass 2**. Pass 2 correctly found that §8.1's tier-1 predicate demanded a hash 1059
+citations do not have, and correctly specified a backfill as the route out — and then wrote
+that backfill **into the receipt row**, which I5 forbids in the same document, three
+hundred lines up. Worse, the RFC had **already litigated this exact capability**: the B.1
+board forced it out of handle H2 because codex observed it "contradicts N5/I5 by rewriting
+the very receipt the RFC calls immutable". The defect was not novel; it was a recurrence in
+a new location. The durable practice: **when a fix introduces a new mechanism that touches
+historical evidence, re-check it against the invariant list explicitly** — the invariants
+are enumerated in §3 precisely so this check is cheap, and it was skipped.
+
+**Lesson 17 — "the strongest claim the evidence supports" is not a prerequisite, and
+rewriting a row to fit the evidence is rounding up wearing a lab coat.** Row 9's earlier
+wording was scrupulously honest *about itself*: it said exactly which commit was verified,
+proved the later delta was markdown-only, and named the residual in a paragraph headed
+"stated rather than smoothed over". Every sentence was true. It was still a **different
+prerequisite than the manifest declared**, marked PASSED — the same shape of error as pass
+2's `blocker-closure` redefinition, which the same document spends a page repudiating. The
+tell is identical both times: **the definition moved toward the evidence** instead of the
+result moving toward the definition. A row's honesty about its own scope does not license
+changing its scope.
+
+**Lesson 18 — the `test` gate category cannot be discharged in-band by any deliverable,
+and two lanes have now papered over that in prose.** Recording a suite run requires a
+commit; that commit becomes the terminal head; so the newest recorded run is permanently
+one commit behind HEAD. `G-test-1`'s "exit-0 at the terminal head" is therefore
+**unsatisfiable by the author**, for every deliverable, structurally. Commit `58412e3`
+("record verify-all run 5 at the terminal commit") did the same thing in this lane, which
+is why it read as precedent rather than as a bug. It is a **framework gap**, not a lane
+defect: the framework has no sanctioned way to record "verified at the head the reviewer
+sees", and no vocabulary for a prerequisite whose only legitimate executor is the
+maintainer. Concrete fix worth considering: let `gate_prerequisites[]` mark a prerequisite
+`executor: maintainer`, so a D.6 can report it **deferred** with a named owner instead of
+choosing between a false PASS and a permanent FAIL. Related to lesson 15's `status: failed`
+gap and to the `dispatch_batch_id` gap (#246): three cases now where the honest state has
+no vocabulary.
+
+**Cost accounting.** Additive commits only; no history rewritten, `--no-verify` never
+used, all twelve prior commits (`bcf3bbe` … `9bd52d8`) remain ancestors of HEAD. The
+terminal state is a D.6 failing on **two** rows with both reasons stated and both routes to
+closure named — one needing a fresh external board or a maintainer override (row 25), one
+needing a single `verify-all` run by the maintainer at the published head (row 9). Two
+reviews were needed to reach it, and the second found a defect the first pass created.
 
 ## Issue disposition
 

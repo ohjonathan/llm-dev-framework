@@ -143,8 +143,8 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 `post-board-evidence/*.txt`; `final-approval.md` (D.6, 24 rows, all PASSED);
 `docs/retros/wave-1-evidence-rfc-retro.md` (Phase E).
 > **Counts in this paragraph are the state at `3daa350` and are now stale.** The inventory
-> carries **6** receipts (see Consequences → Posture), and D.6 carries **29** rows of which
-> row 25 is **FAILED**. See `## Amendment 1`.
+> carries **6** receipts (see Consequences → Posture), and D.6 carries **30** rows of which
+> **two** are **FAILED** — row 25 (`## Amendment 1`) and row 9 (`## Amendment 2`).
 
 **Validation (honest exit codes; `LLM_DEV_VERIFY_LIVE_PROBES` unset).**
 
@@ -154,7 +154,7 @@ v2, all `provider_limited_fallback: true`); `route-readiness.yaml` (all six seat
 | `verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | 0 |
 | `verify-lifecycle.sh … --mode provider-limited-fallback` | **0** — `status=provider_limited_fallback_complete` |
 | `verify-lifecycle.sh … --mode strict-p3` | 1 — `status=manifest_valid` (certification mechanically refused) |
-| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows — **SUPERSEDED: now 1, row 25 FAILED. See Amendment 1.** |
+| `verify-d6-gate.sh … final-approval.md` (no `--strict-p3`) | 0 — 24 rows — **SUPERSEDED TWICE: now 1, on TWO rows — 25 (Amendment 1) and 9 (Amendment 2). 28 of 30 rows pass.** |
 | `git diff --check` | 0 — **SUPERSEDED: vacuous on a clean checkout. The committed-range form exits 2 on one archival file; see Amendment 1 and D.6 rows 24 / 28.** |
 | `verify-all.sh` run 1 (pre-commit, load 13.4) | **1** — `dispatch-timeout-fixture.sh` case A only |
 | `verify-all.sh` run 2 (pre-commit, load ~6.9) | **0** — PASSED (2 disclosed skips) |
@@ -297,3 +297,63 @@ was amended, rebased or force-updated, and `--no-verify` was never used.
 **Posture unchanged where it should be.** Certification stays **HELD**; strict-P3 remains
 mechanically refused; both `blocking` re-adjudication items stay pending; **#214 stays
 OPEN** — `Refs #214`, never a closing keyword.
+
+> **The row-9 handling recorded above is SUPERSEDED by `## Amendment 2`.** The rewording
+> described in the last paragraph is withdrawn; row 9 is now **FAILED**.
+
+## Amendment 2 — ROUND-2 maintainer falsification re-review of PR #260 (2026-07-26)
+
+**A second maintainer falsification review**, of the same PR at the later head `9bd52d8`,
+returned **`Request changes — do not merge`** with **two P1s**, both internal-consistency
+blockers. Still **not a Round 4**: no provider dispatched, no seat occupied, revision 4
+still externally unreviewed, certification still **HELD**, **#214 still OPEN** (`Refs
+#214`). Both **conceded**.
+
+**Round-2 P1-A — D.6 substituted a weaker test prerequisite than the manifest declares, so
+row 9 is now FAILED.** The gate preamble said the manifest carries **eight**
+`gate_prerequisites`; it declares **nine** (`grep -c '^  - id: G-'` → `9`). The ninth,
+`G-test-1`, requires an exit-0 `bash scripts/verify-all.sh` **at the terminal head**. Row 9
+had been reworded to the conjunction "exit-0 at `d3fa910`" + "the later delta is
+markdown-only" and marked **PASSED** — a different, weaker prerequisite, however honestly
+its own scope was described. Conceded without rebuttal. Now: gate rows **1–9** are the
+manifest's nine prerequisites with its own ids and commands, rows **10–30** are the D.6-side
+additions, and **row 9 is FAILED**. The reason is structural, and it is stated in the
+artifact rather than discovered again later: **recording a run requires a commit, and that
+commit becomes the new terminal head**, so the newest recorded run is permanently one commit
+behind HEAD. No author can discharge this row for any deliverable. `verify-d6-gate.sh` now
+fails on **two** rows — **9 and 25** — and `failed_rows: ["9", "25"]`.
+
+**What that does NOT say:** it does not say the suite regresses on this delta. Run 8 at
+`d3fa910` — the commit carrying every substantive change — exits **0** with zero `FAIL`
+lines, nothing under `scripts/` changed anywhere in this lane, and the post-`d3fa910` delta
+is markdown only. Those facts are preserved as evidence; they are simply no longer counted
+as the row's pass. Row 9 closes when the **maintainer** runs the suite at the published head
+and records the exit code — one command, unavailable to the orchestrator only because the
+orchestrator cannot produce a record postdating its own last commit. This is carried to the
+Phase E retro as a **framework gap** (lesson 18), together with the observation that commit
+`58412e3` ("record verify-all run 5 at the terminal commit") did the same thing, which is
+why it read as precedent rather than as a bug.
+
+**Round-2 P1-B — the RFC's own backfill violated its own no-restamping invariant.** RFC
+§8.1's hash/size backfill, the **only** route the document offered to make the **1059**
+unhashed tier-1 citations byte-verifiable, told the implementer to write hash, size, commit
+and timestamp **into each historical receipt row** — contradicting **I5**, **§10.2**, the
+**§12.3** guarantee and **N5** in the same document, and re-creating the capability the B.1
+board had already forced out of handle **H2** for that exact reason. Conceded. **Option 1
+taken:** the backfill now appends to a separate **hash-backfill sidecar**
+(`manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs`, schema
+`evidence-hash-backfill/1`), keyed by the §4.2 occurrence key `(run_id, slot)`, referencing
+the receipt by blob/commit oid only, with the receipt's blob oid provably unchanged. That is
+the shape **I5 already mandates**, so **no invariant is re-scoped** and no fresh review debt
+is created — option 2 (re-scope I5 and every dependent guarantee) was rejected for exactly
+that reason. New D.6 row **30** proves both halves mechanically: the sidecar text is absent
+at `9bd52d8`, and I5 / §10.2 / §12.3 / N5 are **byte-identical** to `9bd52d8`. Recorded in
+RFC **§0.5**. Honest residual unchanged: the backfilled binding is weaker than a
+capture-time hash, the capture→`C` interval stays unbound for those 1059 citations, and only
+**#66** reaches capture-time binding.
+
+**Preserved.** All twelve prior commits — `bcf3bbe`, `eee01b3`, `0e8146d`, `3daa350`,
+`132aa73`, `56a32b2`, `869d001`, `3d6d9be`, `58412e3`, `d3fa910`, `64c8bc6`, `9bd52d8` —
+remain ancestors of HEAD. Additive commits only; nothing amended, rebased or force-updated;
+`--no-verify` never used; no evidence file moved; no product code, resolver or ref tooling
+touched.

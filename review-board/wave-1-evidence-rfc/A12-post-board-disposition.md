@@ -223,3 +223,43 @@ conceded, neither related to A12: §8.1's tier-1 predicate demanded a recorded *
 that no receipt carries and a sha256 that 1059 of 1743 citations lack (mandatory and
 unsatisfiable at once), and §12.1's migration preflight could pass entirely through the
 still-present legacy tier it was about to delete. See RFC §0.4.
+
+## 9. Round-2 maintainer falsification re-review — D.6 now fails on TWO rows (added 2026-07-26)
+
+**A second maintainer falsification review of PR #260, against head `9bd52d8`, returned
+`Request changes — do not merge` with two P1s.** Still **not** a Round 4: no provider
+dispatched, no reviewer seat occupied, revision 4 still externally unreviewed,
+certification still **HELD**. Both conceded.
+
+**The reviewer credited §8's governance repair as holding** — D.6 honestly failing row 25,
+the terminal blocker still open, `Refs #214` correct — and neither finding disturbs it.
+Section 8 above stands unchanged.
+
+- **Round-2 P1-A — a second falsely-passed prerequisite, which row 25's honest failure did
+  not make harmless.** The D.6 gate table claimed the manifest declares **eight**
+  `gate_prerequisites`; it declares **nine**. The ninth, `G-test-1`, requires an exit-0
+  `bash scripts/verify-all.sh` **at the terminal head**, and row 9 had been **reworded** to
+  a weaker prerequisite (exit-0 at `d3fa910` plus a markdown-only later delta) and marked
+  `PASSED`. Conceded. Rows 1–9 are now the manifest's nine prerequisites with its own ids
+  and commands, and **row 9 is FAILED**: no recorded run covers the terminal head, and none
+  can, because a commit recording a run postdates the run. `verify-d6-gate.sh` now fails on
+  **two** rows — **9 and 25** — and the frontmatter reads `failed_rows: ["9", "25"]`. The
+  lesson for this record specifically: the same rounding-up impulse that produced the
+  disposition-as-closure defect in §8 produced a reworded prerequisite two rows away, and
+  both were found by a reviewer rather than by the author.
+- **Round-2 P1-B — the RFC's own backfill violated its own no-restamping invariant.** RFC
+  §8.1's hash/size backfill, the only route offered to make the **1059** unhashed tier-1
+  citations byte-verifiable, instructed the implementer to write hash, size, commit and
+  timestamp **into each historical receipt row** — contradicting **I5**, **§10.2**, the
+  **§12.3** guarantee and **N5** in the same document, and reinstating the capability the
+  B.1 board had already forced out of handle **H2** for exactly that reason. Conceded. The
+  backfill now appends to a separate **hash-backfill sidecar**
+  (`manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs`, schema
+  `evidence-hash-backfill/1`) keyed by `(run_id, slot)`, referencing the receipt by
+  blob/commit oid only. **Option 1 of the reviewer's two, deliberately:** the sidecar is the
+  shape I5 already mandates, so **no invariant is re-scoped and no new review debt is
+  created**. Gate row 30 proves both halves — the sidecar text is new, and I5 / §10.2 /
+  §12.3 / N5 are byte-identical to `9bd52d8`. See RFC §0.5. The residual is unchanged and
+  still stated: the backfilled binding is weaker than a capture-time hash, the capture→`C`
+  interval stays unbound for those 1059 citations, and only **#66** reaches capture-time
+  binding.

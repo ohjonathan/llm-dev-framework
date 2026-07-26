@@ -179,6 +179,7 @@ post_board_correction:
 # the CLOSEOUT itself. Recorded separately so neither is mistaken for the other, and neither
 # is mistaken for a review round.
 maintainer_falsification_review:
+  round: 1
   target: PR #260
   reviewed_head: 58412e36e1cea248bed4ea748dd82f24144e143b
   reviewer: maintainer
@@ -262,6 +263,86 @@ maintainer_falsification_review:
   d6_state_after_corrections: FAILED
   certification_after_corrections: HELD
 
+# THIRD post-board correction pass. A SECOND (round-2) maintainer falsification review, of
+# the SAME PR at the later head 9bd52d8. Recorded as its own block rather than folded into
+# round 1, so the two reviews, their heads and their findings stay separable. Still NOT a
+# review round under any reading.
+maintainer_falsification_review_round_2:
+  round: 2
+  target: PR #260
+  reviewed_head: 9bd52d8fdeff9c21a36166e9f247004a83012123
+  reviewer: maintainer
+  reviewer_verdict: Request changes - do not merge
+  date: 2026-07-26
+  is_review_round: false
+  round_4_run: false
+  externally_reviewed: false          # a maintainer pass is not an external seat
+  provider_dispatched: false
+  d5_verdict_preserved: true
+  d5_verdict_of_record: {codex: Request changes, glm: Concur}
+  certification_state: HELD
+  findings:
+    - id: round2-P1-A
+      surface: review-board/wave-1-evidence-rfc/final-approval.md (gate preamble; row 9)
+      finding: >-
+        D.6 substituted a DIFFERENT, WEAKER test prerequisite than the manifest declares. The
+        gate preamble said the manifest carries EIGHT gate_prerequisites; it declares NINE.
+        The ninth, G-test-1, requires an exit-0 `bash scripts/verify-all.sh` AT THE TERMINAL
+        HEAD. Row 9 marked it PASSED using run 8 at d3fa910 plus a markdown-only delta ending
+        at 64c8bc6 — evidence that does not cover the reviewed head 9bd52d8 and does not
+        reproduce the manifest's declared command/description. Row 25's honest failure does
+        not make a second falsely-passed prerequisite harmless.
+      disposition: conceded
+      remedy: >-
+        Prerequisite lists reconciled MECHANICALLY: the manifest declares 9 (G-scope-1,
+        G-scope-2, G-verdict-presence-1, G-verdict-presence-2, G-blocker-closure-1,
+        G-blocker-closure-2, G-cardinality-1, G-branch-1, G-test-1) and gate rows 1-9 are
+        those 9 with the manifest's own ids and commands; rows 10-30 are the D.6-side
+        additions. Row 9 states the manifest's prerequisite and is marked FAILED, because no
+        completed run covers the terminal head and none can be recorded in-band: the commit
+        that records a run postdates the run, so the terminal head is permanently one commit
+        ahead of the newest recorded run. The prerequisite was NOT reworded down to fit the
+        evidence. All nine verify-all runs stay disclosed, including the exit-0 runs, as
+        evidence rather than as a pass. D.6 now fails on TWO rows, 9 and 25.
+    - id: round2-P1-B
+      surface: docs/v2/i214-evidence-location-rfc.md 8.1 (backfill procedure)
+      finding: >-
+        The proposed historical backfill violated the RFC's own no-restamping invariant. The
+        only route offered to make the 1059 unhashed tier-1 citations byte-verifiable
+        instructed the implementer to write hash, size, commit and timestamp INTO EACH
+        HISTORICAL RECEIPT ROW, contradicting I5 (no historical receipt is rewritten,
+        restamped or re-hashed; new bindings live in separate append-only artifacts), 10.2
+        (no receipt field is added or changed), the 12.3 guarantee (no receipt is rewritten,
+        ever) and N5. It also reinstated the capability the B.1 board forced out of handle H2
+        for the same reason.
+      disposition: conceded
+      remedy: >-
+        OPTION 1 taken — the backfill moves into a separately bound append-only SIDECAR, the
+        shape I5 already mandates, so NO contract is re-scoped and no fresh review debt is
+        created. New artifact manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs, schema
+        evidence-hash-backfill/1, keyed by the 4.2 occurrence key (run_id, slot), referencing
+        the receipt file by blob/commit oid only, with the receipt's blob oid provably
+        unchanged across the operation; collision refusal via E_BINDING_CONFLICT;
+        independently recomputable from the frozen commit C plus the row's own recorded path;
+        emitted/audited by handle H2, which is already defined as non-mutating. I5, 10.2, the
+        12.3 guarantee row and N5 are annotated for explicit consistency but NOT re-scoped —
+        gate row 30 proves they are byte-identical to 9bd52d8, which is what distinguishes
+        option 1 from option 2. Option 2 (re-scope I5 and every dependent guarantee) was
+        REJECTED: it reopens a non-negotiable invariant to avoid adding one sidecar the
+        invariant already asked for. RFC 0.5 records the pass. Honest residual preserved and
+        unchanged: the backfilled binding is weaker than a capture-time hash, the capture->C
+        interval stays unbound for those 1059 citations, and only #66 reaches capture-time
+        binding.
+  credited_as_already_fixed_by_reviewer:
+    - D.6 honestly fails row 25 (28 of 29 rows passing at the time); terminal blocker open
+    - "`Refs #214` is correct; no closing keyword for #214 anywhere"
+    - per-seat isolation protocol reference resolves at HEAD (row 29)
+    - original per-seat result hash + deep-equality checks reproduce (rows 26-27)
+    - lifecycle exit 0; strict-P3 refuses; schema/frontmatter/dispatch-bundles/historical-gap/re-adjudication/merge-authority/gate-category/protocol-hash/result-preservation/scoped-hygiene all pass
+  d6_state_after_corrections: FAILED
+  d6_failed_rows_after_corrections: ["9", "25"]
+  certification_after_corrections: HELD
+
 per_seat_isolation:
   in_force: true
   authority: maintainer directive 2026-07-25
@@ -308,14 +389,36 @@ d6_gate:
   state: FAILED
   artifact: review-board/wave-1-evidence-rfc/final-approval.md
   verify_d6_gate_exit: 1
-  failed_row: "G-blocker-closure-canonical (row 25)"
-  reason: >-
+  rows_total: 30
+  rows_passed: 28
+  # TWO failed rows after the round-2 correction pass, in two different categories. The
+  # single-row form of this field (`failed_row`) is superseded; it named only row 25.
+  failed_rows:
+    - "G-blocker-closure-canonical (row 25, category blocker-closure)"
+    - "G-test-1 (row 9, category test)"
+  failed_rows_independent: true       # neither causes the other; closing one leaves the other
+  reason_row_25: >-
     templates/07-final-approval-gate.md defines the blocker-closure category as "No open /
     preserved blocker lines remain in any canonical verdict". One P1 remains open in the
     terminal D.5 codex verdict; framework P5 makes a single evidence-carrying blocker
     override the other family's Concur. No reviewer closed it, and RFC revision 4 — the
     author-side correction — is externally unreviewed. D.6 therefore cannot pass, and
     the earlier PASSED was obtained only by redefining the gate term.
+  reason_row_9: >-
+    manifests/wave-1-evidence-rfc.yaml gate_prerequisites[G-test-1] declares an exit-0
+    `bash scripts/verify-all.sh` AT THE TERMINAL HEAD. No completed run covers the terminal
+    head, and none can be recorded in-band: recording a run requires a commit, and that
+    commit becomes the new terminal head, so the newest recorded run is permanently one
+    commit behind HEAD. An earlier revision kept the row PASSED by rewording it to a WEAKER
+    prerequisite than the manifest declares (exit-0 at d3fa910 plus a markdown-only later
+    delta); that rewording is withdrawn (round-2 P1-A). FAILED means "the declared
+    prerequisite is unproven at the terminal head" — NOT that the suite regresses on this
+    delta. The suite reached exit 0 at d3fa910, the commit carrying every substantive change,
+    with zero FAIL lines, and nothing under scripts/ changed anywhere in this lane. Row 9
+    closes when the MAINTAINER runs `bash scripts/verify-all.sh` at the published head on a
+    quiet host and records the exit code; that is one command and it is unavailable to the
+    orchestrator only because the orchestrator cannot produce a record postdating its own
+    last commit.
   routes_to_closure:
     - >-
       a FRESH EXTERNAL REVIEW on a freshly pinned target carrying RFC revision 4 closes the
@@ -326,19 +429,38 @@ d6_gate:
       templates/07-final-approval-gate.md's blocker-closure definition and framework P5's
       overriding-blocker rule — and accepts a disposition-based closure. The orchestrator
       may not grant this to itself.
+  routes_to_closure_row_9:
+    - >-
+      the MAINTAINER runs `bash scripts/verify-all.sh` at the published head, alone, on a
+      quiet host, and records the exit code. One command. This is the only route, and it is
+      not an authority question — the orchestrator simply cannot produce a record that
+      postdates its own last commit.
   not_a_route:
     - redefining blocker-closure to mean "dispositioned on the record"
-    - marking the D.6 artifact gated/withheld to obtain exit 0 while 24 rows still pass
+    - marking the D.6 artifact gated/withheld to obtain exit 0 while 28 rows still pass
     - >-
       treating the text-difference falsification predicate as closure — it proves the author
       changed the prose, not that the corrected design was verified by anyone
+    - >-
+      rewording row 9 to the strongest claim the recorded runs support (exit-0 at d3fa910
+      plus a markdown-only later delta). That is a WEAKER prerequisite than the manifest
+      declares, and substituting it is round-2 P1-A. A D.6 row may not declare a prerequisite
+      the manifest does not.
+    - >-
+      inferring a terminal-head pass from a markdown-only delta. The inference is very likely
+      sound and it is still not the declared prerequisite; it is retained as evidence that the
+      recorded suite result is not stale, never as the row's pass.
 
 next_authority_required:
   - maintainer decision on the HELD board outcome and on the post-board A12 retraction
   - >-
     maintainer decision on the FAILED D.6 gate: either authorize a NEW external board to
     close the blocker, or explicitly override the gate semantics on the record. D.6 stays
-    FAILED until one of those happens.
+    FAILED on row 25 until one of those happens.
+  - >-
+    a maintainer `bash scripts/verify-all.sh` run at the published head, recorded — the only
+    route that discharges D.6 row 9 (G-test-1). Independent of the row-25 routes above:
+    closing either one leaves the other failing.
   - >-
     a NEW board on a freshly pinned target to review RFC revision 4 (queued as
     ra-a12-rev4-unreviewed, priority blocking) — no Round 4 of the closed board is

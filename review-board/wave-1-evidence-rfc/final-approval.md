@@ -7,16 +7,35 @@ family: claude
 status: failed
 gate_result: FAILED
 blocker_open: true
-failed_rows: ["25"]
+failed_rows: ["9", "25"]
 gate_failure_reason: >-
-  templates/07-final-approval-gate.md defines the blocker-closure category as "No open /
-  preserved blocker lines remain in any canonical verdict". One P1 remains OPEN in the
-  terminal D.5 codex verdict; framework P5 makes a single evidence-carrying blocker
-  override the other family's Concur. No reviewer closed it, and the author-side
-  correction (RFC revision 4) is externally unreviewed. Row 25 states that predicate and
-  FAILS. D.6 is therefore not passed. An earlier revision of this artifact declared
-  PASSED by redefining blocker-closure to mean "dispositioned on the record"; that
-  redefinition is withdrawn.
+  TWO rows fail, in two different categories.
+
+  ROW 25 (blocker-closure). templates/07-final-approval-gate.md defines the
+  blocker-closure category as "No open / preserved blocker lines remain in any canonical
+  verdict". One P1 remains OPEN in the terminal D.5 codex verdict; framework P5 makes a
+  single evidence-carrying blocker override the other family's Concur. No reviewer closed
+  it, and the author-side correction (RFC revision 4) is externally unreviewed. Row 25
+  states that predicate and FAILS. An earlier revision of this artifact declared PASSED by
+  redefining blocker-closure to mean "dispositioned on the record"; that redefinition is
+  withdrawn.
+
+  ROW 9 (test). manifests/wave-1-evidence-rfc.yaml gate_prerequisites[G-test-1] declares
+  an exit-0 `bash scripts/verify-all.sh` AT THE TERMINAL HEAD. No such run exists, and
+  none can be recorded in-band: a commit that records a suite run necessarily postdates
+  the commit the run covered, so the terminal head is always one commit ahead of the
+  newest recorded run. The prerequisite as the manifest declares it is therefore unproven
+  at HEAD and the row is FAILED. An earlier revision kept row 9 PASSED by rewording it to
+  a WEAKER prerequisite than the manifest declares — exit-0 at d3fa910 plus a proof that
+  the later delta was markdown-only. That substitution is withdrawn: the round-2
+  maintainer falsification re-review was right that row 25's honest failure does not make
+  a second falsely-passed prerequisite harmless. FAILED here means "the prerequisite as
+  declared is not proven at the terminal head". It does NOT mean the suite regresses on
+  this delta; the suite's recorded exit-0 runs and the markdown-only nature of the delta
+  are both preserved in the run table, as evidence, not as a pass.
+
+  The two rows are independent. Neither is a consequence of the other, and closing row 25
+  would not close row 9.
 deliverable_manifest_path: manifests/wave-1-evidence-rfc.yaml
 reviewed_head: 0e8146d757b16d93950dde7462298abaebc12073
 base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a
@@ -29,8 +48,12 @@ merge_authority: recommendation_only
 ## Read this first: this gate FAILED, and that is the correct terminal state
 
 **`bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md`
-exits 1**, naming row 25. That non-zero exit is the intended, honest outcome of this
-lane, not a defect to be engineered around.
+exits 1**, naming **two** rows: **row 25** (`blocker-closure` — the terminal P1 is still
+open) and **row 9** (`test` — the manifest's declared exit-0 `verify-all` at the terminal
+head is not proven). That non-zero exit is the intended, honest outcome of this lane, not a
+defect to be engineered around. Row 9 was `PASSED` until correction pass 3; it had been
+rewritten to state a weaker prerequisite than the manifest declares, and that rewrite is
+withdrawn.
 
 An earlier revision of this artifact declared **PASSED** while admitting, in the same
 document, that D.5 remained `Request changes`, that no reviewer had closed the P1, that
@@ -136,6 +159,49 @@ recommended `Closes #214` for the PR body. The maintainer has confirmed **`Refs 
 as the disposition of record: #214 stays OPEN, and no closing keyword is added for it.
 See `## Recommended next action for orchestrator` item 3.
 
+## Post-board correction pass 3 — ROUND-2 maintainer falsification re-review of PR #260
+
+A **second maintainer falsification review** of PR #260, against head `9bd52d8`,
+returned `Request changes — do not merge` with **two P1s**, both internal-consistency
+blockers. As with passes 1 and 2 this is a **post-board correction, NOT a Round 4**: no
+provider was dispatched, no reviewer seat was occupied, RFC revision 4 remains
+externally unreviewed, and certification stays **HELD**. Both findings are **conceded**;
+neither is rebutted.
+
+| # | Finding | Disposition | Where the fix lives |
+|---|---------|-------------|---------------------|
+| P1-A | This artifact's D.6 substituted a **different, weaker** test prerequisite than the manifest declares: it said the manifest has **eight** prerequisites when the manifest declares **nine**, and its row 9 marked `G-test-1` PASSED on a run at `d3fa910` plus a markdown-only delta ending at `64c8bc6` — not on the manifest's declared exit-0 `verify-all` at the **terminal head**. | **Conceded** | This artifact: frontmatter `failed_rows: ["9","25"]`; gate-table preamble corrected to **nine** manifest rows (1–9); **row 9 restated from the manifest and marked FAILED**; `## Category coverage`, `## Failure diagnosis`, `## Gate outcome` and the row-9 residual rewritten to a **two-row** failure set |
+| P1-B | RFC §8.1's backfill — the only route offered to make the **1059** unhashed tier-1 citations byte-verifiable — wrote hash/size/commit/timestamp **into each historical receipt row**, contradicting **I5**, **§10.2**, the **§12.3** guarantee and **N5** in the same document, and reinstating the capability the B.1 board forced out of handle **H2**. | **Conceded** | `docs/v2/i214-evidence-location-rfc.md`: new **§0.5**; **§8.1** backfill rewritten onto an append-only **hash-backfill sidecar** (`manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs`, schema `evidence-hash-backfill/1`); **§3 I5**, **§8.2**, **§10.2**, **§12.2**, **§12.3**, **§14 N5**, **§15 H2** made explicitly consistent. New gate row **30** proves the change mechanically |
+
+**On P1-B the reviewer offered two routes; option 1 was taken, decisively.** The backfill
+moves into a separately bound append-only sidecar — the shape **I5 already mandates**
+("computed at verification time or recorded in a separate append-only artifact") and the
+shape **§10.3** already established for the migration binding index. **No contract is
+re-scoped**, so no guarantee the board relied on is weakened and no fresh review debt is
+created. Option 2 — re-scoping I5, §10.2, §12.3 and N5 — was rejected: it reopens a
+non-negotiable invariant in order to avoid adding one sidecar that the invariant already
+asked for. A sidecar can carry the binding because the binding is keyed by **occurrence
+identity** `(run_id, slot)`, not by location; nothing about it needs to live on the row.
+What does **not** change is the honest residual: the backfilled binding is still weaker
+than a capture-time hash, the capture→`C` interval is still unbound for those 1059
+citations, and only **#66** reaches capture-time binding.
+
+**On P1-A the reconciliation is mechanical, and it costs this gate a second failed row.**
+The manifest declares **nine** `gate_prerequisites` — `G-scope-1`, `G-scope-2`,
+`G-verdict-presence-1`, `G-verdict-presence-2`, `G-blocker-closure-1`,
+`G-blocker-closure-2`, `G-cardinality-1`, `G-branch-1`, `G-test-1` — and this table now
+carries all nine as rows 1–9, each with the manifest's own id and command. Row 9 is
+`G-test-1`, whose declared requirement is an exit-0 `bash scripts/verify-all.sh` at the
+terminal head. **That is not proven, so the row is FAILED.** It is not reworded down to
+what the evidence supports. See **Row 9: why it is FAILED** below for the structural
+reason no in-band run can discharge it, and for what the recorded runs do prove.
+
+**What the reviewer credited as already fixed, and which this pass does not regress:**
+D.6 honestly failing row 25 with the terminal blocker still open; `Refs #214` as the
+disposition of record; the in-lane protocol reference resolving at HEAD (row 29); and the
+original per-seat result hash and deep-equality checks (rows 26–27), which still
+reproduce.
+
 ## Fallback disclosure (v1.8.0, Issue #10)
 
 - **strict-P3 gap preserved.** Only two distinct non-author families (`codex`,
@@ -196,15 +262,45 @@ See `## Recommended next action for orchestrator` item 3.
 ## Gate table
 
 The manifest declares no top-level `watch_item:`, so no row 0 watch-item row is
-present (v1.4+ behavior preserved). Rows 1–8 are the manifest's eight
-`gate_prerequisites` verbatim in id order; rows 9–29 are the additional D.6-side
-prerequisites this fallback lifecycle requires — rows 25–29 added by the post-board
-correction pass. Every row was executed locally with `LLM_DEV_VERIFY_LIVE_PROBES`
-unset. No `static-inspection` and no `not-run` evidence appears in this table.
+present (v1.4+ behavior preserved).
 
-**Row 25 is `FAILED`.** It is a real row with a real reproduction, not a placeholder, and
-it is the reason this gate does not pass. Rows 26–29 exist because the maintainer
-falsification review showed rows 17 and 24 were weaker than they read.
+**Prerequisite lists, reconciled mechanically (round-2 P1-A).**
+`manifests/wave-1-evidence-rfc.yaml` declares **nine** `gate_prerequisites`, and
+**rows 1–9 are those nine**, in id order, each carrying the manifest's own `id` and its
+declared `verification.command`: `G-scope-1`, `G-scope-2`, `G-verdict-presence-1`,
+`G-verdict-presence-2`, `G-blocker-closure-1`, `G-blocker-closure-2`, `G-cardinality-1`,
+`G-branch-1`, `G-test-1`. Rows **10–30** are the additional D.6-side prerequisites this
+fallback lifecycle requires — rows 25–29 added by correction pass 2, row 30 by
+correction pass 3. Counts and ids are checkable in both directions:
+
+```
+$ grep -c '^  - id: G-' manifests/wave-1-evidence-rfc.yaml
+9
+$ grep -o '^  - id: G-[a-z0-9-]*' manifests/wave-1-evidence-rfc.yaml
+  - id: G-scope-1
+  - id: G-scope-2
+  - id: G-verdict-presence-1
+  - id: G-verdict-presence-2
+  - id: G-blocker-closure-1
+  - id: G-blocker-closure-2
+  - id: G-cardinality-1
+  - id: G-branch-1
+  - id: G-test-1
+```
+
+An earlier revision of this preamble said **eight** and described row 9 as a D.6-side
+addition. That was wrong, and it was the cover under which row 9 came to state a weaker
+prerequisite than the manifest declares. Both are corrected.
+
+Rows 1–8 and 10–30 were executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
+`static-inspection` and no `not-run` evidence appears in this table.
+
+**TWO rows are `FAILED`: row 9 (`test`) and row 25 (`blocker-closure`).** Both are real
+rows with real reproductions, not placeholders, and either one alone fails this gate.
+They are independent: closing one would not close the other. Rows 26–29 exist because
+correction pass 2 showed rows 17 and 24 were weaker than they read; row 30 exists because
+correction pass 3 required the RFC's backfill contract to be mechanically, not merely
+verbally, consistent with I5.
 
 | # | Prerequisite | Result | Evidence class | Reproduction |
 |---|--------------|--------|----------------|--------------|
@@ -216,7 +312,7 @@ falsification review showed rows 17 and 24 were weaker than they read.
 | 6 | G-blocker-closure-2 (blocker-closure) — the A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against `0e8146d`, the exact blob the D.5 board reviewed. **Scope of this row, stated because the earlier revision leaned on it too hard:** it proves the *author changed the prose in the specific way claimed*. It does **not** independently verify the corrected design, and it is not closure evidence. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"` |
 | 7 | G-cardinality-1 (cardinality) — the lifecycle receipt inventory carries exactly the **six** seats that ran: codex peer/peer/verifier and glm adversarial/alignment/verifier across B.1, D.2 and D.5 — three receipts per family, none claiming strict-P3 candidacy. Six receipts across **two** families is not the three distinct non-author families strict-P3 requires. **Read this row only together with rows 26–27**, which bind those six seats to the wrapper's own byte-preserved per-seat output before the count is credited; counting receipts against a merge bound on three fields was the P1-D defect. | PASSED | count-eq | `test "$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 6 && test "$(grep -c '^    family: codex$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && test "$(grep -c '^    family: glm$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && ! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
 | 8 | G-branch-1 (branch) — the provider-limited fallback lifecycle verifier exits 0 with status `provider_limited_fallback_complete` (NOT `review_pending`, NOT `strict_p3_review_complete`), and template frontmatter remains consistent. | PASSED | command-exit-0 | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh` |
-| 9 | G-test-1 (test) — the full self-conformance suite exits 0 with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset) **at `d3fa910`, the commit carrying every substantive change in this lane** (run 8: `dispatch-timeout-fixture: PASS`, zero `FAIL` lines) — **and** the only later commit, `64c8bc6`, changes four markdown files and nothing under `scripts/`, which is mechanically demonstrated rather than asserted. This lane adds no fixture of its own (RFC N6), so the suite is a no-regression gate over a docs-and-evidence delta. **The prerequisite is worded to what was actually verified.** An earlier revision said "passes at the terminal head"; no exit-0 run exists at the literal terminal commit — run 9 there failed on the load-sensitive fixture at load **46.65** — so the claim is narrowed to match the evidence instead of the result being adjusted to match the claim. Read the residual under **Row 9 flake disclosure**. | PASSED | test-pass | `bash scripts/verify-all.sh` (run 8, at `d3fa910`) **and** `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` |
+| 9 | **G-test-1 (test) — the manifest's declared prerequisite, quoted, not paraphrased:** "The full self-conformance suite passes **at the terminal head** with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset). This lane adds no fixture of its own (RFC N6), so the suite is exercised as a no-regression gate over a docs-and-evidence delta." Declared command: `bash scripts/verify-all.sh`, `expect: exit-0`. **It is not proven at the terminal head, so this row is FAILED.** An earlier revision marked it PASSED after rewording the prerequisite to a weaker one — exit-0 at `d3fa910` plus a proof that the later delta was markdown-only. That rewording is **withdrawn**: a D.6 row may not declare a prerequisite the manifest does not, and row 25's honest failure does not license a second falsely-passed row. **FAILED here means the declared prerequisite is unproven at the terminal head. It does NOT mean the suite regresses on this delta** — see **Row 9: why it is FAILED**, which records every run, the exit-0 runs among them, and the structural reason no in-band commit can discharge this row. | **FAILED** | no-exit-0-at-terminal-head | `bash scripts/verify-all.sh` — the manifest's command verbatim; `expect: exit-0`, at the terminal head. No completed run satisfies it there. Failure witness (exits 0, so the failure is demonstrated rather than asserted): `test "$(git rev-parse HEAD)" != "$(git rev-parse d3fa910)"` — the newest **exit-0** run recorded in this artifact ran at `d3fa910`, which is **not** HEAD. Every run is in the run table below. |
 | 10 | Provider-limited lifecycle status token present — the verifier's own stdout carries the literal `status=provider_limited_fallback_complete`, so the fallback outcome is read from verifier output rather than asserted by this gate. | PASSED | grep-match | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback > "${TMPDIR:-/tmp}/vl-status-i214.log" 2>&1 && grep -qF 'status=provider_limited_fallback_complete' "${TMPDIR:-/tmp}/vl-status-i214.log"` |
 | 11 | Strict-P3 mode mechanically refuses this manifest — the hold on certification is enforced by the verifier, not merely asserted in prose. `--mode strict-p3` exits non-zero and emits `status=manifest_valid`, never `strict_p3_review_complete`. | PASSED | command-exit-nonzero | `! bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode strict-p3` |
 | 12 | No receipt claims strict-P3 candidacy — every receipt is categorised `strict_p3_candidate: false` / `provider_limited_fallback: true`, so no receipt can be mistaken for certifying evidence. | PASSED | grep-empty | `! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
@@ -237,12 +333,13 @@ falsification review showed rows 17 and 24 were weaker than they read.
 | 27 | The merge is **COMPLETE-RECORD bound, not three-field bound** — for all six seats, **every field of every record** in the byte-preserved per-seat original is deep-equal to its canonical merged counterpart, keyed by `(dispatch_id, capture_id)`: `status`, `started_at`/`ended_at`, `exit_code`, `execution_cli`/`resolved_executable`/`cli_version`, `model_id`/`resolved_model`, `raw_output_path`/`raw_output_hash`, `stderr_path`/`stderr_hash`, the `fallback_attempts[]` sub-record and every route-attestation field — 7 records across 3 phases (D.2 codex carries two captures). And **no canonical record lacks a per-seat original**, so the merge invented nothing. This is the binding row 17 was not: three agreeing fields cannot prove the wrapper emitted the complete row. | PASSED | command-exit-0 | `python3 -c "import yaml,pathlib;R=pathlib.Path('review-board/wave-1-evidence-rfc');L=lambda p:yaml.safe_load(open(R/p))['results'];E=yaml.safe_load(open(R/'per-seat-normalization.yaml'))['original_per_seat_dispatch_results'];K=lambda r:(r['dispatch_id'],r['capture_id']);C={p:{K(x):x for x in L(p+'-dispatch-result.yaml')} for p in ('B.1','D.2','D.5')};O={e['preserved_verbatim_as']:(e['phase'],L(e['preserved_verbatim_as'])) for e in E};assert all(K(r) in C[ph] and C[ph][K(r)]==r for ph,rs in O.values() for r in rs),'field-drift-or-missing';S={p:set() for p in C};[S[ph].add(K(r)) for ph,rs in O.values() for r in rs];assert all(S[p]==set(C[p]) for p in C),'canonical record with no per-seat original';N=sum(len(rs) for _,rs in O.values());assert N==7,N;print('complete-record-deep-equal:',N)"` |
 | 28 | **The archival capture exempted by row 24 was NOT rewritten** — `review-board/wave-1-evidence-rfc/.diff.txt` is byte-identical (same blob oid) at `3daa350`, where it first entered history, and at HEAD. The whitespace finding is exempted, never "fixed in place". | PASSED | command-exit-0 | `test "$(git rev-parse 3daa350:review-board/wave-1-evidence-rfc/.diff.txt)" = "$(git rev-parse HEAD:review-board/wave-1-evidence-rfc/.diff.txt)"` |
 | 29 | **No board artifact cites a protocol path that is absent at HEAD** — the per-seat isolation protocol reference in `route-readiness.yaml` resolves to a path present in the HEAD tree, and its bytes match the recorded sha256. The earlier value named an untracked control-plane file under `docs/v2/handoffs/`, unresolvable for any reader of this branch. | PASSED | command-exit-0 | `python3 -c "import yaml,hashlib,subprocess as s;d=yaml.safe_load(open('review-board/wave-1-evidence-rfc/route-readiness.yaml'))['per_seat_isolation'];p=d['protocol_ref'];assert s.run(['git','cat-file','-e','HEAD:'+p]).returncode==0,'absent at HEAD';assert hashlib.sha256(open(p,'rb').read()).hexdigest()==d['protocol_ref_sha256'],'sha mismatch';print('protocol-ref-resolves-at-HEAD:',p)"` |
+| 30 | **The RFC's hash/size backfill no longer writes into a historical receipt, and no invariant was re-scoped to permit it** (round-2 P1-B). A six-part predicate over the RFC text: (a) the append-only **sidecar** signatures are present now and absent at `9bd52d8`, the reviewed head — `3. **Append** an entry to a **hash-backfill sidecar**`, `schema: "evidence-hash-backfill/1"`, and "Backfill is therefore **not** a receipt-schema change"; (b) the receipt-writing signatures are absent now and present at `9bd52d8` — `3. Write both into the receipt row as backfilled fields` and "Backfill is a receipt-schema change"; (c) **all four invariant statements are byte-identical in BOTH revisions** — I5 (§3), §10.2, the §12.3 guarantee row and N5 — which is the load-bearing half: it proves option 1 was taken (fix the procedure) and **not** option 2 (re-scope the invariants); (d) the only two surviving mentions of writing into the receipt row are past-tense concessions, never an instruction. A predicate that only checked (a) would not distinguish the two options. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;Q=chr(34);n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','9bd52d8:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);NEW=['3. **Append** an entry to a **hash-backfill sidecar**','schema: '+Q+'evidence-hash-backfill/1'+Q,'Backfill is therefore **not** a receipt-schema change','round-2 maintainer falsification re-review'];OLD=['3. Write both into the receipt row as backfilled fields','Backfill is a **receipt-schema change and is out of scope for this lane** (N1, N6)'];INV=['No historical receipt is rewritten, restamped, re-hashed, or re-pointed.','No receipt field is added, changed, restamped, or re-hashed (I5).','No receipt is rewritten, restamped, or re-hashed, ever, in either direction','Not rewriting, restamping, re-pointing, or back-migrating any historical receipt'];assert all(x in a for x in NEW) and all(x not in b for x in NEW),'sidecar-signatures';assert all(x not in a for x in OLD) and all(x in b for x in OLD),'receipt-write-signatures';assert all(x in a and x in b for x in INV),'invariants-must-be-unchanged-in-both';assert a.count('into the receipt row')==2 and 'said '+Q+'write both into the receipt row as backfilled fields' in a and 'it wrote into the receipt row and so violated I5' in a,'residual-mentions-must-be-past-tense-concessions';print('backfill-sidecar-i5-consistent: OK')"` |
 
 ## Category coverage
 
 | Category | Rows | Category result |
 |----------|------|-----------------|
-| test | 9 | passed |
+| test | **9** | **FAILED** — the manifest's `G-test-1` requires exit-0 `verify-all` at the terminal head; no completed run covers it. This category has exactly one prerequisite, so the category fails outright. |
 | scope | 1, 2 | passed |
 | cardinality | 7, 12, 20 | passed |
 | verdict-presence | 3, 4, 13, 14, 15 | passed |
@@ -250,13 +347,19 @@ falsification review showed rows 17 and 24 were weaker than they read.
 | branch | 8, 24 | passed |
 | fallback disclosure (v1.8.0) | 10, 11, 16, 17, 18, 19, 21 | passed |
 | manifest / artifact integrity | 22, 23 | passed |
-| evidence-provenance binding (added post-board) | 26, 27, 28, 29 | passed |
+| evidence-provenance binding (added post-board) | 26, 27, 28, 29, 30 | passed |
 
-**Category coverage is satisfied and the gate still fails.** All six mandatory
-categories carry at least one prerequisite, as the template requires. The template also
-requires each prerequisite to be "reproducibly yes — one no fails the gate. Do not round
-up." Row 25 is a no. Coverage is a *structural* requirement on the table; it is not a
-substitute for the rows passing.
+**Category coverage is satisfied and TWO of the six mandatory categories fail.** All six
+mandatory categories carry at least one prerequisite, as the template requires — coverage
+is a *structural* requirement on the table and it is met. The template also requires each
+prerequisite to be "reproducibly yes — one no fails the gate. Do not round up." **Rows 9
+and 25 are both a no**, so `test` and `blocker-closure` both fail. Coverage is not a
+substitute for the rows passing, and a category with a single prerequisite has no
+surviving row to fall back on.
+
+**An earlier revision recorded `test | 9 | passed`.** It did so on a rewritten,
+weaker prerequisite. That is corrected: the category is only as strong as the manifest's
+declared requirement, and this table now reports it failing.
 
 The manifest declares no `cardinality_assertions[]` block; rows 7, 12 and 20 are
 the D.6-side cardinality prerequisites and are counted directly from the receipt
@@ -337,7 +440,34 @@ This gate therefore records the overlap as a measurement and does **not** claim 
 F37 attestation. Establishing it required hand-comparing wrapper timestamps — the same
 gap Lane A recorded, and further concrete input for #246.
 
-**Row 9 flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
+## Row 9: why it is FAILED, and every `verify-all` run
+
+**The failure is structural, and it is not about the delta.** The manifest declares
+`G-test-1` as an exit-0 `bash scripts/verify-all.sh` **at the terminal head**. No
+completed run satisfies that, and — stated plainly rather than discovered later — **no
+run recorded in this branch ever can**: recording a run requires a commit, and that
+commit becomes the new terminal head, one commit ahead of the run it records. The
+newest recorded run is therefore always one commit behind HEAD, by construction. There
+are exactly three honest responses to that, and only the third is available here:
+
+1. Reword the prerequisite down to what a recorded run can prove. **This is what the
+   earlier revision did, and it is withdrawn** — a D.6 row may not declare a weaker
+   prerequisite than the manifest it reports against. That was round-2 P1-A.
+2. Have the maintainer run `bash scripts/verify-all.sh` at the published head and record
+   the result outside this branch. **Available to the maintainer, not to the
+   orchestrator**, and not claimable here.
+3. **Mark the row FAILED and say exactly what is and is not proven.** Taken.
+
+**What FAILED does and does not assert.** It asserts the manifest's prerequisite is
+unproven at the terminal head. It does **not** assert that the suite fails on this
+delta — the evidence below is that it does not: the suite reached exit 0 at the commit
+carrying every substantive change in this lane, with zero `FAIL` lines, and the delta
+after that commit is markdown only, with nothing under `scripts/` touched in the entire
+lane. Those facts are recorded as evidence, and they are no longer laundered into a
+`PASSED`. A maintainer looking for the one action that discharges this row wants option 2
+above.
+
+**Flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
 was run **nine** times across this lane — five during the original closeout, four more in
 the post-board correction pass. **All nine are disclosed**, including the four that
 failed and the one that never finished. Every failure was in one fixture —
@@ -382,37 +512,36 @@ under extreme contention, not an assertion about behaviour.
 This deliverable's delta cannot affect that fixture: the delta is markdown and YAML
 under `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/`
 changed**, and nothing under `scripts/` reads any of these files. It is also the same
-load-sensitive fixture Lane A disclosed for the same reason. Row 9's evidence is
-**run 8**, an exit-0 run at `d3fa910` — the commit carrying every substantive change in
-this lane — in which the fixture passed and the suite reported zero `FAIL` lines. (Row 9's
-evidence was run 5 at `3d6d9be` before the correction pass; it is re-based onto run 8
-because the tree moved.) The four failures and the one aborted run are recorded rather
-than filtered out, and repeated in the Phase E retrospective. A maintainer re-running
-`verify-all.sh` on a loaded host should expect this class of failure and re-run the named
-fixture standalone on a quiet host before treating it as a regression.
+load-sensitive fixture Lane A disclosed for the same reason. The four failures and the one
+aborted run are recorded rather than filtered out, and repeated in the Phase E
+retrospective. A maintainer re-running `verify-all.sh` on a loaded host should expect this
+class of failure and re-run the named fixture standalone on a quiet host before treating
+it as a regression.
 
-**The residual on row 9, stated rather than smoothed over.** There is **no exit-0 run at
-the literal terminal commit `64c8bc6`.** Run 9 there failed, and the host was at load
-46–52 — a regime in which this fixture has already been shown to fail for a reason it
-prints on stdout. The strongest claim the evidence supports is therefore:
+**What the runs prove, and what they do not.** The strongest claim this evidence supports
+is:
 
 1. the suite exits **0** at `d3fa910`, the commit that carries **every substantive change
    in this lane** (run 8, zero `FAIL` lines); and
-2. `64c8bc6` adds nothing but four markdown files — proven, not asserted, by
+2. the commits after it add markdown only — for `64c8bc6`, proven rather than asserted by
    `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"`, which exits 0.
 
-Row 9's prerequisite is worded to exactly that, which is why it no longer says "passes at
-the terminal head". **A reader who declines the inference in (2) should read row 9 as
-unproven at HEAD** — and should note that it changes nothing about this gate's outcome,
-which is already **FAILED** on row 25.
+**Neither of those is the manifest's prerequisite, which is why row 9 is FAILED and not
+PASSED.** (1) is an exit-0 run at a commit that is not the terminal head. (2) requires the
+reader to accept an inference — that a markdown-only delta cannot change suite behaviour —
+which is very likely true, is *not* what the manifest asked for, and is not something a
+gate row may substitute for the declared requirement. An earlier revision reworded row 9
+to exactly the conjunction (1)+(2) and marked it PASSED; the round-2 maintainer
+falsification re-review named that as a second falsely-passed prerequisite, and it is
+conceded.
 
-Two things this deliberately does **not** do. It does not mark row 9 `FAILED`: that would
-assert the suite fails *on this delta*, which is false and which run 8 at the substantive
-commit plus the case-migration evidence below disprove. And it does not claim a terminal-head
-pass it does not have. The regress is real and worth naming — any commit that records a
-suite run is itself a commit the run predates; the repo already accepted exactly this shape
-at `58412e3` ("record verify-all run 5 at the terminal commit"). The honest handling is to
-name which commit was verified and prove what the later delta contains.
+**On the precedent that was cited for the earlier handling.** Commit `58412e3` ("record
+verify-all run 5 at the terminal commit") did the same thing, so the repo has accepted this
+shape before. That is now recorded as a **pattern to fix, not a precedent to lean on** — it
+is the same rounding-up in an older commit, and it is carried to the Phase E retro as a
+framework gap: the `test` gate category cannot be discharged in-band by any deliverable,
+and the framework offers no sanctioned way to record "verified at the head the maintainer
+sees". Two lanes have now papered over that gap in prose instead of naming it.
 
 Two skips are disclosed rather than counted as passes in every run: `shellcheck` is
 not installed on this host, and the NeuralWatt live probe is opt-in and stayed off
@@ -431,7 +560,28 @@ were staged for the closeout commit, so no `git add -A` could have captured them
 
 ## Failure diagnosis
 
-**One row is FAILED: row 25, category `blocker-closure`.**
+**TWO rows are FAILED: row 25 (`blocker-closure`) and row 9 (`test`).** They are
+independent; neither causes the other, and closing row 25 would leave row 9 failing.
+
+### Row 9 — category `test`
+
+- **What failed.** The manifest's `G-test-1`: an exit-0 `bash scripts/verify-all.sh` **at
+  the terminal head**. No completed run covers the terminal head.
+- **Why it is not repairable inside this lane.** The template's loop-back for a `test`
+  failure is a **D.4 fix pass**, which presupposes something in the delta to fix. There is
+  nothing to fix: the suite reached exit 0 at the commit carrying every substantive change,
+  and this lane changes nothing under `scripts/`. The obstruction is structural — any commit
+  that records a run postdates the run, so the terminal head is permanently one commit
+  ahead of the newest recorded run. **A D.4 fix pass cannot discharge this row; only a run
+  by the maintainer at the published head can.**
+- **What was NOT done.** The prerequisite was not reworded down to what the recorded runs
+  prove; that rewording is exactly round-2 P1-A and it is withdrawn. No run was claimed
+  that was not completed. The manifest was not weakened to match the evidence.
+- **What is preserved.** Every one of the nine `verify-all` runs, including the four
+  failures and the one aborted run, and the proof that the post-`d3fa910` delta is markdown
+  only. See **Row 9: why it is FAILED**.
+
+### Row 25 — category `blocker-closure`
 
 - **What failed.** The canonical template-07 predicate: no open / preserved blocker
   line remains in any canonical verdict. `review-board/wave-1-evidence-rfc/D.5-codex-verifier.md`
@@ -452,31 +602,42 @@ were staged for the closeout commit, so no `git add -A` could have captured them
   upgraded; no row was deleted to make the table clean; and the artifact was not switched
   to `status: gated` to obtain exit 0 (see the note under **Gate outcome**).
 
-For completeness, the rest of the loop-back map: `test` failure → D.4 fix pass; `scope`
-failure → D.4 fix pass; `verdict-presence` failure → re-dispatch the missing
-reviewer / verifier; `branch` failure → branch hygiene pass; fallback-disclosure failure
-→ repair the manifest's `harness_blocked_families[]` / `re_adjudication_queue[]`
-evidence. None of those fired.
+For completeness, the rest of the loop-back map: `scope` failure → D.4 fix pass;
+`verdict-presence` failure → re-dispatch the missing reviewer / verifier; `branch` failure
+→ branch hygiene pass; fallback-disclosure failure → repair the manifest's
+`harness_blocked_families[]` / `re_adjudication_queue[]` evidence. None of those fired.
+The `test` loop-back (D.4 fix pass) **did** fire nominally and is **not executable** for
+the reason given under row 9 — recorded rather than performed as theatre.
 
 ## Gate outcome
 
-**FAILED.** 28 of 29 rows carry `Result = PASSED` with an evidence class in the allowed
-set. **Row 25 is FAILED**, so the gate is failed. Per `templates/07-final-approval-gate.md`:
-"Each must be reproducibly yes. One no fails the gate. **Do not round up.**"
+**FAILED on TWO rows.** 28 of 30 rows carry `Result = PASSED` with an evidence class in
+the allowed set. **Rows 9 and 25 are FAILED**, so the gate is failed twice over. Per
+`templates/07-final-approval-gate.md`: "Each must be reproducibly yes. One no fails the
+gate. **Do not round up.**"
+
+The count moved from "28 of 29, one failure" to "28 of 30, two failures" for two separate
+reasons, and both are corrections rather than drift: row **30** was added (the RFC backfill
+/ I5 consistency predicate, round-2 P1-B), and row **9** flipped `PASSED` → `FAILED`
+because the weaker prerequisite it had been rewritten to state is withdrawn (round-2
+P1-A).
 
 ```
 $ bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md
-verify-d6-gate: review-board/wave-1-evidence-rfc/final-approval.md:235: row #25
-  ("**G-blocker-closure-canonical (blocker-closure) — the predicate ..."):
+verify-d6-gate: …/final-approval.md:315: row #9 ("**G-test-1 (test) — the manifest's
+  declared prerequisite, quoted, not paraphrased:** …"):
   Result is '**FAILED**', expected 'PASSED'
-verify-d6-gate: FAILED — 1 row(s) did not satisfy PASSED + allowed-evidence-class.
+verify-d6-gate: …/final-approval.md:331: row #25 ("**G-blocker-closure-canonical
+  (blocker-closure) — the predicate …"):
+  Result is '**FAILED**', expected 'PASSED'
+verify-d6-gate: FAILED — 2 row(s) did not satisfy PASSED + allowed-evidence-class.
   See row-level diagnostics above.
 $ echo $?
 1
 ```
 
-(The `:235:` line number is this artifact's row-25 line at the correction commit; the row
-number `#25` and the diagnostic are the stable part.)
+(The line numbers are this artifact's row-9 and row-25 lines at the correction commit; the
+row numbers `#9` / `#25`, the two-row count, and the diagnostics are the stable part.)
 
 **Exit 1 is the correct terminal signal for this lane, and it is reported rather than
 engineered around.**
@@ -494,7 +655,14 @@ failed and here is why" without erasing the passing rows is a framework gap wort
 — recorded in the Phase E retro, and it is the same shape of gap as the missing
 `dispatch_batch_id` (#246).
 
-**The two routes to closure, neither available to the orchestrator:**
+**Row 9's route to closure is separate and much smaller:** a maintainer runs `bash
+scripts/verify-all.sh` at the published head on a quiet host and records the exit code
+where a reader can see it. That is one command. It is unavailable to the orchestrator only
+because the orchestrator cannot produce a record that postdates its own last commit — not
+because of any authority question. Row 9 and row 25 must both be discharged; neither
+substitutes for the other.
+
+**Row 25's two routes to closure, neither available to the orchestrator:**
 
 1. **A fresh external review closes the blocker.** A NEW board on a freshly pinned
    target carrying RFC revision 4, under maintainer authorization — queued as
@@ -514,7 +682,7 @@ failed and here is why" without erasing the passing rows is a framework gap wort
 | `bash scripts/verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | **0** | schema `2.1.0` |
 | `bash scripts/verify-lifecycle.sh … --mode provider-limited-fallback` | **0** | `status=provider_limited_fallback_complete`; not regressed |
 | `bash scripts/verify-lifecycle.sh … --mode strict-p3` | **1** | `status=manifest_valid` — certification mechanically refused; not regressed |
-| `bash scripts/verify-d6-gate.sh … final-approval.md` | **1** | **CHANGED (was 0).** Row 25 FAILED. This is the intended outcome. |
+| `bash scripts/verify-d6-gate.sh … final-approval.md` | **1** | **Rows 9 AND 25 FAILED — two rows, not one.** It named only row 25 before correction pass 3; row 9 is now reported as well. Exit 1 is the intended outcome and the row count is the honest part. |
 | `git diff --check 4e3330cc…..HEAD` | **2** | **Reported, not suppressed.** Every finding is trailing whitespace inside the one archival capture `review-board/wave-1-evidence-rfc/.diff.txt`, and nothing else. Row 24 exempts that path by name; row 28 proves its bytes are unrewritten. |
 | `git diff --check 4e3330cc…..HEAD -- . ':(exclude)review-board/wave-1-evidence-rfc/.diff.txt'` | **0** | row 24 as now written |
 | `bash scripts/verify-family-dispatch.sh --require-complete` × B.1 / D.2 / D.5 | **0 / 0 / 0** | not regressed |
@@ -522,8 +690,10 @@ failed and here is why" without erasing the passing rows is a framework gap wort
 | `bash scripts/verify-re-adjudication.sh …` | **0** | two `blocking` items still pending |
 | `bash scripts/verify-merge-authority.sh --manifest …` | **0** | `recommendation_only` |
 | `bash scripts/verify-gate-categories.sh --manifest …` | **0** | all six categories covered |
-| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0 · run 9: 1** | All four disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` is row 9's evidence: exit 0, zero `FAIL` lines. Runs 7 and 9 failed only on the documented load-sensitive `dispatch-timeout-fixture.sh` — run 9 at load **46.65**, printing the `os.killpg` / `PermissionError` cause. There is **no exit-0 run at the literal terminal commit**; see the residual note below. |
-| `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` | **0** | The delta after the suite-verified commit is four markdown files and nothing under `scripts/` — row 9's second conjunct, proven rather than asserted |
+| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0 · run 9: 1** | All four disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` exits 0 with zero `FAIL` lines. Runs 7 and 9 failed only on the documented load-sensitive `dispatch-timeout-fixture.sh` — run 9 at load **46.65**, printing the `os.killpg` / `PermissionError` cause. **There is no exit-0 run at the terminal head, which is why row 9 is FAILED** rather than reworded. |
+| `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` | **0** | The delta after the suite-verified commit is four markdown files and nothing under `scripts/`. Retained as **evidence that the suite result is not stale**, no longer as a conjunct of row 9's prerequisite. |
+| `python3 -c "…backfill-sidecar-i5-consistent…"` (row 30) | **0** | RFC backfill now lands in an append-only sidecar; I5 / §10.2 / §12.3 / N5 byte-identical to `9bd52d8`, so no invariant was re-scoped |
+| `grep -c '^  - id: G-' manifests/wave-1-evidence-rfc.yaml` | **9** | Manifest prerequisite count, reconciled against gate rows 1–9 (round-2 P1-A) |
 
 **On the `git diff --check` exit 2.** It is left in the record deliberately. The durable
 repo-level fix would be a recursive `.gitattributes` whitespace exemption for the archival
@@ -554,7 +724,7 @@ deliverable.
 
 | Action | Performed in session? | Deferred to maintainer? | Evidence reference |
 |-----------------|------------------------|--------------------------|--------------------|
-| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: the three reviewed targets `bcf3bbe` (revision 1), `eee01b3` (revision 2) and `0e8146d` (revision 3), plus additive closeout commits — `3daa350` (RFC revision 4 + lifecycle artifacts + this file), `132aa73` (Ontos closeout log + scope-lock widening), `56a32b2` (four-run `verify-all` disclosure), `869d001` (D.6 commit-provenance row), `3d6d9be` (receipts 3 → 6), `58412e3` (`verify-all` run 5 at the terminal commit), and the commit carrying this row — the post-board correction pass answering the maintainer falsification review of PR #260. Every one is **additive**: all three review targets and the whole closeout chain remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated, and `--no-verify` was never used. Authorized by the Lane D orchestrator prompt. |
+| `git commit` | yes | no | Local commits only on `codex/wave-1-evidence-rfc`: the three reviewed targets `bcf3bbe` (revision 1), `eee01b3` (revision 2) and `0e8146d` (revision 3), plus additive closeout commits — `3daa350` (RFC revision 4 + lifecycle artifacts + this file), `132aa73` (Ontos closeout log + scope-lock widening), `56a32b2` (four-run `verify-all` disclosure), `869d001` (D.6 commit-provenance row), `3d6d9be` (receipts 3 → 6), `58412e3` (`verify-all` run 5 at the terminal commit), `d3fa910` + `64c8bc6` + `9bd52d8` (correction pass 2, answering the maintainer falsification review of PR #260 at `58412e3`), and the commits carrying this row — **correction pass 3**, answering the **round-2** maintainer falsification re-review at `9bd52d8`. Every one is **additive**: all three review targets and the whole closeout chain remain ancestors of HEAD (row 2); nothing was amended, rebased or force-updated, and `--no-verify` was never used. Authorized by the Lane D orchestrator prompt. |
 | `git tag` | no | yes | Not authorized; no tag exists for this deliverable. |
 | `git push` | no | yes | Explicitly forbidden by the Lane D orchestrator prompt; the branch is local-only. |
 | GitHub release | no | yes | Not authorized; no release drafted. |
@@ -594,10 +764,14 @@ direct-run evidence and do not inherit any seat's evidence cap.
 
 ## Recommended next action for orchestrator
 
-1. Treat the deliverable as **design work with a FAILED D.6 gate and an open terminal
-   blocker**. Do **not** describe it as design-review-complete: an earlier revision of
-   this item did, on the strength of the redefined `blocker-closure` row, and that is
+1. Treat the deliverable as **design work with a D.6 gate FAILING ON TWO ROWS and an open
+   terminal blocker**. Do **not** describe it as design-review-complete: an earlier revision
+   of this item did, on the strength of the redefined `blocker-closure` row, and that is
    withdrawn. Certification stays **HELD**.
+   1a. **The single cheapest action available to the maintainer is to run
+   `bash scripts/verify-all.sh` alone, on a quiet host, at the published head, and record
+   the exit code.** That is the only route that discharges row 9 (`G-test-1`). It is
+   independent of row 25.
 2. Surface to the maintainer, for a decision, the three things this gate cannot settle:
    whether the A12 retraction is the disposition they want; whether RFC revision 4 must be
    re-boarded before #214 is dispositioned design-complete; and **which of the two

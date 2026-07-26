@@ -207,7 +207,9 @@ were self-inflicted overclaims of the same kind §0.3 already retracted once.
    *subsumed only where A3-legacy is evaluable*; and a recorded **hash/size backfill**
    procedure is specified as the route that makes the 1059 rows byte-verifiable, with
    §12.2 forbidding any row from being counted byte-verified on a hash it does not
-   have. Conditionality at tier 1 does not reopen the §4.4.1 substitution gap — that
+   have. **This pass's own backfill procedure was itself defective — it wrote into the
+   receipt row and so violated I5 — and is corrected in §0.5. Read §8.1, not this
+   summary, for the procedure of record.** Conditionality at tier 1 does not reopen the §4.4.1 substitution gap — that
    gap is *cross-address*, and tier 1 admits exactly one address — and A3/A4 stay
    unconditionally mandatory at tiers 2–3.
 2. **§12.1 — migration preflight could pass entirely through the tier it is about to
@@ -231,6 +233,51 @@ tiers 2–3, because no receipt records a size). No goal is restored, no non-cla
 withdrawn, and the design remains **design-only** — `relocated-only`, the backfill
 procedure and the removal gate are requirements on whoever implements migration, not
 behavior this lane ships (N1, N2, N6).
+
+### 0.5 Revision 4 (continued) — round-2 maintainer falsification re-review (still NOT a round)
+
+A **second maintainer falsification review of PR #260**, against head `9bd52d8`,
+returned `Request changes` with two P1s. One of them is against this document, and it
+is a **self-inflicted internal contradiction introduced by the §0.4 pass itself** —
+the fix broke an invariant while repairing a predicate. Same posture as §0.3 and
+§0.4: **post-board author correction under maintainer authority, no Round 4 run, no
+provider contacted, revision 4 still externally unreviewed.** Conceded, not rebutted.
+
+**The finding.** §8.1's backfill — the *only* route this document offered to make the
+**1059** unhashed tier-1 citations byte-verifiable — instructed the implementer to
+write hash, size, commit and timestamp **into each historical receipt row**. That
+contradicts four places in this same document: **I5** (§3), **§10.2**, the **§12.3**
+guarantee row, and **N5**. It also reinstated, in a new place, precisely the
+capability the B.1 board forced out of handle **H2** for the same reason. A
+non-negotiable invariant cannot have a silent exception buried in the procedure that
+depends on it.
+
+**The correction, and why it is option 1 of the two available.** The backfill now
+lands in a **separate append-only sidecar** —
+`manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs`, schema
+`evidence-hash-backfill/1` — keyed by the §4.2 occurrence key `(run_id, slot)`,
+referencing the receipt file **by blob and commit oid only**, with the receipt's blob
+oid provably unchanged across the operation. **No contract is re-scoped**: I5 already
+mandated "computed at verification time or recorded in a separate append-only
+artifact", §10.3 already established the non-mutating index shape this reuses, and H2
+was already defined as a tool that never writes into a receipt. The alternative —
+re-scoping I5 and every guarantee that depends on it (§10.2, §12.3, N5) — was
+**rejected**: it would reopen a non-negotiable invariant, invalidate a guarantee the
+board relied on, and require fresh external review of a weaker contract, all to avoid
+adding one sidecar that the invariant already asked for. A sidecar carries the binding
+perfectly well, because the binding is keyed by occurrence identity and not by
+location. Nothing about the **strength** of the backfilled binding changes: it is
+still weaker than a capture-time hash, the interval between capture and `C` is still
+unbound for those 1059 citations, and only **#66** reaches capture-time binding.
+
+Surfaces corrected in this pass: **§8.1** (the backfill procedure and its sidecar
+schema/rules), **§3 I5** (the two append-only artifacts named exhaustively), **§8.2**
+(`E_BINDING_CONFLICT` widened to the sidecar), **§10.2** (backfill named as
+receipt-non-mutating), **§12.2** (a sha256 must be *available to the gate*, from the
+row or the sidecar, and the gate must record which), **§12.3** (guarantee row
+annotated), **§14 N5** and **§15 H2** (clause d). No goal is restored, no non-claim is
+withdrawn, no invariant is re-scoped, and the design remains **design-only** (N1, N2,
+N6).
 
 ## 1. Status and scope
 
@@ -397,7 +444,13 @@ never a countable review seat, and no relocation scheme changes seat counting.
 (signing) is the separate #66 rung and is explicitly **not** introduced here.
 **(I5, new) No historical receipt is rewritten, restamped, re-hashed, or
 re-pointed. Every binding this RFC adds is computed at verification time or
-recorded in a separate append-only artifact.**
+recorded in a separate append-only artifact.** There are exactly **two** such
+artifacts and no third: the **§10.3 migration binding index** and the **§8.1
+hash-backfill sidecar**. Both reference the receipt file by blob/commit oid only,
+and neither writes into it. Any procedure in this document that would put a new
+field on a historical receipt row is a **defect in that procedure**, not an
+exception to I5 — revision 4's first draft of the §8.1 backfill was exactly such a
+defect and is corrected there.
 
 ## 4. Evidence identity model (occurrence identity)
 
@@ -1300,23 +1353,84 @@ A3 or A4 conditional at **tiers 2–3**, where the descriptor supplies both
 `content.hash` and `content.size`: there both stay unconditionally mandatory, with
 A11 the independent receipt-side comparison on top.
 
-**Backfill — the route that makes the 1059 rows byte-verifiable at tier 1.** A
-deliverable MAY require, and the migration eligibility gate (§12.2) MUST require
-for any row it treats as byte-verified, a recorded **hash/size backfill**:
+**Backfill — the route that makes the 1059 rows byte-verifiable at tier 1, and it
+never touches a receipt.** A deliverable MAY require, and the migration eligibility
+gate (§12.2) MUST require for any row it treats as byte-verified, a recorded
+**hash/size backfill**.
+
+**Corrected in revision 4, second correction pass — this procedure violated I5 as
+first written, and the violation is conceded, not argued.** Revision 4's first draft
+of step 3 said "write both into the receipt row as backfilled fields, each carrying
+`C` and the backfill timestamp". That is a receipt rewrite. It contradicts **I5**
+(§3: *no historical receipt is rewritten, restamped, re-hashed, or re-pointed*),
+**§10.2** (*no receipt field is added, changed, restamped, or re-hashed*), the
+**§12.3** guarantee (*no receipt is rewritten, restamped, or re-hashed, ever, in
+either direction*), and **N5**. Worse, it silently reinstated the exact capability
+the board already killed: codex's B.1 finding that the original **H2**
+receipt-rebinder "contradicts N5/I5 by rewriting the very receipt the RFC calls
+immutable" (§15 H2, Appendix A.2). The only route this RFC offered to make legacy
+rows byte-verifiable cannot be a route that breaks the document's own non-negotiable
+invariant. The procedure is corrected to the shape **I5 already mandates** — a
+separate append-only artifact — which needs no contract change and reopens nothing:
 
 1. Freeze a named product commit `C` (a commit, never a working tree).
 2. For each slot citation lacking a receipt sha256, read the blob at the receipt's
    own recorded legacy path in `C`'s tree and compute `sha256` and `size`.
-3. Write both into the receipt row as backfilled fields, each carrying `C` and the
-   backfill timestamp, and each explicitly labelled **backfilled at verification
-   time, not recorded by the wrapper at capture time**.
-4. Only then are A3-legacy and A4-legacy mandatory-and-evaluable for those rows.
+3. **Append** an entry to a **hash-backfill sidecar** — a new artifact, never the
+   receipt — at `manifests/evidence-backfill/<deliverable_id>.<UTC>.jcs`:
 
-Backfill is a **receipt-schema change and is out of scope for this lane** (N1, N6):
-it is recorded here as an obligation on whoever implements migration, not as a
-mechanism this RFC ships. It is also weaker than a capture-time hash — it proves
-the bytes have not changed since `C`, not that they are the bytes the run emitted.
-The only rung that reaches capture-time binding is #66 (§13.2).
+```
+{ schema: "evidence-hash-backfill/1",
+  deliverable_id, generated_at, tool_version,
+  frozen_product_commit: C,                          # a commit oid, never a working tree
+  receipt_source: { path, blob_oid, commit_oid },     # the receipt file BY OID — never edited
+  entries: [ {
+      run_id, slot,                                   # the §4.2 occurrence key, never the hash
+      legacy: { path, git_blob_oid, git_mode },       # the receipt's OWN recorded path, in C
+      backfilled: { sha256, size },
+      binding_kind: "backfilled-at-verification-time" # NOT recorded by the wrapper at capture
+  } ] }
+```
+
+4. The receipt is referenced **by blob and commit oid only**, exactly as the §10.3
+   binding index references it (§10.3, "Non-mutating"). **No receipt byte changes, no
+   receipt field is added, and the receipt file's blob oid after backfill equals its
+   blob oid before** — mechanically checkable, and it is the acceptance test for any
+   implementation of this step.
+5. A3-legacy and A4-legacy then become mandatory-and-evaluable for those rows **for a
+   verifier that reads the sidecar**, and only against the sidecar's values. A verifier
+   that does not read it still sees no hash on the row and MUST report those citations
+   `unevaluated` (§12.2) — **fail-closed, never a vacuous pass**.
+
+**Sidecar rules, inherited from §10.3 rather than invented.** Append-only, never
+edited. **Collision refusal:** if one `(run_id, slot)` key maps to non-identical
+`sha256`/`size` values the run aborts with `E_BINDING_CONFLICT`; never first-match.
+**Completeness before reliance:** a partial sidecar does not upgrade the rows it
+omits. **Independently recomputable:** any party can recompute every
+`backfilled.sha256` from `C` plus the receipt row's own recorded path and confirm the
+sidecar agrees; a disagreement is fatal. **Retention:** reachable from the
+deliverable's publication ref and covered by the §9.2 GC corpus, so it cannot be
+collected as unreferenced. Emitting and auditing it is added to handle **H2** (§15),
+which is already defined as a non-mutating tool that "never writes into a receipt" —
+the correct home for this by construction.
+
+Backfill is therefore **not** a receipt-schema change; that is the point of the
+correction. It is a **new sidecar artifact plus verifier support**, and both are out
+of scope for this lane (N2, N6): recorded here as an obligation on whoever implements
+migration, not as a mechanism this RFC ships.
+
+**What remains unproven for the 1059 rows, unchanged by this correction.** The
+sidecar is **weaker than a capture-time hash**, and moving the binding out of the
+receipt does not improve its strength — only its legality under I5. It proves the
+bytes have not changed since `C`; it does **not** prove they are the bytes the run
+emitted. For the interval between capture and `C` there is **no byte binding at all**,
+and this design cannot manufacture one retroactively: every candidate witness of that
+interval is authored by the same actor whose bytes are in question — the same
+reasoning that forced the A12 retraction (§4.6 `R4-A12-SCOPE`). Before backfill those
+citations carry no byte binding whatsoever and are `unevaluated`; after backfill they
+carry a verification-time binding, labelled as such in `binding_kind` and never
+promoted. The only rung that reaches capture-time binding is **#66** (§13.2), and
+nothing here anticipates it.
 
 **Where A11 and A12 stand at tier 1.** A12 is **inapplicable**: nothing has been
 relocated, so the bytes are still at the very path an origin anchor would point to.
@@ -1402,7 +1516,7 @@ Beyond A1–A12:
 | `E_SLOT_UNKNOWN` | Receipt cites an artifact slot the resolver does not know |
 | `E_INDEX_INCONSISTENT` | `_index/` disagrees with the tree it describes |
 | `E_PUBLICATION_CONFLICT` | Same `pub_id`, different manifest (§7.2) |
-| `E_BINDING_CONFLICT` | Migration binding index maps one legacy key to non-identical candidates (§10.3) |
+| `E_BINDING_CONFLICT` | Migration binding index maps one legacy key to non-identical candidates (§10.3), **or** the hash-backfill sidecar maps one `(run_id, slot)` to non-identical `sha256`/`size` values (§8.1) |
 | `E_RECEIPT_HASH_MISMATCH` | Bytes hash-match the descriptor but not the sha256 the **receipt** recorded (A11) |
 | `E_ORIGIN_MISSING` | A `migration`-kind descriptor omits any `origin` field (§4.6) |
 | `E_ORIGIN_UNREACHABLE` | `origin.commit` is not reachable from any declared product ref (§9.2 set) |
@@ -1488,7 +1602,9 @@ Therefore, for a legacy row and slot the verifier **computes**
 join key is the derived occurrence address, never the hash. Concretely:
 
 - No receipt field is added, changed, restamped, or re-hashed (I5). The
-  derivation is a *pure function evaluated at verification time*.
+  derivation is a *pure function evaluated at verification time*. This holds for
+  the §8.1 hash/size backfill too: it appends to a separate sidecar keyed by
+  `(run_id, slot)` and leaves the receipt's blob oid unchanged.
 - The recorded `sha256` keeps its existing role: condition A3, a necessary check
   on the bytes — never the address.
 - Legacy `capture_id`/`dispatch_id` may be `null` (§12.2); the descriptor
@@ -1714,10 +1830,16 @@ E3; and every hygiene-bearing row can be validated through the R3 entry point.
 which is the §8.1 tier-1 correction carried into the gate:
 
 - **No row may be treated as byte-verified on a hash it does not have.** For every
-  slot citation the gate classifies as byte-verified, the receipt row MUST carry a
-  sha256 for that slot — either recorded by the wrapper at capture time, or supplied
-  by the recorded hash/size **backfill** procedure in §8.1 (frozen product commit,
-  labelled backfilled-at-verification-time). Citations with neither MUST be reported
+  slot citation the gate classifies as byte-verified, a sha256 for that slot MUST be
+  **available to the gate** — either recorded in the receipt row by the wrapper at
+  capture time, **or** carried in the §8.1 append-only **hash-backfill sidecar**
+  bound to that row by `(run_id, slot)` (frozen product commit `C`,
+  `binding_kind: backfilled-at-verification-time`). The gate MUST NOT expect the
+  backfilled value on the receipt row and MUST NOT write it there: the receipt is
+  never modified (I5, N5, §12.3). The gate MUST record which of the two sources it
+  used per citation, because they are not equally strong — a capture-time hash binds
+  the bytes the run emitted, a backfilled one binds only "unchanged since `C`".
+  Citations with neither MUST be reported
   as `unevaluated` in the gate's own output and MUST NOT be counted toward
   byte-verified coverage. Measured today that is **1059 of 1743** citations, so a
   deliverable that requires full byte-verified coverage is **not migration-eligible
@@ -1767,7 +1889,7 @@ activates. Precisely:
 
 | Claim | Status |
 | --- | --- |
-| No receipt is rewritten, restamped, or re-hashed, ever, in either direction | **Guaranteed in full** (I5) |
+| No receipt is rewritten, restamped, or re-hashed, ever, in either direction | **Guaranteed in full** (I5) — including the §8.1 hash/size backfill, which appends to a separate sidecar and leaves the receipt's blob oid unchanged. Revision 4's first draft wrote the backfill into the row and broke this guarantee; corrected in §8.1. |
 | Pre-removal (evidence still at legacy paths): every existing verifier passes unchanged | **Guaranteed in full** |
 | Post-removal: receipts remain verifiable | **Guaranteed only for a resolver-aware verifier** shipping H1 + H4, at or above the version that introduces them |
 | Post-removal: a verifier predating the resolver still passes | **NOT guaranteed — it FAILS.** Stated plainly, not promised away |
@@ -1950,7 +2072,10 @@ presents a reconstructed middle as complete evidence.
 - **N4.** Not changing #129 capture-hygiene behavior or coupling to it at
   runtime. (R3 names a *future* additive entry point; it changes nothing now.)
 - **N5.** Not rewriting, restamping, re-pointing, or back-migrating any
-  historical receipt or evidence artifact (I5).
+  historical receipt or evidence artifact (I5). This covers the §8.1 hash/size
+  backfill: it lands in an append-only sidecar keyed by `(run_id, slot)`, never in
+  the receipt row. A backfill that wrote into the row would violate this non-claim,
+  which is why the revision-4 draft that did so is corrected rather than kept.
 - **N6.** Not adding a `verify-all` fixture beyond this document; not modifying
   the existing verifier gates.
 - **N7.** Not claiming strict-P3 certification or that runtime migration
@@ -1994,7 +2119,10 @@ shipped by this lane:
   documented substitution primitive. **Both are right, and the capability is
   withdrawn as specified.** H2 becomes a **non-mutating** tool that (a)
   derives the expected `logical_path` and `aid` for existing rows, (b) reports
-  resolvability, and (c) emits or audits a §10.3 binding index. It **never
+  resolvability, (c) emits or audits a §10.3 binding index, and (d) emits or audits
+  the §8.1 **hash-backfill sidecar** (`evidence-hash-backfill/1`) — added in
+  revision 4's second correction pass, because the backfill needed a non-mutating
+  home and this handle is already defined as exactly that. It **never
   writes into a receipt.** Rebinding-by-content does not exist in this design.
   glm's proposed tightening — additionally require `(commit, tree, path)` to
   match — is rebutted in Appendix A.2: it is self-defeating for a rebinder.
