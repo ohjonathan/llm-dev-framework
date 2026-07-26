@@ -3603,6 +3603,17 @@ agy_stdout_is_review_stream() {
 # wrapper-forced one), and a successful bind withdraws stdout from the
 # fatal-stream scan. Recovery therefore no longer depends on preamble size.
 #
+# ROUND-2 POST-BOARD CORRECTION (finding P1-B). Round 1 placed this probe before
+# the AUTH/fatal-stream scan but LEFT it after the stdout 429 scan, and the
+# `primary_detected_429` guard below then returned early — so one
+# `HTTP 429 rate limit exceeded` line inside otherwise bindable review prose
+# still reported `fallback_reason=429_no_fallback_for_agy_substrate` /
+# `agy_dispatch_fatal_class=auth-unavailable` / `agy_transcript_final_path=null`
+# for a completed review. The probe is now invoked before EVERY stdout-derived
+# provider-failure classification, and a successful bind withdraws stdout from
+# the 429 scan as well as from the fatal-stream scan. Stderr and the
+# wrapper-owned log are withdrawn from neither.
+#
 # WHY THIS CANNOT OVER-RECOVER. The probe is not a text heuristic: it delegates
 # to scripts/_lib/agy_transcript.py capture, which must (a) parse a conversation
 # id out of the WRAPPER-OWNED log, (b) open the home-state transcript through
@@ -3625,8 +3636,14 @@ agy_probe_transcript_final() {
   [[ "$agy_transcript_final_probe_ran" == "1" ]] && return 0
   [[ "$family" == "gemini" && "${gemini_via_agy_substrate:-0}" == "1" ]] || return 0
   # The CLI's OWN exit status, read before any wrapper-forced demotion. This is
-  # the load-bearing ordering property: the fatal-stream scan has not run yet.
+  # the load-bearing ordering property: neither the stdout 429 scan nor the
+  # fatal-stream scan has run yet.
   [[ $exit_code -eq 0 ]] || return 0
+  # ROUND-2 finding P1-B: at this call site `primary_detected_429` can only have
+  # been set from STDERR (`attempt_detects_capacity_429`), because the stdout
+  # grep now runs after this probe. A stderr-borne throttle therefore still
+  # short-circuits recovery — that is the reviewer's explicit requirement that a
+  # bind withdraw only STDOUT from the 429 scan, never stderr or the log.
   [[ "$primary_detected_429" != "true" ]] || return 0
   [[ -f "$raw_stdout" ]] || return 0
   # Only a NON-substantive raw stream needs recovery; a directly verdict-shaped
@@ -3970,15 +3987,52 @@ fi
 
 primary_detected_429=false
 primary_stdout_substantive=true
+# STDERR-derived capacity detection. This runs FIRST and is deliberately NOT
+# withdrawn by a successful transcript binding (round-2 finding P1-B): stderr and
+# the wrapper-owned log are the streams a genuine provider throttle uses, and
+# only the multiplexed STDOUT channel carries reviewer prose that can quote 429
+# shapes as review content.
 if attempt_detects_capacity_429 "$raw_stderr" "$exit_code"; then
   primary_detected_429=true
 fi
+
+# Issue #198 ROUND-2 POST-BOARD CORRECTION (maintainer falsification RE-review,
+# finding P1-B). Round 1 moved this probe ahead of the AUTH/fatal-stream scan
+# only. The stdout 429 scan below still ran BEFORE it, and the probe returns
+# early while `primary_detected_429` is true — so adding one
+# `HTTP 429 rate limit exceeded` line to otherwise ordinary, SECURELY BINDABLE
+# review prose reproduced the same class of defect the round-1 fix was for:
+#
+#     wrapper exit=1
+#     status=failed
+#     fallback_reason=429_no_fallback_for_agy_substrate
+#     agy_dispatch_fatal_class=auth-unavailable
+#     agy_transcript_final_path=null
+#
+# The terminal review was already bindable from the structured transcript; raw
+# review prose suppressed the capture. The correction generalizes round 1 from
+# "before the auth scan" to "before EVERY stdout-derived provider-failure
+# classification": the probe now runs here, ahead of the stdout 429 grep, and a
+# successful bind withdraws only the STDOUT contribution from it.
+agy_probe_transcript_final
 
 # v1.10.0 Slice 2: AGY stdout-emitted rate limit detection. AGY can
 # emit `429` / `RESOURCE_EXHAUSTED` shapes on stdout with exit 0;
 # elevate that to the existing provider-capacity classification so the
 # wrapper's fallback chain + classification stay honest.
-if [[ "$gemini_via_agy_substrate" == "1" && "$primary_detected_429" != "true" ]]; then
+#
+# GENUINE 429s ARE PRESERVED, and not by argument. The probe delegates to
+# scripts/_lib/agy_transcript.py, which reconstructs raw stdout from the
+# transcript's planner responses and requires an EXACT match. A real throttle
+# emits its 429 into the dispatch stream WITHOUT a corresponding planner
+# response, so the reconstruction mismatches and the bind fails — leaving this
+# grep fully in force and the truthful `429_no_fallback_for_agy_substrate`
+# classification intact. A bind can only succeed when the 429 text IS part of
+# the model's own securely bound review content. Stderr (above) and the
+# wrapper-owned log (in the fatal-class scan below) are never withdrawn.
+if [[ "$gemini_via_agy_substrate" == "1" \
+   && "$primary_detected_429" != "true" \
+   && "$agy_transcript_final_probe_ok" != "1" ]]; then
   if [[ -f "$raw_stdout" ]] && grep -iqE "$M5_429_PATTERN" "$raw_stdout"; then
     primary_detected_429=true
   fi
@@ -3995,11 +4049,11 @@ fi
 # the M5 capacity classifier above so the existing fallback chain
 # still triggers honestly. F5, F6, F10, and F17 fixtures exercise
 # these paths.
-# Issue #198 POST-BOARD CORRECTION (finding P1-B): attempt the securely bound
-# transcript-final capture BEFORE the fatal-stream scan, so the scan can never
-# pre-empt an already-bindable terminal transcript. See
-# agy_probe_transcript_final() for why this cannot over-recover.
-agy_probe_transcript_final
+# Issue #198 POST-BOARD CORRECTION (finding P1-B): the securely bound
+# transcript-final capture is attempted ABOVE, before both the stdout 429 scan
+# and this fatal-stream scan, so neither can pre-empt an already-bindable
+# terminal transcript. See agy_probe_transcript_final() for why this cannot
+# over-recover.
 
 agy_fatal_class=""
 if [[ "$gemini_via_agy_substrate" == "1" ]]; then

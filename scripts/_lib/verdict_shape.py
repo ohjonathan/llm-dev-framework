@@ -54,10 +54,18 @@ Returned dict shape (classify_verdict_shape / validate_retro_shaped):
      to one of `Approve`, `Request changes`, `Reject`, or `Concur`
      (case-insensitive; surrounding punctuation/period stripped).
 
+Requirements 4, 5 and 6 are satisfiable ONLY by lines OUTSIDE every
+fenced code block (issue #217 round-2 finding P1-A). Content a reviewer
+quotes inside a ```` ``` ````/`~~~` fence — tool output, another agent's
+artifact, a prior round's verdict — is quoted material, never this
+artifact's own shape. An unbalanced fence masks the body from the stray
+delimiter onward, which fails CLOSED.
+
 Any other input — including code-fenced artifacts where the fence
-opens before the YAML frontmatter, summary stubs ("I wrote …"), prompt
-echoes, meta-commentary, or empty strings — returns shape_invalid with
-the `missing` list naming the failing requirements.
+opens before the YAML frontmatter, SPLIT documents whose frontmatter is
+top-level but whose verdict body is fenced, summary stubs ("I wrote …"),
+prompt echoes, meta-commentary, or empty strings — returns shape_invalid
+with the `missing` list naming the failing requirements.
 
 `retro_shaped` (issue #90) is a SECOND, additive artifact class for
 closeout/retrospective narratives, which are NOT verdict-bearing.
@@ -226,11 +234,23 @@ def _check_status(fm: Dict[str, Any]) -> List[str]:
     return []
 
 
-def _find_verdict_section(body: str) -> Tuple[Optional[int], List[str]]:
-    """Return (line_index_after_heading, missing)."""
+def _find_verdict_section(
+    body: str, mask: Optional[List[bool]] = None
+) -> Tuple[Optional[int], List[str]]:
+    """Return (line_index_after_heading, missing).
+
+    `mask` is the fenced-code mask for `body` (True = the line sits OUTSIDE
+    every fenced block). When supplied, a `## Verdict` heading that appears
+    inside a fenced block is NOT a verdict section — see the P1-A note on
+    `classify_verdict_shape`. `mask=None` means "treat every line as
+    top-level" and is used only by the retro smuggling guard, which is
+    deliberately kept maximally strict.
+    """
     lines = body.splitlines()
     heading_idx: Optional[int] = None
     for i, line in enumerate(lines):
+        if mask is not None and not mask[i]:
+            continue
         if _VERDICT_HEADING.match(line):
             heading_idx = i
             break
@@ -239,8 +259,10 @@ def _find_verdict_section(body: str) -> Tuple[Optional[int], List[str]]:
     return heading_idx + 1, []
 
 
-def _has_retro_section(body: str) -> bool:
-    for line in body.splitlines():
+def _has_retro_section(body: str, mask: Optional[List[bool]] = None) -> bool:
+    for i, line in enumerate(body.splitlines()):
+        if mask is not None and not mask[i]:
+            continue
         if _RETRO_HEADING.match(line):
             return True
     return False
@@ -255,6 +277,12 @@ def _carries_bare_verdict(body: str) -> bool:
     would be skipping the verdict gate by mislabelling). A `## Verdict`
     heading with no recognized verdict line beneath it does NOT count —
     it is not a smuggled verdict, just a stray heading.
+
+    P1-A NOTE: this probe is deliberately FENCE-UNAWARE (`mask=None`). Making
+    the verdict predicate fence-aware would, if mirrored here, WEAKEN a hard
+    invariant — a retro could then carry a fenced verdict and pass. The guard
+    keeps its maximal strictness: any `## Verdict` + bare verdict word anywhere
+    in a retro body, fenced or not, still disqualifies it as a retro.
     """
     after_idx, missing = _find_verdict_section(body)
     if after_idx is None or missing:
@@ -280,15 +308,19 @@ def _classify_verdict_text(line: str) -> Optional[str]:
     return VERDICT_VOCAB.get(lowered)
 
 
-def _has_any_heading(body: str) -> bool:
-    for line in body.splitlines():
+def _has_any_heading(body: str, mask: Optional[List[bool]] = None) -> bool:
+    for i, line in enumerate(body.splitlines()):
+        if mask is not None and not mask[i]:
+            continue
         if _ATX_HEADING.match(line):
             return True
     return False
 
 
-def _has_h1_heading(body: str) -> bool:
-    for line in body.splitlines():
+def _has_h1_heading(body: str, mask: Optional[List[bool]] = None) -> bool:
+    for i, line in enumerate(body.splitlines()):
+        if mask is not None and not mask[i]:
+            continue
         if _H1_HEADING.match(line):
             return True
     return False
@@ -296,11 +328,14 @@ def _has_h1_heading(body: str) -> bool:
 
 _FENCE_LINE = re.compile(r"^[ \t]{0,3}(?P<marker>`{3,}|~{3,})[ \t]*(?P<info>.*?)[ \t]*$")
 
-# Resource guard, NOT a shape heuristic. A stream with more top-level `---`
-# delimiters than this is not classified line-by-line (each candidate costs a
-# full-suffix classification); the extraction fails CLOSED instead. Real
-# transcripts carry a handful of standalone `---` lines, so this never
-# discriminates against long narration — only against pathological input.
+# Resource guard, NOT a shape heuristic. A stream with more MASK-ELIGIBLE
+# (top-level, unfenced) `---` delimiters than this is not classified
+# line-by-line (each such candidate costs a full-suffix classification); the
+# extraction fails CLOSED instead. Real transcripts carry a handful of
+# standalone top-level `---` lines, so this never discriminates against long
+# narration or large fenced tool dumps — only against pathological input.
+# Round-2 finding P2: the count is taken AFTER the fence mask is applied, so
+# fenced separator rows (which are never classified) cost no budget.
 _MAX_DOCUMENT_CANDIDATES = 200
 
 
@@ -371,6 +406,19 @@ def extract_final_verdict_document(
          through `classify_verdict_shape` (the same gate the caller applies).
       3. Exactly ONE candidate may classify as `verdict_shaped`.
 
+    ROUND-2 POST-BOARD CORRECTIONS (maintainer falsification re-review):
+
+      * FINDING P1-A — the round-1 invariant was FALSIFIED. Masking only the
+        candidate BOUNDARY was not enough: `classify_verdict_shape` itself was
+        fence-unaware, so a candidate with valid top-level frontmatter could
+        borrow its H1, its `## Verdict` heading and its bare verdict word from
+        inside a fenced tool dump and still classify `verdict_shaped`. The
+        complete predicate is now fence-aware (see `classify_verdict_shape`);
+        this extractor's step 2 is therefore load-bearing end-to-end rather
+        than at its opening boundary only.
+      * FINDING P2 — the candidate cap is applied AFTER the mask, so a large
+        fenced tool dump cannot consume the classification budget.
+
     Security properties, all retained or strengthened relative to the caps:
 
       * AMBIGUITY fails CLOSED. Two or more independently valid candidate
@@ -381,7 +429,9 @@ def extract_final_verdict_document(
         reason rather than a lexical one. A verdict smuggled inside a
         ```` ``` ````/`~~~` block is masked out, so it is never a candidate; if
         it is the only verdict in the stream, nothing is promoted. An unclosed
-        fence masks the remainder of the stream for the same reason.
+        fence masks the remainder of the stream for the same reason. Round 2
+        extends this to the SPLIT shape — top-level frontmatter plus a fenced
+        verdict body — which the round-1 mask did not cover.
       * TRUNCATION fails CLOSED. A candidate is accepted only if its byte
         suffix is a COMPLETE F35 document (closing frontmatter fence, H1 when
         `require_h1`, `## Verdict`, bare verdict word). A cut-off stream has no
@@ -417,20 +467,37 @@ def extract_final_verdict_document(
         }
     mask = _fenced_code_mask(bare)
     open_indexes = [i for i, ln in enumerate(bare) if _FRONTMATTER_OPEN.match(ln)]
-    if len(open_indexes) > _MAX_DOCUMENT_CANDIDATES:
+    # ROUND-2 POST-BOARD CORRECTION (finding P2). Apply the fence mask BEFORE
+    # the resource guard. The guard exists because each accepted candidate costs
+    # a full-suffix classification — and a FENCED `---` is never classified, so
+    # it costs nothing and must not consume the budget. Counting pre-mask made
+    # the cap a property of the tool output a reviewer happened to quote: a
+    # transcript with 198 fenced separator rows plus one valid outside verdict
+    # passed, while the identical 199-row dump failed as malformed, because the
+    # document's own two real frontmatter fences pushed the pre-mask total to
+    # 201. Cost and count now agree.
+    fenced_seen = sum(1 for i in open_indexes if not mask[i])
+    candidate_indexes = [i for i in open_indexes if mask[i]]
+    if len(candidate_indexes) > _MAX_DOCUMENT_CANDIDATES:
         return text, {
             "preamble_stripped": False,
             "preamble_strip_reason": "too many candidate document boundaries",
         }
     accepted = []
-    fenced_seen = 0
-    for i in open_indexes:
-        if not mask[i]:
-            fenced_seen += 1
-            continue
+    fenced_verdict_line = 0
+    for i in candidate_indexes:
         suffix = "".join(lines[i:])
-        if classify_verdict_shape(suffix, require_h1=require_h1).get("shape") == "verdict_shaped":
+        res = classify_verdict_shape(suffix, require_h1=require_h1)
+        if res.get("shape") == "verdict_shaped":
             accepted.append(i)
+        elif any(
+            str(m).startswith("verdict-line-fenced") for m in res.get("missing") or ()
+        ):
+            # P1-A: a TOP-LEVEL candidate whose verdict word was reachable only
+            # from inside a fence. Counted purely so the diagnostic can name the
+            # split-document shape instead of the misleading "no top-level
+            # verdict document". No extra classification pass is performed.
+            fenced_verdict_line += 1
     if len(accepted) > 1:
         return text, {
             "preamble_stripped": False,
@@ -443,6 +510,11 @@ def extract_final_verdict_document(
         reason = "no top-level verdict document"
         if fenced_seen:
             reason = "candidate verdict document appears only inside a code fence"
+        if fenced_verdict_line:
+            reason = (
+                "split document: top-level frontmatter but the verdict body is "
+                "inside a code fence"
+            )
         return text, {
             "preamble_stripped": False,
             "preamble_strip_reason": reason,
@@ -669,10 +741,25 @@ def expected_retro_shape_contract(require_h1: bool = False) -> list:
     ]
 
 
-def _first_nonblank_below(lines: List[str], start_idx: int) -> Optional[str]:
-    for line in lines[start_idx:]:
+def _first_nonblank_below(
+    lines: List[str], start_idx: int, mask: Optional[List[bool]] = None
+) -> Optional[str]:
+    """First non-blank line under a `## Verdict` heading, or None.
+
+    With a `mask` supplied (True = outside every fenced block), the candidate
+    must itself be a TOP-LEVEL line. A masked first non-blank line — the fence
+    delimiter that opens a block, or any line inside one — returns None rather
+    than being skipped: fenced content is quoted material, so a verdict word
+    reachable only from inside a fence must never satisfy the F35 predicate,
+    and skipping past the fence to keep looking would re-open exactly that
+    hole from the other side.
+    """
+    for i in range(start_idx, len(lines)):
+        line = lines[i]
         if line.strip() == "":
             continue
+        if mask is not None and not mask[i]:
+            return None
         if _ATX_HEADING.match(line):
             # Hit another heading before any verdict text → no verdict body.
             return None
@@ -686,6 +773,41 @@ def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any
     Returns a dict with the keys documented in the module docstring.
     Safe to call on any string (including empty, binary-decoded prose,
     or markdown with a fenced artifact block); never raises.
+
+    ROUND-2 POST-BOARD CORRECTION (Issue #217, maintainer falsification pass,
+    finding P1-A). The round-1 fix made only the candidate BOUNDARY search in
+    `extract_final_verdict_document` fence-aware; THIS classifier's body scans
+    were still fence-unaware, and that falsified the invariant. A candidate
+    document could carry valid TOP-LEVEL frontmatter and borrow its only H1,
+    its `## Verdict` heading, and its bare verdict word from inside a
+    ```` ```markdown ```` fence holding quoted tool output. The extractor
+    masked the fenced `---` lines, then handed the complete suffix here, and
+    here the fence did not exist — so the split document classified
+    `verdict_shaped` and the wrapper persisted a fenced tool dump as the
+    reviewer's verdict. The round-1 negative control only covered "the WHOLE
+    document inside a fence", which is why the split case survived it.
+
+    The fix is structural and applies to the COMPLETE predicate: a single
+    fenced-code mask is computed over the body and every shape scan — any
+    heading, the H1, the `## Verdict` heading, and the bare verdict line —
+    consults it. Requirements 4, 5 and 6 of the F35 contract are therefore
+    satisfiable only by TOP-LEVEL lines. Because this function is the single
+    source of truth (the dispatch wrapper, verify-dispatch-shape.sh,
+    verify-family-dispatch.sh's F38 disk check, `llm-dev lint-artifact`, and
+    agy_transcript.py's terminal binding all route through it), the invariant
+    now holds on the promotion path AND on any artifact written directly to
+    disk — not just at the extractor's opening boundary.
+
+    HONEST CONSEQUENCE, stated because it is a real tightening: a body whose
+    fences are unbalanced is masked from the stray fence onward, so an artifact
+    that emits a stray closing ```` ``` ```` before its own headings now fails
+    CLOSED. One historical in-repo artifact has that defect
+    (review-board/framework-integrity-remediation-D.5-gemini-verifier.md, a
+    stray fence on the line after its frontmatter). It is referenced by no
+    manifest and gates nothing. Failing closed on it is the correct reading:
+    its H1 and `## Verdict` genuinely do sit inside an open fence, and the
+    alternative — letting an unclosed fence stop masking — is precisely the
+    hole this finding is about.
     """
     if not isinstance(text, str):
         return {
@@ -722,20 +844,36 @@ def classify_verdict_shape(text: str, require_h1: bool = False) -> Dict[str, Any
         missing.extend(_check_status(fm))
 
     assert body is not None  # _split_frontmatter contract
-    if not _has_any_heading(body):
+    # P1-A: ONE mask, consulted by EVERY body scan below. The mask is computed
+    # over the body only, so frontmatter bytes can never open or close a body
+    # fence, and a candidate suffix handed in by the extractor is masked from
+    # its own first body line — independent of any fence in discarded narration.
+    body_lines = body.splitlines()
+    body_mask = _fenced_code_mask(body_lines)
+    if not _has_any_heading(body, body_mask):
         missing.append("missing any markdown heading after frontmatter")
-    if require_h1 and not _has_h1_heading(body):
+    if require_h1 and not _has_h1_heading(body, body_mask):
         missing.append("missing H1 heading (`# ...`) required for Gemini stdout/dispatch parity")
 
-    after_heading_idx, verdict_missing = _find_verdict_section(body)
+    after_heading_idx, verdict_missing = _find_verdict_section(body, body_mask)
     missing.extend(verdict_missing)
 
     verdict_vocab: Optional[str] = None
     if after_heading_idx is not None:
-        body_lines = body.splitlines()
-        candidate = _first_nonblank_below(body_lines, after_heading_idx)
+        candidate = _first_nonblank_below(body_lines, after_heading_idx, body_mask)
         if candidate is None:
-            missing.append("`## Verdict` section is empty")
+            # P1-A: name the fenced case explicitly. An operator whose verdict
+            # word sits inside a code fence otherwise reads "section is empty"
+            # and cannot tell why a visibly-present verdict was refused.
+            _raw = _first_nonblank_below(body_lines, after_heading_idx)
+            if _raw is not None:
+                missing.append(
+                    "verdict-line-fenced: the first non-blank line under "
+                    "`## Verdict` is inside a code fence; a fenced verdict is "
+                    "quoted material and cannot satisfy the F35 predicate"
+                )
+            else:
+                missing.append("`## Verdict` section is empty")
         else:
             verdict_vocab = _classify_verdict_text(candidate)
             if verdict_vocab is None:
@@ -820,13 +958,17 @@ def validate_retro_shaped(text: str, require_h1: bool = False) -> Dict[str, Any]
         missing.extend(_check_status(fm))
 
     assert body is not None  # _split_frontmatter contract
-    if not _has_any_heading(body):
+    # P1-A parity: a retro's own structural requirements are satisfiable only by
+    # TOP-LEVEL lines, exactly as for a verdict. The smuggling guard below is
+    # the deliberate exception — see `_carries_bare_verdict`.
+    _retro_mask = _fenced_code_mask(body.splitlines())
+    if not _has_any_heading(body, _retro_mask):
         missing.append("missing any markdown heading after frontmatter")
-    if require_h1 and not _has_h1_heading(body):
+    if require_h1 and not _has_h1_heading(body, _retro_mask):
         missing.append("missing H1 heading (`# ...`) required for stdout/dispatch parity")
 
     # A retro must genuinely BE a retro: it needs a retro section.
-    if not _has_retro_section(body):
+    if not _has_retro_section(body, _retro_mask):
         missing.append(
             "missing a retro section heading "
             "(## Retro | ## Retrospective | ## What went well | "

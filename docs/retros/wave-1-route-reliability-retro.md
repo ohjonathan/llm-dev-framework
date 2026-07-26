@@ -837,7 +837,7 @@ ones for the framework maintainer:
    `docs/specs/i205-sboxfs-spec.md`, whose frozen contract makes any
    OpenCode argv change a fail-closed violation. Not Lane A's to change.
 
-## 9. Post-board correction — maintainer falsification pass
+## 9. Post-board correction (round 1) — maintainer falsification pass
 
 **This section records work performed AFTER the D.6 gate and after the
 board rounds closed. NO Round 4 was run.** No provider was dispatched, no
@@ -904,3 +904,106 @@ while 1.18.4 is installed, and `docs/specs/i205-sboxfs-spec.md` plus the
 `historical-compat` fixture make any OpenCode argv change a fail-closed
 violation of a frozen contract. The defect is fixed provider-agnostically
 instead. The OpenCode argv is byte-for-byte unchanged.
+
+> **Read § 9 with § 10.** The round-1 P1-A fix above claimed an invariant
+> that a later maintainer pass **falsified**. § 9 is left as the
+> contemporaneous record of what was believed at the time, not as a
+> statement that still holds.
+
+## 10. Post-board correction (round 2) — maintainer falsification RE-review
+
+**Again performed after the D.6 gate, and again NO Round 4 was run.** No
+provider was dispatched, no external review was requested, and no board seat
+was re-run. The findings came from a **maintainer falsification re-review**
+of PR #258 at head `4153cdb`, which returned **Request changes — do not
+merge** with two P1s and one P2, all reproducible through the production
+wrapper. Certification remains **HELD**; the receipt inventory is still
+exactly the five executed seats, all `strict_p3_candidate: false`.
+
+### The honest headline: the round-1 fence invariant was falsified
+
+§ 9 asserted that after the round-1 fix, "a smuggled verdict inside tool
+output must still fail CLOSED". **That was false**, and it was false in the
+shipped wrapper, not merely in theory. The round-1 fix made the candidate
+*boundary* search fence-aware and left `classify_verdict_shape` — the
+predicate that decides everything downstream of that boundary — completely
+fence-unaware. A **split document** therefore passed: legitimate top-level
+F35 frontmatter, with the artifact's only H1, its `## Verdict` heading and
+its bare verdict word borrowed from inside a ```` ```markdown ```` fence of
+quoted tool output. The wrapper returned `status=completed`,
+`artifact_source=raw_transcript_promoted`, and persisted the fenced tool dump
+as the reviewer's verdict.
+
+**Why round 1 missed it, precisely.** The round-1 negative control was
+"the WHOLE document inside a fence" (`issue-217-smuggled-verdict-in-fence`).
+That case is caught by the boundary mask alone, so it passed without the
+classifier ever needing to be fence-aware. The control was true, and it was
+the wrong control: it tested the half of the attack surface the fix
+addressed. Nobody — author or board — asked "what if only *part* of the
+document is fenced?"
+
+This is a sharper version of § 9's own carry-forward. § 9 said a fixture
+pinning a *threshold* must assert against the threshold. The round-2 lesson
+is narrower and harder: **a fixture pinning a compositional invariant must
+vary each component independently.** "Frontmatter" and "verdict body" are two
+components; the round-1 control moved them together, so it could not detect
+that only one was protected. The round-2 fixture set varies them separately —
+fenced body with top-level frontmatter, fenced H1 only, fenced verdict word
+only, and an *unclosed*-fence variant — and each split row asserts that the
+pre-correction scans **accepted** the document, so none of them can go
+vacuous the way the round-1 control did.
+
+### The second finding: a fix that was reordered against only one scanner
+
+R2-P1-B is the same failure of imagination in a different file. Round 1
+correctly diagnosed that the AGY transcript-final capture must happen before
+provider-failure classification, and then moved it before *the auth scan* —
+the specific scanner in the reproduction it had been handed. The **stdout 429
+scan** still ran first, and the probe's own `primary_detected_429` guard then
+returned early. One `HTTP 429 rate limit exceeded` line inside otherwise
+ordinary, already-bindable review prose reproduced the whole defect again:
+`fallback_reason=429_no_fallback_for_agy_substrate`,
+`agy_dispatch_fatal_class=auth-unavailable`,
+`agy_transcript_final_path=null` — for a completed review.
+
+**Carry-forward (framework):** when a fix is an *ordering* fix, the
+requirement is a **class**, not an instance. "Recover before classifying
+provider failure" means before *every* classifier that reads the multiplexed
+channel. The correction now states the boundary as a rule — capture precedes
+every stdout-derived provider-failure classification, and a successful bind
+withdraws only the STDOUT contribution — and the fixture set pins both
+directions plus the withdrawal scope (`genuine-429-unbindable`,
+`stderr-429-not-withdrawn`).
+
+### The third finding: a resource guard that measured the wrong thing
+
+R2-P2 is small but instructive. The candidate cap existed to bound
+classification cost, and it counted every standalone `---` **before** the
+fence mask excluded the ones that are never classified. So the guard became a
+property of whatever tool output a reviewer happened to quote: 198 fenced
+separator rows plus one valid verdict passed, and an identical 199-row dump
+failed as malformed. **A resource guard must count the thing that costs
+resources.** Cost and count now agree, and the fixture asserts the asymmetry
+in both directions.
+
+### What this says about the board, round 2
+
+§ 9 already recorded that the strict-P3 board was satisfied by fixtures that
+were individually true but collectively vacuous. Round 2 shows the same
+mechanism failing a second time on the *correction* to that failure — and
+this time the vacuous control was one written *specifically* as the
+non-vacuity evidence for a security invariant. The honest reading is that
+authoring a negative control from the shape you just fixed is not adversarial
+review; only enumerating the shapes you did *not* fix is. That is a
+maintainer-pass property, and two consecutive passes have now found real,
+production-reproducible P1s that the board did not.
+
+**No new hole was found while fixing round 2**, but one real consequence was:
+the fence-aware classifier now fails closed on a body with unbalanced fences,
+and exactly one historical in-repo artifact
+(`review-board/framework-integrity-remediation-D.5-gemini-verifier.md`, stray
+```` ``` ```` after its frontmatter) has that defect. It is referenced by no
+manifest and gates nothing; a sweep of all 651 currently `verdict_shaped`
+`.md` files found no other. It is disclosed rather than worked around,
+because the alternative — letting an unclosed fence stop masking — is the
+hole itself.

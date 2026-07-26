@@ -15,6 +15,13 @@ scripts/dispatch-family-review.sh:
   4. Codex/GPT raw-transcript promotion fail-closed: artifact is
      a summary stub AND raw stdout is meta-commentary -> wrapper
      exit 1, no write to artifact path.
+  5. Issue #217 round-2 finding P1-A: SPLIT-FENCE promotion fail-closed.
+     Raw stdout carries valid TOP-LEVEL F35 frontmatter but its only H1,
+     `## Verdict` heading and bare verdict word are inside a ```markdown
+     fence holding quoted tool output -> wrapper exit 1, nothing
+     promoted, the fenced dump never persisted. Against the round-1 head
+     this returned exit 0 / status=completed /
+     artifact_source=raw_transcript_promoted.
 
 The fixture uses synthetic CLI binaries + `--test-mode` so no real
 provider dispatch occurs. Asserts wrapper exit code, dispatch-result
@@ -387,6 +394,117 @@ def case_codex_promotion_fail_closed(tmp: Path, failures: list) -> None:
     print("  PASS case4 codex-promotion-fail-closed (summary stub + non-verdict raw → fail, no write)")
 
 
+SPLIT_FENCED_STDOUT = """I read the diff and the fixtures. Quoting what the tool printed:
+
+---
+id: f36-split-fenced-body
+deliverable_id: f36-split-fenced-body
+phase: B.1
+role: adversarial
+family: codex
+status: completed
+---
+
+```markdown
+# Quoted tool result
+## Verdict
+Concur
+```
+
+The fenced text above is tool output, not my verdict. """ + ("Padding line. " * 80) + "\n"
+
+
+def case_split_fenced_body_not_promoted(tmp: Path, failures: list) -> None:
+    """Issue #217 ROUND-2 finding P1-A — THE SPLIT-FENCE NEGATIVE, END TO END.
+
+    A raw transcript carrying legitimate TOP-LEVEL F35 frontmatter whose only
+    H1, `## Verdict` heading and bare verdict word live INSIDE a ```markdown
+    fence holding quoted tool output must NOT be promoted.
+
+    This is the exact input the maintainer falsification re-review used to
+    falsify the round-1 invariant. Against the pre-correction head the
+    production wrapper returned:
+
+        wrapper exit=0
+        status=completed
+        artifact_source=raw_transcript_promoted
+
+    and persisted the fenced tool dump at the artifact path as the reviewer's
+    verdict. Round 1 masked only the candidate BOUNDARY in
+    extract_final_verdict_document; classify_verdict_shape's own heading and
+    verdict scans were fence-unaware, so the split document satisfied F35.
+
+    NON-VACUITY: this case exercises the SHIPPED wrapper path, not the library
+    API. Revert the fence awareness in classify_verdict_shape and the wrapper
+    promotes again with exit 0, and every assertion below fails. It is the
+    wrapper twin of `issue-217-r2-split-frontmatter-fenced-body` in
+    examples/verdict-shape-predicate-fixture.py, which additionally asserts
+    that the pre-correction scans ACCEPTED this document.
+    """
+    adopter = _stage_root(tmp / "case5")
+    cli = adopter / "bin" / "codex"
+    _write_cli(
+        cli,
+        "#!/bin/sh\n"
+        "if [ \"$1\" = \"--version\" ]; then echo 'codex fixture'; exit 0; fi\n"
+        "if [ -n \"$F36_FIXTURE_ARTIFACT\" ]; then\n"
+        "  printf 'I wrote the verdict to %s.\\n' \"$F36_FIXTURE_ARTIFACT\" > \"$F36_FIXTURE_ARTIFACT\"\n"
+        "fi\n"
+        + "python3 - <<'PY'\n"
+        + "import sys\n"
+        + "sys.stdout.write('''" + SPLIT_FENCED_STDOUT.replace("'", "\\'") + "''')\n"
+        + "PY\n"
+        + "exit 0\n"
+    )
+    prompt = adopter / "review-board" / "prompt.md"
+    prompt.parent.mkdir(parents=True, exist_ok=True)
+    prompt.write_text("fixture prompt\n")
+    artifact_rel = "review-board/f36-split-fenced-body.md"
+    intent_file = adopter / "review-board" / "fixture-dispatch-intent.yaml"
+    result_file = adopter / "review-board" / "fixture-dispatch-result.yaml"
+    intent_file.write_text(yaml.safe_dump(_intent(
+        "review-board", "f36-split-fenced-body", "codex", artifact_rel,
+    ), sort_keys=False))
+    cp = _run_wrapper(
+        adopter, family="codex", cli_bin=cli,
+        prompt_file=prompt, artifact_rel=artifact_rel,
+        intent_file=intent_file, result_file=result_file,
+        dispatch_id="f36-split-fenced-body",
+        env_extra={"F36_FIXTURE_ARTIFACT": str(adopter / artifact_rel)},
+    )
+    entry = _read_entry(result_file)
+    if cp.returncode == 0:
+        failures.append(
+            "case5 (split-fence promotion): expected wrapper exit nonzero; got 0 — "
+            f"a fenced tool dump was promoted as the verdict\n    entry={entry!r}"
+        )
+        return
+    if entry.get("artifact_source") == "raw_transcript_promoted":
+        failures.append(
+            "case5: artifact_source must NOT be raw_transcript_promoted when the "
+            "candidate's H1/`## Verdict`/verdict word are all inside a code fence"
+        )
+        return
+    if entry.get("status") not in {"failed", "shape_invalid"}:
+        failures.append(f"case5: expected status=failed/shape_invalid; got {entry.get('status')!r}")
+        return
+    if entry.get("raw_transcript_sha256"):
+        failures.append(
+            "case5: raw_transcript_sha256 must be absent on fail-closed; got "
+            f"{entry.get('raw_transcript_sha256')!r}"
+        )
+        return
+    artifact_disk = adopter / artifact_rel
+    if artifact_disk.exists():
+        artifact_text = artifact_disk.read_text()
+        if "Quoted tool result" in artifact_text or "## Verdict" in artifact_text:
+            failures.append(
+                "case5: the fenced tool dump was persisted at the artifact path"
+            )
+            return
+    print("  PASS case5 split-fence-not-promoted (top-level frontmatter + fenced verdict body → fail, no write)")
+
+
 def main() -> int:
     failures: list = []
     with tempfile.TemporaryDirectory(prefix="f36-wrapper-integration-") as raw_tmp:
@@ -395,6 +513,9 @@ def main() -> int:
         case_gemini_429_empty_fails(tmp, failures)
         case_codex_promotion_happy(tmp, failures)
         case_codex_promotion_fail_closed(tmp, failures)
+        # Issue #217 round-2 finding P1-A — the split-fence negative, run
+        # through the SHIPPED wrapper. See the case docstring.
+        case_split_fenced_body_not_promoted(tmp, failures)
     if failures:
         print()
         print("F36 wrapper integration fixture: FAIL")

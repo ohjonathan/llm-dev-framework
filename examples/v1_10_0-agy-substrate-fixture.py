@@ -51,6 +51,7 @@ import hashlib
 import importlib.util
 import json
 import os
+import re
 import shutil
 import stat
 import subprocess
@@ -439,6 +440,14 @@ VERDICT
           write_agy_log "Created conversation $conversation_id"
         fi
         write_agy_log "Print mode: conversation=$conversation_id, sending message"
+        if [[ "$mode" == "multiplexed_self_referential_authprose_narrated_stderr429" ]]; then
+          # Issue #198 ROUND-2 finding P1-B — WITHDRAWAL-SCOPE guard. A securely
+          # bindable review, but the throttle arrives on STDERR. A successful
+          # bind withdraws only the STDOUT contribution from the 429 scan; stderr
+          # and the wrapper-owned log are withdrawn from nothing, so the truthful
+          # capacity class must still win.
+          echo "ERROR: HTTP 429 rate limit exceeded — provider throttled" >&2
+        fi
         python3 - "$HOME" "$conversation_id" "$mode" <<'PY'
 import json
 import pathlib
@@ -492,6 +501,23 @@ provider failure, and the wrapper must recover it as a terminal review.
 
 Approve
 '''
+if mode.endswith("_429"):
+    # Issue #198 ROUND-2 finding P1-B: the SAME completed self-referential
+    # review, whose prose additionally quotes a rate-limit shape. The 429 text
+    # is review CONTENT and is part of the SECURELY BOUND terminal response, so
+    # it must not be read as a throttle of this dispatch. Round 1 fixed the
+    # auth-prose ordering but left the stdout 429 scan ahead of the
+    # transcript-final probe, so this reproduced
+    # fallback_reason=429_no_fallback_for_agy_substrate,
+    # agy_dispatch_fatal_class=auth-unavailable and
+    # agy_transcript_final_path=null on a completed, already-bindable review.
+    terminal = terminal.replace(
+        'must keep a "login required" line fatal when it comes from stderr or the log.',
+        'must keep a "login required" line fatal when it comes from stderr or the log.\n'
+        'The capacity path is in scope too: an "HTTP 429 rate limit exceeded" line on\n'
+        'stderr or in the wrapper log is a genuine throttle, but this sentence is\n'
+        'review prose ABOUT that classifier, not a throttle of this dispatch.',
+    )
 prefix = [
     "I will inspect the bounded fixture surfaces.",
     "I will validate the final response contract.",
@@ -501,7 +527,11 @@ if mode == "multiplexed_self_referential_authprose":
         "I will inspect the auth-unavailable classification path.",
         "I will confirm login required and credentials unavailable stay fatal on stderr and the log.",
     ]
-elif mode == "multiplexed_self_referential_authprose_narrated":
+elif mode in (
+    "multiplexed_self_referential_authprose_narrated",
+    "multiplexed_self_referential_authprose_narrated_429",
+    "multiplexed_self_referential_authprose_narrated_stderr429",
+):
     # Issue #198 POST-BOARD CORRECTION (maintainer falsification pass,
     # finding P1-B). Identical to the case above in every respect EXCEPT the
     # length of the first planner narration: 65 ordinary lines instead of 2.
@@ -600,6 +630,17 @@ contents = [row["content"] for row in rows if row.get("type") == "PLANNER_RESPON
 raw = "\n".join(contents)
 if mode == "multiplexed_reconstruction_mismatch":
     raw = "unbound narration\n" + terminal
+if mode == "multiplexed_genuine_429_unbindable":
+    # Issue #198 ROUND-2 finding P1-B — THE PRESERVATION DIRECTION. A GENUINE
+    # provider throttle: the 429 lands in the dispatch stream with NO
+    # corresponding planner response, so the securely bound capture's exact raw
+    # reconstruction cannot match and the bind FAILS. Nothing withdraws stdout
+    # from the 429 scan, and the truthful capacity classification must survive.
+    #
+    # This is the structural reason the P1-B recovery cannot launder a real
+    # throttle into a completed review: a bind is possible only when the 429
+    # text is itself part of the model's bound review content.
+    raw = raw + "\nERROR: HTTP 429 rate limit exceeded — quota exhausted, not retrying\n"
 print(raw)
 PY
         exit 0
@@ -1674,9 +1715,23 @@ def case_transcript_final_self_referential_authprose(
     ``multiplexed_self_referential_authprose_narrated`` scope below is the
     non-vacuous companion: 65 narration lines, which the heuristic rejected.
     It fails against the pre-correction wrapper and passes only once
-    transcript-final capture is attempted BEFORE the fatal-stream scan."""
+    transcript-final capture is attempted BEFORE the fatal-stream scan.
+
+    ROUND-2 POST-BOARD CORRECTION (maintainer falsification RE-review, finding
+    P1-B): round 1 moved the probe ahead of the AUTH/fatal-stream scan only. The
+    stdout 429 scan still ran first and the probe's `primary_detected_429` guard
+    then returned early, so the ``..._narrated_429`` scope — the SAME securely
+    bindable review with one ``HTTP 429 rate limit exceeded`` line added to its
+    prose — reported ``fallback_reason=429_no_fallback_for_agy_substrate``,
+    ``agy_dispatch_fatal_class=auth-unavailable`` and
+    ``agy_transcript_final_path=null``. It fails against the round-1 wrapper and
+    passes only once capture is attempted before EVERY stdout-derived
+    provider-failure classification. Its preservation twin is
+    ``case_genuine_429_unbindable_still_fatal``."""
     scope = "transcript-final-authprose"
-    if mode != "multiplexed_self_referential_authprose":
+    if mode.endswith("_429"):
+        scope = "transcript-final-authprose-narrated-429"
+    elif mode != "multiplexed_self_referential_authprose":
         scope = "transcript-final-authprose-narrated"
     label = scope
     reviews = tmp / scope / "reviews"
@@ -1715,9 +1770,53 @@ def case_transcript_final_self_referential_authprose(
         body = artifact.read_text(encoding="utf-8", errors="replace")
         if "authentication required" not in body or "## Verdict" not in body:
             problems.append("recovered artifact is not the self-referential review prose")
+        if mode.endswith("_429") and "HTTP 429 rate limit exceeded" not in body:
+            problems.append(
+                "round-2 P1-B: the recovered artifact does not contain the 429 "
+                "prose, so this case is not exercising the 429 path"
+            )
     else:
         problems.append("recovered artifact missing")
-    if mode.endswith("_narrated"):
+    if mode.endswith("_429"):
+        # ROUND-2 finding P1-B. The 429 shape must be classified as review
+        # CONTENT, not as a throttle of this dispatch.
+        if entry.get("fallback_reason") not in (None, "none"):
+            problems.append(
+                f"fallback_reason={entry.get('fallback_reason')!r} — review prose "
+                "quoting a 429 must not trigger the capacity path"
+            )
+        if entry.get("wrapper_429_classification") not in (None, "none"):
+            problems.append(
+                f"wrapper_429_classification={entry.get('wrapper_429_classification')!r} "
+                "on a completed, securely bound review"
+            )
+        for att in entry.get("fallback_attempts") or []:
+            if att.get("detected_429") is True:
+                problems.append(
+                    "attempt recorded detected_429=true from the reviewer's own "
+                    "prose after a successful terminal binding"
+                )
+        if not entry.get("agy_transcript_final_path"):
+            problems.append(
+                "agy_transcript_final_path is empty — the securely bound terminal "
+                "transcript was not captured"
+            )
+        # NON-VACUITY: the raw stdout must genuinely match the wrapper's 429
+        # pattern, or the row never reaches the scan this fix reorders.
+        _raw_rel_429 = str(entry.get("raw_output_path") or "")
+        _raw_file_429 = ROOT / _raw_rel_429 if _raw_rel_429 else None
+        if not _raw_file_429 or not _raw_file_429.is_file():
+            problems.append("429 non-vacuity: raw stdout capture not found")
+        elif not re.search(
+            r"(^|[^0-9])429([^0-9]|$)|too many requests|rate.?limit|quota.?exceeded|RESOURCE_EXHAUSTED",
+            _raw_file_429.read_text(encoding="utf-8", errors="replace"),
+            re.IGNORECASE,
+        ):
+            problems.append(
+                "429 non-vacuity: raw stdout does not match the wrapper's "
+                "M5_429_PATTERN, so the stdout 429 scan was never reached"
+            )
+    if mode.endswith("_narrated") or mode.endswith("_narrated_429"):
         # NON-VACUITY (post-board finding P1-B). Two independent properties must
         # hold, or this case stops isolating the ORDERING defect:
         #   1. the leading narration genuinely exceeds the 64-nonblank-line cap
@@ -1757,6 +1856,142 @@ def case_transcript_final_self_referential_authprose(
         fail(label, "; ".join(problems), proc)
     shutil.rmtree(home, ignore_errors=True)
     passed(f"{label}: completed review recovered, not misclassified auth-unavailable")
+
+
+def case_stderr_429_not_withdrawn(tmp: Path, agy_bin: Path) -> None:
+    """Issue #198 ROUND-2 finding P1-B — WITHDRAWAL-SCOPE guard.
+
+    The reviewer's requirement is that a successful terminal binding withdraw
+    only STDOUT from the 429 scan, while stderr and the wrapper-owned log keep
+    being scanned. This case pins that boundary: the review IS securely bindable
+    (same stdout as the ``..._narrated_429`` recovery case, minus the 429 prose)
+    but the throttle arrives on STDERR. The truthful capacity class must win and
+    nothing may be recovered.
+
+    Mechanically this holds because `attempt_detects_capacity_429` runs on stderr
+    BEFORE `agy_probe_transcript_final`, and the probe's `primary_detected_429`
+    guard — which at that call site can only have been set from stderr — returns
+    early. FORWARD guard, not a fix verifier: it fails if a future change lets a
+    bind suppress a stderr- or log-borne throttle.
+    """
+    label = "stderr-429-not-withdrawn"
+    reviews = tmp / label / "reviews"
+    home = tmp / label / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_self_referential_authprose_narrated_stderr429",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode == 0:
+        fail(f"{label} wrapper exit", "expected non-zero for a stderr-borne throttle", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail(f"{label} result", "expected one result row", proc)
+    problems: list[str] = []
+    if entry.get("fallback_reason") != "429_no_fallback_for_agy_substrate":
+        problems.append(
+            f"fallback_reason={entry.get('fallback_reason')!r} — a stderr 429 must "
+            "keep the truthful capacity class even when the review is bindable"
+        )
+    if entry.get("artifact_source") == "agy_transcript_final":
+        problems.append("a stderr-borne throttle was laundered into a recovery")
+    if entry.get("agy_transcript_final_path"):
+        problems.append(
+            f"agy_transcript_final_path={entry.get('agy_transcript_final_path')!r} — "
+            "the probe must not run once stderr shows a throttle"
+        )
+    attempts = entry.get("fallback_attempts") or []
+    if not attempts or attempts[0].get("detected_429") is not True:
+        problems.append("the stderr 429 was not recorded on the attempt")
+    if problems:
+        fail(label, "; ".join(problems), proc)
+    shutil.rmtree(home, ignore_errors=True)
+    passed(f"{label}: a bind withdraws only stdout; stderr throttles still win")
+
+
+def case_genuine_429_unbindable_still_fatal(tmp: Path, agy_bin: Path) -> None:
+    """Issue #198 ROUND-2 finding P1-B — THE PRESERVATION DIRECTION.
+
+    The companion to ``multiplexed_self_referential_authprose_narrated_429``.
+    Moving the transcript-final probe ahead of the stdout 429 scan must NOT make
+    real throttles recoverable. A GENUINE rate limit — 429 text emitted into the
+    dispatch stream with no corresponding planner response — must still fail with
+    the truthful capacity class.
+
+    Why it cannot bind, structurally rather than by assertion: the probe
+    delegates to scripts/_lib/agy_transcript.py, which reconstructs raw stdout
+    from the transcript's planner responses and requires an EXACT match. A
+    throttle line that never appears in the transcript breaks that
+    reconstruction, so ``agy_transcript_final_probe_ok`` stays 0, nothing
+    withdraws stdout from the 429 scan, and the classification survives. A bind
+    is possible only when the 429 text is itself part of the model's securely
+    bound review content — which is exactly the ``_429`` recovery case.
+
+    This case is NOT a fix verifier — it passes with or without the round-2
+    reordering, because the pre-correction order also reached the 429 scan. Its
+    value is FORWARD: it fails if the probe is ever allowed to withdraw stdout
+    (or stderr, or the log) from the capacity classification without a
+    successful secure bind. ``case_stdout_429`` covers the no-transcript
+    variant; this one covers the harder shape where a conversation and a
+    transcript DO exist, so the probe genuinely runs and genuinely refuses.
+    """
+    label = "genuine-429-unbindable"
+    reviews = tmp / label / "reviews"
+    home = tmp / label / "home"
+    intent, result, prompt, artifact = make_intent(reviews)
+    proc = invoke_wrapper(
+        intent=intent,
+        result=result,
+        prompt=prompt,
+        artifact=artifact,
+        agy_bin=agy_bin,
+        mode="multiplexed_genuine_429_unbindable",
+        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
+        test_mode=False,
+        use_path_binary=True,
+    )
+    if proc.returncode == 0:
+        fail(f"{label} wrapper exit", "expected non-zero for a genuine throttle", proc)
+    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
+    if not isinstance(entry, dict):
+        fail(f"{label} result", "expected one result row", proc)
+    problems: list[str] = []
+    if entry.get("status") != "failed":
+        problems.append(f"status={entry.get('status')!r} (expected failed)")
+    if entry.get("fallback_reason") != "429_no_fallback_for_agy_substrate":
+        problems.append(
+            f"fallback_reason={entry.get('fallback_reason')!r} (expected "
+            "429_no_fallback_for_agy_substrate — a genuine throttle must keep the "
+            "truthful capacity class)"
+        )
+    attempts = entry.get("fallback_attempts") or []
+    if len(attempts) != 1:
+        problems.append(f"expected exactly 1 attempt (no fallback), got {len(attempts)}")
+    elif attempts[0].get("detected_429") is not True:
+        problems.append(
+            f"attempt detected_429={attempts[0].get('detected_429')!r} — the stdout "
+            "429 scan must still be in force when no terminal transcript binds"
+        )
+    if entry.get("artifact_source") == "agy_transcript_final":
+        problems.append(
+            "a genuine throttle was laundered into an agy_transcript_final recovery"
+        )
+    if entry.get("agy_transcript_final_path"):
+        problems.append(
+            f"agy_transcript_final_path={entry.get('agy_transcript_final_path')!r} — "
+            "nothing may bind when raw reconstruction mismatches"
+        )
+    if problems:
+        fail(label, "; ".join(problems), proc)
+    shutil.rmtree(home, ignore_errors=True)
+    passed(f"{label}: genuine throttle still fails with the truthful 429 class")
 
 
 def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
@@ -2268,6 +2503,22 @@ def main() -> int:
         case_transcript_final_self_referential_authprose(
             tmp, agy_bin, mode="multiplexed_self_referential_authprose_narrated"
         )
+        # ROUND-2 POST-BOARD CORRECTION (finding P1-B), the case that matters
+        # most: the SAME securely bindable review with one
+        # `HTTP 429 rate limit exceeded` line in its prose. Against the round-1
+        # wrapper the stdout 429 scan pre-empted the probe and this reported
+        # fallback_reason=429_no_fallback_for_agy_substrate /
+        # agy_dispatch_fatal_class=auth-unavailable / transcript path null.
+        case_transcript_final_self_referential_authprose(
+            tmp, agy_bin, mode="multiplexed_self_referential_authprose_narrated_429"
+        )
+        # Its preservation twin: a GENUINE throttle with a transcript present but
+        # unbindable must still fail with the truthful capacity class. FORWARD
+        # guard, not a fix verifier — see the case docstring.
+        case_genuine_429_unbindable_still_fatal(tmp, agy_bin)
+        # And the withdrawal-scope guard: a bind removes only STDOUT from the 429
+        # scan — a stderr-borne throttle still wins.
+        case_stderr_429_not_withdrawn(tmp, agy_bin)
         case_auth_status_log_isolation(tmp, agy_bin)
         case_log_replacement_after_capture(tmp, agy_bin)
         case_round2_prompt_artifact_path_drift(tmp, agy_bin)

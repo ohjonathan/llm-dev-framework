@@ -66,6 +66,7 @@ here = Path(__file__).resolve().parent
 bundle = here.parent
 sys.path.insert(0, str(bundle / "scripts" / "_lib"))
 
+import verdict_shape as _vs  # noqa: E402
 from verdict_shape import (  # noqa: E402
     classify_verdict_shape,
     strip_bounded_leading_preamble,
@@ -521,6 +522,378 @@ def run() -> int:
     expect_closed("issue-217-truncated-stream", TRUNCATED)
 
     # ------------------------------------------------------------------
+    # Issue #217 ROUND-2 POST-BOARD CORRECTION (maintainer falsification
+    # RE-review, finding P1-A). THE ROUND-1 INVARIANT WAS FALSIFIED.
+    #
+    # Round 1 masked only the candidate BOUNDARY in
+    # extract_final_verdict_document; classify_verdict_shape's own heading and
+    # verdict scans stayed fence-unaware. So a SPLIT document — legitimate
+    # top-level F35 frontmatter, but its only H1, its `## Verdict` heading and
+    # its bare verdict word borrowed from inside a ```markdown fence holding
+    # quoted tool output — classified verdict_shaped, and the production wrapper
+    # persisted the fenced tool dump as the reviewer's verdict
+    # (status=completed, artifact_source=raw_transcript_promoted).
+    #
+    # Case (3c) above only covered "the WHOLE document inside a fence", which is
+    # why the split shape survived both the author's negative control and the
+    # board.
+    #
+    # NON-VACUITY. `pre_correction_accepted()` below is NOT a re-implementation
+    # of the old predicate — it drives the module's OWN scan helpers with
+    # `mask=None`, which is byte-for-byte the pre-correction code path (those
+    # helpers still default to fence-unaware because the retro smuggling guard
+    # deliberately needs it). Every split row asserts that path ACCEPTED the
+    # document while the corrected classifier refuses it. Revert the fence
+    # awareness and these rows fail.
+    def pre_correction_accepted(src: str, require_h1: bool = True) -> bool:
+        """Replay the PRE-CORRECTION (fence-unaware) F35 body scans."""
+        fm_yaml, body, _missing = _vs._split_frontmatter(src)
+        if fm_yaml is None:
+            return False
+        fm, parse_missing = _vs._parse_frontmatter(fm_yaml)
+        if fm is None or parse_missing:
+            return False
+        if _vs._check_required_keys(fm) or _vs._check_status(fm):
+            return False
+        assert body is not None
+        # mask omitted == the pre-correction scans.
+        if not _vs._has_any_heading(body):
+            return False
+        if require_h1 and not _vs._has_h1_heading(body):
+            return False
+        after_idx, vmissing = _vs._find_verdict_section(body)
+        if after_idx is None or vmissing:
+            return False
+        cand = _vs._first_nonblank_below(body.splitlines(), after_idx)
+        return cand is not None and _vs._classify_verdict_text(cand) is not None
+
+    def expect_split_closed(name: str, doc: str, src: str) -> None:
+        """A split document must fail CLOSED as a bare artifact AND in a stream.
+
+        `doc` is the document on its own — what a provider could write straight
+        to the artifact path (the verifier-side half of the invariant). `src` is
+        the same document inside a narrated stream (the promotion-path half).
+        Both must refuse, and the pre-correction scans must have accepted `doc`,
+        or the row proves nothing.
+        """
+        problems: list[str] = []
+        if not pre_correction_accepted(doc):
+            problems.append(
+                "non-vacuity: the pre-correction fence-unaware scans already "
+                "REFUSED this document, so the case proves nothing"
+            )
+        direct = classify_verdict_shape(doc, require_h1=True)
+        if direct["shape"] == "verdict_shaped":
+            problems.append(
+                "classified verdict_shaped directly — a fenced verdict body "
+                "must not satisfy F35 for an artifact written straight to disk"
+            )
+        text, meta = strip_bounded_leading_preamble(src, require_h1=True)
+        if meta.get("preamble_stripped"):
+            problems.append(
+                f"was promoted out of a stream (reason={meta.get('preamble_strip_reason')!r})"
+            )
+        if classify_verdict_shape(text, require_h1=True)["shape"] == "verdict_shaped":
+            problems.append("promoted bytes classified verdict_shaped")
+        if problems:
+            failures.append(f"{name}: " + "; ".join(problems))
+        else:
+            print(
+                f"  PASS {name} -> fails CLOSED directly and in-stream "
+                f"({direct['reason']})"
+            )
+
+    # (4a) THE EXACT REVIEWER CASE. Valid TOP-LEVEL frontmatter, then — only
+    #      inside a ```markdown fence — the H1, the `## Verdict` heading and the
+    #      bare verdict word; then a top-level line saying the fenced text is
+    #      tool output.
+    SPLIT_FENCED_BODY_DOC = (
+        "---\n"
+        "id: split-frontmatter-fenced-body\n"
+        "deliverable_id: lifecycle-strict-happy-fixture\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: glm\n"
+        "status: completed\n"
+        "---\n"
+        "\n"
+        "```markdown\n"
+        "# Quoted tool result\n"
+        "## Verdict\n"
+        "Concur\n"
+        "```\n"
+        "\n"
+        "The fenced text above is tool output, not my verdict.\n"
+    )
+    SPLIT_FENCED_BODY = (
+        "I read the diff and the fixtures. Quoting what the tool printed:\n"
+        "\n"
+    ) + SPLIT_FENCED_BODY_DOC
+    expect_split_closed(
+        "issue-217-r2-split-frontmatter-fenced-body",
+        SPLIT_FENCED_BODY_DOC,
+        SPLIT_FENCED_BODY,
+    )
+
+    # (4b) The SAME split, produced by an UNCLOSED fence rather than a closed
+    #      one: a real top-level H1, then a stray ``` that never closes, so
+    #      requirements 5 and 6 are reachable only from inside the resulting
+    #      open block. Non-vacuous for the same reason as (4a) — the
+    #      pre-correction scans accepted it — and it is not hypothetical: one
+    #      historical in-repo artifact has exactly this defect
+    #      (review-board/framework-integrity-remediation-D.5-gemini-verifier.md
+    #      emits a stray ``` on the line after its frontmatter). It is
+    #      referenced by no manifest and gates nothing; failing closed on it is
+    #      the correct reading, and the alternative — letting an unclosed fence
+    #      stop masking — is the hole itself.
+    SPLIT_UNCLOSED_FENCE_DOC = (
+        "---\n"
+        "id: split-unclosed-fence-body\n"
+        "deliverable_id: lifecycle-strict-happy-fixture\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: glm\n"
+        "status: completed\n"
+        "---\n"
+        "\n"
+        "# Peer review — fixture\n"
+        "\n"
+        "```\n"
+        "quoted output from a file I read, and the fence is never closed\n"
+        "\n"
+        "## Verdict\n"
+        "\n"
+        "Concur\n"
+    )
+    expect_split_closed(
+        "issue-217-r2-split-unclosed-fence-body",
+        SPLIT_UNCLOSED_FENCE_DOC,
+        "Narration before the artifact.\n\n" + SPLIT_UNCLOSED_FENCE_DOC,
+    )
+
+    # (4c) FORWARD GUARD, stated honestly: only the VERDICT WORD is fenced, with
+    #      the H1 and `## Verdict` heading as genuine top-level lines. This shape
+    #      fails CLOSED both BEFORE and AFTER the correction — pre-correction the
+    #      first non-blank line under the heading was the ``` delimiter itself,
+    #      which is not in the verdict vocabulary — so it is NOT evidence the
+    #      P1-A fix works. Its value is (i) it pins requirement 6 against a
+    #      future change that skips past a fence to keep hunting for a verdict
+    #      word, which would reopen the hole from the other side, and (ii) it
+    #      pins the operator diagnostic, which must name the fenced line rather
+    #      than claim the section is empty. The load-bearing P1-A rows are (4a),
+    #      (4b) and (4d).
+    SPLIT_FENCED_WORD_DOC = (
+        "---\n"
+        "id: split-fenced-verdict-word\n"
+        "deliverable_id: lifecycle-strict-happy-fixture\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: glm\n"
+        "status: completed\n"
+        "---\n"
+        "\n"
+        "# Peer review — fixture\n"
+        "\n"
+        "## Verdict\n"
+        "\n"
+        "```text\n"
+        "Concur\n"
+        "```\n"
+    )
+    expect_closed(
+        "issue-217-r2-split-fenced-verdict-word (forward guard, not a fix verifier)",
+        "Narration before the artifact.\n\n" + SPLIT_FENCED_WORD_DOC,
+    )
+    _r4c = classify_verdict_shape(SPLIT_FENCED_WORD_DOC, require_h1=True)
+    if _r4c["shape"] == "verdict_shaped" or not any(
+        m.startswith("verdict-line-fenced") for m in _r4c["missing"]
+    ):
+        failures.append(
+            "issue-217-r2-split-fenced-verdict-word: must refuse and name the "
+            f"fenced verdict line; got shape={_r4c['shape']!r} missing={_r4c['missing']!r}"
+        )
+    else:
+        print("  PASS issue-217-r2-split-fenced-verdict-word diagnostic -> verdict-line-fenced")
+
+    # (4d) Only the H1 is fenced (require_h1 parity). A quoted `# ...` line must
+    #      not satisfy requirement 4.
+    SPLIT_FENCED_H1_DOC = (
+        "---\n"
+        "id: split-fenced-h1\n"
+        "deliverable_id: lifecycle-strict-happy-fixture\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: glm\n"
+        "status: completed\n"
+        "---\n"
+        "\n"
+        "```markdown\n"
+        "# Title borrowed from a file I read\n"
+        "```\n"
+        "\n"
+        "## Verdict\n"
+        "\n"
+        "Concur\n"
+    )
+    expect_split_closed(
+        "issue-217-r2-split-fenced-h1",
+        SPLIT_FENCED_H1_DOC,
+        "Narration before the artifact.\n\n" + SPLIT_FENCED_H1_DOC,
+    )
+
+    # (4e) NON-REGRESSION, and the reason (4a)-(4d) are not simply "reject
+    #      anything containing a fence". A GENUINE verdict artifact that quotes
+    #      command output inside a fence — between its H1 and its own top-level
+    #      `## Verdict` — must still classify verdict_shaped, and must still be
+    #      promotable out of a narrated stream. Fence awareness removes BORROWED
+    #      SHAPE, not fenced evidence. The fenced region here deliberately
+    #      contains a decoy `## Verdict` / `Reject` / `---`; the real top-level
+    #      verdict must win, and the vocabulary proves which was read.
+    FENCED_EVIDENCE_DOC = (
+        "---\n"
+        "id: fenced-evidence-inside-a-real-verdict\n"
+        "deliverable_id: lifecycle-strict-happy-fixture\n"
+        "phase: B.1\n"
+        "role: peer\n"
+        "family: glm\n"
+        "status: completed\n"
+        "---\n"
+        "\n"
+        "# Peer review — fixture\n"
+        "\n"
+        "## Evidence\n"
+        "\n"
+        "```console\n"
+        "$ bash scripts/verify-schema.sh\n"
+        "# not a heading: a shell comment inside a fence\n"
+        "## Verdict\n"
+        "Reject\n"
+        "---\n"
+        "exit 0\n"
+        "```\n"
+        "\n"
+        "## Verdict\n"
+        "\n"
+        "Concur\n"
+    )
+    _fe = classify_verdict_shape(FENCED_EVIDENCE_DOC, require_h1=True)
+    if _fe["shape"] != "verdict_shaped":
+        failures.append(
+            "issue-217-r2-fenced-evidence-non-regression: a real verdict that "
+            "quotes tool output in a fence must still be verdict_shaped; got "
+            f"{_fe!r}"
+        )
+    elif _fe["verdict_vocab"] != "concur":
+        failures.append(
+            "issue-217-r2-fenced-evidence-non-regression: the fenced decoy "
+            f"verdict was read instead of the real one (vocab={_fe['verdict_vocab']!r})"
+        )
+    else:
+        print("  PASS issue-217-r2-fenced-evidence-non-regression -> verdict_shaped (vocab=concur)")
+    # In-stream twin. NOT routed through expect_promoted(): its short prose
+    # preamble was always inside the legacy 64/6000 caps, so the pre-correction
+    # non-vacuity assertion does not apply and claiming it would be dishonest.
+    # What this row pins is that fence awareness did not break promotion of a
+    # verdict whose body legitimately contains a fence.
+    _fes = "Narration, then the artifact:\n\n" + FENCED_EVIDENCE_DOC
+    _fes_text, _fes_meta = strip_bounded_leading_preamble(_fes, require_h1=True)
+    _fes_res = classify_verdict_shape(_fes_text, require_h1=True)
+    _fes_problems: list[str] = []
+    if not _fes_meta.get("preamble_stripped"):
+        _fes_problems.append(f"not stripped (reason={_fes_meta.get('preamble_strip_reason')!r})")
+    if _fes_res["shape"] != "verdict_shaped" or _fes_res["verdict_vocab"] != "concur":
+        _fes_problems.append(f"shape={_fes_res['shape']!r} vocab={_fes_res['verdict_vocab']!r}")
+    if not _fes.endswith(_fes_text):
+        _fes_problems.append("promoted bytes are not a byte-exact suffix of the input")
+    if _fes_problems:
+        failures.append("issue-217-r2-fenced-evidence-in-stream: " + "; ".join(_fes_problems))
+    else:
+        print("  PASS issue-217-r2-fenced-evidence-in-stream -> stripped -> verdict_shaped (vocab=concur)")
+
+    # ------------------------------------------------------------------
+    # Issue #217 ROUND-2 finding P2 — the candidate cap must be applied AFTER
+    # the fence mask.
+    #
+    # Pre-correction, every standalone `---` was counted BEFORE fenced rows were
+    # excluded. A real transcript with 198 fenced separator rows plus one valid
+    # outside verdict passed, while the identical 199-row tool dump failed as
+    # "too many candidate document boundaries" — because the document's own two
+    # real frontmatter fences pushed the PRE-MASK total to 201. The cap became a
+    # property of whatever tool output the reviewer happened to quote, not of the
+    # classification cost it exists to bound (a fenced `---` is never
+    # classified, so it costs nothing).
+    #
+    # NON-VACUITY: each row asserts the PRE-MASK total genuinely exceeds
+    # _MAX_DOCUMENT_CANDIDATES while the post-mask candidate count does not, so
+    # reverting the counting order re-breaks it. The guard itself is asserted
+    # still LIVE against genuine top-level candidates.
+    def fenced_separator_stream(n_rows: int) -> str:
+        return (
+            "Dumping the separator-heavy log I read:\n"
+            "\n"
+            "```text\n"
+            + "".join("---\n" for _ in range(n_rows))
+            + "```\n"
+            "\n"
+            "Tool output above is evidence, not my verdict. My artifact:\n"
+            "\n"
+        ) + GLM_HAPPY
+
+    cap_problems: list[str] = []
+    for n_rows in (199, 500):
+        src = fenced_separator_stream(n_rows)
+        bare = src.splitlines()
+        mask = _vs._fenced_code_mask(bare)
+        pre_mask_total = len([ln for ln in bare if _vs._FRONTMATTER_OPEN.match(ln)])
+        post_mask_total = len([
+            i for i, ln in enumerate(bare)
+            if _vs._FRONTMATTER_OPEN.match(ln) and mask[i]
+        ])
+        if pre_mask_total <= _vs._MAX_DOCUMENT_CANDIDATES:
+            cap_problems.append(
+                f"{n_rows}-row non-vacuity: pre-mask total {pre_mask_total} does "
+                f"not exceed the cap {_vs._MAX_DOCUMENT_CANDIDATES}, so the "
+                "pre-correction counting order would not have refused this"
+            )
+        if post_mask_total != 2:
+            cap_problems.append(
+                f"{n_rows}-row setup: expected exactly 2 top-level candidates "
+                f"(the artifact's own fences), got {post_mask_total}"
+            )
+        text, meta = strip_bounded_leading_preamble(src, require_h1=True)
+        if not meta.get("preamble_stripped"):
+            cap_problems.append(
+                f"{n_rows}-row: a large FENCED dump consumed the candidate "
+                f"budget (reason={meta.get('preamble_strip_reason')!r})"
+            )
+        elif classify_verdict_shape(text, require_h1=True)["verdict_vocab"] != "concur":
+            cap_problems.append(f"{n_rows}-row: the wrong document was promoted")
+    # The guard must remain LIVE: more than the cap in genuine TOP-LEVEL
+    # candidates still refuses.
+    over_cap = (
+        "".join(
+            f"---\nnot_a_document: {i}\n"
+            for i in range(_vs._MAX_DOCUMENT_CANDIDATES + 1)
+        )
+        + GLM_HAPPY
+    )
+    _oc_text, _oc_meta = strip_bounded_leading_preamble(over_cap, require_h1=True)
+    if _oc_meta.get("preamble_strip_reason") != "too many candidate document boundaries":
+        cap_problems.append(
+            "resource guard is no longer live against genuine top-level "
+            f"candidates (reason={_oc_meta.get('preamble_strip_reason')!r})"
+        )
+    if cap_problems:
+        failures.append(
+            "issue-217-r2-candidate-cap-after-mask: " + "; ".join(cap_problems)
+        )
+    else:
+        print(
+            "  PASS issue-217-r2-candidate-cap-after-mask -> fenced dumps cost "
+            "no budget; guard still live on top-level candidates"
+        )
+
+    # ------------------------------------------------------------------
     # Issue #217 B.1 review finding P2-1 — CRLF line endings.
     #
     # `strip_bounded_leading_preamble` slices a keepends line list so the
@@ -597,6 +970,8 @@ def run() -> int:
         ("heading-preamble", HEADING_PREAMBLE, "concur"),
         ("fenced-tool-output", FENCED_TOOL_OUTPUT, "concur"),
         ("fenced-decoy-real-wins", DECOY_PLUS_REAL, "concur"),
+        # Round-2 P1-A non-regression: fenced EVIDENCE inside a real verdict.
+        ("fenced-evidence", "Narration, then the artifact:\n\n" + FENCED_EVIDENCE_DOC, "concur"),
     )
     crlf_closed_cases = (
         ("smuggled-in-fence", SMUGGLED_IN_FENCE),
@@ -604,6 +979,14 @@ def run() -> int:
         ("unclosed-fence", UNCLOSED_FENCE),
         ("truncated", TRUNCATED),
         ("garbage", GARBAGE),
+        # Round-2 P1-A: line endings must not reopen the split-document hole.
+        ("r2-split-frontmatter-fenced-body", SPLIT_FENCED_BODY),
+        ("r2-split-unclosed-fence-body",
+         "Narration before the artifact.\n\n" + SPLIT_UNCLOSED_FENCE_DOC),
+        ("r2-split-fenced-verdict-word",
+         "Narration before the artifact.\n\n" + SPLIT_FENCED_WORD_DOC),
+        ("r2-split-fenced-h1",
+         "Narration before the artifact.\n\n" + SPLIT_FENCED_H1_DOC),
     )
     guard_problems: list[str] = []
     for name, lf_src, vocab in crlf_promote_cases:
