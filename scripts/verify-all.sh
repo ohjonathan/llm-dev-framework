@@ -2150,6 +2150,15 @@ echo
 # asserts that an exhausted manifest blocks the dispatch with the provider
 # binary never executed, with a within-budget control proving that assertion
 # is meaningful.
+#
+# D.2 board corrections (case 15): a governing breaker manifest is MANDATORY
+# on a review dispatch — the corpus asserts that a review dispatch naming none
+# is refused (exit 64, CB-GATE=no-governing-manifest) with NO provider call,
+# NO local execution of the binary and no receipt written; that the
+# byte-identical invocation WITH a manifest dispatches; and that the single
+# NON-REVIEW-DISPATCH carve-out cannot emit a strict-P3 receipt. It also
+# asserts the gate now precedes the LOCAL --version/--help capability probe,
+# via a second marker the fake CLI touches on those flags.
 echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
 if bash "$bundle/examples/circuit-breaker-bound-fixture.sh"; then
   :

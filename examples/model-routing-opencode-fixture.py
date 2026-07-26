@@ -23,6 +23,9 @@ from _fixture_lib import bundle_root, run_expect, sha256_file
 ROOT = bundle_root(__file__)
 DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VERIFY = ROOT / "scripts" / "verify-family-dispatch.sh"
+# V2-I228 (#228), D.2 board correction: a review dispatch MUST name the
+# manifest governing its review-cycle budget.
+CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-within-budget.yaml"
 MODEL = "glm-5.2"
 MODEL_REF = "zai/glm-5.2"
 GLM_NEURALWATT_MODEL = "glm-5.2"
@@ -1694,6 +1697,12 @@ def _i205_dispatch(
             "03-review-board-peer",
             "--template-version",
             "1.0.0",
+            # V2-I228 (#228), D.2 board correction: declaring --phase /
+            # --append-receipt makes this a REVIEW dispatch, and a review
+            # dispatch must name the manifest governing its review-cycle
+            # budget (see examples/cb-gate-within-budget.yaml).
+            "--circuit-breaker-manifest",
+            str(CB_GATE_MANIFEST),
         ]
     proc = subprocess.run(argv, cwd=ROOT, capture_output=True, text=True, env=env)
     row = None

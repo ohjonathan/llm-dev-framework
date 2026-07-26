@@ -20,7 +20,8 @@
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml> \
 #     [--manifest <path to deliverable manifest>] \
-#     [--circuit-breaker-manifest <path to the manifest carrying review_rounds>]
+#     --circuit-breaker-manifest <path to the manifest carrying review_rounds>
+#         (REQUIRED on a review dispatch — see below; --manifest satisfies it)
 #
 # Pre-spend circuit-breaker gate (V2-I228 / #228):
 #   --circuit-breaker-manifest <p>  run scripts/verify-circuit-breaker.sh in
@@ -30,9 +31,29 @@
 #                             tuple, or the deliverable-wide treadmill bound.
 #                             Defaults to --manifest when that is supplied.
 #                             Fails closed on an unreadable or schema-invalid
-#                             manifest. Without either flag the dispatch is
-#                             NOT gated and the wrapper says so
-#                             (CB-GATE=not-enforced).
+#                             manifest.
+#
+#                             MANDATORY on a REVIEW DISPATCH (D.2 board
+#                             correction, codex P1). A review dispatch is any
+#                             invocation declaring --phase or --append-receipt.
+#                             Supplying neither manifest flag on one is a
+#                             USAGE ERROR (exit 64, CB-GATE=no-governing-
+#                             manifest) raised before the provider call AND
+#                             before the provider binary is executed locally.
+#                             It used to print CB-GATE=not-enforced and
+#                             dispatch anyway, which made the #228 budget
+#                             caller-optional — a bound a caller can silently
+#                             decline is not a bound.
+#
+#                             The ONE carve-out is NON-REVIEW-DISPATCH: no
+#                             --phase and no --append-receipt (wrapper-
+#                             mechanics fixtures, capability/route probes,
+#                             non-receipted utility dispatches). It prints
+#                             CB-GATE=not-applicable. It cannot be used by a
+#                             review dispatch: --append-receipt requires
+#                             --phase, and --phase requires a manifest, so no
+#                             manifestless invocation can ever emit a
+#                             strict-P3 lifecycle receipt.
 #
 # Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
 #   --family-as <variant>     records the variant family (e.g. claude-sonnet,
@@ -209,7 +230,11 @@
 #   3   — (V2-I228 / #228) CB-GATE=blocked: the pre-spend circuit-breaker
 #         gate refused this dispatch. NO provider call was made. Escalate;
 #         do not re-dispatch. See --circuit-breaker-manifest.
-#   64  — argument error
+#   64  — argument error. Includes (V2-I228 / #228)
+#         CB-GATE=no-governing-manifest: a REVIEW dispatch (one declaring
+#         --phase or --append-receipt) named no governing breaker manifest.
+#         NO provider call was made and the provider binary was not executed
+#         locally. Remedy: pass --circuit-breaker-manifest (or --manifest).
 #
 # References:
 #   playbook.md § External family dispatch (v1.3+)
@@ -1598,6 +1623,124 @@ PY
     echo "dispatch-family-review: invalid --timeout duration '$dispatch_timeout' (use seconds or an s/m/h suffix, e.g. 90s, 3m)" >&2
     exit 64
   }
+fi
+
+# ---- V2-I228 (#228): PRE-SPEND circuit-breaker gate -------------------
+#
+# This is the enforcement point the #228 bound needs to be real. The B.1
+# board established that `rg -n 'verify-circuit-breaker|CB-STATE'` returned
+# NO integration in this wrapper: verify-circuit-breaker.sh was a pure
+# analyzer, so an EXHAUSTED manifest did not prevent the provider call, and
+# the claim "enforced BEFORE provider spend" was not delivered. The gate
+# below runs the real verifier and REFUSES to dispatch before
+# invoke_cli_attempt — i.e. before any provider spend, and therefore before
+# the fallback chain too, since that only runs later.
+#
+# D.2 board correction 1 (codex P1) — THE GOVERNING MANIFEST IS MANDATORY ON
+# A REVIEW DISPATCH. It used to be optional: omitting both flags printed
+# `CB-GATE=not-enforced` and continued into the provider attempt, and this
+# repo's OWN #246 wrapper fixture reproduced the bypass (its normal
+# run_auto_dispatch supplied neither flag and still recorded successful
+# provider-backed receipts). Visibility is not enforcement. A bound a caller
+# can silently decline is not a bound — deliberately, or through stale
+# orchestration that simply never learned the flag. #228/#246 govern every
+# later certification wave, so an opt-in control weakens all of them. A
+# review dispatch with no governing manifest is now a USAGE ERROR (exit 64)
+# raised here, before any provider call.
+#
+# THE GOVERNED CLASS — "REVIEW DISPATCH": any invocation that declares
+# --phase, or that appends a strict-P3 lifecycle receipt via
+# --append-receipt. That is the same class this wrapper already calls
+# review/verifier dispatches when it restricts --phase to B.1|B.2|D.2|D.5.
+#
+# THE CARVE-OUT, named and narrow — "NON-REVIEW-DISPATCH": an invocation
+# that declares NEITHER --phase NOR --append-receipt (wrapper-mechanics
+# fixtures, capability/route probes, non-receipted utility dispatches). It
+# has no phase, no round, and no receipt, so there is no review-cycle tuple
+# for the #228 budget to bound. It is provably unreachable FROM a review
+# dispatch, by a two-step chain with no third door:
+#   (1) --append-receipt REQUIRES --phase (exit 64, enforced above at the
+#       strict-P3 receipt-provenance check — "no unknown loophole");
+#   (2) --phase REQUIRES a governing manifest (exit 64, enforced here).
+# Therefore NO manifestless invocation can emit a strict-P3 lifecycle
+# receipt or record a receipt phase, so it cannot occupy a review-board
+# seat: strict-P3 boards are receipt-bound (scripts/verify-lifecycle.sh).
+# Both legs are asserted in examples/circuit-breaker-bound-fixture.sh.
+#
+# D.2 board correction 2 (codex, capability-probe ordering) — THIS GATE NOW
+# SITS ABOVE CLI BINARY RESOLUTION, so it precedes every LOCAL execution of
+# the provider binary as well as the provider round-trip: the `--version`
+# probe, the `claude --help` alias probe, the AGY `--help`/`--version`/`auth
+# status` probes, and the R-27 version-signature gate all run after this
+# point. Previously the gate sat immediately before invoke_cli_attempt, so
+# an exhausted seat still executed the untrusted binary locally three times
+# first. No prompt and no spend were involved, but "no local side effect
+# either" is strictly better and costs nothing: this block reads only
+# argument-derived values. The fixture proves the reorder with a SECOND
+# marker the fake CLI touches on `--version`/`--help`.
+#
+# Disclosed consequence of the hoist: the gate's role token is the caller's
+# --lens, which is validated against the intent entry's `role` LATER (the
+# intent cross-check). A mismatched --lens therefore cannot be used to dodge
+# a tuple-scoped exhaustion, because the cross-check refuses the dispatch
+# before any provider call — but the gate itself sees the unvalidated token,
+# and the deliverable-wide treadmill bound (always in gate scope) is what
+# actually catches role/family rotation.
+#
+# Fail-closed: an unreadable manifest, a schema violation (exit 1) or a
+# missing dependency (exit 2) all refuse the dispatch — a governing manifest
+# we cannot evaluate must not authorize spend.
+#
+# Honest residual, unchanged by this correction: naming a manifest that
+# records no history still clears the gate. That is the already-disclosed
+# manifest-honesty boundary (`review_rounds` carries no signature or hash
+# chain, so an operator with write access can under-report it), NOT a
+# silent decline: the caller must name a file, the path is printed with
+# CB-GATE=passed, and the named file is the deliverable's durable evidence.
+# Omission — which required no declaration at all — is now impossible.
+cb_gate_manifest="$circuit_breaker_manifest"
+if [[ -z "$cb_gate_manifest" && -n "$manifest_file" ]]; then
+  cb_gate_manifest="$manifest_file"
+fi
+cb_review_dispatch=0
+if [[ -n "$receipt_phase" || -n "$append_receipt" ]]; then
+  cb_review_dispatch=1
+fi
+if [[ "$cb_review_dispatch" -eq 1 && -z "$cb_gate_manifest" ]]; then
+  echo "dispatch-family-review: refusing — CB-GATE=no-governing-manifest. This is a REVIEW dispatch (declares${receipt_phase:+ --phase $receipt_phase}${append_receipt:+ --append-receipt}) and a review dispatch MUST name the manifest that governs its #228 review-cycle budget." >&2
+  echo "    Pass --circuit-breaker-manifest <path> (or --manifest <path>) naming the manifest that carries this deliverable's review_rounds history." >&2
+  echo "    NO provider call was made and the provider binary was not executed locally. The #228 bound is not caller-optional: a dispatch cannot decline to declare its review history (V2-I228 / #228, D.2 codex P1)." >&2
+  echo "    The only manifestless class is NON-REVIEW-DISPATCH (no --phase and no --append-receipt), which by construction can never emit a strict-P3 receipt or occupy a review-board seat." >&2
+  exit 64
+fi
+if [[ -n "$cb_gate_manifest" ]]; then
+  if [[ ! -f "$cb_gate_manifest" ]]; then
+    echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
+    exit 3
+  fi
+  cb_gate_rc=0
+  cb_gate_out=""
+  if [[ -n "$receipt_phase" ]]; then
+    # Scope the tuple bound to THIS seat; the deliverable-wide treadmill
+    # bound is always in scope (rotating phase/role/family is what it
+    # exists to catch).
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" \
+      --gate-phase "$receipt_phase" \
+      --gate-role "$lens" \
+      --gate-family "${family_as:-$family}" \
+      "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  else
+    # No phase declared → cannot scope a tuple → ANY exhaustion blocks.
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  fi
+  if [[ "$cb_gate_rc" -ne 0 ]]; then
+    printf '%s\n' "$cb_gate_out" | sed 's/^/  /' >&2
+    echo "dispatch-family-review: refusing — CB-GATE=blocked (verify-circuit-breaker exit $cb_gate_rc on $cb_gate_manifest). NO provider call was made; escalate instead of re-dispatching (V2-I228 / #228)." >&2
+    exit 3
+  fi
+  echo "dispatch-family-review: CB-GATE=passed — circuit-breaker pre-spend gate cleared ($cb_gate_manifest)"
+else
+  echo "dispatch-family-review: CB-GATE=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt): no review-cycle tuple exists to bound, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat (V2-I228 / #228)."
 fi
 
 # ---- CLI binary resolution ------------------------------------------
@@ -3869,59 +4012,6 @@ print(json.dumps(arr))
 PY
 )"
 }
-
-# ---- V2-I228 (#228): PRE-SPEND circuit-breaker gate -------------------
-#
-# This is the enforcement point the #228 bound needs to be real. The B.1
-# board established that `rg -n 'verify-circuit-breaker|CB-STATE' ` returned
-# NO integration in this wrapper: verify-circuit-breaker.sh was a pure
-# analyzer, so an EXHAUSTED manifest did not prevent the provider call
-# immediately below, and the claim "enforced BEFORE provider spend" was not
-# delivered. The gate below runs the real verifier and REFUSES to dispatch
-# (exit 3) before invoke_cli_attempt — i.e. before any provider spend, and
-# therefore before the fallback chain too, since that only runs after this
-# point.
-#
-# Scope, stated honestly: the gate binds every dispatch that declares a
-# governing manifest (--circuit-breaker-manifest, else --manifest). A
-# dispatch that declares neither has no recorded review_rounds history to
-# bound and is NOT gated; that posture is printed rather than silently
-# assumed. Fail-closed: an unreadable manifest, a schema violation (exit 1)
-# or a missing dependency (exit 2) all refuse the dispatch — a governing
-# manifest we cannot evaluate must not authorize spend.
-cb_gate_manifest="$circuit_breaker_manifest"
-if [[ -z "$cb_gate_manifest" && -n "$manifest_file" ]]; then
-  cb_gate_manifest="$manifest_file"
-fi
-if [[ -n "$cb_gate_manifest" ]]; then
-  if [[ ! -f "$cb_gate_manifest" ]]; then
-    echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
-    exit 3
-  fi
-  cb_gate_rc=0
-  cb_gate_out=""
-  if [[ -n "$receipt_phase" ]]; then
-    # Scope the tuple bound to THIS seat; the deliverable-wide treadmill
-    # bound is always in scope (rotating phase/role/family is what it
-    # exists to catch).
-    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" \
-      --gate-phase "$receipt_phase" \
-      --gate-role "$lens" \
-      --gate-family "${family_as:-$family}" \
-      "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
-  else
-    # No phase declared → cannot scope a tuple → ANY exhaustion blocks.
-    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
-  fi
-  if [[ "$cb_gate_rc" -ne 0 ]]; then
-    printf '%s\n' "$cb_gate_out" | sed 's/^/  /' >&2
-    echo "dispatch-family-review: refusing — CB-GATE=blocked (verify-circuit-breaker exit $cb_gate_rc on $cb_gate_manifest). NO provider call was made; escalate instead of re-dispatching (V2-I228 / #228)." >&2
-    exit 3
-  fi
-  echo "dispatch-family-review: CB-GATE=passed — circuit-breaker pre-spend gate cleared ($cb_gate_manifest)"
-else
-  echo "dispatch-family-review: CB-GATE=not-enforced — no governing manifest declared (pass --manifest or --circuit-breaker-manifest to bind the #228 budget before provider spend)"
-fi
 
 # Primary attempt.
 fallback_attempts_json='[]'

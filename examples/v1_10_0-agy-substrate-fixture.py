@@ -59,6 +59,9 @@ def find_bundle_root() -> Path:
 BUNDLE = find_bundle_root()
 ROOT = BUNDLE.parent.parent if BUNDLE.parent.name == "frameworks" else BUNDLE
 DISPATCH = BUNDLE / "scripts" / "dispatch-family-review.sh"
+# V2-I228 (#228), D.2 board correction: a review dispatch MUST name the
+# manifest governing its review-cycle budget.
+CB_GATE_MANIFEST = BUNDLE / "examples" / "cb-gate-within-budget.yaml"
 CLI_PROBE = BUNDLE / "scripts" / "cli-probe.sh"
 VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 PYTHON_SITE = str(Path(yaml.__file__).resolve().parent.parent)
@@ -601,6 +604,15 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
         argv.extend(["--orchestrator-family", orchestrator_family])
     if extra_args:
         argv.extend(extra_args)
+    # V2-I228 (#228), D.2 board correction: an invocation that declares --phase
+    # or --append-receipt is a REVIEW dispatch and MUST name the manifest
+    # governing its review-cycle budget, or the wrapper refuses with exit 64
+    # before any provider call. Applied here rather than at each call site so no
+    # future review-shaped case in this fixture can reintroduce the bypass.
+    if any(a in {"--phase", "--append-receipt"} for a in argv) and not any(
+        a in {"--manifest", "--circuit-breaker-manifest"} for a in argv
+    ):
+        argv.extend(["--circuit-breaker-manifest", str(CB_GATE_MANIFEST)])
     return subprocess.run(
         argv,
         cwd=ROOT,

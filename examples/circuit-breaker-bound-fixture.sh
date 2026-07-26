@@ -204,13 +204,20 @@ gate_repo() {
   } > "$repo/review-board/cbgate-dispatch-intent.yaml"
   cat > "$repo/bin/claude" <<'SH'
 #!/usr/bin/env bash
-# The marker records PROVIDER SPEND, so it is written only on the dispatch
-# path. `--version` / `--help` are local capability probes the wrapper runs
-# before the gate (no prompt, no provider round-trip); counting those would
-# make the assertion below untrue for the wrong reason.
+# TWO markers, because there are two distinct claims to prove.
+#
+#   FIXTURE_PROBE_MARKER    — touched by the LOCAL capability probes
+#                             (`--version` / `--help`). No prompt and no
+#                             provider round-trip, but the untrusted binary
+#                             does execute locally. D.2 codex flagged that the
+#                             gate sat AFTER these; it now sits above CLI
+#                             binary resolution, so this marker must also be
+#                             absent whenever the gate refuses.
+#   FIXTURE_PROVIDER_MARKER — touched only on the dispatch path, i.e. actual
+#                             PROVIDER SPEND.
 case "${1:-}" in
-  --version) echo "claude fake 1.0"; exit 0 ;;
-  --help) echo "'opus'"; echo "'sonnet'"; exit 0 ;;
+  --version) : > "$FIXTURE_PROBE_MARKER"; echo "claude fake 1.0"; exit 0 ;;
+  --help) : > "$FIXTURE_PROBE_MARKER"; echo "'opus'"; echo "'sonnet'"; exit 0 ;;
 esac
 : > "$FIXTURE_PROVIDER_MARKER"
 cat > "$FIXTURE_ARTIFACT_ABS" <<'ART'
@@ -235,25 +242,42 @@ SH
   chmod +x "$repo/bin/claude"
 }
 
-# run_gated <repo> -> sets $grc (wrapper exit), $gout, marker at $repo/PROVIDER-RAN
+# run_gated <repo> [extra wrapper args...] -> sets $grc (wrapper exit), $gout,
+# provider marker at $repo/PROVIDER-RAN, local-probe marker at $repo/PROBE-RAN.
+# With no extra args the invocation is a normal REVIEW dispatch governed by the
+# repo's own cb-manifest.yaml.
 run_gated() {
-  local repo="$1"
+  local repo="$1"; shift
+  local -a gov=(--circuit-breaker-manifest "$repo/review-board/cb-manifest.yaml")
+  local -a receipt=(--append-receipt "$repo/review-board/receipts.yaml")
+  local -a phase=(--phase B.1 --round 1 --template-id 04-review-lens --template-version 1.0.0)
+  # Case switches let the no-manifest / carve-out cases reuse one invocation.
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --no-governing-manifest) gov=() ;;
+      --no-phase)              phase=() ;;
+      --no-receipt)            receipt=() ;;
+      *) break ;;
+    esac
+    shift
+  done
   grc=0
   gout="$( cd "$repo" && \
     FIXTURE_ARTIFACT_ABS="$repo/review-board/cbgate-B.1-peer.md" \
     FIXTURE_PROVIDER_MARKER="$repo/PROVIDER-RAN" \
+    FIXTURE_PROBE_MARKER="$repo/PROBE-RAN" \
     bash "$bundle/scripts/dispatch-family-review.sh" \
-      --family claude --lens peer --phase B.1 --round 1 \
-      --template-id 04-review-lens --template-version 1.0.0 \
+      --family claude --lens peer \
+      "${phase[@]+"${phase[@]}"}" \
       --prompt-file "$repo/review-board/.prompts/p.md" --model auto \
       --dispatch-id cbgate-B.1-peer \
       --artifact-path review-board/cbgate-B.1-peer.md \
       --intent-file "$repo/review-board/cbgate-dispatch-intent.yaml" \
       --result-file "$repo/review-board/cbgate-dispatch-result.yaml" \
-      --append-receipt "$repo/review-board/receipts.yaml" \
+      "${receipt[@]+"${receipt[@]}"}" \
       --artifact-root review-board --adopter-root "$repo" \
-      --circuit-breaker-manifest "$repo/review-board/cb-manifest.yaml" \
-      --cli-binary "$repo/bin/claude" --test-mode 2>&1 )" || grc=$?
+      "${gov[@]+"${gov[@]}"}" \
+      --cli-binary "$repo/bin/claude" --test-mode "$@" 2>&1 )" || grc=$?
 }
 
 gtmp="$(mktemp -d)"
@@ -273,6 +297,15 @@ if [[ ! -e "$gtmp/blocked/PROVIDER-RAN" ]]; then
 else
   fail "provider marker exists — the gate ran AFTER provider spend"
 fi
+# D.2 correction 2 (codex, capability-probe ordering): the gate used to sit
+# AFTER the wrapper's local --version/--help probes, so an exhausted seat still
+# executed the untrusted binary locally before being refused. The gate now sits
+# above CLI binary resolution, so NEITHER marker may appear.
+if [[ ! -e "$gtmp/blocked/PROBE-RAN" ]]; then
+  pass "the binary was not even executed LOCALLY (no --version/--help probe) — the gate precedes the capability probe"
+else
+  fail "local-probe marker exists — the gate still runs after the capability probe"
+fi
 
 # 14b — CONTROL (non-vacuity): the identical invocation against a manifest
 # that is WITHIN budget dispatches, and the marker proves the provider ran.
@@ -289,6 +322,11 @@ if [[ -e "$gtmp/allowed/PROVIDER-RAN" ]]; then
 else
   fail "control: provider never ran, so the marker assertion in 14a proves nothing"
 fi
+if [[ -e "$gtmp/allowed/PROBE-RAN" ]]; then
+  pass "control: the local --version/--help probe DID run — 14a's absent probe marker is meaningful"
+else
+  fail "control: local probe never ran, so the probe-marker assertion in 14a proves nothing"
+fi
 
 # 14c — fail closed: a governing manifest that cannot be evaluated (schema
 # violation) must refuse the dispatch rather than default to permitting it.
@@ -298,6 +336,85 @@ if [[ "$grc" -eq 3 ]] && [[ ! -e "$gtmp/schema/PROVIDER-RAN" ]]; then
   pass "schema-invalid governing manifest fails CLOSED (no provider call)"
 else
   fail "schema-invalid manifest did not fail closed (exit $grc)"
+fi
+
+# ---------------------------------------------------------------------------
+# 15 (D.2 correction, codex P1 — the blocking finding): A GOVERNING MANIFEST IS
+# MANDATORY ON A REVIEW DISPATCH.
+#
+# Before this correction, omitting both manifest flags printed
+# `CB-GATE=not-enforced` and continued into the provider attempt, so #228 was
+# opt-in in practice: any caller could decline the bound, deliberately or
+# through stale orchestration. The adversarial seat reproduced the bypass
+# through THIS repo's own #246 wrapper fixture. Visibility is not enforcement.
+#
+# 15a — MUST FIRE: a review dispatch that names no governing manifest is
+# REFUSED as a usage error, and NEITHER marker appears: no provider call, and
+# the binary is not even executed locally.
+# ---------------------------------------------------------------------------
+gate_repo "$gtmp/nomanifest" "$FX/treadmill-multi-phase-converging.yaml"
+run_gated "$gtmp/nomanifest" --no-governing-manifest
+if [[ "$grc" -eq 64 ]] && grep -qF "CB-GATE=no-governing-manifest" <<<"$gout"; then
+  pass "review dispatch with NO governing manifest is REFUSED (exit 64, CB-GATE=no-governing-manifest)"
+else
+  fail "manifestless review dispatch was not refused (exit $grc)"; echo "$gout" | sed 's/^/      /' | tail -4
+fi
+if [[ ! -e "$gtmp/nomanifest/PROVIDER-RAN" ]]; then
+  pass "the refused manifestless review dispatch made NO provider call (no marker)"
+else
+  fail "manifestless review dispatch reached the provider"
+fi
+if [[ ! -e "$gtmp/nomanifest/PROBE-RAN" ]]; then
+  pass "the refused manifestless review dispatch did not even probe the binary locally"
+else
+  fail "manifestless review dispatch executed the binary locally before refusing"
+fi
+if [[ ! -f "$gtmp/nomanifest/review-board/receipts.yaml" ]]; then
+  pass "the refused manifestless review dispatch wrote no receipt"
+else
+  fail "manifestless review dispatch still produced a receipt"
+fi
+# 15b — CONTROL (non-vacuity): the byte-identical invocation WITH the governing
+# manifest dispatches and produces both markers. Without this, 15a would also
+# pass if the fixture repo were simply broken.
+gate_repo "$gtmp/withmanifest" "$FX/treadmill-multi-phase-converging.yaml"
+run_gated "$gtmp/withmanifest"
+if [[ "$grc" -eq 0 ]] && [[ -e "$gtmp/withmanifest/PROVIDER-RAN" ]] && grep -qF "CB-GATE=passed" <<<"$gout"; then
+  pass "control: the SAME invocation WITH a governing manifest dispatches (exit 0, CB-GATE=passed, provider ran)"
+else
+  fail "control: manifest-bearing invocation did not dispatch (exit $grc) — 15a proves nothing"
+fi
+
+# 15c — THE CARVE-OUT, leg 1. The single manifestless class is
+# NON-REVIEW-DISPATCH: no --phase and no --append-receipt. It is unreachable
+# from a review dispatch because --append-receipt REQUIRES --phase, and --phase
+# REQUIRES a manifest (15a). This leg proves the first half: a receipt cannot be
+# appended without a phase, so "drop --phase to dodge the manifest" also drops
+# the strict-P3 receipt.
+gate_repo "$gtmp/receiptnophase" "$FX/treadmill-multi-phase-converging.yaml"
+run_gated "$gtmp/receiptnophase" --no-governing-manifest --no-phase
+if [[ "$grc" -eq 64 ]] && grep -qF "requires: --phase" <<<"$gout"; then
+  pass "carve-out leg 1: --append-receipt without --phase is a usage error (exit 64) — no receipt without a phase"
+else
+  fail "carve-out leg 1: receipt append without --phase was not refused (exit $grc)"; echo "$gout" | sed 's/^/      /' | tail -4
+fi
+
+# 15d — THE CARVE-OUT, leg 2. A genuine NON-REVIEW-DISPATCH (no --phase, no
+# --append-receipt, no manifest) is permitted and says so — but it writes NO
+# receipt, so it cannot occupy a strict-P3 review-board seat. Combined with
+# 15a + 15c that closes the chain: every route to a strict-P3 receipt passes
+# through --phase, and every --phase passes through a governing manifest.
+gate_repo "$gtmp/nonreview" "$FX/treadmill-multi-phase-converging.yaml"
+run_gated "$gtmp/nonreview" --no-governing-manifest --no-phase --no-receipt
+if [[ "$grc" -eq 0 ]] && grep -qF "CB-GATE=not-applicable" <<<"$gout"; then
+  pass "carve-out leg 2: a NON-REVIEW-DISPATCH proceeds and is labelled CB-GATE=not-applicable"
+else
+  fail "carve-out leg 2: non-review dispatch did not proceed as labelled (exit $grc)"; echo "$gout" | sed 's/^/      /' | tail -4
+fi
+if [[ ! -f "$gtmp/nonreview/review-board/receipts.yaml" ]]; then
+  pass "carve-out leg 2: the NON-REVIEW-DISPATCH wrote NO strict-P3 receipt — it cannot occupy a review-board seat"
+else
+  fail "carve-out leg 2: a manifestless dispatch produced a strict-P3 receipt — the carve-out IS reachable"
 fi
 
 echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"

@@ -268,6 +268,7 @@ set +e
     --intent-file "$repoG/review-board/g-dispatch-intent.yaml" \
     --result-file "$repoG/review-board/g-dispatch-result.yaml" \
     --artifact-root review-board --adopter-root "$repoG" \
+    --circuit-breaker-manifest "$bundle/examples/cb-gate-within-budget.yaml" \
     --expected-cli opencode --cli-binary "$tmp/Gbin/opencode" --test-mode \
     --timeout 1s ) > "$tmp/G.out" 2>&1
 set -e

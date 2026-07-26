@@ -54,6 +54,11 @@ from _fixture_lib import bundle_root, run_expect, sha256_file
 ROOT = bundle_root(__file__)
 DISPATCH = ROOT / "scripts" / "dispatch-family-review.sh"
 VLIFE = ROOT / "scripts" / "verify-lifecycle.sh"
+# V2-I228 (#228), D.2 board correction: a review dispatch (one declaring
+# --phase / --append-receipt) MUST name the manifest governing its review-cycle
+# budget, so this fixture names a real within-budget one rather than
+# demonstrating the opt-in bypass it exists alongside.
+CB_GATE_MANIFEST = ROOT / "examples" / "cb-gate-within-budget.yaml"
 
 DELIVERABLE_ID = "eh9fp"
 DISPATCH_ID = "eh9fp-B.1-peer"
@@ -196,6 +201,7 @@ def run_producer(repo: Path, artifact_abs: Path):
         "--result-file", str(repo / "review-board" / "eh9-dispatch-result.yaml"),
         "--append-receipt", str(repo / "review-board" / "receipts.yaml"),
         "--artifact-root", "review-board", "--adopter-root", str(repo),
+        "--circuit-breaker-manifest", str(CB_GATE_MANIFEST),
         "--cli-binary", str(repo / "bin" / "claude"), "--test-mode",
     ]
     return subprocess.run(

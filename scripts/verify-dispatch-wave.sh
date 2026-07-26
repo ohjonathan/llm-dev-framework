@@ -101,22 +101,40 @@
 # OPEN; it is not claimed here, and #246 must not be closed on this lane alone.
 #
 # The mechanism that would satisfy it under isolation, specified so the
-# follow-up is actionable and does NOT require a shared worktree:
+# follow-up is actionable and does NOT require a shared worktree. The batch id
+# is bound in TWO PHASES, because the D.2 adversarial seat correctly found a
+# sequencing ambiguity in the first draft of this plan: step i listed a
+# "declared batch id" among the digested fields while step iii had the parent
+# assign the shared batch id, which cannot both be true of one digest. The
+# parent is the only writer that can allocate an id binding N seats, so the
+# seat digest must NOT contain it, and the seat must acknowledge the id the
+# parent later assigns:
 #   i.   each seat, BEFORE its first provider call, writes a normalized
-#        dispatch-intent digest (deliverable, phase, round, role, family,
-#        prompt hash, declared batch id) inside its OWN worktree — legal,
-#        because it is that seat's own adopter root;
+#        dispatch-intent digest inside its OWN worktree — legal, because it is
+#        that seat's own adopter root. Digested fields: deliverable, phase,
+#        round, role, family, prompt hash, and — per the D.2 seat's second
+#        point — the TARGET IDENTITY and FRESHNESS this seat is reviewing:
+#        target commit sha, worktree/adopter-root identity, and the digest's
+#        own generation timestamp, so a stale or wrong-target seat cannot be
+#        enrolled in a wave silently. NO batch id appears in this digest
+#        (phase 1 of the binding);
 #   ii.  the parent process runs OUTSIDE every seat root (it owns the
 #        worktrees), so it may read all N digests by filesystem path without
 #        crossing any seat's containment boundary in the wrapper;
 #   iii. the parent normalizes the N digests into ONE canonical parent ledger,
-#        binding each child by digest hash, and assigns the shared batch id it
-#        will pass to every seat as --dispatch-batch-id;
+#        binding each child by digest hash, then ALLOCATES the shared batch id
+#        and passes it to every seat as --dispatch-batch-id (phase 2). Each
+#        seat acknowledges the assigned id and binds it into its own receipt,
+#        so the id is parent-allocated and child-attested rather than
+#        self-declared on either side;
 #   iv.  the parent runs a pre-flight over that ledger (duplicate seat, stale
-#        round, batch-id reuse) and only then releases the seats to dispatch;
+#        round, batch-id reuse, target-commit disagreement, digest older than
+#        the freshness bound) and only then releases the seats to dispatch;
 #   v.   this verifier then adjudicates the completed wave against the same
 #        hash-bound ledger plus the seats' receipts.
-# Steps i-iv are UNIMPLEMENTED. Only step v exists today.
+# Steps i-iv are UNIMPLEMENTED. Only step v exists today. These are
+# requirements for the OPEN implementation, not descriptions of shipped
+# behavior; #246 must not be closed on this lane alone.
 # ---------------------------------------------------------------------------
 #
 # Usage:

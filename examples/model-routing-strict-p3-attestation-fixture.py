@@ -535,6 +535,11 @@ exit 2
             "fixture-template",
             "--template-version",
             "1.0.0",
+            # V2-I228 (#228), D.2 board correction: --phase / --append-receipt
+            # make this a REVIEW dispatch, which must name the manifest
+            # governing its review-cycle budget.
+            "--circuit-breaker-manifest",
+            str(ROOT / "examples" / "cb-gate-within-budget.yaml"),
         ],
         0,
         "wrapper S6a dispatch appends receipt",

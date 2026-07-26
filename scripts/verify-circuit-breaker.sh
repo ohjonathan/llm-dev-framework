@@ -63,16 +63,33 @@
 # the enforcement point in the dispatch wrapper: dispatch-family-review.sh
 # runs this verifier in --gate mode BEFORE the provider invocation and
 # REFUSES to dispatch (exit 3) when the gated scope is exhausted (see
-# `--circuit-breaker-manifest` / `--manifest` there). Honest scope of that
-# gate: it binds every dispatch that declares a governing manifest. A
-# wrapper invocation that declares NO manifest has no recorded round
-# history to bound and is NOT gated — the wrapper prints
-# `circuit-breaker pre-spend gate: NOT ENFORCED (no governing manifest
-# declared)` so the un-gated posture is visible in the run log rather than
-# silently assumed. The bound is also only as honest as the manifest: an
-# operator with write access who deletes past review_rounds entries, or
-# raises a declared budget, reduces it. There is no signature or hash
-# chain over review_rounds; that tamper class is NOT addressed here.
+# `--circuit-breaker-manifest` / `--manifest` there).
+#
+# SCOPE OF THAT GATE (D.2 correction, codex P1 — the manifest is NOT
+# optional). Declaring a governing manifest is MANDATORY on a REVIEW
+# DISPATCH: any wrapper invocation that declares --phase, or that appends a
+# strict-P3 lifecycle receipt via --append-receipt. Supplying neither
+# manifest flag on one is a usage error (exit 64) raised before any provider
+# call AND before the provider binary is executed locally at all. It used to
+# print `CB-GATE=not-enforced` and dispatch anyway, which made this budget
+# caller-optional: any caller could decline the bound, deliberately or
+# through stale orchestration that never learned the flag. Visibility is not
+# enforcement — a bound a caller can silently decline is not a bound.
+#
+# The ONE manifestless class is NON-REVIEW-DISPATCH (no --phase and no
+# --append-receipt): it has no phase, no round and no receipt, so no
+# review-cycle tuple exists for this budget to bound. It cannot be used BY a
+# review dispatch, because --append-receipt requires --phase and --phase
+# requires a governing manifest — so no manifestless invocation can emit a
+# strict-P3 receipt or occupy a receipt-bound review-board seat.
+#
+# The bound remains only as honest as the manifest: an operator with write
+# access who deletes past review_rounds entries, raises a declared budget,
+# or names a manifest recording no history reduces it. There is no signature
+# or hash chain over review_rounds; that tamper class is NOT addressed here
+# and must NOT be represented downstream as tamper-evident proof. What the
+# correction removes is SILENT omission — a caller must now name a governing
+# file, and the path it names is printed alongside CB-GATE=passed.
 #
 # Optional schema (all backward compatible; omit for legacy behavior):
 #   circuit_breaker:

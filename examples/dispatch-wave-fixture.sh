@@ -26,6 +26,14 @@ bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 WAVE="$bundle/scripts/verify-dispatch-wave.sh"
 DISPATCH="$bundle/scripts/dispatch-family-review.sh"
 FX="$bundle/examples/dispatch-wave-fixtures"
+# D.2 board correction (codex P1): a review dispatch (one declaring --phase /
+# --append-receipt) MUST name the manifest governing its #228 review-cycle
+# budget. This fixture's own run_auto_dispatch used to supply neither flag,
+# which is exactly how the adversarial seat reproduced the opt-in bypass
+# through this file. Every wrapper invocation below now names a real,
+# within-budget governing manifest, so this corpus no longer demonstrates the
+# bypass it exists alongside.
+CBGATE="$bundle/examples/cb-gate-within-budget.yaml"
 
 failures=0
 pass() { echo "  PASS $*"; }
@@ -169,6 +177,7 @@ run_auto_dispatch() {
       --result-file "$repo/review-board/wavedemo-dispatch-result.yaml" \
       --append-receipt "$repo/review-board/receipts.yaml" \
       --artifact-root review-board --adopter-root "$repo" \
+      --circuit-breaker-manifest "$CBGATE" \
       --cli-binary "$repo/bin/claude" --test-mode ) >/dev/null 2>&1
 }
 
@@ -221,6 +230,7 @@ gate_out="$( cd "$E" && FIXTURE_ARTIFACT_ABS="$E/review-board/wavedemo-B.1-peer.
     --result-file "$E/review-board/wavedemo-dispatch-result.yaml" \
     --append-receipt "$E/review-board/receipts.yaml" \
     --artifact-root review-board --adopter-root "$E" \
+    --circuit-breaker-manifest "$CBGATE" \
     --cli-binary "$E/bin/claude" 2>&1 )" || gate_rc=$?
 if [[ "$gate_rc" -eq 64 ]] && grep -qF "fixture-only seam and requires --test-mode" <<<"$gate_out"; then
   pass "nonce override without --test-mode is REFUSED (exit 64) — no silent production escape hatch"
