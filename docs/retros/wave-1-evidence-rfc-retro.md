@@ -328,7 +328,7 @@ value is in how precisely it learned to say the "no".
 | **D.6 gate outcome** | **FAILED** — 28 of 29 rows PASSED; row 25 (canonical `blocker-closure`) FAILED; `verify-d6-gate.sh` exits **1** |
 | Post-board correction passes | **2** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 — 4 P1 + 1 P2, all conceded) |
 | Rounds run after the board closed | **0** — no Round 4, no provider dispatched in either correction pass |
-| `verify-all.sh` runs / clean / failed / no-verdict | **8 / 4 / 3 / 1** — every failure in one load-sensitive fixture; all disclosed |
+| `verify-all.sh` runs / clean / failed / no-verdict | **9 / 4 / 4 / 1** — every failure in one load-sensitive fixture; all disclosed |
 | Product code / evidence files changed | 0 / 0 |
 
 ## What worked (with evidence)
@@ -568,9 +568,9 @@ during closeout and retracted in revision 4. **Lesson: posture prose written at
 revision 1 does not automatically get re-read at revision 3.** Reviewers audit the
 claims they are pointed at.
 
-**11. `verify-all.sh` flaked three times under host load; all eight runs are disclosed.**
-`bash scripts/verify-all.sh` was run **eight** times across this lane — five during
-closeout, three more in the post-board correction pass. Every failure was in exactly one
+**11. `verify-all.sh` flaked four times under host load; all nine runs are disclosed.**
+`bash scripts/verify-all.sh` was run **nine** times across this lane — five during
+closeout, four more in the post-board correction pass. Every failure was in exactly one
 fixture — `dispatch-timeout-fixture.sh` — and in no other.
 
 | Run | Tree | 1-min load | Exit | Result |
@@ -582,7 +582,8 @@ fixture — `dispatch-timeout-fixture.sh` — and in no other.
 | 5 | committed `3d6d9be` | ~7.8 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS` first attempt, no re-run |
 | 6 | correction-pass working tree | 17.59 | **n/a — no verdict** | **ABORTED by the orchestrator's own 10-minute tool timeout, not by the suite.** All PASS up to `pre-a-schema-gating-fixture` when killed. Counted as neither a pass nor a failure. |
 | 7 | committed `d3fa910` | 10.55 → 18.71 | **1** | same fixture, case **E** only (`FAIL E helper-signal: rc=143 (want 143) survivor=YES marker=no`); every other check in the suite passed |
-| 8 | committed `d3fa910` (**terminal**) | 16.20 → 14.47 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS`, **zero** `FAIL` lines anywhere. D.6 row 9's evidence. |
+| 8 | committed `d3fa910` (carries every substantive change) | 16.20 → 14.47 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS`, **zero** `FAIL` lines anywhere. D.6 row 9's evidence. |
+| 9 | committed `64c8bc6` (**terminal**) | 19.72 → 46.65 (peak **52.27**) | **1** | same fixture, case **E**, cause printed on stdout: `os.killpg(pgid, signal.SIGKILL)` → `PermissionError: [Errno 1] Operation not permitted`. One assertion; the rest of the suite passed. Load exceeded the **40.13** at which this cause was first captured. |
 
 The fixture was also run standalone five times across the lane. During closeout it
 passed all 12 assertions on the pre-commit tree and again at the committed `132aa73`;
@@ -606,17 +607,31 @@ is the same load-sensitive fixture Lane A disclosed for the same reason.
 **This deliverable's delta cannot affect it:** the delta is markdown and YAML under
 `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/` changed**,
 and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 8, an
-exit-0 run at the terminal correction commit `d3fa910`. The three failures and the one
-aborted run are recorded rather than filtered out. A maintainer re-running
-`verify-all.sh` on a loaded host should expect this class of failure and re-run the named
-fixture standalone on a quiet host before treating it as a regression.
+exit-0 run at `d3fa910`, the commit carrying every substantive change in this lane. The
+four failures and the one aborted run are recorded rather than filtered out. A maintainer
+re-running `verify-all.sh` on a loaded host should expect this class of failure and re-run
+the named fixture standalone on a quiet host before treating it as a regression.
 
-**And if run 8 had failed too, D.6 row 9 would read FAILED.** It would not have been
-passed on the strength of run 5 against an earlier tree. Saying so matters here because
-this is the same lane that rounded `blocker-closure` up (lesson 10); a test row is exactly
-as susceptible.
+**The residual, stated plainly: there is no exit-0 run at the literal terminal commit.**
+Run 9 at `64c8bc6` failed, at load 46–52. D.6 row 9 was therefore **reworded** — it no
+longer claims "passes at the terminal head". It now claims exactly two things, both
+checkable: the suite exits 0 at `d3fa910`, and `64c8bc6` adds nothing but four markdown
+files (`test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z
+"$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"`, exit 0). **Fixing the claim to
+match the evidence is the move; fixing the result to match the claim is the error** — and
+so is leaving a claim the evidence does not carry. A reader who declines the second
+conjunct should treat row 9 as unproven at HEAD; it changes nothing, because the gate is
+already FAILED on row 25.
 
-**Process lesson, not a code lesson:** eight runs of a ~12-minute suite were needed to get
+Row 9 was **not** marked FAILED, and that is a judgment worth defending rather than
+asserting: marking it FAILED would claim the suite fails *on this delta*, which run 8 at
+the substantive commit and the case-migration evidence above both disprove. The regress
+underneath all of this is real — any commit that records a suite run is a commit the run
+predates — and the repo already accepted this exact shape at `58412e3` ("record verify-all
+run 5 at the terminal commit"). The honest handling is to name which commit was verified
+and prove what the later delta contains, which is what row 9 now does.
+
+**Process lesson, not a code lesson:** nine runs of a ~12-minute suite were needed to get
 three clean ones because sibling sessions were saturating the host — and one run was lost
 to the orchestrator's own tool timeout rather than to the suite, which is its own small
 disclosure obligation. A gate whose outcome depends on machine load is a gate that will

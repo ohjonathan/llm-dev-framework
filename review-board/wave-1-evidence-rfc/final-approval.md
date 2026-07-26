@@ -216,7 +216,7 @@ falsification review showed rows 17 and 24 were weaker than they read.
 | 6 | G-blocker-closure-2 (blocker-closure) — the A12 correction is mechanically falsifiable, not merely asserted: a four-signature predicate over the RFC text passes at revision 4 and fails against `0e8146d`, the exact blob the D.5 board reviewed. **Scope of this row, stated because the earlier revision leaned on it too hard:** it proves the *author changed the prose in the specific way claimed*. It does **not** independently verify the corrected design, and it is not closure evidence. | PASSED | command-exit-0 | `python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"` |
 | 7 | G-cardinality-1 (cardinality) — the lifecycle receipt inventory carries exactly the **six** seats that ran: codex peer/peer/verifier and glm adversarial/alignment/verifier across B.1, D.2 and D.5 — three receipts per family, none claiming strict-P3 candidacy. Six receipts across **two** families is not the three distinct non-author families strict-P3 requires. **Read this row only together with rows 26–27**, which bind those six seats to the wrapper's own byte-preserved per-seat output before the count is credited; counting receipts against a merge bound on three fields was the P1-D defect. | PASSED | count-eq | `test "$(grep -c '^  - run_id:' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 6 && test "$(grep -c '^    family: codex$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && test "$(grep -c '^    family: glm$' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml)" = 3 && ! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
 | 8 | G-branch-1 (branch) — the provider-limited fallback lifecycle verifier exits 0 with status `provider_limited_fallback_complete` (NOT `review_pending`, NOT `strict_p3_review_complete`), and template frontmatter remains consistent. | PASSED | command-exit-0 | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh` |
-| 9 | G-test-1 (test) — the full self-conformance suite passes at the terminal head with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset). This lane adds no fixture of its own (RFC N6), so the suite is exercised as a no-regression gate over a docs-and-evidence delta. **Evidence is run 8 at the terminal correction commit `d3fa910`** — exit 0, `dispatch-timeout-fixture: PASS`, zero `FAIL` lines. Runs 6 and 7 at the same tree are disclosed below (one aborted by the orchestrator's own tool timeout, one failed on the load-sensitive fixture only). | PASSED | test-pass | `bash scripts/verify-all.sh` |
+| 9 | G-test-1 (test) — the full self-conformance suite exits 0 with live probes gated off (`LLM_DEV_VERIFY_LIVE_PROBES` unset) **at `d3fa910`, the commit carrying every substantive change in this lane** (run 8: `dispatch-timeout-fixture: PASS`, zero `FAIL` lines) — **and** the only later commit, `64c8bc6`, changes four markdown files and nothing under `scripts/`, which is mechanically demonstrated rather than asserted. This lane adds no fixture of its own (RFC N6), so the suite is a no-regression gate over a docs-and-evidence delta. **The prerequisite is worded to what was actually verified.** An earlier revision said "passes at the terminal head"; no exit-0 run exists at the literal terminal commit — run 9 there failed on the load-sensitive fixture at load **46.65** — so the claim is narrowed to match the evidence instead of the result being adjusted to match the claim. Read the residual under **Row 9 flake disclosure**. | PASSED | test-pass | `bash scripts/verify-all.sh` (run 8, at `d3fa910`) **and** `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` |
 | 10 | Provider-limited lifecycle status token present — the verifier's own stdout carries the literal `status=provider_limited_fallback_complete`, so the fallback outcome is read from verifier output rather than asserted by this gate. | PASSED | grep-match | `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback > "${TMPDIR:-/tmp}/vl-status-i214.log" 2>&1 && grep -qF 'status=provider_limited_fallback_complete' "${TMPDIR:-/tmp}/vl-status-i214.log"` |
 | 11 | Strict-P3 mode mechanically refuses this manifest — the hold on certification is enforced by the verifier, not merely asserted in prose. `--mode strict-p3` exits non-zero and emits `status=manifest_valid`, never `strict_p3_review_complete`. | PASSED | command-exit-nonzero | `! bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode strict-p3` |
 | 12 | No receipt claims strict-P3 candidacy — every receipt is categorised `strict_p3_candidate: false` / `provider_limited_fallback: true`, so no receipt can be mistaken for certifying evidence. | PASSED | grep-empty | `! grep -q 'strict_p3_candidate: true' review-board/wave-1-evidence-rfc/lifecycle-receipts.yaml` |
@@ -338,8 +338,8 @@ F37 attestation. Establishing it required hand-comparing wrapper timestamps — 
 gap Lane A recorded, and further concrete input for #246.
 
 **Row 9 flake disclosure (host load, not the delta).** `bash scripts/verify-all.sh`
-was run **eight** times across this lane — five during the original closeout, three more
-in the post-board correction pass. **All eight are disclosed**, including the three that
+was run **nine** times across this lane — five during the original closeout, four more in
+the post-board correction pass. **All nine are disclosed**, including the four that
 failed and the one that never finished. Every failure was in one fixture —
 `dispatch-timeout-fixture.sh` — and in no other.
 
@@ -352,7 +352,8 @@ failed and the one that never finished. Every failure was in one fixture —
 | 5 | committed `3d6d9be` | ~7.8 | **0** | `verify-all: PASSED`, same two skips — `dispatch-timeout-fixture: PASS` on the first attempt |
 | 6 | working tree of the correction pass | 17.59 | **n/a — no verdict** | **ABORTED by the orchestrator's own 10-minute tool timeout, not by the suite.** It had reached `pre-a-schema-gating-fixture` (all PASS to that point) when it was killed. Recorded as an incomplete run: it is **not** counted as a pass and **not** counted as a failure. |
 | 7 | committed `d3fa910` (correction) | 10.55 → 18.71 | **1** | `verify-all: FAILED: dispatch-timeout-fixture.sh` — case **E** only (`FAIL E helper-signal: rc=143 (want 143) survivor=YES marker=no`). Every other check in the suite passed. |
-| 8 | committed `d3fa910` (correction, **terminal**) | 16.20 → 14.47 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` — `dispatch-timeout-fixture: PASS`, and **zero** `FAIL` lines anywhere in the run. **This is row 9's evidence.** |
+| 8 | committed `d3fa910` (carries every substantive change) | 16.20 → 14.47 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` — `dispatch-timeout-fixture: PASS`, and **zero** `FAIL` lines anywhere in the run. **This is row 9's evidence.** |
+| 9 | committed `64c8bc6` (**terminal**) | 19.72 → 46.65 (peak **52.27**) | **1** | same fixture, case **E**, with the named cause printed: `os.killpg(pgid, signal.SIGKILL)` → `PermissionError: [Errno 1] Operation not permitted` → `FAIL E helper-signal: rc=1 (want 143) survivor=no marker=no`. One assertion; everything else in the suite passed. Load was **higher than the 40.13** at which this same cause was first captured during closeout. |
 
 **Two further standalone reproductions of the fixture during the correction pass, both
 disclosed:**
@@ -382,19 +383,36 @@ This deliverable's delta cannot affect that fixture: the delta is markdown and Y
 under `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/`
 changed**, and nothing under `scripts/` reads any of these files. It is also the same
 load-sensitive fixture Lane A disclosed for the same reason. Row 9's evidence is
-**run 8**, an exit-0 run at the terminal correction commit `d3fa910` in which the fixture
-passed and the suite reported zero `FAIL` lines. (Row 9's evidence was run 5 at `3d6d9be`
-before the correction pass; it is re-based onto run 8 because the tree moved.) The three
-failures and the one aborted run are recorded rather than filtered out, and repeated in
-the Phase E retrospective. A maintainer re-running `verify-all.sh` on a loaded host should
-expect this class of failure and re-run the named fixture standalone on a quiet host
-before treating it as a regression.
+**run 8**, an exit-0 run at `d3fa910` — the commit carrying every substantive change in
+this lane — in which the fixture passed and the suite reported zero `FAIL` lines. (Row 9's
+evidence was run 5 at `3d6d9be` before the correction pass; it is re-based onto run 8
+because the tree moved.) The four failures and the one aborted run are recorded rather
+than filtered out, and repeated in the Phase E retrospective. A maintainer re-running
+`verify-all.sh` on a loaded host should expect this class of failure and re-run the named
+fixture standalone on a quiet host before treating it as a regression.
 
-**What row 9 would say if run 8 had not passed.** It would be marked **FAILED**, like row
-25, with the flake diagnosis attached — not passed on the strength of an earlier run
-against an earlier tree. The gate is already failed; there is nothing to protect by
-rounding a test row up, and rounding up is the specific error this correction pass exists
-to undo.
+**The residual on row 9, stated rather than smoothed over.** There is **no exit-0 run at
+the literal terminal commit `64c8bc6`.** Run 9 there failed, and the host was at load
+46–52 — a regime in which this fixture has already been shown to fail for a reason it
+prints on stdout. The strongest claim the evidence supports is therefore:
+
+1. the suite exits **0** at `d3fa910`, the commit that carries **every substantive change
+   in this lane** (run 8, zero `FAIL` lines); and
+2. `64c8bc6` adds nothing but four markdown files — proven, not asserted, by
+   `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"`, which exits 0.
+
+Row 9's prerequisite is worded to exactly that, which is why it no longer says "passes at
+the terminal head". **A reader who declines the inference in (2) should read row 9 as
+unproven at HEAD** — and should note that it changes nothing about this gate's outcome,
+which is already **FAILED** on row 25.
+
+Two things this deliberately does **not** do. It does not mark row 9 `FAILED`: that would
+assert the suite fails *on this delta*, which is false and which run 8 at the substantive
+commit plus the case-migration evidence below disprove. And it does not claim a terminal-head
+pass it does not have. The regress is real and worth naming — any commit that records a
+suite run is itself a commit the run predates; the repo already accepted exactly this shape
+at `58412e3` ("record verify-all run 5 at the terminal commit"). The honest handling is to
+name which commit was verified and prove what the later delta contains.
 
 Two skips are disclosed rather than counted as passes in every run: `shellcheck` is
 not installed on this host, and the NeuralWatt live probe is opt-in and stayed off
@@ -504,7 +522,8 @@ failed and here is why" without erasing the passing rows is a framework gap wort
 | `bash scripts/verify-re-adjudication.sh …` | **0** | two `blocking` items still pending |
 | `bash scripts/verify-merge-authority.sh --manifest …` | **0** | `recommendation_only` |
 | `bash scripts/verify-gate-categories.sh --manifest …` | **0** | all six categories covered |
-| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0** | All three disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` is row 9's evidence: exit 0, zero `FAIL` lines. Run 7's single failure was the documented load-sensitive `dispatch-timeout-fixture.sh`. |
+| `bash scripts/verify-all.sh` | **run 6: aborted (no verdict) · run 7: 1 · run 8: 0 · run 9: 1** | All four disclosed in the run table below, plus two standalone fixture reproductions. Run 8 at `d3fa910` is row 9's evidence: exit 0, zero `FAIL` lines. Runs 7 and 9 failed only on the documented load-sensitive `dispatch-timeout-fixture.sh` — run 9 at load **46.65**, printing the `os.killpg` / `PermissionError` cause. There is **no exit-0 run at the literal terminal commit**; see the residual note below. |
+| `test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git diff --name-only d3fa910 64c8bc6 -- scripts/)"` | **0** | The delta after the suite-verified commit is four markdown files and nothing under `scripts/` — row 9's second conjunct, proven rather than asserted |
 
 **On the `git diff --check` exit 2.** It is left in the record deliberately. The durable
 repo-level fix would be a recursive `.gitattributes` whitespace exemption for the archival

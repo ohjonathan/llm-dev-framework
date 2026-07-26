@@ -265,7 +265,7 @@ unchanged and not regressed: frontmatter 0, schema 0, provider-limited-fallback 
 all three `verify-family-dispatch --require-complete` bundles 0, historical-receipt-gaps
 0, re-adjudication 0, merge-authority 0, gate-categories 0.
 
-**`verify-all.sh` — three more runs, all disclosed (runs 6, 7, 8 of eight total).**
+**`verify-all.sh` — four more runs, all disclosed (runs 6–9 of nine total).**
 Run **6** was **aborted by the orchestrator's own 10-minute tool timeout at load 17.59**
 — not by the suite; it is recorded as having **no verdict**, neither a pass nor a failure.
 Run **7** at `d3fa910` exited **1** on the documented load-sensitive
@@ -276,9 +276,19 @@ marker=no`), with every other check in the suite passing. Run **8** at `d3fa910`
 evidence. Two standalone fixture reproductions are also disclosed: one failed case E with
 `PermissionError: [Errno 1] Operation not permitted` from `os.killpg`; the next failed
 case **A** while case E **passed** — the failing case moved between back-to-back runs of
-identical code, which is contention, not a regression. Had run 8 failed as well, row 9
-would have been marked **FAILED** rather than carried on run 5's evidence against an
-earlier tree.
+identical code, which is contention, not a regression.
+
+Run **9**, at the second correction commit `64c8bc6`, exited **1** on the same fixture at
+load **46.65** (peak 52.27), printing the cause: `os.killpg` →
+`PermissionError: [Errno 1] Operation not permitted`. So **there is no exit-0 run at the
+literal terminal commit.** D.6 row 9 was reworded rather than rounded: it now claims only
+what is checkable — the suite exits 0 at `d3fa910`, the commit carrying every substantive
+change, **and** `64c8bc6` adds nothing but four markdown files, proven by
+`test -z "$(git diff --name-only d3fa910 64c8bc6 -- . ':(exclude)*.md')" && test -z "$(git
+diff --name-only d3fa910 64c8bc6 -- scripts/)"` (exit 0). It was not marked FAILED,
+because that would assert the suite fails on this delta, which run 8 disproves. A reader
+who declines the second conjunct should treat row 9 as unproven at HEAD — which changes
+nothing, since the gate is already FAILED on row 25.
 
 **Preserved.** `bcf3bbe`, `eee01b3`, `0e8146d` and the whole closeout chain through
 `58412e3` all remain ancestors of HEAD. The corrections are **additive commits**; nothing
