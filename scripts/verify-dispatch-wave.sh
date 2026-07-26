@@ -27,9 +27,97 @@
 #       legacy-unknown      — pre-feature wave; advisory, never a hard fail.
 #   * cross-wave UNIQUENESS: two ledger entries may not share a dispatch_batch_id
 #     (the collision that made sequential runs look concurrent).
-#   * optional reconciliation against a receipts inventory (--receipts): every
-#     declared child must have a matching receipt (batch id + capture id +
-#     timestamps) and vice-versa.
+#   * reconciliation against a receipts inventory (--receipts): every declared
+#     child must have a matching receipt (batch id + capture id + timestamps)
+#     and vice-versa. REQUIRED for a `concurrent` claim (see below); optional
+#     for the other states.
+#
+# ---------------------------------------------------------------------------
+# B.1 CORRECTIONS (2026-07-25) — what the board changed here
+#
+# 1. A `concurrent` claim is now RECEIPT-BOUND (adversarial P1-1). Previously
+#    --receipts was optional for every state, so the overlap proof read
+#    started_at/ended_at straight out of the ledger YAML: a wave that never
+#    overlapped satisfied `latest_start < earliest_end` merely by having
+#    overlapping timestamps written into the ledger. That re-created the
+#    label-only defect #246 exists to remove, one layer down. `concurrent` now
+#    REQUIRES --receipts, requires every child to carry a non-empty
+#    capture_id, and requires each of those capture_ids to be present in the
+#    receipts inventory under the wave's batch id. A wave with no independent
+#    receipt evidence may still be recorded — as authorized-sequential or
+#    legacy-unknown — but it can no longer be CERTIFIED concurrent.
+#    Residual, stated plainly: receipts are written by the seat's own wrapper
+#    process, so a coordinator that fabricates BOTH the ledger and the
+#    receipts consistently still passes. There is no signed or externally
+#    anchored time source in this repo; the check raises the cost from "edit
+#    one YAML" to "forge two independently-written artifacts consistently",
+#    it does not make the claim unforgeable.
+#
+# 2. A NON-ADVANCING CLOCK is no longer read as concurrency (adversarial
+#    P2-4). `overlap_all = latest_start < earliest_end` treated two runs whose
+#    timestamps did not advance (frozen VM, mocked `date`, identical
+#    same-second baselines) as proven-concurrent. For a `concurrent` claim
+#    every child window must now have POSITIVE duration and the child windows
+#    must not be byte-identical to each other. Identical timestamps are the
+#    signature of a clock that did not advance, and a clock that did not
+#    advance cannot evidence two seats being in flight together. Remedy for a
+#    genuinely concurrent wave at 1s timestamp resolution: record sub-second
+#    timestamps, or declare authorized-sequential.
+#
+# 3. The PARENT WINDOW is bound to receipt evidence (adversarial P2-3). The
+#    envelope check used to compare parent.started_at/ended_at only against
+#    other values from the same ledger author, so a fabricated child could be
+#    enveloped by simply writing an early-enough parent start. When receipts
+#    are supplied the envelope is re-checked against RECEIPT-derived child
+#    windows, and (with correction 1) a concurrent wave's children must all be
+#    receipt-backed — so there are no unbacked children left to envelope.
+#    Remaining freedom: a parent window WIDER than reality still passes; there
+#    is no parent-side receipt to bind it to. Documented, not fixed.
+#
+# ---------------------------------------------------------------------------
+# SCOPE OF #246 AS DELIVERED — the parent-owned wave is RE-SCOPED, not shipped
+#
+# Both B.1 seats independently concluded that this lane ships BUILDING BLOCKS
+# for concurrency-by-construction, not the parent-owned wave operation §6 of
+# the brief asks for, and that nothing here runs before the first provider
+# call. That judgment is accepted. What is delivered:
+#
+#   (a) a collision-proof per-invocation wave nonce in the dispatch wrapper,
+#       so separate sequential invocations can never share an auto batch id;
+#   (b) this verifier as a parent-callable primitive that mechanically
+#       adjudicates a wave AFTER the fact, receipt-bound;
+#   (c) cross-wave batch-id uniqueness.
+#
+# What is NOT delivered: a parent-owned dispatcher, cross-worktree ledger
+# transport, and any pre-flight that compares sibling intents BEFORE the first
+# provider call. The blocking constraint is structural, not effort: adopter-root
+# discovery stops at each worktree's own `.git` marker
+# (scripts/_lib/adopter_root.py), and artifact/result paths are realpath-
+# confined to that root by the wrapper's containment checks, so a seat cannot
+# read or write a sibling seat's evidence. Per-seat worktree isolation is
+# MANDATORY as of the maintainer directive of 2026-07-25, so the shared-worktree
+# configuration this design would otherwise need is exactly the one that is no
+# longer permitted. THE PARENT-OWNED-WAVE REQUIREMENT OF #246 THEREFORE REMAINS
+# OPEN; it is not claimed here, and #246 must not be closed on this lane alone.
+#
+# The mechanism that would satisfy it under isolation, specified so the
+# follow-up is actionable and does NOT require a shared worktree:
+#   i.   each seat, BEFORE its first provider call, writes a normalized
+#        dispatch-intent digest (deliverable, phase, round, role, family,
+#        prompt hash, declared batch id) inside its OWN worktree — legal,
+#        because it is that seat's own adopter root;
+#   ii.  the parent process runs OUTSIDE every seat root (it owns the
+#        worktrees), so it may read all N digests by filesystem path without
+#        crossing any seat's containment boundary in the wrapper;
+#   iii. the parent normalizes the N digests into ONE canonical parent ledger,
+#        binding each child by digest hash, and assigns the shared batch id it
+#        will pass to every seat as --dispatch-batch-id;
+#   iv.  the parent runs a pre-flight over that ledger (duplicate seat, stale
+#        round, batch-id reuse) and only then releases the seats to dispatch;
+#   v.   this verifier then adjudicates the completed wave against the same
+#        hash-bound ledger plus the seats' receipts.
+# Steps i-iv are UNIMPLEMENTED. Only step v exists today.
+# ---------------------------------------------------------------------------
 #
 # Usage:
 #   verify-dispatch-wave.sh --ledger <wave-ledger.yaml> [--receipts <receipts.yaml>]
@@ -300,6 +388,36 @@ for i, w in enumerate(waves):
             break
 
     if state == "concurrent":
+        # (a) NON-ADVANCING CLOCK (P2-4): a zero-duration window, or child
+        # windows that are byte-identical to one another, are the signature of
+        # a clock that did not advance — not evidence of two seats in flight
+        # together. Refuse to certify concurrency from it.
+        degenerate = [
+            c.get("capture_id") or f"child[{k}]"
+            for k, (s, e, c) in enumerate(child_windows)
+            if e <= s
+        ]
+        if degenerate:
+            escalate(3)
+            problem(
+                f"{ledger_path}: {label}: wave-nonadvancing-clock — child window(s) "
+                f"{degenerate} have zero (or negative) duration; a window with no "
+                f"elapsed time cannot evidence being in-flight alongside another seat"
+            )
+            continue
+        distinct_windows = {(s.isoformat(), e.isoformat()) for s, e, _ in child_windows}
+        if len(distinct_windows) == 1:
+            escalate(3)
+            problem(
+                f"{ledger_path}: {label}: wave-nonadvancing-clock — all "
+                f"{len(child_windows)} child windows are byte-identical "
+                f"({sorted(distinct_windows)[0]}); a frozen/mocked clock is not "
+                f"distinguishable from concurrency here, so the concurrent claim is "
+                f"refused (record sub-second timestamps, or declare "
+                f"authorized-sequential)"
+            )
+            continue
+        # (b) the mechanical overlap proof itself.
         if not overlap_all:
             escalate(3)
             problem(
@@ -308,6 +426,48 @@ for i, w in enumerate(waves):
                 f"instant (latest_start={latest_start.isoformat()} >= "
                 f"earliest_end={earliest_end.isoformat()}); a concurrent wave must "
                 f"actually overlap, not merely share a batch id"
+            )
+            continue
+        # (c) RECEIPT BINDING (P1-1): the overlap proof must rest on evidence
+        # the ledger author did not write alone.
+        if not receipts_path:
+            escalate(3)
+            problem(
+                f"{ledger_path}: {label}: wave-concurrency-unreceipted — a "
+                f"concurrent claim requires --receipts; without it the overlap "
+                f"proof reads the ledger author's own timestamps, which is the "
+                f"label-only claim #246 exists to remove"
+            )
+            continue
+        missing_caps = [
+            k for k, (_, _, c) in enumerate(child_windows)
+            if not (isinstance(c.get("capture_id"), str) and c["capture_id"].strip())
+        ]
+        if missing_caps:
+            escalate(3)
+            problem(
+                f"{ledger_path}: {label}: wave-concurrency-unreceipted — child(ren) "
+                f"{missing_caps} declare no capture_id, so their timestamps cannot be "
+                f"reconciled against any receipt (an unbacked child must not count "
+                f"toward an overlap proof)"
+            )
+            continue
+        batch_receipt_caps = {
+            (r.get("capture_id") or "").strip()
+            for r in receipts_by_batch.get(bid, [])
+            if isinstance(r.get("capture_id"), str)
+        }
+        unbacked = [
+            c["capture_id"].strip()
+            for _, _, c in child_windows
+            if c["capture_id"].strip() not in batch_receipt_caps
+        ]
+        if unbacked:
+            escalate(3)
+            problem(
+                f"{ledger_path}: {label}: wave-concurrency-unreceipted — child "
+                f"capture_id(s) {unbacked} have no receipt under batch {bid!r}; every "
+                f"child of a concurrent wave must be receipt-backed"
             )
             continue
         print(
@@ -386,6 +546,39 @@ for i, w in enumerate(waves):
                         f"capture {cap!r} {field} ledger={lv.isoformat()} != "
                         f"receipt={rv.isoformat()}"
                     )
+        # PARENT WINDOW vs RECEIPT evidence (P2-3). The envelope above compared
+        # parent.started_at/ended_at only against child timestamps from the same
+        # ledger author. Re-check it against RECEIPT-derived windows: the parent
+        # cannot claim to have started after — or finished before — evidence
+        # written by the seat processes it launched.
+        receipt_starts = [to_dt(r.get("started_at")) for r in wave_receipts]
+        receipt_ends = [to_dt(r.get("ended_at")) for r in wave_receipts]
+        receipt_starts = [v for v in receipt_starts if v is not None]
+        receipt_ends = [v for v in receipt_ends if v is not None]
+        if receipt_starts and receipt_ends:
+            r_min = min(receipt_starts)
+            r_max = max(receipt_ends)
+            if ps > r_min or pe < r_max:
+                escalate(3); recon_ok = False
+                problem(
+                    f"{ledger_path}: {label}: wave-parent-window-receipt-violation — "
+                    f"parent [{ps.isoformat()},{pe.isoformat()}] does not envelope the "
+                    f"RECEIPT-derived child span [{r_min.isoformat()},{r_max.isoformat()}]; "
+                    f"the parent window is self-declared and must at least be consistent "
+                    f"with evidence it did not author"
+                )
+            else:
+                print(
+                    f"verify-dispatch-wave: {label}: parent window corroborated against "
+                    f"receipt-derived child span [{r_min.isoformat()},{r_max.isoformat()}]"
+                )
+        elif state == "concurrent":
+            escalate(3); recon_ok = False
+            problem(
+                f"{ledger_path}: {label}: wave-parent-window-uncorroborated — no receipt "
+                f"under batch {bid!r} carries usable started_at/ended_at, so the parent "
+                f"window rests entirely on the ledger author's own declaration"
+            )
         if recon_ok:
             print(f"verify-dispatch-wave: {label}: receipts reconciled ({len(wave_receipts)} receipt(s))")
 

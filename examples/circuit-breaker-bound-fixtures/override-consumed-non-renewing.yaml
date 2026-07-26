@@ -16,6 +16,9 @@ circuit_breaker:
     reason: "already used on the prior extension; recorded for audit"
     grants_additional_cycles: 1
     consumed: true
+    applies_to:
+      phase: "B.1"
+    authorized_at_completed_cycles: 3
 review_rounds:
   - phase: "B.1"
     round: 1

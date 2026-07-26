@@ -1,0 +1,48 @@
+# V2-I246 / #246 — the parent window must agree with RECEIPT evidence (P2-3).
+#
+# The pre-correction envelope check compared parent.started_at/ended_at only
+# against the ledger's OWN child records, so the parent window was "verified"
+# against values written by the same author. This ledger is internally
+# consistent: the parent window [00:00:00, 00:00:30] envelopes both declared
+# children, both declared children reconcile exactly with their receipts, and
+# every child carries a sequential caveat.
+#
+# The receipts inventory (parent-window-receipt-violation-receipts.yaml) tells
+# a different story: a THIRD receipt exists under this batch id, still running
+# at 00:00:40 — after the parent claims to have finished. A parent cannot
+# finish before a seat that ran under its own batch id.
+#
+# That third receipt carries an EMPTY capture_id, which is what makes this the
+# isolated test of the parent-vs-receipt envelope: capture-id reconciliation
+# deliberately tolerates receipts with no capture_id (a legacy allowance the
+# B.1 adversarial seat flagged as P3-2), so nothing else in the verifier
+# notices it. Binding the parent window to receipt-derived timestamps closes
+# that gap for anything that falls outside the declared parent window.
+#
+# Expected: exit 3, "wave-parent-window-receipt-violation".
+dispatch_waves:
+  - dispatch_batch_id: "wave-pwrv-B.1-r1-20260724T000000Z-pw1234"
+    deliverable_id: "pwrv"
+    phase: "B.1"
+    declared_execution_state: authorized-sequential
+    expected_seats:
+      - {role: peer, family: claude-sonnet}
+      - {role: adversarial, family: gemini}
+    parent:
+      started_at: "2026-07-24T00:00:00Z"
+      ended_at: "2026-07-24T00:00:30Z"
+    children:
+      - capture_id: "pwrv-B.1-peer"
+        role: peer
+        family: claude-sonnet
+        started_at: "2026-07-24T00:00:00Z"
+        ended_at: "2026-07-24T00:00:20Z"
+        sequential_dispatch_caveat:
+          reason: "route capacity — seats run one at a time"
+      - capture_id: "pwrv-B.1-adv"
+        role: adversarial
+        family: gemini
+        started_at: "2026-07-24T00:00:21Z"
+        ended_at: "2026-07-24T00:00:25Z"
+        sequential_dispatch_caveat:
+          reason: "route capacity — seats run one at a time"

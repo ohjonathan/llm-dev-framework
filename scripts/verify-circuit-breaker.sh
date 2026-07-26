@@ -11,32 +11,92 @@
 # UNBOUNDED new-blocker treadmill — a review loop that surfaces ALL-NEW
 # blocker IDs every round has zero overlap and was therefore mislabeled
 # "quiescent / converging" forever, letting diminishing-value iterations
-# masquerade as progress. This verifier now enforces a machine-actionable
-# bound BEFORE the next provider spend:
+# masquerade as progress. This verifier enforces THREE machine-actionable
+# bounds:
 #
-#   * review-cycle budget — completed review cycles per tuple (default 3,
-#     the playbook 3-round ceiling; "no Round 4"). New blocker IDs CANNOT
-#     reset it: the counter is the number of recorded rounds, not a
-#     function of which IDs changed.
+#   * review-cycle budget — completed review cycles per (phase, role,
+#     family) tuple (default 3, the playbook 3-round ceiling; "no Round
+#     4"). New blocker IDs CANNOT reset it: the counter is the number of
+#     recorded rounds, not a function of which IDs changed.
 #   * attempt budget — completed cycles + failed_calls + aborted_calls +
 #     no_verdict_attempts per tuple (default 2 × review-cycle budget).
-#   * human override — EXACTLY ONE narrow, attributable, NON-RENEWING
-#     override may raise both budgets once (see `circuit_breaker`).
+#   * TREADMILL budget (B.1 correction, 2026-07-25) — the per-tuple
+#     counters above are keyed on (phase, role, family), so ROTATING the
+#     tuple key resets them: the B.1 peer seat demonstrated one
+#     semantically identical blocker renamed and re-assigned successively
+#     to B.1 → B.2 → D.2 → D.5 → E.1, five one-round tuples, each
+#     "within budget / next dispatch permitted", exit 0. The treadmill
+#     budget closes that: it counts CONSECUTIVE UNRESOLVED REVIEW CYCLES
+#     DELIVERABLE-WIDE, with phase/role/family NOT in the key, so no
+#     rotation of any of those dimensions can reset it.
+#       - a review cycle is a (phase, round) group (sibling seats of the
+#         same round collapse into ONE cycle — a 2-seat round is not 2
+#         cycles);
+#       - a cycle is UNRESOLVED if any of its entries still carries
+#         preserved_blocker_ids;
+#       - the counter is the TRAILING run of unresolved cycles in document
+#         order. A CONVERGED cycle (every entry 0 unresolved) RESETS it to
+#         zero, so legitimate multi-phase progress — converge B.1, move to
+#         B.2, converge, move to D.2 — never accumulates. Only an
+#         unresolved loop that never converges accumulates, which is
+#         exactly the treadmill #228 exists to bound.
+#       - default budget = review_cycle_budget; override with
+#         circuit_breaker.treadmill_cycle_budget.
+#       - a SECOND treadmill counter bounds seat fan-out inside the streak:
+#         sibling seats collapse into one cycle (correctly — a 2-seat round
+#         is one round), so a rotation that never advances the round number
+#         and instead rotates role/family forever would sit at one cycle.
+#         treadmill_attempt_budget bounds the streak's total seat-attempts
+#         (entries + failed/aborted/no-verdict calls); default
+#         treadmill_cycle_budget × review_cycle_budget (9 by default), which
+#         leaves an ordinary 3-or-4-seat board with two unresolved rounds
+#         inside budget while an unbounded seat rotation exhausts.
 #
 # A tuple whose LATEST round has zero preserved_blocker_ids has CONVERGED
 # (clean terminal) and is never exhausted. A tuple at/over budget whose
 # latest round still carries unresolved blockers is EXHAUSTED — a NONZERO,
 # machine-actionable terminal state (do NOT dispatch again; escalate).
 #
+# WHERE THE BOUND BINDS (claim scope — B.1 correction). This script is a
+# pure analyzer: it reads YAML, prints state, and exits. By itself it
+# spends nothing and blocks nothing. The bound becomes PRE-SPEND only at
+# the enforcement point in the dispatch wrapper: dispatch-family-review.sh
+# runs this verifier in --gate mode BEFORE the provider invocation and
+# REFUSES to dispatch (exit 3) when the gated scope is exhausted (see
+# `--circuit-breaker-manifest` / `--manifest` there). Honest scope of that
+# gate: it binds every dispatch that declares a governing manifest. A
+# wrapper invocation that declares NO manifest has no recorded round
+# history to bound and is NOT gated — the wrapper prints
+# `circuit-breaker pre-spend gate: NOT ENFORCED (no governing manifest
+# declared)` so the un-gated posture is visible in the run log rather than
+# silently assumed. The bound is also only as honest as the manifest: an
+# operator with write access who deletes past review_rounds entries, or
+# raises a declared budget, reduces it. There is no signature or hash
+# chain over review_rounds; that tamper class is NOT addressed here.
+#
 # Optional schema (all backward compatible; omit for legacy behavior):
 #   circuit_breaker:
 #     review_cycle_budget: 3          # int ≥1 (default 3)
 #     attempt_budget: 6               # int ≥1 (default 2×review_cycle_budget)
+#     treadmill_cycle_budget: 3       # int ≥1 (default review_cycle_budget)
+#     treadmill_attempt_budget: 9     # int ≥1 (default treadmill × cycle budget)
 #     human_override:                 # AT MOST ONE mapping
 #       authorized_by: "operator-2026-07-24"   # required non-empty
 #       reason: "one narrow, attributable extension"  # required non-empty
-#       grants_additional_cycles: 1   # int ≥1
-#       consumed: false               # true => already spent (non-renewing)
+#       grants_additional_cycles: 1   # int, 1..review_cycle_budget (CAPPED)
+#       applies_to:                   # REQUIRED — exactly ONE tuple
+#         phase: "B.1"                #   required non-empty
+#         role: "peer"                #   optional (default: any role)
+#         family: "codex"             #   optional (default: any family)
+#       authorized_at_completed_cycles: 3   # REQUIRED int ≥1 — the tuple's
+#                                     # recorded cycle count when the override
+#                                     # was authorized. The grant window is
+#                                     # [n, n+grants); once the tuple records
+#                                     # n+grants cycles the verifier itself
+#                                     # retires the override (non-renewing IN
+#                                     # STATE — rerunning the verifier against
+#                                     # the same manifest can never re-grant).
+#       consumed: false               # true => already spent (grants 0)
 #   review_rounds:
 #     - phase: "B.1"
 #       role: "peer"                  # optional; default "" (phase-only tuple)
@@ -46,6 +106,18 @@
 #       failed_calls: 0               # optional int ≥0
 #       aborted_calls: 0              # optional int ≥0
 #       no_verdict_attempts: 0        # optional int ≥0
+#
+# Usage:
+#   verify-circuit-breaker.sh [paths...]
+#   verify-circuit-breaker.sh --gate-phase B.1 [--gate-role peer]
+#                             [--gate-family codex] <manifest>
+#
+# --gate-phase enables GATE mode (used by the wrapper's pre-spend gate):
+# exit 3 is driven ONLY by (a) the deliverable-wide treadmill bound, or
+# (b) exhaustion of a tuple that covers the gated (phase, role, family) —
+# a tuple declared phase-only covers every seat in that phase. Exhaustion
+# of an unrelated tuple is still reported but does not block the gated
+# dispatch. Schema/read failures still fail closed (1/2).
 #
 # Inputs: one or more YAML paths. Default (no args): the two bundled
 # example manifests.
@@ -63,10 +135,38 @@ set -euo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
-if [[ $# -eq 0 ]]; then
-  set -- \
-    "$bundle/manifest/example-manifest.yaml" \
+gate_phase=""
+gate_role=""
+gate_family=""
+paths=()
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --gate-phase)  shift; gate_phase="${1:-}" ;;
+    --gate-role)   shift; gate_role="${1:-}" ;;
+    --gate-family) shift; gate_family="${1:-}" ;;
+    -h|--help)
+      grep '^#' "${BASH_SOURCE[0]}" | sed 's/^# \{0,1\}//'
+      exit 0
+      ;;
+    --*)
+      echo "verify-circuit-breaker: unknown argument: $1" >&2
+      exit 1
+      ;;
+    *) paths+=("$1") ;;
+  esac
+  shift || true
+done
+
+if [[ -n "$gate_role$gate_family" && -z "$gate_phase" ]]; then
+  echo "verify-circuit-breaker: --gate-role/--gate-family require --gate-phase" >&2
+  exit 1
+fi
+
+if [[ ${#paths[@]} -eq 0 ]]; then
+  paths=(
+    "$bundle/manifest/example-manifest.yaml"
     "$bundle/manifest/example-user-facing-manifest.yaml"
+  )
 fi
 
 if ! command -v python3 >/dev/null 2>&1; then
@@ -74,18 +174,22 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-python3 - "$@" <<'PY'
+python3 - "$gate_phase" "$gate_role" "$gate_family" "${paths[@]}" <<'PY'
 import sys
 import yaml
-from collections import defaultdict
+from collections import defaultdict, OrderedDict
 
-paths = sys.argv[1:]
+gate_phase, gate_role, gate_family = sys.argv[1:4]
+paths = sys.argv[4:]
+gate_mode = bool(gate_phase)
+
 overall_rc = 0            # 0 pass, 1 schema, 2 dep/read, 3 exhausted
 total_rounds = 0
 total_fires = 0
 total_quiescent = 0
 total_converged = 0
 total_exhausted = 0
+out_of_scope_exhausted = 0
 
 DEFAULT_CYCLE_BUDGET = 3  # playbook 3-round ceiling ("no Round 4")
 
@@ -107,10 +211,34 @@ def _pos_int(value):
     return isinstance(value, int) and not isinstance(value, bool) and value >= 1
 
 
+def tuple_label(key):
+    phase, role, family = key
+    return phase if not (role or family) else f"{phase}[{role or '-'}/{family or '-'}]"
+
+
+def gate_covers(key):
+    """True when tuple `key` governs the gated (phase, role, family).
+
+    A tuple that declares no role/family is phase-only and therefore covers
+    every seat in that phase; a tuple that names a role/family covers only
+    that seat.
+    """
+    phase, role, family = key
+    if phase != gate_phase:
+        return False
+    if role and gate_role and role != gate_role:
+        return False
+    if family and gate_family and family != gate_family:
+        return False
+    return True
+
+
 def validate_circuit_breaker_block(path, cb):
-    """Return (cycle_budget, attempt_budget, override_grant) or None on a
-    schema violation (which sets overall_rc=1). Enforces EXACTLY ONE
-    attributable, non-renewing human override."""
+    """Return a budgets dict or None on a schema violation (sets rc=1).
+
+    Enforces EXACTLY ONE attributable, CAPPED, SINGLE-TUPLE override whose
+    grant window is pinned to recorded history (non-renewing in state).
+    """
     if not isinstance(cb, dict):
         print(f"verify-circuit-breaker: {path}: circuit_breaker must be a mapping", file=sys.stderr)
         escalate_rc(1)
@@ -130,8 +258,22 @@ def validate_circuit_breaker_block(path, cb):
         else:
             print(f"verify-circuit-breaker: {path}: circuit_breaker.attempt_budget must be integer ≥ 1", file=sys.stderr)
             ok = False
+    treadmill_budget = cycle_budget
+    if "treadmill_cycle_budget" in cb:
+        if _pos_int(cb["treadmill_cycle_budget"]):
+            treadmill_budget = cb["treadmill_cycle_budget"]
+        else:
+            print(f"verify-circuit-breaker: {path}: circuit_breaker.treadmill_cycle_budget must be integer ≥ 1", file=sys.stderr)
+            ok = False
+    treadmill_attempt_budget = treadmill_budget * cycle_budget
+    if "treadmill_attempt_budget" in cb:
+        if _pos_int(cb["treadmill_attempt_budget"]):
+            treadmill_attempt_budget = cb["treadmill_attempt_budget"]
+        else:
+            print(f"verify-circuit-breaker: {path}: circuit_breaker.treadmill_attempt_budget must be integer ≥ 1", file=sys.stderr)
+            ok = False
 
-    override_grant = 0
+    override = None
     ov = cb.get("human_override")
     if ov is not None:
         # Exactly one override: a list of overrides is rejected outright —
@@ -152,20 +294,78 @@ def validate_circuit_breaker_block(path, cb):
             if not (isinstance(reason, str) and reason.strip()):
                 print(f"verify-circuit-breaker: {path}: human_override.reason must be a non-empty string (override must be narrow + attributable)", file=sys.stderr)
                 ok = False
+            # CAPPED: an uncapped grant is not a "narrow" extension — the
+            # B.1 peer seat granted itself 1,000,000 cycles through this
+            # field. One override may at most double the base ceiling.
             if not _pos_int(grants):
                 print(f"verify-circuit-breaker: {path}: human_override.grants_additional_cycles must be integer ≥ 1", file=sys.stderr)
                 ok = False
+            elif grants > cycle_budget:
+                print(
+                    f"verify-circuit-breaker: {path}: human_override.grants_additional_cycles "
+                    f"must be ≤ review_cycle_budget ({cycle_budget}) — a single narrow override "
+                    f"may not grant {grants} cycles (uncapped grants defeat the bound)",
+                    file=sys.stderr,
+                )
+                ok = False
+            # SINGLE-TUPLE: without applies_to, one override block raised the
+            # budget for EVERY tuple in the manifest (effect = N × grant).
+            applies_to = ov.get("applies_to")
+            ov_key = None
+            if not isinstance(applies_to, dict):
+                print(
+                    f"verify-circuit-breaker: {path}: human_override.applies_to must be a mapping "
+                    f"naming exactly one tuple (phase, optional role, optional family) — an "
+                    f"override without a tuple scope broadcasts to every tuple in the manifest",
+                    file=sys.stderr,
+                )
+                ok = False
+            else:
+                ov_phase = applies_to.get("phase")
+                ov_role = applies_to.get("role", "") or ""
+                ov_family = applies_to.get("family", "") or ""
+                if not (isinstance(ov_phase, str) and ov_phase.strip()):
+                    print(f"verify-circuit-breaker: {path}: human_override.applies_to.phase must be a non-empty string", file=sys.stderr)
+                    ok = False
+                elif not (isinstance(ov_role, str) and isinstance(ov_family, str)):
+                    print(f"verify-circuit-breaker: {path}: human_override.applies_to.role/family must be strings", file=sys.stderr)
+                    ok = False
+                else:
+                    ov_key = (ov_phase, ov_role, ov_family)
+            # NON-RENEWING IN STATE: the grant window is pinned to recorded
+            # history, so the verifier retires the override itself instead of
+            # trusting operator bookkeeping on `consumed`.
+            authorized_at = ov.get("authorized_at_completed_cycles")
+            if not _pos_int(authorized_at):
+                print(
+                    f"verify-circuit-breaker: {path}: human_override.authorized_at_completed_cycles "
+                    f"must be integer ≥ 1 (the tuple's recorded cycle count at authorization; it "
+                    f"pins the grant window so a re-run cannot re-grant)",
+                    file=sys.stderr,
+                )
+                ok = False
             consumed = ov.get("consumed", False)
-            if consumed is True:
-                # Non-renewing: a spent override cannot buy more budget.
-                print(f"verify-circuit-breaker: {path}: human_override already consumed — non-renewing, grants 0 additional cycles")
-                override_grant = 0
-            elif ok:
-                override_grant = grants
+            if not isinstance(consumed, bool):
+                print(f"verify-circuit-breaker: {path}: human_override.consumed must be a boolean", file=sys.stderr)
+                ok = False
+            if ok:
+                override = {
+                    "key": ov_key,
+                    "grants": grants,
+                    "authorized_at": authorized_at,
+                    "consumed": consumed,
+                    "authorized_by": authorized_by,
+                }
     if not ok:
         escalate_rc(1)
         return None
-    return cycle_budget, attempt_budget, override_grant
+    return {
+        "cycle_budget": cycle_budget,
+        "attempt_budget": attempt_budget,
+        "treadmill_budget": treadmill_budget,
+        "treadmill_attempt_budget": treadmill_attempt_budget,
+        "override": override,
+    }
 
 
 for path in paths:
@@ -183,17 +383,19 @@ for path in paths:
         budgets = validate_circuit_breaker_block(path, cb_block)
         if budgets is None:
             continue
-        cycle_budget, attempt_budget, override_grant = budgets
     else:
-        cycle_budget, attempt_budget, override_grant = DEFAULT_CYCLE_BUDGET, 2 * DEFAULT_CYCLE_BUDGET, 0
-    eff_cycle_budget = cycle_budget + override_grant
-    eff_attempt_budget = attempt_budget + override_grant
-    if override_grant:
-        print(
-            f"verify-circuit-breaker: {path}: human override active — budgets raised "
-            f"by {override_grant} (cycle {cycle_budget}→{eff_cycle_budget}, "
-            f"attempt {attempt_budget}→{eff_attempt_budget})"
-        )
+        budgets = {
+            "cycle_budget": DEFAULT_CYCLE_BUDGET,
+            "attempt_budget": 2 * DEFAULT_CYCLE_BUDGET,
+            "treadmill_budget": DEFAULT_CYCLE_BUDGET,
+            "treadmill_attempt_budget": DEFAULT_CYCLE_BUDGET * DEFAULT_CYCLE_BUDGET,
+            "override": None,
+        }
+    cycle_budget = budgets["cycle_budget"]
+    attempt_budget = budgets["attempt_budget"]
+    treadmill_budget = budgets["treadmill_budget"]
+    treadmill_attempt_budget = budgets["treadmill_attempt_budget"]
+    override = budgets["override"]
 
     rounds = m.get("review_rounds") or []
     if not rounds:
@@ -267,9 +469,112 @@ for path in paths:
         key = (entry["phase"], (entry.get("role") or ""), (entry.get("family") or ""))
         by_tuple[key].append(entry)
 
+    # The override's applies_to must name a tuple the manifest records, and
+    # its authorized_at point must not be in that tuple's future — a grant
+    # pinned to history that does not exist is not attributable to anything.
+    if override is not None and override["key"] is not None:
+        ov_key = override["key"]
+        recorded = len(by_tuple.get(ov_key, []))
+        if recorded == 0:
+            print(
+                f"verify-circuit-breaker: {path}: human_override.applies_to "
+                f"{tuple_label(ov_key)} names a tuple with no recorded review_rounds",
+                file=sys.stderr,
+            )
+            escalate_rc(1)
+            continue
+        if override["authorized_at"] > recorded:
+            print(
+                f"verify-circuit-breaker: {path}: human_override.authorized_at_completed_cycles="
+                f"{override['authorized_at']} exceeds the {recorded} cycle(s) recorded for "
+                f"{tuple_label(ov_key)} — an override cannot be authorized against unrecorded history",
+                file=sys.stderr,
+            )
+            escalate_rc(1)
+            continue
+
+    # --- Per-tuple effective budgets. The override raises the budget of the
+    # ONE tuple it names and no other (it used to raise every tuple's), and
+    # only inside its pinned window [n, n+grants). ---
+    tuple_delta = {}
+    override_note = None
+    if override is not None:
+        ov_key = override["key"]
+        recorded = len(by_tuple.get(ov_key, []))
+        grants = override["grants"]
+        n = override["authorized_at"]
+        if override["consumed"]:
+            override_note = (
+                f"verify-circuit-breaker: {path}: human_override already consumed — "
+                f"non-renewing, grants 0 additional cycles"
+            )
+        elif recorded >= n + grants:
+            # Verifier-enforced non-renewal: the window closed in recorded
+            # history, so re-running this verifier can never re-grant it.
+            override_note = (
+                f"verify-circuit-breaker: {path}: human_override SPENT — grant window "
+                f"[{n},{n + grants}) closed by recorded history ({recorded} cycle(s) on "
+                f"{tuple_label(ov_key)}); grants 0 further cycles (non-renewing in state)"
+            )
+        else:
+            delta = max(0, (n + grants) - cycle_budget)
+            if delta == 0:
+                override_note = (
+                    f"verify-circuit-breaker: {path}: human_override authorized at "
+                    f"{n} cycle(s) — inside the base budget ({cycle_budget}); no effect"
+                )
+            else:
+                tuple_delta[ov_key] = delta
+                override_note = (
+                    f"verify-circuit-breaker: {path}: human override active for tuple "
+                    f"{tuple_label(ov_key)} ONLY — budgets raised by {delta} "
+                    f"(cycle {cycle_budget}→{cycle_budget + delta}, attempt "
+                    f"{attempt_budget}→{attempt_budget + delta}), window [{n},{n + grants})"
+                )
+    if override_note:
+        print(override_note)
+
+    # --- TREADMILL accounting (deliverable-wide; phase/role/family are NOT
+    # in the key, so rotating any of them cannot reset it). ---
+    cycle_groups = OrderedDict()
+    for entry in rounds:
+        gkey = (entry["phase"], entry["round"])
+        cycle_groups.setdefault(gkey, []).append(entry)
+    group_seq = [
+        (gkey, any(len(e["preserved_blocker_ids"]) > 0 for e in entries), entries)
+        for gkey, entries in cycle_groups.items()
+    ]
+    streak = []
+    for gkey, unresolved, entries in reversed(group_seq):
+        if not unresolved:
+            break
+        streak.append((gkey, entries))
+    streak.reverse()
+    treadmill_cycles = len(streak)
+    streak_tuples = sorted({
+        (e["phase"], (e.get("role") or ""), (e.get("family") or ""))
+        for _, entries in streak
+        for e in entries
+    })
+    treadmill_attempts = 0
+    for _, entries in streak:
+        for e in entries:
+            treadmill_attempts += 1
+            treadmill_attempts += e.get("failed_calls", 0) or 0
+            treadmill_attempts += e.get("aborted_calls", 0) or 0
+            treadmill_attempts += e.get("no_verdict_attempts", 0) or 0
+    # The override extends the treadmill bound ONLY when the entire trailing
+    # streak belongs to the single tuple it names — otherwise a one-tuple
+    # grant would silently buy a multi-tuple rotation.
+    eff_treadmill_budget = treadmill_budget
+    eff_treadmill_attempt_budget = treadmill_attempt_budget
+    if tuple_delta and streak_tuples and set(streak_tuples) == set(tuple_delta):
+        delta_only = list(tuple_delta.values())[0]
+        eff_treadmill_budget = treadmill_budget + delta_only
+        eff_treadmill_attempt_budget = treadmill_attempt_budget + delta_only
+
     for key, entries in sorted(by_tuple.items(), key=lambda kv: kv[0]):
-        phase, role, family = key
-        label = phase if not (role or family) else f"{phase}[{role or '-'}/{family or '-'}]"
+        label = tuple_label(key)
         entries.sort(key=lambda e: e["round"])
 
         # Detect duplicate round numbers within a tuple.
@@ -288,6 +593,9 @@ for path in paths:
             continue
 
         total_rounds += len(entries)
+        delta = tuple_delta.get(key, 0)
+        eff_cycle_budget = cycle_budget + delta
+        eff_attempt_budget = attempt_budget + delta
 
         # --- BOUND accounting (V2-I228): counts are structural, so all-new
         # blocker IDs cannot reset them. ---
@@ -346,14 +654,19 @@ for path in paths:
 
         if exhausted_reason:
             total_exhausted += 1
-            escalate_rc(3)
+            in_scope = (not gate_mode) or gate_covers(key)
+            if in_scope:
+                escalate_rc(3)
+            else:
+                out_of_scope_exhausted += 1
             # Machine-actionable, stable, greppable terminal line.
             print(
-                f"verify-circuit-breaker: {path}: CB-STATE=exhausted "
+                f"verify-circuit-breaker: {path}: CB-STATE=exhausted scope=tuple "
                 f"tuple={label} reason={exhausted_reason} "
                 f"completed_cycles={completed_cycles} cycle_budget={eff_cycle_budget} "
                 f"attempts={attempts} attempt_budget={eff_attempt_budget} "
                 f"unresolved_blockers={latest_unresolved} "
+                f"gated={'yes' if in_scope else 'no'} "
                 f"action=escalate-do-not-redispatch",
                 file=sys.stderr,
             )
@@ -362,10 +675,59 @@ for path in paths:
                 f"verify-circuit-breaker: {path}: tuple {label}: within budget — "
                 f"{completed_cycles}/{eff_cycle_budget} cycle(s), "
                 f"{attempts}/{eff_attempt_budget} attempt(s), "
-                f"{latest_unresolved} unresolved blocker(s) (next dispatch permitted)"
+                f"{latest_unresolved} unresolved blocker(s) (per-tuple budget permits next dispatch)"
             )
 
+    # --- TREADMILL decision (always in gate scope: it is deliverable-wide,
+    # and rotating phase/role/family is exactly what it exists to catch). ---
+    treadmill_reason = None
+    if treadmill_cycles >= eff_treadmill_budget:
+        treadmill_reason = "treadmill-budget"
+    elif treadmill_attempts >= eff_treadmill_attempt_budget:
+        treadmill_reason = "treadmill-attempt-budget"
+    if treadmill_reason:
+        total_exhausted += 1
+        escalate_rc(3)
+        phases = [gkey[0] for gkey, _ in streak]
+        print(
+            f"verify-circuit-breaker: {path}: CB-STATE=exhausted scope=treadmill "
+            f"reason={treadmill_reason} "
+            f"unresolved_cycles={treadmill_cycles} treadmill_budget={eff_treadmill_budget} "
+            f"treadmill_attempts={treadmill_attempts} "
+            f"treadmill_attempt_budget={eff_treadmill_attempt_budget} "
+            f"distinct_tuples={len(streak_tuples)} "
+            f"cycles={'>'.join(f'{p}/r{r}' for p, r in [g for g, _ in streak])} "
+            f"phases_in_streak={phases} "
+            f"gated=yes action=escalate-do-not-redispatch",
+            file=sys.stderr,
+        )
+        print(
+            f"verify-circuit-breaker: {path}: treadmill bound — {treadmill_cycles} "
+            f"CONSECUTIVE unresolved review cycle(s) / {treadmill_attempts} seat-attempt(s) "
+            f"across {len(streak_tuples)} tuple(s) with no convergence; rotating "
+            f"phase/role/family does NOT reset this counter",
+            file=sys.stderr,
+        )
+    elif treadmill_cycles:
+        print(
+            f"verify-circuit-breaker: {path}: treadmill within budget — "
+            f"{treadmill_cycles}/{eff_treadmill_budget} consecutive unresolved cycle(s), "
+            f"{treadmill_attempts}/{eff_treadmill_attempt_budget} seat-attempt(s) "
+            f"across {len(streak_tuples)} tuple(s)"
+        )
+    else:
+        print(
+            f"verify-circuit-breaker: {path}: treadmill clear — the latest review "
+            f"cycle converged (0/{eff_treadmill_budget} consecutive unresolved cycles)"
+        )
+
 if overall_rc in (0, 3):
+    if gate_mode:
+        print(
+            f"verify-circuit-breaker: gate scope="
+            f"{gate_phase}[{gate_role or '-'}/{gate_family or '-'}] "
+            f"(out-of-scope exhausted tuples: {out_of_scope_exhausted} — not gating)"
+        )
     print(
         f"verify-circuit-breaker: summary "
         f"(rounds analyzed: {total_rounds}; stagnation fires: {total_fires}; "

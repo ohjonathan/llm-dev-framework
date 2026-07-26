@@ -2142,6 +2142,14 @@ echo
 # is detected and halts (exit 3) instead of silently "converging"; new blocker
 # IDs cannot reset the review-cycle/attempt budgets; and exactly one narrow,
 # attributable, non-renewing human override extends the budget once.
+#
+# B.1 board corrections also covered here: rotating phase (B.1→B.2→D.2→D.5→
+# E.1) or role/family no longer resets the budget (treadmill bound); the
+# override is single-tuple, capped and self-retiring; and the bound is
+# PRE-SPEND — the corpus drives the real dispatch wrapper provider-free and
+# asserts that an exhausted manifest blocks the dispatch with the provider
+# binary never executed, with a within-budget control proving that assertion
+# is meaningful.
 echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
 if bash "$bundle/examples/circuit-breaker-bound-fixture.sh"; then
   :
@@ -2156,6 +2164,13 @@ echo
 # parent-window / receipt reconciliation gaps fire) AND drives the real
 # dispatch-family-review.sh (provider-free) to prove separate sequential
 # invocations no longer share an auto dispatch_batch_id.
+#
+# B.1 board corrections also covered here: a `concurrent` claim is refused
+# unless it is receipt-bound; identical / zero-duration ("clock did not
+# advance") windows are refused as proof of overlap; the parent window is
+# cross-checked against receipt-derived timestamps; and the fixture-only wave
+# nonce seam is refused outside --test-mode, so it can no longer silently
+# reproduce the collision #246 removes.
 echo "::: dispatch-wave-fixture.sh (V2-I246) :::"
 if bash "$bundle/examples/dispatch-wave-fixture.sh"; then
   :

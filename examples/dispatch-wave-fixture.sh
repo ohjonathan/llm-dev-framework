@@ -64,8 +64,29 @@ assert_wave() {
   pass "$label (exit $rc; '$want_sub')"
 }
 
-assert_wave "concurrent-proven"           concurrent-proven.yaml                 -- 0 "CONCURRENT proven"
+assert_wave "concurrent-proven"           concurrent-proven.yaml concurrent-proven-receipts.yaml -- 0 "CONCURRENT proven"
 assert_wave "false-concurrency-fires"     false-concurrency.yaml                 -- 3 "wave-concurrency-unproven"
+
+# B.1 adversarial P1-1: a concurrent claim must be RECEIPT-BOUND. The very
+# same ledger that passes above (it really does overlap) is REFUSED when no
+# independent receipt evidence is supplied — without that, the overlap proof
+# reads the ledger author's own timestamps, which is the label-only claim #246
+# exists to remove, one layer down.
+assert_wave "concurrent-unreceipted-fires" concurrent-proven.yaml                -- 3 "wave-concurrency-unreceipted"
+# ... and receipts that do not cover the wave's own batch id are not evidence
+# for it either (every child must be receipt-backed).
+assert_wave "concurrent-unbacked-child-fires" concurrent-proven.yaml receipts-recon-happy.yaml -- 3 "wave-concurrency-unreceipted"
+
+# B.1 adversarial P2-4: identical / non-advancing timestamps must not read as
+# concurrency. Both of these satisfied the old `latest_start < earliest_end`
+# rule and were certified "CONCURRENT proven".
+assert_wave "nonadvancing-clock-fires"    nonadvancing-clock.yaml                -- 3 "wave-nonadvancing-clock"
+assert_wave "zero-duration-child-fires"   zero-duration-child.yaml               -- 3 "wave-nonadvancing-clock"
+
+# B.1 adversarial P2-3: the parent window is now cross-checked against
+# receipt-derived child timestamps, not only against the ledger author's own
+# child records.
+assert_wave "parent-window-receipt-fires" parent-window-receipt-violation.yaml parent-window-receipt-violation-receipts.yaml -- 3 "wave-parent-window-receipt-violation"
 assert_wave "batch-id-collision-fires"    batch-id-collision.yaml                -- 3 "batch-id-collision"
 assert_wave "authorized-sequential-ok"    authorized-sequential.yaml             -- 0 "AUTHORIZED-SEQUENTIAL"
 assert_wave "sequential-caveat-missing"   authorized-sequential-missing-caveat.yaml -- 3 "sequential-caveat-missing"
@@ -170,13 +191,46 @@ else
 fi
 
 # Control (non-vacuity): pin BOTH invocations to the same wave nonce -> they
-# collide, proving the nonce is exactly the collision discriminator.
+# collide, proving the nonce is exactly the collision discriminator. The pin is
+# a FIXTURE-ONLY seam and is honored only under --test-mode (both invocations
+# below pass it).
 C="$tmp/invC"; make_repo "$C"; ( export LLM_DEV_WAVE_NONCE_OVERRIDE=pinnednonce; run_auto_dispatch "$C" ); bidC="$(batch_id_of "$C/review-board/receipts.yaml")"
 D="$tmp/invD"; make_repo "$D"; ( export LLM_DEV_WAVE_NONCE_OVERRIDE=pinnednonce; run_auto_dispatch "$D" ); bidD="$(batch_id_of "$D/review-board/receipts.yaml")"
 if [[ "$bidC" == "$bidD" && "$bidC" != "<NONE>" ]]; then
   pass "same pinned nonce reproduces a shared id ($bidC) — the nonce is the discriminator"
 else
   fail "pinned-nonce control did not collide (C=$bidC D=$bidD)"
+fi
+
+# B.1 adversarial P2-5: that same pin was honored UNCONDITIONALLY, i.e. it was
+# a silent production escape hatch that reproduced the collision #246 removes.
+# It is now gated behind --test-mode: set without it, the wrapper REFUSES (64)
+# and writes no receipt, so a production dispatch cannot request a colliding
+# batch id at all — silently or otherwise.
+E="$tmp/invE"; make_repo "$E"
+gate_out=""; gate_rc=0
+gate_out="$( cd "$E" && FIXTURE_ARTIFACT_ABS="$E/review-board/wavedemo-B.1-peer.md" \
+  LLM_DEV_WAVE_NONCE_OVERRIDE=pinnednonce \
+  bash "$DISPATCH" \
+    --family claude --lens peer --phase B.1 --round 1 \
+    --template-id 04-review-lens --template-version 1.0.0 \
+    --prompt-file "$E/review-board/.prompts/p.md" --model auto \
+    --dispatch-id wavedemo-B.1-peer \
+    --artifact-path review-board/wavedemo-B.1-peer.md \
+    --intent-file "$E/review-board/wavedemo-dispatch-intent.yaml" \
+    --result-file "$E/review-board/wavedemo-dispatch-result.yaml" \
+    --append-receipt "$E/review-board/receipts.yaml" \
+    --artifact-root review-board --adopter-root "$E" \
+    --cli-binary "$E/bin/claude" 2>&1 )" || gate_rc=$?
+if [[ "$gate_rc" -eq 64 ]] && grep -qF "fixture-only seam and requires --test-mode" <<<"$gate_out"; then
+  pass "nonce override without --test-mode is REFUSED (exit 64) — no silent production escape hatch"
+else
+  fail "nonce override was not refused outside --test-mode (exit $gate_rc)"; echo "$gate_out" | sed 's/^/      /' | tail -3
+fi
+if [[ ! -f "$E/review-board/receipts.yaml" ]]; then
+  pass "the refused invocation wrote no receipt"
+else
+  fail "refused invocation still produced a receipt"
 fi
 
 echo "dispatch-wave-fixture: $failures failure(s)"

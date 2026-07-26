@@ -1,0 +1,26 @@
+# V2-I246 / #246 — receipts backing concurrent-proven.yaml.
+#
+# B.1 correction (adversarial P1-1): a `concurrent` claim is now RECEIPT-BOUND.
+# concurrent-proven.yaml used to be adjudicated from the ledger alone, so its
+# overlap proof rested on timestamps its own author wrote. These receipts are
+# the independent side of the cross-check: same batch id, same capture ids,
+# same started_at/ended_at (a mismatch in either direction fires).
+receipts:
+  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-a1b2c3"
+    capture_id: "demo-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-a1b2c3"
+    capture_id: "demo-B.1-alignment"
+    role: alignment
+    family: codex
+    started_at: "2026-07-24T00:00:05Z"
+    ended_at: "2026-07-24T00:00:25Z"
+  - dispatch_batch_id: "wave-demo-B.1-r1-20260724T000000Z-a1b2c3"
+    capture_id: "demo-B.1-adversarial"
+    role: adversarial
+    family: gemini
+    started_at: "2026-07-24T00:00:10Z"
+    ended_at: "2026-07-24T00:00:30Z"

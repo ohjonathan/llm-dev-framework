@@ -1,0 +1,28 @@
+# V2-I228 / #228 — an override with no tuple scope is a schema violation.
+#
+# This is the pre-correction override shape: attributable and singular, but
+# unscoped. An unscoped override broadcasts to every (phase, role, family)
+# tuple in the manifest (B.1 adversarial P2-2), so the shape itself is now
+# rejected rather than silently reinterpreted — an operator cannot author a
+# manifest-wide extension by omitting a field.
+#
+# Expected: verify-circuit-breaker.sh exit 1,
+#   "human_override.applies_to must be a mapping"
+circuit_breaker:
+  review_cycle_budget: 3
+  human_override:
+    authorized_by: "operator-jonathan-2026-07-24"
+    reason: "one further round authorized"
+    grants_additional_cycles: 1
+    authorized_at_completed_cycles: 3
+    consumed: false
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["A-1"]
+  - phase: "B.1"
+    round: 2
+    preserved_blocker_ids: ["A-2"]
+  - phase: "B.1"
+    round: 3
+    preserved_blocker_ids: ["A-3"]

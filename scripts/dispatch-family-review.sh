@@ -19,7 +19,20 @@
 #     --artifact-path <path> \
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml> \
-#     [--manifest <path to deliverable manifest>]
+#     [--manifest <path to deliverable manifest>] \
+#     [--circuit-breaker-manifest <path to the manifest carrying review_rounds>]
+#
+# Pre-spend circuit-breaker gate (V2-I228 / #228):
+#   --circuit-breaker-manifest <p>  run scripts/verify-circuit-breaker.sh in
+#                             --gate mode BEFORE the provider call and REFUSE
+#                             to dispatch (exit 3) when the gated scope is
+#                             exhausted — the seat's own (phase, role, family)
+#                             tuple, or the deliverable-wide treadmill bound.
+#                             Defaults to --manifest when that is supplied.
+#                             Fails closed on an unreadable or schema-invalid
+#                             manifest. Without either flag the dispatch is
+#                             NOT gated and the wrapper says so
+#                             (CB-GATE=not-enforced).
 #
 # Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
 #   --family-as <variant>     records the variant family (e.g. claude-sonnet,
@@ -193,6 +206,9 @@
 #   0   — dispatch complete, result entry appended, caps respected
 #   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
 #   2   — prerequisite missing (python3/pyyaml/CLI binary)
+#   3   — (V2-I228 / #228) CB-GATE=blocked: the pre-spend circuit-breaker
+#         gate refused this dispatch. NO provider call was made. Escalate;
+#         do not re-dispatch. See --circuit-breaker-manifest.
 #   64  — argument error
 #
 # References:
@@ -216,6 +232,11 @@ artifact_path=""
 intent_file=""
 result_file=""
 manifest_file=""
+# V2-I228 (#228): governing manifest for the PRE-SPEND circuit-breaker gate.
+# Defaults to --manifest when that is supplied; a separate flag exists because
+# the recorded review_rounds history may live in a different file from the
+# capability manifest used by the R-27 version gate.
+circuit_breaker_manifest=""
 cli_binary_override=""
 cap_override=""
 # Issue #87 (i87-lean): resolved prompt-mode provenance. Empty unless the dispatch
@@ -293,7 +314,14 @@ sequential_dispatch_caveat_timestamp=""
 # The nonce (distinct PID per process + timestamp + entropy) guarantees that
 # separate invocations never share an auto batch id; only an explicit parent-
 # supplied --dispatch-batch-id links true siblings.
-wave_invocation_nonce="${LLM_DEV_WAVE_NONCE_OVERRIDE:-$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)}"
+#
+# B.1 adversarial P2-5: LLM_DEV_WAVE_NONCE_OVERRIDE used to be honored
+# unconditionally, which made it a SILENT production escape hatch — two
+# sequential invocations pinned to one value reproduce byte-identical auto
+# batch ids, i.e. exactly the collision #246 exists to eliminate. The
+# derivation below is now unconditional; the fixture-only override is applied
+# after argument parsing and ONLY under --test-mode (see the guard there).
+wave_invocation_nonce="$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)"
 # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
 # the receipt + dispatch_result, while --family stays constrained to
 # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
@@ -350,6 +378,7 @@ while [[ $# -gt 0 ]]; do
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
     --manifest)            shift; manifest_file="${1:-}" ;;
+    --circuit-breaker-manifest) shift; circuit_breaker_manifest="${1:-}" ;;
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
@@ -385,6 +414,23 @@ while [[ $# -gt 0 ]]; do
   esac
   shift || true
 done
+
+# V2-I246 (#246), B.1 adversarial P2-5: the wave-nonce override is a
+# FIXTURE-ONLY seam. Pinning two invocations to one nonce reproduces the
+# byte-identical auto dispatch_batch_id that let separate sequential runs
+# masquerade as one concurrent wave — the exact defect #246 removes — so
+# production dispatches must not be able to request it, silently or otherwise.
+# It is honored only under --test-mode (the wrapper's established fixture-seam
+# guard, cf. LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK); set without --test-mode it
+# is a hard refusal, not a warning.
+if [[ -n "${LLM_DEV_WAVE_NONCE_OVERRIDE:-}" ]]; then
+  if [[ "$test_mode" -ne 1 ]]; then
+    echo "dispatch-family-review: refusing — LLM_DEV_WAVE_NONCE_OVERRIDE is a fixture-only seam and requires --test-mode; honoring it in production would reproduce the auto dispatch_batch_id collision that V2-I246 (#246) exists to eliminate" >&2
+    exit 64
+  fi
+  wave_invocation_nonce="$LLM_DEV_WAVE_NONCE_OVERRIDE"
+  echo "dispatch-family-review: WARNING — LLM_DEV_WAVE_NONCE_OVERRIDE honored under --test-mode; the auto dispatch_batch_id is NOT collision-unique in this run (fixture posture)" >&2
+fi
 
 # --model is no longer required — omit or pass 'auto' to delegate
 # model selection to the target CLI per P14 (R-2).
@@ -3823,6 +3869,59 @@ print(json.dumps(arr))
 PY
 )"
 }
+
+# ---- V2-I228 (#228): PRE-SPEND circuit-breaker gate -------------------
+#
+# This is the enforcement point the #228 bound needs to be real. The B.1
+# board established that `rg -n 'verify-circuit-breaker|CB-STATE' ` returned
+# NO integration in this wrapper: verify-circuit-breaker.sh was a pure
+# analyzer, so an EXHAUSTED manifest did not prevent the provider call
+# immediately below, and the claim "enforced BEFORE provider spend" was not
+# delivered. The gate below runs the real verifier and REFUSES to dispatch
+# (exit 3) before invoke_cli_attempt — i.e. before any provider spend, and
+# therefore before the fallback chain too, since that only runs after this
+# point.
+#
+# Scope, stated honestly: the gate binds every dispatch that declares a
+# governing manifest (--circuit-breaker-manifest, else --manifest). A
+# dispatch that declares neither has no recorded review_rounds history to
+# bound and is NOT gated; that posture is printed rather than silently
+# assumed. Fail-closed: an unreadable manifest, a schema violation (exit 1)
+# or a missing dependency (exit 2) all refuse the dispatch — a governing
+# manifest we cannot evaluate must not authorize spend.
+cb_gate_manifest="$circuit_breaker_manifest"
+if [[ -z "$cb_gate_manifest" && -n "$manifest_file" ]]; then
+  cb_gate_manifest="$manifest_file"
+fi
+if [[ -n "$cb_gate_manifest" ]]; then
+  if [[ ! -f "$cb_gate_manifest" ]]; then
+    echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
+    exit 3
+  fi
+  cb_gate_rc=0
+  cb_gate_out=""
+  if [[ -n "$receipt_phase" ]]; then
+    # Scope the tuple bound to THIS seat; the deliverable-wide treadmill
+    # bound is always in scope (rotating phase/role/family is what it
+    # exists to catch).
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" \
+      --gate-phase "$receipt_phase" \
+      --gate-role "$lens" \
+      --gate-family "${family_as:-$family}" \
+      "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  else
+    # No phase declared → cannot scope a tuple → ANY exhaustion blocks.
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  fi
+  if [[ "$cb_gate_rc" -ne 0 ]]; then
+    printf '%s\n' "$cb_gate_out" | sed 's/^/  /' >&2
+    echo "dispatch-family-review: refusing — CB-GATE=blocked (verify-circuit-breaker exit $cb_gate_rc on $cb_gate_manifest). NO provider call was made; escalate instead of re-dispatching (V2-I228 / #228)." >&2
+    exit 3
+  fi
+  echo "dispatch-family-review: CB-GATE=passed — circuit-breaker pre-spend gate cleared ($cb_gate_manifest)"
+else
+  echo "dispatch-family-review: CB-GATE=not-enforced — no governing manifest declared (pass --manifest or --circuit-breaker-manifest to bind the #228 budget before provider spend)"
+fi
 
 # Primary attempt.
 fallback_attempts_json='[]'

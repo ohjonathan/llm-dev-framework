@@ -7,7 +7,9 @@
 # (fourth) dispatch is permitted — once. See override-consumed.yaml for the
 # non-renewing proof.
 #
-# Expected: verify-circuit-breaker.sh exit 0 (within extended budget).
+# Expected: verify-circuit-breaker.sh exit 0 (within extended budget). The
+# treadmill bound is also extended here, and ONLY here, because the entire
+# trailing unresolved streak belongs to the single tuple the override names.
 circuit_breaker:
   review_cycle_budget: 3
   human_override:
@@ -15,6 +17,12 @@ circuit_breaker:
     reason: "one-time extension: D.2 spec ambiguity resolved out-of-band; single further round authorized"
     grants_additional_cycles: 1
     consumed: false
+    # SINGLE-TUPLE (B.1 correction): the grant applies to THIS tuple only.
+    applies_to:
+      phase: "B.1"
+    # NON-RENEWING IN STATE: window [3,4) pinned to recorded history — once a
+    # 4th cycle is recorded the verifier itself retires the grant.
+    authorized_at_completed_cycles: 3
 review_rounds:
   - phase: "B.1"
     round: 1

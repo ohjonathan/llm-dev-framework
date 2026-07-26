@@ -1,0 +1,34 @@
+# V2-I228 / #228 — an override grant is CAPPED (the peer seat's 1,000,000).
+#
+# B.1 peer finding: `grants_additional_cycles` had no upper bound, so the
+# seat supplied `grants_additional_cycles: 1000000` and the production
+# verifier accepted it and printed a 1,000,000-cycle extension. An override
+# that can buy a million rounds is not a "narrow" extension — it is an
+# unbounded treadmill with a name attached.
+#
+# A single override may now grant at most `review_cycle_budget` additional
+# cycles (it may double the base ceiling, no more). Anything larger is a
+# schema violation, not a budget.
+#
+# Expected: verify-circuit-breaker.sh exit 1,
+#   "must be ≤ review_cycle_budget"
+circuit_breaker:
+  review_cycle_budget: 3
+  human_override:
+    authorized_by: "I-am-not-an-operator"
+    reason: "unbounded extension attempt (the peer seat's exact probe)"
+    grants_additional_cycles: 1000000
+    applies_to:
+      phase: "B.1"
+    authorized_at_completed_cycles: 3
+    consumed: false
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["A-1"]
+  - phase: "B.1"
+    round: 2
+    preserved_blocker_ids: ["A-2"]
+  - phase: "B.1"
+    round: 3
+    preserved_blocker_ids: ["A-3"]

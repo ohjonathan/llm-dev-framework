@@ -30,13 +30,13 @@ review_packet:
   files:
     - path: scripts/verify-circuit-breaker.sh
       role: implementation
-      note: "#228 bounded circuit breaker — review-cycle + attempt budgets, treadmill exhaustion (exit 3), single non-renewing human override"
+      note: "#228 bounded circuit breaker — review-cycle + attempt + treadmill budgets (phase/role/family rotation cannot reset), single-tuple capped self-retiring override, --gate mode for the wrapper's pre-spend gate"
     - path: scripts/dispatch-family-review.sh
       role: implementation
-      note: "#246 per-invocation wave nonce on auto dispatch_batch_id (collision fix); ~lines 283, 6072"
+      note: "#246 per-invocation wave nonce on auto dispatch_batch_id (collision fix) + fixture-only gating of the nonce seam; #228 PRE-SPEND circuit-breaker gate before invoke_cli_attempt (exit 3 = CB-GATE=blocked)"
     - path: scripts/verify-dispatch-wave.sh
       role: implementation
-      note: "#246 new verifier — mechanical overlap proof + batch-id-collision + seat/parent-window/receipt reconciliation"
+      note: "#246 new verifier — receipt-BOUND overlap proof + non-advancing-clock refusal + batch-id-collision + seat/parent-window (ledger AND receipt-derived) reconciliation; header carries the #246 re-scope"
     - path: scripts/verify-all.sh
       role: registration
       note: "registers the two deterministic fixture drivers"
@@ -72,6 +72,92 @@ review_packet:
     result: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-result.yaml
     receipt: review-board/receipts.yaml
     raw_output: review-board/captures/wave-1-dispatch-controls-B.1-<family>.<capture-id>.txt
+
+  # ------------------------------------------------------------------------
+  # B.1 BOARD CORRECTIONS (2026-07-25). Both non-author seats returned
+  # "Request changes" on 31a5417 with converging structural findings. This
+  # block records what changed and, more importantly, which claims were
+  # RETRACTED or RE-SCOPED — a reviewer must not have to re-derive that.
+  # ------------------------------------------------------------------------
+  b1_board_corrections:
+    reviewed_sha: 31a5417   # lane commit merged onto post-board Lane A head 55d6cf5
+    verdicts: ["codex/peer: Request changes", "glm/adversarial: Request changes"]
+    fixed:
+      - finding: "#228 bound was not on the provider dispatch path (codex P1; glm P1-2)"
+        resolution: >-
+          FIXED BY INTEGRATION, not by retraction. dispatch-family-review.sh now runs
+          verify-circuit-breaker.sh in --gate mode BEFORE invoke_cli_attempt and exits 3
+          (CB-GATE=blocked) when the gated scope is exhausted. Proven by a fixture in
+          which the fake CLI touches a marker file on the dispatch path: with an
+          exhausted manifest the wrapper exits 3 and the marker never appears; a
+          within-budget control produces the marker.
+        claim_scope: >-
+          The gate binds every dispatch that declares a governing manifest
+          (--circuit-breaker-manifest, else --manifest). A dispatch declaring neither
+          has no recorded round history to bound and is NOT gated; the wrapper prints
+          CB-GATE=not-enforced so that posture is visible instead of assumed. This is
+          the honest limit of the claim "enforced before provider spend".
+      - finding: "phase was part of the counter key, so rotation reset the budget (codex P1)"
+        resolution: >-
+          FIXED. A deliverable-wide TREADMILL bound counts consecutive unresolved review
+          cycles with phase/role/family removed from the key; a converged cycle resets
+          it. The peer seat's exact replay (one blocker renamed through B.1/B.2/D.2/D.5/
+          E.1) now HALTS at exit 3 reason=treadmill-budget, while a five-phase manifest
+          that converges between phases stays exit 0. Seat rotation at a fixed round is
+          bounded by a companion treadmill attempt budget.
+      - finding: "override renewable / forgeable / unbounded (codex P1; glm P2-1, P2-2)"
+        resolution: >-
+          PARTIALLY FIXED, limits stated. The override is now single-tuple (applies_to
+          required — one block no longer raises every tuple's budget), capped at
+          review_cycle_budget (the peer seat's 1,000,000-cycle grant is a schema
+          violation), and self-retiring: the grant window is pinned to recorded history
+          (authorized_at_completed_cycles), so a re-run can never re-grant it. NOT fixed:
+          attribution is still a free-form string and anyone with manifest write access
+          can author a fresh override or delete rounds. There is no signing substrate in
+          this repo; that residual is documented in the verifier header, not papered over.
+      - finding: "concurrency proof was label-only without --receipts (glm P1-1)"
+        resolution: >-
+          FIXED. A `concurrent` claim now REQUIRES --receipts, requires every child to
+          carry a capture_id, and requires each capture_id to be receipt-backed under the
+          wave's batch id. Residual: receipts are written by the same seat wrapper, so a
+          coordinator that forges ledger AND receipts consistently still passes — no
+          external time anchor exists.
+      - finding: "parent window self-declared and outside the receipt cross-check (glm P2-3)"
+        resolution: >-
+          FIXED for the direction that matters: the envelope is re-checked against
+          receipt-derived child timestamps. A parent window WIDER than reality still
+          passes (no parent-side receipt exists to bind it).
+      - finding: "non-advancing / identical timestamps read as concurrency (glm P2-4)"
+        resolution: >-
+          FIXED. For a concurrent claim, zero-duration windows and byte-identical child
+          windows are refused (wave-nonadvancing-clock). Remedy for a genuinely
+          concurrent wave at 1s resolution: sub-second timestamps, or
+          authorized-sequential.
+      - finding: "LLM_DEV_WAVE_NONCE_OVERRIDE was a silent production escape hatch (glm P2-5)"
+        resolution: >-
+          FIXED. Honored only under --test-mode; set without it the wrapper refuses
+          (exit 64) and writes no receipt.
+    rescoped:
+      - finding: "#246 parent-owned wave not delivered (codex P2; glm P1-2)"
+        resolution: >-
+          RE-SCOPED, not delivered. This lane ships building blocks: the collision-proof
+          per-invocation nonce, verify-dispatch-wave.sh as a parent-callable primitive,
+          and cross-wave batch-id uniqueness. It does NOT ship a parent-owned dispatcher,
+          cross-worktree ledger transport, or any pre-flight before the first provider
+          call. Reason: adopter-root discovery stops at each worktree's own .git and the
+          wrapper realpath-confines artifact/result paths to that root, so a seat cannot
+          touch a sibling seat's evidence — and per-seat worktree isolation is mandatory
+          as of the 2026-07-25 maintainer directive, which forbids the shared worktree
+          such a design would need. THE PARENT-OWNED-WAVE REQUIREMENT OF #246 REMAINS
+          OPEN. #246 must not be closed on this lane alone. The mechanism that would
+          satisfy it under isolation (per-seat normalized intent digests + a parent that
+          lives outside every seat root, reads them by path, and binds them into one
+          hash-bound parent ledger, with pre-flight before release) is specified in the
+          verify-dispatch-wave.sh header; steps i-iv of it are unimplemented.
+    acknowledged_not_fixed:
+      - "review_rounds has no tamper-evidence (glm, Item 1): deleting past rounds reduces the count and defeats the bound. No signature or hash chain. Out of this lane's scope; recorded in the verifier header."
+      - "No externally anchored or signed timestamp source (codex P1 #3): receipt cross-checking raises forgery cost but cannot make a wave's timing claim unforgeable."
+      - "authorized-sequential still admits a genuinely concurrent wave that supplies caveats (glm P3-3), and capture_id-less receipts remain tolerated in per-capture reconciliation (glm P3-2) — narrowed for concurrent waves (every child must be receipt-backed) and for anything outside the parent window, not closed in general."
 
   terminal_note: >-
     External transmission is NOT authorized for this role. Terminal state is
