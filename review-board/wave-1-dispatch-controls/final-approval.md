@@ -237,19 +237,51 @@ B.1's seats did not overlap; the wrapper evidence contradicts that and the
 wrapper evidence is what this gate follows (`correction_to_orchestrator_brief`
 in `B.1-provider-limited-record.yaml`).
 
-`bash scripts/verify-all.sh` (row 3) exited 0 on the **first** run and
-printed `verify-all: PASSED (skipped: verify-shellcheck.sh
-model-routing-neuralwatt-opencode-live-probe.py)`. Two skips are disclosed
-rather than counted as passes: `shellcheck` is not installed on this host,
-and the NeuralWatt live probe is opt-in and stayed off because
-`LLM_DEV_VERIFY_LIVE_PROBES` is unset. Neither skip is a failure and neither
-is claimed as coverage. **No flake occurred on this run.** For the record,
-`verify-all.sh` is known to be timing-flaky on this host under load
-(`r27-version-signature-fixture.py` probe deadlines and
-`dispatch-timeout-fixture.sh` case A process-group reap timing); a maintainer
-re-running it on a busy host should re-run the named fixture standalone
-before treating such a failure as a real regression. Only one run was needed
-here and its exit code is what row 3 reports.
+**Row 3 run history and flake disclosure (all four runs, not only the green
+ones).** `bash scripts/verify-all.sh` was run four times on this host during
+D.6. Three exited 0 with `verify-all: PASSED (skipped: verify-shellcheck.sh
+model-routing-neuralwatt-opencode-live-probe.py)`; one exited non-zero.
+
+| Run | Tree state | Result | Host load (1-min) |
+|---|---|---|---|
+| 1 | closeout artifacts present, untracked | PASSED, exit 0 | moderate |
+| 2 | all closeout artifacts present, untracked | PASSED, exit 0 | moderate |
+| 3 | **committed** (`bc3cc07`) | **FAILED, `verify-all: FAILED: dispatch-timeout-fixture.sh`** | ~29.8 |
+| 4 | **committed** (`bc3cc07`) | PASSED, exit 0 | ~11.7 |
+
+Run 3's single failing assertion was `dispatch-timeout-fixture.sh` case E
+(`FAIL E helper-signal: rc=1 (want 143) survivor=YES marker=no`), caused by
+`PermissionError: [Errno 1] Operation not permitted` raised from
+`os.killpg(pgid, signal.SIGKILL)` in
+`scripts/_lib/process_timeout.py:86`, reached through the
+`_forward_signal_and_die` path at `:107`. That is a process-group ownership
+race in the signal-forwarding path that only appears when the host is
+saturated: the load average was ~29.8 from concurrent sibling sessions. It is
+the known flake class this host exhibits (`r27-version-signature-fixture.py`
+probe deadlines and `dispatch-timeout-fixture.sh` case A/E process-group reap
+timing).
+
+Evidence that it is a flake and not a regression from this deliverable: the
+same fixture was then re-run **standalone twice on the same committed tree**
+and exited 0 both times (`bash examples/dispatch-timeout-fixture.sh` →
+`dispatch-timeout-fixture: PASS`), and full run 4 on the same committed tree
+exited 0 once the load dropped. This deliverable's delta also cannot reach
+that fixture: `68b41d5` and its ancestors touch
+`examples/dispatch-timeout-fixture.sh` only to add the governing
+`--circuit-breaker-manifest` flag to its review dispatches, and case E does not
+dispatch a review — it signals the timeout helper directly. Nothing in the
+closeout commit `bc3cc07` touches `scripts/` at all.
+
+Row 3 therefore reports PASSED on the strength of runs 1, 2 and 4 (including a
+full green run on the exact committed tree), with run 3 disclosed here rather
+than filtered out. A maintainer re-running `verify-all.sh` on a busy host
+should expect this class of timing failure and re-run the named fixture
+standalone before treating it as a real regression.
+
+Two skips are disclosed rather than counted as passes in every green run:
+`shellcheck` is not installed on this host, and the NeuralWatt live probe is
+opt-in and stayed off because `LLM_DEV_VERIFY_LIVE_PROBES` is unset. Neither
+skip is a failure and neither is claimed as coverage.
 
 ## Failure diagnosis
 

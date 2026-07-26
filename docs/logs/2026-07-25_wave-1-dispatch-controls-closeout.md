@@ -96,7 +96,7 @@ All commands run with `LLM_DEV_VERIFY_LIVE_PROBES` unset.
 | `bash scripts/verify-falsification-loop.sh --manifest … --stage post_board` | 0 |
 | `verify-re-adjudication.sh` / `verify-merge-authority.sh` / `verify-gate-categories.sh` | 0 / 0 / 0 |
 | `git diff --check` | 0 |
-| `bash scripts/verify-all.sh` | 0 — PASSED first run (skips: shellcheck unavailable, opt-in NeuralWatt probe); no flake |
+| `bash scripts/verify-all.sh` | 3 of 4 runs exit 0 — PASSED (skips: shellcheck unavailable, opt-in NeuralWatt probe). Run 3, on the committed tree at host load ~29.8, exited non-zero on `dispatch-timeout-fixture.sh` case E (`os.killpg` `PermissionError` in the signal-forwarding path — the known load-sensitive flake). The fixture then passed standalone twice on the same committed tree, and full run 4 on that tree exited 0 at load ~11.7. All four runs are disclosed in the D.6 gate's row-3 flake disclosure, not just the green ones. |
 
 Post-board falsification pass: 12 local probes, no provider dispatch. Ten
 tamper attempts against this deliverable's own closeout evidence all failed
