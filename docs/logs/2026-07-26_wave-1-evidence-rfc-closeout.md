@@ -259,7 +259,26 @@ semantics on the record**. Neither is available to the orchestrator.
 unset)** — see `final-approval.md` and the retro for the full table. The two changed
 outcomes are `verify-d6-gate.sh … final-approval.md` → **1** (was 0; correct, by design)
 and the bare `git diff --check 4e3330c..HEAD` → **2**, entirely from the one archival
-capture, which row 24 exempts by name and row 28 proves unrewritten.
+capture, which row 24 exempts by name and row 28 proves unrewritten. Everything else is
+unchanged and not regressed: frontmatter 0, schema 0, provider-limited-fallback lifecycle
+0 (`status=provider_limited_fallback_complete`), strict-p3 1 (`status=manifest_valid`),
+all three `verify-family-dispatch --require-complete` bundles 0, historical-receipt-gaps
+0, re-adjudication 0, merge-authority 0, gate-categories 0.
+
+**`verify-all.sh` — three more runs, all disclosed (runs 6, 7, 8 of eight total).**
+Run **6** was **aborted by the orchestrator's own 10-minute tool timeout at load 17.59**
+— not by the suite; it is recorded as having **no verdict**, neither a pass nor a failure.
+Run **7** at `d3fa910` exited **1** on the documented load-sensitive
+`dispatch-timeout-fixture.sh`, case **E** only (`rc=143 (want 143) survivor=YES
+marker=no`), with every other check in the suite passing. Run **8** at `d3fa910` exited
+**0** — `dispatch-timeout-fixture: PASS`, zero `FAIL` lines, the two standing skips
+(`shellcheck` absent; NeuralWatt live probe opt-in and off). Run 8 is D.6 row 9's
+evidence. Two standalone fixture reproductions are also disclosed: one failed case E with
+`PermissionError: [Errno 1] Operation not permitted` from `os.killpg`; the next failed
+case **A** while case E **passed** — the failing case moved between back-to-back runs of
+identical code, which is contention, not a regression. Had run 8 failed as well, row 9
+would have been marked **FAILED** rather than carried on run 5's evidence against an
+earlier tree.
 
 **Preserved.** `bcf3bbe`, `eee01b3`, `0e8146d` and the whole closeout chain through
 `58412e3` all remain ancestors of HEAD. The corrections are **additive commits**; nothing

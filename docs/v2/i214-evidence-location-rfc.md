@@ -222,12 +222,15 @@ were self-inflicted overclaims of the same kind §0.3 already retracted once.
    deletion commit only against a recorded relocated-only result covering 100% of
    rows and slots with zero failures. A default-mode run does not gate.
 
-Surfaces corrected in this pass: §8.1 (tier-1 acceptance), §8.2 (new
-`E_RELOCATED_UNRESOLVED`), §12.1 (steps 4–6 plus new §12.1.1), §12.2 (byte-verified
-coverage condition). No goal is restored, no non-claim is withdrawn, and the design
-remains **design-only** — `relocated-only`, the backfill procedure and the removal
-gate are requirements on whoever implements migration, not behavior this lane ships
-(N1, N2, N6).
+Surfaces corrected in this pass: **§8.1** (tier-1 acceptance predicate, the two row
+classes, the backfill procedure, the narrowed A11-subsumption claim), **§8.2** (new
+`E_RELOCATED_UNRESOLVED`), **§12.1** (steps 4–6 plus new **§12.1.1**), **§12.2** (the
+byte-verified coverage condition, and the retracted "remains fully verifiable there"),
+and **§13.1** (the tamper-evidence `sha256` + `size` binding is now explicitly scoped to
+tiers 2–3, because no receipt records a size). No goal is restored, no non-claim is
+withdrawn, and the design remains **design-only** — `relocated-only`, the backfill
+procedure and the removal gate are requirements on whoever implements migration, not
+behavior this lane ships (N1, N2, N6).
 
 ## 1. Status and scope
 

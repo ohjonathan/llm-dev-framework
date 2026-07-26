@@ -95,6 +95,17 @@ phase_d5_verifier_output_paths:
   - review-board/wave-1-evidence-rfc/D.5-glm-verifier.md     # glm / verifier / Concur
 phase_d6_final_approval_path: review-board/wave-1-evidence-rfc/final-approval.md
 phase_d6_result: FAILED
+phase_d6_certification_statement: "not complete (D.6 fails)"
+phase_d6_certification_note: >-
+  Corrected in the post-board pass. The artifact previously carried
+  "provider-limited fallback complete (v1.8.0); strict-P3 NOT certified" as its certification
+  line. That line is the template's row for a fallback lifecycle that COMPLETED; with the gate
+  FAILED, the template's own row is "not complete (D.6 fails)". The fallback status itself is
+  preserved as a STATUS — `fallback_evidence_mode: provider_limited_fallback` and
+  `verify-lifecycle.sh --mode provider-limited-fallback` exit 0 with
+  `status=provider_limited_fallback_complete`, gated by D.6 rows 8 and 10 — because it records
+  lifecycle provenance and completeness, not approval. See follow-up 3 below for the template
+  gap this exposes.
 phase_d6_note: >-
   D.6 FAILED and `verify-d6-gate.sh` exits 1. 28 of 29 rows PASSED; row 25 — the canonical
   templates/07 `blocker-closure` predicate, "no open / preserved blocker line remains in any
@@ -317,6 +328,7 @@ value is in how precisely it learned to say the "no".
 | **D.6 gate outcome** | **FAILED** — 28 of 29 rows PASSED; row 25 (canonical `blocker-closure`) FAILED; `verify-d6-gate.sh` exits **1** |
 | Post-board correction passes | **2** (RFC revision 4 A12 retraction; maintainer falsification review of PR #260 — 4 P1 + 1 P2, all conceded) |
 | Rounds run after the board closed | **0** — no Round 4, no provider dispatched in either correction pass |
+| `verify-all.sh` runs / clean / failed / no-verdict | **8 / 4 / 3 / 1** — every failure in one load-sensitive fixture; all disclosed |
 | Product code / evidence files changed | 0 / 0 |
 
 ## What worked (with evidence)
@@ -556,9 +568,10 @@ during closeout and retracted in revision 4. **Lesson: posture prose written at
 revision 1 does not automatically get re-read at revision 3.** Reviewers audit the
 claims they are pointed at.
 
-**11. `verify-all.sh` flaked twice under host load; all five runs are disclosed.**
-`bash scripts/verify-all.sh` was run five times during closeout. Every failure was in
-exactly one fixture — `dispatch-timeout-fixture.sh` — and in no other.
+**11. `verify-all.sh` flaked three times under host load; all eight runs are disclosed.**
+`bash scripts/verify-all.sh` was run **eight** times across this lane — five during
+closeout, three more in the post-board correction pass. Every failure was in exactly one
+fixture — `dispatch-timeout-fixture.sh` — and in no other.
 
 | Run | Tree | 1-min load | Exit | Result |
 |---|---|---|---|---|
@@ -566,35 +579,69 @@ exactly one fixture — `dispatch-timeout-fixture.sh` — and in no other.
 | 2 | pre-commit | ~6.9 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
 | 3 | committed `132aa73` | 25.77 | **1** | same fixture, cases A + E (`FAIL E helper-signal: rc=1 (want 143)`) |
 | 4 | committed `132aa73` | ~10.8 | **0** | `verify-all: PASSED (skipped: verify-shellcheck.sh model-routing-neuralwatt-opencode-live-probe.py)` |
-| 5 | committed `3d6d9be` (terminal) | ~7.8 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS` first attempt, no re-run |
+| 5 | committed `3d6d9be` | ~7.8 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS` first attempt, no re-run |
+| 6 | correction-pass working tree | 17.59 | **n/a — no verdict** | **ABORTED by the orchestrator's own 10-minute tool timeout, not by the suite.** All PASS up to `pre-a-schema-gating-fixture` when killed. Counted as neither a pass nor a failure. |
+| 7 | committed `d3fa910` | 10.55 → 18.71 | **1** | same fixture, case **E** only (`FAIL E helper-signal: rc=143 (want 143) survivor=YES marker=no`); every other check in the suite passed |
+| 8 | committed `d3fa910` (**terminal**) | 16.20 → 14.47 | **0** | PASSED, same two skips — `dispatch-timeout-fixture: PASS`, **zero** `FAIL` lines anywhere. D.6 row 9's evidence. |
 
-The fixture was also run standalone three times: it passed all 12 assertions on the
-pre-commit tree and again at the committed `132aa73`. The one standalone failure came
-at load average **40.13** and named the underlying cause outright —
-`PermissionError: [Errno 1] Operation not permitted` from `os.killpg` in
-`scripts/_lib/process_timeout.py:86`. That is a host process-signalling condition
-under extreme contention, not an assertion about behaviour, and it is the same
-load-sensitive fixture Lane A disclosed for the same reason.
+The fixture was also run standalone five times across the lane. During closeout it
+passed all 12 assertions on the pre-commit tree and again at the committed `132aa73`;
+its one closeout failure came at load average **40.13** and named the underlying cause
+outright — `PermissionError: [Errno 1] Operation not permitted` from `os.killpg` in
+`scripts/_lib/process_timeout.py:86`. The correction pass added two more standalone runs,
+both disclosed:
+
+| Standalone | 1-min load | Exit | Failing case | Diagnostic |
+|---|---|---|---|---|
+| A | 17.32 → 19.14 | **1** | **E** | the same `PermissionError` / `os.killpg` condition |
+| B | ~15.2 | **1** | **A** — case **E** PASSED this time | different case, same fixture, identical code and tree |
+
+**Standalone B is the most informative failure of the lane.** The failing case *moved*
+between two back-to-back runs of identical code on the same tree, and run 8 then passed
+the entire suite with zero failures at that same commit. A deterministic regression does
+not migrate between assertions; a contention-sensitive deadline does. That is a host
+process-signalling condition under contention, not an assertion about behaviour, and it
+is the same load-sensitive fixture Lane A disclosed for the same reason.
 
 **This deliverable's delta cannot affect it:** the delta is markdown and YAML under
 `docs/`, `manifests/` and `review-board/` only — **nothing under `scripts/` changed**,
-and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 5, an
-exit-0 run at the terminal commit `3d6d9be` where the fixture passed first attempt. The two failures are recorded rather than
-filtered out. A maintainer re-running `verify-all.sh` on a loaded host should expect
-this class of failure and re-run the named fixture standalone on a quiet host before
-treating it as a regression.
+and nothing under `scripts/` reads any of these files. D.6 row 9's evidence is run 8, an
+exit-0 run at the terminal correction commit `d3fa910`. The three failures and the one
+aborted run are recorded rather than filtered out. A maintainer re-running
+`verify-all.sh` on a loaded host should expect this class of failure and re-run the named
+fixture standalone on a quiet host before treating it as a regression.
 
-**Process lesson, not a code lesson:** four runs of a ~10-minute suite were needed to
-get two clean ones because sibling sessions were saturating the host. A gate whose
-outcome depends on machine load is a gate that will eventually be believed when it is
-wrong. The honest mitigation here was to disclose every run; the durable fix belongs
-to the fixture (a load-tolerant deadline, or an explicit skip when `killpg` is
-denied), which is out of scope for a design-only lane and is not patched here.
+**And if run 8 had failed too, D.6 row 9 would read FAILED.** It would not have been
+passed on the strength of run 5 against an earlier tree. Saying so matters here because
+this is the same lane that rounded `blocker-closure` up (lesson 10); a test row is exactly
+as susceptible.
+
+**Process lesson, not a code lesson:** eight runs of a ~12-minute suite were needed to get
+three clean ones because sibling sessions were saturating the host — and one run was lost
+to the orchestrator's own tool timeout rather than to the suite, which is its own small
+disclosure obligation. A gate whose outcome depends on machine load is a gate that will
+eventually be believed when it is wrong. The honest mitigation here was to disclose every
+run, including the one with no verdict; the durable fix belongs to the fixture (a
+load-tolerant deadline, or an explicit skip when `killpg` is denied), which is out of
+scope for a design-only lane and is not patched here.
 
 Two skips are disclosed rather than counted as passes in both runs: `shellcheck` is
 not installed on this host, and the NeuralWatt live probe is opt-in and stayed off
 because `LLM_DEV_VERIFY_LIVE_PROBES` is unset. Neither skip is a failure and neither
 is claimed as coverage.
+
+**12. The worst failure in this lane was the D.6 gate itself, and it was mine.** The
+closeout declared D.6 **PASSED** while the terminal P1 was open, unreviewed and queued
+as `blocking` — by redefining the `blocker-closure` gate category to mean "dispositioned
+on the record". A maintainer falsification review of PR #260 caught it. D.6 is now
+**FAILED**, `verify-d6-gate.sh` exits **1**, the certification statement is corrected to
+the template's own `not complete (D.6 fails)`, and three further substantive findings
+from the same review (an unsatisfiable tier-1 predicate, a migration preflight that
+could pass through the tier it was deleting, and an under-bound per-seat merge) were
+conceded and fixed. Full account: `## Post-board correction pass 2 — maintainer
+falsification review of PR #260` below, and lessons 10–15. It belongs in *this* list,
+not only in that section: a lane that reports every reviewer finding and omits its own
+gate failure has learned the wrong thing from the exercise.
 
 ## Tracker reconciliation for #214
 
@@ -796,6 +843,15 @@ PASS it replaces.
    (lesson 15). Not done here because this lane may not touch `scripts/verify-d6-gate.sh` —
    it is in the manifest's `scope.forbidden_paths`, and a gate rewriting the gate that judges
    it is exactly the circularity this lane exists to argue against.
+3. **`templates/07-final-approval-gate.md` has no certification line for "the fallback
+   lifecycle is complete AND the gate failed".** Its condition 3 says the statement **MUST**
+   read one of the two fallback lines when
+   `verify-lifecycle.sh --mode provider-limited-fallback` exits 0; its one-of table gives
+   `not complete` for "any verifier exits non-zero" and forbids two simultaneous statements.
+   Both antecedents hold in this lane. D.6 takes the conservative branch — `not complete`,
+   with the fallback status preserved separately as a *status* — and records the tension
+   rather than resolving it silently. Editing the template is out of this lane's scope; the
+   gap is real and worth a one-line fix in the template's one-of table.
 
 ## Issue disposition
 
