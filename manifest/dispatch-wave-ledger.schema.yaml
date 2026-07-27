@@ -1,0 +1,337 @@
+$schema: "http://json-schema.org/draft-07/schema#"
+title: Parent-owned dispatch-wave ledger (V2-I246 / #246)
+description: >-
+  Closed, versioned schema for the ledger authored by scripts/dispatch-wave.sh. A closed schema
+  is load-bearing here rather than stylistic: PR #259's round-2 board found a capture-id stub
+  certifying a seat because an under-specified document let absent fields read as agreement. Every
+  object below sets additionalProperties: false, so an unknown or renamed key is a refusal instead
+  of a silently ignored field.
+
+  TWO DOCUMENT SHAPES share this file. The SEALED document (phase 1, written before the first
+  provider call) and the finalized LEDGER (phase 2, written after wait). They are separate
+  top-level definitions because the sealed document must NOT contain results — that is exactly the
+  drift the two-phase binding exists to prevent.
+
+type: object
+additionalProperties: false
+required: [ledger_schema_version, dispatch_waves]
+properties:
+  ledger_schema_version:
+    description: Bumped when the ledger contract changes. Version 1 is the #246 initial contract.
+    type: integer
+    enum: [1]
+  dispatch_waves:
+    type: array
+    minItems: 1
+    items: {$ref: "#/definitions/wave"}
+
+definitions:
+
+  tz_aware_timestamp:
+    description: >-
+      RFC3339 with an explicit offset AND sub-second precision. Sub-second is required, not
+      cosmetic: verify-dispatch-wave.sh refuses a concurrent claim whose child windows are
+      byte-identical (the non-advancing-clock refusal), and whole-second stamps collide routinely
+      on fast local waves.
+    type: string
+    pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+(Z|[+-][0-9]{2}:[0-9]{2})$'
+
+  sha256_hex:
+    type: string
+    pattern: '^[0-9a-f]{64}$'
+
+  seat_root_id:
+    description: >-
+      Stable worktree identity that is NOT a path. B.1 codex-P2-2 found that
+      (worktree_name, HEAD_sha) alone is not globally discriminating: two independent clones can
+      each hold a worktree of the same name at the same SHA and collide. The repo_id component
+      closes that. Every component is derived after realpath resolution so that trailing slashes,
+      `.`/`..`, symlinked parents and /var vs /private/var all reduce to one identity.
+    type: object
+    additionalProperties: false
+    required: [repo_id, worktree_name, head_sha]
+    properties:
+      repo_id:
+        description: >-
+          Canonical identity of the common repository — sha256 of the realpath of
+          `git rev-parse --git-common-dir` combined with the repository's root-commit oid.
+        $ref: "#/definitions/sha256_hex"
+      worktree_name:
+        description: Git's own registered worktree name, which survives `git worktree move`.
+        type: string
+        minLength: 1
+      head_sha:
+        type: string
+        pattern: '^[0-9a-f]{40}$'
+
+  planned_child:
+    description: A child as SEALED, before any provider call. Carries no results.
+    type: object
+    additionalProperties: false
+    required:
+      [role, family, evidence_cap, capture_id, seat_root_id, intent_path, intent_sha256,
+       artifact_path, result_path, mutex_scope]
+    properties:
+      role: {type: string, minLength: 1}
+      family: {type: string, minLength: 1}
+      evidence_cap: {type: string, enum: [direct-run, static-inspection]}
+      capture_id: {type: string, minLength: 1}
+      seat_root_id: {$ref: "#/definitions/seat_root_id"}
+      intent_path: {type: string, minLength: 1}
+      intent_sha256:
+        description: >-
+          SHA-256 of the RAW INTENT FILE BYTES — not of a canonical field subset. B.1 glm-P1-2
+          found that hashing an eleven-field subset left prompt_path, expected_model, expected_cli
+          and others unprotected, so a post-seal prompt swap re-sealed identically and the child
+          reviewed a prompt the wave never bound. Raw bytes removes the whole class.
+        $ref: "#/definitions/sha256_hex"
+      prompt_path: {type: string, minLength: 1}
+      prompt_sha256:
+        description: >-
+          Restored to the digested identity set. verify-dispatch-wave.sh's own step i specified a
+          prompt hash and the first draft of this schema dropped it (B.1 glm-P1-2).
+        $ref: "#/definitions/sha256_hex"
+      artifact_path: {type: string, minLength: 1}
+      result_path: {type: string, minLength: 1}
+      mutex_scope:
+        description: >-
+          Substrate token, or null for an unconstrained child. PARENT-AUTHORED ONLY: a child must
+          not declare its own mutex scope (B.1 glm-P2-3). Empty string is normalized to null at
+          seal time, because "" and null diverging is another absence-as-agreement seam.
+        type: [string, "null"]
+        minLength: 1
+
+  observed_child:
+    description: A child as FINALIZED, after wait. Extends the planned child with observations.
+    type: object
+    additionalProperties: false
+    required:
+      [role, family, evidence_cap, capture_id, seat_root_id, intent_path, intent_sha256,
+       artifact_path, result_path, mutex_scope, launch_seq, launched_at, started_at, ended_at,
+       exit_status]
+    properties:
+      role: {type: string, minLength: 1}
+      family: {type: string, minLength: 1}
+      evidence_cap: {type: string, enum: [direct-run, static-inspection]}
+      capture_id: {type: string, minLength: 1}
+      seat_root_id: {$ref: "#/definitions/seat_root_id"}
+      intent_path: {type: string, minLength: 1}
+      intent_sha256: {$ref: "#/definitions/sha256_hex"}
+      prompt_path: {type: string, minLength: 1}
+      prompt_sha256: {$ref: "#/definitions/sha256_hex"}
+      artifact_path: {type: string, minLength: 1}
+      result_path: {type: string, minLength: 1}
+      result_sha256:
+        description: >-
+          SHA-256 of the result bytes actually CONSUMED at finalize, after realpath resolution.
+          B.1 codex-P2-1: the seal binds the result_path string but not the filesystem object at
+          that path, so a symlink or ancestor repointed after preflight was undetected.
+        $ref: "#/definitions/sha256_hex"
+      mutex_scope: {type: [string, "null"], minLength: 1}
+      launch_seq:
+        description: >-
+          Parent-assigned launch order. Must form a complete 0..N-1 permutation with no gaps or
+          duplicates.
+        type: integer
+        minimum: 0
+      launched_at:
+        description: >-
+          Stamped BY THE PARENT, IMMEDIATELY BEFORE FORKING this child. A child-side stamp is
+          NON-CONFORMING: `foo &` forks before the function body runs, so a stamp taken inside the
+          backgrounded unit records scheduling, not launch, and races freely against
+          await_started_at. Corroborating evidence only — the launch-before-await property is
+          enforced by the launch barrier (see wave.launch_barrier), not by this field.
+        $ref: "#/definitions/tz_aware_timestamp"
+      started_at: {$ref: "#/definitions/tz_aware_timestamp"}
+      ended_at: {$ref: "#/definitions/tz_aware_timestamp"}
+      exit_status:
+        description: >-
+          REQUIRED and checked. B.1 glm-P1-1: §7 promised a failed child prevents a
+          completed-concurrent claim, but nothing required this field, so a crashed child recorded
+          as 0 — or omitting it — certified `concurrent`.
+        type: integer
+      mutex_wait_ms: {type: integer, minimum: 0}
+      failure_reason: {type: string, minLength: 1}
+
+  parent:
+    type: object
+    additionalProperties: false
+    required: [root_id, started_at, await_started_at]
+    properties:
+      root_id:
+        description: >-
+          Identity of the parent controller root. Must be outside every seat root — enforced at
+          preflight, not by convention.
+        $ref: "#/definitions/seat_root_id"
+      started_at: {$ref: "#/definitions/tz_aware_timestamp"}
+      await_started_at:
+        description: >-
+          Stamped after the LAST fork returns and before the single wait. REQUIRED: B.1 glm-P1-3
+          found that its absence was not a refusal, so a guarded implementation skipped the
+          headline conjunct entirely — the P1-C absence-as-agreement defect one layer up.
+        $ref: "#/definitions/tz_aware_timestamp"
+      ended_at: {$ref: "#/definitions/tz_aware_timestamp"}
+      interrupted:
+        description: >-
+          True when the parent was signalled or crashed before finalizing. A crashed parent cannot
+          author its own terminal entry, which is why the durable pre-finalization record exists
+          (see wave.prefinalization_record_path).
+        type: boolean
+
+  launch_barrier:
+    description: >-
+      THE CONTROL-FLOW PROOF of launch-all-before-await, and the reason this deliverable does not
+      rest on parent-authored timestamps for its central property.
+
+      B.1 codex-P1-1 showed the timestamp predicate cannot exclude an early await: a parent may
+      launch A, begin polling A while it is in flight, then launch B before A ends, and still
+      record truthful launched_at values, a complete launch_seq, and an await_started_at after B's
+      launch. Every timestamp conjunct passes on a parent that awaited early.
+
+      The barrier makes the violating shape NON-TERMINATING instead of merely undetected. Each
+      child, immediately on start, writes its start marker and then blocks until the release token
+      appears. The parent opens the barrier only after the last fork. A parent that awaits before
+      launching every child therefore DEADLOCKS, and the fixture observes a timeout rather than
+      comparing self-authored stamps.
+    type: object
+    additionalProperties: false
+    required: [enforced, release_token_path, released_at, children_blocked_before_release]
+    properties:
+      enforced:
+        description: Must be true for a `concurrent` claim. False means the property was not enforced.
+        type: boolean
+      release_token_path: {type: string, minLength: 1}
+      released_at:
+        description: Must be at or after await_started_at, and before any child's ended_at.
+        $ref: "#/definitions/tz_aware_timestamp"
+      children_blocked_before_release:
+        description: >-
+          Count of children observed blocked on the barrier at release time. For a conforming
+          N-child wave this equals N — every child had been launched and was waiting.
+        type: integer
+        minimum: 0
+
+  wave:
+    type: object
+    additionalProperties: false
+    required:
+      [dispatch_batch_id, declared_execution_state, deliverable_id, phase, round, reviewed_sha,
+       wave_seal, sealed_at, parent, expected_seats]
+    properties:
+      dispatch_batch_id:
+        description: Unique per wave. Cross-wave uniqueness is enforced by verify-dispatch-wave.sh.
+        type: string
+        minLength: 1
+      declared_execution_state:
+        description: >-
+          Seven states, all mutually exclusive. Parent-authored: a child-authored concurrency label
+          is never trusted. `concurrent` is the only state that may support a concurrency claim;
+          every other state can never satisfy one.
+        type: string
+        enum:
+          - concurrent
+          - authorized-sequential
+          - one-seat-retry
+          - partial
+          - preflight-failed
+          - parent-interrupted
+          - legacy-unknown
+      deliverable_id: {type: string, minLength: 1}
+      phase: {type: string, minLength: 1}
+      round: {type: integer, minimum: 1}
+      reviewed_sha: {type: string, pattern: '^[0-9a-f]{40}$'}
+      wave_seal:
+        description: >-
+          SHA-256 over the canonical serialization of the sealed document. The anti-drift anchor:
+          finalize recomputes it from the on-disk intents and refuses on mismatch, which is how
+          mutation, substitution, deletion and symlink replacement of a child intent are all caught
+          by one mechanism. Honest limit (B.1 glm-P3-1): this is a snapshot, not a watch — a
+          swap-and-restore between launch and finalize is not caught by the seal alone, which is why
+          each child re-verifies its own intent digest at read time and binds it into its receipt.
+        $ref: "#/definitions/sha256_hex"
+      sealed_at: {$ref: "#/definitions/tz_aware_timestamp"}
+      parent: {$ref: "#/definitions/parent"}
+      launch_barrier: {$ref: "#/definitions/launch_barrier"}
+      expected_seats:
+        description: >-
+          The planned roster. Reconciled against the governing manifest's model_assignments for
+          this phase, because B.1 glm-P2-5 showed erasure is cheaper than fabrication: a `partial`
+          wave otherwise coerces to `concurrent` by dropping the failed child from BOTH
+          expected_seats and children.
+        type: array
+        minItems: 1
+        items:
+          type: object
+          additionalProperties: false
+          required: [role, family]
+          properties:
+            role: {type: string, minLength: 1}
+            family: {type: string, minLength: 1}
+      manifest_roster_path:
+        description: The governing manifest whose model_assignments anchors expected_seats.
+        type: string
+        minLength: 1
+      planned_children:
+        description: Present in the SEALED document. Absent once finalized.
+        type: array
+        minItems: 1
+        items: {$ref: "#/definitions/planned_child"}
+      children:
+        description: >-
+          Present in the FINALIZED ledger. minItems is 1 rather than 2 because a legitimate
+          one-seat-retry has exactly one child; the N>=2 floor is enforced for the `concurrent`
+          state specifically (B.1 glm-A2-P1-1 found single-child and empty waves passing
+          vacuously), not for every state.
+        type: array
+        minItems: 1
+        items: {$ref: "#/definitions/observed_child"}
+      retry_of:
+        description: >-
+          For one-seat-retry: the dispatch_batch_id of the original wave. Validated, not merely
+          schema-checked (B.1 glm-P2-2): must name an existing wave in the same deliverable, must
+          not be self-referential, and the original entry must be unchanged.
+        type: string
+        minLength: 1
+      retry_depth:
+        description: Bounded so retry chains cannot grow without limit.
+        type: integer
+        minimum: 1
+        maximum: 3
+      sequential_authorization:
+        description: For authorized-sequential — the operator's explicit reason.
+        type: object
+        additionalProperties: false
+        required: [reason, timestamp]
+        properties:
+          reason: {type: string, minLength: 1}
+          timestamp: {$ref: "#/definitions/tz_aware_timestamp"}
+      preflight_refusal:
+        description: >-
+          For preflight-failed. Records the typed reason and asserts that the refusal landed before
+          any dispatch child, provider binary or wrapper capability probe. Narrower than "before any
+          process" on purpose: preflight itself runs git, which B.1 codex noted and glm-P3-2 asked
+          to be stated rather than overclaimed.
+        type: object
+        additionalProperties: false
+        required: [reason_code, detail, before_first_provider_marker, before_first_local_probe_marker]
+        properties:
+          reason_code: {type: string, minLength: 1}
+          detail: {type: string, minLength: 1}
+          before_first_provider_marker: {type: boolean}
+          before_first_local_probe_marker: {type: boolean}
+      wave_deadline_seconds:
+        description: >-
+          Wave-level deadline. Bounds the denial-of-budget shape where a child holds a substrate
+          mutex and starves its siblings (B.1 codex-P2-3).
+        type: integer
+        minimum: 1
+      prefinalization_record_path:
+        description: >-
+          Durable record written at seal/launch time, before any result exists. This is what makes
+          parent-interrupted recoverable and distinguishable from partial: a crashed parent cannot
+          author its own terminal ledger entry, so without this the state would have to be
+          reconstructed after the fact (B.1 codex-P2-3). It is also where preflight-failed lives
+          when no final ledger append occurs.
+        type: string
+        minLength: 1
+      terminal_disposition_note: {type: string, minLength: 1}
