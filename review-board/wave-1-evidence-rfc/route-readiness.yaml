@@ -12,7 +12,23 @@
 deliverable_id: wave-1-evidence-rfc
 issues: ["#214"]
 deliverable_type: design-only-rfc
-base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a
+base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a   # the WAVE base; the SHA every board prompt named
+# Added 2026-07-26 (final pre-review pass). `base_sha` above is a HISTORICAL fact and is not
+# edited: it is the base the three board seats were given, and every prompt under prompts/
+# cites it. After PR #262 merged, `origin/main` advanced to 35c2320 and this lane merged it
+# (a merge, never a rebase — all thirteen prior lane commits remain ancestors). The lane's
+# D.6 scope predicate measured its delta from base_sha, which post-merge attributes 63 files
+# belonging to other lanes to this one; the predicate is re-based onto the integration commit
+# below so it measures this lane's delta and nothing else. The excluded-path set is unchanged,
+# so the row is no weaker. See final-approval.md row 1 and manifest gate_prerequisites[G-scope-1].
+integration_base_sha: 35c23207fd2be2ab44d2d80d538234f4eaeca6fa
+integration_base_note: >-
+  origin/main at PR #262 (killpg EPERM fix in the timeout reaper + a provable
+  dispatch-timeout survivor sentinel), merged into codex/wave-1-evidence-rfc with no
+  conflicts. This lane touched none of the files that merge carries, so there was nothing to
+  resolve. The merge is also what makes the dispatch-timeout fixture deterministic again —
+  relevant to D.6 row 9, which nevertheless stays FAILED, because row 9 needs a PUBLISHED
+  exit-0 verify-all run at the FINAL head and no in-band commit can record one.
 reviewed_shas:
   b1: bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc
   d2: eee01b398a28eedbee18a2a2b5edb96b8e2e9626
@@ -460,8 +476,16 @@ d6_gate:
   state: FAILED
   artifact: review-board/wave-1-evidence-rfc/final-approval.md
   verify_d6_gate_exit: 1
-  rows_total: 30
-  rows_passed: 28
+  # CORRECTED 2026-07-26 (final pre-review pass). These two fields had silently drifted:
+  # they read 30/28 while final-approval.md's gate table carried 31 rows (29 passing). The
+  # mirror was updated in the pass that added rows 26-29 and not in the pass that added rows
+  # 30-31. Row 31's own predicate could not catch it — it pinned no row TOTAL, and it split
+  # the table on bare '## Gate table' / '## Category coverage' strings that occur inside its
+  # own reproduction cell, so it could not see past itself. Both defects are fixed in row 31,
+  # which now asserts len(rows)==33 and anchors the split at a line start. The count below is
+  # therefore mechanically pinned by the artifact that owns it, not maintained by hand here.
+  rows_total: 33
+  rows_passed: 31
   # TWO failed rows after the round-2 correction pass, in two different categories. The
   # single-row form of this field (`failed_row`) is superseded; it named only row 25.
   failed_rows:
@@ -500,15 +524,85 @@ d6_gate:
       templates/07-final-approval-gate.md's blocker-closure definition and framework P5's
       overriding-blocker rule — and accepts a disposition-based closure. The orchestrator
       may not grant this to itself.
+
+  # ---------------------------------------------------------------------------------------
+  # MAINTAINER AUTHORITY DECISION, recorded 2026-07-26. Placed here, immediately alongside
+  # routes_to_closure, because this IS route 1 above being exercised — in a deliberately
+  # bounded form. It supersedes FORWARD ONLY: every earlier statement in this file and in
+  # A12-post-board-disposition.md that no Round 4 had run, and that revision 4 was
+  # externally unreviewed, was TRUE WHEN WRITTEN and is deliberately left unedited.
+  # ---------------------------------------------------------------------------------------
+  row_25_terminal_re_review_authority:
+    granted: true
+    granted_by: maintainer
+    granted_on: "2026-07-26"
+    exercises_route: "routes_to_closure[0] — a fresh external review on a freshly pinned target"
+    grant_verbatim: >-
+      One Codex verifier re-review is authorized against a freshly pinned PR #260 target. It
+      must review the original A12 blocker and the complete post-D.5 RFC delta. It is
+      advisory and non-certifying: strict-P3 remains held, #214 remains open, and no further
+      round is automatically authorized. A clean verdict may supersede the original Codex
+      blocker for D.6 row 25. A new blocker or `Request changes` leaves row 25 failed.
+    precedent: >-
+      #122 / PR #235 — the maintainer-authorized exceptional re-review beyond the Round-3
+      ceiling. The recognized shape is an authorized SINGLE seat against a FRESHLY PINNED
+      target, never a fourth round of a board that closed at its ceiling.
+    maintainer_decision_record: >-
+      docs/logs/2026-07-26_review-pr259-r4-pr262-merge-grant-pr260-row25-auth.md — archived in
+      the MAINTAINER'S OWN CHECKOUT, outside this branch. Referenced BY NAME ONLY; its
+      contents are not reproduced, summarized or inferred anywhere in this lane.
+    seats_authorized: 1
+    seat_family: codex
+    seat_role: verifier
+    standing: advisory
+    certifying: false
+    is_round_4: false
+    is_round_4_reason: >-
+      The closed D.5 board is not reopened and the seat reviews a NEWLY PINNED target, so
+      round_4_run: false in A12-post-board-disposition.md remains accurate and is unchanged.
+    review_scope_required:
+      - the original A12 blocker (the terminal D.5 codex P1)
+      - the COMPLETE post-D.5 RFC delta (revisions through the 0.6 pass), not a sample of it
+    strict_p3_hold: unchanged          # still HELD; needs a third route-ready non-author family
+    issue_214_state: open              # unchanged
+    further_round_authorized: false    # a new finding routes to a MAINTAINER DECISION, not another seat
+    dispatch_owner: meta-orchestrator  # this record confers NO dispatch authority
+    outcome_mapping:
+      clean_verdict: >-
+        MAY supersede the original codex blocker for D.6 row 25. This is the only thing that
+        may move the row.
+      request_changes_or_any_new_blocker: >-
+        Row 25 stays FAILED. No partial credit; a Concur carrying observations with blocker
+        force is a new blocker.
+      until_verdict_recorded: >-
+        Row 25 is FAILED. final-approval.md carries failed_rows ["9","25"], gate_result
+        FAILED, and verify-d6-gate.sh exits 1 at this head. Pre-marking row 25 PASSED on the
+        strength of the AUTHORIZATION would repeat the disposition-as-closure defect that
+        A12-post-board-disposition.md section 8 corrects: permission to be reviewed is not
+        review.
+    row_9_effect: none                 # row 9 (G-test-1) is untouched; closing 25 does not close 9
+    also_recorded_in:
+      - review-board/wave-1-evidence-rfc/A12-post-board-disposition.md (section 10)
+      - docs/v2/i214-evidence-location-rfc.md (section 0.6.1)
+      - docs/retros/wave-1-evidence-rfc-retro.md
   routes_to_closure_row_9:
     - >-
       the MAINTAINER runs `bash scripts/verify-all.sh` at the published head, alone, on a
       quiet host, and records the exit code. One command. This is the only route, and it is
       not an authority question — the orchestrator simply cannot produce a record that
       postdates its own last commit.
+  row_9_note_2026_07_26: >-
+    The MERGE of origin/main at 35c2320 (PR #262) removes the CAUSE of every failed run in
+    this lane's run table: it fixes the killpg EPERM crash in the timeout reaper and makes
+    the dispatch-timeout survivor sentinel provable, so examples/dispatch-timeout-fixture.sh
+    is deterministic again. That is a real improvement and it changes NOTHING about row 9's
+    status. Row 9 is FAILED because the manifest declares a PUBLISHED exit-0 verify-all run
+    AT THE FINAL HEAD, and no in-band commit can record one (recording a run needs a commit,
+    which becomes the new head). A more reliable fixture makes the maintainer's single run
+    more likely to succeed; it does not constitute that run. Row 9 stays FAILED.
   not_a_route:
     - redefining blocker-closure to mean "dispositioned on the record"
-    - marking the D.6 artifact gated/withheld to obtain exit 0 while 28 rows still pass
+    - marking the D.6 artifact gated/withheld to obtain exit 0 while 31 rows still pass
     - >-
       treating the text-difference falsification predicate as closure — it proves the author
       changed the prose, not that the corrected design was verified by anyone
@@ -527,7 +621,12 @@ next_authority_required:
   - >-
     maintainer decision on the FAILED D.6 gate: either authorize a NEW external board to
     close the blocker, or explicitly override the gate semantics on the record. D.6 stays
-    FAILED on row 25 until one of those happens.
+    FAILED on row 25 until one of those happens. PARTIALLY EXERCISED 2026-07-26: the
+    maintainer authorized ONE advisory, non-certifying codex verifier re-review against a
+    freshly pinned PR #260 target (see d6_gate.row_25_terminal_re_review_authority). This item
+    stays OPEN, because the grant is permission and not a verdict: row 25 moves only on a
+    CLEAN verdict from that seat, and `Request changes` or any new blocker leaves it FAILED.
+    Dispatch of that seat is the META-ORCHESTRATOR's, not this lane's.
   - >-
     a maintainer `bash scripts/verify-all.sh` run at the published head, recorded — the only
     route that discharges D.6 row 9 (G-test-1). Independent of the row-25 routes above:

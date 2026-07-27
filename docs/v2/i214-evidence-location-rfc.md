@@ -279,6 +279,110 @@ annotated), **§14 N5** and **§15 H2** (clause d). No goal is restored, no non-
 withdrawn, no invariant is re-scoped, and the design remains **design-only** (N1, N2,
 N6).
 
+### 0.6 Revision 4 (continued) — final pre-review pass, and a maintainer-authorized terminal re-review (still NOT a round)
+
+**Posture, unchanged from §0.3–§0.5.** Post-board author correction under maintainer
+authority. No Round 4 of the closed D.5 board was run, dispatched or requested, no
+provider was contacted in this pass, and revision 4 is externally unreviewed as this pass
+is written. `revision: 4` is deliberately **not** bumped: this is the same revision being
+made internally consistent before it is pinned, not a new one.
+
+**Why there is a fourth correction pass at all.** The §0.4 and §0.5 passes each repaired a
+reviewer-found defect and each left a smaller one behind in the text it added. This pass is
+a self-audit of exactly those two additions, and it found three internal defects — all of
+the same family as the findings that produced §0.4 and §0.5: a condition asserted that no
+predicate defines, a class the document leans on but never types, and an artifact a
+destructive gate depends on but never names. None was reported by a reviewer. None is a new
+claim; each is a hole in a claim already made.
+
+1. **A phantom `A4-legacy` in the backfill procedure (§8.1).** Step 5 said "A3-legacy and
+   A4-legacy then become mandatory-and-evaluable". **There is no `A4-legacy` condition
+   anywhere in this document** — §8.1 *removes* A4 from the tier-1 predicate in the same
+   section, because no receipt records a size for any slot on any row. The §0.4 pass deleted
+   the condition and the §0.5 pass then promoted it back to mandatory, six paragraphs away.
+   That is the §0.4 defect recurring in the §0.5 text. Corrected: the post-backfill
+   condition is named **A3-sidecar**, defined where the tier-1 predicate is defined, marked
+   explicitly weaker than A3-legacy, and **backfill does not reinstate A4 at tier 1** — the
+   sidecar's `size` is a cheap pre-filter over the same bytes the hash already covers, never
+   an acceptance condition the receipt could not carry.
+2. **`unevaluated` was load-bearing in three places and typed in none (§8.2).** §8.1's
+   A3-legacy, §12.1.1's `relocated-only` mode and §12.2's eligibility gate all turn on it,
+   and §8.2 — this document's "typed, fail-closed" taxonomy — had no entry for it. The class
+   that decides whether **1059 of 1743** citations count as byte-verified cannot be an
+   untyped English word in prose. Corrected: **`E_CONDITION_UNEVALUATED`** is added to §8.2,
+   with its disposition stated **per context**, because it honestly is not the same outcome
+   in all three and collapsing them would be its own overclaim.
+3. **The `relocated-only` result artifact gates a deletion and had no name (§12.1.1).**
+   §12.1 step 5 admits the removal commit only against "a recorded `relocated-only`
+   verification result", and §12.1.1 described that artifact's contents while giving it no
+   path, no schema and no owning handle — unlike its two siblings, the §10.3 binding index
+   and the §8.1 backfill sidecar, which have all three. A gate on an unnamed artifact is a
+   gate on prose. Corrected: the artifact is
+   `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
+   `evidence-relocated-only-verification/1`, and **H1** is named as the handle that emits it.
+
+**No invariant moved in this pass, and that is mechanically checked rather than asserted.**
+**I5** (§3), **§10.2**, the **§12.3** guarantee row and **N5** are byte-identical to
+`9bd52d8` — the same four statements D.6 gate row 30 has proved unchanged since the §0.5
+pass, and row 30 still proves it at this head. No goal is restored, no non-claim is
+withdrawn, no condition is weakened, and the design stays **design-only** (N1, N2, N6).
+
+**One mechanical consequence that changes a gate row rather than the design.** This pass
+merges `origin/main` at `35c2320` into the lane branch — a **merge**, never a rebase, so
+every prior commit remains an ancestor. The lane's D.6 scope predicate measured its delta
+from the pre-merge wave base `4e3330cc`, which after the merge attributes 63 files
+belonging to other lanes to this one. The predicate is re-based onto the integration commit
+`35c2320` so that it measures this lane's delta and nothing else; the excluded-path set is
+unchanged, so the row is no weaker. See `review-board/wave-1-evidence-rfc/final-approval.md`
+row 1.
+
+#### 0.6.1 The maintainer's exceptional terminal re-review authority (recorded verbatim)
+
+D.6 row 25 has been **FAILED** since the §0.4 pass, on the canonical `blocker-closure`
+predicate: the terminal D.5 codex verdict still carries an open P1, and §8 of
+`review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` records that only a fresh
+external review or an explicit maintainer override of the gate semantics can close it. The
+maintainer has now granted the first of those routes in a **deliberately bounded** form.
+The grant, verbatim:
+
+> One Codex verifier re-review is authorized against a freshly pinned PR #260 target. It
+> must review the original A12 blocker and the complete post-D.5 RFC delta. It is advisory
+> and non-certifying: strict-P3 remains held, #214 remains open, and no further round is
+> automatically authorized. A clean verdict may supersede the original Codex blocker for
+> D.6 row 25. A new blocker or `Request changes` leaves row 25 failed.
+
+**Precedent.** #122 / PR #235, where the maintainer authorized an exceptional re-review
+beyond the Round-3 ceiling. That is the recognized shape for this: an authorized single
+seat against a freshly pinned target, never a fourth round of a closed board.
+
+**What it is, stated so it cannot be rounded up.** **One** seat. **Advisory.**
+**Non-certifying.** It does not create a Round 4 — the closed D.5 board is not reopened and
+the seat reviews a newly pinned target, so `round_4_run: false` remains accurate in the A12
+disposition record. It does not lift the strict-P3 hold, which requires a third route-ready
+non-author family and is untouched here. It does not close #214. It authorizes no follow-on
+seat: if the authorized seat files a new finding, the next step is a maintainer decision,
+not another round.
+
+**What it can and cannot do to row 25.** A **clean verdict may supersede the original codex
+blocker for D.6 row 25** — that is the maintainer's sentence, and it is the only thing that
+may move the row. **`Request changes`, or any new blocker, leaves row 25 FAILED.** Row 25 is
+recorded **FAILED at this head** and stays that way until the authorized seat's verdict is
+on the record; marking it otherwise in advance is precisely the overclaim §0.4 exists to
+correct. **Row 9 is independent of all of this and also remains FAILED** — it closes only on
+a published exit-0 `verify-all` run at the final head.
+
+**Where this is recorded, and what is deliberately *not* rewritten.** The decision is
+recorded in `review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` §10, in
+`review-board/wave-1-evidence-rfc/route-readiness.yaml` under
+`d6_gate.row_25_terminal_re_review_authority`, and in
+`docs/retros/wave-1-evidence-rfc-retro.md`. The maintainer's own decision record is archived
+outside this branch as
+`docs/logs/2026-07-26_review-pr259-r4-pr262-merge-grant-pr260-row25-auth.md` in the
+maintainer's checkout; it is referenced by name, and its contents are neither reproduced nor
+paraphrased here. Every earlier statement in this document that **no Round 4 had run** was
+true when written and is **left standing unedited** — this record supersedes forward only,
+and says so rather than quietly revising what those statements said.
+
 ## 1. Status and scope
 
 - **Status:** `design`. `ship_now: false`. `target_release: unassigned` —
@@ -1302,6 +1406,21 @@ relocated-tier conditions are not evaluable against it.
   for the slot, the condition is **not evaluable** and MUST be reported as
   `unevaluated`, never as satisfied. Mandatory wherever a hash exists; never
   optional where one exists.
+- **A3-sidecar** (new in the §0.6 pass, and it is the condition step 5 of the backfill
+  procedure below actually creates) — **where the row records no sha256 for the slot but
+  the §8.1 hash-backfill sidecar carries an entry for this `(run_id, slot)` and the
+  verifier reads that sidecar**, `sha256(bytes)` MUST equal the entry's
+  `backfilled.sha256`, with `backfilled.size` compared first as a cheap pre-filter.
+  Mandatory for a sidecar-reading verifier wherever such an entry exists. It is
+  **strictly weaker than A3-legacy** — it binds "unchanged since the frozen product
+  commit `C`", not "the bytes the run emitted" — so a verifier MUST record which of the
+  two it evaluated, and MUST NOT report A3-sidecar as A3-legacy. Where neither a row
+  sha256 nor a sidecar entry exists, the condition stays `unevaluated`
+  (`E_CONDITION_UNEVALUATED`, §8.2), never satisfied. **A3-sidecar does not reinstate A4
+  at tier 1:** `backfilled.size` is a pre-filter over the same bytes the hash already
+  covers, not an acceptance condition of its own. No receipt records a size, so making
+  one mandatory at this tier would recreate exactly the simultaneously-mandatory-and-
+  unsatisfiable condition the §0.4 pass removed.
 - **A9** — where a #129 hygiene sub-block is present, `validate_capture_hygiene`
   passes. At tier 1 this is directly invocable, because a filesystem path exists
   (contrast R3, §11).
@@ -1334,11 +1453,14 @@ stronger than the corpus can support:
 | --- | --- | --- | --- |
 | Slot citations carrying a receipt sha256 | **684 of 1743** | A1-legacy + A2-legacy + A3-legacy (mandatory and evaluable) + A9 where present | Production provenance (§4.6, §13.2). Size is unbound, because no size was ever recorded. |
 | Slot citations carrying no receipt sha256 | **1059 of 1743** | A1-legacy + A2-legacy **only** | **Nothing binds the bytes now at that path to the bytes the run produced.** In-place rewriting of the file at its own recorded path is undetectable for these rows. |
+| The same 1059 **after** a hash-backfill sidecar exists **and** the verifier reads it | **0 of 1743 today** — no sidecar has been produced for any deliverable, and none can be, because backfill is unimplemented in this lane (N2, N6) | A1-legacy + A2-legacy + **A3-sidecar** (§8.1 step 5) | **Still not the bytes the run emitted.** A3-sidecar binds only "unchanged since the frozen product commit `C`". The capture→`C` interval carries **no** byte binding, and no design at this rung can manufacture one (§8.1 "What remains unproven"; §4.6 `R4-A12-SCOPE`). Size remains unbound as an *acceptance* condition: `backfilled.size` is a pre-filter, not A4. |
 
-The second row is the honest legacy predicate. It is **not a gap this RFC
-introduces** — it is the measured state of today's contract, which is why §2.1
-counts it. What revision 4 retracts is the *claim* that the tier-1 predicate
-covered it.
+The second row is the honest legacy predicate and it is **today's** state for every one of
+those citations: the third row describes a state that **no deliverable is in**, and the
+count is 0 rather than a projection, so the table cannot be read as crediting coverage that
+backfill has not yet produced. Neither is **a gap this RFC introduces** — the second row is
+the measured state of today's contract, which is why §2.1 counts it. What revision 4
+retracts is the *claim* that the tier-1 predicate covered it.
 
 **Conditionality here does not reopen the same-path substitution gap, and the
 distinction is the whole point.** The gap A11 and §4.4.1 close is *cross-address*
@@ -1397,10 +1519,18 @@ separate append-only artifact — which needs no contract change and reopens not
    receipt field is added, and the receipt file's blob oid after backfill equals its
    blob oid before** — mechanically checkable, and it is the acceptance test for any
    implementation of this step.
-5. A3-legacy and A4-legacy then become mandatory-and-evaluable for those rows **for a
-   verifier that reads the sidecar**, and only against the sidecar's values. A verifier
-   that does not read it still sees no hash on the row and MUST report those citations
-   `unevaluated` (§12.2) — **fail-closed, never a vacuous pass**.
+5. **A3-sidecar** (defined with the tier-1 predicate above) then becomes
+   mandatory-and-evaluable for those rows **for a verifier that reads the sidecar**, and
+   only against the sidecar's values. A verifier that does not read it still sees no hash
+   on the row and MUST report those citations `unevaluated`
+   (`E_CONDITION_UNEVALUATED`, §8.2; §12.2) — **fail-closed, never a vacuous pass**.
+   **Corrected in the §0.6 pass:** this step previously read "A3-legacy and A4-legacy then
+   become mandatory-and-evaluable", which asserted two conditions this document does not
+   have. A4 is **not** in the tier-1 predicate (removed in the §0.4 pass, because no
+   receipt records a size), and there was never any `A4-legacy` to promote; A3-legacy is
+   by definition the *row-recorded* comparison, so it cannot be the condition a sidecar
+   satisfies. Backfill creates a **new, explicitly weaker** condition, and it is now named
+   and defined as one instead of borrowing the name of a stronger one.
 
 **Sidecar rules, inherited from §10.3 rather than invented.** Append-only, never
 edited. **Collision refusal:** if one `(run_id, slot)` key maps to non-identical
@@ -1439,7 +1569,10 @@ citations, A3-legacy *is* the receipt-side comparison A11 restores for tiers 2�
 Revision 3 said A11 was subsumed at tier 1 full stop; that is false for the 1059
 unhashed citations, where **neither** A3-legacy nor A11 binds anything and only
 A1-legacy's single-address property remains. Correcting this weakens no tier-2/3
-condition.
+condition. **And backfill does not change that half either (§0.6 pass):** A3-sidecar is
+not a receipt-side comparison, because the sidecar is not a receipt — it is a separate
+artifact written at verification time. So a backfilled row gains a byte binding without
+gaining A11, and the sidecar MUST NOT be counted as A11 anywhere.
 
 Tier 1 needs no provenance *seal* because **the address is the receipt's own
 recorded string**: cross-address laundering requires serving bytes from an address
@@ -1526,6 +1659,30 @@ Beyond A1–A12:
 | `E_RUN_ID_REUSE` | `run_id` or `(run_id, slot)` already present in the U2 uniqueness domain (§4.5 U3) |
 | `E_DOMAIN_INCOMPLETE` | The U2 uniqueness domain could not be fully enumerated; the run aborts rather than narrowing to what is visible (§4.5 U2) |
 | `E_RELOCATED_UNRESOLVED` | In `relocated-only` verification mode (§12.1.1) the row did not satisfy A1–A12 through the relocated tier — including the case where it would have resolved at tier 1. Tier-1 resolvability is never a pass in that mode (new in rev 4) |
+| `E_CONDITION_UNEVALUATED` | A **named** acceptance condition could not be evaluated for this row/slot, so it is neither satisfied nor violated: no sha256 exists to compare against (A3-legacy with no row hash and no sidecar entry, §8.1), no `.evd` descriptor exists (A5–A8), `origin.commit` is unreachable, or a hygiene-bearing row has no R3 entry point (§11). Carries the condition name and the reason; **never reported as satisfied** (added in the §0.6 pass — the class was load-bearing in §8.1, §12.1.1 and §12.2 and had no type) |
+
+**`E_CONDITION_UNEVALUATED` is the one entry in this table whose disposition is
+context-dependent, and it is written that way because it genuinely is.** Collapsing the
+three contexts into one verdict would be an overclaim in one direction or a false failure in
+the other:
+
+- **At tier 1, in the resolver's default mode (§8.1):** it is a **recorded non-pass, not a
+  row rejection.** Tier 1 accepts on A1-legacy + A2-legacy + A3-legacy/A3-sidecar *where
+  evaluable* + A9 where present, so an unevaluable A3 does not reject the row — it means the
+  row resolved with **no byte binding**, which is the honest measured state of 1059 of 1743
+  citations today. Reporting it as a failure would claim today's verifier rejects that
+  corpus; it does not (§12.3).
+- **In `relocated-only` verification mode (§12.1.1):** it is a **failure**. That mode has no
+  "not applicable" outcome, and the removal gate it feeds is destructive.
+- **In the §12.2 migration eligibility gate:** it is a **failure of the byte-verified
+  classification** for that citation — the citation MUST NOT be counted toward
+  byte-verified coverage — while the deliverable may still be declared eligible under an
+  explicitly recorded reduced-coverage disposition.
+
+In every context the same two rules hold without exception: it MUST be emitted with the
+condition name attached, and it MUST NOT be silently upgraded to satisfied. Whether a
+resolver invocation exits non-zero on it is fixed by the mode it was invoked in, and the
+mode is always recorded alongside the outcome.
 
 codex's specific requirement is adopted: **`E_NOT_FOUND` is removed** as a
 catch-all. It collapsed "ordinary absence," "ref present but object missing,"
@@ -1536,6 +1693,17 @@ Every failure is **non-zero exit + typed reason**, propagated so
 `verify-lifecycle.sh` / `verify-family-dispatch.sh` fail closed. A resolver that
 cannot satisfy A1–A12 **MUST fail**; it MUST NOT substitute, repair, or
 approximate evidence.
+
+**How `E_CONDITION_UNEVALUATED` sits inside that rule, stated to remove an apparent
+contradiction (§0.6 pass).** "Cannot satisfy A1–A12" is a statement about the **relocated**
+predicate, and every relocated context — tiers 2–3, `relocated-only` mode, the §12.2
+byte-verified classification — treats the code as a failure, so the rule is absolute there.
+Tier 1 is not an exception carved into that rule; it is a **different predicate** (§8.1),
+which A5–A8, A11 and A12 are not part of and which never claimed to bind bytes without a
+recorded hash. What is forbidden everywhere, and is the actual content of the rule, is
+**reporting an unevaluable condition as satisfied**. A tier-1 row that resolves with
+`E_CONDITION_UNEVALUATED` on A3 is accepted *as an unbound row and labelled as one* — it is
+not repaired, not approximated, and not counted as verified by any gate (§12.2).
 
 ## 9. Retention, garbage collection, orphan cleanup
 
@@ -1729,11 +1897,13 @@ When authorized, migration is per-deliverable and monotonic:
    wherever the receipt records a sha256, and A12's origin anchor for every cited
    slot. A run in the resolver's **default** mode does **not** satisfy this step.
 5. **Removal gate** — the removal commit is admissible only if a recorded
-   `relocated-only` verification result from step 4 covers **100%** of the
+   `relocated-only` verification result from step 4 — the named artifact
+   `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
+   `evidence-relocated-only-verification/1` (§12.1.1) — covers **100%** of the
    deliverable's receipt rows and slots, was produced at the publication that is
    about to become authoritative, and reports zero `E_*` failures and zero
-   `unevaluated` A1–A12 conditions. Partial coverage does not gate; a default-mode
-   run does not gate.
+   `E_CONDITION_UNEVALUATED` conditions. Partial coverage does not gate; a default-mode
+   run does not gate; **prose does not gate** — the gate reads that file.
 6. **Only then** remove the product-tree copies in a separate, reviewable commit.
 
 Bytes exist under a create-only protected ref, and every row is proven resolvable
@@ -1764,11 +1934,38 @@ not a change to the default resolution order:
   origin anchor for every cited slot.
 - **`unevaluated` is a failure, not a pass.** A condition that cannot be evaluated
   (a missing descriptor, an unreachable origin commit, a hygiene-bearing row with no
-  R3 entry point per §11) fails the row. This mode has no "not applicable" outcome:
-  that outcome exists only at tier 1, which is disabled.
-- **The result is a recorded artifact**, naming the publication `pub_id`, the ref
-  tip, the row/slot counts covered, and every `E_*` outcome. Step 5 gates on that
-  artifact; prose does not gate.
+  R3 entry point per §11) fails the row, typed `E_CONDITION_UNEVALUATED` (§8.2). This
+  mode has no "not applicable" outcome: that outcome exists only at tier 1, which is
+  disabled.
+- **The result is a recorded artifact, and it is named here (§0.6 pass) rather than
+  described.** Step 5's removal gate is the one destructive step in this design, and it
+  was gating on an artifact with no path, no schema and no owning handle — unlike its two
+  siblings, the §10.3 binding index and the §8.1 backfill sidecar, which have all three.
+  The artifact is `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
+  `evidence-relocated-only-verification/1`:
+
+```
+{ schema: "evidence-relocated-only-verification/1",
+  deliverable_id, generated_at, tool_version,
+  mode: "relocated-only",                   # literal; a default-mode run MUST NOT emit this schema
+  publication: { pub_id, ref, ref_tip },    # the publication about to become authoritative
+  receipt_source: { path, blob_oid, commit_oid },
+  coverage: { rows_total, rows_checked, slots_total, slots_checked },
+  outcomes: [ { run_id, slot, accepted: bool,
+                conditions_evaluated: [ "A1", … , "A12" ],
+                errors: [ { code, condition } ] } ],   # code ∈ §8.2, incl. E_RELOCATED_UNRESOLVED
+  totals: { accepted, e_relocated_unresolved, e_condition_unevaluated, other_errors } }
+```
+
+  **Rules, inherited from §10.3 rather than invented:** append-only and never edited;
+  produced only under the same maintainer authority as migration; reachable from the
+  deliverable's publication ref and covered by the §9.2 GC corpus; independently
+  recomputable by re-running the mode against the same `ref_tip`. Step 5 is admissible
+  **only** when `coverage.rows_checked == coverage.rows_total`,
+  `coverage.slots_checked == coverage.slots_total`, `publication.ref_tip` equals the
+  publication about to become authoritative, and `totals` reports zero errors of **every**
+  kind including `e_condition_unevaluated`. A missing, partial, stale or default-mode
+  artifact is a **refusal to delete**, never a warning.
 - **It never runs on the deletion commit's tree.** The mode is defined so that the
   legacy copies are still present on disk while it runs — it *declines* to read them.
   Verification must never depend on deletion having already happened; that ordering
@@ -1783,7 +1980,11 @@ disk as a rollback (§12.4) until step 6.
 **Design-only.** No resolver, no CLI flag, and no verification mode is implemented in
 this lane (N1, N2, N6). `relocated-only` is a **requirement on the migration
 implementation**, and `E_RELOCATED_UNRESOLVED` is added to §8.2's taxonomy as part of
-that requirement, not as shipped behavior.
+that requirement, not as shipped behavior. **Ownership named in the §0.6 pass:** the mode
+and the artifact above belong to handle **H1** (§15), which already owns acceptance A1–A12
+and the §8.2 taxonomy — so no new handle is created and nothing here becomes authorized or
+shipped. A requirement with no owning handle is a requirement nobody has been asked to
+implement, which is why it is assigned rather than left implicit.
 
 **Step 4 is not self-certifying, and revision 2 read as though it were.** Before
 A11/A12, "every row resolves" was satisfiable by descriptors the migration itself
@@ -1838,13 +2039,18 @@ which is the §8.1 tier-1 correction carried into the gate:
   backfilled value on the receipt row and MUST NOT write it there: the receipt is
   never modified (I5, N5, §12.3). The gate MUST record which of the two sources it
   used per citation, because they are not equally strong — a capture-time hash binds
-  the bytes the run emitted, a backfilled one binds only "unchanged since `C`".
+  the bytes the run emitted (**A3-legacy**), a backfilled one binds only "unchanged since
+  `C`" (**A3-sidecar**, §8.1; the two conditions are named separately as of the §0.6 pass
+  precisely so a gate cannot report one as the other).
   Citations with neither MUST be reported
-  as `unevaluated` in the gate's own output and MUST NOT be counted toward
+  as `unevaluated` — typed **`E_CONDITION_UNEVALUATED`** (§8.2) — in the gate's own output
+  and MUST NOT be counted toward
   byte-verified coverage. Measured today that is **1059 of 1743** citations, so a
   deliverable that requires full byte-verified coverage is **not migration-eligible
   until backfill runs**. The gate may still declare such a deliverable eligible under
-  an explicitly recorded reduced-coverage disposition; what it may not do is call
+  an explicitly recorded reduced-coverage disposition — which MUST state the
+  `E_CONDITION_UNEVALUATED` count it is accepting, so the disposition cannot be recorded
+  without naming its own size; what it may not do is call
   those rows verified.
 
 Measured against the current corpus, **the origin-anchor condition is the only one
@@ -2110,7 +2316,14 @@ shipped by this lane:
 
 - **H1 — resolver library.** Single source of truth for producer + verifiers,
   implementing derivation (§5.3), acceptance A1–A12, and the typed taxonomy
-  (§8.2). The natural sibling of `scripts/_lib/capture_hygiene.py`.
+  (§8.2). The natural sibling of `scripts/_lib/capture_hygiene.py`. **Scope clarified in
+  the §0.6 pass:** H1 additionally owns (a) the tier-1 predicate's conditional conditions
+  A3-legacy and **A3-sidecar**, keeping them distinguishable in its output rather than
+  merged, (b) `E_CONDITION_UNEVALUATED` with the per-context disposition §8.2 states, and
+  (c) the **`relocated-only` verification mode** of §12.1.1 together with the
+  `evidence-relocated-only-verification/1` result artifact that §12.1 step 5's removal gate
+  consumes. Those were requirements on "the migration implementation" with no named owner
+  until this pass; they are H1's because H1 is where acceptance and the taxonomy live.
 - **H2 — receipt *resolution* sidecar (REDEFINED).** Revision 1 proposed a
   "receipt-rebinding command … so a receipt's path can be re-pointed to a
   relocated object *iff* `sha256`/`size` match." Both seats hit this: codex

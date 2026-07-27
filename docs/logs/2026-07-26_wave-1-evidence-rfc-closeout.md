@@ -412,3 +412,131 @@ the hazard live. Recorded in `route-readiness.yaml` → `closing_keyword_hazard`
 remain ancestors of HEAD. Additive commits only; nothing amended, rebased or force-updated;
 `--no-verify` never used; no evidence file moved; no product code, resolver or ref tooling
 touched.
+
+## Amendment 3 — final pre-review pass: `origin/main` merged, three self-found RFC closures, and the maintainer's exceptional row-25 re-review authority (2026-07-26)
+
+**Not a round, and not a dispatch.** No provider was contacted in this pass; dispatch of the
+authorized seat belongs to the meta-orchestrator. This pass exists because the target is about
+to be pinned for review, so anything the reviewed design should contain had to land now.
+
+### 1. `origin/main` merged at `35c2320` (PR #262)
+
+`git merge origin/main` — a **merge**, never a rebase. **No conflict:** this lane touches none
+of the files that merge carries (`.gitattributes`, Lane A's route-reliability board,
+`examples/` fixtures, `scripts/_lib/`, `scripts/dispatch-family-review.sh`,
+`scripts/verify-dispatch-shape.sh`), so unlike the sibling lane there was nothing to resolve.
+Merge commit: `eab95d1`.
+
+PR #262 fixes the `killpg` EPERM crash in the timeout reaper and makes the dispatch-timeout
+survivor sentinel provable, so `examples/dispatch-timeout-fixture.sh` — the single fixture
+behind every failed `verify-all` run in this lane's run table — is deterministic again. **That
+removes the CAUSE of those failures and changes NOTHING about D.6 row 9**, which declares a
+*published exit-0 run at the final head*. A more reliable fixture makes the maintainer's one
+run more likely to succeed; it does not constitute that run. **Row 9 stays FAILED.**
+
+**One gate row had to be re-based to stay true, and it is disclosed rather than quietly
+edited.** D.6 row 1 (`G-scope-1`) measured the lane's delta from the **wave** base
+`4e3330cc`. Post-merge that range contains **63 files belonging to other lanes**, so the row
+would have FAILED while attributing Lane A's work to this lane. Re-pinned to the integration
+commit `35c2320`, in the manifest and in rows 1 and 24 together (row 31 requires row 1 to carry
+the manifest command verbatim). **The excluded-path set is unchanged** — the row is neither
+weaker nor narrower. The wave base is preserved unedited as `route-readiness.yaml` → `base_sha`,
+which every board prompt cites; the new value is recorded as `integration_base_sha`. Retro
+lesson 22.
+
+### 2. The maintainer authority decision for D.6 row 25, recorded verbatim
+
+> One Codex verifier re-review is authorized against a freshly pinned PR #260 target. It must
+> review the original A12 blocker and the complete post-D.5 RFC delta. It is advisory and
+> non-certifying: strict-P3 remains held, #214 remains open, and no further round is
+> automatically authorized. A clean verdict may supersede the original Codex blocker for D.6
+> row 25. A new blocker or `Request changes` leaves row 25 failed.
+
+**Precedent:** **#122 / PR #235** — the maintainer-authorized exceptional re-review beyond the
+Round-3 ceiling. The recognized shape is an authorized **single** seat against a **freshly
+pinned** target, never a fourth round of a board closed at its ceiling. The maintainer's own
+decision record is archived **outside this branch**, in the maintainer's checkout, as
+`docs/logs/2026-07-26_review-pr259-r4-pr262-merge-grant-pr260-row25-auth.md`; it is referenced
+**by name only** and its contents are not reproduced, summarized or inferred anywhere.
+
+**One** seat · **advisory** · **non-certifying** · **not a Round 4** (the closed D.5 board is
+not reopened and the seat reviews a newly pinned target, so `round_4_run: false` stays
+accurate) · strict-P3 stays **HELD** · **#214 stays OPEN** · **no follow-on seat authorized**
+(a new finding routes to a maintainer decision).
+
+**Row 25 is STILL FAILED.** A clean verdict *may* supersede the original codex blocker for the
+row; `Request changes`, or any new blocker, leaves it FAILED. Until that verdict is on the
+record the row is FAILED, and pre-marking it on the strength of the *authorization* would be
+the disposition-as-closure defect of Amendment 1 a third time — permission to be reviewed is
+not review.
+
+Recorded in `review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` §10,
+`review-board/wave-1-evidence-rfc/route-readiness.yaml` →
+`d6_gate.row_25_terminal_re_review_authority`, RFC §0.6.1, and the Phase-E retro. **Sections
+1–9 of the disposition record are left unedited**: every earlier statement that no Round 4 had
+run was true when written. The new record supersedes **forward only** and says so.
+
+### 3. Three internal RFC defects closed — none reviewer-found (RFC §0.6)
+
+The §0.4 and §0.5 passes each repaired a reviewer-found defect and each left a smaller one in
+the text it added. This pass audited exactly those two additions:
+
+1. **A phantom `A4-legacy`** — §8.1's backfill step 5 promoted "A3-legacy and A4-legacy" to
+   mandatory, and **no `A4-legacy` exists**: the §0.4 pass had removed A4 from the tier-1
+   predicate because no receipt records a size. Closed by naming the condition backfill really
+   creates — **A3-sidecar**, defined with the predicate, explicitly weaker than A3-legacy, with
+   an explicit statement that backfill does **not** reinstate A4 at tier 1.
+2. **`unevaluated` was load-bearing in §8.1, §12.1.1 and §12.2 and typed in none.**
+   **`E_CONDITION_UNEVALUATED`** added to §8.2 with its disposition stated **per context**,
+   because it is honestly not the same outcome at tier 1, in `relocated-only` mode, and in the
+   eligibility gate.
+3. **A destructive gate depended on an unnamed artifact** — §12.1 step 5 admits the *removal*
+   commit only against a recorded `relocated-only` verification result that had no path, schema
+   or owning handle. Closed:
+   `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
+   `evidence-relocated-only-verification/1`, owned by **H1**.
+
+**Second-order find:** row 31 — added in Amendment 2's pass specifically to make
+table↔manifest drift non-recurrable — **could not see past its own reproduction cell** (it
+split the table on bare `## Gate table` / `## Category coverage` strings that occur inside that
+cell), and pinned no row **total**, so `route-readiness.yaml` → `rows_total`/`rows_passed` had
+already drifted to `30`/`28` against a 31-row table. Both fixed and disclosed in row 31. Retro
+lesson 23.
+
+**Two new gate rows, so this pass is checkable on the same terms as the ones before it:**
+**row 32** pins the three closures as present-now / absent-at-`d2739e5` and re-proves the four
+invariants across this pass; **row 33** asserts all fourteen preserved ancestors. Gate table is
+now **33 rows, 31 passing, rows 9 and 25 FAILED**.
+
+### 4. No invariant moved
+
+**I5** (§3), **§10.2**, the **§12.3** guarantee row and **N5** are byte-identical to
+`9bd52d8`. Row 30 still proves it at this head (exit 0), and row 32 re-proves it across
+`d2739e5`..HEAD. No goal restored, no non-claim withdrawn, no condition weakened,
+`revision: 4` deliberately not bumped.
+
+### 5. Validation, with observed exit codes
+
+| Command | Exit |
+|---|---|
+| `bash scripts/verify-frontmatter.sh` | **0** |
+| `bash scripts/verify-schema.sh --manifest manifests/wave-1-evidence-rfc.yaml` | **0** |
+| `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback` | **0** (`status=provider_limited_fallback_complete`) |
+| `bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode strict-p3` | **1** — expected (`status=manifest_valid`) |
+| `bash scripts/verify-d6-gate.sh review-board/wave-1-evidence-rfc/final-approval.md` | **1** — expected, naming rows **9** and **25** and no others |
+| `bash scripts/verify-re-adjudication.sh manifests/wave-1-evidence-rfc.yaml` | **0** (2 blocking items, still pending) |
+| `git diff --check origin/main..HEAD` | **2** — 63 diagnostics, all inside `review-board/wave-1-evidence-rfc/.diff.txt` and no other file |
+
+**`bash scripts/verify-all.sh` was deliberately NOT run.** Per the maintainer's sequence the
+suite runs at the **final published head** after the review concludes; running it here would
+burn 15+ minutes on a head about to move, and recording the result would create another commit
+that moves it again — the exact in-band impossibility row 9 documents. The ten runs already in
+the record are unchanged and are not re-credited.
+
+**Preserved.** All thirteen prior commits — `bcf3bbe`, `eee01b3`, `0e8146d`, `3daa350`,
+`132aa73`, `56a32b2`, `869d001`, `3d6d9be`, `58412e3`, `d3fa910`, `64c8bc6`, `9bd52d8`,
+`d2739e5` — plus `35c2320` remain ancestors of HEAD (D.6 row 33). Additive commits only;
+nothing amended, rebased or force-updated; `--no-verify` never used; `core.hooksPath` never
+overridden; no evidence file moved; no product code, resolver or ref tooling touched; no
+provider dispatched; **no commit message added in this pass contains a closing keyword for
+#214** (checked with the detector before each commit).

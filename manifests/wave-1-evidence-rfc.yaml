@@ -250,11 +250,23 @@ smoke_checks:
         expect: "exit-0"
 
 gate_prerequisites:
+  # G-scope-1 BASE RE-PINNED 2026-07-26 (final pre-review pass). Recorded because a changed
+  # gate command must never look like a quietly relaxed one. This lane merged origin/main at
+  # 35c2320 (PR #262) — a MERGE, never a rebase, so all thirteen prior lane commits remain
+  # ancestors. The predicate measured its delta from the WAVE base 4e3330cc; post-merge that
+  # range contains 63 files belonging to OTHER lanes (Lane A's route-reliability board,
+  # .gitattributes, examples/ fixtures, scripts/_lib/), so the row would have FAILED while
+  # attributing other lanes' work to this one. The base is re-pinned to the integration commit
+  # 35c2320. THE EXCLUDED-PATH SET IS UNCHANGED: the row is neither weaker nor narrower, it
+  # measures this lane instead of the whole wave. The wave base is preserved verbatim as
+  # route-readiness.yaml `base_sha`, which every board prompt cites and which is not edited.
+  # The same re-pin is applied to final-approval.md rows 1 and 24 (row 31 requires row 1 to
+  # carry this command VERBATIM, so the two move together or the reconciliation row fails).
   - id: G-scope-1
     category: scope
-    description: "Design-only discipline holds across the whole lane: the cumulative delta from the base SHA touches only the RFC document, this manifest, the board evidence directory, the Phase-E retro and this lane's Ontos closeout log. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no shared tracker, and no evidence file outside this lane's own board directory."
+    description: "Design-only discipline holds across the whole lane: the cumulative delta from the integration base SHA (origin/main at 35c2320, merged into this branch) touches only the RFC document, this manifest, the board evidence directory, the Phase-E retro and this lane's Ontos closeout log. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no shared tracker, and no evidence file outside this lane's own board directory."
     verification:
-      command: "test -z \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a HEAD -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' ':(exclude)manifests/wave-1-evidence-rfc.yaml' ':(exclude)review-board/wave-1-evidence-rfc' ':(exclude)docs/retros/wave-1-evidence-rfc-retro.md' ':(exclude)docs/logs/2026-07-26_wave-1-evidence-rfc-closeout.md')\""
+      command: "test -z \"$(git diff --name-only 35c23207fd2be2ab44d2d80d538234f4eaeca6fa HEAD -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' ':(exclude)manifests/wave-1-evidence-rfc.yaml' ':(exclude)review-board/wave-1-evidence-rfc' ':(exclude)docs/retros/wave-1-evidence-rfc-retro.md' ':(exclude)docs/logs/2026-07-26_wave-1-evidence-rfc-closeout.md')\""
       expect: "exit-0"
   - id: G-scope-2
     category: scope

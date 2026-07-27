@@ -1017,6 +1017,119 @@ needing a single `verify-all` run by the maintainer at the published head (row 9
 needed to reach this state; the second found a defect the first pass created, and the pass
 answering it found a third the reviews had not reached.
 
+## Final pre-review pass — `origin/main` merged, three self-found RFC closures, and the maintainer's exceptional row-25 re-review authority
+
+**Not a round. No provider was contacted in this pass; dispatch belongs to the
+meta-orchestrator.** This pass exists because the target is about to be pinned for review, so
+anything the reviewed design should contain had to land now.
+
+### The maintainer authority decision (recorded verbatim — and it does NOT move row 25 yet)
+
+> One Codex verifier re-review is authorized against a freshly pinned PR #260 target. It
+> must review the original A12 blocker and the complete post-D.5 RFC delta. It is advisory
+> and non-certifying: strict-P3 remains held, #214 remains open, and no further round is
+> automatically authorized. A clean verdict may supersede the original Codex blocker for
+> D.6 row 25. A new blocker or `Request changes` leaves row 25 failed.
+
+**Precedent:** **#122 / PR #235**, the maintainer-authorized exceptional re-review beyond the
+Round-3 ceiling. The recognized shape is an authorized **single** seat against a **freshly
+pinned** target — never a fourth round of a board that closed at its ceiling. The maintainer's
+own decision record is archived outside this branch as
+`docs/logs/2026-07-26_review-pr259-r4-pr262-merge-grant-pr260-row25-auth.md` in the
+maintainer's checkout; it is cited by name and its contents are not reproduced here.
+
+**One** seat, **advisory**, **non-certifying**. Not a Round 4 — the closed D.5 board is not
+reopened and the seat reviews a newly pinned target, so `round_4_run: false` stays accurate.
+strict-P3 stays **HELD** (that needs a third route-ready non-author family and is untouched).
+#214 stays **OPEN**. No follow-on seat is authorized: a new finding routes to a maintainer
+decision, not another round. And the part that matters for this retro's honesty ledger:
+**row 25 is FAILED at this head and stays FAILED unless the authorized seat returns clean.**
+`Request changes`, or any new blocker, leaves it FAILED. Recorded in full in
+`review-board/wave-1-evidence-rfc/A12-post-board-disposition.md` §10,
+`review-board/wave-1-evidence-rfc/route-readiness.yaml` →
+`d6_gate.row_25_terminal_re_review_authority`, and RFC §0.6.1.
+
+**The lesson this decision tests.** Passes 2 and 3 both failed the same way: they converted
+*something adjacent to closure* into closure — first a disposition record, then a reworded
+prerequisite. An **authorization** is the most tempting version of that error yet, because it
+is genuinely good news and it arrives from the right authority. It is still not a verdict. The
+record says FAILED, in all three places a reader will look.
+
+### Three internal defects closed in the RFC, none of them reviewer-found
+
+The §0.4 and §0.5 passes each repaired a reviewer-found defect and each left a smaller one in
+the text it added. This pass audited exactly those two additions (RFC §0.6):
+
+1. **A phantom `A4-legacy`.** §8.1's backfill step 5 promoted "A3-legacy and A4-legacy" to
+   mandatory. **There is no `A4-legacy` in this document** — the §0.4 pass *removed* A4 from
+   the tier-1 predicate, because no receipt records a size, and the §0.5 pass then promoted it
+   back, six paragraphs away. Closed by naming the condition backfill actually creates:
+   **A3-sidecar**, defined with the predicate, explicitly weaker than A3-legacy, plus an
+   explicit statement that backfill does **not** reinstate A4 at tier 1.
+2. **`unevaluated` was load-bearing in three places and typed in none.** §8.1, §12.1.1 and
+   §12.2 all turn on it; §8.2 — the "typed, fail-closed" taxonomy — had no entry for it.
+   **`E_CONDITION_UNEVALUATED`** is added, with its disposition stated **per context**, because
+   it honestly is not the same outcome at tier 1, in `relocated-only` mode, and in the
+   eligibility gate.
+3. **A destructive gate depended on an unnamed artifact.** §12.1 step 5 admits the *removal*
+   commit only against "a recorded `relocated-only` verification result" — described, but with
+   no path, no schema and no owning handle, unlike its two siblings. Closed:
+   `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
+   `evidence-relocated-only-verification/1`, owned by **H1**.
+
+**Lesson 21.** All three are the *same* defect the reviewers found, recurring inside the fix
+for it: a condition asserted that no predicate defines, a class relied on but never typed, an
+artifact gated on but never named. **A correction pass is the highest-risk text in a document
+— it is written under the pressure of having just been wrong, and it is the only text nobody
+has reviewed.** The control that works is mechanical: every closure here is pinned by D.6 row
+32 as present-now / absent-at-`d2739e5`, and the four invariants (I5, §10.2, §12.3, N5) are
+re-proved byte-identical *across this pass too*, not only against the older head row 30 pins.
+
+### `origin/main` merged, and one gate row had to be re-based to stay true
+
+PR #262 merged, so `origin/main` advanced to `35c2320`. This lane **merged** it — never
+rebased — and all thirteen prior lane commits remain ancestors (D.6 row 33 asserts all
+fourteen). No conflict arose: this lane touches none of the files that merge carries, so
+unlike the sibling lane there was no `.gitattributes` resolution to make.
+
+The merge broke a gate row, and the break is instructive. D.6 row 1 measured the lane's delta
+from the **wave** base `4e3330cc`; after the merge that range contains **63 files belonging to
+other lanes**, so the row would have FAILED while attributing Lane A's board,
+`.gitattributes`, `examples/` fixtures and `scripts/_lib/` to this lane. Re-pinned to the
+integration base `35c2320`, with the **excluded-path set unchanged** so the row is no weaker,
+and disclosed in the row itself, in the manifest comment beside `G-scope-1`, and in
+`route-readiness.yaml`. **Lesson 22: a scope predicate pinned to a wave base is a
+merge-fragile predicate.** A lane that will merge its integration branch should measure its
+delta from that branch, or it will eventually report other people's work as its own scope
+violation — and the failure mode is a *false* failure, the kind most likely to be "fixed" by
+quietly widening an exclude list.
+
+**A second-order find in the same pass.** Row 31 — added in pass 3 specifically to make
+table↔manifest drift non-recurrable — **could not see past its own reproduction cell.** It
+sectioned the table on the bare strings `## Gate table` / `## Category coverage`, both of which
+occur inside that cell, so rows 32–33 would have been added unchecked. It also pinned no row
+**total**, and `route-readiness.yaml` → `rows_total`/`rows_passed` had already drifted to
+`30`/`28` against a 31-row table. Both fixed: the split is anchored at a line start, and the
+predicate now asserts the row count. **Lesson 23: a self-checking artifact must be checked
+against its own text, because the checker is part of the text it checks.**
+
+### What did NOT change — the load-bearing half
+
+**No invariant moved.** I5, §10.2, the §12.3 guarantee row and N5 are byte-identical to
+`9bd52d8`; row 30 still proves it and row 32 re-proves it across `d2739e5`..HEAD. No goal
+restored, no non-claim withdrawn, no condition weakened, and `revision: 4` deliberately not
+bumped. **Row 9 is still FAILED** — the merge makes `dispatch-timeout-fixture.sh` deterministic
+again, which removes the *cause* of this lane's flaky runs but produces no published exit-0 run
+at the final head, which is what `G-test-1` declares. **Row 25 is still FAILED.**
+`verify-d6-gate.sh` still exits **1**, naming exactly those two rows. Certification stays
+**HELD** and **#214 stays OPEN**.
+
+**`verify-all.sh` was deliberately NOT run in this pass**, per the maintainer's sequence: the
+suite must run at the **final published head** after the review concludes, and recording a run
+would itself create another commit and move that head. That is the same in-band impossibility
+row 9 documents, and the correct response is to leave row 9 FAILED rather than generate an
+eleventh run against a head that is about to change.
+
 ## Issue disposition
 
 > **DECIDED — `Refs #214`. #214 stays OPEN.** The maintainer confirmed `Refs #214` as the

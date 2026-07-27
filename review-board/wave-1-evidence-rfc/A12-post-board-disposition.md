@@ -263,3 +263,82 @@ Section 8 above stands unchanged.
   still stated: the backfilled binding is weaker than a capture-time hash, the capture→`C`
   interval stays unbound for those 1059 citations, and only **#66** reaches capture-time
   binding.
+
+## 10. MAINTAINER AUTHORITY DECISION — one advisory terminal re-review is authorized for row 25 (added 2026-07-26, supersedes forward only)
+
+**Read the scope of this section before reading its content.** Sections 1–9 above are
+**left exactly as written** and are not revised by this one. In particular, every statement
+in them that **no Round 4 had run, that revision 4 was externally unreviewed, and that the
+orchestrator may not grant itself closure** was **true when it was written** and remains the
+correct description of the state at that time. This section records a **new maintainer
+decision** that changes what may happen next. It **supersedes forward only**. Nothing above
+is rewritten, and a reader comparing the two will find no contradiction — only a later grant.
+
+### 10.1 The decision, recorded verbatim
+
+> One Codex verifier re-review is authorized against a freshly pinned PR #260 target. It
+> must review the original A12 blocker and the complete post-D.5 RFC delta. It is advisory
+> and non-certifying: strict-P3 remains held, #214 remains open, and no further round is
+> automatically authorized. A clean verdict may supersede the original Codex blocker for
+> D.6 row 25. A new blocker or `Request changes` leaves row 25 failed.
+
+The maintainer's own decision record is archived **outside this branch**, in the
+maintainer's checkout, as
+`docs/logs/2026-07-26_review-pr259-r4-pr262-merge-grant-pr260-row25-auth.md`. It is
+referenced **by name only**: its contents are not reproduced, summarized or inferred here,
+and nothing in this section may be read as a quotation from it beyond the verbatim grant
+above.
+
+### 10.2 Precedent
+
+**#122 / PR #235**, where the maintainer authorized an **exceptional re-review beyond the
+Round-3 ceiling**. That is the recognized shape being used here: a maintainer-authorized
+single seat against a **freshly pinned** target, not a fourth round of a board that closed
+at its ceiling. §8 above named "a fresh external review on a freshly pinned target (never a
+Round 4)" as the first of exactly two closure routes for row 25. This grant is that route,
+exercised in a bounded form.
+
+### 10.3 The bounds, stated so they cannot be rounded up
+
+| Property | Value |
+| --- | --- |
+| Seats authorized | **ONE** — a single Codex verifier seat. Not a board, not a quorum, not a pair. |
+| Standing | **Advisory.** |
+| Certifying? | **No.** strict-P3 stays **HELD**; it needs a third route-ready non-author family (gemini/AGY is still version-gated) and this grant does not touch that. |
+| Is it a Round 4? | **No.** The closed D.5 board is not reopened; the seat reviews a **newly pinned** target. `round_4_run: false` in this document's frontmatter therefore remains accurate and is deliberately unchanged. |
+| Review scope | The **original A12 blocker** *and* the **complete post-D.5 RFC delta** — both, not either. |
+| Does it close #214? | **No.** #214 remains **OPEN**. |
+| Does it authorize a further round? | **No.** "No further round is automatically authorized." If the seat files a new finding, the next step is a **maintainer decision**, not another seat. |
+| Does it authorize the orchestrator to dispatch? | **No.** Dispatch is owned by the meta-orchestrator. This record is not a dispatch authority and no provider was contacted in the pass that wrote it. |
+
+### 10.4 What it can and cannot do to row 25 — and row 25 is FAILED right now
+
+- **A clean verdict MAY supersede the original codex blocker for D.6 row 25.** That is the
+  maintainer's sentence and it is the **only** thing that may move the row.
+- **`Request changes`, or any new blocker, LEAVES ROW 25 FAILED.** There is no partial
+  credit, and a verdict that concurs "with observations" that carry blocker force is a new
+  blocker.
+- **Until that verdict is on the record, row 25 is FAILED.**
+  `review-board/wave-1-evidence-rfc/final-approval.md` records
+  `failed_rows: ["9", "25"]`, `gate_result: FAILED`, and `verify-d6-gate.sh` exits **1**.
+  Pre-marking row 25 `PASSED` on the strength of the *authorization* would be the same
+  error as §8's disposition-as-closure defect — treating permission to be reviewed as
+  having been reviewed. It is not done here.
+- **Row 9 is untouched by this grant and is also still FAILED.** It closes only on a
+  published exit-0 `bash scripts/verify-all.sh` at the final head, which no in-band commit
+  can produce (§9, round-2 P1-A). Closing row 25 would not close row 9, and this grant
+  addresses only row 25.
+
+### 10.5 Consequences for the record already written
+
+`d5_verdict_preserved: true` stays true: the terminal D.5 verdicts (**codex `Request
+changes`**, **glm `Concur`**, against `0e8146d`) are **not** altered, withdrawn or upgraded
+by this grant, and they will not be altered by the authorized seat's verdict either — a
+clean verdict would supersede the **blocker's effect on D.6 row 25**, not the D.5 record.
+`externally_reviewed: false` also stays true as of this writing: authorization to be
+reviewed is not review. Both frontmatter fields are therefore deliberately unchanged, and
+both flip only on evidence, never on authority.
+
+Also recorded in `review-board/wave-1-evidence-rfc/route-readiness.yaml`
+(`d6_gate.row_25_terminal_re_review_authority`), in RFC §0.6.1, and in
+`docs/retros/wave-1-evidence-rfc-retro.md`.
