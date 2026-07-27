@@ -12,7 +12,23 @@ d5_verdicts:
   glm: Concur
 d5_verdict_preserved: true
 round_4_run: false
-externally_reviewed: false
+externally_reviewed: advisory-only
+externally_reviewed_detail: >-
+  Changed from `false` in the section-0.7 pass, on evidence and not on authority. ONE
+  maintainer-authorized advisory, NON-CERTIFYING codex verifier seat reviewed revision 4 at
+  head 02c3540 and returned `Request changes` (section 11). It superseded the original A12
+  blocker and filed TWO NEW P1 blockers. That is not a certifying review, it did not reopen
+  the closed D.5 board, strict-P3 stays held, #214 stays open, and the section-0.7
+  corrections it produced are themselves unreviewed. Every earlier statement in this document
+  that revision 4 was externally unreviewed was TRUE WHEN WRITTEN and is left unedited.
+terminal_re_review:
+  seats: 1
+  standing: advisory
+  certifying: false
+  verdict: Request changes
+  original_a12_blocker: superseded
+  new_p1_blockers: 2
+  d6_row_25: FAILED
 classification: A-in-scope-design-blocker
 remedy: retraction
 ---
@@ -342,3 +358,88 @@ both flip only on evidence, never on authority.
 Also recorded in `review-board/wave-1-evidence-rfc/route-readiness.yaml`
 (`d6_gate.row_25_terminal_re_review_authority`), in RFC §0.6.1, and in
 `docs/retros/wave-1-evidence-rfc-retro.md`.
+
+## 11. THE AUTHORIZED SEAT RAN — A12 is SUPERSEDED, the verdict is `Request changes`, and D.6 row 25 is STILL FAILED (added 2026-07-26, supersedes forward only)
+
+The single advisory, non-certifying codex verifier re-review authorized in §10 has run. Its
+artifact is `review-board/wave-1-evidence-rfc/R25-codex-verifier.md`
+(`sha256:3d69c3cefab5868aebfbb467cdf4feffc6da66979c666cbd8e07f295037b2ca0`), normalized into
+this board directory with its dispatch intent, dispatch result, prompt and raw transcript.
+Every wrapper-recorded hash recomputes over the copied bytes.
+
+### 11.1 The original A12 blocker is SUPERSEDED
+
+Verbatim, from the seat's own artifact:
+
+> My original A12 blocker is **superseded**. The retraction is complete and internally
+> consistent.
+
+It confirmed, specifically: §4.6 withdraws all three challenged properties — pre-publication
+existence, a rewrite-plus-force-push forging cost, and publisher-unforgeability; the
+fast-forward attack is stated explicitly rather than implied; the **1059-row** boundary is
+carried into §§4.4.1, 8.1, 12.2, 13.2, N12, H8 and H9; and the cutoff-unspecifiability
+reasoning of §§4.6/D.2 is **sound** under this RFC's consistency-only threat model. It went
+looking for an overlooked in-repo ordering witness — a descriptor field, a manifest, a
+same-authority ref, a commit date, a reflog — and found **none**; an external
+transparency/timestamp service or a signed independently timestamped attestation would supply
+one, and both belong to **#66**, explicitly outside #214.
+
+**This is the remedy of §4 being accepted by the seat that filed the finding.** It is recorded
+here because it is a real result, and it is recorded *next to* what follows because it does not
+carry D.6 row 25.
+
+### 11.2 The verdict is `Request changes`, with TWO NEW P1 blockers
+
+| # | New P1 | Disposition |
+|---|---|---|
+| P1-1 | RFC §12.1 step 5 / §12.1.1: the removal gate — the one destructive step in the design — was admissible on an artifact declaring `rows_total: 0`, `rows_checked: 0`, `slots_total: 0`, `slots_checked: 0`, an empty `outcomes` array and all-zero error totals while naming the current `ref_tip`. Every normative equality passed, **no receipt row was checked**, and step 5 would have admitted the commit that deletes the legacy evidence. `accepted: false` outcomes with empty errors were not prohibited either. The seat's summary of why §0.6's fix was not enough: naming the artifact converted prose into a file, but did not bind that file to the asserted property. | **CONCEDED.** §12.1.1 now states admissibility as a **closed ten-conjunct predicate AD1–AD10**; §12.1 step 5 gates on it by name. New D.6 row **34** pins it. Reference-evaluator refusals in `post-board-evidence/r25-p1-falsification.txt`. |
+| P1-2 | D.6 rows 30 and 32 normalized whole documents and tested only that selected sentence fragments occurred in both revisions, never extracting or comparing the four invariant sections; and they allowed the closure signatures to occur only in §0.6 revision prose. **Row 30's byte-identity claim was also FALSE** — all four surfaces gained the §0.5 sidecar annotations. | **CONCEDED, both halves.** Row 30 restated to the true insertion-only property with sha256-pinned additions and rewritten to extract and diff the surfaces; row 32 restated to a byte comparison; both restricted to the operative body with §0 excised. RFC §0.6's restatement of the false claim corrected in place. |
+
+**Also recorded, per the seat.** D.6 rows 26–27 prove preservation and agreement **between the
+committed documents**, not that the wrapper emitted the complete original row: the hash
+inventory and the preserved files were committed together, with no independent wrapper-owned
+attestation over the pre-copy bytes. Both rows' prose is corrected so it no longer rounds
+document agreement up to wrapper-origin or wrapper-completeness evidence.
+
+### 11.3 Row 25 is STILL FAILED, and the corrections do not change that
+
+The grant quoted in §10 is explicit: **"A new blocker or `Request changes` leaves row 25
+failed."** Both conditions fired. So:
+
+- **Row 25 is FAILED at this head.** `final-approval.md` carries `failed_rows: ["9","25"]`,
+  `gate_result: FAILED`, and `verify-d6-gate.sh` exits **1** naming rows 9 and 25 and no
+  others.
+- **Correcting the two new blockers does not close the row.** The grant authorized **one**
+  seat; that seat is consumed; the grant states that **no further round is automatically
+  authorized**. Fixing a finding is not having the fix reviewed. Reading a self-authored
+  correction as closure is exactly the disposition-as-closure defect §8 exists to correct, and
+  it is refused here for the third time.
+- **A further maintainer-authorized seat is required to move row 25** — against a freshly
+  pinned target carrying the §0.7 corrections — or an explicit maintainer override of the gate
+  semantics on the record. The orchestrator may grant itself neither.
+- **Row 9 is untouched and also still FAILED.**
+
+### 11.4 What the seat confirmed as sound
+
+The phantom `A4-legacy` closure; `E_CONDITION_UNEVALUATED`'s per-context split, which does
+**not** launder a tier-1 non-pass into byte-verified coverage; the tier-1 **684 / 1059**
+boundary and its placement at the acceptance predicate; the backfill sidecar's non-mutating
+design and its honest "unchanged since `C`" limit; `relocated-only` genuinely disabling tier 1
+with no surviving fallback or tie-break; the row-31 delimiter repair; row 33's
+fourteen-ancestor check; and the `G-scope-1` integration-base re-pin, whose excluded-path set
+is identical and therefore no weaker. None of these is disturbed by the §0.7 pass.
+
+### 11.5 Consequences for the record already written
+
+`d5_verdict_preserved: true` **stays true**: the terminal D.5 verdicts (codex `Request
+changes`, glm `Concur`, against `0e8146d`) are untouched — this advisory seat reviewed a newly
+pinned target and did not reopen the closed board, so `round_4_run: false` also stays
+accurate. `externally_reviewed` moves from `false` to **`advisory-only`**, on evidence: one
+external seat did review revision 4, advisorily and non-certifyingly. §10.5's statement that
+`externally_reviewed: false` "stays true as of this writing" was true when written and is left
+unedited; this section supersedes it forward.
+
+Also recorded in `review-board/wave-1-evidence-rfc/route-readiness.yaml`
+(`d6_gate.row_25_terminal_re_review_outcome`), in RFC §0.7, in
+`review-board/wave-1-evidence-rfc/final-approval.md` (the §0.7 pass section and rows 25–27,
+30, 32, 34), and in `post-board-evidence/r25-p1-falsification.txt`.

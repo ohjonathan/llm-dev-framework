@@ -323,9 +323,18 @@ claim; each is a hole in a claim already made.
 
 **No invariant moved in this pass, and that is mechanically checked rather than asserted.**
 **I5** (§3), **§10.2**, the **§12.3** guarantee row and **N5** are byte-identical to
-`9bd52d8` — the same four statements D.6 gate row 30 has proved unchanged since the §0.5
-pass, and row 30 still proves it at this head. No goal is restored, no non-claim is
-withdrawn, no condition is weakened, and the design stays **design-only** (N1, N2, N6).
+`d2739e5`, the head this pass started from; D.6 gate row 32 extracts all four surfaces from
+both revisions and compares their bytes, so the claim is checked rather than trusted.
+**Corrected in the §0.7 pass — the earlier wording of this paragraph was false.** It said
+the same four surfaces were byte-identical to **`9bd52d8`**. They are not: the §0.5 pass had
+already added the hash-backfill-sidecar annotation to every one of them, so their bytes
+differ from `9bd52d8` by construction. What actually holds across `9bd52d8`..HEAD is the
+weaker and **true** property D.6 gate row 30 now states and tests: **no character of any of
+the four surfaces was deleted or modified, and the total addition to each is exactly one
+enumerated sidecar annotation, pinned by sha256.** That is still enough to prove option 1
+was taken (fix the procedure) and not option 2 (re-scope the invariants) — it is simply the
+claim the evidence supports. No goal is restored, no non-claim is withdrawn, no condition is
+weakened, and the design stays **design-only** (N1, N2, N6).
 
 **One mechanical consequence that changes a gate row rather than the design.** This pass
 merges `origin/main` at `35c2320` into the lane branch — a **merge**, never a rebase, so
@@ -382,6 +391,86 @@ maintainer's checkout; it is referenced by name, and its contents are neither re
 paraphrased here. Every earlier statement in this document that **no Round 4 had run** was
 true when written and is **left standing unedited** — this record supersedes forward only,
 and says so rather than quietly revising what those statements said.
+
+### 0.7 Revision 4 (continued) — the authorized terminal re-review returned `Request changes`; its two new P1s are corrected here and row 25 stays FAILED (still NOT a round)
+
+**What came back.** The single maintainer-authorized advisory codex verifier re-review of
+§0.6.1 ran, and it is on the record verbatim as
+`review-board/wave-1-evidence-rfc/R25-codex-verifier.md`, with its dispatch intent, dispatch
+result, prompt and raw transcript alongside it. Two things happened at once, and neither is
+permitted to obscure the other:
+
+1. **The original A12 blocker is SUPERSEDED.** The seat's own words: "My original A12
+   blocker is **superseded**. The retraction is complete and internally consistent." It
+   confirmed that §4.6 withdraws all three challenged properties — pre-publication
+   existence, a rewrite-plus-force-push forging cost, and publisher-unforgeability — that
+   the fast-forward attack is now stated explicitly, that the 1059-row boundary is carried
+   into §§4.4.1, 8.1, 12.2, 13.2, N12, H8 and H9, and that the cutoff-unspecifiability
+   reasoning is **sound**: it went looking for an in-repo ordering witness against an actor
+   able both to publish and to fast-forward the declared product refs, and found none.
+2. **The verdict is `Request changes`, with two NEW P1 blockers.** Under the maintainer's
+   grant — "A new blocker or `Request changes` leaves row 25 failed" — **D.6 row 25 remains
+   FAILED**, and **no further round is authorized**. Supersession of the original finding
+   does not carry the row; the verdict carries the row, and the verdict is
+   `Request changes`.
+
+**Both new P1s are corrected in this pass, and correcting them does NOT pass row 25.** The
+grant authorized **one** seat and that seat has been consumed. Fixing a finding is not the
+same as having the fix reviewed — this lane has now been wrong about exactly that
+distinction twice (§0.4, and the disposition-as-closure defect §8 of the A12 disposition
+corrects). **Row 25 moves only on a further seat the maintainer authorizes.** Row 9 is
+independent and also remains FAILED.
+
+1. **The deletion gate was bypassable by an empty artifact (§12.1 step 5, §12.1.1).** The
+   admissibility test checked four equalities that an artifact declaring nothing at all
+   satisfies: `rows_total: 0`, `rows_checked: 0`, `slots_total: 0`, `slots_checked: 0`, an
+   empty `outcomes` array, all-zero error totals and the current `ref_tip` passed every one
+   of them while checking **not one receipt row** — and step 5 would then have admitted the
+   commit that **destroys the legacy evidence**. The seat's summary of why the §0.6 fix was
+   not enough is exact: naming the artifact converted prose into a file, but did not bind
+   that file to the asserted property. **Corrected:** §12.1.1 now states admissibility as a
+   **closed ten-conjunct predicate AD1–AD10** — independently derived totals (AD1), one
+   unique `accepted: true` outcome with empty `errors` per cited `(run_id, slot)` (AD3–AD5),
+   outcome cardinality bound to coverage (AD4), every required condition evaluated exactly
+   once (AD6), totals reconciled to the outcomes (AD7), a non-zero floor so an empty corpus
+   cannot pass vacuously (AD8), a literal `relocated-only` mode no default-mode run can ever
+   satisfy (AD9), and the publication about to become authoritative (AD10). Step 5 is
+   rewritten to gate on that conjunction rather than on the phrase "covers 100%".
+2. **Two D.6 gate rows did not execute the claims printed in their prerequisite cells
+   (rows 30 and 32).** Both normalized whole documents and tested only that selected
+   sentence fragments occurred in both revisions. They never extracted and compared the four
+   invariant surfaces, so a weakening sentence appended to I5, §10.2, the §12.3 guarantee row
+   or N5 passed unnoticed while every searched fragment was retained; and they allowed the
+   closure signatures to occur **only** in this revision-history section rather than in the
+   operative predicate, taxonomy and gate. **And row 30's literal claim was false** — so was
+   this document's §0.6 restatement of it, corrected above. **Corrected in
+   `final-approval.md`:** both rows now extract the four named surfaces from both revisions
+   and compare them structurally; row 30 asserts the weaker **true** property (no character
+   deleted or modified since `9bd52d8`, additions exactly one sha256-pinned annotation per
+   surface) and row 32 keeps byte-identity, which does hold across `d2739e5`..HEAD; and both
+   now require the closure signatures in **operative** locations, with the whole of §0
+   excised before the check.
+
+**Also recorded, per the seat, without rounding it up.** D.6 rows 26–27 prove preservation
+and agreement **between the committed documents** — that the six preserved per-seat files
+hash to the recorded inventory and that their records deep-equal the canonical merged
+records. They do **not** prove the wrapper emitted the complete original row: the hash
+inventory and the preserved files were committed together, and no independent wrapper-owned
+attestation binds the pre-copy bytes. The gate prose is corrected so it no longer rounds
+document agreement up to wrapper-origin or wrapper-completeness evidence.
+
+**What the seat confirmed as sound, and this pass therefore does not touch.** The phantom
+`A4-legacy` closure; `E_CONDITION_UNEVALUATED`'s per-context split (it does not launder a
+tier-1 non-pass into byte-verified coverage); the tier-1 684/1059 boundary and its placement
+at the acceptance predicate; the backfill sidecar's non-mutating design and its honest
+"unchanged since `C`" limit; `relocated-only` genuinely disabling tier 1 with no surviving
+fallback or tie-break; the row-31 delimiter repair (33 rows, contiguous, nine manifest
+prerequisites reconciled); row 33's fourteen-ancestor check; and the `G-scope-1`
+integration-base re-pin, whose excluded-path set is identical and therefore no weaker.
+
+**Posture, unchanged.** No Round 4 was run: the closed D.5 board is not reopened and the
+re-review seat reviewed a newly pinned target. `revision: 4` is not bumped. Strict-P3 remains
+held, #214 remains open, and **D.6 rows 9 and 25 are both FAILED**.
 
 ## 1. Status and scope
 
@@ -1899,11 +1988,19 @@ When authorized, migration is per-deliverable and monotonic:
 5. **Removal gate** — the removal commit is admissible only if a recorded
    `relocated-only` verification result from step 4 — the named artifact
    `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
-   `evidence-relocated-only-verification/1` (§12.1.1) — covers **100%** of the
-   deliverable's receipt rows and slots, was produced at the publication that is
-   about to become authoritative, and reports zero `E_*` failures and zero
-   `E_CONDITION_UNEVALUATED` conditions. Partial coverage does not gate; a default-mode
-   run does not gate; **prose does not gate** — the gate reads that file.
+   `evidence-relocated-only-verification/1` (§12.1.1) — satisfies **every one of the ten
+   admissibility conjuncts AD1–AD10 of §12.1.1**. Those conjuncts are what "covers
+   **100%** of the deliverable's receipt rows and slots" has to mean mechanically:
+   totals **recomputed from `receipt_source`** rather than read off the artifact (AD1);
+   one unique `accepted: true` outcome, with an empty `errors` array, for **every** cited
+   `(run_id, slot)` (AD3–AD5); every required condition evaluated **exactly once** per
+   outcome (AD6); aggregate totals **reconciled** to the outcomes rather than declared
+   (AD7); a **non-zero floor**, so an empty corpus cannot pass vacuously (AD8); a literal
+   `relocated-only` mode that **no default-mode run can ever satisfy** (AD9); and the
+   publication that is about to become authoritative (AD10). Partial coverage does not
+   gate; **an empty or all-zero artifact does not gate**; a default-mode run can never
+   gate; **prose does not gate** — the gate reads that file *and recomputes what it
+   claims*.
 6. **Only then** remove the product-tree copies in a separate, reviewable commit.
 
 Bytes exist under a create-only protected ref, and every row is proven resolvable
@@ -1960,12 +2057,72 @@ not a change to the default resolution order:
   **Rules, inherited from §10.3 rather than invented:** append-only and never edited;
   produced only under the same maintainer authority as migration; reachable from the
   deliverable's publication ref and covered by the §9.2 GC corpus; independently
-  recomputable by re-running the mode against the same `ref_tip`. Step 5 is admissible
-  **only** when `coverage.rows_checked == coverage.rows_total`,
-  `coverage.slots_checked == coverage.slots_total`, `publication.ref_tip` equals the
-  publication about to become authoritative, and `totals` reports zero errors of **every**
-  kind including `e_condition_unevaluated`. A missing, partial, stale or default-mode
-  artifact is a **refusal to delete**, never a warning.
+  recomputable by re-running the mode against the same `ref_tip`.
+
+  **Admissibility, restated as a closed ten-conjunct predicate (AD1–AD10) after the
+  authorized terminal re-review (§0.7).** The earlier formulation of this paragraph
+  admitted step 5 on four equalities — `rows_checked == rows_total`,
+  `slots_checked == slots_total`, a matching `ref_tip`, and zero error totals — **every one
+  of which an artifact declaring nothing at all satisfies.** An artifact with
+  `rows_total: 0`, `rows_checked: 0`, `slots_total: 0`, `slots_checked: 0`, an empty
+  `outcomes` array, all-zero `totals` and the current `ref_tip` passed all four while
+  checking **not one receipt row**, and step 5 would have admitted, on that artifact, the
+  commit that **destroys the legacy evidence**. Naming the artifact in the §0.6 pass turned
+  prose into a file; it did not bind that file to the property the gate asserts. Because
+  step 5 authorizes the one destructive act in this design, a vacuous pass is its **worst
+  possible failure mode**, and the gate is therefore specified as ten conjuncts, **all** of
+  which must hold:
+
+  - **AD1 — totals are derived, never believed.** The gate MUST recompute `rows_expected`
+    and `slots_expected` **itself**, from `receipt_source` (the receipt file identified by
+    `receipt_source.path` at `receipt_source.blob_oid` / `receipt_source.commit_oid`), and
+    MUST require `coverage.rows_total == rows_expected` and
+    `coverage.slots_total == slots_expected`. The artifact's declared totals are an *input
+    to a comparison*, never the basis of one. AD2–AD10 are evaluated against the derived
+    counts.
+  - **AD2 — full sweep.** `coverage.rows_checked == coverage.rows_total` and
+    `coverage.slots_checked == coverage.slots_total` — retained, now over derived totals.
+  - **AD3 — one outcome per cited slot, no more and no fewer.** The set of
+    `(run_id, slot)` pairs over `outcomes[]` MUST equal, **exactly**, the set enumerated
+    from `receipt_source`: no omitted slot, no unrecognized slot, and **no duplicate pair**
+    (a repeated pair is a refusal, not a re-check).
+  - **AD4 — cardinality binds coverage to outcomes.**
+    `len(outcomes) == coverage.slots_checked == slots_expected`. A coverage number no
+    outcome supports is inadmissible.
+  - **AD5 — every outcome accepted, with an empty `errors` array.** `accepted: true` for
+    **every** entry and `errors: []` for **every** entry. `accepted: false` is a refusal to
+    delete whether or not it carries an error; an `accepted: true` entry carrying a
+    non-empty `errors` array is self-contradictory and equally inadmissible.
+  - **AD6 — every required condition evaluated exactly once.** For every outcome,
+    `conditions_evaluated` MUST contain each condition this mode requires — A1–A12, no
+    exemptions — **exactly once**: no omission, no duplicate, no unrecognized entry.
+  - **AD7 — totals reconcile to the outcomes.** `totals.accepted` MUST equal the number of
+    outcomes with `accepted: true`, and each of `totals.e_relocated_unresolved`,
+    `totals.e_condition_unevaluated` and `totals.other_errors` MUST equal the count
+    recomputed from `outcomes[].errors[].code`. Under AD5 that makes `accepted` equal
+    `slots_expected` and every error total zero — but those zeros are **derived and
+    cross-checked**, never asserted.
+  - **AD8 — non-zero floor: an empty corpus can never satisfy this gate.**
+    `rows_expected >= 1` and `slots_expected >= 1`. A deliverable with no receipt rows or
+    no cited slots has nothing to relocate and is not migration-eligible under §12.2, so it
+    cannot reach step 5 at all; if it somehow does, the floor refuses it. **Vacuous truth is
+    not coverage.**
+  - **AD9 — the mode is literal, and no default-mode run can ever satisfy this gate.**
+    `mode` MUST be the literal string `relocated-only`. A default-mode run **MUST NOT emit
+    this schema at all**, so it is refused twice over: by the literal check, and by there
+    being no artifact for it to present. No number of default-mode runs substitutes for one
+    `relocated-only` run, and a default-mode run **cannot** satisfy step 4 either.
+  - **AD10 — the publication is the one about to become authoritative.**
+    `publication.ref_tip` MUST equal the tip of the publication ref that step 6's removal
+    makes the sole source, and `publication.pub_id` / `publication.ref` MUST name that same
+    publication — retained.
+
+  A missing, partial, stale, vacuous, self-inconsistent or default-mode artifact is a
+  **refusal to delete**, never a warning. **The conjunction is closed:** an implementation
+  MUST NOT admit step 5 on any weaker predicate, and MUST NOT treat an unevaluatable
+  conjunct as satisfied — an admissibility conjunct that cannot be evaluated (an
+  unreachable `receipt_source`, for instance) fails the gate exactly as a violated conjunct
+  does.
 - **It never runs on the deletion commit's tree.** The mode is defined so that the
   legacy copies are still present on disk while it runs — it *declines* to read them.
   Verification must never depend on deletion having already happened; that ordering

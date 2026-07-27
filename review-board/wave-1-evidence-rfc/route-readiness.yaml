@@ -482,10 +482,13 @@ d6_gate:
   # 30-31. Row 31's own predicate could not catch it — it pinned no row TOTAL, and it split
   # the table on bare '## Gate table' / '## Category coverage' strings that occur inside its
   # own reproduction cell, so it could not see past itself. Both defects are fixed in row 31,
-  # which now asserts len(rows)==33 and anchors the split at a line start. The count below is
+  # which now asserts len(rows)==34 and anchors the split at a line start. The count below is
   # therefore mechanically pinned by the artifact that owns it, not maintained by hand here.
-  rows_total: 33
-  rows_passed: 31
+  # Re-pinned 33 -> 34 in the section-0.7 pass, when row 34 was added (the removal gate's
+  # ten-conjunct admissibility predicate). Row 31's total assertion is what forces this
+  # mirror to be updated in the same commit, which is exactly why it was added.
+  rows_total: 34
+  rows_passed: 32
   # TWO failed rows after the round-2 correction pass, in two different categories. The
   # single-row form of this field (`failed_row`) is superseded; it named only row 25.
   failed_rows:
@@ -585,6 +588,67 @@ d6_gate:
       - review-board/wave-1-evidence-rfc/A12-post-board-disposition.md (section 10)
       - docs/v2/i214-evidence-location-rfc.md (section 0.6.1)
       - docs/retros/wave-1-evidence-rfc-retro.md
+
+  # ---------------------------------------------------------------------------------------
+  # THE AUTHORIZED SEAT RAN. Its VERDICT, recorded 2026-07-26 (section-0.7 pass). This block
+  # is the OUTCOME of the authority granted immediately above; the authority record itself is
+  # left unedited. Row 25 is NOT moved by this block.
+  # ---------------------------------------------------------------------------------------
+  row_25_terminal_re_review_outcome:
+    seat: codex verifier (advisory, non-certifying, one seat, authorized above)
+    artifact: review-board/wave-1-evidence-rfc/R25-codex-verifier.md
+    artifact_sha256: sha256:3d69c3cefab5868aebfbb467cdf4feffc6da66979c666cbd8e07f295037b2ca0
+    dispatch_intent: review-board/wave-1-evidence-rfc/R25-dispatch-intent.yaml
+    dispatch_result: review-board/wave-1-evidence-rfc/R25-dispatch-result.yaml
+    verdict: Request changes
+    original_a12_blocker: superseded
+    original_a12_blocker_verbatim: >-
+      My original A12 blocker is superseded. The retraction is complete and internally
+      consistent.
+    original_a12_confirmations: >-
+      Section 4.6 withdraws all three challenged properties (pre-publication existence, a
+      rewrite-plus-force-push forging cost, publisher-unforgeability); the fast-forward attack
+      is stated explicitly; the 1059-row boundary is carried into 4.4.1, 8.1, 12.2, 13.2, N12,
+      H8 and H9; and the cutoff-unspecifiability reasoning is SOUND — the seat searched for an
+      overlooked in-repo ordering witness and found none.
+    new_p1_blockers: 2
+    new_p1_detail:
+      - >-
+        P1-1 — RFC 12.1 step 5 / 12.1.1: the removal gate was admissible on an artifact
+        declaring rows_total 0 / rows_checked 0 / slots_total 0 / slots_checked 0, an empty
+        outcomes array and all-zero error totals while naming the current ref_tip. Every
+        normative equality passed, no receipt row was checked, and step 5 would have admitted
+        the commit that destroys the legacy evidence. CONCEDED; corrected as a closed
+        ten-conjunct predicate AD1-AD10 in 12.1.1, gated by new D.6 row 34.
+      - >-
+        P1-2 — D.6 rows 30 and 32 tested selected sentence fragments rather than the four
+        invariant sections, and allowed the closure signatures to live only in section 0.6
+        revision prose. Row 30's byte-identity claim was also FALSE: all four surfaces gained
+        the section-0.5 sidecar annotations. CONCEDED; row 30 restated to the true
+        insertion-only property with sha256-pinned additions, row 32 restated to a byte
+        comparison, both restricted to the operative body.
+    row_25_status: FAILED
+    row_25_status_reason: >-
+      The grant is explicit: "A new blocker or `Request changes` leaves row 25 failed."
+      Supersession of the original blocker is recorded and does NOT carry the row. Correcting
+      the two new blockers does not carry it either — the grant authorized ONE seat, that seat
+      is consumed, and no further round is automatically authorized. Fixing a finding is not
+      having the fix reviewed.
+    corrections_do_not_close_the_row: true
+    further_seat_required: true
+    further_seat_authority: maintainer only
+    row_9_effect: none
+    open_findings_at_terminal_unchanged_reason: >-
+      d6_gate.open_findings_at_terminal above stays 1. It counts open findings in the CLOSED
+      D.5 BOARD RECORD, which is immutable and is not what this advisory seat reviewed. This
+      block is the separate record of the advisory seat's own findings; conflating the two
+      counters is what would let a superseded board finding be quietly netted against two new
+      advisory ones.
+    also_recorded_in:
+      - review-board/wave-1-evidence-rfc/final-approval.md (section-0.7 pass section, rows 25-27, 30, 32, 34)
+      - docs/v2/i214-evidence-location-rfc.md (section 0.7)
+      - review-board/wave-1-evidence-rfc/A12-post-board-disposition.md (section 11)
+      - review-board/wave-1-evidence-rfc/post-board-evidence/r25-p1-falsification.txt
   routes_to_closure_row_9:
     - >-
       the MAINTAINER runs `bash scripts/verify-all.sh` at the published head, alone, on a
@@ -627,6 +691,15 @@ next_authority_required:
     stays OPEN, because the grant is permission and not a verdict: row 25 moves only on a
     CLEAN verdict from that seat, and `Request changes` or any new blocker leaves it FAILED.
     Dispatch of that seat is the META-ORCHESTRATOR's, not this lane's.
+    THAT SEAT HAS NOW RUN and its verdict is `Request changes` with TWO NEW P1 blockers, so
+    ROW 25 IS STILL FAILED (see d6_gate.row_25_terminal_re_review_outcome). The seat did
+    supersede the original A12 blocker, which is recorded there and does not move the row. Both
+    new blockers are corrected in the section-0.7 pass, and that does not move the row either:
+    the grant authorized ONE seat, it is consumed, and no further round is automatically
+    authorized. THIS ITEM THEREFORE STAYS OPEN and now needs a MAINTAINER DECISION — either
+    authorize a further seat against a freshly pinned target carrying the section-0.7
+    corrections, or explicitly override the gate semantics on the record. The orchestrator may
+    grant itself neither.
   - >-
     a maintainer `bash scripts/verify-all.sh` run at the published head, recorded — the only
     route that discharges D.6 row 9 (G-test-1). Independent of the row-25 routes above:
