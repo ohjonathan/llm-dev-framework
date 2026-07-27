@@ -105,5 +105,30 @@ that should be suspicious of an author who both writes the gate and files the wa
 Write the F35 artifact to
 `review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md`.
 
-End with a bare `## Verdict` line containing exactly one canonical word
-(`Approve` / `Request changes` / `Concur` / `Reject`).
+### CRITICAL — the first seven lines of the file
+
+Two previous attempts produced complete, substantive review content and were **both rejected**
+by the F35 shape gate with `status: shape_invalid`, because the file did not start with a YAML
+frontmatter block. No receipt could be written either time. Do not let that happen a third time.
+
+The file's **very first byte** must be the `-` of a `---` line. Nothing before it: no blank line,
+no heading, no prose, no code fence. The first seven lines of the file must be exactly:
+
+- line 1: three hyphens
+- line 2: `phase: B.1`
+- line 3: `role: adversarial`
+- line 4: `family: glm`
+- line 5: `deliverable_id: i246-parent-owned-dispatch-wave`
+- line 6: `status: completed`
+- line 7: three hyphens
+
+Those five keys are the complete set the gate requires — do not add or omit any. Write the three
+hyphens literally; they are not a markdown horizontal rule and must not be fenced.
+
+Line 8 onward: a `#` heading, then your review body.
+
+You may state the reviewed SHA, base SHA and evidence cap as ordinary prose in the body.
+
+End the file with a `## Verdict` heading whose first non-blank following line is the **bare**
+canonical word — one of `Approve` / `Request changes` / `Concur` / `Reject` — with no label
+prefix, no punctuation, no bold, and nothing after it.

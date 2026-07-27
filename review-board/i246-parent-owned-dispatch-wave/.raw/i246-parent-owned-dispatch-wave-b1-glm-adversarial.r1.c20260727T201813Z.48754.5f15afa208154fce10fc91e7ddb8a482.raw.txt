@@ -1,0 +1,25 @@
+I'll start by reading all the required files to understand the design under review.
+Now let me read the diff, the example fixtures, and the isolation protocol handoff.
+Let me look at the diff summary, a couple of representative fixtures, and the route-readiness file.
+Let me check the diff's file inventory and a couple more representative fixtures to verify my understanding of the field set.
+I now have everything I need. Let me verify the worktree is byte-clean before I write (I've only read files so far), then write the artifact.
+The pre-existing diff (prompt file + untracked dispatch artifacts) is from the board's own dispatch machinery that launched my seat — not my edits. I've only read files. I'll write solely the artifact now.
+Let me verify the first 7 lines are byte-exact and the verdict is bare, and confirm I only added the artifact.
+First byte is `-`, the 7 lines are exact, and the verdict is bare. To match "Line 8 onward: a `#` heading" literally, let me remove the blank line between the frontmatter and the heading.
+The F35 artifact is written and shape-verified.
+
+**`review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md`** — first byte is `-`; lines 1–7 are the exact required frontmatter (`phase: B.1`, `role: adversarial`, `family: glm`, `deliverable_id: i246-parent-owned-dispatch-wave`, `status: completed`); line 8 is the `#` heading; the file ends with `## Verdict` whose first non-blank line is the bare `Request changes`.
+
+Findings against the design (static-inspection only; no files modified; no fixtures run):
+
+- **P1-1** — `exit_status` is absent from the §6.2 concurrency proof. A crashed child (e.g. `exit_status: 137`) whose wrapper still wrote a four-field-complete receipt counts toward a `concurrent` verdict, directly contradicting §7's own `partial` rule. Concrete ledger fragment given.
+- **P1-2** — `wave_seal` binds only the §3.1 eleven digested fields, not "every intent's bytes" as §5.2 claims. A substituted intent with matching digested fields but altered `expected_model`/`prompt_path` is undetected — the P1-C "binding that accepts a degenerate input" shape, one layer up.
+- **P1-3** — `await_started_at`, `launched_at`, `launch_seq` have no specified fail-closed behavior for absence; skip-on-null reads as vacuous satisfaction (the named defect class).
+- **P2-1** — `await_started_at` is parent-authored with zero receipt corroboration; the sixth residual §13 omits, and residual 1's "raised forgery cost" is overstated for a parent/maintainer forger.
+- **P2-2** — `retry_of` validation unspecified (dangling/self/chained/cross-deliverable).
+- **P2-3** — 15th preflight refusal missing: per-child required-field presence and `mutex_scope` empty-string-vs-`null` divergence.
+- **P3-1/P3-2** — `wave_seal` TOCTOU (detection post-run, not preventive); B.1 dogfood gap honestly labeled but closure deferred to PENDING rounds.
+
+Worktree byte-cleanliness: my only write is the artifact; the pre-existing tracked diff (`B.1-glm-adversarial.prompt.md`) and untracked dispatch artifacts are from the board's own dispatch machinery, not my edits.
+
+Verdict: **Request changes**.

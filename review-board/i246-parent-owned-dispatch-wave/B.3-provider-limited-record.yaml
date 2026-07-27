@@ -1,0 +1,245 @@
+# =============================================================================
+# PROVIDER-LIMITED REVIEW EXCEPTION — STRICT-P3 IS **NOT** CERTIFIED
+#
+# This B.3 consolidation records an ADVISORY board. Only two distinct non-author families
+# (codex, glm) occupied seats. The gemini/AGY family was version-gated at 1.0.8 below the
+# 1.1.1 certifying gate in this round, and direct Gemini CLI dispatch is retired, so the
+# strict-P3 >= 3-distinct-non-author-family quorum was structurally unreachable.
+#
+# TWO OF THREE IS NOT STRICT-P3. This record confers no certification, no merge authority,
+# no release authority, and no authority to close #246. It supports a product-correctness
+# recommendation and nothing more.
+# =============================================================================
+manifest_version: "2.1.0"
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: B.3
+consolidates_phase: B.1
+round: 1
+date: "2026-07-27"
+
+fallback_evidence_mode: provider_limited_fallback
+strict_p3_certified: false
+strict_p3_capable_evidence: false
+evidence_type: product_correctness_evidence
+merge_authority: maintainer_deferred
+board_outcome: REQUEST_CHANGES
+
+reviewed_sha: 5f6122dd03551cb4c2135e1efda9e998fcfa2e77
+base_sha: e6f914bb80c3666e9f0211f7498766068fd3ea50
+artifact_under_review: docs/specs/i246-parent-owned-dispatch-wave-spec.md
+reviewed_input: review-board/i246-parent-owned-dispatch-wave/reviewed-input-081e2b3.diff
+reviewed_input_sha256: "61ac22424df715f61f0a4fcc32ec82fd0236cea87b0b2837739830933090872b"
+
+author_family: claude          # excluded from every countable seat
+quorum:
+  required: 3
+  achieved: 2
+  status: structurally_infeasible
+
+# ---------------------------------------------------------------------------
+# PROVENANCE PRECISION — two things a reader must not be misled about.
+# ---------------------------------------------------------------------------
+provenance_disclosures:
+  - id: reviewed-sha-stated-in-artifacts
+    summary: >-
+      Both seat artifacts state reviewed_sha 081e2b3a24b93b79ff5eb68845679afbf39edb72 because that
+      is the SHA the seat prompts named. The seat WORKTREES were pinned to
+      5f6122dd03551cb4c2135e1efda9e998fcfa2e77.
+    why_it_does_not_invalidate_the_review: >-
+      VERIFIED, not assumed: `git diff --stat 081e2b3 5f6122d -- docs/specs/ scripts/ manifests/`
+      is EMPTY. The delta between the two commits is board scaffolding only (the canonical receipt
+      inventory placeholder, the two seat prompts, and the reviewed-input diff file). The
+      specification, all code and all manifests are byte-identical at both SHAs, so both seats
+      reviewed exactly the bytes under judgment. The canonical reviewed_sha for this round is
+      5f6122d.
+  - id: glm-attempt-2-not-independent
+    summary: >-
+      The glm seat's SECOND attempt was not an independent review. It found attempt 1's artifact
+      still on disk, described it in its own transcript as "likely a prior draft or pre-populated
+      example", verified that draft's claims against source, and ADDED one finding on top of it.
+    remediation: >-
+      Attempt 1's artifact was preserved to attempt-records/ and then moved aside, so attempt 3
+      reviewed from scratch. THE RECEIPTED CANONICAL glm VERDICT IS ATTEMPT 3, which is
+      independent. Attempt 2's artifact is retained as a non-receipted attempt record and is NOT
+      counted as external-seat evidence.
+  - id: glm-prompt-corrected-mid-round
+    summary: >-
+      The glm prompt was corrected between attempts (F35 frontmatter stated as literal lines
+      rather than inside a code fence, and reduced to the exact 5 required keys). The prompt
+      committed at the reviewed SHA is therefore NOT the prompt attempt 3 consumed.
+    remediation: >-
+      The corrected prompt is committed with this round's evidence and is the one recorded in
+      per-seat-normalization.yaml. The correction is purely mechanical shape instruction; it added
+      no review direction, no findings, and no severity guidance.
+
+# ---------------------------------------------------------------------------
+# CONCURRENCY EVIDENCE FOR THIS ROUND
+#
+# B.1 could not dogfood the parent command, because B.1 reviews that command's DESIGN before
+# Phase C writes it. The wave was launched by the manual isolated-seat protocol and its
+# concurrency rests on WRAPPER-OWNED started_at/ended_at — the pre-#246 evidence standard this
+# deliverable exists to replace. Disclosed as historical_receipt_gaps[hrg-i246-b1-manual-
+# isolated-seats] and re_adjudication_queue[ra-i246-b1-cannot-dogfood-parent-command].
+# ---------------------------------------------------------------------------
+concurrency:
+  declared_execution_state: concurrent
+  proof_basis: wrapper_owned_timestamps          # NOT a parent-authored ledger
+  dispatch_batch_id: i246-b1-r1-20260727T200112Z
+  seats_launched_before_any_await: true
+  evidence_paths:
+    - review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-round1-concurrent-wave-events.txt
+    - review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-launcher.sh
+  overlap:
+    codex:  {started_at: "2026-07-27T20:01:14Z", ended_at: "2026-07-27T20:03:39Z"}
+    glm:    {started_at: "2026-07-27T20:01:14Z", ended_at: "2026-07-27T20:08:17Z"}
+    latest_start: "2026-07-27T20:01:14Z"
+    earliest_end: "2026-07-27T20:03:39Z"
+    overlap_duration: "0:02:25"
+    verdict: CONCURRENT
+  known_defect_in_this_rounds_own_instrumentation:
+    id: AF-1
+    summary: >-
+      The launcher stamped child launched_at INSIDE the backgrounded unit, so
+      parent_await_started_at (20:01:12.441499Z) PRECEDES both children's launched_at
+      (20:01:12.4608Z) by ~19ms. The wave was genuinely concurrent, but that recorded evidence
+      would FAIL the very predicate this deliverable ships. `foo &` forks before the function
+      body runs, so a child-side stamp records scheduling, not launch.
+    consequence_for_this_round: >-
+      None. This round's concurrency claim rests on wrapper-owned started_at/ended_at, not on the
+      launcher's launched_at stamps. No claim depends on the defective stamps.
+    consequence_for_phase_c: >-
+      The parent MUST stamp launched_at itself, pre-fork. Superseded in severity by
+      codex-B1-P1-1, which shows the timestamp approach cannot prove the property at all.
+
+# ---------------------------------------------------------------------------
+# ONE-SEAT RETRY REPRESENTATION — dogfooding the semantics #246 requires
+# ---------------------------------------------------------------------------
+one_seat_retry:
+  retried_seat: adversarial/glm
+  retry_of: i246-b1-r1-20260727T200112Z
+  attempts: 3
+  reason: >-
+    F35 shape_invalid on attempts 1 and 2. The PROVIDER CALL SUCCEEDED every time (exit_code 0);
+    only the artifact-shape gate rejected the output, so no receipt was written.
+  does_not_relabel_the_round: true
+  rationale: >-
+    The original wave was genuinely concurrent and stays recorded as such. Each retry carries its
+    OWN dispatch_batch_id and points at the original via retry_of. The codex peer seat completed
+    on the first attempt and was never re-run. Per spec §7 a one-seat retry is bound to the
+    original wave and cannot relabel the whole round as either sequential or concurrent.
+  circuit_breaker_state_at_retry: >-
+    verify-circuit-breaker.sh reported attempts_used=0 cycles_used=0 state=no-history
+    next_action=dispatch-permitted, because the two shape_invalid attempts wrote no receipt.
+
+seats:
+  - family: codex
+    role: peer
+    evidence_cap: direct-run
+    resolved_model: gpt-5.6-sol
+    cli: codex-cli 0.144.6
+    verdict: Request changes
+    artifact: review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+    countable_certifying_seat: false
+    findings: {P1: 2, P2: 4}
+  - family: glm
+    role: adversarial
+    evidence_cap: static-inspection
+    resolved_model: glm-5.2
+    cli: opencode 1.18.4
+    route: neuralwatt-opencode-glm-5-2-v1     # pre-ratified S6a named attested profile, referenced not modified
+    verdict: Request changes
+    artifact: review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md
+    countable_certifying_seat: false
+    findings: {P1: 3, P2: 3, P3: 2}
+
+# ---------------------------------------------------------------------------
+# ADJUDICATED SPLIT — the seats disagreed on one severity
+# ---------------------------------------------------------------------------
+adjudicated_splits:
+  - subject: historical_receipt_gaps as the F37 suppression mechanism
+    codex_severity: P1
+    glm_severity: P3
+    adjudication: codex
+    reasoning: >-
+      Both observations are individually correct but answer different questions. glm verified that
+      the EXISTING scripts/verify-historical-receipt-gaps.sh enforces strict_p3_certified is not
+      False plus the required disclosure fields, and concluded the waiver is machine-locked — true
+      of a gap ENTRY's shape. codex evaluated the PROPOSED change: once verify-lifecycle.sh
+      consults that field to decide whether to suppress an F37 failure, any manifest may add an
+      accepted-non-blocking-debt entry with free-form closure_reason and escape the gate. Nothing
+      proves an entry is historical, pre-feature, or one of the five measured manifests, and
+      strict_p3_certified: false describes the gap item rather than the surrounding lifecycle
+      verdict. The disputed artifact IS the proposed mechanism, so codex's framing governs.
+    resolution_satisfies_both: >-
+      The accepted fix gives historical_receipt_gaps ZERO gate effect (pure disclosure, glm's
+      concern preserved) and moves suppression to a closed, content-hash-pinned, non-self-asserted
+      table inside scripts/verify-lifecycle.sh (codex's requirement met). No evidence is lost.
+    adjudicator: implementation orchestrator (fix-author), claude
+    adjudicator_is_not_a_seat: true
+
+# ---------------------------------------------------------------------------
+# BLOCKERS PRESERVED INTO PHASE C. Every finding is ACCEPTED; none is dismissed.
+# Full reasoning per finding is carried in D.4-fix-summary.md once fixes land.
+# ---------------------------------------------------------------------------
+preserved_blocker_ids:
+  - codex-B1-P1-1   # await_started_at cannot prove the FIRST await; fix = control-flow barrier proven by deadlock
+  - codex-B1-P1-2   # historical_receipt_gaps = unrestricted F37 opt-out; fix = closed in-verifier pinned table
+  - codex-B1-P2-1   # seal does not bind post-preflight result-OBJECT resolution
+  - codex-B1-P2-2   # seat_root_id omits common-git-dir identity; two clones can collide
+  - codex-B1-P2-3   # mutex timeout/interruption state transitions incomplete; parent-interrupted needs a durable pre-finalization record
+  - codex-B1-P2-4   # reconciliation != success; partial could present as concurrent
+  - glm-B1-P1-1     # no exit_status == 0 conjunct; a crashed child certifies concurrent
+  - glm-B1-P1-2     # wave_seal binds only the digested subset, not intent BYTES; post-seal prompt_path swap re-seals identically
+  - glm-B1-P1-3     # new §6.2 fields have no fail-closed behavior on absence
+  - glm-B1-P2-1     # await_started_at parent-authored on BOTH sides = undisclosed sixth residual
+  - glm-B1-P2-2     # retry_of unvalidated: dangling, self-referential, chained retries unspecified
+  - glm-B1-P2-3     # 15th preflight refusal: missing sealed-doc field; malformed/empty mutex_scope
+  - glm-B1-P3-1     # wave_seal TOCTOU is post-run detection, not prevention
+  - glm-B1-P3-2     # preflight git calls are side-effect-free reads; spec should say so
+  - glm-B1-A2-P1-1  # no explicit N>=2 floor; single-child and empty waves pass vacuously
+
+# One blocker comes from a NON-RECEIPTED attempt record and is labeled accordingly.
+non_receipted_finding_adopted:
+  id: glm-B1-A2-P1-1
+  source: review-board/i246-parent-owned-dispatch-wave/attempt-records/B.1-glm-adversarial.attempt2-shape-invalid.md
+  status: >-
+    Present in the glm seat's attempt-2 artifact (shape_invalid, no receipt) and ABSENT from the
+    receipted attempt-3 artifact. It is real and is fixed in Phase C, but it is recorded here as an
+    author-adopted finding derived from a non-receipted attempt record — NOT as external-seat
+    strict-P3 evidence. Adopting it costs nothing and refusing it would discard a true defect.
+
+# ---------------------------------------------------------------------------
+# STRICT-P3 INVARIANTS — both seats confirmed these do not move.
+# ---------------------------------------------------------------------------
+invariants_confirmed_unchanged:
+  family_is_sole_cardinality_axis: true
+  author_family_excluded: true
+  trust_not_promotable_by_route_capability_or_ledger: true
+  sequential_exception_cannot_satisfy_concurrent_claim: true
+  d5_d6_merge_release_closure_authority_unchanged: true
+  adopter_root_and_containment_untouched: true
+  pr259_fixture_coverage_extended_not_weakened: true
+containment_pivot_independently_confirmed: >-
+  The codex seat independently confirmed spec §1.1: no child wrapper invocation needs to address
+  anything outside its own adopter root, because the parent alone reads the N seat-local
+  intents/results and passes only scalar bindings (dispatch_batch_id, wave_seal) to each child.
+  That is exit (b) of the isolation protocol, not an exemption from adopter_root.py. No
+  path-boundary exemption is requested anywhere in this deliverable.
+
+scope_note_from_codex: >-
+  The frozen allowlist cannot host a closed MANIFEST-SCHEMA eligibility contract, because
+  manifest/deliverable-manifest.schema.yaml is forbidden. Phase C must not solve that by silently
+  widening scope. RESOLUTION: the closed pin table lives inside scripts/verify-lifecycle.sh, which
+  is already in the allowlist, so NO allowlist expansion is requested and no re-review of expanded
+  scope is required. Recorded explicitly so the choice is visible rather than implicit.
+
+next_phase: C
+round_budget:
+  external_lifecycle_rounds_max: 3
+  rounds_used: 1
+  round_4_exists: false
+
+what_this_record_does_not_do: >-
+  It certifies nothing. It does not make #246 closable. It confers no merge, release or
+  issue-closure authority. It does not treat 2-of-3 as strict-P3. Both seats returned Request
+  changes and every finding is preserved into Phase C.

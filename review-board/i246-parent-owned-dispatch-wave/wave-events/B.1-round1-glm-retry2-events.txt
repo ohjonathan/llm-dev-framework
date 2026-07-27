@@ -1,0 +1,9 @@
+declared_execution_state=one-seat-retry
+retry_of=i246-b1-r1-20260727T200112Z
+retry_batch_id=i246-b1-r1-glm-retry-20260727T201047Z
+retried_seat=adversarial/glm
+reason=F35 shape_invalid on the original attempt; provider call itself exited 0
+parent_started_at=2026-07-27T20:10:47.324451Z
+child.glm.launched_at=2026-07-27T20:10:47.344284Z
+child.glm.exit=1
+parent_ended_at=2026-07-27T20:15:56.004502Z

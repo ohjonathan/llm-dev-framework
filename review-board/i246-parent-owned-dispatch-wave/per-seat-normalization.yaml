@@ -1,0 +1,109 @@
+# Per-seat evidence normalization for B.1 (isolation protocol item 6).
+#
+# Each seat ran in its OWN detached durable worktree pinned to the reviewed SHA. Evidence is
+# copied here with provenance; hashes are recomputed at this canonical location and were verified
+# byte-identical to the source worktrees (cmp -s) before this record was written.
+#
+# NAME QUALIFICATION. Per-seat isolation made both seats write the same basenames
+# (B.1-dispatch-intent.yaml / B.1-dispatch-result.yaml / lifecycle-receipts.yaml) inside their own
+# worktrees. Following the Lane B precedent, the codex bundle keeps the unqualified names and the
+# glm bundle is name-qualified. This is required, not cosmetic: verify-lifecycle.sh makes every
+# provider_limited_fallback receipt hash-match an entry in the dispatch_result file it names, so
+# without both bundles one of the two receipts could not be verified at all.
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: B.1
+round: 1
+reviewed_sha: 5f6122dd03551cb4c2135e1efda9e998fcfa2e77
+base_sha: e6f914bb80c3666e9f0211f7498766068fd3ea50
+
+# ---------------------------------------------------------------------------
+# POST-ROUND MUTATION AUDIT (isolation protocol item 5), with attribution.
+#
+# Both seat worktrees show a NON-EMPTY `git diff --stat` at round end. Taken literally the
+# protocol reads that as a static-inspection seat exceeding its evidence cap. It is not. Every
+# modified tracked file is attributable to the wrapper or to the dispatcher (me), and this was
+# verified rather than asserted:
+#
+#   lifecycle-receipts.yaml (both seats) — the WRAPPER rewrote it via --append-receipt. It
+#     re-serializes the whole document rather than appending, which also dropped the header
+#     comments. Wrapper-owned evidence, not seat action.
+#   prompts/B.1-glm-adversarial.prompt.md (glm seat) — MY attempt-3 prompt correction, copied in
+#     by the dispatcher. Confirmed byte-identical to the orchestrator's canonical corrected
+#     prompt with cmp, so it is provably my edit and not the seat's.
+#
+# NEITHER SEAT MODIFIED ANY OTHER TRACKED FILE. The glm static-inspection seat wrote only its own
+# untracked artifact, and reported `git diff --stat` empty at the time it self-checked, before the
+# wrapper appended the receipt. No evidence-cap violation is recorded.
+# ---------------------------------------------------------------------------
+mutation_audit:
+  - seat_worktree: wt-seat-i246-b1-codex
+    evidence_cap: direct-run
+    head_matches_reviewed_sha: true
+    tracked_modifications: ["review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"]
+    attribution: wrapper --append-receipt re-serialization
+    evidence_cap_violation: false
+  - seat_worktree: wt-seat-i246-b1-glm
+    evidence_cap: static-inspection
+    head_matches_reviewed_sha: true
+    tracked_modifications:
+      - "review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"
+      - "review-board/i246-parent-owned-dispatch-wave/prompts/B.1-glm-adversarial.prompt.md"
+    attribution: >-
+      wrapper --append-receipt re-serialization; plus the dispatcher's attempt-3 prompt
+      correction (cmp-verified byte-identical to the orchestrator's canonical prompt)
+    evidence_cap_violation: false
+
+seats:
+  - seat_worktree: wt-seat-i246-b1-codex
+    family: codex
+    role: peer
+    evidence_cap: direct-run
+    dispatch_batch_id: i246-b1-r1-20260727T200112Z
+    attempts: 1
+    terminal_status: completed
+    normalized:
+      - B.1-codex-peer.md  # sha256:2daa99099fc52874
+      - B.1-dispatch-intent.yaml  # sha256:6d1d339f116e2f9c
+      - B.1-dispatch-result.yaml  # sha256:b05fb3be622717df
+      - prompts/B.1-codex-peer.prompt.md  # sha256:17a14be5ccaced79
+  - seat_worktree: wt-seat-i246-b1-glm
+    family: glm
+    role: adversarial
+    evidence_cap: static-inspection
+    dispatch_batch_id: i246-b1-r1-glm-retry3-20260727T201812Z
+    attempts: 3
+    terminal_status: completed
+    attempt_history:
+      - attempt: 1
+        dispatch_batch_id: i246-b1-r1-20260727T200112Z
+        status: shape_invalid
+        provider_exit_code: 0
+        note: >-
+          The provider call SUCCEEDED and produced a complete 374-line review; only the F35 shape
+          gate rejected it, because the artifact did not begin with YAML frontmatter. No receipt
+          was written. Preserved at attempt-records/.
+      - attempt: 2
+        dispatch_batch_id: i246-b1-r1-glm-retry-20260727T201047Z
+        status: shape_invalid
+        provider_exit_code: 0
+        note: >-
+          One-seat retry. STILL shape_invalid. NOT INDEPENDENT of attempt 1: the seat found
+          attempt 1's artifact still on disk, described it as "likely a prior draft or
+          pre-populated example", verified its claims and ADDED one finding on top of it rather
+          than reviewing from scratch. Disclosed rather than presented as a fresh review.
+          Preserved at attempt-records/.
+      - attempt: 3
+        dispatch_batch_id: i246-b1-r1-glm-retry3-20260727T201812Z
+        status: completed
+        provider_exit_code: 0
+        note: >-
+          Independent: the prior artifact was moved aside first, so this pass reviewed from
+          scratch. The prompt was corrected to require the exact 5-field F35 frontmatter as
+          literal lines rather than inside a code fence. THIS is the receipted canonical verdict.
+    normalized:
+      - B.1-glm-adversarial.md  # sha256:e74fd7cee641a05d
+      - B.1-glm-dispatch-intent.yaml  # sha256:c4e79470036227b4
+      - B.1-glm-dispatch-result.yaml  # sha256:3f8e36cc630cedc6
+      - prompts/B.1-glm-adversarial.prompt.md  # sha256:7112d01fe91dca56
+    preserved_non_receipted:
+      - attempt-records/B.1-glm-adversarial.attempt2-shape-invalid.md  # sha256:60f064a554cbad17

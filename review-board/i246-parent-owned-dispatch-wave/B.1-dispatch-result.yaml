@@ -1,0 +1,91 @@
+results:
+- dispatch_id: i246-parent-owned-dispatch-wave-b1-codex-peer
+  capture_id: i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.md
+  prompt_sha256: sha256:17a14be5ccaced794dd3744d8c94787f963fb9e56a3ba38d92a76cea2556c31e
+  stdin_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.md
+  stdin_sha256: sha256:17a14be5ccaced794dd3744d8c94787f963fb9e56a3ba38d92a76cea2556c31e
+  exit_code: 0
+  started_at: '2026-07-27T20:01:14Z'
+  ended_at: '2026-07-27T20:03:39Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.raw.txt
+  raw_output_hash: sha256:264fb1e09b117950f070040986a6161042ef0a2cb768b3ca2edccee48bc29da0
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.stderr.txt
+  stderr_hash: sha256:ed645891c062abc4400719928f4fc5d364723b86445ce82db436135f272420b5
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+  artifact_sha256: sha256:2daa99099fc5287441017722162fecc18dc7f87084384c769755c132b76ad840
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-27T20:01:14Z'
+    ended_at: '2026-07-27T20:03:39Z'
+    detected_429: false
+    stderr_tail_200: 'st not solve that by silently
+
+      +widening scope; B.1 needs a revised mechanism or an explicitly re-reviewed
+      allowlist.
+
+      +
+
+      +## Verdict
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      64,855'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-b1-r1-20260727T200112Z
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

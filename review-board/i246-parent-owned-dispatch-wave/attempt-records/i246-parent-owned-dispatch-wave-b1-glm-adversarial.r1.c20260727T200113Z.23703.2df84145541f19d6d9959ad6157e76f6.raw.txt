@@ -1,0 +1,20 @@
+I'll start by reading the required files for this adversarial review.
+Now let me read the remaining required files in parallel.
+Now let me read the diff and explore the fixture directory.
+Let me examine key fixtures to understand the shape of valid waves, then check the route-readiness and schema files referenced in the prompt.
+Let me verify a few more things: the route-readiness reference, the historical-receipt-gaps verifier, and check the current git status.
+Let me read the route-readiness.yaml and the historical-receipt-gaps verifier for Attack F completeness.
+I now have everything I need. Let me write the adversarial review artifact.
+Let me verify the worktree is byte-clean (no source files modified, only the review artifact added).
+Worktree is byte-clean — `git diff --stat` is empty; the only file I added is the review artifact.
+
+The F35 artifact is at `review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md`. Summary of findings:
+
+- **P1-1**: §6.2's enumerated `concurrent` conjuncts omit the N≥2 floor; single-child concurrent is blocked only by a side-effect of the non-advancing-clock check (with a wrong diagnostic), and no §9 fixture falsifies it.
+- **P1-2**: `parent.await_started_at` absent is not a §4.2 refusal — the P1-C "absence treated as agreement" shape on the headline new property (conjunct 1).
+- **P1-3**: §3.1 dropped `prompt_hash` from the digest vs the shipped design (verify-dispatch-wave.sh header step i); non-digested intent fields (`prompt_path`, `expected_cli`, etc.) are unprotected — swapping the prompt post-seal is undetected by `wave_seal`.
+- **P2**: `retry_of` unvalidated; `await_started_at` un-anchored (6th residual); `mutex_scope: ""` vs `null` divergence + child-authored; TOCTOU swap-and-restore (§13.1 overstates cost); `partial`→`concurrent` coercion by child erasure (unused manifest roster anchor).
+- **P3**: `historical_receipt_gaps` governance smell (machine-locked, not self-serving); preflight `git` calls as markers (clarity).
+
+## Verdict
+Request changes

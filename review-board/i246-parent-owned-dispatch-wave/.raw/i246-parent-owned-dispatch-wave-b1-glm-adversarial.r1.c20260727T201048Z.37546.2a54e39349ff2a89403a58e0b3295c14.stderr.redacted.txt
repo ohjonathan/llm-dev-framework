@@ -1,0 +1,158 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline -10
+5f6122d B.1 scaffolding: seat prompts, reviewed input, and the canonical receipt inventory
+081e2b3 Phase A (#246): specification + frozen Phase C path allowlist
+ca30763 Phase 0 (#246 continuation): pin the base, probe the routes, open the deliverable
+e6f914b Wave 1 closeout: the row-25 waiver authority record and control-plane reconciliation (#264)
+1304b6a Wave 1 Lane D: evidence-location RFC (design-only) — G6/A12 retracted with evidence (#260)
+a507cbb Wave 1 Lane B: bound the review treadmill pre-spend (#228) + concurrency-by-construction, partial (#246) (#259)
+35c2320 fix: killpg EPERM in the timeout reaper + a provable survivor sentinel (post-#122) (#262)
+a34be9e Wave 1 Lane A: route-reliability repair — fence-aware F35 predicate (#217) + pre-429 AGY transcript capture (#198) (#258)
+4e3330c Issue-closure Wave 0: inventory reconciliation, #218 closeout, provider preflight, 4 Wave-1 handoffs (#257)
+66425af Release v2.0.3 prep (#256)
+[0m
+[0m$ [0mgit status
+HEAD detached at 5f6122d
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	.llm-dev/circuit-breaker/
+	<redacted:secret>/
+	<redacted:secret>/
+	<redacted:secret>
+	<redacted:secret>
+	<redacted:secret>
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-dispatch-wave.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=809][0m
+[0m→ [0mRead examples/dispatch-wave-fixture.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead examples/dispatch-wave-fixtures
+[0m
+[0m$ [0mgit diff --stat && echo "---DIFFSTAT-END---" && git status --short
+---DIFFSTAT-END---
+?? .llm-dev/circuit-breaker/
+?? <redacted:secret>/
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+[0m
+[0m→ [0mRead scripts/verify-historical-receipt-gaps.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mEdit <redacted:secret>
+Index: /<redacted:secret>
+===================================================================
+--- /<redacted:secret>
++++ /<redacted:secret>
+@@ -9,12 +9,13 @@
+ 
+ ## Summary
+ 
+ The design is directionally correct and the isolation argument (§1.1, the parent is not a seat) is sound.
+-But the spec carries **three P1 "absence is agreement" defects** — the exact shape `verify-dispatch-wave.sh`
++But the spec carries **four P1 "absence is agreement" defects** — the exact shape `verify-dispatch-wave.sh`
+ has been burned by three times (P1-1, P2-4, P1-C in the verifier header) — plus a regression in the intent
+-digest bound, an un-anchored second operand on the headline property, and a coercion path from `partial`
+-to `concurrent` that §13.1 overstates.
++digest bound, an un-anchored second operand on the headline property, a `partial`→`concurrent` coercion that
++§13.1 overstates, and a failed-child wave that certifies `concurrent` because the field denoting failure is
++neither required nor corroborated.
+ 
+ Each P1 below is accompanied by a concrete in-head counterexample: exact YAML that the §6.2 conjuncts as
+ *written* would accept.
+ 
+
+[0m
+[0m← [0mEdit <redacted:secret>
+Index: /<redacted:secret>
+===================================================================
+--- /<redacted:secret>
++++ /<redacted:secret>
+@@ -141,8 +141,69 @@
+ subset) so any byte change is detected, AND state this unambiguously; or (b) add at minimum `prompt_hash`
+ (and the other dispatch-identity fields) to the §3.1 digested set. (a) is strictly stronger and removes
+ the whole class. The spec's current wording ("canonical bytes") implies the subset, which is the hole.
+ 
++### P1-4. A failed child still certifies `concurrent`: `exit_status` is neither required nor corroborated
++
++§7's first rule: "A failed or missing child must prevent a completed-concurrent claim **without erasing
++successful sibling evidence**." This is the load-bearing distinction between `partial` and `concurrent`.
++§6.2 enumerates the five `concurrent` conjuncts; **none of them is "every child is present and
++`exit_status == 0`."** §4.2's preflight table has no `exit_status` refusal either — it is a finalize-time
++field, so by construction it is not a preflight refusal. `exit_status` per child is parent-authored (§5.4
++ledger example: `exit_status: 0`) and **no receipt corroborates it**: receipts carry `capture_id`,
++`role`, `family`, `started_at`, `ended_at` (verifier `:661`), never `exit_status`. The shipped verifier
++never reads `exit_status` at all.
++
++So a wave in which one child genuinely crashed (non-zero exit) but the parent records `exit_status: 0`
++for it — or **omits** `exit_status` entirely — and whose windows genuinely overlap and are
++receipt-backed, satisfies every §6.2 conjunct and certifies `concurrent`. §7's promise is mechanically
++unenforced: absence of `exit_status` reads as success (the P1-C shape), and a falsified `0` is
++undetectable because there is no second writer for it.
++
++Counterexample (child 2 actually exited 137; parent recorded `0`; windows genuinely overlap):
++
++```yaml
++dispatch_waves:
++  - dispatch_batch_id: "wave-p1-4-hidden-failure"
++    declared_execution_state: concurrent
++    expected_seats:
++      - {role: verifier, family: codex}
++      - {role: verifier, family: glm}
++    parent:
++      started_at: "2026-07-27T00:00:00Z"
++      await_started_at: "2026-07-27T00:00:01Z"
++      ended_at: "2026-07-27T00:00:30Z"
++    children:
++      - role: verifier
++        family: codex
++        capture_id: "c1"
++        launch_seq: 0
++        launched_at: "2026-07-27T00:00:00Z"
++        started_at: "2026-07-27T00:00:05Z"
++        ended_at: "2026-07-27T00:00:20Z"
++        exit_status: 0
++      - role: verifier
++        family: glm
++        capture_id: "c2"
++        launch_seq: 1
++        launched_at: "2026-07-27T00:00:00Z"
++        started_at: "2026-07-27T00:00:06Z"     # genuinely overlapped
++        ended_at: "2026-07-27T00:00:21Z"
++        exit_status: 0                          # the child actually crashed (137); parent recorded 0
++```
++Conjuncts 1–5 all pass (real overlap, receipt-backed captures, launch-all-before-await). §7's "failed
++child → partial, never concurrent" is a prose promise with no conjunct behind it. This is distinct from
++P2-5 (erasure): the failed child is *recorded in the ledger* (not erased) and the wave still certifies,
++because the field that denotes failure is neither required, nor checked, nor receipt-anchored.
++
++This is also the brief's explicit candidate — "exit_status absent on a child — does the wave still
++finalize as complete?" — and the answer is **yes**, which is why it is P1.
++
++**Fix:** add to §6.2 a conjunct "every child is present and `exit_status == 0`"; state in §5.4/§7 that
++`exit_status` is required per child and that a non-zero or absent value routes the wave to `partial`,
++never `concurrent` (and sibling evidence is preserved per §7's rule); add a §9 fixture where one child
++exits non-zero and the wave must refuse `concurrent` while preserving the successful sibling's artifacts.
++
+ ---
+ 
+ ## P2 — real but bounded
+ 
+
+[0m
+[0m$ [0mgit diff --stat && echo "---" && wc -l "<redacted:secret>"
+---
+     374 <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>[90m [offset=10, limit=12][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=365][0m

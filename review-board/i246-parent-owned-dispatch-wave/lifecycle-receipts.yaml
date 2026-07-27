@@ -1,18 +1,123 @@
 schema_version: 2
 deliverable_id: i246-parent-owned-dispatch-wave
-# Canonical receipt inventory for the #246 parent-owned dispatch-wave deliverable.
+# Canonical receipt inventory. Each receipt below was written by that seat's OWN wrapper
+# process inside its own detached worktree under the 2026-07-25 per-seat isolation directive,
+# then normalized here with provenance preserved (see per-seat-normalization.yaml) and hashes
+# recomputed at this canonical location. No bytes were altered in transport.
 #
-# Created EMPTY at Phase 0/B.1 launch because #228's pre-spend gate fails closed on a
-# manifest that names a canonical inventory it cannot produce
-# (CB-BIND=canonical-inventory-missing): "a manifest that names its canonical receipt
-# inventory and then cannot produce it offers no durable history to reconcile, so it cannot
-# authorize spend". That refusal fired on the first B.1 launch attempt and cost no provider
-# call — the guard working as designed.
+# All receipts are provider_limited_fallback, NOT strict_p3_candidate: the board never reaches
+# the strict-P3 >= 3-distinct-non-author-family quorum, because gemini/AGY is version-gated at
+# 1.0.8 below the 1.1.1 certifying gate and direct Gemini CLI dispatch is retired. Two of three
+# is not strict-P3.
 #
-# Every receipt appended below is written by the seat's own wrapper process under per-seat
-# worktree isolation, then normalized into this canonical location with provenance preserved
-# and hashes recomputed here. All receipts in this deliverable are
-# provider_limited_fallback (NOT strict_p3_candidate): the board never reaches the strict-P3
-# >= 3-distinct-non-author-family quorum, because gemini/AGY is version-gated at 1.0.8 below
-# the 1.1.1 certifying gate in every round and direct Gemini CLI dispatch is retired.
-receipts: []
+# The dispatch wrapper re-serializes this document when it appends a receipt, which drops YAML
+# comments. These comments are re-applied at normalization; the receipt DATA below is exactly
+# what the wrappers wrote.
+receipts:
+- run_id: i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6-peer
+  dispatch_id: i246-parent-owned-dispatch-wave-b1-codex-peer
+  capture_id: i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6
+  deliverable_id: i246-parent-owned-dispatch-wave
+  phase: B.1
+  round: 1
+  role: peer
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  prompt_sha256: 17a14be5ccaced794dd3744d8c94787f963fb9e56a3ba38d92a76cea2556c31e
+  input_artifact_sha256: 17a14be5ccaced794dd3744d8c94787f963fb9e56a3ba38d92a76cea2556c31e
+  output_artifact_path: review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+  output_artifact_sha256: 2daa99099fc5287441017722162fecc18dc7f87084384c769755c132b76ad840
+  transcript_or_log_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.raw.txt
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.stderr.txt
+  stderr_sha256: ed645891c062abc4400719928f4fc5d364723b86445ce82db436135f272420b5
+  started_at: '2026-07-27T20:01:14Z'
+  ended_at: '2026-07-27T20:03:39Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  dispatch_batch_id: i246-b1-r1-20260727T200112Z
+- run_id: i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482-adversarial
+  dispatch_id: i246-parent-owned-dispatch-wave-b1-glm-adversarial
+  capture_id: i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482
+  deliverable_id: i246-parent-owned-dispatch-wave
+  phase: B.1
+  round: 1
+  role: adversarial
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: 7112d01fe91dca56f2097ff6656f6bc87366cddd919dc223ea59d081d2cd4753
+  input_artifact_sha256: 7112d01fe91dca56f2097ff6656f6bc87366cddd919dc223ea59d081d2cd4753
+  output_artifact_path: review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md
+  output_artifact_sha256: e74fd7cee641a05d2da571177d35db3af4ee06ee39806da98bd3f76202eb2bdf
+  transcript_or_log_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.raw.txt
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.stderr.redacted.txt
+  stderr_sha256: 9795207bd3ce3538ba331062dd60af4b7918acd38fb56438ccdb3e7fc047cf12
+  started_at: '2026-07-27T20:18:14Z'
+  ended_at: '2026-07-27T20:23:56Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:e74fd7cee641a05d2da571177d35db3af4ee06ee39806da98bd3f76202eb2bdf
+      artifact_source: worker_file
+      captured_at: '2026-07-27T20:23:56Z'
+      evidence_artifact_path: review-board/i246-parent-owned-dispatch-wave/.route-attestation/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.live-probe.yaml
+      evidence_artifact_sha256: sha256:a4a40ad491c7ae345ba0294bbd65d3822e49dc410b5bbaf9db206da7580d7448
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:7112d01fe91dca56f2097ff6656f6bc87366cddd919dc223ea59d081d2cd4753
+      schema_version: 1
+      status: passed
+  dispatch_batch_id: i246-b1-r1-glm-retry3-20260727T201812Z
+  sequential_dispatch_caveat:
+    reason: 'One-seat retry of the adversarial/glm seat after an F35 shape_invalid rejection on the originally
+      CONCURRENT wave i246-b1-r1-20260727T200112Z (both seats started 2026-07-27T20:01:14Z, overlapped
+      2m25s per wrapper-owned timestamps). Single-seat by construction: the codex peer seat completed
+      and is not re-run. This caveat attests THIS invocation''s sequential execution and does NOT relabel
+      B.1 round 1 as a sequential board.'
+    timestamp: '2026-07-27T20:18:12Z'

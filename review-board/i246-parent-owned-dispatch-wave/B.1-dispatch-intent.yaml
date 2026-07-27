@@ -1,0 +1,70 @@
+manifest_version: 2.1.0
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+- claude
+artifact_root: review-board/i246-parent-owned-dispatch-wave
+deliverable_id: i246-parent-owned-dispatch-wave
+strict_p3_claim: false
+review_target_commit: 5f6122dd03551cb4c2135e1efda9e998fcfa2e77
+review_board_classification:
+  mode: i246_parent_owned_dispatch_wave_b1_advisory_provider_limited_two_family_per_seat_isolated
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: '#246 continuation B.1 advisory DESIGN review at 5f6122dd03551cb4c2135e1efda9e998fcfa2e77.
+    The artifact under review is docs/specs/i246-parent-owned-dispatch-wave-spec.md plus the Phase 0 surface;
+    scripts/dispatch-wave.sh deliberately does NOT exist yet, because B.1 reviews the design before Phase
+    C builds it. This is a NEW deliverable with a fresh three-round ceiling (B.1 -> D.2 -> D.5, never
+    a Round 4); it is not Round 4 of wave-1-dispatch-controls and does not reopen PR #259 board. gemini/AGY
+    is intentionally absent: AGY is 1.0.8 below the 1.1.1 certifying gate under the standing maintainer
+    no-AGY-upgrade ruling of 2026-07-17, and direct Gemini CLI dispatch is retired (exit 64), so an installed
+    gemini 0.41.1 does not make the family dispatchable. Only TWO non-author families can occupy seats,
+    so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification
+    is HELD, and no strict_p3_review_complete is or may be claimed. Author family claude is excluded from
+    every seat; it authors the spec and dispatches but occupies no seat. PER-SEAT WORKTREE ISOLATION is
+    in force per the 2026-07-25 maintainer directive: each seat runs in its own detached durable worktree
+    pinned to this target, so this intent carries exactly ONE dispatch entry and the wave is reconciled
+    by post-round normalization. B.1 cannot dogfood the parent command it is reviewing; that limitation
+    is disclosed as historical_receipt_gaps[hrg-i246-b1-manual-isolated-seats] and re_adjudication_queue[ra-i246-b1-cannot-dogfood-parent-command]
+    rather than papered over. Transmission authorized by this deliverable handoff prompt for a codex+glm
+    advisory board with certification HELD.'
+dispatches:
+- dispatch_id: i246-parent-owned-dispatch-wave-b1-codex-peer
+  family: codex
+  role: peer
+  phase: B.1
+  review_mode: spec-review
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/B.1-codex-peer.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 03-review-board-peer
+  template_version: 1.0.0
+  scope: 'Peer review of the #246 parent-owned dispatch-wave DESIGN at 5f6122d. Falsify, in priority order:
+    (1) the containment argument in spec 1.1 - the claim that no path-boundary exemption is needed because
+    the parent owns the worktrees and runs outside all of them, so reading N seat intents by path crosses
+    no boundary; a wrong answer here is P1 because the whole deliverable pivots on it and adopter_root.py
+    is forbidden; (2) whether the all-or-nothing preflight can actually land before BOTH the provider
+    marker and the local-probe marker given how the wrapper sequences its own gates, and whether exit
+    64 is reachable before any child is spawned; (3) whether the launch-all-before-await conjunction in
+    6.2 genuinely excludes a start-wait-start-wait parent that backfills launched_at, given 13.3 concedes
+    launched_at is parent-authored; (4) whether wave_seal really makes drift impossible, including a change
+    to an intent field outside the digested set, two seats swapping intents, and a re-pointed result_path
+    after preflight; (5) whether seat_root_id is stable under /var vs /private/var, symlinked parents,
+    git worktree move, and discriminating between two worktrees at the same SHA; (6) the mutex placement
+    rule and its bound - killed lock holder, timeout mid-provider-call, and whether denial-of-budget reads
+    as partial or as concurrent; (7) whether any of the seven states can be coerced into another, and
+    whether any is unreachable and therefore decorative; (8) whether reusing historical_receipt_gaps is
+    honest labeling or an exemption in disclosure clothing; (9) non-vacuity - are there real positive
+    controls, and is the frozen allowlist actually sufficient to build what the spec describes; (10) that
+    no strict-P3 invariant moves. Do NOT run verify-all.sh. You may run examples/dispatch-wave-fixture.sh.
+    Restore the worktree so git diff 5f6122d is empty. Write the F35 artifact to the expected_artifact
+    path and self-check with scripts/llm-dev lint-artifact --family codex until exit 0. Emit a BARE ''##
+    Verdict'' line with exactly one canonical word.'
+  status: pending

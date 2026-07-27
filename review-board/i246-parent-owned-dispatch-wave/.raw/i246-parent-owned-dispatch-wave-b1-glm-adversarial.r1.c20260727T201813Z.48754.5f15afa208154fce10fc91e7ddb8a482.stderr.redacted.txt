@@ -1,0 +1,147 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-dispatch-wave.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls -la /<redacted:secret>/ 2>/dev/null; echo "---"; ls -la /<redacted:secret>/ 2>/dev/null
+total 312
+drwxr-xr-x@  12 Jonathan_Oh  staff    384 Jul 27 13:17 .
+drwxr-xr-x@ 991 Jonathan_Oh  staff  31712 Jul 27 12:59 ..
+-rw-r--r--@   1 Jonathan_Oh  staff  23912 Jul 27 13:15 .attempt2-preserved.md.bak
+drwxr-xr-x@   5 Jonathan_Oh  staff    160 Jul 27 13:18 .prompts
+drwxr-xr-x@   6 Jonathan_Oh  staff    192 Jul 27 13:15 .raw
+-rw-r--r--@   1 Jonathan_Oh  staff   5756 Jul 27 13:00 B.1-dispatch-intent.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   9148 Jul 27 13:15 B.1-dispatch-result.yaml
+drwxr-xr-x@   3 Jonathan_Oh  staff     96 Jul 27 12:59 blockage-evidence
+-rw-r--r--@   1 Jonathan_Oh  staff   1149 Jul 27 12:59 lifecycle-receipts.yaml
+drwxr-xr-x@   4 Jonathan_Oh  staff    128 Jul 27 12:59 prompts
+-rw-r--r--@   1 Jonathan_Oh  staff  99625 Jul 27 12:59 reviewed-input-081e2b3.diff
+-rw-r--r--@   1 Jonathan_Oh  staff   7834 Jul 27 12:59 route-readiness.yaml
+---
+total 224
+drwxr-xr-x@  30 Jonathan_Oh  staff   960 Jul 27 12:52 .
+drwxr-xr-x@ 187 Jonathan_Oh  staff  5984 Jul 27 12:52 ..
+-rw-r--r--@   1 Jonathan_Oh  staff  1198 Jul 27 12:52 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff  1402 Jul 27 12:52 authorized-sequential.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1511 Jul 27 12:52 batch-id-collision.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1107 Jul 27 12:52 concurrent-proven-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1390 Jul 27 12:52 concurrent-proven.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   620 Jul 27 12:52 duplicate-child-capture-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  2334 Jul 27 12:52 duplicate-child-capture.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1487 Jul 27 12:52 duplicate-receipt-capture.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1214 Jul 27 12:52 false-concurrency.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1105 Jul 27 12:52 legacy-unknown.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1770 Jul 27 12:52 nonadvancing-clock.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   985 Jul 27 12:52 one-seat-retry-multi-seat.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1029 Jul 27 12:52 one-seat-retry.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1019 Jul 27 12:52 parent-window-receipt-violation-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  2243 Jul 27 12:52 parent-window-receipt-violation.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1118 Jul 27 12:52 parent-window-violation.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1942 Jul 27 12:52 receipt-field-absent-all.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1899 Jul 27 12:52 receipt-field-absent-ended-at.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1949 Jul 27 12:52 receipt-field-absent-family.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1915 Jul 27 12:52 receipt-field-absent-role.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1899 Jul 27 12:52 receipt-field-absent-started-at.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1994 Jul 27 12:52 receipt-field-unparseable-started-at.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1571 Jul 27 12:52 receipt-seat-mismatch.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   661 Jul 27 12:52 receipts-recon-happy.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   971 Jul 27 12:52 receipts-recon-ledger.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   996 Jul 27 12:52 receipts-recon-mismatch.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1099 Jul 27 12:52 seat-mismatch.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1401 Jul 27 12:52 zero-duration-child.yaml
+[0m
+[0m→ [0mRead examples/dispatch-wave-fixture.sh
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mwc -l /<redacted:secret>
+1671 /<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && rg '^diff --git' <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mcd /<redacted:secret> && git diff --stat && echo "---STATUS---" && git status --short
+.../prompts/B.1-glm-adversarial.prompt.md          | 29 ++++++++++++++++++++--
+ 1 file changed, 27 insertions(+), 2 deletions(-)
+---STATUS---
+ M <redacted:secret>
+?? .llm-dev/circuit-breaker/
+?? <redacted:secret>/
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mcd /<redacted:secret> && echo "=== FIRST 7 LINES (od -c, first 80 bytes) ===" && head -7 <redacted:secret> | od -c | head -20 && echo "=== VERDICT BLOCK ===" && rg -n '^## Verdict' -A2 <redacted:secret> && echo "=== GIT STATUS (only my artifact should be new under review-board) ===" && git status --short <redacted:secret> && echo "=== TRACKED DIFF (should be empty of MY edits) ===" && git diff --stat -- 'docs/**' 'scripts/**' 'manifest/**' 'manifests/**' 'examples/**' 'templates/**' '*.md' 2>/dev/null; echo "(end)"
+=== FIRST 7 LINES (od -c, first 80 bytes) ===
+0000000    -   -   -  \n   p   h   a   s   e   :       B   .   1  \n   r
+0000020    o   l   e   :       a   d   v   e   r   s   a   r   i   a   l
+0000040   \n   f   a   m   i   l   y   :       g   l   m  \n   d   e   l
+0000060    i   v   e   r   a   b   l   e   _   i   d   :       i   2   4
+0000100    6   -   p   a   r   e   n   t   -   o   w   n   e   d   -   d
+0000120    i   s   p   a   t   c   h   -   w   a   v   e  \n   s   t   a
+0000140    t   u   s   :       c   o   m   p   l   e   t   e   d  \n   -
+0000160    -   -  \n                                                    
+0000163
+=== VERDICT BLOCK ===
+305:## Verdict
+306-
+307-Request changes
+=== GIT STATUS (only my artifact should be new under review-board) ===
+?? <redacted:secret>
+=== TRACKED DIFF (should be empty of MY edits) ===
+ .../prompts/B.1-glm-adversarial.prompt.md          | 29 ++++++++++++++++++++--
+ 1 file changed, 27 insertions(+), 2 deletions(-)
+(end)
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=10][0m
+[0m
+[0m← [0mEdit <redacted:secret>
+Index: /<redacted:secret>
+===================================================================
+--- /<redacted:secret>
++++ /<redacted:secret>
+@@ -4,9 +4,8 @@
+ family: glm
+ deliverable_id: i246-parent-owned-dispatch-wave
+ status: completed
+ ---
+-
+ # B.1 adversarial review — `i246-parent-owned-dispatch-wave` (design, pre-implementation)
+ 
+ Reviewed SHA `081e2b3a24b93b79ff5eb68845679afbf39edb72` (immutable) at base
+ `e6f914bb80c3666e9f0211f7498766068fd3ea50`. Evidence cap `static-inspection`: read
+
+[0m
+[0m$ [0mcd /<redacted:secret> && head -9 <redacted:secret> && echo "..." && rg -n '^## Verdict$' -A2 <redacted:secret> && echo "=== total lines ===" && wc -l <redacted:secret>
+---
+phase: B.1
+role: adversarial
+family: glm
+deliverable_id: i246-parent-owned-dispatch-wave
+status: completed
+---
+# B.1 adversarial review — `i246-parent-owned-dispatch-wave` (design, pre-implementation)
+
+...
+304:## Verdict
+305-
+306-Request changes
+=== total lines ===
+     306 <redacted:secret>
+[0m

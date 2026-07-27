@@ -1,0 +1,22 @@
+I'll start by exploring the repository structure and reading the key files mentioned in the review brief.
+The spec is loaded. Now let me read the other required files in parallel.
+The artifact already has substantial content — likely a prior draft or pre-populated example. I need to verify the claims against all the required sources before finalizing. Let me read the remaining required files and the rest of the diff.
+The existing artifact is thorough and maps precisely to the brief's attack vectors. Before finalizing, I need to verify the remaining load-bearing claims against the source files I haven't yet read: the isolation protocol handoff, the fixtures directory, and `verify-historical-receipt-gaps.sh` (for the P3-1 claim). Let me also confirm my worktree is byte-clean.
+Worktree is byte-clean (`git diff --stat` empty; only untracked B.1 artifacts present). Let me verify the two remaining load-bearing references: the `verify-historical-receipt-gaps.sh` claim (P3-1) and a fixture to confirm the receipt shape.
+All load-bearing claims verify out:
+- P3-1: `verify-historical-receipt-gaps.sh:78` (`strict_p3_certified is not False` → FAIL) and required disclosure fields (lines 74, 86) — the waiver is machine-locked, not self-granting. ✓
+- The fixture confirms the ledger shape and that `exit_status`/`launched_at`/`launch_seq`/`await_started_at` are absent from the pre-#259 corpus.
+
+I found one defect the existing draft misses: the brief explicitly asks "exit_status absent on a child — does the wave still finalize as complete?" §7 promises "a failed child must prevent a completed-concurrent claim," but §6.2 enumerates no conjunct requiring `exit_status == 0`, and no receipt corroborates it (receipts carry role/family/timestamps only, verifier `:661`). Let me add this as P1-4 and update the summary.
+Now let me add the P1-4 finding, inserting it after P1-3 and before the P2 section.
+Let me verify the final structure is intact — the summary, the new finding, and the bare verdict line.
+The F35 artifact is complete and verified at `review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md` (374 lines). Worktree is byte-clean — `git diff --stat` is empty (no tracked files modified; the artifact is the untracked deliverable I'm authoring).
+
+**Verdict: Request changes** — four P1 "absence is agreement" defects, all with concrete in-head YAML counterexamples, mapping to every attack vector in the brief:
+
+- **P1-1** — empty/single-child wave satisfies the §6.2 conjuncts vacuously; the `N≥2` floor is inherited by "in full" implication, not named, and §4.2 has no empty-`children` refusal.
+- **P1-2** — `parent.await_started_at` absent is not a §4.2 refusal; a guarded implementation skips the headline conjunct (= P1-C one layer up). This is the "15th refusal" the §4.2 table is missing.
+- **P1-3** — §3.1 dropped `prompt_hash` from the digest set (the shipped header step *i* had it); `intent_sha256` is over the 11-field subset, so a `prompt_path` swap after seal recomputes identically and `wave_seal` passes.
+- **P1-4** *(added this pass — the existing draft missed it)* — §7 promises "a failed child prevents `concurrent`," but §6.2 has no `exit_status == 0` conjunct, §4.2 has no refusal, and no receipt corroborates `exit_status`. A crashed child recorded as `0` (or omitted) certifies `concurrent`. Directly answers the brief's explicit candidate.
+
+Plus five P2 (`retry_of` unvalidated, `await_started_at` un-anchored = sixth residual, `mutex_scope: ""` vs `null` divergence, TOCTOU swap-and-restore = seventh/overstated §13.1, erasure→`concurrent` = eighth) and two P3 (governance smell found adequately machine-locked; preflight `git` calls should be pinned as side-effect-free reads). The board's self-serving-dogfood limitation (brief §F) is judged adequately disclosed, not self-granting.

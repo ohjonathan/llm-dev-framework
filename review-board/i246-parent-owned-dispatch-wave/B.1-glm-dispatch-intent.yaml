@@ -1,0 +1,82 @@
+manifest_version: 2.1.0
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+- claude
+artifact_root: review-board/i246-parent-owned-dispatch-wave
+deliverable_id: i246-parent-owned-dispatch-wave
+strict_p3_claim: false
+review_target_commit: 5f6122dd03551cb4c2135e1efda9e998fcfa2e77
+review_board_classification:
+  mode: i246_parent_owned_dispatch_wave_b1_advisory_provider_limited_two_family_per_seat_isolated
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: '#246 continuation B.1 advisory DESIGN review at 5f6122dd03551cb4c2135e1efda9e998fcfa2e77.
+    The artifact under review is docs/specs/i246-parent-owned-dispatch-wave-spec.md plus the Phase 0 surface;
+    scripts/dispatch-wave.sh deliberately does NOT exist yet, because B.1 reviews the design before Phase
+    C builds it. This is a NEW deliverable with a fresh three-round ceiling (B.1 -> D.2 -> D.5, never
+    a Round 4); it is not Round 4 of wave-1-dispatch-controls and does not reopen PR #259 board. gemini/AGY
+    is intentionally absent: AGY is 1.0.8 below the 1.1.1 certifying gate under the standing maintainer
+    no-AGY-upgrade ruling of 2026-07-17, and direct Gemini CLI dispatch is retired (exit 64), so an installed
+    gemini 0.41.1 does not make the family dispatchable. Only TWO non-author families can occupy seats,
+    so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification
+    is HELD, and no strict_p3_review_complete is or may be claimed. Author family claude is excluded from
+    every seat; it authors the spec and dispatches but occupies no seat. PER-SEAT WORKTREE ISOLATION is
+    in force per the 2026-07-25 maintainer directive: each seat runs in its own detached durable worktree
+    pinned to this target, so this intent carries exactly ONE dispatch entry and the wave is reconciled
+    by post-round normalization. B.1 cannot dogfood the parent command it is reviewing; that limitation
+    is disclosed as historical_receipt_gaps[hrg-i246-b1-manual-isolated-seats] and re_adjudication_queue[ra-i246-b1-cannot-dogfood-parent-command]
+    rather than papered over. Transmission authorized by this deliverable handoff prompt for a codex+glm
+    advisory board with certification HELD.'
+dispatches:
+- dispatch_id: i246-parent-owned-dispatch-wave-b1-glm-adversarial
+  family: glm
+  role: adversarial
+  phase: B.1
+  review_mode: spec-review
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/B.1-glm-adversarial.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  scope: 'IN-REPO STATIC INSPECTION ONLY (the opencode sandbox rejects external dirs /tmp and /var; do
+    NOT run mktemp-based fixtures; do not modify any file). Adversarial review of the #246 parent-owned
+    dispatch-wave DESIGN at 5f6122d, hired specifically to find the next instance of the defect class
+    that has broken PR #259 verifier three times: a check that looks like it binds evidence but accepts
+    a degenerate input as agreement (P1-1 receipt binding, P2-4 non-advancing clock, P2-3 parent window,
+    the duplicate-capture laundering defect, and the P1-C absence-treated-as-agreement defect). Attack:
+    (A) find the new absence-is-agreement hole - in particular whether an EMPTY or single-child wave satisfies
+    every 6.2 conjunct vacuously via max() over an empty set and a zero-length launch_seq permutation,
+    which is P1 if reachable; also empty-string vs null mutex_scope, a wave_seal computed over a document
+    omitting an optional field so two planned waves seal identically, an absent await_started_at, and
+    an absent child exit_status; (B) coerce the state machine - shortest edit making a genuinely partial
+    or sequential wave read concurrent, plus retry_of naming a nonexistent wave, itself, a wave in another
+    deliverable, or chaining; (C) find the wave_seal case that is missed, including bytes in the intent
+    file outside the digested set and the TOCTOU window between seal verification and the child reading
+    its intent; (D) find a 15th preflight refusal that matters, and check whether any listed check itself
+    executes a subprocess before the all-or-nothing decision; (E) find a SIXTH undisclosed residual, or
+    show that a disclosed one is understated - an understated residual is a form of false claim; (F) judge
+    whether this deliverable board is self-serving given its own B.1 cannot use the machinery it reviews,
+    and whether historical_receipt_gaps is a self-granted waiver by an author who also writes the gate.
+    Do NOT run verify-all.sh. evidence_cap is static-inspection: READ AND REASON ONLY, modify nothing;
+    the worktree is audited after the round and git diff --stat must be empty. Describe counterexamples
+    as exact YAML fragments in the artifact rather than writing them to disk. Reason about the committed
+    state at the reviewed SHA. Emit a BARE ''## Verdict'' line with exactly one canonical word.'
+  status: pending
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false

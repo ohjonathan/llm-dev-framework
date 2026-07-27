@@ -1,0 +1,55 @@
+[0m
+> build · glm-5.2
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-dispatch-wave.sh
+[0m→ [0mRead examples/dispatch-wave-fixture.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m✱ [0mGlob "examples/dispatch-wave-fixtures/**"[90m 28 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit status --short --branch && git rev-parse HEAD
+## HEAD (no branch)
+?? .llm-dev/circuit-breaker/
+?? <redacted:secret>/
+?? <redacted:secret>
+5f6122dd03551cb4c2135e1efda9e998fcfa2e77
+[0m
+[0m$ [0mls -la <redacted:secret>/ 2>/dev/null || echo "DIR NOT FOUND"
+total 240
+drwxr-xr-x@  10 Jonathan_Oh  staff    320 Jul 27 13:01 .
+drwxr-xr-x@ 991 Jonathan_Oh  staff  31712 Jul 27 12:59 ..
+drwxr-xr-x@   3 Jonathan_Oh  staff     96 Jul 27 13:01 .prompts
+drwxr-xr-x@   2 Jonathan_Oh  staff     64 Jul 27 13:01 .raw
+-rw-r--r--@   1 Jonathan_Oh  staff   5756 Jul 27 13:00 B.1-dispatch-intent.yaml
+drwxr-xr-x@   3 Jonathan_Oh  staff     96 Jul 27 12:59 blockage-evidence
+-rw-r--r--@   1 Jonathan_Oh  staff   1149 Jul 27 12:59 lifecycle-receipts.yaml
+drwxr-xr-x@   4 Jonathan_Oh  staff    128 Jul 27 12:59 prompts
+-rw-r--r--@   1 Jonathan_Oh  staff  99625 Jul 27 12:59 reviewed-input-081e2b3.diff
+-rw-r--r--@   1 Jonathan_Oh  staff   7834 Jul 27 12:59 route-readiness.yaml
+[0m
+[0m✱ [0mGlob "<redacted:secret>/**"[90m 8 matches[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mls scripts/verify-historical-receipt-gaps.sh 2>/dev/null && echo "---HEADER---"
+scripts/verify-historical-receipt-gaps.sh
+---HEADER---
+[0m
+[0m✱ [0mGrep "historical_receipt_gaps"[90m in scripts · 6 matches[0m
+[0m→ [0mRead scripts/verify-historical-receipt-gaps.sh
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mgit status --short --branch && echo "---DIFF STAT (should be empty for tracked files)---" && git diff --stat
+## HEAD (no branch)
+?? .llm-dev/circuit-breaker/
+?? <redacted:secret>/
+?? <redacted:secret>
+?? <redacted:secret>
+---DIFF STAT (should be empty for tracked files)---
+[0m
