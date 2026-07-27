@@ -274,6 +274,8 @@ run_gated() {
   local -a gov=(--circuit-breaker-manifest "$repo/review-board/cb-manifest.yaml")
   local -a receipt=(--append-receipt "$repo/review-board/receipts.yaml")
   local -a phase=(--phase B.1 --round 1 --template-id 04-review-lens --template-version 1.0.0)
+  local -a intent=(--intent-file "$repo/review-board/cbgate-dispatch-intent.yaml")
+  local -a result=(--result-file "$repo/review-board/cbgate-dispatch-result.yaml")
   # Case switches let the no-manifest / carve-out cases reuse one invocation.
   # --gov-manifest / --at-round are the post-board P1-A additions: they let a
   # case name a DIFFERENT governing manifest (the unrelated-manifest attack) or
@@ -291,6 +293,12 @@ run_gated() {
       # invocation. That is the whole attack — partitioning durable history by
       # choosing an output path — so the fixture has to be able to do it.
       --receipt-at)            shift; receipt=(--append-receipt "$1") ;;
+      # ROUND-3 post-board P1-1: dispatch through a DIFFERENT COPY of the same
+      # intent. The round-2 head anchored the canonical spend ledger on
+      # dirname(--intent-file), so this switch is the whole relocation
+      # counterexample (case 19) and the fixture has to be able to express it.
+      --intent-at)             shift; intent=(--intent-file "$1") ;;
+      --result-at)             shift; result=(--result-file "$1") ;;
       *) break ;;
     esac
     shift
@@ -306,8 +314,8 @@ run_gated() {
       --prompt-file "$repo/review-board/.prompts/p.md" --model auto \
       --dispatch-id cbgate-B.1-peer \
       --artifact-path review-board/cbgate-B.1-peer.md \
-      --intent-file "$repo/review-board/cbgate-dispatch-intent.yaml" \
-      --result-file "$repo/review-board/cbgate-dispatch-result.yaml" \
+      "${intent[@]}" \
+      "${result[@]}" \
       "${receipt[@]+"${receipt[@]}"}" \
       --artifact-root review-board --adopter-root "$repo" \
       "${gov[@]+"${gov[@]}"}" \
@@ -685,10 +693,17 @@ fi
 grep -qF "CB-SPEND=claimed" <<<"$gout" \
   && pass "  └─ run 1 recorded a PRE-SPEND attempt claim in the canonical spend ledger" \
   || fail "  └─ run 1 recorded no pre-spend attempt claim"
-replay_ledger="$gtmp/replay/review-board/cbgate-cb-spend-ledger.yaml"
+# ROUND-3 POST-BOARD (P1-1): the canonical anchor is the ADOPTER ROOT plus the
+# bound deliverable id — `.llm-dev/circuit-breaker/<deliverable_id>.yaml` — and no
+# longer the caller-selected intent directory. No flag names it, and case 19 proves
+# copying the intent somewhere else cannot move it.
+replay_ledger="$gtmp/replay/.llm-dev/circuit-breaker/cbgate.yaml"
 [[ -f "$replay_ledger" ]] \
-  && pass "  └─ the canonical spend ledger exists at a DERIVED path no flag named" \
-  || fail "  └─ no canonical spend ledger was created"
+  && pass "  └─ the canonical spend ledger exists under the repo-controlled state root, at a path no flag named" \
+  || fail "  └─ no canonical spend ledger was created at $replay_ledger"
+[[ ! -f "$gtmp/replay/review-board/cbgate-cb-spend-ledger.yaml" ]] \
+  && pass "  └─ and NOT at the round-2 intent-directory anchor — that anchor is gone" \
+  || fail "  └─ the ledger is still anchored on the caller-selected intent directory"
 
 for n in 2 3; do
   rm -f "$gtmp/replay/PROVIDER-RAN" "$gtmp/replay/PROBE-RAN"
@@ -843,6 +858,391 @@ else
   fail "control: the third attempt was blocked under a budget of 4 (exit $grc) — 18c proves nothing"
   echo "$gout" | sed 's/^/      /' | tail -6
 fi
+
+# ---------------------------------------------------------------------------
+# 19 (ROUND-3 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, P1-1) —
+# RELOCATED-INTENT RESET: COPYING A VALID INTENT MUST NOT CREATE A SECOND LEDGER.
+#
+# THE DEFECT this closes. The round-2 head anchored the canonical spend ledger at
+#   <dirname(--intent-file)>/<deliverable_id>-cb-spend-ledger.yaml
+# and defended that as canonical on the grounds that moving the ledger required
+# moving the whole dispatch bundle. It did not. `cp` the IDENTICAL, still-valid
+# intent into another in-repository directory and dispatch through the copy:
+# nothing is edited, nothing is forged, the identity binding still passes (B1/B2
+# compare the manifest id against intent.deliverable_id, and neither mentions a
+# path), and dirname() now yields a different directory. A SECOND ledger appears,
+# durable_attempts reads 0, and the budget is reset — while the original bundle is
+# still sitting untouched in the tree.
+#
+# THIS CASE IS THAT EXACT ATTACK, at attempt_budget 1: claim one attempt through
+# the original intent, copy the intent verbatim into review-board/relocated/, then
+# dispatch the SAME deliverable, seat and round through the copy — partitioning the
+# receipt inventory and the result ledger too, so every caller-nameable path is
+# fresh and only the canonical anchor can catch it. Required: exit 3, NEITHER
+# marker, no receipt, and NO SECOND canonical ledger anywhere in the repo.
+#
+# NON-VACUITY is carried by 19d: the byte-identical relocated-copy invocation
+# against a FRESH repo dispatches normally. Without it this case would also pass if
+# the wrapper simply rejected a relocated intent for some unrelated reason, which
+# would prove nothing about the ledger anchor.
+# ---------------------------------------------------------------------------
+relocation_repo() {   # <repo> <attempt_budget>
+  gate_repo "$1" "$FX/treadmill-multi-phase-converging.yaml"
+  {
+    printf '%s\n' 'id: cbgate'
+    printf '%s\n' 'circuit_breaker:'
+    printf '%s\n' '  review_cycle_budget: 3'
+    printf '%s\n' "  attempt_budget: $2"
+    printf '%s\n' 'review_rounds: []'
+  } > "$1/review-board/empty.yaml"
+  # The relocated copy: a DIFFERENT valid in-repository directory holding a
+  # BYTE-IDENTICAL intent. Byte-identity is asserted below, because "the same
+  # intent" is the whole premise — an edited copy would be a different attack.
+  mkdir -p "$1/review-board/relocated"
+  cp "$1/review-board/cbgate-dispatch-intent.yaml" \
+     "$1/review-board/relocated/cbgate-dispatch-intent.yaml"
+}
+# How many canonical ledgers exist anywhere under the repo, by either the
+# round-3 canonical name or the round-2 intent-directory name.
+count_ledgers() {   # <repo>
+  { find "$1" -type f -name '*-cb-spend-ledger.yaml' 2>/dev/null
+    find "$1" -type f -path '*/circuit-breaker/*.yaml' 2>/dev/null; } | sort -u | wc -l | tr -d ' '
+}
+
+relocation_repo "$gtmp/relocate" 1
+cmp -s "$gtmp/relocate/review-board/cbgate-dispatch-intent.yaml" \
+       "$gtmp/relocate/review-board/relocated/cbgate-dispatch-intent.yaml" \
+  && pass "19 premise: the relocated intent is BYTE-IDENTICAL to the original" \
+  || fail "19 premise: the relocated intent differs from the original — wrong attack"
+
+# 19a — the legitimate first attempt, through the ORIGINAL intent. This is also
+# the non-vacuity control for the invocation shape itself.
+run_gated "$gtmp/relocate" --gov-manifest "$gtmp/relocate/review-board/empty.yaml"
+if [[ "$grc" -eq 0 ]] && grep -qF "CB-SPEND=claimed" <<<"$gout" \
+   && [[ -e "$gtmp/relocate/PROVIDER-RAN" ]]; then
+  pass "19a: the first attempt through the ORIGINAL intent dispatches and is claimed"
+else
+  fail "19a: the first attempt did not dispatch (exit $grc) — case 19 would prove nothing"
+  echo "$gout" | sed 's/^/      /' | tail -6
+fi
+reloc_ledger="$gtmp/relocate/.llm-dev/circuit-breaker/cbgate.yaml"
+[[ -f "$reloc_ledger" ]] \
+  && pass "19a: the claim landed in the canonical ledger under the repo-controlled state root" \
+  || fail "19a: no canonical ledger at $reloc_ledger"
+[[ "$(count_ledgers "$gtmp/relocate")" == "1" ]] \
+  && pass "19a: exactly ONE canonical ledger exists for the deliverable" \
+  || fail "19a: $(count_ledgers "$gtmp/relocate") ledger(s) exist after the first attempt (want 1)"
+
+# 19b — MUST FIRE: the same deliverable / seat / round through the RELOCATED copy,
+# with the receipt inventory and the result ledger partitioned as well.
+rm -f "$gtmp/relocate/PROVIDER-RAN" "$gtmp/relocate/PROBE-RAN"
+run_gated "$gtmp/relocate" --gov-manifest "$gtmp/relocate/review-board/empty.yaml" \
+  --intent-at "$gtmp/relocate/review-board/relocated/cbgate-dispatch-intent.yaml" \
+  --receipt-at "$gtmp/relocate/review-board/receipts-relocated.yaml" \
+  --result-at "$gtmp/relocate/review-board/relocated-dispatch-result.yaml"
+if [[ "$grc" -eq 3 ]] \
+   && { grep -qF "CB-BIND=round-misdeclared" <<<"$gout" \
+        || grep -qF "reason=attempt-budget" <<<"$gout"; }; then
+  pass "19b: dispatching the SAME seat through a RELOCATED COPY of the intent is REFUSED (exit 3)"
+else
+  fail "19b: the relocated-intent reset was NOT refused: exit $grc"
+  echo "$gout" | sed 's/^/      /' | tail -8
+fi
+[[ ! -e "$gtmp/relocate/PROVIDER-RAN" ]] \
+  && pass "  └─ no provider call (marker absent after being cleared)" \
+  || fail "  └─ the provider ran — the relocated intent reset the budget"
+[[ ! -e "$gtmp/relocate/PROBE-RAN" ]] \
+  && pass "  └─ the binary was not even executed locally (no --version/--help probe)" \
+  || fail "  └─ local-probe marker exists — the refusal came after the capability probe"
+[[ ! -f "$gtmp/relocate/review-board/receipts-relocated.yaml" ]] \
+  && pass "  └─ no receipt was written for the relocated dispatch" \
+  || fail "  └─ the relocated dispatch wrote a receipt"
+
+# 19c — THE LOAD-BEARING ASSERTION: no SECOND ledger was created. On the round-2
+# head this is exactly what appeared, next to the relocated copy.
+[[ "$(count_ledgers "$gtmp/relocate")" == "1" ]] \
+  && pass "19c: still exactly ONE canonical ledger — the relocated intent created none" \
+  || { fail "19c: $(count_ledgers "$gtmp/relocate") ledgers exist — the relocation partitioned the budget"
+       find "$gtmp/relocate" -type f \( -name '*-cb-spend-ledger.yaml' -o -path '*/circuit-breaker/*.yaml' \) | sed "s|$gtmp/relocate|<repo>|;s/^/      /"; }
+[[ ! -f "$gtmp/relocate/review-board/relocated/cbgate-cb-spend-ledger.yaml" ]] \
+  && pass "19c: nothing was written beside the relocated intent — the anchor ignores dirname(--intent-file)" \
+  || fail "19c: a ledger appeared beside the relocated intent — the anchor is still caller-selected"
+reloc_rows="$(python3 -c 'import yaml,sys; print(len((yaml.safe_load(open(sys.argv[1])) or {}).get("attempts") or []))' "$reloc_ledger" 2>/dev/null || echo BAD)"
+[[ "$reloc_rows" == "1" ]] \
+  && pass "19c: the canonical ledger still holds exactly ONE attempt — the relocation spent nothing" \
+  || fail "19c: canonical ledger holds $reloc_rows attempt row(s) (want 1)"
+
+# 19d — CONTROL (non-vacuity): the SAME relocated-copy invocation against a FRESH
+# repo dispatches. So 19b is the canonical budget refusing, not the wrapper
+# rejecting a relocated intent.
+relocation_repo "$gtmp/relocate-ok" 1
+run_gated "$gtmp/relocate-ok" --gov-manifest "$gtmp/relocate-ok/review-board/empty.yaml" \
+  --intent-at "$gtmp/relocate-ok/review-board/relocated/cbgate-dispatch-intent.yaml" \
+  --receipt-at "$gtmp/relocate-ok/review-board/receipts-relocated.yaml" \
+  --result-at "$gtmp/relocate-ok/review-board/relocated-dispatch-result.yaml"
+if [[ "$grc" -eq 0 ]] && [[ -e "$gtmp/relocate-ok/PROVIDER-RAN" ]] \
+   && grep -qF "CB-SPEND=claimed" <<<"$gout"; then
+  pass "19d control: the relocated intent is itself a VALID dispatch on a fresh repo — 19b is a budget refusal"
+else
+  fail "19d control: the relocated-copy invocation cannot dispatch at all (exit $grc) — 19b proves nothing"
+  echo "$gout" | sed 's/^/      /' | tail -8
+fi
+[[ -f "$gtmp/relocate-ok/.llm-dev/circuit-breaker/cbgate.yaml" ]] \
+  && pass "19d control: dispatching through the COPY writes the SAME canonical location" \
+  || fail "19d control: the copy wrote its ledger somewhere else"
+
+# ---------------------------------------------------------------------------
+# 20 (ROUND-3 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, P1-2) —
+# CONCURRENT BUDGET RACE: THE GATE DECISION AND THE CLAIM ARE ONE TRANSACTION.
+#
+# THE DEFECT this closes. Round 2 ran: read ledger -> compute durable history ->
+# run the budget gate -> [~2300 lines of unrelated wrapper work] -> acquire lock ->
+# append claim. The lock guarded the WRITE but not the DECISION, so two callers
+# could both pass the gate before either took the lock. With attempt_budget 1 that
+# means two provider calls against a budget of one.
+#
+# DETERMINISM. The two invocations do not race on scheduler luck: each one touches
+# a READY file and then spins on a GO file, so the harness releases BOTH at the
+# same instant and they enter the gate together. The loop runs the whole race
+# several times over fresh repos, so a single lucky serialization cannot make the
+# case pass by accident. Per-invocation markers, receipt inventories and result
+# ledgers mean each side can only learn about the other through the CANONICAL
+# ledger — which is the thing under test.
+#
+# REQUIRED: exactly ONE pre-spend claim, AT MOST ONE provider marker, and the loser
+# exits 3 BEFORE provider execution.
+# ---------------------------------------------------------------------------
+race_launch() {   # <repo> <idx> <manifest>
+  local repo="$1" idx="$2" gov="$3"
+  (
+    : > "$repo/READY-$idx"
+    while [[ ! -e "$repo/GO" ]]; do sleep 0.01; done
+    cd "$repo" || exit 111
+    FIXTURE_ARTIFACT_ABS="$repo/review-board/cbgate-B.1-peer.md" \
+    FIXTURE_PROVIDER_MARKER="$repo/PROVIDER-RAN-$idx" \
+    FIXTURE_PROBE_MARKER="$repo/PROBE-RAN-$idx" \
+    bash "$bundle/scripts/dispatch-family-review.sh" \
+      --family claude --lens peer \
+      --phase B.1 --round 1 --template-id 04-review-lens --template-version 1.0.0 \
+      --prompt-file "$repo/review-board/.prompts/p.md" --model auto \
+      --dispatch-id cbgate-B.1-peer \
+      --artifact-path review-board/cbgate-B.1-peer.md \
+      --intent-file "$repo/review-board/cbgate-dispatch-intent.yaml" \
+      --result-file "$repo/review-board/race$idx-dispatch-result.yaml" \
+      --append-receipt "$repo/review-board/receipts-$idx.yaml" \
+      --artifact-root review-board --adopter-root "$repo" \
+      --circuit-breaker-manifest "$gov" \
+      --cli-binary "$repo/bin/claude" --test-mode > "$repo/log-$idx.txt" 2>&1
+    echo "$?" > "$repo/rc-$idx"
+  ) &
+}
+
+race_iters=3
+for i in $(seq 1 "$race_iters"); do
+  rrepo="$gtmp/race$i"
+  relocation_repo "$rrepo" 1          # attempt_budget 1, same seat, round 1
+  race_launch "$rrepo" 1 "$rrepo/review-board/empty.yaml"
+  race_launch "$rrepo" 2 "$rrepo/review-board/empty.yaml"
+  # Deterministic barrier: both children are parked on GO before either can reach
+  # the gate, so the race is arranged rather than hoped for.
+  bwait=0
+  while [[ ! -e "$rrepo/READY-1" || ! -e "$rrepo/READY-2" ]]; do
+    sleep 0.01; bwait=$((bwait+1)); [[ "$bwait" -gt 2000 ]] && break
+  done
+  if [[ -e "$rrepo/READY-1" && -e "$rrepo/READY-2" ]]; then
+    : > "$rrepo/GO"
+  else
+    fail "20/$i: barrier never armed — both invocations did not reach the start line"
+    : > "$rrepo/GO"
+  fi
+  wait
+
+  rc1="$(cat "$rrepo/rc-1" 2>/dev/null || echo MISSING)"
+  rc2="$(cat "$rrepo/rc-2" 2>/dev/null || echo MISSING)"
+  rledger="$rrepo/.llm-dev/circuit-breaker/cbgate.yaml"
+  rows="$(python3 -c 'import yaml,sys; print(len((yaml.safe_load(open(sys.argv[1])) or {}).get("attempts") or []))' "$rledger" 2>/dev/null || echo BAD)"
+  provider_marks=0
+  [[ -e "$rrepo/PROVIDER-RAN-1" ]] && provider_marks=$((provider_marks+1))
+  [[ -e "$rrepo/PROVIDER-RAN-2" ]] && provider_marks=$((provider_marks+1))
+
+  # THE load-bearing assertion: one claim, whatever the interleaving.
+  [[ "$rows" == "1" ]] \
+    && pass "20/$i: exactly ONE pre-spend claim in the canonical ledger (rc=$rc1/$rc2)" \
+    || { fail "20/$i: canonical ledger holds $rows pre-spend claim(s) against attempt_budget 1 — both callers passed the gate"
+         sed 's/^/      1| /' "$rrepo/log-1.txt" 2>/dev/null | tail -3
+         sed 's/^/      2| /' "$rrepo/log-2.txt" 2>/dev/null | tail -3; }
+  [[ "$provider_marks" -le 1 ]] \
+    && pass "20/$i: at most ONE provider marker ($provider_marks) — the budget of one authorized one spend" \
+    || fail "20/$i: $provider_marks provider markers — attempt_budget 1 was spent twice"
+  # Non-vacuity for the line above: the WINNER must actually have reached the
+  # provider. If neither side did, "at most one marker" would hold trivially and
+  # the case would prove nothing about spend.
+  [[ "$provider_marks" -eq 1 ]] \
+    && pass "  └─ and the winner DID reach the provider — the marker bound is not vacuous" \
+    || { fail "  └─ no invocation reached the provider ($provider_marks markers) — the marker assertion is vacuous"
+         sed 's/^/      1| /' "$rrepo/log-1.txt" 2>/dev/null | tail -4
+         sed 's/^/      2| /' "$rrepo/log-2.txt" 2>/dev/null | tail -4; }
+
+  # Exactly one loser, refused with exit 3, and refused BEFORE its own provider
+  # marker could appear.
+  losers=0; loser_idx=""
+  for idx in 1 2; do
+    if [[ "$(cat "$rrepo/rc-$idx" 2>/dev/null || echo 0)" == "3" ]]; then
+      losers=$((losers+1)); loser_idx="$idx"
+    fi
+  done
+  if [[ "$losers" -eq 1 ]]; then
+    pass "20/$i: exactly one invocation was refused with exit 3 (invocation $loser_idx)"
+    if grep -qF "CB-GATE=blocked" "$rrepo/log-$loser_idx.txt" 2>/dev/null \
+       || grep -qF "CB-BIND=round-misdeclared" "$rrepo/log-$loser_idx.txt" 2>/dev/null; then
+      pass "  └─ refused by the #228 bound (CB-GATE=blocked / CB-BIND=round-misdeclared), not by an unrelated error"
+    else
+      fail "  └─ invocation $loser_idx exited 3 for some other reason"
+      sed 's/^/      /' "$rrepo/log-$loser_idx.txt" | tail -5
+    fi
+    [[ ! -e "$rrepo/PROVIDER-RAN-$loser_idx" ]] \
+      && pass "  └─ the loser exited BEFORE provider execution (its marker is absent)" \
+      || fail "  └─ the loser reached the provider before being refused"
+  else
+    fail "20/$i: $losers invocation(s) exited 3 (want exactly 1); rc=$rc1/$rc2"
+    sed 's/^/      1| /' "$rrepo/log-1.txt" 2>/dev/null | tail -4
+    sed 's/^/      2| /' "$rrepo/log-2.txt" 2>/dev/null | tail -4
+  fi
+done
+
+# 20e — CONTROL (non-vacuity): the SAME barrier-synchronized pair against
+# attempt_budget 2. BOTH must be claimed, proving the single-claim assertions above
+# are the transaction serializing two admissible callers and not the harness
+# failing to run two dispatches concurrently.
+rrepo="$gtmp/race-ok"
+relocation_repo "$rrepo" 2
+race_launch "$rrepo" 1 "$rrepo/review-board/empty.yaml"
+race_launch "$rrepo" 2 "$rrepo/review-board/empty.yaml"
+bwait=0
+while [[ ! -e "$rrepo/READY-1" || ! -e "$rrepo/READY-2" ]]; do
+  sleep 0.01; bwait=$((bwait+1)); [[ "$bwait" -gt 2000 ]] && break
+done
+: > "$rrepo/GO"
+wait
+rows="$(python3 -c 'import yaml,sys; print(len((yaml.safe_load(open(sys.argv[1])) or {}).get("attempts") or []))' "$rrepo/.llm-dev/circuit-breaker/cbgate.yaml" 2>/dev/null || echo BAD)"
+[[ "$rows" == "2" ]] \
+  && pass "20e control: under attempt_budget 2 the same concurrent pair records BOTH claims — the race really is concurrent" \
+  || { fail "20e control: $rows claim(s) recorded under attempt_budget 2 (want 2) — case 20 may be passing vacuously"
+       sed 's/^/      1| /' "$rrepo/log-1.txt" 2>/dev/null | tail -4
+       sed 's/^/      2| /' "$rrepo/log-2.txt" 2>/dev/null | tail -4; }
+
+# ---------------------------------------------------------------------------
+# 21 (ROUND-3 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, P1-3) —
+# CONCURRENT OUTCOME FINALIZATION MUST NOT LOSE A WRITE.
+#
+# THE DEFECT this closes. The round-2 finalizer read the ledger, mutated it in
+# memory and replaced the file with NO lock. Two concurrent finalizers each read the
+# same base document and each wrote back their own view of it, so the second
+# os.replace silently DISCARDED the first outcome stamp. That loss is permissive:
+# an `outcome: completed` row is what stops a seat re-declaring a round it already
+# completed, so losing one re-opens the round.
+#
+# THIS CASE drives the PRODUCTION finalizer (scripts/_lib/cb_spend_ledger.py
+# finalize — the same entry point the wrapper calls) twice concurrently, one per
+# valid claim, behind the same READY/GO barrier. The ledger is padded with filler
+# claims first, which is both realistic (a real deliverable accumulates rows) and
+# widens the read-modify-write window so an unlocked finalizer would reliably lose
+# one stamp rather than only occasionally.
+#
+# REQUIRED: both rows AND both outcomes present afterwards; neither write discards
+# the other; every filler row survives too.
+# ---------------------------------------------------------------------------
+CBL="$bundle/scripts/_lib/cb_spend_ledger.py"
+frepo="$gtmp/finalize"
+mkdir -p "$frepo"
+# Build the ledger through the PRODUCTION write path (append_claim + write_durable),
+# so this case cannot pass against a document shape the wrapper would never write.
+python3 - "$bundle" "$frepo" <<'PY'
+import sys, os
+bundle, repo = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+import cb_spend_ledger as cbl
+p = cbl.canonical_ledger_path(repo, "cbfinal", create_root=True)
+doc = cbl.load_verified(repo, p, "cbfinal")
+def row(cid, n):
+    return {"capture_id": cid, "deliverable_id": "cbfinal",
+            "dispatch_id": "cbfinal-B.1-peer", "phase": "B.1", "role": "peer",
+            "family": "claude", "round": 1, "claimed_at": f"2026-07-26T00:00:{n:02d}Z",
+            "claimed_by_pid": 1, "claim_stage": "pre-spend"}
+# Filler rows widen the read-modify-write window an unlocked finalizer would lose.
+for n in range(200):
+    cbl.append_claim(doc, row(f"filler-{n:04d}", n % 60))
+cbl.append_claim(doc, row("capture-alpha", 1))
+cbl.append_claim(doc, row("capture-beta", 2))
+cbl.write_durable(repo, p, doc)
+PY
+fledger="$frepo/.llm-dev/circuit-breaker/cbfinal.yaml"
+[[ -f "$fledger" ]] \
+  && pass "21 premise: a canonical ledger with two finalizable claims exists" \
+  || fail "21 premise: could not build the ledger at $fledger"
+
+finalize_launch() {   # <capture_id> <outcome> <idx>
+  (
+    : > "$frepo/FREADY-$3"
+    while [[ ! -e "$frepo/FGO" ]]; do sleep 0.01; done
+    python3 "$CBL" finalize "$frepo" cbfinal "$1" "$2" "$2" 0 \
+      "2026-07-26T01:00:0$3Z" "$$" > "$frepo/flog-$3.txt" 2>&1
+    echo "$?" > "$frepo/frc-$3"
+  ) &
+}
+finalize_launch capture-alpha completed 1
+finalize_launch capture-beta  completed 2
+bwait=0
+while [[ ! -e "$frepo/FREADY-1" || ! -e "$frepo/FREADY-2" ]]; do
+  sleep 0.01; bwait=$((bwait+1)); [[ "$bwait" -gt 2000 ]] && break
+done
+: > "$frepo/FGO"
+wait
+frc1="$(cat "$frepo/frc-1" 2>/dev/null || echo MISSING)"
+frc2="$(cat "$frepo/frc-2" 2>/dev/null || echo MISSING)"
+[[ "$frc1" == "0" && "$frc2" == "0" ]] \
+  && pass "21a: both concurrent finalizers succeeded (exit 0/0)" \
+  || { fail "21a: concurrent finalizers exited $frc1/$frc2"
+       sed 's/^/      1| /' "$frepo/flog-1.txt" 2>/dev/null | tail -4
+       sed 's/^/      2| /' "$frepo/flog-2.txt" 2>/dev/null | tail -4; }
+
+fstate="$(python3 - "$fledger" <<'PY'
+import sys, yaml
+doc = yaml.safe_load(open(sys.argv[1])) or {}
+rows = doc.get("attempts") or []
+by = {r.get("capture_id"): r for r in rows if isinstance(r, dict)}
+a, b = by.get("capture-alpha"), by.get("capture-beta")
+print("rows=%d alpha_present=%s beta_present=%s alpha_outcome=%s beta_outcome=%s"
+      % (len(rows), a is not None, b is not None,
+         (a or {}).get("outcome"), (b or {}).get("outcome")))
+PY
+)" || fstate="UNREADABLE"
+# BOTH rows and BOTH outcomes must survive. On the round-2 finalizer one of the two
+# outcomes came back None: the losing replace had been overwritten wholesale.
+grep -qF "rows=202" <<<"$fstate" \
+  && pass "21b: every row survived concurrent finalization (202 rows: 200 filler + 2 claims)" \
+  || { fail "21b: row count changed under concurrent finalization — a write was discarded"; echo "      $fstate"; }
+grep -qF "alpha_present=True" <<<"$fstate" && grep -qF "beta_present=True" <<<"$fstate" \
+  && pass "21c: both finalized claims are still present" \
+  || { fail "21c: a finalized claim row vanished"; echo "      $fstate"; }
+grep -qF "alpha_outcome=completed" <<<"$fstate" && grep -qF "beta_outcome=completed" <<<"$fstate" \
+  && pass "21d: BOTH outcomes are recorded — neither concurrent write discarded the other" \
+  || { fail "21d: an outcome stamp was LOST to the concurrent finalizer"; echo "      $fstate"; }
+
+# 21e — the append-only guarantee under the lock: a REPLAYED finalize must not
+# relabel an already-stamped row. Without this, "both outcomes present" could be
+# satisfied by a finalizer that simply overwrites whatever it finds.
+replay_out="$(python3 "$CBL" finalize "$frepo" cbfinal capture-alpha failed failed 1 \
+  "2026-07-26T02:00:00Z" "$$" 2>&1)"; replay_rc=$?
+if [[ "$replay_rc" -eq 0 ]] && grep -qF "finalize-already-stamped" <<<"$replay_out"; then
+  pass "21e: a replayed finalize is refused as already-stamped — a failed retry cannot relabel a completed round"
+else
+  fail "21e: replayed finalize was not recognized as already-stamped (exit $replay_rc): $replay_out"
+fi
+still="$(python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])) or {}; print(next(r.get("outcome") for r in d["attempts"] if r.get("capture_id")=="capture-alpha"))' "$fledger" 2>/dev/null || echo BAD)"
+[[ "$still" == "completed" ]] \
+  && pass "21e: the completed outcome is intact after the replay attempt" \
+  || fail "21e: the completed outcome became '$still' after a replayed failed finalize"
 
 echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"
 [[ "$failures" -eq 0 ]] || exit 1

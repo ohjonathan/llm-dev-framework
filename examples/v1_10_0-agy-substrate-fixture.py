@@ -80,6 +80,11 @@ CLI_PROBE = BUNDLE / "scripts" / "cli-probe.sh"
 VERIFY = BUNDLE / "scripts" / "verify-family-dispatch.sh"
 PYTHON_SITE = str(Path(yaml.__file__).resolve().parent.parent)
 
+# V2-I228 (#228) round-3: opportunistic migration to the shared fixture harness
+# for the one helper this fixture needs — clearing its own canonical spend ledger.
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from _fixture_lib import reset_fixture_cb_ledger  # noqa: E402
+
 
 def load_verdict_shape_module():
     """Load the F35/F36 predicate helper for non-vacuity assertions."""
@@ -758,6 +763,15 @@ def invoke_wrapper(*, intent: Path, result: Path, prompt: Path, artifact: Path,
                    test_mode: bool = True,
                    use_path_binary: bool = False,
                    extra_args: list[str] | None = None) -> subprocess.CompletedProcess[str]:
+    # V2-I228 (#228) round-3: EVERY case in this fixture is an INDEPENDENT scenario
+    # that dispatches the same synthetic deliverable, seat and --round 1, so each
+    # needs a clean budget. The round-2 anchor gave each case its own ledger for
+    # free, because the ledger location followed the per-case intent directory —
+    # that accidental isolation WAS the partitioning defect this correction removes.
+    # Now the ledger is repository-anchored and shared, so the reset has to be
+    # explicit and per-case. See _fixture_lib.reset_fixture_cb_ledger for why this
+    # is harness scratch cleanup rather than a gate bypass.
+    reset_fixture_cb_ledger(ROOT, "agy-substrate-fixture")
     env = os.environ.copy()
     env["AGY_FIXTURE_MODE"] = mode
     if extra_env:
@@ -2608,6 +2622,11 @@ def main() -> int:
     finally:
         if os.environ.get("KEEP_AGY_SUBSTRATE_FIXTURE") != "1":
             shutil.rmtree(tmp, ignore_errors=True)
+        # Leave no canonical spend ledger behind: this fixture's deliverable is
+        # scratch, and an untracked ledger in .llm-dev/circuit-breaker/ would dirty
+        # the working tree. Real deliverables keep theirs — it is committable
+        # durable evidence and must survive a fresh clone, so it is NOT gitignored.
+        reset_fixture_cb_ledger(ROOT, "agy-substrate-fixture")
     return 0
 
 

@@ -17,7 +17,7 @@ from pathlib import Path
 
 import yaml
 
-from _fixture_lib import bundle_root, run_expect, sha256_file
+from _fixture_lib import bundle_root, reset_fixture_cb_ledger, run_expect, sha256_file
 
 
 ROOT = bundle_root(__file__)
@@ -2721,6 +2721,11 @@ def run_i205_historical_compat_checks(failures, tmp_root: Path, stub: Path) -> N
 
 def main() -> int:
     print("::: model-routing-opencode-fixture :::")
+    # V2-I228 (#228) round-3: this fixture dispatches a SYNTHETIC deliverable
+    # against the real adopter root, so its attempts now accrue in the canonical
+    # repository-anchored spend ledger and the second run would be refused on the
+    # round floor. See _fixture_lib.reset_fixture_cb_ledger.
+    reset_fixture_cb_ledger(ROOT, "i205-sboxfs-fixture")
     failures: list[str] = []
 
     with tempfile.TemporaryDirectory(prefix=".model-routing-opencode-", dir=ROOT / "examples") as td:
@@ -4224,6 +4229,12 @@ def main() -> int:
             needles=["without artifact_source=opencode_written_file_promoted"],
         )
 
+    # V2-I228 (#228) round-3: leave no canonical spend ledger behind — this
+    # deliverable is fixture scratch, and an untracked ledger in
+    # .llm-dev/circuit-breaker/ would dirty the working tree. Real deliverables
+    # keep theirs: it is committable durable evidence that must survive a fresh
+    # clone, which is why the directory is NOT gitignored.
+    reset_fixture_cb_ledger(ROOT, "i205-sboxfs-fixture")
     if failures:
         print("FAIL model-routing-opencode-fixture:", ", ".join(failures), file=sys.stderr)
         return 1

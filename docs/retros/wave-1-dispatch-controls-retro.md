@@ -788,20 +788,115 @@ path-choice, and the manifest's own `review_rounds` survive it. A kill between
 the provider returning and the outcome stamp leaves the row counted as an attempt
 but not as a completed round. `review_rounds` remain unsigned.
 
+## Round-3 post-board corrections (maintainer instruction, 2026-07-26) — STILL NOT a Round 4
+
+The maintainer reviewed head `58fb0a2` — the head carrying the round-2
+corrections — and gave explicit, prescriptive instructions rather than opening a
+board round: **do not merge, two P1 defects remain.** No provider was dispatched,
+no seat occupied, no round opened. Ceiling 3 and `round_4_run: false` unchanged.
+Certification stays **HELD**, `strict_p3_core` untouched,
+`reviewer_overrule_record` and `board_outcome: HELD` intact, #228 still the only
+closing issue and #246 still referenced-not-closed.
+
+**STEP 0 — integrate before correcting.** Lane A (PR #258) merged, so
+`origin/main` advanced to `a34be9e`. Lane B was brought forward with **`git merge`
+and never a rebase**, so all seven prior lane SHAs remain ancestors. The single
+conflict was `.gitattributes`, where both lanes had independently added the same
+`reviewed-input-*.diff` whitespace exemption. It was resolved by **preserving both
+sides**: the two lanes had written identical pattern lines and differed only in
+rationale, so the union of required patterns is exactly those lines and both
+rationale blocks are kept, labelled by lane. The lesson generalizes — when two
+lanes converge on the same fix, the merge resolution is the union of the
+*requirements*, and each lane's rationale is separately load-bearing because each
+names a different receipt field and board row.
+
+**The two defects, and why the round-2 fix looked sound and was not.**
+
+1. **The "canonical" ledger was anchored on a caller-selected path.** Round 2
+   derived it from `dirname(--intent-file)` and defended that in its own commit
+   message as un-partitionable because "relocating it means relocating the whole
+   dispatch bundle." That sentence was the defect. Relocating the bundle is one
+   `cp`; the copy is still a valid intent, B1/B2 still pass because they compare
+   ids and not paths, and the original bundle stays in place so nothing looks
+   moved. **The general lesson: "derived, not argued" is not a property of a path
+   until you can name every input it derives FROM.** The fix reduced the inputs to
+   two — the adopter root and the bound deliverable id — and the function
+   signature is now the proof, because there is no parameter an evidence path
+   could arrive through.
+2. **A lock acquired after the decision is not a lock.** Round 2 took the ledger
+   lock at write time, ~2300 lines after the budget had been evaluated, and read
+   as safe because a lock was visibly present. Two concurrent same-seat callers
+   both cleared `attempt_budget: 1`. **The general lesson: the unit that needs the
+   lock is the read-decide-write triple, not the write.** The gate now takes the
+   lock before it reads any authoritative history and still holds it when the
+   pre-spend claim is durably written; the same lock was added to outcome
+   finalization, which had been losing one of two concurrent stamps outright.
+
+**Determinism in concurrency fixtures had to be designed, not hoped for.** The
+race case parks both invocations on a READY/GO barrier so they enter the gate
+together, and it runs the race three times over fresh repos. That third point is
+the one worth keeping: under the neutered build, iterations 1 and 3 double-spent
+but iteration 2 happened to serialize and would have passed on its own. A single
+iteration of a concurrency test is not a test. The finalization case makes its
+window deterministic a different way — it pads the ledger with 200 filler rows so
+the read-modify-write is long enough that an unlocked writer reliably loses a
+stamp.
+
+**Non-vacuity discipline held, and restoration was proved by hash.** Each of the
+three guards was neutered, watched to fail on its own token and observable
+side-effect, and restored — and this round the restoration was verified by sha256
+byte-identity against the pre-neuter file rather than by inspection, because three
+separate neuter/restore cycles across two files is exactly where an eyeballed
+revert goes wrong.
+
+**Making the ledger repository-anchored exposed three fixtures relying on the
+defect.** Their per-case isolation had been free: the ledger followed the per-case
+intent directory, so every case started clean. That *was* the partitioning bug.
+They now clear their own scratch ledger explicitly through
+`_fixture_lib.reset_fixture_cb_ledger`, verified by running each twice in a row.
+Two calls worth stating: the reset lives in the harness and behind no production
+flag or environment variable, so the gate has no opt-out; and
+`.llm-dev/circuit-breaker/` is deliberately **not** gitignored, because a real
+deliverable's ledger is committable durable evidence and gitignoring it would
+reset every budget on a fresh clone — the original defect wearing a different hat.
+
+**A consequence was accepted rather than hidden.** Closing the transaction above
+the local capability probe means the pre-spend claim now precedes every later
+usage check, so a dispatch that dies on (say) a `--result-file` naming refusal
+still consumes attempt budget. That is the fail-closed direction and the same rule
+round 2 already adopted for failed attempts; the alternative is the non-atomic
+ordering this round removed. It is documented at the claim site and observed
+directly in fixture case 19d.
+
+**What is still not fixed, and is not claimed to be.** Deleting
+`<repo_root>/.llm-dev/circuit-breaker/<deliverable_id>.yaml` still lowers the
+bound; it is visible, attributable evidence destruction inside a tracked tree
+rather than a silent path-choice. A kill between the provider returning and the
+outcome stamp still leaves the row counted as an attempt but not as a completed
+round. The lock's stale-owner reaper trusts `os.kill(pid, 0)`, so a recycled pid
+fails closed on a 20-second timeout rather than permitting a double-spend.
+`review_rounds` remain unsigned.
+
 ## Carry-forward (open items)
 
-1. **#228 — closable after merge, on the post-board corrections of BOTH
-   passes.** The board's own basis for this conclusion did not hold twice over:
-   both terminal seats probed for a bypass and found none, the maintainer's first
-   falsification pass found one (P1-A), and the round-2 re-review found two more
+1. **#228 — closable after merge, on the post-board corrections of ALL THREE
+   passes.** The board's own basis for this conclusion did not hold three times
+   over: both terminal seats probed for a bypass and found none, the maintainer's
+   first falsification pass found one (P1-A), the round-2 re-review found two more
    in the fix itself (a budget resettable by partitioning receipt history, and an
-   attempt budget that failed attempts never touched) plus one in #246's
-   verifier. It is closable now because all three are closed and proved closed by
-   must-fire fixtures with dual-marker no-provider-call proof — case 17 replaying
-   the maintainer's own three-dispatch reset and refusing it, case 18 exhausting
-   the attempt budget on failed attempts alone before the provider is reached, and
-   six per-field receipt-completeness refusals. It was not closable at the
-   board's terminal head, nor at `d1cc7bd`. Closure is maintainer-deferred.
+   attempt budget that failed attempts never touched) plus one in #246's verifier,
+   and the round-3 instruction found two more in *that* fix — a ledger identity
+   that still depended on a caller-selected directory, and a gate whose decision
+   and claim were not one transaction. It is closable now because all of them are
+   closed and proved closed by must-fire fixtures with dual-marker
+   no-provider-call proof: case 17 replaying the maintainer's own three-dispatch
+   reset, case 18 exhausting the attempt budget on failed attempts alone before the
+   provider is reached, six per-field receipt-completeness refusals, case 19
+   refusing a byte-identical relocated intent with no second ledger created, case
+   20 holding to one claim and one provider marker across a barrier-synchronized
+   race run three times, and case 21 preserving both outcome stamps under
+   concurrent finalization. It was not closable at the board's terminal head, nor
+   at `d1cc7bd`, nor at `58fb0a2`. Closure is maintainer-deferred.
 2. **#246 — OPEN, and must stay open.** Parent-owned dispatch-wave
    construction is unimplemented because the repo-boundary /
    per-seat-isolation constraint prevents this lane from truthfully

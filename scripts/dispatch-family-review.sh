@@ -1824,14 +1824,33 @@ if [[ -n "$cb_gate_manifest" ]]; then
   cb_bind_out="$(python3 - \
       "$cb_gate_manifest" "$intent_file" "$dispatch_id" "${append_receipt:-}" \
       "${receipt_phase:-}" "$lens" "${family_as:-$family}" "${receipt_round:-}" \
-      "${result_file:-}" "$repo_root" "$capture_id" "$dispatch_round" 2>&1 <<'PY'
+      "${result_file:-}" "$repo_root" "$capture_id" "$dispatch_round" \
+      "$bundle" "$$" 2>&1 <<'PY'
 import os, sys, yaml
 
 (mpath, intent_path, dispatch_id, receipts_path,
  gate_phase, gate_role, gate_family, round_s,
- result_path, repo_root, this_capture_id, effective_round_s) = sys.argv[1:13]
+ result_path, repo_root, this_capture_id, effective_round_s,
+ bundle, owner_pid) = sys.argv[1:15]
+
+# F32 import pattern: the bash caller passes its own $bundle; never derive the
+# module path from $(pwd). cb_spend_ledger is the SINGLE source of truth for the
+# canonical ledger location, its lock and its identity verification, shared with
+# the pre-spend claim and the outcome finalizer below so the three cannot drift.
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+import cb_spend_ledger as cbl
+
+# ROUND-3 POST-BOARD (P1-2): the lock is acquired INSIDE this binding, BEFORE any
+# authoritative history is read, and is deliberately still held when this process
+# exits 0 — bash releases it after the budget verdict and the pre-spend claim, so
+# the whole decision is one transaction. `_held_lock` lets every `die()` path
+# release it instead of wedging the deliverable.
+_held_lock = [None]
 
 def die(token, msg, *extra):
+    if _held_lock[0] is not None:
+        cbl.release(_held_lock[0])
+        _held_lock[0] = None
     print(f"CB-BIND={token} — {msg}")
     for e in extra:
         print(f"    {e}")
@@ -1966,16 +1985,71 @@ if canonical_declared:
             "produce it offers no durable history to reconcile, so it cannot authorize "
             "spend (V2-I228 / #228, P1-A). Fail closed.")
 
-# THE DERIVED CANONICAL SPEND LEDGER. Path = <dir of the dispatch intent> /
-# <bound deliverable id>-cb-spend-ledger.yaml. Derived, never argued: the
-# deliverable id is the one B1/B2 just proved the manifest and the intent agree
-# on, and the intent directory is the dispatch bundle the wrapper already
-# containment-checks. To point the gate at a different ledger a caller must
-# relocate the dispatch INTENT itself, which moves the whole bundle and is
-# visible in the tree — as opposed to renaming an output file, which is what
-# defeated round 1.
-spend_ledger_path = os.path.join(
-    os.path.dirname(os.path.realpath(intent_path)), f"{did}-cb-spend-ledger.yaml")
+# THE CANONICAL SPEND LEDGER (ROUND-3 POST-BOARD CORRECTION, P1-1).
+#
+# WHAT ROUND 2 GOT WRONG. Round 2 anchored the ledger at
+#   <dirname(--intent-file)>/<deliverable_id>-cb-spend-ledger.yaml
+# and argued that was canonical because moving it required moving the whole
+# dispatch bundle. It did not. `cp` the IDENTICAL, still-valid intent into
+# another in-repository directory and dispatch through the copy: nothing is
+# edited, nothing is forged, B1/B2 still pass (they compare the manifest id
+# against intent.deliverable_id — neither mentions a path), and dirname() now
+# yields a different directory. A SECOND ledger appears, durable_attempts reads
+# 0, and the budget is reset. The original bundle is still sitting there, so the
+# tree looks untouched.
+#
+# THE CANONICAL ANCHOR is now a function of the ADOPTER ROOT and the bound
+# deliverable id and nothing else:
+#   <repo_root>/.llm-dev/circuit-breaker/<deliverable_id>.yaml
+# `--intent-file`, `--result-file` and `--append-receipt` are not inputs to it
+# and are not reachable from cbl.canonical_ledger_path(), whose whole signature
+# is (repo_root, deliverable_id). Copying, renaming or relocating an intent
+# therefore resolves to the SAME ledger. `.llm-dev/` is the existing
+# repo-controlled state root of this repository (the primary adopter marker,
+# already holding
+# capability-runs/ and goal-cards/), so this reuses a root rather than inventing
+# one, and the ledger is a SIBLING of any `.llm-dev/framework/` checkout rather
+# than inside it — the adopter-root boundary rule is respected in adopter mode as
+# well as self-test. The path is symlink-rejecting at every component and
+# realpath-contained under repo_root; see scripts/_lib/cb_spend_ledger.py for the
+# full property-by-property rationale, including why no manifest-declared
+# location is accepted (the manifest schema declares none).
+try:
+    spend_ledger_path = str(cbl.canonical_ledger_path(repo_root, did, create_root=True))
+except cbl.LedgerError as exc:
+    die("ledger-uncanonical", f"the canonical #228 spend ledger cannot be located: {exc}",
+        *exc.remedy,
+        "The budget is unaccountable without a canonical ledger, so this fails "
+        "closed BEFORE the provider and before the local capability probe "
+        "(V2-I228 / #228, round-3 P1-1).")
+
+# ---- THE TRANSACTION OPENS HERE (ROUND-3 POST-BOARD CORRECTION, P1-2) -------
+#
+# WHAT ROUND 2 GOT WRONG. The order was: read ledger -> compute durable history
+# -> run the budget gate -> [~2300 lines of unrelated wrapper work] -> acquire
+# lock -> append claim. The lock protected the WRITE but not the DECISION, so two
+# concurrent same-seat callers both passed the gate before either took the lock
+# and BOTH spent — with attempt_budget 1, twice.
+#
+# The lock is taken HERE, before ANY authoritative history is read, and is held
+# across all of: the re-read + recompute + round floor in this binding, the budget
+# evaluation in scripts/verify-circuit-breaker.sh, and the durable pre-spend
+# claim. The owner pid recorded is the pid of the WRAPPER, not of this python
+# child, because the lock must outlive this process; the pid of a child would be
+# reaped as stale the instant that child exited, which is the same defect in a
+# smaller window.
+try:
+    _lock = cbl.lock_path_for(spend_ledger_path)
+    cbl.acquire(_lock, int(owner_pid))
+    _held_lock[0] = _lock
+except cbl.LedgerError as exc:
+    die("ledger-lock-unavailable", str(exc), *exc.remedy)
+# Announced IMMEDIATELY on acquisition, before any further work, so the bash
+# caller can release the lock even if this process dies of something die() does
+# not catch. (A leak would self-heal anyway — the lock records the WRAPPER pid and
+# the stale-owner reaper frees a lock whose owner is gone — but not until the next
+# dispatch, so it is released eagerly.)
+print(f"CB-SPEND-LOCK={_lock}", flush=True)
 
 history = {}
 receipts_seen = 0
@@ -2118,29 +2192,29 @@ for label, r in _receipt_rows:
     completed_ids.add(key)
     attempt_ids.add(key)
 
-# (b) the DERIVED CANONICAL SPEND LEDGER — the pre-spend claim log. Present for
-#     every review dispatch that reached the provider, so it is the only source
-#     that survives a caller who partitions both the receipt inventory AND the
-#     result ledger.
+# (b) the CANONICAL SPEND LEDGER — the pre-spend claim log, RE-READ UNDER THE
+#     LOCK taken above (P1-2), so no concurrent caller can have claimed between
+#     this read and the claim this dispatch will write. Present for every review
+#     dispatch that reached the provider, so it is the only source that survives a
+#     caller who partitions the receipt inventory AND the result ledger AND
+#     relocates the intent.
+#
+#     IDENTITY IS VERIFIED BEFORE THE LEDGER IS TRUSTED (P1-1, property 4).
+#     cbl.load_verified REQUIRES deliverable_id to be present and to match — round
+#     2 checked it only `if sl_did`, so an id-LESS ledger was believed wholesale,
+#     i.e. absence read as agreement — and REQUIRES the self-recorded
+#     canonical_path of the document to equal the location it was just read from,
+#     so a ledger copied or moved into this path is refused rather than counted.
 spend_state = "absent"
 spend_rows = []
-if os.path.exists(spend_ledger_path):
+_ledger_existed = os.path.exists(spend_ledger_path)
+try:
+    _ledger_doc = cbl.load_verified(repo_root, spend_ledger_path, did)
+except cbl.LedgerError as exc:
+    die(f"spend-{exc.token}", str(exc), *exc.remedy)
+if _ledger_existed:
     spend_state = "reconciled"
-    try:
-        sl = load(spend_ledger_path)
-    except Exception as exc:
-        die("spend-ledger-unparseable",
-            f"the canonical spend ledger {spend_ledger_path} is not parseable YAML: {exc}",
-            "The gate cannot account for prior spend it cannot read; fail closed.")
-    if not isinstance(sl, dict):
-        die("spend-ledger-unparseable",
-            f"the canonical spend ledger {spend_ledger_path} is not a YAML mapping")
-    sl_did = s(sl.get("deliverable_id"))
-    if sl_did and sl_did != did:
-        die("spend-ledger-identity-mismatch",
-            f"the canonical spend ledger {spend_ledger_path} declares "
-            f"deliverable_id={sl_did!r} but this dispatch is for {did!r}")
-    spend_rows = [a for a in (sl.get("attempts") or []) if isinstance(a, dict)]
+    spend_rows = [a for a in (_ledger_doc.get("attempts") or []) if isinstance(a, dict)]
     for a in spend_rows:
         if _seat_of(a) != gate_seat:
             continue
@@ -2224,13 +2298,30 @@ print(f"CB-BIND=bound deliverable={did} manifest_id_key={mkey} "
 print(f"CB-SPEND-LEDGER={spend_ledger_path}")
 PY
 )" || cb_bind_rc=$?
+  # ROUND-3 POST-BOARD (P1-2): the binding acquires the canonical ledger lock and
+  # RETURNS WITH IT HELD, so the lock path has to come back out of its output on
+  # BOTH paths. On the refusal path the binding's own die() already released it;
+  # the belt-and-braces rm below covers a crash die() cannot catch.
+  cb_spend_lock="$(printf '%s' "$cb_bind_out" | sed -n 's/^CB-SPEND-LOCK=\(.*\)$/\1/p' | head -1)"
   if [[ "$cb_bind_rc" -ne 0 ]]; then
-    printf '%s\n' "$cb_bind_out" | sed 's/^/  /' >&2
+    [[ -n "$cb_spend_lock" ]] && rm -f "$cb_spend_lock"
+    printf '%s\n' "$cb_bind_out" | grep -v '^CB-SPEND-LOCK=' | sed 's/^/  /' >&2
     echo "dispatch-family-review: refusing — CB-GATE=unbound (the governing manifest is not bound to this dispatch's deliverable and durable history) on $cb_gate_manifest" >&2
     echo "    NO provider call was made and the provider binary was not executed locally. Fix the binding or escalate; do NOT re-dispatch against an unbound manifest (V2-I228 / #228, P1-A)." >&2
     exit 3
   fi
-  printf '%s\n' "$cb_bind_out" | sed 's/^/dispatch-family-review: /'
+  if [[ -z "$cb_spend_lock" ]]; then
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the identity binding reported no canonical ledger lock, so the budget decision and the pre-spend claim cannot be one transaction). This is a gate defect, not a caller error; NO provider call was made (V2-I228 / #228, round-3 P1-2)." >&2
+    exit 3
+  fi
+  # From here until the claim is durably written the lock is HELD. Every exit path
+  # in between must release it, so it is trapped rather than released by hand at
+  # each `exit`. The earliest pre-existing EXIT trap in this script is installed
+  # far below (the opencode runtime / result-file lock), and this trap is cleared
+  # the moment the transaction closes, so the two never overlap.
+  cb_tx_open=1
+  trap '[[ "${cb_tx_open:-0}" -eq 1 ]] && rm -f "$cb_spend_lock"' EXIT
+  printf '%s\n' "$cb_bind_out" | grep -v '^CB-SPEND-LOCK=' | sed 's/^/dispatch-family-review: /'
   # The deliverable the binding just PROVED this manifest governs; reused by the
   # budget report below so both lines name the same identity.
   cb_gate_deliverable_id="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]deliverable=\([^[:space:]]*\).*/\1/p' | head -1)"
@@ -2273,6 +2364,11 @@ PY
     cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
   fi
   if [[ "$cb_gate_rc" -ne 0 ]]; then
+    # ROUND-3 POST-BOARD (P1-2), transaction step 5: EXHAUSTED. The EXIT trap
+    # installed with the lock releases it, and this `exit 3` happens BEFORE CLI
+    # binary resolution — so before the provider round-trip AND before the local
+    # --version/--help capability probe. Nothing was claimed, so an exhausted seat
+    # consumes nothing.
     printf '%s\n' "$cb_gate_out" | sed 's/^/  /' >&2
     echo "dispatch-family-review: refusing — CB-GATE=blocked (verify-circuit-breaker exit $cb_gate_rc on $cb_gate_manifest). NO provider call was made; escalate instead of re-dispatching (V2-I228 / #228)." >&2
     exit 3
@@ -2327,6 +2423,71 @@ PY
   fi
   echo "dispatch-family-review: CB-REPORT deliverable=${cb_gate_deliverable_id:-unknown} phase=${receipt_phase:--} role=$lens family=${family_as:-$family} round=${receipt_round:--} target_sha=$cb_target_sha manifest=$cb_gate_manifest"
   printf '%s\n' "$cb_gate_out" | sed 's/^/  cb-gate| /'
+  fi
+
+  # ---- #228 PRE-SPEND ATTEMPT CLAIM — TRANSACTION STEPS 6-7 ------------
+  #
+  # ROUND-3 POST-BOARD CORRECTION (maintainer instruction, 2026-07-26, P1-2).
+  #
+  # WHAT ROUND 2 GOT WRONG. The claim used to live ~2300 lines below, immediately
+  # before invoke_cli_attempt, and took the ledger lock only there. The gate had
+  # already decided by then, so the lock protected the WRITE but not the DECISION:
+  # two concurrent same-seat callers both read a ledger with 0 attempts, both
+  # passed an attempt_budget of 1, and both spent. A lock that is acquired after
+  # the check it is supposed to guard is not a lock, it is a formality.
+  #
+  # THE CLAIM IS NOW WRITTEN HERE, still holding the lock the binding took BEFORE
+  # it read any authoritative history. One transaction, in the instructed order:
+  #   1. acquire the canonical ledger lock            (binding, above)
+  #   2. re-read the ledger + all authoritative history under it   (binding)
+  #   3. recompute completed rounds and durable attempts           (binding)
+  #   4. evaluate the round floor and the attempt budget  (binding + verifier)
+  #   5. exhausted -> release + exit 3, before the provider AND before the local
+  #      capability probe                             (the EXIT trap, above)
+  #   6. permitted -> append + DURABLY write the pre-spend claim   (here)
+  #   7. release the lock                                          (here)
+  #   8. only then execute the provider          (everything after this block)
+  #
+  # DISCLOSED CONSEQUENCE OF MOVING THE CLAIM ABOVE THE PROBE. The instruction
+  # requires the transaction to close before the provider is executed OR PROBED,
+  # and the D.2 correction already hoisted the gate above CLI binary resolution.
+  # So the claim is now written before the wrapper's local --version/--help probe
+  # and before every later usage check. An attempt that then dies on, say, an
+  # artifact-path refusal therefore CONSUMES attempt budget. That is the
+  # fail-closed direction and is the same accounting rule the round-2 correction
+  # already adopted for failed/aborted/no-verdict attempts: a claimed attempt with
+  # no matching outcome is spent budget. The alternative — claim later, after the
+  # probe — is exactly the non-atomic ordering this correction removes.
+  #
+  # Deliberately NOT recorded here: the outcome. The attempt budget must not
+  # depend on any post-spend write succeeding, so an attempt counts from the moment
+  # it is claimed; the outcome is stamped later, under the same lock, by the
+  # finalizer.
+  #
+  # Scope: REVIEW DISPATCHES only ($cb_spend_ledger is empty for a
+  # NON-REVIEW-DISPATCH, which has no review-cycle budget to consume).
+  if [[ -n "${cb_spend_ledger:-}" ]]; then
+    cb_claim_out=""
+    cb_claim_rc=0
+    cb_claim_out="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" claim \
+      "$repo_root" "$cb_gate_deliverable_id" "$capture_id" "$dispatch_id" \
+      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "$dispatch_round" \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" 2>&1)" || cb_claim_rc=$?
+    if [[ "$cb_claim_rc" -ne 0 ]]; then
+      printf '%s\n' "$cb_claim_out" | sed 's/^/  /' >&2
+      echo "dispatch-family-review: refusing — could not record the #228 pre-spend attempt claim at $cb_spend_ledger. NO provider call was made and the binary was not probed: an attempt that cannot be accounted for must not be spent (V2-I228 / #228, round-3 P1-2)." >&2
+      exit 3
+    fi
+    # Step 7: the transaction closes. Release BEFORE the provider so a long
+    # provider round-trip does not hold the deliverable's lock — the claim is
+    # already durable, so a concurrent caller now reads it and is bounded by it.
+    cb_tx_open=0
+    rm -f "$cb_spend_lock"
+    trap - EXIT
+    echo "dispatch-family-review: CB-SPEND=claimed capture=$capture_id seat=${receipt_phase}[${lens}/${family_as:-$family}] round=$dispatch_round ledger=$cb_spend_ledger (${cb_claim_out##*CB-LEDGER=})"
+  else
+    cb_tx_open=0
+    trap - EXIT
   fi
 else
   echo "dispatch-family-review: CB-GATE=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt): no review-cycle tuple exists to bound, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat (V2-I228 / #228)."
@@ -4756,127 +4917,21 @@ if [[ "$intent_sha256_pre_dispatch" == "sha256:missing" ]]; then
   exit 1
 fi
 
-# ---- #228 PRE-SPEND ATTEMPT CLAIM (P1-A / P1-B) --------------------------
+# ---- #228 PRE-SPEND ATTEMPT CLAIM — MOVED (ROUND-3 POST-BOARD, P1-2) ----
 #
-# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26).
+# The pre-spend attempt claim USED TO BE WRITTEN HERE, immediately before the
+# first invoke_cli_attempt, taking the ledger lock only at this point. That was
+# the round-2 shape and it was not atomic: the budget had already been decided
+# ~2300 lines earlier, so the lock guarded the write and not the decision, and
+# two concurrent same-seat callers could both clear an attempt_budget of 1 before
+# either claimed.
 #
-# THE DEFECT this closes: the review budget was reconciled only from evidence
-# written AFTER a SUCCESSFUL dispatch — the strict-P3 receipt inventory named by
-# --append-receipt. Two consequences the maintainer reproduced:
-#   P1-A a caller could name a FRESH inventory each time and every repeat looked
-#        like the first, with no manifest edit and nothing forged;
-#   P1-B a FAILED dispatch wrote no receipt at all, so three consecutive failed
-#        same-seat dispatches each reported attempts_used=0 and each ran the
-#        provider. #228 explicitly requires failed, aborted and no-verdict
-#        attempts to reach a machine-actionable boundary.
-#
-# THE CLAIM WRITTEN HERE is the fix for both. It is:
-#   * APPEND-ONLY and PRE-SPEND — written on the last line before the first
-#     invoke_cli_attempt, so it exists whether the attempt then succeeds, fails,
-#     aborts, times out, or kills the wrapper outright. A row with no matching
-#     completion is still a consumed attempt; that is the fail-closed direction.
-#   * AT A DERIVED, NON-ARGUABLE PATH — computed by the identity binding from the
-#     directory of the dispatch intent plus the deliverable id the binding
-#     PROVED the manifest and the intent agree on, and carried here in
-#     $cb_spend_ledger. No command-line flag names it, so it cannot be
-#     partitioned by choosing an output path, which is exactly what defeated
-#     round 1.
-#   * SEAT-SCOPED — phase, role and family are recorded, so the next dispatch
-#     reconciles the seat it is actually gating rather than a whole deliverable.
-#
-# Deliberately NOT recorded here: the outcome. The outcome is derivable at read
-# time by joining capture_id against the receipt inventory and the result ledger,
-# and leaving it out means there is no post-spend write that could fail and
-# silently lose an attempt. An attempt is counted the moment it is claimed.
-#
-# Scope: REVIEW DISPATCHES only, matching the gate exactly ($cb_spend_ledger is
-# empty for a NON-REVIEW-DISPATCH, which has no review-cycle budget to consume).
-if [[ -n "${cb_spend_ledger:-}" ]]; then
-  spend_lock="$cb_spend_ledger.lock"
-  spend_lock_attempts=50
-  while (( spend_lock_attempts > 0 )); do
-    if ( set -C; echo "$$" > "$spend_lock" ) 2>/dev/null; then break; fi
-    spend_owner="$(cat "$spend_lock" 2>/dev/null || true)"
-    if [[ -n "$spend_owner" ]] && ! kill -0 "$spend_owner" 2>/dev/null; then
-      rm -f "$spend_lock"
-    fi
-    sleep 0.1
-    (( spend_lock_attempts -= 1 ))
-  done
-  if (( spend_lock_attempts == 0 )); then
-    echo "dispatch-family-review: refusing — could not acquire the #228 spend-ledger lock at $spend_lock. The pre-spend attempt claim MUST be durable before the provider is called, so this fails closed rather than spending unaccounted (V2-I228 / #228, P1-B)." >&2
-    exit 3
-  fi
-  mkdir -p "$(dirname "$cb_spend_ledger")"
-  if ! python3 - \
-      "$cb_spend_ledger" "$cb_gate_deliverable_id" "$dispatch_id" "$capture_id" \
-      "$receipt_phase" "$lens" "${family_as:-$family}" "$dispatch_round" \
-      "$started_at" "$$" <<'PY'
-import os, sys, yaml
-
-(_s, path, did, dispatch_id, capture_id,
- phase, role, family, round_s, claimed_at, pid) = sys.argv
-
-doc = {}
-if os.path.isfile(path):
-    with open(path) as f:
-        doc = yaml.safe_load(f) or {}
-    if not isinstance(doc, dict):
-        print(f"spend ledger {path} is not a YAML mapping", file=sys.stderr)
-        raise SystemExit(1)
-doc.setdefault("schema_version", 1)
-doc.setdefault("deliverable_id", did)
-doc.setdefault("ledger_kind", "cb-spend-pre-spend-attempt-claims")
-attempts = doc.get("attempts")
-if not isinstance(attempts, list):
-    attempts = []
-# APPEND-ONLY: prior rows are never rewritten or dropped. A repeat of the exact
-# same capture is the only idempotent case and is a no-op rather than a second
-# attempt, so a retried write cannot inflate the count either.
-if not any(isinstance(a, dict) and a.get("capture_id") == capture_id
-           for a in attempts):
-    attempts.append({
-        "capture_id": capture_id,
-        "deliverable_id": did,
-        "dispatch_id": dispatch_id,
-        "phase": phase,
-        "role": role,
-        "family": family,
-        "round": int(round_s or "1"),
-        "claimed_at": claimed_at,
-        "claimed_by_pid": int(pid),
-        "claim_stage": "pre-spend",
-    })
-doc["attempts"] = attempts
-
-tmp = path + ".tmp"
-try:
-    os.unlink(tmp)
-except FileNotFoundError:
-    pass
-fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-with os.fdopen(fd, "w") as f:
-    f.write(
-        "# CANONICAL #228 SPEND LEDGER (V2-I228 / #228, round-2 post-board P1-A/P1-B).\n"
-        "# APPEND-ONLY pre-spend attempt claims, one row per provider attempt for this\n"
-        "# deliverable, written by scripts/dispatch-family-review.sh BEFORE the provider\n"
-        "# is invoked. The path is DERIVED from the dispatch intent directory plus the\n"
-        "# bound deliverable id and is not nameable by any flag, so the review budget\n"
-        "# cannot be reset by pointing a dispatch at a fresh output file. A row with no\n"
-        "# matching receipt is a FAILED / ABORTED / NO-VERDICT attempt and still consumes\n"
-        "# the attempt budget. Do not edit or prune by hand.\n"
-    )
-    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
-os.replace(tmp, path)
-PY
-  then
-    rm -f "$spend_lock"
-    echo "dispatch-family-review: refusing — could not record the #228 pre-spend attempt claim at $cb_spend_ledger. NO provider call was made: an attempt that cannot be accounted for must not be spent (V2-I228 / #228, P1-B)." >&2
-    exit 3
-  fi
-  rm -f "$spend_lock"
-  echo "dispatch-family-review: CB-SPEND=claimed capture=$capture_id seat=${receipt_phase}[${lens}/${family_as:-$family}] round=$dispatch_round ledger=$cb_spend_ledger"
-fi
+# The claim now happens inside the gate transaction, next to the budget
+# evaluation it depends on and while the canonical ledger lock is still held —
+# search for `TRANSACTION STEPS 6-7` above. Nothing is claimed here any more; by
+# the time control reaches this line the attempt is already durably recorded,
+# which is why an attempt that dies between the gate and this point still
+# consumes budget (the fail-closed direction, disclosed at the claim site).
 
 attempt_started_at="$started_at"
 attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
@@ -7053,81 +7108,53 @@ PY
 rm -f "$lock_file"
 trap - EXIT
 
-# ---- #228 SPEND-LEDGER OUTCOME FINALIZE (P1-A) ---------------------------
+# ---- #228 SPEND-LEDGER OUTCOME FINALIZE ----------------------------------
 #
-# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26).
-# The pre-spend claim above deliberately says nothing about the outcome, because
-# the ATTEMPT budget must not depend on any post-spend write succeeding. The
-# ROUND floor, however, has to distinguish a COMPLETED round from a failed
-# attempt: an operator must be able to retry a failed attempt at the same round
-# (bounded by the attempt budget) while a round that actually produced a verdict
-# must never be re-declared. So the outcome is stamped onto the existing row
-# here, once, from the single point where both artifact_status and exit_code are
-# final — covering the success and the failure path with one call site.
+# ROUND-3 POST-BOARD CORRECTION (maintainer instruction, 2026-07-26, P1-3).
 #
-# HONEST RESIDUAL, stated not overclaimed: if the wrapper is killed between the
-# provider returning and this write, the row keeps its pre-spend shape and counts
-# as an ATTEMPT but not as a completed round. Nothing is laundered by that — the
-# strict-P3 receipt below was not written either, so no evidence exists for the
-# round to be replayed against — but the round floor is, in that one window,
-# permissive rather than fail-closed. The attempt budget still binds.
+# WHAT ROUND 2 GOT WRONG. The finalizer read the ledger, mutated it in memory and
+# replaced the file with NO LOCK AT ALL. Two concurrent finalizers therefore each
+# read the same base document and each wrote back their own view of it, so the
+# second os.replace silently DISCARDED the first outcome stamp — losing exactly
+# the completed-round evidence the round floor is built on. Losing a
+# `outcome: completed` stamp is a permissive loss: the round it recorded stops
+# counting, and the seat can re-declare that round.
+#
+# WHAT HAPPENS NOW. cb_spend_ledger.py finalize_outcome takes the SAME canonical
+# ledger lock the gate transaction used, RE-READS the latest document while
+# holding it, updates ONLY the row whose capture_id matches, atomically and
+# durably replaces the file, and releases. Concurrent finalizers serialize, so
+# both rows and both outcomes survive (fixture case 21).
+#
+# The claim itself is still written pre-spend and still counts from the moment it
+# is claimed: the ATTEMPT budget must not depend on any post-spend write
+# succeeding. This stamp only distinguishes a COMPLETED round from a spent
+# attempt, which the ROUND floor needs so that a transient failure may be retried
+# at the same round while a round that produced a verdict never can.
+#
+# HONEST RESIDUAL, unchanged and deliberately not overclaimed: if the wrapper is
+# killed between the provider returning and this write, the row keeps its
+# pre-spend shape and counts as an ATTEMPT but not as a completed round. Nothing
+# is laundered by that — the strict-P3 receipt below was not written either, so no
+# evidence exists for the round to be replayed against — but the round floor is,
+# in that one window, permissive rather than fail-closed. The attempt budget still
+# binds. The concurrency loss above was a DIFFERENT and worse instance of the same
+# permissive direction, because it needed no crash: two ordinary finalizers were
+# enough.
 if [[ -n "${cb_spend_ledger:-}" && -f "$cb_spend_ledger" ]]; then
   cb_spend_outcome="failed"
   if [[ "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
     cb_spend_outcome="completed"
   fi
-  python3 - "$cb_spend_ledger" "$capture_id" "$cb_spend_outcome" \
-    "$artifact_status" "$exit_code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" <<'PY' || \
+  cb_finalize_out=""
+  if ! cb_finalize_out="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" finalize \
+      "$repo_root" "${cb_gate_deliverable_id:-}" "$capture_id" "$cb_spend_outcome" \
+      "$artifact_status" "$exit_code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" 2>&1)"; then
+    printf '%s\n' "$cb_finalize_out" | sed 's/^/  /' >&2
     echo "dispatch-family-review: WARNING — could not stamp the #228 spend-ledger outcome for capture $capture_id; the pre-spend attempt claim stands and still consumes the attempt budget." >&2
-import os, sys, yaml
-
-_s, path, capture_id, outcome, artifact_status, exit_code, stamped_at = sys.argv
-with open(path) as f:
-    doc = yaml.safe_load(f) or {}
-if not isinstance(doc, dict):
-    raise SystemExit(1)
-rows = doc.get("attempts")
-if not isinstance(rows, list):
-    raise SystemExit(1)
-touched = False
-for a in rows:
-    if isinstance(a, dict) and a.get("capture_id") == capture_id:
-        # APPEND-ONLY discipline: the outcome is stamped ONCE. A row that already
-        # carries one is never rewritten, so a replayed finalize cannot relabel a
-        # failed attempt as a completed round.
-        if a.get("outcome"):
-            break
-        a["outcome"] = outcome
-        a["artifact_status"] = artifact_status
-        try:
-            a["exit_code"] = int(exit_code)
-        except (TypeError, ValueError):
-            a["exit_code"] = None
-        a["outcome_stamped_at"] = stamped_at
-        touched = True
-        break
-if not touched:
-    raise SystemExit(0)
-tmp = path + ".tmp"
-try:
-    os.unlink(tmp)
-except FileNotFoundError:
-    pass
-fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o644)
-with os.fdopen(fd, "w") as f:
-    f.write(
-        "# CANONICAL #228 SPEND LEDGER (V2-I228 / #228, round-2 post-board P1-A/P1-B).\n"
-        "# APPEND-ONLY pre-spend attempt claims, one row per provider attempt for this\n"
-        "# deliverable, written by scripts/dispatch-family-review.sh BEFORE the provider\n"
-        "# is invoked. The path is DERIVED from the dispatch intent directory plus the\n"
-        "# bound deliverable id and is not nameable by any flag, so the review budget\n"
-        "# cannot be reset by pointing a dispatch at a fresh output file. A row with no\n"
-        "# matching receipt is a FAILED / ABORTED / NO-VERDICT attempt and still consumes\n"
-        "# the attempt budget. Do not edit or prune by hand.\n"
-    )
-    yaml.safe_dump(doc, f, default_flow_style=False, sort_keys=False)
-os.replace(tmp, path)
-PY
+  else
+    echo "dispatch-family-review: CB-SPEND-OUTCOME=$cb_spend_outcome capture=$capture_id (${cb_finalize_out##*CB-LEDGER=})"
+  fi
 fi
 
 # ---- issue #5: strict-P3 lifecycle receipt append ------------------

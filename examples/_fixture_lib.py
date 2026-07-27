@@ -31,6 +31,45 @@ def sha256_file(path):
     return h.hexdigest()
 
 
+def reset_fixture_cb_ledger(bundle, deliverable_id):
+    """Clear a FIXTURE's own canonical #228 spend ledger before it dispatches.
+
+    ROUND-3 POST-BOARD CORRECTION (V2-I228 / #228, P1-1). The canonical spend
+    ledger now lives at `<adopter root>/.llm-dev/circuit-breaker/<deliverable_id>
+    .yaml`: repository-controlled state that is deliberately NOT a function of any
+    caller-selected path, so a review budget can no longer be reset by naming a
+    fresh output file or by copying a dispatch intent into another directory. See
+    scripts/_lib/cb_spend_ledger.py for the property-by-property rationale.
+
+    THE CONSEQUENCE FOR SELF-TEST FIXTURES. A fixture that dispatches a SYNTHETIC
+    deliverable against the real adopter root now accrues durable spend ACROSS
+    RUNS, so its second run is refused on the round floor (`round-misdeclared`) or
+    on the attempt budget. Under the round-2 anchor the ledger landed inside the
+    fixture's own throwaway tree and vanished with it, which hid the accrual and
+    made the fixtures idempotent by accident. Three fixtures are affected:
+    v1_10_0-agy-substrate-fixture.py, model-routing-strict-p3-attestation-
+    fixture.py and model-routing-opencode-fixture.py. Every other wrapper-driving
+    fixture already passes `--adopter-root` into its own temporary tree and needs
+    nothing.
+
+    A fixture's deliverable is not a reviewed deliverable and its ledger is
+    scratch state, so it is removed here at setup.
+
+    THIS IS NOT A GATE BYPASS. It is the same visible `rm` of a file in the working
+    tree that the #228 disclosure already names as the standing residual, performed
+    by the test harness on its own scratch deliverable. The production dispatch
+    path has no way to request it: nothing in scripts/dispatch-family-review.sh or
+    scripts/_lib/cb_spend_ledger.py reads a flag or environment variable that can
+    relocate, clear or opt out of the ledger.
+    """
+    ledger = Path(bundle) / ".llm-dev" / "circuit-breaker" / f"{deliverable_id}.yaml"
+    for path in (ledger, Path(str(ledger) + ".lock"), Path(str(ledger) + ".tmp")):
+        try:
+            path.unlink()
+        except FileNotFoundError:
+            pass
+
+
 def run_expect(cmd, expect_rc, label, failures, cwd=None, env=None):
     """Run `cmd` (list), append to `failures` on rc mismatch, and print
     a PASS/FAIL line in the suite's house style. Returns the
