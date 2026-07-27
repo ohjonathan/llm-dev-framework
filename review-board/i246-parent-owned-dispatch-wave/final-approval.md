@@ -11,7 +11,7 @@ halt_reason: >-
   them. Four gate rows are FAILED. This gate confers no merge, release or issue-closure authority.
 deliverable_manifest_path: manifests/i246-parent-owned-dispatch-wave.yaml
 reviewed_head: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
-terminal_head: PENDING_COMMIT
+terminal_head: 26472f21d7d0f6f123f07cbd99e080722670eeba
 base_sha: e6f914bb80c3666e9f0211f7498766068fd3ea50
 fallback_evidence_mode: provider_limited_fallback
 merge_authority: recommendation_only
