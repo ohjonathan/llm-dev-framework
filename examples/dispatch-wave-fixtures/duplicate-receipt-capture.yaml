@@ -1,0 +1,34 @@
+# V2-I246 / #246 — MUST-FIRE: DUPLICATE RECEIPT CAPTURE IDS.
+#
+# Post-board correction (maintainer falsification pass, 2026-07-26, P1-B), the
+# receipt side of the same defect. Reconciled against
+# examples/dispatch-wave-fixtures/receipts-recon-ledger.yaml, whose two children
+# are `recon-B.1-peer` and `recon-B.1-adv`.
+#
+# Here `recon-B.1-peer` appears TWICE. Under the pre-correction set-membership
+# reconciliation every declared cap was present and every receipt cap was
+# declared, so the duplicate was invisible: the ledger-to-receipt match was
+# ambiguous (whichever duplicate the loop reached last won) and the receipt
+# count was inflated without adding a single seat's worth of evidence. A wave
+# could therefore be padded with copies of one seat's receipt.
+#
+# Expected: exit 3, `wave-duplicate-receipt-capture`.
+receipts:
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-adv"
+    role: adversarial
+    family: gemini
+    started_at: "2026-07-24T00:00:10Z"
+    ended_at: "2026-07-24T00:00:30Z"

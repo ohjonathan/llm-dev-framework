@@ -1,0 +1,373 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -20
+31a5417 board target: Lane B (#228, #246) cumulative on re-integrated Lane A
+55d6cf5 evidence(wave-1-route-reliability): provider-limited fallback manifest + receipt inventory
+21daed5 docs(wave-1-route-reliability): D.6 final-approval gate + Phase E retro (#217, #198)
+51d33cc evidence(wave-1-route-reliability): advisory board B.1 -> D.2 -> D.5, certification HELD
+97a47a6 Wave 1 Lane A: address B.1 findings P2-1 (CRLF fence match) + P2-2 (fixture claim honesty)
+3989499 Wave 1 Lane A: repair F36 preamble caps (#217) + AGY review-stream provenance (#198)
+63b3ea3 Wave 1 Lane B: bound the review circuit breaker (#228) + concurrency-by-construction (#246)
+4e3330c Issue-closure Wave 0: inventory reconciliation, #218 closeout, provider preflight, 4 Wave-1 handoffs (#257)
+66425af Release v2.0.3 prep (#256)
+0fa1a85 docs: Move 6 cycle closeout — Phase-E retro + closure report + 11-issue audit + fresh orchestrator prompt (#255)
+5d449b2 docs: i125-eh15c / #125 Move 6 slice 7 closeout — trackers to 7-of-7 + Ontos archival (post-PR #253 merge) (#254)
+67c4d37 i125-eh15c: raw-sqlite guard + defense-in-isolation convention (V2-I125 / #125, Move 6 slice 7) (#253)
+6ab43b8 docs: correct residual active-state contradictions from PR #251 (i87-lean / #87 Move 6 slice 6) (#252)
+eb6948a docs: i87-lean / #87 Move 6 slice 6 closeout — reconcile trackers + Ontos session-log archival (post-PR #250 merge) (#251)
+ee0aab1 i87-lean: substrate-aware lean-prompt mode (V2-I87 / #87, Move 6 slice 6) (#250)
+cc13ee8 docs: i129-capture / #129 Move 6 slice 5 closeout — reconcile trackers + logs post-PR #248 merge (#249)
+3dc15ad docs: archive i129-capture Move 6 slice 5 (#248) merge — Ontos session log
+a67f42a i129-capture: opt-in capture hygiene (V2-I129 / #129, Move 6 slice 5) (#248)
+6ae22f1 docs: archive close-i124-fb Move 6 slice 4 (#247) merge — Ontos session log
+9ab835e docs: i124-fb / #124 Move 6 slice 4 closeout — reconcile trackers + logs post-PR #245 (#247)
+[0m
+[0m$ [0mgit log --oneline 55d6cf5..31a5417
+31a5417 board target: Lane B (#228, #246) cumulative on re-integrated Lane A
+63b3ea3 Wave 1 Lane B: bound the review circuit breaker (#228) + concurrency-by-construction (#246)
+[0m
+[0m$ [0mgit diff --stat 55d6cf5 31a5417
+<redacted:secret>          | 102 ++++++
+ .../converged-past-ceiling.yaml                    |  23 ++
+ .../override-consumed-non-renewing.yaml            |  28 ++
+ .../override-extends-once.yaml                     |  27 ++
+ .../override-multiple-rejected.yaml                |  22 ++
+ .../treadmill-attempt-budget.yaml                  |  28 ++
+ .../treadmill-unbounded-new-ids.yaml               |  27 ++
+ examples/dispatch-wave-fixture.sh                  | 185 ++++++++++
+ .../<redacted:secret>      |  31 ++
+ .../authorized-sequential.yaml                     |  33 ++
+ .../<redacted:secret> |  39 ++
+ .../<redacted:secret>  |  37 ++
+ .../<redacted:secret>  |  31 ++
+ .../<redacted:secret>     |  29 ++
+ .../one-seat-retry-multi-seat.yaml                 |  28 ++
+ .../<redacted:secret>     |  28 ++
+ .../parent-window-violation.yaml                   |  29 ++
+ .../receipts-recon-happy.yaml                      |  17 +
+ .../receipts-recon-ledger.yaml                     |  26 ++
+ .../receipts-recon-mismatch.yaml                   |  25 ++
+ <redacted:secret> |  29 ++
+ .../<redacted:secret>    |  79 ++++
+ scripts/dispatch-family-review.sh                  |  19 +-
+ scripts/verify-all.sh                              |  27 ++
+ scripts/verify-circuit-breaker.sh                  | 329 ++++++++++++++---
+ scripts/verify-dispatch-wave.sh                    | 400 +++++++++++++++++++++
+ 26 files changed, 1624 insertions(+), 54 deletions(-)
+[0m
+[0m$ [0mgit diff --stat 63b3ea3^ 63b3ea3
+<redacted:secret>          | 102 ++++++
+ .../converged-past-ceiling.yaml                    |  23 ++
+ .../override-consumed-non-renewing.yaml            |  28 ++
+ .../override-extends-once.yaml                     |  27 ++
+ .../override-multiple-rejected.yaml                |  22 ++
+ .../treadmill-attempt-budget.yaml                  |  28 ++
+ .../treadmill-unbounded-new-ids.yaml               |  27 ++
+ examples/dispatch-wave-fixture.sh                  | 185 ++++++++++
+ .../<redacted:secret>      |  31 ++
+ .../authorized-sequential.yaml                     |  33 ++
+ .../<redacted:secret> |  39 ++
+ .../<redacted:secret>  |  37 ++
+ .../<redacted:secret>  |  31 ++
+ .../<redacted:secret>     |  29 ++
+ .../one-seat-retry-multi-seat.yaml                 |  28 ++
+ .../<redacted:secret>     |  28 ++
+ .../parent-window-violation.yaml                   |  29 ++
+ .../receipts-recon-happy.yaml                      |  17 +
+ .../receipts-recon-ledger.yaml                     |  26 ++
+ .../receipts-recon-mismatch.yaml                   |  25 ++
+ <redacted:secret> |  29 ++
+ .../<redacted:secret>    |  79 ++++
+ scripts/dispatch-family-review.sh                  |  19 +-
+ scripts/verify-all.sh                              |  27 ++
+ scripts/verify-circuit-breaker.sh                  | 329 ++++++++++++++---
+ scripts/verify-dispatch-wave.sh                    | 400 +++++++++++++++++++++
+ 26 files changed, 1624 insertions(+), 54 deletions(-)
+[0m
+[0m→ [0mRead scripts/verify-circuit-breaker.sh
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-dispatch-wave.sh
+[0m→ [0mRead examples/dispatch-wave-fixture.sh
+[0m
+[0m$ [0mgit diff 55d6cf5 31a5417 -- scripts/dispatch-family-review.sh
+diff --git a/scripts/dispatch-family-review.sh b/scripts/dispatch-family-review.sh
+index d9c6e04..ee0bd01 100755
+--- a/scripts/dispatch-family-review.sh
++++ b/scripts/dispatch-family-review.sh
+@@ -283,6 +283,17 @@ receipt_round=""
+ dispatch_batch_id=""
+ sequential_dispatch_caveat_reason=""
+ sequential_dispatch_caveat_timestamp=""
++# V2-I246 (#246): per-INVOCATION wave nonce. A genuinely concurrent wave is
++# owned by ONE parent that passes a shared --dispatch-batch-id to every
++# sibling; the auto-derivation below is only a single-invocation fallback and
++# must NEVER masquerade as a cross-invocation concurrency claim. Before #246
++# the fallback was `auto-<deliverable>-<phase>-round-<n>`, which is byte-
++# identical across separate sequential invocations — two independent runs
++# collided on one batch id and falsely satisfied the parallelism attestation.
++# The nonce (distinct PID per process + timestamp + entropy) guarantees that
++# separate invocations never share an auto batch id; only an explicit parent-
++# supplied --dispatch-batch-id links true siblings.
++wave_invocation_nonce="${LLM_DEV_WAVE_NONCE_OVERRIDE:-$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)}"
+ # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
+ # the receipt + dispatch_result, while --family stays constrained to
+ # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
+@@ -6098,7 +6109,13 @@ PY
+      && -z "${sequential_dispatch_caveat_reason:-}" ]]; then
+     case "$receipt_phase" in
+       B.1|B.2|D.2|D.5)
+-        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
++        # V2-I246 (#246): append the per-invocation wave nonce so that two
++        # separate sequential invocations of the SAME deliverable/phase/round
++        # can NEVER collide on one auto batch id (the old collision that made
++        # sequential runs look like one concurrent wave). Genuine siblings
++        # still share a batch id only when the parent passes an explicit
++        # --dispatch-batch-id.
++        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}-inv-${wave_invocation_nonce}"
+         ;;
+     esac
+   fi
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=1370, limit=40][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=2100, limit=40][0m
+[0m✱ [0mGlob "scripts/_lib/adopter_root.py"[90m 1 match[0m
+[0m→ [0mRead scripts/_lib/adopter_root.py
+[0m
+[0m$ [0mgrep -n "v171_containment_check" /<redacted:secret> | head -5
+1310:v171_containment_check() {
+2135:v171_containment_check "$artifact_path" "--artifact-path"
+2283:v171_containment_check "$result_file" "--result-file"
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=60, offset=1310][0m
+[0m
+[0m$ [0mgrep -n "find_adopter_root\|adopter_root" /<redacted:secret> | head -30
+230:adopter_root_arg=""
+354:    --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
+1261:find_adopter_root() {
+1289:if [[ -n "$adopter_root_arg" ]]; then
+1290:  if [[ ! -d "$adopter_root_arg" ]]; then
+1291:    echo "dispatch-family-review: --adopter-root path does not exist: $adopter_root_arg" >&2
+1294:  repo_root="$(cd "$adopter_root_arg" && pwd -P)"
+1298:  repo_root="$(find_adopter_root "$bundle")"
+1305:# contains under adopter_root but realpaths into .llm-dev/framework, /etc,
+1318:from adopter_root import assert_path_contained, ContainmentError
+2161:# find_adopter_root/--adopter-root had already anchored at `<adopter>`.
+4489:    from adopter_root import assert_path_contained, ContainmentError
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=50, offset=1261][0m
+[0m
+[0m$ [0mls /<redacted:secret>/ /<redacted:secret>/
+/<redacted:secret>/:
+converged-past-ceiling.yaml
+override-consumed-non-renewing.yaml
+override-extends-once.yaml
+override-multiple-rejected.yaml
+treadmill-attempt-budget.yaml
+treadmill-unbounded-new-ids.yaml
+
+/<redacted:secret>/:
+<redacted:secret>
+authorized-sequential.yaml
+batch-id-collision.yaml
+concurrent-proven.yaml
+false-concurrency.yaml
+legacy-unknown.yaml
+one-seat-retry-multi-seat.yaml
+one-seat-retry.yaml
+parent-window-violation.yaml
+receipts-recon-happy.yaml
+receipts-recon-ledger.yaml
+receipts-recon-mismatch.yaml
+seat-mismatch.yaml
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-all.sh
+[0m
+[0m$ [0mls -la /<redacted:secret> 2>&1 | head -5; echo "---"; cat /<redacted:secret> 2>&1 | head -3; echo "---"; pwd; echo "---"; git rev-parse --git-common-dir 2>&1; echo "---"; git rev-parse --show-toplevel 2>&1
+-rw-r--r--@ 1 Jonathan_Oh  staff  87 Jul 25 19:37 /<redacted:secret>
+---
+gitdir: /<redacted:secret>
+---
+/<redacted:secret>
+---
+/<redacted:secret>
+---
+/<redacted:secret>
+[0m
+[0m$ [0mgrep -n "started_at\|ended_at\|dispatch_timestamp\|capture_started\|capture_ended\|date -u" /<redacted:secret> | head -40
+136:#   attempt with model, exit_code, stderr_tail_200, started_at,
+137:#   ended_at, 429_detected, stdout_substantive, resolved_model). When
+296:wave_invocation_nonce="${LLM_DEV_WAVE_NONCE_OVERRIDE:-$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)}"
+377:        sequential_dispatch_caveat_timestamp="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+2901:    python3 - "$result_file" "$dispatch_id" "${capture_id:-}" "${canonical_family:-$family}" "$family" "$lens" "${expected_cli:-opencode}" "${dispatch_timeout_seconds:-}" "${started_at:-}" "${dispatch_round:-1}" "${test_mode:-0}" "${intent_route_resolution_sha256:-}" <<'PY' || true
+2922:    "started_at": started,
+2923:    "ended_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+3130:started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+3131:started_epoch="$(date -u +%s)"
+3808:  # $4=stderr_path, $5=exit_code, $6=started_at, $7=ended_at,
+3837:    "started_at": started,
+3838:    "ended_at": ended,
+3876:attempt_started_at="$started_at"
+3879:attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+3949:append_attempt 1 primary "$pre_dispatch_model" "$raw_stderr" "$exit_code" "$attempt_started_at" "$attempt_ended_at" "$primary_stdout_substantive" "$primary_detected_429" "$raw_stdout"
+4002:    attempt_started_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+4004:    attempt_ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+4021:    append_attempt "$attempt_n" fallback "$candidate_model" "$fallback_stderr" "$attempt_exit" "$attempt_started_at" "$attempt_ended_at" "$fallback_stdout_substantive" "$fallback_detected_429" "$fallback_stdout"
+4082:ended_at="$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+5023:    "${artifact_source:-worker_file}" "$ended_at" \
+5630:  "$started_at" "$ended_at" \
+5677: started_at, ended_at,
+5748:    "started_at": started_at,
+5749:    "ended_at": ended_at,
+5984:        r["superseded_at"] = ended_at
+6207:    "$started_at" \
+6208:    "$ended_at" \
+6243: dispatch_id, capture_id, started_at, ended_at, exit_code_str,
+6314:    "started_at": started_at,
+6315:    "ended_at": ended_at,
+6499:        existing["superseded_at"] = ended_at
+[0m
+[0m✗ [0mRead <redacted:secret> failed
+[91m[1mError: [0mFile not found: /<redacted:secret>
+[0m
+[0m$ [0mfind /<redacted:secret> -name "wave-1-dispatch-controls-review-packet*" 2>/dev/null
+(no output)
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=15, offset=3125][0m
+[0m✱ [0mGlob "examples/**/wave-1-dispatch-controls-review-packet*"[90m 0 matches[0m
+[0m
+[0m$ [0mgit diff --stat 55d6cf5 31a5417 -- '<redacted:secret>' '<redacted:secret>'; echo "---"; git show --stat 31a5417 -- 'examples/dispatch-wave-fixtures/' 2>&1 | tail -30
+---
+[0m
+[0m$ [0mgit show 31a5417 --stat 2>&1 | tail -40
+commit 31a5417dbfe1e81811597d9459a69a61a36d2ef1
+Merge: 55d6cf5 63b3ea3
+Author: Jonathan Oh <jonathan_oh@mckinsey.com>
+Date:   Sat Jul 25 19:36:46 2026 -0700
+
+    board target: Lane B (#228, #246) cumulative on re-integrated Lane A
+    
+    Cumulative A+B review target so the board sees the corrected route/verdict substrate its own verdict extraction depends on (A->B order). Lane C is deliberately excluded: it is held until Lane B integrates. Preserves the scoped lane commit 63b3ea3 untouched.
+    
+    Co-Authored-By: Claude Opus 4.8 <noreply@anthropic.com>
+
+ <redacted:secret>          | 102 ++++++
+ .../converged-past-ceiling.yaml                    |  23 ++
+ .../override-consumed-non-renewing.yaml            |  28 ++
+ .../override-extends-once.yaml                     |  27 ++
+ .../override-multiple-rejected.yaml                |  22 ++
+ .../treadmill-attempt-budget.yaml                  |  28 ++
+ .../treadmill-unbounded-new-ids.yaml               |  27 ++
+ examples/dispatch-wave-fixture.sh                  | 185 ++++++++++
+ .../<redacted:secret>      |  31 ++
+ .../authorized-sequential.yaml                     |  33 ++
+ .../<redacted:secret> |  39 ++
+ .../<redacted:secret>  |  37 ++
+ .../<redacted:secret>  |  31 ++
+ .../<redacted:secret>     |  29 ++
+ .../one-seat-retry-multi-seat.yaml                 |  28 ++
+ .../<redacted:secret>     |  28 ++
+ .../parent-window-violation.yaml                   |  29 ++
+ .../receipts-recon-happy.yaml                      |  17 +
+ .../receipts-recon-ledger.yaml                     |  26 ++
+ .../receipts-recon-mismatch.yaml                   |  25 ++
+ <redacted:secret> |  29 ++
+ .../<redacted:secret>    |  79 ++++
+ scripts/dispatch-family-review.sh                  |  19 +-
+ scripts/verify-all.sh                              |  27 ++
+ scripts/verify-circuit-breaker.sh                  | 329 ++++++++++++++---
+ scripts/verify-dispatch-wave.sh                    | 400 +++++++++++++++++++++
+ 26 files changed, 1624 insertions(+), 54 deletions(-)
+[0m
+[0m$ [0mgit diff 55d6cf5 31a5417 -- scripts/verify-all.sh
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+index c092e25..27338fc 100755
+--- a/scripts/verify-all.sh
++++ b/scripts/verify-all.sh
+@@ -2137,6 +2137,33 @@ else
+ fi
+ echo
+ 
++# V2-I228 (#228): bounded circuit breaker. Drives verify-circuit-breaker.sh
++# over a must-fire/must-pass corpus proving an UNBOUNDED new-blocker treadmill
++# is detected and halts (exit 3) instead of silently "converging"; new blocker
++# IDs cannot reset the review-cycle/attempt budgets; and exactly one narrow,
++# attributable, non-renewing human override extends the budget once.
++echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
++if bash "$<redacted:secret>"; then
++  :
++else
++  failed+=("circuit-breaker-bound-fixture.sh")
++fi
++echo
++
++# V2-I246 (#246): concurrency-by-construction. Drives verify-dispatch-wave.sh
++# over a wave-ledger corpus (a claimed concurrent wave that actually overlapped
++# passes; a label-only claim fires; batch-id collision / seat-mismatch /
++# parent-window / receipt reconciliation gaps fire) AND drives the real
++# dispatch-family-review.sh (provider-free) to prove separate sequential
++# invocations no longer share an auto dispatch_batch_id.
++echo "::: dispatch-wave-fixture.sh (V2-I246) :::"
++if bash "$<redacted:secret>"; then
++  :
++else
++  failed+=("dispatch-wave-fixture.sh")
++fi
++echo
++
+ echo "-----------------------------------------------------------------"
+ if [[ ${#failed[@]} -gt 0 ]]; then
+   echo "verify-all: FAILED: ${failed[*]}"
+[0m
+[0m$ [0mfind /<redacted:secret> -name "<redacted:secret>" 2>/dev/null
+/<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead scripts/verify-circuit-breaker.sh[90m [limit=25, offset=270][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=22, offset=6098][0m
+[0m
+[0m$ [0mls -la /<redacted:secret>/ 2>&1 | head -20
+total 16
+drwxr-xr-x@   6 Jonathan_Oh  staff    192 Jul 25 19:41 .
+drwxr-xr-x@ 989 Jonathan_Oh  staff  31648 Jul 25 19:40 ..
+drwxr-xr-x@   3 Jonathan_Oh  staff     96 Jul 25 19:41 .prompts
+drwxr-xr-x@   2 Jonathan_Oh  staff     64 Jul 25 19:41 .raw
+-rw-r--r--@   1 Jonathan_Oh  staff   4615 Jul 25 19:40 B.1-dispatch-intent.yaml
+drwxr-xr-x@   3 Jonathan_Oh  staff     96 Jul 25 19:40 prompts
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mls -la /<redacted:secret> && head -8 /<redacted:secret> && echo "..." && grep -n "^## Verdict" -A1 /<redacted:secret>
+-rw-r--r--@ 1 Jonathan_Oh  staff  15775 Jul 25 19:46 /<redacted:secret>
+---
+phase: B.1
+role: adversarial
+family: glm
+deliverable_id: wave-1-dispatch-controls
+status: completed
+---
+
+...
+259:## Verdict
+260-Request changes
+[0m

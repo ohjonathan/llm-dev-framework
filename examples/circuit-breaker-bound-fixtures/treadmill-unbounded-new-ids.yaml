@@ -1,0 +1,27 @@
+# V2-I228 / #228 — UNBOUNDED new-blocker treadmill (the core bug).
+#
+# Four B.1 rounds. Every round surfaces ALL-NEW blocker IDs (zero overlap
+# with the prior round), so the pre-#228 stagnation rule reported this as
+# "quiescent / converging" forever — an unbounded review treadmill that
+# never halts and burns provider spend on diminishing-value iterations.
+#
+# The bound is structural: completed_review_cycles = 4 ≥ review-cycle
+# budget (default 3) AND the latest round still carries unresolved
+# blockers, so the circuit breaker is EXHAUSTED (exit 3). New blocker IDs
+# do NOT reset the counter — that is the whole point.
+#
+# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
+#   CB-STATE=exhausted ... reason=review-cycle-budget
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids: ["NEW-1", "NEW-2"]
+  - phase: "B.1"
+    round: 2
+    preserved_blocker_ids: ["NEW-3", "NEW-4"]
+  - phase: "B.1"
+    round: 3
+    preserved_blocker_ids: ["NEW-5", "NEW-6"]
+  - phase: "B.1"
+    round: 4
+    preserved_blocker_ids: ["NEW-7", "NEW-8"]

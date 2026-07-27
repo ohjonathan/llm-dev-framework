@@ -1,0 +1,14 @@
+# V2-I246 / #246 — the SINGLE receipt that used to certify BOTH seats of
+# duplicate-child-capture.yaml.
+#
+# Exactly one receipt exists for a wave that declares two seats. Its
+# started_at/ended_at match the ledger's SECOND child, because that is the one
+# the pre-correction `by_cap[cap] = c` overwrite retained — which is why the old
+# timing cross-check stayed silent and the wave exited 0.
+receipts:
+  - dispatch_batch_id: "wave-dup-B.1-r1-20260724T000000Z-dup001"
+    capture_id: "dup-B.1-shared"
+    role: adversarial
+    family: glm
+    started_at: "2026-07-24T00:00:10Z"
+    ended_at: "2026-07-24T00:00:30Z"

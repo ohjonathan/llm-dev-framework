@@ -1,0 +1,39 @@
+# V2-I246 / #246 — the auto batch-id COLLISION across separate invocations.
+#
+# Two DISTINCT waves (separate sequential invocations, hours apart) both carry
+# the pre-#246 auto-derived batch id `auto-demo-B.1-round-1`. Each wave is
+# internally fine, but they collide on one batch id — exactly the bug that let
+# the parallelism attestation treat two independent sequential runs as one
+# concurrent wave. The per-invocation nonce added in dispatch-family-review.sh
+# prevents this at the source; this verifier catches any residual collision.
+#
+# Expected: exit 3, "batch-id-collision".
+dispatch_waves:
+  - dispatch_batch_id: "auto-demo-B.1-round-1"
+    phase: "B.1"
+    declared_execution_state: one-seat-retry
+    expected_seats:
+      - {role: peer, family: claude-sonnet}
+    parent:
+      started_at: "2026-07-24T00:00:00Z"
+      ended_at: "2026-07-24T00:00:20Z"
+    children:
+      - capture_id: "demo-B.1-peer-invA"
+        role: peer
+        family: claude-sonnet
+        started_at: "2026-07-24T00:00:00Z"
+        ended_at: "2026-07-24T00:00:15Z"
+  - dispatch_batch_id: "auto-demo-B.1-round-1"
+    phase: "B.1"
+    declared_execution_state: one-seat-retry
+    expected_seats:
+      - {role: alignment, family: codex}
+    parent:
+      started_at: "2026-07-24T05:00:00Z"
+      ended_at: "2026-07-24T05:00:20Z"
+    children:
+      - capture_id: "demo-B.1-alignment-invB"
+        role: alignment
+        family: codex
+        started_at: "2026-07-24T05:00:00Z"
+        ended_at: "2026-07-24T05:00:15Z"

@@ -36,6 +36,11 @@ bundle="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 DISPATCH="$bundle/scripts/dispatch-family-review.sh"
 VERIFY="$bundle/scripts/verify-family-dispatch.sh"
 LIB="$bundle/scripts/_lib"
+# V2-I228 (#228), D.2 board correction: a review dispatch (one declaring
+# --phase / --append-receipt) MUST name the manifest governing its review-cycle
+# budget. Every wrapper invocation below names this real within-budget one, so
+# this fixture no longer demonstrates the opt-in bypass.
+CBGATE="$bundle/examples/cb-gate-manifests/i94route.yaml"
 tmp="$(mktemp -d)"
 # The mutation test ([P15]) needs a copy of the wrapper that still resolves its
 # OWN bundle (dispatch-family-review.sh derives `bundle` from its own path), so
@@ -162,6 +167,7 @@ run_dispatch() {
       --result-file "$repo/review-board/i94route-dispatch-result.yaml" \
       --append-receipt "$repo/review-board/receipts.yaml" \
       --artifact-root review-board --adopter-root "$repo" \
+      --circuit-breaker-manifest "$CBGATE" \
       --cli-binary "$repo/bin/claude" --test-mode "$@" )
 }
 
@@ -435,6 +441,11 @@ authoring_session_family: codex
 meta_orchestrator_family: codex
 deliverable_author_family: codex
 artifact_root: review-board
+# post-board P1-A: this is a REVIEW dispatch (it declares --phase), and the #228
+# gate now binds the governing manifest to the dispatched deliverable. The intent
+# must therefore declare that deliverable; before the correction it carried no
+# deliverable_id at all and nothing noticed.
+deliverable_id: i94route
 dispatches:
   - dispatch_id: i94route-glm-peer
     family: glm
@@ -477,6 +488,7 @@ chmod +x "$T/bin/opencode"
     --intent-file "$T/review-board/i94route-dispatch-intent.yaml" \
     --result-file "$T/review-board/i94route-dispatch-result.yaml" \
     --artifact-root review-board --adopter-root "$T" \
+    --circuit-breaker-manifest "$CBGATE" \
     --expected-cli opencode --cli-binary "$T/bin/opencode" --test-mode \
     --timeout 1s ) > "$T/out" 2>&1 || true
 trf="$(result_field "$T/review-board/i94route-dispatch-result.yaml" i94route-glm-peer)"
@@ -513,6 +525,7 @@ make_repo "$MG" "route_resolution_sha256: \"$VALID_A\""
     --intent-file "$MG/review-board/i94route-dispatch-intent.yaml" \
     --result-file "$MG/review-board/i94route-dispatch-result.yaml" \
     --artifact-root review-board --adopter-root "$MG" \
+    --circuit-breaker-manifest "$CBGATE" \
     --cli-binary "$MG/bin/claude" --test-mode ) > "$MG/out" 2>&1 || true
 mrf="$(result_field "$MG/review-board/i94route-dispatch-result.yaml" i94route-B.1-peer)"
 if [[ "$mrf" == "<ABSENT>" ]]; then

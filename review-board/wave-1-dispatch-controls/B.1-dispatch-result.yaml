@@ -1,0 +1,88 @@
+results:
+- dispatch_id: wave-1-dispatch-controls-b1-codex-peer
+  capture_id: wave-1-dispatch-controls-b1-codex-peer.r1.c20260726T024059Z.56031.dee9a1d79eeddf554f0a71ddcfd5b108
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: peer
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-b1-codex-peer.r1.c20260726T024059Z.56031.dee9a1d79eeddf554f0a71ddcfd5b108.md
+  prompt_sha256: sha256:a362d49684bc14d2028759907bd6654d89011bdad7eec22ccdf639d4abf9fab2
+  stdin_path: review-board/wave-1-dispatch-controls/.prompts/wave-1-dispatch-controls-b1-codex-peer.r1.c20260726T024059Z.56031.dee9a1d79eeddf554f0a71ddcfd5b108.md
+  stdin_sha256: sha256:a362d49684bc14d2028759907bd6654d89011bdad7eec22ccdf639d4abf9fab2
+  exit_code: 0
+  started_at: '2026-07-26T02:40:59Z'
+  ended_at: '2026-07-26T02:45:57Z'
+  raw_output_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-b1-codex-peer.r1.c20260726T024059Z.56031.dee9a1d79eeddf554f0a71ddcfd5b108.raw.txt
+  raw_output_hash: sha256:b5c261bb699509e96c48336e1a061643f4c4581fccfa645fee5196f593a5b3a8
+  stderr_path: review-board/wave-1-dispatch-controls/.raw/wave-1-dispatch-controls-b1-codex-peer.r1.c20260726T024059Z.56031.dee9a1d79eeddf554f0a71ddcfd5b108.stderr.txt
+  stderr_hash: sha256:e70664678dcced58af6b1f2dcdf5725e387b5a89f209b67944e538a0eb1c8d7a
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/wave-1-dispatch-controls/B.1-codex-peer.md
+  artifact_sha256: sha256:7864d3b9736ed5177b857c1536005900aafe11c08c9c145910c767ff21f2871c
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-26T02:40:59Z'
+    ended_at: '2026-07-26T02:45:57Z'
+    detected_429: false
+    stderr_tail_200: 'e the trust and integration gaps above. This is advisory/provider-limited
+      evidence only; certification remains held.
+
+      +
+
+      +## Verdict
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      93,869'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_timeout_seconds: 900.0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

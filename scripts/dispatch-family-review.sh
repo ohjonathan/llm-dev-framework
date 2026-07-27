@@ -19,7 +19,54 @@
 #     --artifact-path <path> \
 #     --intent-file <path to dispatch-intent.yaml> \
 #     --result-file <path to dispatch-result.yaml> \
-#     [--manifest <path to deliverable manifest>]
+#     [--manifest <path to deliverable manifest>] \
+#     --circuit-breaker-manifest <path to the manifest carrying review_rounds>
+#         (REQUIRED on a review dispatch — see below; --manifest satisfies it)
+#
+# Pre-spend circuit-breaker gate (V2-I228 / #228):
+#   --circuit-breaker-manifest <p>  run scripts/verify-circuit-breaker.sh in
+#                             --gate mode BEFORE the provider call and REFUSE
+#                             to dispatch (exit 3) when the gated scope is
+#                             exhausted — the seat's own (phase, role, family)
+#                             tuple, or the deliverable-wide treadmill bound.
+#                             Defaults to --manifest when that is supplied.
+#                             Fails closed on an unreadable or schema-invalid
+#                             manifest.
+#                             The manifest must also be IDENTITY-BOUND and
+#                             HISTORY-BOUND to this dispatch (post-board P1-A):
+#                             its `id`/`deliverable_id` must equal the intent's
+#                             deliverable_id and the receipt inventory's, and its
+#                             review_rounds must not under-report the append-only
+#                             receipt history. Refusals are exit 3 with a typed
+#                             CB-GATE=unbound / CB-BIND=<reason> token. An
+#                             anonymous (id-less) manifest is refused: any
+#                             readable file authorizing spend IS the #228 bypass.
+#                             On the pass path the gate EMITS the governed budget
+#                             report (CB-BUDGET + CB-REPORT); if the verifier
+#                             emits no CB-BUDGET line the dispatch is refused
+#                             rather than run unreported.
+#
+#                             MANDATORY on a REVIEW DISPATCH (D.2 board
+#                             correction, codex P1). A review dispatch is any
+#                             invocation declaring --phase or --append-receipt.
+#                             Supplying neither manifest flag on one is a
+#                             USAGE ERROR (exit 64, CB-GATE=no-governing-
+#                             manifest) raised before the provider call AND
+#                             before the provider binary is executed locally.
+#                             It used to print CB-GATE=not-enforced and
+#                             dispatch anyway, which made the #228 budget
+#                             caller-optional — a bound a caller can silently
+#                             decline is not a bound.
+#
+#                             The ONE carve-out is NON-REVIEW-DISPATCH: no
+#                             --phase and no --append-receipt (wrapper-
+#                             mechanics fixtures, capability/route probes,
+#                             non-receipted utility dispatches). It prints
+#                             CB-GATE=not-applicable. It cannot be used by a
+#                             review dispatch: --append-receipt requires
+#                             --phase, and --phase requires a manifest, so no
+#                             manifestless invocation can ever emit a
+#                             strict-P3 lifecycle receipt.
 #
 # Variant binding (v1.6+, issue #5 / PR #6 caveat fix):
 #   --family-as <variant>     records the variant family (e.g. claude-sonnet,
@@ -193,7 +240,26 @@
 #   0   — dispatch complete, result entry appended, caps respected
 #   1   — dispatch failure (CLI nonzero, provider mismatch, cap violation)
 #   2   — prerequisite missing (python3/pyyaml/CLI binary)
-#   64  — argument error
+#   3   — (V2-I228 / #228) the pre-spend circuit-breaker gate refused this
+#         dispatch. NO provider call was made and the provider binary was not
+#         executed locally. Escalate; do not re-dispatch. Two classes, both
+#         fail-closed, distinguished by their stderr token:
+#           CB-GATE=blocked — the governing manifest is bound to this
+#             deliverable but its budget is exhausted (or it is unreadable /
+#             schema-invalid, which must not default to permitting spend).
+#           CB-GATE=unbound — the manifest is not bound to this dispatch at
+#             all, with a typed CB-BIND=<reason>: manifest-identity-absent,
+#             manifest-identity-mismatch, dispatch-identity-unknown,
+#             receipt-inventory-identity-mismatch, receipt-identity-mismatch,
+#             history-divergence, history-absent, or a *-unparseable read
+#             failure. Post-board P1-A: before this existed, ANY readable
+#             manifest authorized spend.
+#         See --circuit-breaker-manifest.
+#   64  — argument error. Includes (V2-I228 / #228)
+#         CB-GATE=no-governing-manifest: a REVIEW dispatch (one declaring
+#         --phase or --append-receipt) named no governing breaker manifest.
+#         NO provider call was made and the provider binary was not executed
+#         locally. Remedy: pass --circuit-breaker-manifest (or --manifest).
 #
 # References:
 #   playbook.md § External family dispatch (v1.3+)
@@ -216,6 +282,11 @@ artifact_path=""
 intent_file=""
 result_file=""
 manifest_file=""
+# V2-I228 (#228): governing manifest for the PRE-SPEND circuit-breaker gate.
+# Defaults to --manifest when that is supplied; a separate flag exists because
+# the recorded review_rounds history may live in a different file from the
+# capability manifest used by the R-27 version gate.
+circuit_breaker_manifest=""
 cli_binary_override=""
 cap_override=""
 # Issue #87 (i87-lean): resolved prompt-mode provenance. Empty unless the dispatch
@@ -283,6 +354,24 @@ receipt_round=""
 dispatch_batch_id=""
 sequential_dispatch_caveat_reason=""
 sequential_dispatch_caveat_timestamp=""
+# V2-I246 (#246): per-INVOCATION wave nonce. A genuinely concurrent wave is
+# owned by ONE parent that passes a shared --dispatch-batch-id to every
+# sibling; the auto-derivation below is only a single-invocation fallback and
+# must NEVER masquerade as a cross-invocation concurrency claim. Before #246
+# the fallback was `auto-<deliverable>-<phase>-round-<n>`, which is byte-
+# identical across separate sequential invocations — two independent runs
+# collided on one batch id and falsely satisfied the parallelism attestation.
+# The nonce (distinct PID per process + timestamp + entropy) guarantees that
+# separate invocations never share an auto batch id; only an explicit parent-
+# supplied --dispatch-batch-id links true siblings.
+#
+# B.1 adversarial P2-5: LLM_DEV_WAVE_NONCE_OVERRIDE used to be honored
+# unconditionally, which made it a SILENT production escape hatch — two
+# sequential invocations pinned to one value reproduce byte-identical auto
+# batch ids, i.e. exactly the collision #246 exists to eliminate. The
+# derivation below is now unconditional; the fixture-only override is applied
+# after argument parsing and ONLY under --test-mode (see the guard there).
+wave_invocation_nonce="$$-${RANDOM}${RANDOM}-$(date -u +%Y%m%d%H%M%S)"
 # Issue #5 (PR #6 caveat): family_as is the variant family recorded in
 # the receipt + dispatch_result, while --family stays constrained to
 # the wrapper's binary allowlist {codex|gemini|claude}. When set, the
@@ -339,6 +428,7 @@ while [[ $# -gt 0 ]]; do
     --intent-file)         shift; intent_file="${1:-}" ;;
     --result-file)         shift; result_file="${1:-}" ;;
     --manifest)            shift; manifest_file="${1:-}" ;;
+    --circuit-breaker-manifest) shift; circuit_breaker_manifest="${1:-}" ;;
     --artifact-root)       shift; artifact_root_arg="${1:-}" ;;
     --adopter-root)        shift; adopter_root_arg="${1:-}" ;;
     --cli-binary)          shift; cli_binary_override="${1:-}" ;;
@@ -374,6 +464,23 @@ while [[ $# -gt 0 ]]; do
   esac
   shift || true
 done
+
+# V2-I246 (#246), B.1 adversarial P2-5: the wave-nonce override is a
+# FIXTURE-ONLY seam. Pinning two invocations to one nonce reproduces the
+# byte-identical auto dispatch_batch_id that let separate sequential runs
+# masquerade as one concurrent wave — the exact defect #246 removes — so
+# production dispatches must not be able to request it, silently or otherwise.
+# It is honored only under --test-mode (the wrapper's established fixture-seam
+# guard, cf. LLM_DEV_TEST_AGY_AFTER_CAPTURE_HOOK); set without --test-mode it
+# is a hard refusal, not a warning.
+if [[ -n "${LLM_DEV_WAVE_NONCE_OVERRIDE:-}" ]]; then
+  if [[ "$test_mode" -ne 1 ]]; then
+    echo "dispatch-family-review: refusing — LLM_DEV_WAVE_NONCE_OVERRIDE is a fixture-only seam and requires --test-mode; honoring it in production would reproduce the auto dispatch_batch_id collision that V2-I246 (#246) exists to eliminate" >&2
+    exit 64
+  fi
+  wave_invocation_nonce="$LLM_DEV_WAVE_NONCE_OVERRIDE"
+  echo "dispatch-family-review: WARNING — LLM_DEV_WAVE_NONCE_OVERRIDE honored under --test-mode; the auto dispatch_batch_id is NOT collision-unique in this run (fixture posture)" >&2
+fi
 
 # --model is no longer required — omit or pass 'auto' to delegate
 # model selection to the target CLI per P14 (R-2).
@@ -1543,6 +1650,119 @@ PY
   }
 fi
 
+# ---- V2-I228 (#228): PRE-SPEND circuit-breaker gate -------------------
+#
+# This is the enforcement point the #228 bound needs to be real. The B.1
+# board established that `rg -n 'verify-circuit-breaker|CB-STATE'` returned
+# NO integration in this wrapper: verify-circuit-breaker.sh was a pure
+# analyzer, so an EXHAUSTED manifest did not prevent the provider call, and
+# the claim "enforced BEFORE provider spend" was not delivered. The gate
+# below runs the real verifier and REFUSES to dispatch before
+# invoke_cli_attempt — i.e. before any provider spend, and therefore before
+# the fallback chain too, since that only runs later.
+#
+# D.2 board correction 1 (codex P1) — THE GOVERNING MANIFEST IS MANDATORY ON
+# A REVIEW DISPATCH. It used to be optional: omitting both flags printed
+# `CB-GATE=not-enforced` and continued into the provider attempt, and this
+# repo's OWN #246 wrapper fixture reproduced the bypass (its normal
+# run_auto_dispatch supplied neither flag and still recorded successful
+# provider-backed receipts). Visibility is not enforcement. A bound a caller
+# can silently decline is not a bound — deliberately, or through stale
+# orchestration that simply never learned the flag. #228/#246 govern every
+# later certification wave, so an opt-in control weakens all of them. A
+# review dispatch with no governing manifest is now a USAGE ERROR (exit 64)
+# raised here, before any provider call.
+#
+# THE GOVERNED CLASS — "REVIEW DISPATCH": any invocation that declares
+# --phase, or that appends a strict-P3 lifecycle receipt via
+# --append-receipt. That is the same class this wrapper already calls
+# review/verifier dispatches when it restricts --phase to B.1|B.2|D.2|D.5.
+#
+# THE CARVE-OUT, named and narrow — "NON-REVIEW-DISPATCH": an invocation
+# that declares NEITHER --phase NOR --append-receipt (wrapper-mechanics
+# fixtures, capability/route probes, non-receipted utility dispatches). It
+# has no phase, no round, and no receipt, so there is no review-cycle tuple
+# for the #228 budget to bound. It is provably unreachable FROM a review
+# dispatch, by a two-step chain with no third door:
+#   (1) --append-receipt REQUIRES --phase (exit 64, enforced above at the
+#       strict-P3 receipt-provenance check — "no unknown loophole");
+#   (2) --phase REQUIRES a governing manifest (exit 64, enforced here).
+# Therefore NO manifestless invocation can emit a strict-P3 lifecycle
+# receipt or record a receipt phase, so it cannot occupy a review-board
+# seat: strict-P3 boards are receipt-bound (scripts/verify-lifecycle.sh).
+# Both legs are asserted in examples/circuit-breaker-bound-fixture.sh.
+#
+# D.2 board correction 2 (codex, capability-probe ordering) — THE GATE PRECEDES
+# EVERY LOCAL EXECUTION OF THE PROVIDER BINARY as well as the provider
+# round-trip: the `--version` probe, the `claude --help` alias probe, the AGY
+# `--help`/`--version`/`auth status` probes, and the R-27 version-signature gate
+# all run after it. Previously the gate sat immediately before
+# invoke_cli_attempt, so an exhausted seat still executed the untrusted binary
+# locally three times first. No prompt and no spend were involved, but "no local
+# side effect either" is strictly better and costs nothing. The fixture proves
+# the reorder with a SECOND marker the fake CLI touches on `--version`/`--help`.
+#
+# ROUND-4 (P1/P2-3) REFINEMENT OF THAT ORDERING. The D.2 correction achieved it by
+# hoisting the gate ABOVE CLI binary resolution, which also put the pre-spend claim
+# above every dependency and usage refusal — so a missing binary or a wrong provider
+# stem consumed attempt budget with nothing executed. The gate transaction now sits
+# immediately before the FIRST provider binary execution instead, which keeps the
+# D.2 property in full (nothing between here and the transaction executes the
+# provider binary — `command -v`, `basename`, `realpath` and the allowlist regex do
+# not) while making a zero-provider refusal cost nothing. What remains at THIS point
+# is only the governing-manifest requirement and manifest readability; see the
+# transaction block just above `provider probe`.
+#
+# Disclosed consequence of the hoist: the gate's role token is the caller's
+# --lens, which is validated against the intent entry's `role` LATER (the
+# intent cross-check). A mismatched --lens therefore cannot be used to dodge
+# a tuple-scoped exhaustion, because the cross-check refuses the dispatch
+# before any provider call — but the gate itself sees the unvalidated token,
+# and the deliverable-wide treadmill bound (always in gate scope) is what
+# actually catches role/family rotation.
+#
+# Fail-closed: an unreadable manifest, a schema violation (exit 1) or a
+# missing dependency (exit 2) all refuse the dispatch — a governing manifest
+# we cannot evaluate must not authorize spend.
+#
+# Honest residual, unchanged by this correction: naming a manifest that
+# records no history still clears the gate. That is the already-disclosed
+# manifest-honesty boundary (`review_rounds` carries no signature or hash
+# chain, so an operator with write access can under-report it), NOT a
+# silent decline: the caller must name a file, the path is printed with
+# CB-GATE=passed, and the named file is the deliverable's durable evidence.
+# Omission — which required no declaration at all — is now impossible.
+cb_gate_manifest="$circuit_breaker_manifest"
+if [[ -z "$cb_gate_manifest" && -n "$manifest_file" ]]; then
+  cb_gate_manifest="$manifest_file"
+fi
+cb_review_dispatch=0
+if [[ -n "$receipt_phase" || -n "$append_receipt" ]]; then
+  cb_review_dispatch=1
+fi
+if [[ "$cb_review_dispatch" -eq 1 && -z "$cb_gate_manifest" ]]; then
+  echo "dispatch-family-review: refusing — CB-GATE=no-governing-manifest. This is a REVIEW dispatch (declares${receipt_phase:+ --phase $receipt_phase}${append_receipt:+ --append-receipt}) and a review dispatch MUST name the manifest that governs its #228 review-cycle budget." >&2
+  echo "    Pass --circuit-breaker-manifest <path> (or --manifest <path>) naming the manifest that carries this deliverable's review_rounds history." >&2
+  echo "    NO provider call was made and the provider binary was not executed locally. The #228 bound is not caller-optional: a dispatch cannot decline to declare its review history (V2-I228 / #228, D.2 codex P1)." >&2
+  echo "    The only manifestless class is NON-REVIEW-DISPATCH (no --phase and no --append-receipt), which by construction can never emit a strict-P3 receipt or occupy a review-board seat." >&2
+  exit 64
+fi
+# ---- #228 GATE-AND-CLAIM TRANSACTION: MOVED (ROUND-4 POST-BOARD, P1/P2-3) ----
+#
+# The identity binding, the atomic gate-and-claim transaction and the budget
+# report used to sit HERE, above CLI binary resolution. Round 4 moved them to
+# sit IMMEDIATELY BEFORE THE FIRST PROVIDER BINARY EXECUTION, so that every
+# side-effect-free validation and every executable-resolution check runs BEFORE
+# any attempt budget is consumed. See the block just above `provider probe`.
+#
+# What REMAINS here is only what must refuse before anything else happens: the
+# governing-manifest requirement (a usage error) and the manifest readability
+# check. Neither reads the ledger, neither takes the lock, neither claims.
+if [[ -n "$cb_gate_manifest" && ! -f "$cb_gate_manifest" ]]; then
+  echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
+  exit 3
+fi
+
 # ---- CLI binary resolution ------------------------------------------
 
 # ADR 0007 §4 + v1.6: the gpt family has no standalone CLI binary on
@@ -1692,114 +1912,12 @@ elif [[ "$provider_stem_for_check" != "$family" ]]; then
   exit 1
 fi
 
-# v1.10.0 Slice 2: AGY pre-invocation health preflight. Mirrors
-# scripts/cli-probe.sh:agy_health_detail. Refuses to invoke AGY when
-# --help is broken / lacks --print / --print-timeout (flag drift) or
-# when an advertised `agy auth status` probe yields a classified
-# startup/auth failure. The wrapper emits `expected-cli-unavailable`
-# and appends no result. F17 cases
-# 2 + 3 codify this; the missing-binary case is already handled by
-# the resolution halt above and case 4 (kill switch) by the early
-# LLM_DEV_AGY_DISABLE check.
+# ---- AGY health preflight: MOVED (ROUND-4 POST-BOARD, P1/P2-3) -------
 #
-# There is no env-var bypass: F17 §2 requires the preflight on every
-# AGY-substrate dispatch. The executable behavior fixture provides
-# health-responsive stubs (the happy-path stub satisfies the preflight;
-# the broken stubs intentionally trip it) so no caller needs to skip.
-if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  _agy_help_out=""
-  # INVARIANT (#92): detach stdin (`</dev/null`) on the bare availability
-  # probe too — it builds the same non-interactive command and would hang
-  # the same way if it inherited the runner's stdin under a backgrounded/CI
-  # launch (acceptance criterion #2). This is a probe; no receipt fields.
-  if ! _agy_help_out="$("$resolved_realpath" --help </dev/null 2>&1)"; then
-    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-    echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
-    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
-    exit 1
-  elif ! agy_help_has_flag "$_agy_help_out" "--print"; then
-    # The --print contract is the bare flag, not its prefix. A help
-    # output that advertises only --print-timeout must NOT satisfy the
-    # --print check (otherwise partial flag drift slips past preflight).
-    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
-    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
-    exit 1
-  elif ! agy_help_has_flag "$_agy_help_out" "--print-timeout"; then
-    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
-    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
-    exit 1
-  fi
-  # AGY 1.1.1 requires an explicit --print argument, but --help still
-  # advertises the bare flag.  Do not guess from help text or permit an older
-  # binary to receive the new @file form: receipt-bearing AGY dispatch is
-  # supported only when a stable, attested version proves the contract.
-  _agy_version_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
-  _agy_version_line="$(printf '%s' "$_agy_version_out" | head -n1)"
-  if ! agy_version_supports_print_file_reference "$_agy_version_line"; then
-    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-    echo "    (agy-version-incompatible: receipt-bearing AGY dispatch requires stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for --print @<canonical-prompt-file>; got '${_agy_version_line:-unparseable}'; direct Gemini CLI fallback is retired)" >&2
-    exit 1
-  fi
-  if agy_help_advertises_log_file "$_agy_help_out"; then
-    agy_log_file_supported=1
-    agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
-    agy_dispatch_log_path_abs="$raw_abs_dir/${capture_id}.agy.log"
-    # Auth-status is a distinct AGY invocation.  Never let its startup
-    # chatter share the print-dispatch log whose conversation marker binds
-    # transcript-final recovery.
-    agy_auth_log_path_abs="$raw_abs_dir/${capture_id}.agy-auth.log"
-    agy_log_file_mitigated_normal_path=true
-  fi
-fi
-
-# Auth-status preflight only when AGY is still selected after the
-# --help drift check (helper above may have switched state to Gemini).
-if [[ "$gemini_via_agy_substrate" == "1" ]]; then
-  agy_auth_state="UNOBSERVABLE_NO_STATUS_COMMAND"
-  if agy_help_advertises_auth_status "$_agy_help_out"; then
-    _agy_auth_stdout="$raw_abs_dir/${capture_id}.agy-auth-status.stdout"
-    _agy_auth_stderr="$raw_abs_dir/${capture_id}.agy-auth-status.stderr"
-    _agy_auth_log_arg=()
-    if [[ "$agy_log_file_supported" == "1" ]]; then
-      _agy_auth_log_arg=(--log-file "$agy_auth_log_path_abs")
-    fi
-    # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
-    if "$resolved_realpath" "${_agy_auth_log_arg[@]}" auth status >"$_agy_auth_stdout" 2>"$_agy_auth_stderr" </dev/null; then
-      agy_auth_state="OBSERVABLE"
-    else
-      agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
-    fi
-    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_auth_log_path_abs" 2>/dev/null || true)"
-    case "$_agy_auth_class" in
-      local-listener-blocked)
-        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-        echo "    (AGY startup classified local-listener-blocked; localhost listener bind denial is not an auth failure)" >&2
-        exit 1
-        ;;
-      sandbox-filesystem-denied)
-        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
-        exit 1
-        ;;
-      auth-unavailable)
-        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-        echo "    (AGY auth status produced auth-shaped output; classified auth-unavailable)" >&2
-        echo "    re-run \`agy auth login\` then retry." >&2
-        exit 1
-        ;;
-      "")
-        if [[ "$agy_auth_state" == "UNOBSERVABLE_AUTH_STATUS_ERROR" ]]; then
-          echo "dispatch-family-review: halting expected-cli-unavailable" >&2
-          echo "    (AGY advertised auth status but the probe failed without a classifiable auth/listener/filesystem shape;" >&2
-          echo "    no auth-login guidance emitted without auth-shaped output)" >&2
-          exit 1
-        fi
-        ;;
-    esac
-  fi
-fi
+# The AGY `--help` / `auth status` preflight EXECUTES the provider binary, so it
+# now runs AFTER the gate-and-claim transaction rather than before it. It moved
+# together with the transaction; see just below the transaction block above the
+# provider probe.
 
 # ---- intent cross-check ---------------------------------------------
 
@@ -2961,6 +3079,1021 @@ if [[ "$opencode_route" == "1" ]]; then
   trap 'opencode_forward_signal TERM' TERM
 fi
 
+# ---- V2-I228 (#228): THE ATOMIC GATE-AND-CLAIM TRANSACTION ------------
+#
+# ROUND-4 POST-BOARD CORRECTION (maintainer instruction, 2026-07-26, P1/P2-3).
+#
+# WHAT ROUND 3 GOT WRONG. The claim landed ABOVE pure CLI resolution and above
+# every later usage check, so a missing binary, a wrong provider stem, or a later
+# path refusal CONSUMED ATTEMPT BUDGET even though no provider and no capability
+# probe had run. Round 3 disclosed that as the fail-closed direction; the
+# maintainer names it correctly as a DENIAL-OF-BUDGET surface. Fail-closed is the
+# right instinct for an attempt that reached a provider — it is not a reason to
+# charge for a refusal that reached nothing.
+#
+# THE ORDER NOW. Everything above this point is side-effect-free validation and
+# executable resolution: argument and usage checks, the governing-manifest
+# requirement, manifest readability, CLI binary resolution, the provider-stem and
+# allowlist guards, the intent cross-check, fallback-chain extraction, prompt-mode
+# resolution and binding, --model auto resolution, and the wrapper-owned runtime
+# roots. NONE of them touches the ledger, so every refusal among them leaves the
+# budget exactly as it was. The transaction runs HERE, immediately before the
+# first execution of the provider binary (the AGY preflight below, then the
+# `--version` probe, then invoke_cli_attempt).
+#
+# The transaction itself is unchanged in shape and is still ONE critical section:
+#   1. hold the SHARED enforcement lock (kernel flock on fd 9)
+#   2. re-read the enforcement ledger + mirror + all authoritative history
+#   3. recompute completed rounds and durable attempts
+#   4. evaluate the round floor and the attempt budget
+#   5. exhausted -> exit 3, before the provider AND before any local probe
+#   6. permitted -> append + DURABLY write the pre-spend claim
+#   7. release the lock (close fd 9)
+#   8. only then execute the provider binary
+
+if [[ -n "$cb_gate_manifest" ]]; then
+  # Re-checked here as well as above: the manifest could have been removed between
+  # the early readability check and this point, and the gate must not proceed on a
+  # manifest it cannot read.
+  if [[ ! -f "$cb_gate_manifest" ]]; then
+    echo "dispatch-family-review: refusing — circuit-breaker manifest not readable: $cb_gate_manifest (pre-spend gate fails closed; no provider call made)" >&2
+    exit 3
+  fi
+
+  # ---- ROUND-4 P1-1: TAKE THE KERNEL-BACKED ENFORCEMENT LOCK ------------
+  #
+  # The round-3 lock was a PID file: create O_EXCL, write the owner pid, reap a
+  # lock whose recorded pid is gone, release by unlink. Its own fixtures falsified
+  # it — the maintainer forced the stale-replacement interleaving and BOTH
+  # contenders returned successfully from acquire(), after which contender 1
+  # unlinked contender 2's live lock. Cases 20/2 and 20/3 then entered
+  # write_durable concurrently.
+  #
+  # WHAT REPLACES IT. `fcntl.flock(LOCK_EX)` on a descriptor THIS SHELL holds:
+  #
+  #   * bash opens fd 9 on the enforcement rendezvous file and keeps it open for
+  #     the whole transaction, so the shell IS the long-lived supervisor the lock
+  #     needs. A short-lived python child inherits fd 9 and flocks it; because a
+  #     flock attaches to the OPEN FILE DESCRIPTION that parent and child share,
+  #     the lock SURVIVES the child's exit and is released only when this shell
+  #     closes fd 9 — or dies, for any reason, including SIGKILL.
+  #   * OWNERSHIP CANNOT BE STOLEN: no code path unlinks the rendezvous file, so
+  #     there is no empty-lock window to reap, no read-then-unlink pair to
+  #     interleave against, and no release-by-pathname that could delete a
+  #     successor's lock. Staleness is the kernel's job, so no PID is consulted to
+  #     decide anything.
+  #   * There is consequently NOTHING TO CLEAN UP, and no EXIT trap: `exec 9>&-`
+  #     is the release, and shell death is the release, so no exit path can leak a
+  #     held lock or a stale lockfile.
+  #
+  # The lock is REPO-WIDE (`<enforcement root>/.enforcement.lock`) rather than
+  # per-deliverable, deliberately: bash must open the descriptor BEFORE the
+  # binding has VERIFIED the deliverable id against the governing manifest, and a
+  # per-deliverable lock would mean a caller-supplied intent choosing which lock to
+  # take. See cb_spend_ledger.enforcement_lock_path for the disclosed cost.
+  if [[ "$cb_review_dispatch" -eq 1 ]]; then
+    cb_lockfile=""
+    if ! cb_lockfile="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" lockfile "$repo_root" 2>&1)"; then
+      printf '%s\n' "$cb_lockfile" | sed 's/^/  /' >&2
+      echo "dispatch-family-review: refusing — CB-GATE=unbound (the shared #228 enforcement lock could not be located). NO provider call was made and the binary was not probed (V2-I228 / #228, round-4 P1-1)." >&2
+      exit 3
+    fi
+    # `>>` not `>`: the rendezvous must never be truncated by opening it, and the
+    # inode was already materialized with O_NOFOLLOW by `lockfile` above so this
+    # open cannot be the one that follows a symlink into place.
+    if ! exec 9>>"$cb_lockfile"; then
+      echo "dispatch-family-review: refusing — CB-GATE=unbound (could not open the shared #228 enforcement lock $cb_lockfile). NO provider call was made (V2-I228 / #228, round-4 P1-1)." >&2
+      exit 3
+    fi
+    cb_lock_out=""
+    if ! cb_lock_out="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" lock-fd 9 "$repo_root" 2>&1)"; then
+      printf '%s\n' "$cb_lock_out" | sed 's/^/  /' >&2
+      echo "dispatch-family-review: refusing — CB-GATE=unbound (could not take the shared #228 enforcement lock within its timeout). The budget decision and the pre-spend claim are ONE transaction, so a dispatch that cannot take the lock cannot know its own budget: it fails CLOSED. NO provider call was made (V2-I228 / #228, round-4 P1-1)." >&2
+      exec 9>&-
+      exit 3
+    fi
+    echo "dispatch-family-review: CB-SPEND-LOCK=held $cb_lockfile (kernel flock on fd 9; released by closing it, or by this process dying)"
+  fi
+
+  # ---- #228 IDENTITY + DURABLE-HISTORY BINDING -------------------------
+  #
+  # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P1-A).
+  # THE DEFECT: the gate accepted ANY readable manifest. Its identity was never
+  # compared to the dispatched deliverable and its review_rounds were never
+  # reconciled against durable execution evidence. The maintainer reproduced
+  # this with THIS repo's own provider-free fake CLI: an EXHAUSTED real history
+  # for deliverable `cbgate` sat in the repo (independently exit 3 /
+  # CB-STATE=exhausted), the dispatch instead NAMED the within-budget example
+  # manifest whose id is `currency-converter`, and the wrapper returned 0 with
+  # CB-GATE=passed, executed the provider marker, and wrote a `cbgate` receipt.
+  #
+  # That is #228's missing-history failure intact: a stale, unrelated or
+  # history-less manifest authorized further spend while durable evidence showed
+  # exhaustion. It is STRICTLY WORSE than the manifest-dishonesty residual both
+  # board seats accepted — you did not have to author a false manifest, you
+  # could point at an unrelated TRUE one.
+  #
+  # THE BINDING NOW ENFORCED, all of it pre-spend and argument/file-derived —
+  # ROUND-4 (P1/P2-3) correction to this note: the binding no longer sits above
+  # CLI binary resolution. It now runs immediately before the FIRST provider binary
+  # execution, so that a dependency or usage refusal cannot consume attempt budget.
+  # The property that mattered is preserved and is stronger: nothing between the
+  # start of the script and this point executes the provider binary at all, so an
+  # exhausted or unbound seat still refuses before any local execution:
+  #   B1 the governing manifest MUST declare an identity (`id`, else
+  #      `deliverable_id`). An anonymous manifest cannot be shown to be THIS
+  #      deliverable's durable evidence, so it may not authorize its spend.
+  #   B2 that identity MUST equal the dispatched deliverable, taken from the
+  #      dispatch intent. A dispatch with no deliverable identity at all cannot
+  #      be bound either, and is refused.
+  #   B3 the RECEIPT INVENTORY named by --append-receipt must agree: its
+  #      top-level deliverable_id and every receipt's deliverable_id must be the
+  #      same deliverable. Otherwise the manifest, the dispatch and the receipt
+  #      could each be about a different thing.
+  #   B4 the manifest's review_rounds are RECONCILED against that append-only
+  #      receipt history: for every (phase, role, family) the receipts record,
+  #      the manifest must declare AT LEAST as many covering rounds. UNDER-
+  #      reporting refuses (that is the attack — a manifest that forgets rounds
+  #      the receipts prove happened). OVER-reporting does not, because the
+  #      manifest is the deliverable's cumulative history while a receipt
+  #      inventory may legitimately be a subset (per-seat worktree isolation
+  #      means each seat appends its own).
+  #   B5 a HISTORY-LESS manifest fails closed for any round >= 2: round N must
+  #      find at least N-1 recorded rounds covering the gated seat. Round 1
+  #      against an empty history is the one legitimate no-history case, and B4
+  #      is what stops "claim round 1 forever" against a real inventory.
+  #
+  # HONEST RESIDUAL, unchanged and deliberately not overclaimed: an operator with
+  # write access can still author a manifest that carries the RIGHT id and
+  # under-reports rounds the receipt inventory does not (yet) contain, or fork the
+  # manifest and the inventory together. review_rounds still carries no signature
+  # or hash chain. Rewriting the INTENT's deliverable_id to match a stale manifest
+  # is likewise possible, but it does not launder spend onto the real
+  # deliverable's budget: the receipt this dispatch writes then records the OTHER
+  # deliverable too, so the forgery is self-consistent about being about
+  # something else.
+  #
+  # What P1-A removes is the ability to authorize spend with a manifest that is
+  # not even ABOUT this deliverable. The attack is back to forging THIS
+  # deliverable's own history — the manifest-integrity boundary both board seats
+  # saw and accepted — rather than pointing at an unrelated true file, which
+  # required forging nothing at all.
+  #
+  # SCOPE — the binding applies to REVIEW DISPATCHES, exactly matching how the
+  # mandatory-manifest rule above is already scoped (exit 64 fires only for a
+  # dispatch declaring --phase or --append-receipt). A NON-REVIEW-DISPATCH has no
+  # review-cycle budget to bind: it cannot emit a strict-P3 receipt and cannot
+  # occupy a board seat, proven by the carve-out fixture legs 15c/15d. Such a
+  # dispatch may still NAME a manifest — some fixtures pass --manifest purely for
+  # its cli_capability_matrix — and the pre-existing "any exhaustion blocks"
+  # evaluation below still applies to it unchanged. Binding it would refuse an
+  # anonymous capability manifest for no #228 benefit, since there is no budget
+  # there to launder.
+  #
+  # The scope also gives the P2-A report a clean precondition: a review dispatch
+  # always declares --phase (because --append-receipt REQUIRES --phase), so the
+  # verifier below always runs in GATE mode, so a CB-BUDGET line is always
+  # available to report. Outside that scope there is no gate mode and no report.
+  cb_bind_rc=0
+  cb_bind_out=""
+  if [[ "$cb_review_dispatch" -eq 1 ]]; then
+  cb_bind_out="$(python3 - \
+      "$cb_gate_manifest" "$intent_file" "$dispatch_id" "${append_receipt:-}" \
+      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "${receipt_round:-}" \
+      "${result_file:-}" "$repo_root" "$capture_id" "$dispatch_round" \
+      "$bundle" "$$" 2>&1 <<'PY'
+import os, sys, yaml
+
+(mpath, intent_path, dispatch_id, receipts_path,
+ gate_phase, gate_role, gate_family, round_s,
+ result_path, repo_root, this_capture_id, effective_round_s,
+ bundle, owner_pid) = sys.argv[1:15]
+
+# F32 import pattern: the bash caller passes its own $bundle; never derive the
+# module path from $(pwd). cb_spend_ledger is the SINGLE source of truth for the
+# canonical ledger location, its lock and its identity verification, shared with
+# the pre-spend claim and the outcome finalizer below so the three cannot drift.
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+import cb_spend_ledger as cbl
+
+# ROUND-4 POST-BOARD (R4-P1-1): the lock is ALREADY HELD when this process starts.
+# bash holds fd 9 on the shared enforcement rendezvous and flocked it before
+# invoking this binding, so this process runs entirely inside the critical section
+# and does not own the lock — it cannot leak one, and `die()` has nothing to
+# release. That is a property of the kernel primitive, not of this code: the lock
+# lives on the open file description held by bash, and is freed only when bash
+# closes fd 9 or dies. Round 3 needed a `_held_lock` unwind path here precisely
+# because its lock was a file this process had created and had to delete.
+#
+# NOTE FOR EDITORS OF THIS HEREDOC: keep APOSTROPHES OUT OF THE COMMENTS. bash 3.2
+# (the system bash on macOS) scans for the closing paren of the enclosing $( ... )
+# without honouring `#` comments, so an apostrophe in a comment opens a quote in
+# its parser and can hide the matching paren. `bash -n` catches it, but the error
+# it reports points at an unrelated line, so it is expensive to diagnose twice.
+def die(token, msg, *extra):
+    print(f"CB-BIND={token} — {msg}")
+    for e in extra:
+        print(f"    {e}")
+    raise SystemExit(1)
+
+def load(p):
+    with open(p) as f:
+        return yaml.safe_load(f) or {}
+
+def s(v):
+    return v.strip() if isinstance(v, str) else ""
+
+# --- the governing manifest -------------------------------------------------
+try:
+    m = load(mpath)
+except Exception as exc:
+    die("manifest-unparseable",
+        f"the governing manifest {mpath} is not parseable YAML: {exc}",
+        "A governing manifest that cannot be read cannot bound anything; the gate fails closed.")
+if not isinstance(m, dict):
+    die("manifest-unparseable", f"the governing manifest {mpath} is not a YAML mapping")
+
+# --- B2: the dispatched deliverable ---------------------------------------
+try:
+    intent = load(intent_path)
+except Exception as exc:
+    die("dispatch-identity-unknown",
+        f"the dispatch intent {intent_path} is not parseable YAML: {exc}")
+did = s(intent.get("deliverable_id"))
+if not did:
+    for d in (intent.get("dispatches") or []):
+        if isinstance(d, dict) and s(d.get("dispatch_id")) == dispatch_id:
+            did = s(d.get("deliverable_id"))
+            break
+if not did:
+    die("dispatch-identity-unknown",
+        f"the dispatch intent {intent_path} declares no deliverable_id for dispatch "
+        f"{dispatch_id!r}, so there is no deliverable to bind the #228 budget to",
+        "Set intent.deliverable_id (or the entry's deliverable_id). A review dispatch "
+        "with no deliverable identity cannot have a governed review budget.")
+
+# --- B1 + B2: the manifest must name THIS deliverable ----------------------
+mid, mkey = "", ""
+for k in ("id", "deliverable_id"):
+    if s(m.get(k)):
+        mid, mkey = s(m.get(k)), k
+        break
+if not mid:
+    die("manifest-identity-absent",
+        f"the governing manifest {mpath} declares neither `id` nor `deliverable_id`, "
+        f"so it cannot be shown to be deliverable {did!r}'s durable review history",
+        "An anonymous manifest may not authorize spend: any readable file would do, "
+        "which is exactly the #228 bypass (V2-I228 / #228, P1-A).",
+        f"Remedy: add `id: {did}` to the manifest that carries this deliverable's "
+        f"review_rounds, or name the correct manifest.")
+if mid != did:
+    die("manifest-identity-mismatch",
+        f"the governing manifest {mpath} declares {mkey}={mid!r} but this dispatch is "
+        f"for deliverable {did!r}",
+        "A manifest for another deliverable carries another deliverable's budget; "
+        "naming it would let an unrelated — even entirely truthful — history "
+        "authorize this deliverable's spend (V2-I228 / #228, P1-A).")
+
+# --- B3: the receipt inventory must be about the same deliverable ----------
+#
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26,
+# P1-A) — THE BUDGET IS BOUND TO CANONICAL DURABLE HISTORY, NOT TO A
+# PER-INVOCATION OUTPUT PATH.
+#
+# THE DEFECT that survived round 1: this block reconciled ONLY the inventory
+# named by the current --append-receipt argument, and B5 below ran only for a
+# declared round >= 2. The maintainer dispatched the SAME deliverable, the SAME
+# B.1/peer/claude seat THREE times with --round 1, naming a FRESH NONEXISTENT
+# receipt inventory each time and editing NOTHING. All three exited 0 with
+# CB-BIND=bound / CB-GATE=passed, ran the provider and wrote a receipt: the
+# caller made every repeat look like the first by CHOOSING WHICH DURABLE HISTORY
+# THE GATE SEES. That is the missing-history false green of #228, intact, with
+# nothing forged.
+#
+# THE FIX has three parts, all below:
+#   (1) CANONICAL SOURCES. Durable history is now the UNION of four sources,
+#       deduplicated by capture id (falling back to run id):
+#         * the lifecycle_receipt_inventory_path declared by the GOVERNING
+#           MANIFEST — the canonical committed receipt inventory of this
+#           deliverable. If the
+#           manifest declares one it MUST resolve, or the gate fails closed:
+#           a canonical inventory that cannot be read cannot be reconciled.
+#         * the DERIVED CANONICAL SPEND LEDGER (see below) — wrapper-owned,
+#           append-only, written PRE-SPEND, at a path derived from the dispatch
+#           own location of the dispatch intent plus the bound deliverable id.
+#           It is NOT
+#           nameable by any argument, so it cannot be partitioned by choosing an
+#           output path.
+#         * the caller-named --append-receipt inventory, round-1 behaviour kept.
+#         * the caller-named --result-file attempt ledger, which already records
+#           FAILED attempts that never produce a receipt (P1-B).
+#   (2) B6 ROUND FLOOR (P1-A). The declared round is no longer accepted
+#       independently: it must EXCEED the number of COMPLETED rounds canonical
+#       durable history already records for this seat. --round 1 against a
+#       history showing a completed round refuses.
+#   (3) B7 DURABLE ATTEMPT ACCRUAL (P1-B). Every attempt — including failed,
+#       aborted and no-verdict attempts that write no receipt — is counted and
+#       handed to the breaker as --durable-attempts, so the attempt budget
+#       actually binds.
+#
+# HONEST RESIDUAL, stated rather than overclaimed: an operator with write access
+# can still DELETE the canonical spend ledger and the committed inventory from
+# the working tree. That is evidence destruction inside a git-tracked tree — a
+# visible, attributable act — not the silent, edit-free path-choice the
+# maintainer reproduced, and the review_rounds carried by the governing manifest
+# itself — which B4 still reconciles in the under-report direction — survive it.
+# review_rounds
+# remain unsigned; HMAC / attestation stays the CI hardening path.
+canonical_declared = s(m.get("lifecycle_receipt_inventory_path"))
+canonical_path = ""
+if canonical_declared:
+    cands = []
+    p = os.path.expanduser(canonical_declared)
+    if os.path.isabs(p):
+        cands.append(p)
+    else:
+        cands.append(os.path.join(repo_root, p))
+        cands.append(os.path.join(os.path.dirname(os.path.abspath(mpath)), p))
+        cands.append(os.path.join(os.getcwd(), p))
+    canonical_path = next((c for c in cands if os.path.isfile(c)), "")
+    if not canonical_path:
+        die("canonical-inventory-missing",
+            f"the governing manifest {mpath} declares "
+            f"lifecycle_receipt_inventory_path={canonical_declared!r} but it does not "
+            f"resolve to an existing file (searched: {cands!r})",
+            "A manifest that names its canonical receipt inventory and then cannot "
+            "produce it offers no durable history to reconcile, so it cannot authorize "
+            "spend (V2-I228 / #228, P1-A). Fail closed.")
+
+# THE CANONICAL SPEND LEDGER (ROUND-3 POST-BOARD CORRECTION, P1-1).
+#
+# WHAT ROUND 2 GOT WRONG. Round 2 anchored the ledger at
+#   <dirname(--intent-file)>/<deliverable_id>-cb-spend-ledger.yaml
+# and argued that was canonical because moving it required moving the whole
+# dispatch bundle. It did not. `cp` the IDENTICAL, still-valid intent into
+# another in-repository directory and dispatch through the copy: nothing is
+# edited, nothing is forged, B1/B2 still pass (they compare the manifest id
+# against intent.deliverable_id — neither mentions a path), and dirname() now
+# yields a different directory. A SECOND ledger appears, durable_attempts reads
+# 0, and the budget is reset. The original bundle is still sitting there, so the
+# tree looks untouched.
+#
+# THE ANCHORS are a function of a REPOSITORY-CONTROLLED ROOT and the bound
+# deliverable id and nothing else. `--intent-file`, `--result-file` and
+# `--append-receipt` are not inputs to either and are not reachable from
+# cbl.enforcement_ledger_path()/cbl.mirror_ledger_path(), whose whole signature is
+# (repo_root, deliverable_id). Copying, renaming or relocating an intent therefore
+# resolves to the SAME pair of files.
+#
+# ROUND-4 POST-BOARD CORRECTION (R4-P1-2): TWO SEPARATED SURFACES, because the two
+# requirements are genuinely different and round 3 conflated them.
+#
+#   ENFORCEMENT  <git common dir>/llm-dev-circuit-breaker/<deliverable_id>.yaml
+#       `git rev-parse --git-common-dir` is IDENTICAL in every worktree of a
+#       repository, so every per-seat worktree resolves the SAME enforcement
+#       ledger and takes the SAME lock. The maintainer created two protocol-
+#       compliant detached worktrees at the same SHA and got A=1 attempt, B=0,
+#       because round 3 anchored the only ledger at the adopter root of each
+#       worktree — which the mandatory per-seat isolation protocol guarantees are
+#       different roots. This is the surface that closes that.
+#   EVIDENCE MIRROR  <repo_root>/.llm-dev/circuit-breaker/<deliverable_id>.yaml
+#       In-tree, committable, reviewable in a diff, surviving a fresh clone —
+#       which is what makes the ledger durable REVIEW EVIDENCE rather than
+#       machine-local scratch. `.llm-dev/` is the existing repo-controlled state
+#       root of this repository (the primary adopter marker, already holding
+#       capability-runs/ and goal-cards/), and the ledger is a SIBLING of any
+#       `.llm-dev/framework/` checkout rather than inside it, so the adopter-root
+#       boundary holds in adopter mode as well as self-test.
+#
+# The budget is the UNION of the two (plus receipts and the result ledger), so
+# neither surface being empty can LOWER the count: a fresh clone has no
+# enforcement state but a committed mirror, a fresh worktree has no mirror but the
+# shared enforcement state, and a caller cannot pick the emptier one. Both paths
+# are symlink-rejecting at every component and realpath-contained under their own
+# anchor; see scripts/_lib/cb_spend_ledger.py for the property-by-property
+# rationale, including why no manifest-declared location is accepted (the manifest
+# schema declares none).
+try:
+    _enf_ref = cbl.enforcement_ledger_path(repo_root, did, create_root=True)
+    _mir_ref = cbl.mirror_ledger_path(repo_root, did, create_root=True)
+    spend_ledger_path = str(_mir_ref.path)
+    enforcement_ledger = str(_enf_ref.path)
+except cbl.LedgerError as exc:
+    die("ledger-uncanonical", f"the canonical #228 spend ledger cannot be located: {exc}",
+        *exc.remedy,
+        "The budget is unaccountable without a canonical ledger, so this fails "
+        "closed BEFORE the provider and before the local capability probe "
+        "(V2-I228 / #228, round-3 P1-1).")
+
+# ---- THE TRANSACTION IS ALREADY OPEN (ROUND-4 POST-BOARD, R4-P1-1) ----------
+#
+# bash flocked fd 9 on the shared enforcement rendezvous BEFORE invoking this
+# binding, so everything below — the history read, the recompute, the round floor,
+# the budget evaluation in scripts/verify-circuit-breaker.sh, and the durable
+# pre-spend claim — happens inside ONE critical section that no concurrent caller
+# can observe halfway through. This binding therefore does NOT acquire anything.
+#
+# It DOES verify that the lock bash is holding is the one guarding the enforcement
+# root of THIS deliverable, by comparing fstat(9) against lstat() of the rendezvous
+# path derived from the VERIFIED deliverable id. That is the unforgeable
+# ownership+identity check the round-3 protocol lacked: round 3 read a PID out of a
+# file and believed it.
+try:
+    _lock = cbl.lock_path_for(_enf_ref)
+    cbl.assert_fd_is_lock(9, _lock)
+except cbl.LedgerError as exc:
+    die("ledger-lock-identity", str(exc), *exc.remedy,
+        "The gate refuses to read or claim a budget under a lock it cannot prove "
+        "guards that budget's enforcement root (V2-I228 / #228, round-4 P1-1).")
+except OSError as exc:
+    die("ledger-lock-absent",
+        f"the wrapper's enforcement lock descriptor (fd 9) is not usable: {exc}",
+        "The gate-and-claim transaction requires the shared enforcement lock to be "
+        "held for its whole duration. Fail closed.")
+print(f"CB-SPEND-LOCK={_lock}", flush=True)
+
+history = {}
+receipts_seen = 0
+inventory_state = "absent"
+_receipt_ids = set()          # dedup keys already ingested from receipt sources
+_receipt_rows = []            # (source_label, row) for every DISTINCT receipt
+
+def _rid(r):
+    """Stable dedup key for one durable-evidence row."""
+    for k in ("capture_id", "run_id"):
+        v = s(r.get(k))
+        if v:
+            return v
+    return ""
+
+def ingest_receipts(path, label, required_state=None):
+    """Ingest one receipt inventory into the deduplicated durable history."""
+    global inventory_state, receipts_seen
+    if not path or not os.path.exists(path):
+        return False
+    try:
+        inv = load(path)
+    except Exception as exc:
+        die("receipt-inventory-unparseable",
+            f"the {label} receipt inventory {path} is not parseable YAML: {exc}",
+            "The gate cannot reconcile the manifest against unreadable durable history.")
+    if not isinstance(inv, dict):
+        die("receipt-inventory-unparseable",
+            f"the {label} receipt inventory {path} is not a YAML mapping")
+    inv_did = s(inv.get("deliverable_id"))
+    if inv_did and inv_did != did:
+        die("receipt-inventory-identity-mismatch",
+            f"the {label} receipt inventory {path} declares deliverable_id={inv_did!r} "
+            f"but this dispatch is for {did!r}",
+            "The manifest, the dispatch and the receipt inventory must all be about one "
+            "deliverable, or none of them constrains the others.")
+    for i, r in enumerate(inv.get("receipts") or []):
+        if not isinstance(r, dict):
+            continue
+        rdid = s(r.get("deliverable_id"))
+        if rdid and rdid != did:
+            die("receipt-identity-mismatch",
+                f"{path}: receipts[{i}] declares deliverable_id={rdid!r} but this "
+                f"dispatch is for {did!r}",
+                "A receipt inventory mixing deliverables cannot be reconciled against one "
+                "deliverable's review_rounds.")
+        key = _rid(r)
+        if key:
+            if key in _receipt_ids:
+                continue
+            _receipt_ids.add(key)
+        _receipt_rows.append((label, r))
+        seat = (s(r.get("phase")), s(r.get("role")), s(r.get("family")))
+        history[seat] = history.get(seat, 0) + 1
+        receipts_seen += 1
+    return True
+
+# The CANONICAL inventory is ingested FIRST so it, not a caller-chosen file, is
+# the reference the deduplication anchors on.
+canonical_state = "undeclared"
+if canonical_declared:
+    ingest_receipts(canonical_path, "canonical")
+    canonical_state = "reconciled"
+if ingest_receipts(receipts_path, "declared"):
+    inventory_state = "reconciled"
+
+# --- B4: reconcile review_rounds against that durable history --------------
+rounds = [e for e in (m.get("review_rounds") or []) if isinstance(e, dict)]
+
+def covers(entry, ph, ro, fa):
+    if s(entry.get("phase")) != ph:
+        return False
+    er, ef = s(entry.get("role")), s(entry.get("family"))
+    return (not er or er == ro) and (not ef or ef == fa)
+
+for (ph, ro, fa), n in sorted(history.items()):
+    if not ph:
+        continue  # a receipt with no phase cannot be located in review_rounds
+    declared = sum(1 for e in rounds if covers(e, ph, ro, fa))
+    if declared < n:
+        die("history-divergence",
+            f"the governing manifest {mpath} declares {declared} review round(s) covering "
+            f"{ph}[{ro or '-'}/{fa or '-'}] but the append-only receipt history in "
+            f"{receipts_path} records {n} executed attempt(s) for that seat",
+            "The manifest UNDER-REPORTS history that durable evidence proves happened, so "
+            "its budget counters are lower than reality and would authorize spend the real "
+            "history has already consumed (V2-I228 / #228, P1-A).",
+            "The gate trusts the receipts, not the manifest: reconcile review_rounds with "
+            "the recorded receipts, or escalate.")
+
+# --- B5: a history-less manifest cannot authorize round >= 2 ---------------
+try:
+    rnd = int(round_s)
+except (TypeError, ValueError):
+    rnd = 0
+if gate_phase and rnd >= 2:
+    declared_gated = sum(1 for e in rounds if covers(e, gate_phase, gate_role, gate_family))
+    if declared_gated < rnd - 1:
+        die("history-absent",
+            f"this dispatch declares --round {rnd} for {gate_phase}"
+            f"[{gate_role or '-'}/{gate_family or '-'}] but the governing manifest {mpath} "
+            f"records only {declared_gated} round(s) for that seat (>= {rnd - 1} required)",
+            "A manifest carrying no history for the seat it governs cannot bound a repeat "
+            "round: with no recorded rounds every round looks like the first, which is the "
+            "unbounded treadmill #228 exists to stop.",
+            "Record the prior round(s) in review_rounds, or escalate.")
+
+# --- CANONICAL DURABLE HISTORY for THIS SEAT (P1-A / P1-B) ------------------
+#
+# Two counters, deliberately distinct, because #228 models them separately:
+#
+#   completed_rounds — review cycles that actually produced a verdict. Sourced
+#       from receipts (written only on a fully successful dispatch) and from
+#       result-ledger rows that record status=completed with exit_code=0. This is
+#       what the ROUND declaration must exceed.
+#   durable_attempts — EVERY attempt that reached the provider, whatever its
+#       outcome: completed, failed, aborted, no-verdict. Sourced from the
+#       pre-spend spend ledger plus the result ledger plus receipts. This is what
+#       the ATTEMPT budget must bind.
+#
+# A failed attempt therefore consumes attempt budget WITHOUT advancing the round
+# counter, which is exactly why the P1-B exhaustion fixture halts on the attempt
+# budget rather than on the round floor.
+gate_seat = (gate_phase, gate_role, gate_family)
+
+def _seat_of(r, default_phase=""):
+    return (s(r.get("phase")) or default_phase,
+            s(r.get("role")), s(r.get("family")))
+
+completed_ids = set()
+attempt_ids = set()
+
+# (a) receipts — success-only by construction, so they are both.
+for label, r in _receipt_rows:
+    if _seat_of(r) != gate_seat:
+        continue
+    key = _rid(r) or f"{label}:receipt:{len(attempt_ids)}"
+    if key == this_capture_id:
+        continue
+    completed_ids.add(key)
+    attempt_ids.add(key)
+
+# (b) the CANONICAL SPEND LEDGER — the pre-spend claim log, RE-READ UNDER THE
+#     LOCK bash is holding (P1-2), so no concurrent caller can have claimed between
+#     this read and the claim this dispatch will write. Present for every review
+#     dispatch that reached the provider, so it is the only source that survives a
+#     caller who partitions the receipt inventory AND the result ledger AND
+#     relocates the intent.
+#
+#     ROUND-4 (R4-P1-2): read as the UNION of BOTH separated surfaces — the SHARED
+#     enforcement ledger under the git common directory and the COMMITTABLE
+#     evidence mirror in this worktree — deduplicated on capture_id by
+#     cbl.durable_attempt_rows. Union is the only fail-closed combination:
+#       * a per-seat WORKTREE starts with an empty mirror but inherits the
+#         enforcement rows of every sibling worktree, which is what makes the
+#         two-worktree case (fixture 22) admit exactly one provider call;
+#       * a FRESH CLONE starts with an empty enforcement root but a committed
+#         mirror, so the reviewed evidence still binds;
+#       * and because it is a union, no caller can lower the count by choosing
+#         which surface to look at, which is the defect class itself.
+#
+#     IDENTITY IS VERIFIED BEFORE EITHER LEDGER IS TRUSTED (P1-1, property 4).
+#     cbl.load_verified REQUIRES deliverable_id to be present and to match — round
+#     2 checked it only `if sl_did`, so an id-LESS ledger was believed wholesale,
+#     i.e. absence read as agreement — REQUIRES `ledger_role` to name the surface
+#     it was read from, so the two surfaces cannot be substituted for one another,
+#     and REQUIRES the self-recorded canonical_path of the document to equal the
+#     location it was just read from relative to the anchor of that surface, so a
+#     ledger copied or moved into this path is refused rather than counted.
+try:
+    spend_rows, _spend_states = cbl.durable_attempt_rows(repo_root, did)
+except cbl.LedgerError as exc:
+    die(f"spend-{exc.token}", str(exc), *exc.remedy)
+spend_state = _spend_states.get(cbl.ROLE_ENFORCEMENT, "absent")
+mirror_state = _spend_states.get(cbl.ROLE_MIRROR, spend_state)
+for a in spend_rows:
+    if _seat_of(a) != gate_seat:
+        continue
+    key = s(a.get("capture_id")) or s(a.get("attempt_uid"))
+    if not key or key == this_capture_id:
+        continue
+    attempt_ids.add(key)
+    # A row stamped outcome=completed is a round that actually produced a
+    # verdict. This is the source that survives a caller who partitions BOTH
+    # the receipt inventory AND the result ledger, because the spend-ledger
+    # path is derived rather than argued. A row with no outcome, or a failed
+    # one, is an attempt only — so a transient failure may legitimately be
+    # retried at the same round, bounded by the attempt budget.
+    if s(a.get("outcome")) == "completed":
+        completed_ids.add(key)
+
+# (c) the caller-named --result-file attempt ledger. A result file belongs to ONE
+#     dispatch bundle, so rows are scoped by dispatch_id; it records FAILED
+#     attempts that never produced a receipt, which is the P1-B evidence.
+result_state = "absent"
+if result_path and os.path.exists(result_path):
+    try:
+        rl = load(result_path)
+    except Exception:
+        rl = None          # a malformed result file is not a budget authority
+    if isinstance(rl, dict):
+        result_state = "reconciled"
+        for r in (rl.get("results") or []):
+            if not isinstance(r, dict):
+                continue
+            if s(r.get("dispatch_id")) != dispatch_id:
+                continue
+            key = s(r.get("capture_id")) or s(r.get("dispatch_id"))
+            if not key or key == this_capture_id:
+                continue
+            attempt_ids.add(key)
+            try:
+                rc_ok = int(r.get("exit_code")) == 0
+            except (TypeError, ValueError):
+                rc_ok = False
+            if s(r.get("status")) == "completed" and rc_ok:
+                completed_ids.add(key)
+
+completed_rounds = len(completed_ids)
+durable_attempts = len(attempt_ids)
+
+# --- B6: the ROUND DECLARATION IS CHECKED AGAINST DURABLE HISTORY ----------
+#
+# Round 1 is the ONE legitimate no-history case; it stops being legitimate the
+# moment canonical durable history records a completed round for this seat. A
+# caller-supplied round must therefore strictly EXCEED that count. `>` rather
+# than `==` deliberately: a LOWER declaration is the reset attack, while a higher
+# one is already bounded from above by B5, which requires the manifest to record
+# >= rnd-1 rounds, and by the cycle budget of the breaker itself.
+try:
+    eff_rnd = int(effective_round_s)
+except (TypeError, ValueError):
+    eff_rnd = 1
+if gate_phase and completed_rounds and eff_rnd <= completed_rounds:
+    die("round-misdeclared",
+        f"this dispatch declares --round {eff_rnd} for {gate_phase}"
+        f"[{gate_role or '-'}/{gate_family or '-'}] but canonical durable history already "
+        f"records {completed_rounds} COMPLETED round(s) for that seat "
+        f"(round must be > {completed_rounds})",
+        "The round is no longer accepted on trust: re-declaring round 1 against "
+        "a history that shows completed rounds is exactly how the budget was reset — every "
+        "repeat looked like the first, i.e. the unbounded treadmill #228 exists to stop "
+        "(V2-I228 / #228, "
+        "P1-A).",
+        f"Canonical sources reconciled: enforcement_ledger={enforcement_ledger} "
+        f"({spend_state}), evidence_mirror={spend_ledger_path} ({mirror_state}), "
+        f"canonical_inventory={canonical_path or '-'} ({canonical_state}), "
+        f"result_ledger={result_path or '-'} ({result_state}).",
+        f"Declare --round {completed_rounds + 1}, or escalate.")
+
+print(f"CB-BIND=bound deliverable={did} manifest_id_key={mkey} "
+      f"recorded_rounds={len(rounds)} receipt_inventory={inventory_state} "
+      f"receipts_reconciled={receipts_seen} history_seats={len(history)} "
+      f"canonical_inventory={canonical_state} spend_ledger={spend_state} "
+      f"evidence_mirror={mirror_state} enforcement_scope={_enf_ref.kind} "
+      f"result_ledger={result_state} completed_rounds={completed_rounds} "
+      f"durable_attempts={durable_attempts} round={eff_rnd}")
+print(f"CB-SPEND-LEDGER={spend_ledger_path}")
+print(f"CB-ENFORCEMENT-LEDGER={enforcement_ledger}")
+PY
+)" || cb_bind_rc=$?
+  # ROUND-4 POST-BOARD (R4-P1-1): the lock is bash's — a kernel flock on fd 9 —
+  # so there is no lock PATH to carry back out of the binding and nothing to `rm`
+  # on any path. `exec 9>&-` is the only release, and if this shell dies before
+  # reaching it the kernel releases it anyway. The binding still ECHOES the
+  # rendezvous it verified fd 9 against, purely so the transaction is legible in
+  # the log.
+  cb_spend_lock="$(printf '%s' "$cb_bind_out" | sed -n 's/^CB-SPEND-LOCK=\(.*\)$/\1/p' | head -1)"
+  if [[ "$cb_bind_rc" -ne 0 ]]; then
+    printf '%s\n' "$cb_bind_out" | grep -v '^CB-SPEND-LOCK=' | sed 's/^/  /' >&2
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the governing manifest is not bound to this dispatch's deliverable and durable history) on $cb_gate_manifest" >&2
+    echo "    NO provider call was made and the provider binary was not executed locally. Fix the binding or escalate; do NOT re-dispatch against an unbound manifest (V2-I228 / #228, P1-A)." >&2
+    exec 9>&-
+    exit 3
+  fi
+  if [[ -z "$cb_spend_lock" ]]; then
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the identity binding did not confirm the shared enforcement lock, so the budget decision and the pre-spend claim cannot be one transaction). This is a gate defect, not a caller error; NO provider call was made (V2-I228 / #228, round-4 P1-1)." >&2
+    exec 9>&-
+    exit 3
+  fi
+  printf '%s\n' "$cb_bind_out" | grep -v '^CB-SPEND-LOCK=' | sed 's/^/dispatch-family-review: /'
+  # The deliverable the binding just PROVED this manifest governs; reused by the
+  # budget report below so both lines name the same identity.
+  cb_gate_deliverable_id="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]deliverable=\([^[:space:]]*\).*/\1/p' | head -1)"
+  # ROUND-2 POST-BOARD (P1-B): the durable attempt count the binding reconciled
+  # from canonical history, and the canonical spend-ledger path it derived. Both
+  # are carried out of the binding rather than recomputed, so the budget the
+  # breaker evaluates and the ledger the wrapper appends to are provably the same
+  # ones the identity binding just validated.
+  cb_durable_attempts="$(printf '%s' "$cb_bind_out" | sed -n 's/.*[[:space:]]durable_attempts=\([0-9]*\).*/\1/p' | head -1)"
+  cb_spend_ledger="$(printf '%s' "$cb_bind_out" | sed -n 's/^CB-SPEND-LEDGER=\(.*\)$/\1/p' | head -1)"
+  if [[ -z "$cb_durable_attempts" || -z "$cb_spend_ledger" ]]; then
+    echo "dispatch-family-review: refusing — CB-GATE=unbound (the identity binding reported no durable_attempts / spend-ledger anchor, so prior spend cannot be accounted for). This is a gate defect, not a caller error; NO provider call was made (V2-I228 / #228, P1-A/P1-B)." >&2
+    exit 3
+  fi
+  else
+    echo "dispatch-family-review: CB-BIND=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt) naming a manifest: no review-cycle budget exists to bind, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat. The manifest is still evaluated below and ANY exhaustion blocks (V2-I228 / #228, P1-A)."
+  fi
+
+  cb_gate_rc=0
+  cb_gate_out=""
+  if [[ -n "$receipt_phase" ]]; then
+    # Scope the tuple bound to THIS seat; the deliverable-wide treadmill
+    # bound is always in scope (rotating phase/role/family is what it
+    # exists to catch).
+    # ROUND-2 POST-BOARD CORRECTION (P1-B): --durable-attempts hands the breaker
+    # the attempt count reconciled from canonical durable history, so FAILED,
+    # ABORTED and NO-VERDICT attempts — which write no receipt and therefore
+    # never appeared in review_rounds — actually consume the attempt budget. The
+    # maintainer ran three same-seat malformed-artifact dispatches that each
+    # passed this gate reporting attempts_used=0 and ran the provider; a
+    # success-only receipt inventory cannot enforce an attempt budget.
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" \
+      --gate-phase "$receipt_phase" \
+      --gate-role "$lens" \
+      --gate-family "${family_as:-$family}" \
+      --durable-attempts "${cb_durable_attempts:-0}" \
+      "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  else
+    # No phase declared → cannot scope a tuple → ANY exhaustion blocks.
+    cb_gate_out="$(bash "$here/verify-circuit-breaker.sh" "$cb_gate_manifest" 2>&1)" || cb_gate_rc=$?
+  fi
+  if [[ "$cb_gate_rc" -ne 0 ]]; then
+    # Transaction step 5: EXHAUSTED. `exec 9>&-` releases the shared enforcement
+    # lock, and this `exit 3` happens BEFORE the provider round-trip AND before the
+    # local --version/--help capability probe (the AGY preflight and the version
+    # probe both sit below this block). Nothing was claimed, so an exhausted seat
+    # consumes nothing. Even if this release were forgotten, the kernel would free
+    # the flock when the shell exits — that is the whole point of the primitive.
+    printf '%s\n' "$cb_gate_out" | sed 's/^/  /' >&2
+    echo "dispatch-family-review: refusing — CB-GATE=blocked (verify-circuit-breaker exit $cb_gate_rc on $cb_gate_manifest). NO provider call was made; escalate instead of re-dispatching (V2-I228 / #228)." >&2
+    exec 9>&-
+    exit 3
+  fi
+  echo "dispatch-family-review: CB-GATE=passed — circuit-breaker pre-spend gate cleared ($cb_gate_manifest)"
+
+  # ---- P2-A: THE GOVERNED REVIEW-BUDGET REPORT -------------------------
+  #
+  # POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26, P2-A).
+  # THE DEFECT: on the pass path the verifier's output was captured into
+  # $cb_gate_out and then DISCARDED — only `CB-GATE=passed` was printed. So the
+  # successful probe exposed no used/limit counters, no attempt count, no
+  # blocker count, no target SHA and no next action, and #228's requested
+  # MANDATORY PRE-DISPATCH BUDGET REPORTING was simply absent. A caller one
+  # round from exhaustion saw the same single line as a caller on its first.
+  #
+  # The verifier now emits a machine-readable CB-BUDGET line in gate mode; it is
+  # surfaced here, together with the deliverable, the governing manifest, and the
+  # REVIEW TARGET SHA this dispatch is reviewing (intent.review_target_commit,
+  # else the checkout HEAD) so the report identifies WHAT the spend is against.
+  # The verifier's full successful output is echoed too, rather than discarded.
+  #
+  # SCOPED to REVIEW DISPATCHES, for the same reason as the binding above and with
+  # a precondition that makes the "mandatory" claim sound: a review dispatch always
+  # declares --phase, so the verifier always ran in GATE mode, so a CB-BUDGET line
+  # is guaranteed to exist and its absence really is a gate defect. A NON-REVIEW
+  # dispatch that merely names a manifest runs the verifier OUTSIDE gate mode,
+  # where no budget line is produced and none is owed — demanding one there was a
+  # real defect in the first cut of this correction, caught by
+  # examples/r27-version-signature-fixture.py, whose --manifest dispatches are
+  # non-review and were refused with a spurious CB-BUDGET=unavailable.
+  if [[ "$cb_review_dispatch" -eq 1 ]]; then
+  cb_target_sha="$(python3 - "$intent_file" <<'PY' 2>/dev/null || true
+import sys, yaml
+with open(sys.argv[1]) as f:
+    intent = yaml.safe_load(f) or {}
+v = intent.get("review_target_commit") or ""
+print(v.strip() if isinstance(v, str) else "")
+PY
+)"
+  if [[ -z "$cb_target_sha" ]]; then
+    cb_target_sha="$(git -C "$repo_root" rev-parse HEAD 2>/dev/null || echo unknown)"
+  fi
+  cb_budget_line="$(printf '%s\n' "$cb_gate_out" | grep -F 'CB-BUDGET' | head -1 || true)"
+  if [[ -n "$cb_budget_line" ]]; then
+    printf '%s\n' "dispatch-family-review: ${cb_budget_line#*: }"
+  else
+    # Fail loud rather than silently reporting nothing: the report is mandatory,
+    # so its absence is a defect in the gate, not an acceptable quiet path.
+    echo "dispatch-family-review: CB-BUDGET=unavailable — the governing verifier emitted no CB-BUDGET line; the #228 pre-dispatch budget report is MANDATORY, so this is a gate defect. Refusing rather than dispatching unreported." >&2
+    exec 9>&-
+    exit 3
+  fi
+  echo "dispatch-family-review: CB-REPORT deliverable=${cb_gate_deliverable_id:-unknown} phase=${receipt_phase:--} role=$lens family=${family_as:-$family} round=${receipt_round:--} target_sha=$cb_target_sha manifest=$cb_gate_manifest"
+  printf '%s\n' "$cb_gate_out" | sed 's/^/  cb-gate| /'
+  fi
+
+  # ---- #228 PRE-SPEND ATTEMPT CLAIM — TRANSACTION STEPS 6-7 ------------
+  #
+  # ROUND-4 POST-BOARD CORRECTION (maintainer instruction, 2026-07-26, P1/P2-3
+  # and R4-P1-1/R4-P1-2).
+  #
+  # WHAT ROUND 2 GOT WRONG. The claim lived ~2300 lines below, immediately before
+  # invoke_cli_attempt, and took the ledger lock only there. The gate had already
+  # decided by then, so the lock protected the WRITE but not the DECISION: two
+  # concurrent same-seat callers both read a ledger with 0 attempts, both passed an
+  # attempt_budget of 1, and both spent. A lock acquired after the check it guards
+  # is not a lock, it is a formality.
+  #
+  # WHAT ROUND 3 GOT WRONG. It fixed the ordering and then charged budget for
+  # refusals that never reached a provider, because the whole transaction sat above
+  # CLI resolution and every later usage check.
+  #
+  # THE CLAIM IS WRITTEN HERE, inside the critical section bash opened before any
+  # authoritative history was read, and the whole section now sits immediately
+  # before the first provider binary execution:
+  #   1. hold the shared enforcement lock (kernel flock on fd 9)   (bash, above)
+  #   2. re-read BOTH ledger surfaces + all authoritative history  (binding)
+  #   3. recompute completed rounds and durable attempts           (binding)
+  #   4. evaluate the round floor and the attempt budget  (binding + verifier)
+  #   5. exhausted -> `exec 9>&-` + exit 3, before the provider AND before any
+  #      local probe                                              (above)
+  #   6. permitted -> append + DURABLY write the pre-spend claim to the shared
+  #      enforcement ledger AND the committable evidence mirror    (here)
+  #   7. release the lock (`exec 9>&-`)                            (here)
+  #   8. only then execute the provider binary   (everything after this block)
+  #
+  # WHY THE ORDER OF THE TWO SURFACES MATTERS (R4-P1-2). Enforcement is written
+  # FIRST. If the process dies between the two writes the surviving state is
+  # "budget consumed, evidence mirror behind", which is fail-closed; the reverse
+  # would leave a committed mirror row the enforcement surface never learned about.
+  #
+  # WHAT A REFUSAL COSTS NOW (P1/P2-3). Nothing, unless a provider binary ran.
+  # Every usage error, every dependency refusal (missing binary, wrong provider
+  # stem, non-allowlisted realpath), the intent cross-check, prompt-mode validation
+  # and artifact-path resolution all happen ABOVE this block and leave both
+  # surfaces byte-identical. Only a dispatch that is about to execute the binary
+  # claims. The round-3 trade — charge for a refusal rather than risk a
+  # non-atomic order — was a false choice: the transaction is still atomic, it just
+  # starts later.
+  #
+  # Deliberately NOT recorded here: the outcome. The attempt budget must not
+  # depend on any post-spend write succeeding, so an attempt counts from the moment
+  # it is claimed; the outcome is stamped later, under the same lock, by the
+  # finalizer.
+  #
+  # Scope: REVIEW DISPATCHES only ($cb_spend_ledger is empty for a
+  # NON-REVIEW-DISPATCH, which has no review-cycle budget to consume).
+  if [[ -n "${cb_spend_ledger:-}" ]]; then
+    cb_claim_out=""
+    cb_claim_rc=0
+    cb_claim_out="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" claim \
+      "$repo_root" "$cb_gate_deliverable_id" "$capture_id" "$dispatch_id" \
+      "${receipt_phase:-}" "$lens" "${family_as:-$family}" "$dispatch_round" \
+      "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" 2>&1)" || cb_claim_rc=$?
+    if [[ "$cb_claim_rc" -ne 0 ]]; then
+      printf '%s\n' "$cb_claim_out" | sed 's/^/  /' >&2
+      echo "dispatch-family-review: refusing — could not record the #228 pre-spend attempt claim at $cb_spend_ledger. NO provider call was made and the binary was not probed: an attempt that cannot be accounted for must not be spent (V2-I228 / #228, round-3 P1-2)." >&2
+      exec 9>&-
+      exit 3
+    fi
+    # Step 7: the transaction closes. Closing fd 9 IS the release — the kernel
+    # drops the flock when the last descriptor on the open file description goes
+    # away — so no lockfile is removed and no successor's lock can be affected.
+    # Released BEFORE the provider so a long provider round-trip does not hold the
+    # repository's enforcement lock; the claim is already durable, so a concurrent
+    # caller now reads it and is bounded by it.
+    exec 9>&-
+    echo "dispatch-family-review: CB-SPEND=claimed capture=$capture_id seat=${receipt_phase}[${lens}/${family_as:-$family}] round=$dispatch_round ledger=$cb_spend_ledger (${cb_claim_out##*CB-LEDGER=})"
+  fi
+else
+  echo "dispatch-family-review: CB-GATE=not-applicable — NON-REVIEW-DISPATCH (no --phase, no --append-receipt): no review-cycle tuple exists to bound, and this invocation cannot emit a strict-P3 receipt or occupy a review-board seat (V2-I228 / #228)."
+fi
+
+# BELT AND BRACES (ROUND-4 P1-1): the enforcement lock descriptor must be closed
+# before ANY provider binary runs, on every path, because a flock is released only
+# when the LAST descriptor on its open file description closes — and every child
+# spawned while fd 9 is open inherits it. If a long-lived provider process
+# inherited fd 9 it could hold the repository's enforcement lock past the wrapper's
+# own exit. Each branch above already closes it; this is idempotent (closing an
+# already-closed or never-opened fd is a no-op in bash) and it guarantees the
+# invariant at the single point where it starts to matter.
+exec 9>&-
+
+# v1.10.0 Slice 2: AGY pre-invocation health preflight. Mirrors
+# scripts/cli-probe.sh:agy_health_detail. Refuses to invoke AGY when
+# --help is broken / lacks --print / --print-timeout (flag drift) or
+# when an advertised `agy auth status` probe yields a classified
+# startup/auth failure. The wrapper emits `expected-cli-unavailable`
+# and appends no result. F17 cases
+# 2 + 3 codify this; the missing-binary case is already handled by
+# the resolution halt above and case 4 (kill switch) by the early
+# LLM_DEV_AGY_DISABLE check.
+#
+# There is no env-var bypass: F17 §2 requires the preflight on every
+# AGY-substrate dispatch. The executable behavior fixture provides
+# health-responsive stubs (the happy-path stub satisfies the preflight;
+# the broken stubs intentionally trip it) so no caller needs to skip.
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  _agy_help_out=""
+  # INVARIANT (#92): detach stdin (`</dev/null`) on the bare availability
+  # probe too — it builds the same non-interactive command and would hang
+  # the same way if it inherited the runner's stdin under a backgrounded/CI
+  # launch (acceptance criterion #2). This is a probe; no receipt fields.
+  if ! _agy_help_out="$("$resolved_realpath" --help </dev/null 2>&1)"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` exited non-zero;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  elif ! agy_help_has_flag "$_agy_help_out" "--print"; then
+    # The --print contract is the bare flag, not its prefix. A help
+    # output that advertises only --print-timeout must NOT satisfy the
+    # --print check (otherwise partial flag drift slips past preflight).
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  elif ! agy_help_has_flag "$_agy_help_out" "--print-timeout"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (intent expected_cli=agy but \`agy --help\` does not advertise --print-timeout;" >&2
+    echo "    classified as agy-flag-drift; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  fi
+  # AGY 1.1.1 requires an explicit --print argument, but --help still
+  # advertises the bare flag.  Do not guess from help text or permit an older
+  # binary to receive the new @file form: receipt-bearing AGY dispatch is
+  # supported only when a stable, attested version proves the contract.
+  _agy_version_out="$("$resolved_realpath" --version </dev/null 2>&1 || true)"
+  _agy_version_line="$(printf '%s' "$_agy_version_out" | head -n1)"
+  if ! agy_version_supports_print_file_reference "$_agy_version_line"; then
+    echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+    echo "    (agy-version-incompatible: receipt-bearing AGY dispatch requires stable AGY ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for --print @<canonical-prompt-file>; got '${_agy_version_line:-unparseable}'; direct Gemini CLI fallback is retired)" >&2
+    exit 1
+  fi
+  if agy_help_advertises_log_file "$_agy_help_out"; then
+    agy_log_file_supported=1
+    agy_dispatch_log_path_rel="$raw_rel_dir/${capture_id}.agy.log"
+    agy_dispatch_log_path_abs="$raw_abs_dir/${capture_id}.agy.log"
+    # Auth-status is a distinct AGY invocation.  Never let its startup
+    # chatter share the print-dispatch log whose conversation marker binds
+    # transcript-final recovery.
+    agy_auth_log_path_abs="$raw_abs_dir/${capture_id}.agy-auth.log"
+    agy_log_file_mitigated_normal_path=true
+  fi
+fi
+
+# Auth-status preflight only when AGY is still selected after the
+# --help drift check (helper above may have switched state to Gemini).
+if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+  agy_auth_state="UNOBSERVABLE_NO_STATUS_COMMAND"
+  if agy_help_advertises_auth_status "$_agy_help_out"; then
+    _agy_auth_stdout="$raw_abs_dir/${capture_id}.agy-auth-status.stdout"
+    _agy_auth_stderr="$raw_abs_dir/${capture_id}.agy-auth-status.stderr"
+    _agy_auth_log_arg=()
+    if [[ "$agy_log_file_supported" == "1" ]]; then
+      _agy_auth_log_arg=(--log-file "$agy_auth_log_path_abs")
+    fi
+    # INVARIANT (#92): detach stdin (`</dev/null`) on the auth-status probe.
+    if "$resolved_realpath" "${_agy_auth_log_arg[@]}" auth status >"$_agy_auth_stdout" 2>"$_agy_auth_stderr" </dev/null; then
+      agy_auth_state="OBSERVABLE"
+    else
+      agy_auth_state="UNOBSERVABLE_AUTH_STATUS_ERROR"
+    fi
+    _agy_auth_class="$(agy_classify_streams "$_agy_auth_stdout" "$_agy_auth_stderr" "$agy_auth_log_path_abs" 2>/dev/null || true)"
+    case "$_agy_auth_class" in
+      local-listener-blocked)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY startup classified local-listener-blocked; localhost listener bind denial is not an auth failure)" >&2
+        exit 1
+        ;;
+      sandbox-filesystem-denied)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY startup classified sandbox-filesystem-denied; wrapper log-file mitigation supported=$agy_log_file_supported)" >&2
+        exit 1
+        ;;
+      auth-unavailable)
+        echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+        echo "    (AGY auth status produced auth-shaped output; classified auth-unavailable)" >&2
+        echo "    re-run \`agy auth login\` then retry." >&2
+        exit 1
+        ;;
+      "")
+        if [[ "$agy_auth_state" == "UNOBSERVABLE_AUTH_STATUS_ERROR" ]]; then
+          echo "dispatch-family-review: halting expected-cli-unavailable" >&2
+          echo "    (AGY advertised auth status but the probe failed without a classifiable auth/listener/filesystem shape;" >&2
+          echo "    no auth-login guidance emitted without auth-shaped output)" >&2
+          exit 1
+        fi
+        ;;
+    esac
+  fi
+fi
+
 # ---- provider probe -------------------------------------------------
 
 # INVARIANT (#92): detach stdin (`</dev/null`) on the --version probe.
@@ -3966,6 +5099,22 @@ if [[ "$intent_sha256_pre_dispatch" == "sha256:missing" ]]; then
   echo "dispatch-family-review: dispatch intent disappeared before dispatch" >&2
   exit 1
 fi
+
+# ---- #228 PRE-SPEND ATTEMPT CLAIM — MOVED (ROUND-3 POST-BOARD, P1-2) ----
+#
+# The pre-spend attempt claim USED TO BE WRITTEN HERE, immediately before the
+# first invoke_cli_attempt, taking the ledger lock only at this point. That was
+# the round-2 shape and it was not atomic: the budget had already been decided
+# ~2300 lines earlier, so the lock guarded the write and not the decision, and
+# two concurrent same-seat callers could both clear an attempt_budget of 1 before
+# either claimed.
+#
+# The claim now happens inside the gate transaction, next to the budget
+# evaluation it depends on and while the canonical ledger lock is still held —
+# search for `TRANSACTION STEPS 6-7` above. Nothing is claimed here any more; by
+# the time control reaches this line the attempt is already durably recorded,
+# which is why an attempt that dies between the gate and this point still
+# consumes budget (the fail-closed direction, disclosed at the claim site).
 
 attempt_started_at="$started_at"
 attempt_started_ns="$(python3 -c 'import time; print(time.time_ns())')"
@@ -6142,6 +7291,58 @@ PY
 rm -f "$lock_file"
 trap - EXIT
 
+# ---- #228 SPEND-LEDGER OUTCOME FINALIZE ----------------------------------
+#
+# ROUND-3 POST-BOARD CORRECTION (maintainer instruction, 2026-07-26, P1-3).
+#
+# WHAT ROUND 2 GOT WRONG. The finalizer read the ledger, mutated it in memory and
+# replaced the file with NO LOCK AT ALL. Two concurrent finalizers therefore each
+# read the same base document and each wrote back their own view of it, so the
+# second os.replace silently DISCARDED the first outcome stamp — losing exactly
+# the completed-round evidence the round floor is built on. Losing a
+# `outcome: completed` stamp is a permissive loss: the round it recorded stops
+# counting, and the seat can re-declare that round.
+#
+# WHAT HAPPENS NOW. cb_spend_ledger.py finalize_outcome takes the SAME shared
+# enforcement lock the gate transaction used — the kernel flock, which this
+# short-lived process can hold on its own descriptor for the whole call because
+# nothing has to outlive it here — RE-READS the latest documents while holding it,
+# updates ONLY the row whose capture_id matches on BOTH separated surfaces
+# (enforcement ledger and committable evidence mirror), atomically and durably
+# replaces each file, and releases by closing. Concurrent finalizers serialize, so
+# both rows and both outcomes survive (fixture case 21).
+#
+# The claim itself is still written pre-spend and still counts from the moment it
+# is claimed: the ATTEMPT budget must not depend on any post-spend write
+# succeeding. This stamp only distinguishes a COMPLETED round from a spent
+# attempt, which the ROUND floor needs so that a transient failure may be retried
+# at the same round while a round that produced a verdict never can.
+#
+# HONEST RESIDUAL, unchanged and deliberately not overclaimed: if the wrapper is
+# killed between the provider returning and this write, the row keeps its
+# pre-spend shape and counts as an ATTEMPT but not as a completed round. Nothing
+# is laundered by that — the strict-P3 receipt below was not written either, so no
+# evidence exists for the round to be replayed against — but the round floor is,
+# in that one window, permissive rather than fail-closed. The attempt budget still
+# binds. The concurrency loss above was a DIFFERENT and worse instance of the same
+# permissive direction, because it needed no crash: two ordinary finalizers were
+# enough.
+if [[ -n "${cb_spend_ledger:-}" && -f "$cb_spend_ledger" ]]; then
+  cb_spend_outcome="failed"
+  if [[ "$artifact_status" == "completed" && "$exit_code" -eq 0 ]]; then
+    cb_spend_outcome="completed"
+  fi
+  cb_finalize_out=""
+  if ! cb_finalize_out="$(python3 "$bundle/scripts/_lib/cb_spend_ledger.py" finalize \
+      "$repo_root" "${cb_gate_deliverable_id:-}" "$capture_id" "$cb_spend_outcome" \
+      "$artifact_status" "$exit_code" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$$" 2>&1)"; then
+    printf '%s\n' "$cb_finalize_out" | sed 's/^/  /' >&2
+    echo "dispatch-family-review: WARNING — could not stamp the #228 spend-ledger outcome for capture $capture_id; the pre-spend attempt claim stands and still consumes the attempt budget." >&2
+  else
+    echo "dispatch-family-review: CB-SPEND-OUTCOME=$cb_spend_outcome capture=$capture_id (${cb_finalize_out##*CB-LEDGER=})"
+  fi
+fi
+
 # ---- issue #5: strict-P3 lifecycle receipt append ------------------
 #
 # Append one execution receipt to the named inventory after the
@@ -6233,7 +7434,13 @@ PY
      && -z "${sequential_dispatch_caveat_reason:-}" ]]; then
     case "$receipt_phase" in
       B.1|B.2|D.2|D.5)
-        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
+        # V2-I246 (#246): append the per-invocation wave nonce so that two
+        # separate sequential invocations of the SAME deliverable/phase/round
+        # can NEVER collide on one auto batch id (the old collision that made
+        # sequential runs look like one concurrent wave). Genuine siblings
+        # still share a batch id only when the parent passes an explicit
+        # --dispatch-batch-id.
+        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}-inv-${wave_invocation_nonce}"
         ;;
     esac
   fi

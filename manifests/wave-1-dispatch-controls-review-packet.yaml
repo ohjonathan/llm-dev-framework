@@ -1,0 +1,296 @@
+# Wave 1 · Lane B — Dispatch Controls — EXTERNAL REVIEW-PACKET MANIFEST
+#
+# PREPARED, NOT SENT. This manifest is an immutable description of the external
+# review packet that WOULD be dispatched for #228 / #246. The implementation
+# orchestrator's authority envelope FORBIDS any external/provider transmission,
+# so this packet is staged for a maintainer / meta-orchestrator to dispatch
+# under a satisfied authorization gate. Nothing here has been transmitted.
+#
+# Provider posture at preparation time (HARD): provider-limited — only GLM is
+# route_ready; the strict-P3 non-author quorum (≥3 eligible families) is
+# UNAVAILABLE; certification is HELD. This packet therefore CANNOT satisfy
+# strict-P3 and MUST NOT be relabeled as such.
+review_packet:
+  deliverable_id: wave-1-dispatch-controls
+  lane: "Lane B — Dispatch Controls"
+  issues: ["#228", "#246"]
+  prepared_by_role: implementation-orchestrator
+  prepared_by_family: claude   # author family — EXCLUDED from every countable review seat
+  transmission_status: not-sent
+  transmission_authorization: required   # maintainer / meta-orchestrator gate
+  private_context: true                  # repo is private working context; do not expose to public routes without GIT_GUARD_REASON
+
+  source:
+    branch: codex/wave-1-dispatch-controls
+    base_sha: 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a   # live main (PR #257 merged)
+    commit: "<single lane commit HEAD at dispatch time>"   # recorded by the meta-orchestrator when the packet is dispatched
+    diff: "git diff 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a..codex/wave-1-dispatch-controls"
+
+  # Exact files under review (the whole lane diff).
+  files:
+    - path: scripts/verify-circuit-breaker.sh
+      role: implementation
+      note: "#228 bounded circuit breaker — review-cycle + attempt + treadmill budgets (phase/role/family rotation cannot reset), single-tuple capped self-retiring override, --gate mode for the wrapper's pre-spend gate"
+    - path: scripts/dispatch-family-review.sh
+      role: implementation
+      note: "#246 per-invocation wave nonce on auto dispatch_batch_id (collision fix) + fixture-only gating of the nonce seam; #228 PRE-SPEND circuit-breaker gate before invoke_cli_attempt (exit 3 = CB-GATE=blocked)"
+    - path: scripts/verify-dispatch-wave.sh
+      role: implementation
+      note: "#246 new verifier — receipt-BOUND overlap proof + non-advancing-clock refusal + batch-id-collision + seat/parent-window (ledger AND receipt-derived) reconciliation; header carries the #246 re-scope"
+    - path: scripts/verify-all.sh
+      role: registration
+      note: "registers the two deterministic fixture drivers"
+    - path: examples/circuit-breaker-bound-fixture.sh
+      role: fixture-driver
+    - path: examples/circuit-breaker-bound-fixtures/
+      role: fixture-data
+    - path: examples/dispatch-wave-fixture.sh
+      role: fixture-driver
+    - path: examples/dispatch-wave-fixtures/
+      role: fixture-data
+    - path: examples/cb-gate-within-budget.yaml
+      role: fixture-data
+      note: "D.2 correction — the governing breaker manifest every fixture review dispatch must now name, so no fixture demonstrates the opt-in bypass; a LIVE within-budget history the gate evaluates each run"
+    - path: manifests/wave-1-dispatch-controls-review-packet.yaml
+      role: review-packet-manifest
+
+  # Provider/family routing intent. GLM is the only route_ready family; codex
+  # and gemini routes are recorded as blocked so 2-of-3 is NOT upgraded to
+  # strict-P3.
+  intended_routes:
+    - family: glm
+      route_ready: true
+      seat: external-review
+    - family: codex
+      route_ready: false
+      blockage: "route not ready at preparation time (provider-limited)"
+    - family: gemini
+      route_ready: false
+      blockage: "route not ready at preparation time (provider-limited)"
+
+  # Expected evidence paths the dispatch would produce (none exist yet — no
+  # dispatch has occurred).
+  expected_capture_paths:
+    intent: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-intent.yaml
+    result: review-board/wave-1-dispatch-controls-B.1-<family>-dispatch-result.yaml
+    receipt: review-board/receipts.yaml
+    raw_output: review-board/captures/wave-1-dispatch-controls-B.1-<family>.<capture-id>.txt
+
+  # ------------------------------------------------------------------------
+  # B.1 BOARD CORRECTIONS (2026-07-25). Both non-author seats returned
+  # "Request changes" on 31a5417 with converging structural findings. This
+  # block records what changed and, more importantly, which claims were
+  # RETRACTED or RE-SCOPED — a reviewer must not have to re-derive that.
+  # ------------------------------------------------------------------------
+  b1_board_corrections:
+    reviewed_sha: 31a5417   # lane commit merged onto post-board Lane A head 55d6cf5
+    verdicts: ["codex/peer: Request changes", "glm/adversarial: Request changes"]
+    fixed:
+      - finding: "#228 bound was not on the provider dispatch path (codex P1; glm P1-2)"
+        resolution: >-
+          FIXED BY INTEGRATION, not by retraction. dispatch-family-review.sh now runs
+          verify-circuit-breaker.sh in --gate mode BEFORE invoke_cli_attempt and exits 3
+          (CB-GATE=blocked) when the gated scope is exhausted. Proven by a fixture in
+          which the fake CLI touches a marker file on the dispatch path: with an
+          exhausted manifest the wrapper exits 3 and the marker never appears; a
+          within-budget control produces the marker.
+        claim_scope: >-
+          SUPERSEDED BY THE D.2 CORRECTION BELOW — read d2_board_corrections first.
+          As shipped at B.1 the gate bound only dispatches that CHOSE to declare a
+          governing manifest, and one declaring neither printed CB-GATE=not-enforced
+          and dispatched anyway. The D.2 adversarial seat correctly held that this
+          left #228 opt-in in practice; a governing manifest is now MANDATORY on a
+          review dispatch.
+      - finding: "phase was part of the counter key, so rotation reset the budget (codex P1)"
+        resolution: >-
+          FIXED. A deliverable-wide TREADMILL bound counts consecutive unresolved review
+          cycles with phase/role/family removed from the key; a converged cycle resets
+          it. The peer seat's exact replay (one blocker renamed through B.1/B.2/D.2/D.5/
+          E.1) now HALTS at exit 3 reason=treadmill-budget, while a five-phase manifest
+          that converges between phases stays exit 0. Seat rotation at a fixed round is
+          bounded by a companion treadmill attempt budget.
+      - finding: "override renewable / forgeable / unbounded (codex P1; glm P2-1, P2-2)"
+        resolution: >-
+          PARTIALLY FIXED, limits stated. The override is now single-tuple (applies_to
+          required — one block no longer raises every tuple's budget), capped at
+          review_cycle_budget (the peer seat's 1,000,000-cycle grant is a schema
+          violation), and self-retiring: the grant window is pinned to recorded history
+          (authorized_at_completed_cycles), so a re-run can never re-grant it. NOT fixed:
+          attribution is still a free-form string and anyone with manifest write access
+          can author a fresh override or delete rounds. There is no signing substrate in
+          this repo; that residual is documented in the verifier header, not papered over.
+      - finding: "concurrency proof was label-only without --receipts (glm P1-1)"
+        resolution: >-
+          FIXED. A `concurrent` claim now REQUIRES --receipts, requires every child to
+          carry a capture_id, and requires each capture_id to be receipt-backed under the
+          wave's batch id. Residual: receipts are written by the same seat wrapper, so a
+          coordinator that forges ledger AND receipts consistently still passes — no
+          external time anchor exists.
+      - finding: "parent window self-declared and outside the receipt cross-check (glm P2-3)"
+        resolution: >-
+          FIXED for the direction that matters: the envelope is re-checked against
+          receipt-derived child timestamps. A parent window WIDER than reality still
+          passes (no parent-side receipt exists to bind it).
+      - finding: "non-advancing / identical timestamps read as concurrency (glm P2-4)"
+        resolution: >-
+          FIXED. For a concurrent claim, zero-duration windows and byte-identical child
+          windows are refused (wave-nonadvancing-clock). Remedy for a genuinely
+          concurrent wave at 1s resolution: sub-second timestamps, or
+          authorized-sequential.
+      - finding: "LLM_DEV_WAVE_NONCE_OVERRIDE was a silent production escape hatch (glm P2-5)"
+        resolution: >-
+          FIXED. Honored only under --test-mode; set without it the wrapper refuses
+          (exit 64) and writes no receipt.
+    rescoped:
+      - finding: "#246 parent-owned wave not delivered (codex P2; glm P1-2)"
+        resolution: >-
+          RE-SCOPED, not delivered. This lane ships building blocks: the collision-proof
+          per-invocation nonce, verify-dispatch-wave.sh as a parent-callable primitive,
+          and cross-wave batch-id uniqueness. It does NOT ship a parent-owned dispatcher,
+          cross-worktree ledger transport, or any pre-flight before the first provider
+          call. Reason: adopter-root discovery stops at each worktree's own .git and the
+          wrapper realpath-confines artifact/result paths to that root, so a seat cannot
+          touch a sibling seat's evidence — and per-seat worktree isolation is mandatory
+          as of the 2026-07-25 maintainer directive, which forbids the shared worktree
+          such a design would need. THE PARENT-OWNED-WAVE REQUIREMENT OF #246 REMAINS
+          OPEN. #246 must not be closed on this lane alone. The mechanism that would
+          satisfy it under isolation (per-seat normalized intent digests + a parent that
+          lives outside every seat root, reads them by path, and binds them into one
+          hash-bound parent ledger, with pre-flight before release) is specified in the
+          verify-dispatch-wave.sh header; steps i-iv of it are unimplemented.
+    acknowledged_not_fixed:
+      - "review_rounds has no tamper-evidence (glm, Item 1): deleting past rounds reduces the count and defeats the bound. No signature or hash chain. Out of this lane's scope; recorded in the verifier header."
+      - "No externally anchored or signed timestamp source (codex P1 #3): receipt cross-checking raises forgery cost but cannot make a wave's timing claim unforgeable."
+      - "authorized-sequential still admits a genuinely concurrent wave that supplies caveats (glm P3-3), and capture_id-less receipts remain tolerated in per-capture reconciliation (glm P3-2) — narrowed for concurrent waves (every child must be receipt-backed) and for anything outside the parent window, not closed in general."
+
+  # ------------------------------------------------------------------------
+  # D.2 BOARD CORRECTIONS (2026-07-26). The D.2 board split: codex
+  # (adversarial) returned "Request changes" on ONE blocking finding; glm
+  # (alignment) returned "Concur" and classed the same thing an acceptable P2
+  # residual. The maintainer sided with codex and required the fix. D.5 is the
+  # TERMINAL round — there is no Round 4.
+  # ------------------------------------------------------------------------
+  d2_board_corrections:
+    reviewed_sha: 45acba3   # lane commit b1aa367 merged onto Lane A 55d6cf5
+    verdicts: ["codex/adversarial: Request changes", "glm/alignment: Concur"]
+    discharged_by_both_seats:
+      - "#228 pre-spend gate integration (headline B.1 P1 closed)"
+      - "phase-rotation evasion halts, with the converging-sequence discrimination control preserved"
+      - "override history-pin (glm P2-1), receipt-bound concurrency, clock refusals, --test-mode nonce gating"
+    fixed:
+      - finding: "codex P1 — a governing breaker manifest was optional on review dispatches, so #228 was opt-in in practice"
+        reproduction_accepted: >-
+          The adversarial seat reproduced the bypass through this lane's OWN #246 wrapper
+          fixture: run_auto_dispatch supplied neither manifest flag, the fake provider ran,
+          receipts were written, and the wrapper exited 0 after printing
+          CB-GATE=not-enforced. glm called this an acceptable P2 because "the real dispatch
+          path supplies --manifest" — which is the argument for making it REQUIRED. A bound
+          a caller can silently decline is not a bound, and #228/#246 govern every later
+          certification wave, so an opt-in control weakens all of them.
+        resolution: >-
+          FIXED, FAIL-CLOSED. A REVIEW DISPATCH — any invocation declaring --phase or
+          --append-receipt — must name the manifest governing its review-cycle budget.
+          Supplying neither flag is now a usage error (exit 64,
+          CB-GATE=no-governing-manifest) raised before any provider call. The lane's own
+          fixtures no longer demonstrate the bypass: every fixture review dispatch names
+          examples/cb-gate-within-budget.yaml, a real within-budget governing manifest the
+          gate evaluates on every run.
+        carve_out:
+          name: NON-REVIEW-DISPATCH
+          definition: "an invocation declaring NEITHER --phase NOR --append-receipt (wrapper-mechanics fixtures, capability/route probes, non-receipted utility dispatches); labelled CB-GATE=not-applicable"
+          why_narrow: "it has no phase, no round and no receipt, so no review-cycle tuple exists for the #228 budget to bound"
+          unreachable_from_a_review_dispatch: >-
+            Two-step chain with no third door: (1) --append-receipt REQUIRES --phase
+            (pre-existing exit 64, the strict-P3 "no unknown loophole" check);
+            (2) --phase REQUIRES a governing manifest (new exit 64). Therefore no
+            manifestless invocation can emit a strict-P3 lifecycle receipt or record a
+            receipt phase, and strict-P3 boards are receipt-bound (verify-lifecycle.sh),
+            so it cannot occupy a review-board seat. Both legs are asserted as fixture
+            cases 15c and 15d in examples/circuit-breaker-bound-fixture.sh.
+        evidence: >-
+          examples/circuit-breaker-bound-fixture.sh case 15: the manifestless review
+          dispatch is refused with exit 64 and NEITHER marker appears (no provider call,
+          no local binary execution) and no receipt is written; case 15b is the
+          byte-identical control WITH the manifest, which dispatches and produces both
+          markers. Non-vacuity was demonstrated against the pre-correction wrapper from
+          the recorded evidence SHA b1aa367: the corpus FAILS (exit 1) with
+          "manifestless review dispatch was not refused (exit 0)", "reached the provider",
+          "executed the binary locally", and "still produced a receipt".
+      - finding: "codex — the gate sat AFTER the wrapper's local --version/--help capability probe of the CLI binary"
+        resolution: >-
+          FIXED by reordering, judged low-risk and done now rather than deferred. The gate
+          moved from immediately-before invoke_cli_attempt to immediately-before CLI binary
+          resolution, so it precedes EVERY local execution of the provider binary (the
+          --version probe, the claude --help alias probe, the AGY --help/--version/auth
+          status probes, and the R-27 signature gate) as well as the provider round-trip.
+          The block reads only argument-derived values, so nothing it needs is computed
+          later. Proven by a SECOND fixture marker the fake CLI touches on --version/--help:
+          on a blocked dispatch that marker is now absent, and the within-budget control
+          proves the marker does fire when the probe runs.
+        disclosed_consequence: >-
+          The gate's role token is the caller's --lens, which is validated against the
+          intent entry's `role` later (the intent cross-check). A mismatched --lens cannot
+          be used to dodge a tuple-scoped exhaustion — the cross-check refuses the dispatch
+          before any provider call — but the gate itself sees the unvalidated token, and it
+          is the deliverable-wide treadmill bound (always in gate scope) that catches
+          role/family rotation.
+    still_open:
+      - finding: "#246 parent-owned wave"
+        status: >-
+          OPEN — UNCHANGED AND NOT UPGRADED. Both D.2 seats agreed this requirement stays
+          open, is honestly carried, and that #246 MUST NOT be closed on this lane. Nothing
+          in the D.2 correction touches it. Steps i-iv of the mechanism remain
+          UNIMPLEMENTED; only step v (this verifier as a post-facto primitive) exists.
+        d2_refinement: >-
+          codex flagged a sequencing ambiguity in the specified follow-up (step i digested a
+          "declared batch id" while step iii had the parent assign it). The header of
+          scripts/verify-dispatch-wave.sh now specifies an explicit TWO-PHASE binding — the
+          seat digest carries NO batch id; the parent allocates it and each child attests
+          it into its receipt — and adds the target-commit / worktree-identity / freshness
+          binding codex asked for. These are requirements for the open implementation, not
+          claims of shipped behavior.
+
+  # ------------------------------------------------------------------------
+  # PRE-CERTIFICATION GATING ITEMS. Both D.2 seats accepted the residuals
+  # below ONLY as DISCLOSED residuals under this lane's advisory posture
+  # (strict_p3_claim:false, certification HELD). They are recorded here, and
+  # in the verifier headers, so a later certifying wave sees them without
+  # re-deriving them. Under a strict-P3 certifying gate they are BLOCKERS.
+  # ------------------------------------------------------------------------
+  pre_certification_gating_items:
+    posture: >-
+      ADVISORY / provider-limited, NOT strict-P3; strict_p3_claim:false; certification
+      HELD. Under a strict-P3 certifying gate every item below is a BLOCKER.
+    must_not_be_represented_as: >-
+      Evidence suitable for an adversarial or independently certifying boundary. These
+      artifacts are consistency-bound, not tamper-evident, and must not be represented
+      downstream as tamper-evident proof.
+    items:
+      - id: no-tamper-evidence-over-review_rounds
+        item: >-
+          review_rounds carries no signature and no hash chain. Deleting past rounds,
+          raising a declared budget, fabricating a converged cycle (empty
+          preserved_blocker_ids), or naming a manifest that records no history all reduce
+          or defeat the #228 bound. Both D.2 seats independently confirmed the
+          fabricated-convergence case is the ONE surviving defeat of the treadmill bound,
+          and that the verifier cannot distinguish it from genuine convergence.
+        not_addressed_by: >-
+          the D.2 mandatory-manifest correction, which removes SILENT omission (a caller
+          declining to declare any history at all), not manifest dishonesty
+      - id: no-signed-or-anchored-time-source
+        item: >-
+          No externally anchored or signed timestamp exists. Receipt cross-checking raises
+          the cost of forging a wave's timing claim but cannot make it unforgeable; a
+          coordinator that forges ledger AND receipts consistently still passes.
+      - id: unsigned-free-form-override-attribution
+        item: >-
+          human_override.authorized_by is an unsigned free-form string. The grant is now
+          single-tuple, capped and history-pinned, but anyone with manifest write access
+          can author a fresh, differently-attributed override.
+      - id: parent-window-wider-than-reality
+        item: "A parent window WIDER than reality still passes; no parent-side receipt exists to bind it."
+
+  terminal_note: >-
+    External transmission is NOT authorized for this role. Terminal state is
+    local implementation + deterministic local validation + one scoped local
+    commit. strict-P3 is NOT claimed; certification remains HELD.

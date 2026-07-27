@@ -1,0 +1,80 @@
+BLOCKAGE DISCLOSURE — family: gemini | provider: google (via antigravity / agy)
+deliverable_id: wave-1-dispatch-controls
+lane: Wave 1 Lane B — Dispatch Controls (#228, #246)
+affected_phases: B.1, D.2, D.5
+blockage_category: cli_unavailable
+first_observed: 2026-07-24T00:00:00Z (Wave-0 provider-capability preflight)
+re-observed: 2026-07-26T02:40:00Z (Wave-1 Lane B board, pre-dispatch re-check)
+re-observed: 2026-07-26T05:10:00Z (Lane B local lifecycle closeout, this file)
+
+OBSERVED STATE
+--------------
+$ agy --version
+1.0.8
+
+CERTIFYING GATE
+---------------
+The framework requires AGY >= 1.1.1 for a receipt-bearing certifying Gemini
+seat. The constant is declared in scripts/_lib/agy-health.sh:12:
+
+    AGY_PRINT_FILE_REFERENCE_MIN_VERSION='1.1.1'
+
+Observed 1.0.8 < required 1.1.1, therefore the Gemini family CANNOT occupy a
+certifying seat in any round of this board. No dispatch was attempted to this
+family in any of the three rounds; attempting one would produce a
+non-certifying artifact and consume provider budget for no evidence gain.
+
+WHY IT WAS NOT UPGRADED
+-----------------------
+A standing maintainer ruling forbids the upgrade. Recorded 2026-07-17 in
+docs/trackers/post-v2.0.1-sequencing-roadmap.md:
+
+    "Maintainer 2-family ruling (2026-07-17): no AGY upgrade; move forward if
+     Codex and GLM concur."
+
+Maintainer's verbatim words, docs/logs/2026-07-18_merge-pr-235-i122-timeout.md:
+
+    "Not upgrading AGY. Approved to move forward, as long as Codex and GLM
+     concur."
+
+Reaffirmed 2026-07-18 and the gate was HARDENED, not relaxed, on 2026-07-23
+(docs/v2/handoffs/2026-07-23_post-move-6-meta-orchestrator-prompt.md:
+"Never bypass or weaken the gate"). No later decision reverses it.
+
+Additionally, no valid >= 1.1.1 build exists locally at all: the highest
+version on disk is 1.1.0, which is the #198-buggy build that was deliberately
+replaced by the 1.0.8 wrapper. Using it to manufacture a "third family" would
+be a fabricated certifying seat.
+
+CONSEQUENCE FOR THIS BOARD
+--------------------------
+Route-ready non-author families = 2 (codex, glm). Strict-P3 requires >= 3
+distinct non-author families. The quorum was therefore STRUCTURALLY INFEASIBLE
+in every round — B.1, D.2 and D.5 alike — not merely unmet. strict_p3_certified
+is false, no strict_p3_review_complete is or may be emitted, and the board
+outcome is HELD.
+
+This blockage is the SOLE reason the wave-1-dispatch-controls lifecycle runs
+under provider-limited fallback rather than strict-P3. No other family was
+blocked in any round of this board: codex and glm each completed all three of
+their scheduled seats with exit code 0.
+
+WHY IT MATTERS MORE FOR THIS DELIVERABLE THAN FOR AN ORDINARY ONE
+-----------------------------------------------------------------
+Lane B ships the controls that bound FUTURE review cycles (#228's pre-spend
+circuit breaker) and that are supposed to prove FUTURE dispatch-wave
+concurrency (#246). Both terminal seats explicitly ruled that the residual
+trust boundaries they accepted here (no tamper-evidence over review_rounds, no
+anchored time source, unsigned override attribution, and a governing manifest
+that need only be NAMED rather than proven to carry this deliverable's history)
+are acceptable ONLY under this lane's advisory, provider-limited, non-strict-P3
+posture, and are BLOCKERS under a strict-P3 certifying gate. The missing third
+family is therefore not a bookkeeping gap: it is the reason those rulings could
+be made at all.
+
+RE-ADJUDICATION
+---------------
+Queued as re_adjudication_queue[] id `ra-gemini-agy-version-gate`, priority
+`blocking`, with rerun_trigger "AGY >= 1.1.1 provisioned". Replay of the Gemini
+seat across ALL THREE phases (B.1 / D.2 / D.5) against a freshly re-pinned
+target is required before any strict-P3 claim may be made for this deliverable.

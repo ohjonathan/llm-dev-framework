@@ -14,7 +14,7 @@ from pathlib import Path
 
 import yaml
 
-from _fixture_lib import bundle_root, run_expect, sha256_file
+from _fixture_lib import bundle_root, reset_fixture_cb_ledger, run_expect, sha256_file
 
 
 ROOT = bundle_root(__file__)
@@ -535,6 +535,11 @@ exit 2
             "fixture-template",
             "--template-version",
             "1.0.0",
+            # V2-I228 (#228), D.2 board correction: --phase / --append-receipt
+            # make this a REVIEW dispatch, which must name the manifest
+            # governing its review-cycle budget.
+            "--circuit-breaker-manifest",
+            str(ROOT / "examples" / "cb-gate-manifests" / "lifecycle-strict-happy-fixture.yaml"),
         ],
         0,
         "wrapper S6a dispatch appends receipt",
@@ -629,6 +634,11 @@ exit 2
 
 def main() -> int:
     print("::: model-routing-strict-p3-attestation-fixture :::")
+    # V2-I228 (#228) round-3: this fixture dispatches a SYNTHETIC deliverable
+    # against the real adopter root, so its attempts now accrue in the canonical
+    # repository-anchored spend ledger and the second run would be refused on the
+    # round floor. See _fixture_lib.reset_fixture_cb_ledger.
+    reset_fixture_cb_ledger(ROOT, "lifecycle-strict-happy-fixture")
     failures: list[str] = []
     with tempfile.TemporaryDirectory(prefix=".s6a-attestation-", dir=ROOT / "examples") as td:
         tmp_root = Path(td)
@@ -853,6 +863,12 @@ def main() -> int:
             ccr_result,
         )
 
+    # V2-I228 (#228) round-3: leave no canonical spend ledger behind — this
+    # deliverable is fixture scratch, and an untracked ledger in
+    # .llm-dev/circuit-breaker/ would dirty the working tree. Real deliverables
+    # keep theirs: it is committable durable evidence that must survive a fresh
+    # clone, which is why the directory is NOT gitignored.
+    reset_fixture_cb_ledger(ROOT, "lifecycle-strict-happy-fixture")
     if failures:
         print("FAIL model-routing-strict-p3-attestation-fixture:", ", ".join(failures), file=sys.stderr)
         return 1

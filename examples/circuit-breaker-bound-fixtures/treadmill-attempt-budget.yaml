@@ -1,0 +1,28 @@
+# V2-I228 / #228 — attempt budget exhausted (failed / aborted / no-verdict).
+#
+# Only two completed review cycles (under the 3-cycle budget), but the
+# tuple has burned many failed_calls / aborted_calls / no_verdict_attempts.
+# Total attempts = 2 completed + 3 failed + 2 aborted + 2 no-verdict = 9,
+# which is ≥ the default attempt budget (2 × 3 = 6), and the latest round
+# still carries unresolved blockers. The circuit breaker is EXHAUSTED on
+# the ATTEMPT budget BEFORE the next provider spend.
+#
+# Expected: verify-circuit-breaker.sh EXHAUSTED, exit 3,
+#   CB-STATE=exhausted ... reason=attempt-budget
+review_rounds:
+  - phase: "D.2"
+    role: "verifier"
+    family: "gemini"
+    round: 1
+    preserved_blocker_ids: ["D2-1"]
+    failed_calls: 2
+    aborted_calls: 1
+    no_verdict_attempts: 1
+  - phase: "D.2"
+    role: "verifier"
+    family: "gemini"
+    round: 2
+    preserved_blocker_ids: ["D2-2"]
+    failed_calls: 1
+    aborted_calls: 1
+    no_verdict_attempts: 1

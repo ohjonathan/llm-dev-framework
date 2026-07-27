@@ -1,0 +1,396 @@
+manifest_version: "2.1.0"
+id: wave-1-dispatch-controls
+slug: wave-1-dispatch-controls
+
+summary: >-
+  Wave 1 Lane B dispatch controls for #228 (the review circuit breaker was unbounded: an
+  all-new-blocker treadmill could run forever, the budget was not on the provider dispatch
+  path at all, and a human override was renewable, uncapped and unattributable) and #246
+  (dispatch-wave concurrency was a self-declared label rather than a proof). Reviewed by an
+  ADVISORY provider-limited board across B.1 -> D.2 -> D.5 (3 of 3 rounds; hard ceiling; no
+  Round 4) with two route-ready non-author families, codex and glm, every seat running in
+  its OWN detached worktree under the 2026-07-25 per-seat isolation directive. B.1 returned
+  Request changes from both seats; D.2 SPLIT ON SEVERITY over an ungated
+  CB-GATE=not-enforced default (codex P1 with an executable bypass, glm P2 residual) and the
+  meta-orchestrator sided with codex and required the fix; D.5 was terminal with codex
+  Approve, glm Concur and ZERO open findings, glm conceding on the record that its D.2 call
+  had been too lenient. The gemini/AGY family was version-gated below the 1.1.1 certifying
+  gate in every round under a standing maintainer no-upgrade ruling, so strict-P3's
+  >= 3-family quorum was structurally infeasible. strict-P3 is NOT certified; certification
+  is HELD. #228 is closable after merge; #246 REMAINS OPEN.
+
+owners: ["Jonathan Oh"]
+
+# NOTE ON strict_p3_claim: the deliverable-manifest schema sets additionalProperties: false
+# at the root and rejects a literal `strict_p3_claim` key (that key belongs to dispatch
+# INTENT manifests, where all six intents in this board carry strict_p3_claim: false). The
+# schema-sanctioned equivalent here is
+# provider_limited_review_exception.strict_p3_certified, which verify-lifecycle.sh
+# independently requires to be literal false. No strict-P3 claim is made anywhere in this
+# deliverable.
+
+scope:
+  allowed_paths:
+    - "scripts/verify-circuit-breaker.sh"
+    - "scripts/verify-dispatch-wave.sh"
+    - "scripts/dispatch-family-review.sh"
+    - "scripts/verify-all.sh"
+    - "examples/circuit-breaker-bound-fixture.sh"
+    - "examples/circuit-breaker-bound-fixtures/"
+    - "examples/dispatch-wave-fixture.sh"
+    - "examples/dispatch-wave-fixtures/"
+    - "examples/cb-gate-within-budget.yaml"
+    - "manifests/wave-1-dispatch-controls-review-packet.yaml"
+    - "manifests/wave-1-dispatch-controls.yaml"
+    - "review-board/wave-1-dispatch-controls/"
+    - "review-board/wave-1-dispatch-controls/**"
+    - "docs/retros/wave-1-dispatch-controls-retro.md"
+  forbidden_paths:
+    - "scripts/_lib/run_state*"
+    - "scripts/verify-d6-gate.sh"
+    - "scripts/verify-lifecycle.sh"
+    - "scripts/verify-coverage.sh"
+    - "scripts/_lib/route_trust.py"
+    - "scripts/_lib/agy-health.sh"
+    - "manifest/*.schema.yaml"
+
+artifacts:
+  spec: "review-board/wave-1-dispatch-controls/route-readiness.yaml"
+  family_verdict: "review-board/wave-1-dispatch-controls/<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/wave-1-dispatch-controls/<phase>-provider-limited-record.yaml"
+  fix_summary: "review-board/wave-1-dispatch-controls/D.4-fix-summary.md"
+  verification: "review-board/wave-1-dispatch-controls/D.5-<family>-verifier.md"
+  final_approval: "review-board/wave-1-dispatch-controls/final-approval.md"
+  retro: "docs/retros/wave-1-dispatch-controls-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/wave-1-dispatch-controls/lifecycle-receipts.yaml"
+
+# ROUND-2 POST-BOARD CORRECTION (maintainer falsification pass, 2026-07-26) —
+# THIS MANIFEST IS NOW SELF-CONSISTENT WITH ITS OWN DURABLE HISTORY.
+#
+# The out-of-scope item flagged during the round-2 review: this manifest declared
+# NO review_rounds while lifecycle_receipt_inventory_path above holds SIX
+# receipts. That was latent before, because the deliverable manifest is not the
+# governing breaker manifest for any dispatch in this lane. The P1-A fix makes it
+# LOAD-BEARING: the #228 binding now reconciles the manifest-declared canonical
+# receipt inventory as well as the caller-named one, so a manifest that
+# UNDER-REPORTS receipt-proven history refuses with CB-BIND=history-divergence.
+# Verified before this edit: all six seats would have tripped B4.
+#
+# Fixed TRUTHFULLY rather than by relaxing the guard — these are the three rounds
+# the board actually ran, exactly as recorded in ROUND HISTORY at the foot of this
+# file and in review-board/wave-1-dispatch-controls/D.4-fix-summary.md. Each entry
+# is PHASE-ONLY, which is the correct shape here: one round of a phase covers both
+# of its sibling seats (a 2-seat round is one review cycle, not two), and B4 counts
+# a phase-only entry as covering every (role, family) in that phase.
+#
+# preserved_blocker_ids are the findings each round left OPEN at the moment it
+# closed. D.5 is terminal and CONVERGED (both seats recorded zero findings), which
+# is why the deliverable-wide treadmill counter reads clear rather than
+# accumulating: a converged cycle resets the trailing unresolved run to zero.
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids:
+      - codex-B1-P1-1a
+      - codex-B1-P1-1b
+      - codex-B1-P1-1c
+      - codex-B1-P1-2
+      - codex-B1-P1-3
+      - glm-B1-P1-1
+      - glm-B1-P1-2
+  - phase: "D.2"
+    round: 2
+    preserved_blocker_ids:
+      - codex-D2-P1
+  - phase: "D.5"
+    round: 3
+    preserved_blocker_ids: []
+
+authorship:
+  deliverable_author_family: claude
+  deliverable_author_families:
+    - claude
+  structural_orchestrator_families:
+    - claude
+  # The author family claude is excluded from every countable review seat (P3). The
+  # meta-orchestrator dispatched the board as operator but occupied no seat and authored no
+  # verdict; dispatching a review is not occupying the review seat.
+
+fallback_evidence_mode: provider_limited_fallback
+
+model_assignments:
+  - phase: A
+    assignments:
+      claude: spec-author
+  - phase: B.1
+    assignments:
+      codex: peer
+      glm: adversarial
+  - phase: D.2
+    assignments:
+      codex: adversarial
+      glm: alignment
+  - phase: D.5
+    assignments:
+      codex: verifier
+      glm: verifier
+
+harness_blocked_families:
+  - family: gemini
+    provider: google
+    affected_phases: [B.1, D.2, D.5]
+    blockage_category: cli_unavailable
+    blockage_evidence_path: review-board/wave-1-dispatch-controls/blockage-evidence/gemini-agy-version-gated.txt
+    blockage_evidence_sha256: "508b89ebadd6c8b22034ef8f23f36b60791458e3dd0546a22930e8e70915b438"
+    first_observed: "2026-07-24T00:00:00Z"
+    retry_policy: >-
+      Not retried in any round. AGY reports 1.0.8 against a required >= 1.1.1 certifying
+      gate (scripts/_lib/agy-health.sh:12), so a dispatch could not produce a certifying
+      receipt regardless of retries. A standing maintainer ruling of 2026-07-17 forbids the
+      upgrade ("Not upgrading AGY. Approved to move forward, as long as Codex and GLM
+      concur."), reaffirmed 2026-07-18 and hardened 2026-07-23; no valid >= 1.1.1 build
+      exists locally (highest on disk is the #198-buggy 1.1.0).
+    fallback_route: >-
+      No substitute seat. The two remaining route-ready non-author families (codex, glm)
+      each held their own seats in all three rounds; neither stood in for gemini, so the
+      board ran permanently at 2 of the >= 3 distinct non-author families strict-P3
+      requires.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: ra-gemini-agy-version-gate
+
+provider_limited_review_exception:
+  scope: >-
+    The gemini/AGY certifying seat across B.1, D.2 and D.5. Two route-ready non-author
+    families (codex, glm) staffed every other seat and returned countable advisory verdicts
+    in every round; the third distinct non-author family required by strict-P3 was never
+    available in any round. No other family was blocked: codex and glm each completed all
+    three of their scheduled seats with exit code 0.
+  strict_p3_roles_unsatisfied: [peer, alignment, adversarial, verifier]
+  fallback_roles_used: [peer, adversarial, alignment, verifier]
+  evidence_type: product_correctness_evidence
+  strict_p3_certified: false
+  authorization_ref: >-
+    Maintainer authorization 2026-07-25 (external transmission of Wave-1 review material to
+    codex/OpenAI and glm/NeuralWatt for an ADVISORY board with certification HELD), executed
+    under the standing maintainer 2-family ruling of 2026-07-17 recorded at
+    docs/trackers/post-v2.0.1-sequencing-roadmap.md.
+  caveat_text: >-
+    Strict-P3 is NOT certified for this deliverable and cannot be certified from this
+    evidence. Only two distinct non-author families (codex, glm) ever occupied seats; the
+    gemini/AGY family was version-gated at 1.0.8 below the 1.1.1 certifying gate in every
+    round, so the >= 3-family quorum was structurally infeasible. This is provider-limited
+    fallback evidence of product correctness only. It must never be described as strict-P3
+    certified, as external-family review complete, as provider diversity satisfied, or as
+    framework lifecycle complete. Both terminal seats explicitly scoped their approval to
+    this advisory posture and classed the five disclosed residuals (no tamper-evidence over
+    review_rounds, no signed/anchored time source, unsigned free-form override attribution,
+    the manifest-integrity boundary, and a parent window wider than reality) as BLOCKERS
+    under a strict-P3 certifying gate, so these approvals are not portable to a certifying
+    context. Merge, release, closure of #228, and any change to the OPEN state of #246 all
+    remain maintainer-deferred.
+
+re_adjudication_queue:
+  - id: ra-gemini-agy-version-gate
+    artifact_under_judgment: review-board/wave-1-dispatch-controls/D.5-codex-verifier.md
+    blocked_family_ref: gemini
+    reason: >-
+      The gemini/AGY certifying seat was never filled in any round (AGY 1.0.8 < the 1.1.1
+      certifying gate), so strict-P3's >= 3-distinct-non-author-family quorum was never
+      reached and the terminal D.5 concurrence rests on two families only. Every
+      provider_limited_fallback receipt in this deliverable discloses this blockage. It
+      matters more than usual here: this deliverable ships the controls that govern LATER
+      certification waves, and both terminal seats conditioned their acceptance of the
+      residual trust boundaries on this lane NOT being a certifying one.
+    rerun_trigger: "AGY >= 1.1.1 provisioned (genuine build, not the local #198-buggy 1.1.0)"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Re-pin a fresh immutable target, then replay the gemini seat across all three phases:
+      bash scripts/dispatch-family-review.sh --family gemini --expected-cli agy --lens
+      adversarial --phase B.1 --circuit-breaker-manifest <governing manifest> ... ; repeat
+      for D.2 (alignment) and D.5 (verifier), then re-run bash scripts/verify-lifecycle.sh
+      manifests/wave-1-dispatch-controls.yaml --mode strict-p3
+    status: pending
+
+  - id: ra-246-parent-owned-wave-open
+    artifact_under_judgment: review-board/wave-1-dispatch-controls/D.4-fix-summary.md
+    blocked_family_ref: gemini
+    reason: >-
+      #246's parent-owned dispatch-wave construction is UNIMPLEMENTED and this deliverable
+      does not close it. Steps i-iv of the specified mechanism (per-seat normalized intent
+      digests, a parent living outside every seat root that reads them by path, one
+      hash-bound parent ledger, and a pre-flight before the first provider call) remain
+      unbuilt because the wrapper's repo-boundary containment plus mandatory per-seat
+      worktree isolation prevent this lane from truthfully satisfying them; only step v
+      (verify-dispatch-wave.sh as a post-facto parent-callable primitive) exists. This
+      lane's OWN board is a live instance of the gap: all three rounds provably overlapped,
+      but no dispatch_batch_id was recorded and no parent ledger exists, so the overlap had
+      to be established by hand-comparing wrapper timestamps rather than by the verifier
+      this lane ships. Queued so the residual is tracked as evidence debt against the
+      deliverable rather than only as an open GitHub issue. The blocked_family_ref points at
+      gemini because the same missing third family is what keeps this evidence advisory.
+    rerun_trigger: >-
+      "#246 steps i-iv implemented (parent-owned dispatcher + cross-worktree ledger
+      transport + pre-flight before the first provider call), OR a maintainer ruling that
+      per-seat isolation is relaxed"
+    owner: "Jonathan Oh"
+    priority: high
+    expected_rerun_command: >-
+      After implementing the two-phase batch-id binding: bash scripts/verify-dispatch-wave.sh
+      --ledger <parent-authored ledger> --receipts <aggregated inventory> and require exit 0
+      with "CONCURRENT proven ... receipts reconciled" for a real multi-seat board round.
+    status: pending
+
+# V2-I127 advisory falsification loop. The post-board pass for this deliverable was run
+# LOCALLY by the implementation orchestrator against its own closeout evidence and the
+# board's terminal conclusions. NO external round was dispatched and none is claimed: the
+# orchestrator's authority envelope forbids provider dispatch, and the board's 3-round
+# ceiling is spent. These artifacts carry lifecycle_effect: none / evidence_effect: none /
+# strict_p3_evidence: false and confer no authority.
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: review-board/wave-1-dispatch-controls/post-board-falsification-request.md
+    adjudication_path: review-board/wave-1-dispatch-controls/post-board-falsification-adjudication.md
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "#228 bounded circuit breaker + mandatory pre-spend gate fixture (95 assertions incl. the dual-marker must-fire cases 15/16, the round-2 P1-A three-dispatch replay refusal case 17 and the P1-B failed-attempt exhaustion case 18)"
+        command: "bash examples/circuit-breaker-bound-fixture.sh"
+        expect: "exit-0"
+      - name: "#246 dispatch-wave receipt-bound concurrency fixture (34 assertions incl. false-concurrency and non-advancing-clock refusals, one-to-one receipt reconciliation, and the round-2 P1-C per-field receipt-completeness must-refuse set)"
+        command: "bash examples/dispatch-wave-fixture.sh"
+        expect: "exit-0"
+  - phase: "D.5"
+    checks:
+      - name: "provider-limited fallback lifecycle verifier emits provider_limited_fallback_complete"
+        command: "bash scripts/verify-lifecycle.sh manifests/wave-1-dispatch-controls.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: >-
+      The #228 bounded-breaker fixture passes at the reviewed head: an exhausted history
+      blocks the dispatch with CB-GATE=blocked and no provider marker, a manifestless review
+      dispatch is refused with exit 64 / CB-GATE=no-governing-manifest with NEITHER the
+      local-probe marker nor the provider marker and no receipt written, and the
+      byte-identical governed control reaches both.
+    verification:
+      command: "bash examples/circuit-breaker-bound-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: >-
+      The #246 dispatch-wave fixture passes at the reviewed head: a concurrent claim
+      requires --receipts plus per-child capture_id plus receipt backing, false concurrency
+      and non-advancing/zero-duration child windows are refused, and batch-id collision,
+      seat mismatch and parent-window violations all fire.
+    verification:
+      command: "bash examples/dispatch-wave-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: >-
+      The full self-conformance suite passes at the reviewed head with live probes gated off
+      (LLM_DEV_VERIFY_LIVE_PROBES unset).
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: >-
+      The cumulative delta touches exactly 48 files and no forbidden path — no run-state,
+      receipt-schema, trust-tier, route-attestation, certification, lifecycle-verifier or
+      schema-version change.
+    verification:
+      command: "test \"$(git diff --name-only 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a 68b41d53e8e91059868f680b0f114a7d09befd11 | wc -l | tr -d ' ')\" = 48"
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: >-
+      The lifecycle receipt inventory carries exactly the six executed seats (B.1 codex
+      peer + glm adversarial; D.2 codex adversarial + glm alignment; D.5 codex verifier +
+      glm verifier), one per (phase, role, family) tuple declared in model_assignments.
+    verification:
+      command: "test \"$(grep -c '^  - run_id:' review-board/wave-1-dispatch-controls/lifecycle-receipts.yaml)\" = 6"
+      expect: "exit-0"
+  - id: G-verdict-presence-1
+    category: verdict-presence
+    description: >-
+      The board-outcome record exists and states HELD, and the terminal D.5 verdict artifact
+      is present and F35 verdict-shaped.
+    verification:
+      command: "grep -q 'board_outcome: HELD' review-board/wave-1-dispatch-controls/route-readiness.yaml && bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-dispatch-controls/D.5-codex-verifier.md"
+      expect: "exit-0"
+  - id: G-blocker-closure-1
+    category: blocker-closure
+    description: >-
+      Every board finding is discharged at the terminal head: the 15 B.1 findings closed or
+      explicitly re-scoped in fix pass 1, the single D.2 P1 closed fail-closed in fix pass
+      2, and BOTH terminal D.5 seats recording zero findings.
+    verification:
+      command: "test \"$(grep -c 'findings: \\[\\]' review-board/wave-1-dispatch-controls/D.5-provider-limited-record.yaml)\" -ge 2"
+      expect: "exit-0"
+  - id: G-branch-1
+    category: branch
+    description: >-
+      The provider-limited fallback lifecycle verifier exits 0 with status
+      provider_limited_fallback_complete (NOT review_pending, NOT strict_p3_review_complete),
+      and template frontmatter remains consistent.
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifests/wave-1-dispatch-controls.yaml --mode provider-limited-fallback && bash scripts/verify-frontmatter.sh"
+      expect: "exit-0"
+
+merge_authority:
+  mode: recommendation_only
+  # Merge, push, PR, tag/release, closure of #228 and any change to the OPEN state of #246
+  # are all maintainer-deferred. The advisory board's terminal concurrence is a
+  # recommendation only: it does not certify strict-P3 and confers no merge authority. A
+  # future merge requires the repository-recognized explicit grant for the exact PR.
+
+# ROUND HISTORY
+# Three rounds against a hard ceiling of three; there is never a Round 4. Every round
+# reviewed a CUMULATIVE target — the lane commit merged onto the post-board Lane A head
+# 55d6cf5 — so the board saw the corrected route/verdict-extraction substrate its own
+# artifacts depend on (A -> B integration order); Lane C was excluded and held.
+#
+# B.1 @ 31a5417 (lane 63b3ea3): 2 of 3 countable. codex/peer Request changes (3 P1 + 2 P2),
+# glm/adversarial Request changes (2 P1 + 5 P2 + 3 P3). Both converged on two structural
+# findings: the #228 budget was not on the provider dispatch path at all (zero breaker
+# references in the wrapper), and #246's parent-owned wave was not delivered. Seats
+# overlapped (codex 02:40:59Z-02:45:57Z, glm 02:41:08Z-02:46:39Z).
+#
+# D.2 @ 45acba3 (lane b1aa367): 2 of 3 countable and a SEVERITY SPLIT. codex/adversarial
+# Request changes on one P1 — a governing breaker manifest was OPTIONAL, so a review
+# dispatch could print CB-GATE=not-enforced and spend anyway; the seat reproduced the bypass
+# through Lane B's OWN run_auto_dispatch fixture. glm/alignment Concur, rating the same
+# defect an acceptable P2 residual because "the real dispatch path supplies --manifest". The
+# meta-orchestrator sided with codex and REQUIRED the fix: a bound a caller can silently
+# decline is not a bound, and #228/#246 govern every later certification wave. Seats
+# overlapped (codex 03:39:19Z-03:43:48Z, glm 03:39:29Z-03:45:26Z).
+#
+# D.5 @ 39b68a0 (lane 68b41d5), terminal: 2 of 3 countable — codex Approve, glm Concur, ZERO
+# findings. glm CONCEDED its D.2 call: "my D.2 call was too lenient... P1 was the correct
+# severity and the meta-orchestrator was right to require the fix." The corrected
+# fail-closed gate then required --circuit-breaker-manifest for the D.5 dispatch ITSELF, so
+# the fix constrained the orchestrator dispatching it. Seats overlapped, glm nested inside
+# codex (codex 04:40:17Z-04:44:52Z, glm 04:40:26Z-04:44:02Z).
+#
+# CONCURRENCY ATTESTATION GAP (recorded, not patched). All three rounds provably overlapped,
+# but no receipt carries a dispatch_batch_id and no parent-authored wave ledger exists, so
+# the overlap is established by hand-comparing wrapper-owned timestamps rather than by
+# verify-dispatch-wave.sh — the very primitive this lane ships. Under mandatory per-seat
+# worktree isolation each receipt sits inside its own seat's adopter root, and the
+# cross-worktree transport a parent would need is exactly what #246 leaves UNIMPLEMENTED.
+# This board is therefore a live instance of the gap it documents; see
+# re_adjudication_queue[ra-246-parent-owned-wave-open].
+#
+# ISSUE DISPOSITION. #228 is closable AFTER merge: the pre-spend bound is fail-closed and
+# mandatory and both terminal seats probed for a bypass and found none. #246 REMAINS OPEN —
+# parent-owned dispatch-wave construction is unimplemented because the repo-boundary /
+# per-seat-isolation constraint prevents this lane from truthfully satisfying it; steps i-iv
+# stay UNIMPLEMENTED. No artifact of this deliverable carries a GitHub closing
+# keyword bound to issue 246.

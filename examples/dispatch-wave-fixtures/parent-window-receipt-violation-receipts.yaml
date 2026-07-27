@@ -1,0 +1,25 @@
+# V2-I246 / #246 — receipts side of parent-window-receipt-violation.yaml.
+#
+# The first two receipts match the ledger's declared children exactly. The
+# third ran under the SAME batch id until 00:00:40 — outside the parent window
+# the ledger declares — and carries no capture_id, so per-capture
+# reconciliation skips it. Only the parent-window-vs-receipts envelope sees it.
+receipts:
+  - dispatch_batch_id: "wave-pwrv-B.1-r1-20260724T000000Z-pw1234"
+    capture_id: "pwrv-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-pwrv-B.1-r1-20260724T000000Z-pw1234"
+    capture_id: "pwrv-B.1-adv"
+    role: adversarial
+    family: gemini
+    started_at: "2026-07-24T00:00:21Z"
+    ended_at: "2026-07-24T00:00:25Z"
+  - dispatch_batch_id: "wave-pwrv-B.1-r1-20260724T000000Z-pw1234"
+    capture_id: ""
+    role: verifier
+    family: codex
+    started_at: "2026-07-24T00:00:26Z"
+    ended_at: "2026-07-24T00:00:40Z"

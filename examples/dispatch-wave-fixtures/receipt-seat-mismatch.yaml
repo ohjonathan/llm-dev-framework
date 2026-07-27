@@ -1,0 +1,32 @@
+# V2-I246 / #246 — MUST-FIRE: the receipt attests a DIFFERENT SEAT than the
+# ledger declares for the same capture id.
+#
+# Post-board correction (maintainer falsification pass, 2026-07-26, P1-B). The
+# maintainer required the ledger-to-receipt match to be exact "including batch
+# id, role, family, and timestamps". The pre-correction reconciliation compared
+# ONLY batch id (by grouping), capture id, and the two timestamps — role and
+# family were carried in both artifacts and never checked. So a receipt written
+# by the peer/claude-sonnet seat could certify a child the ledger declares as
+# adversarial/gemini, letting a wave claim a seat (and therefore a family, which
+# is what the strict-P3 distinct-non-author-family quorum counts) that no
+# receipt actually evidences.
+#
+# Reconciled against receipts-recon-ledger.yaml, whose `recon-B.1-adv` child is
+# declared adversarial/gemini. Here that capture's receipt says peer/codex.
+# Every other field — batch id, capture id, started_at, ended_at — agrees, so
+# this fixture isolates the role/family branch specifically.
+#
+# Expected: exit 3, `wave-receipt-seat-mismatch`.
+receipts:
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-adv"
+    role: peer
+    family: codex
+    started_at: "2026-07-24T00:00:10Z"
+    ended_at: "2026-07-24T00:00:30Z"

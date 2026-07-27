@@ -1,0 +1,28 @@
+# V2-I246 / #246 — one-seat-retry MISUSED to hide a multi-seat wave.
+#
+# Declared one-seat-retry but two DIFFERENT seats appear — the label is being
+# used to skip the concurrency/sequential attestation for what is really a
+# multi-seat wave.
+#
+# Expected: exit 3, "one-seat-retry-multi-seat".
+dispatch_waves:
+  - dispatch_batch_id: "wave-demo-D.5-r2-20260724T020000Z-badretry"
+    phase: "D.5"
+    declared_execution_state: one-seat-retry
+    expected_seats:
+      - {role: verifier, family: gemini}
+      - {role: verifier, family: codex}
+    parent:
+      started_at: "2026-07-24T02:00:00Z"
+      ended_at: "2026-07-24T02:03:00Z"
+    children:
+      - capture_id: "demo-D.5-gemini"
+        role: verifier
+        family: gemini
+        started_at: "2026-07-24T02:00:00Z"
+        ended_at: "2026-07-24T02:00:30Z"
+      - capture_id: "demo-D.5-codex"
+        role: verifier
+        family: codex
+        started_at: "2026-07-24T02:02:00Z"
+        ended_at: "2026-07-24T02:02:40Z"

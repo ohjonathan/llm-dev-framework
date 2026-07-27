@@ -1,0 +1,25 @@
+# V2-I246 / #246 — receipts that do NOT reconcile with receipts-recon-ledger.
+#
+# The peer receipt matches, but a THIRD receipt (capture recon-B.1-ghost) is
+# present under the same batch id without any declared child — evidence of a
+# seat that ran but was omitted from the wave ledger. Expected: exit 3,
+# "wave-receipt-reconciliation".
+receipts:
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-peer"
+    role: peer
+    family: claude-sonnet
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:20Z"
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-adv"
+    role: adversarial
+    family: gemini
+    started_at: "2026-07-24T00:00:10Z"
+    ended_at: "2026-07-24T00:00:30Z"
+  - dispatch_batch_id: "wave-recon-B.1-r1-20260724T000000Z-xyz789"
+    capture_id: "recon-B.1-ghost"
+    role: peer
+    family: codex
+    started_at: "2026-07-24T00:00:00Z"
+    ended_at: "2026-07-24T00:00:18Z"

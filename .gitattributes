@@ -40,6 +40,20 @@ review-board/**/*.yaml -whitespace
 review-board/**/*.yaml text=auto
 review-board/**/*-transcripts/* -whitespace
 review-board/**/*-transcripts/* text=auto
+# ARCHIVAL REVIEWED-INPUT CAPTURES — BOTH-SIDES MERGE RESOLUTION.
+#
+# Wave-1 Lane A (#258, wave-1-route-reliability, correction P2-A) and Wave-1
+# Lane B (#259, wave-1-dispatch-controls, correction P2-B) independently added an
+# exemption for `review-board/**/reviewed-input-*.diff`. The two lanes wrote the
+# SAME FOUR PATTERN LINES below and differed only in the rationale comment, so
+# this merge keeps BOTH rationales and the single shared pattern set: the union
+# of the two lanes' required patterns IS those four lines, and neither lane's
+# exemption is dropped or narrowed by the other. Verified after the merge by
+# re-running both lanes' ranged hygiene checks (`git diff --check <base>..HEAD`).
+# Do not delete either rationale block: each names the receipt field and the
+# board row that make its own lane's captures load-bearing.
+#
+# --- Lane A rationale (#258, P2-A) ---------------------------------------
 # Archival reviewed-input captures (review-board/<deliverable>/reviewed-input-
 # <sha>.diff). These are VERBATIM `git diff` output for the exact commit range a
 # board seat reviewed, so their bytes are the evidence — rewriting whitespace
@@ -49,6 +63,23 @@ review-board/**/*-transcripts/* text=auto
 # `git diff --check` on a clean checkout passed trivially. Post-board correction
 # P2-A extends the exemption to the capture extension rather than editing the
 # captured bytes.
+#
+# --- Lane B rationale (#259, P2-B) ---------------------------------------
+# ARCHIVAL REVIEWED-INPUT CAPTURES (post-board correction, maintainer
+# falsification pass 2026-07-26, P2-B). `review-board/<deliverable>/
+# reviewed-input-<target>.diff` is the verbatim `git diff <base> <target>`
+# actually placed before each review seat, and its SHA-256 is recorded as
+# `input_artifact_sha256` in that seat's lifecycle receipt (see D.6 row 18).
+# A captured diff necessarily reproduces the source's own blank context lines
+# as "+ " — so a strict `git diff --check` over the committed range flags it —
+# and the bytes MUST NOT be rewritten to silence that, because rewriting them
+# would break the hash binding and destroy the evidence that the seats read
+# these exact bytes. This is the same reasoning that already exempts .raw/
+# transcripts and .prompts/ above, applied to the one capture extension those
+# patterns do not reach. The exemption is deliberately narrow: only *.diff, only
+# under review-board/, so ordinary source whitespace is still caught.
+#
+# --- The shared pattern set required by BOTH lanes -----------------------
 review-board/*.diff -whitespace
 review-board/*.diff text=auto
 review-board/**/*.diff -whitespace

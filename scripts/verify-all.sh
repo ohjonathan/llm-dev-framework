@@ -2137,6 +2137,57 @@ else
 fi
 echo
 
+# V2-I228 (#228): bounded circuit breaker. Drives verify-circuit-breaker.sh
+# over a must-fire/must-pass corpus proving an UNBOUNDED new-blocker treadmill
+# is detected and halts (exit 3) instead of silently "converging"; new blocker
+# IDs cannot reset the review-cycle/attempt budgets; and exactly one narrow,
+# attributable, non-renewing human override extends the budget once.
+#
+# B.1 board corrections also covered here: rotating phase (B.1→B.2→D.2→D.5→
+# E.1) or role/family no longer resets the budget (treadmill bound); the
+# override is single-tuple, capped and self-retiring; and the bound is
+# PRE-SPEND — the corpus drives the real dispatch wrapper provider-free and
+# asserts that an exhausted manifest blocks the dispatch with the provider
+# binary never executed, with a within-budget control proving that assertion
+# is meaningful.
+#
+# D.2 board corrections (case 15): a governing breaker manifest is MANDATORY
+# on a review dispatch — the corpus asserts that a review dispatch naming none
+# is refused (exit 64, CB-GATE=no-governing-manifest) with NO provider call,
+# NO local execution of the binary and no receipt written; that the
+# byte-identical invocation WITH a manifest dispatches; and that the single
+# NON-REVIEW-DISPATCH carve-out cannot emit a strict-P3 receipt. It also
+# asserts the gate now precedes the LOCAL --version/--help capability probe,
+# via a second marker the fake CLI touches on those flags.
+echo "::: circuit-breaker-bound-fixture.sh (V2-I228) :::"
+if bash "$bundle/examples/circuit-breaker-bound-fixture.sh"; then
+  :
+else
+  failed+=("circuit-breaker-bound-fixture.sh")
+fi
+echo
+
+# V2-I246 (#246): concurrency-by-construction. Drives verify-dispatch-wave.sh
+# over a wave-ledger corpus (a claimed concurrent wave that actually overlapped
+# passes; a label-only claim fires; batch-id collision / seat-mismatch /
+# parent-window / receipt reconciliation gaps fire) AND drives the real
+# dispatch-family-review.sh (provider-free) to prove separate sequential
+# invocations no longer share an auto dispatch_batch_id.
+#
+# B.1 board corrections also covered here: a `concurrent` claim is refused
+# unless it is receipt-bound; identical / zero-duration ("clock did not
+# advance") windows are refused as proof of overlap; the parent window is
+# cross-checked against receipt-derived timestamps; and the fixture-only wave
+# nonce seam is refused outside --test-mode, so it can no longer silently
+# reproduce the collision #246 removes.
+echo "::: dispatch-wave-fixture.sh (V2-I246) :::"
+if bash "$bundle/examples/dispatch-wave-fixture.sh"; then
+  :
+else
+  failed+=("dispatch-wave-fixture.sh")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

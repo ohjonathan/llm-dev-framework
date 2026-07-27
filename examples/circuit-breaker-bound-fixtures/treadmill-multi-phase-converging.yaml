@@ -1,0 +1,63 @@
+# V2-I228 / #228 — the treadmill bound must NOT punish legitimate multi-phase
+# progress (non-vacuity control for treadmill-phase-rotation.yaml).
+#
+# Same five phases, same seat, MORE recorded rounds than the rotation
+# fixture — but each phase CONVERGES (a round with zero preserved blockers)
+# before the next one opens. A converged review cycle resets the trailing
+# unresolved streak, so the treadmill counter never accumulates: the deepest
+# streak here is 1. The B.1 adversarial seat's judgment that "a phase
+# boundary is legitimately a different review" is preserved exactly — what
+# is no longer legitimate is crossing a phase boundary WITHOUT converging,
+# which is the rotation signature.
+#
+# This is also the guard's discrimination proof: if the treadmill bound
+# simply counted rounds deliverable-wide it would fire here (9 rounds ≥ 3)
+# and block a healthy review. It does not.
+#
+# Expected: verify-circuit-breaker.sh exit 0, "treadmill clear".
+review_rounds:
+  - phase: "B.1"
+    role: "peer"
+    family: "codex"
+    round: 1
+    preserved_blocker_ids: ["B1-1", "B1-2"]
+  - phase: "B.1"
+    role: "peer"
+    family: "codex"
+    round: 2
+    preserved_blocker_ids: []
+  - phase: "B.2"
+    role: "peer"
+    family: "codex"
+    round: 1
+    preserved_blocker_ids: ["B2-1"]
+  - phase: "B.2"
+    role: "peer"
+    family: "codex"
+    round: 2
+    preserved_blocker_ids: []
+  - phase: "D.2"
+    role: "peer"
+    family: "codex"
+    round: 1
+    preserved_blocker_ids: ["D2-1"]
+  - phase: "D.2"
+    role: "peer"
+    family: "codex"
+    round: 2
+    preserved_blocker_ids: []
+  - phase: "D.5"
+    role: "peer"
+    family: "codex"
+    round: 1
+    preserved_blocker_ids: ["D5-1"]
+  - phase: "D.5"
+    role: "peer"
+    family: "codex"
+    round: 2
+    preserved_blocker_ids: []
+  - phase: "E.1"
+    role: "peer"
+    family: "codex"
+    round: 1
+    preserved_blocker_ids: []
