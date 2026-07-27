@@ -1015,8 +1015,17 @@ and the outcome stamp still leaves the row counted as an attempt but not as a
 completed round. The repo-wide enforcement lock serializes gate transactions for
 *different* deliverables in one repository — a bounded critical section that
 excludes every provider round-trip. `review_rounds` remain unsigned. And
-`verify-shellcheck.sh` **exits 2 (skip)** on this host because the binary is
-absent: recorded as a skip, never as a pass.
+And a genuinely useful outcome rather than a residual: `verify-shellcheck.sh` had
+soft-skipped at exit 2 for three rounds because shellcheck was not installed, so the
+"must exit 0" requirement rested on a premise no code change could satisfy —
+`verify-all.sh` counts exit 2 as *skipped*, not *failed*. With shellcheck 0.11.0
+installed it exits **0** here (`102 scripts clean at severity=warning`), and it exits
+**1** at head `cedf47a` with exactly three warning-level findings: SC2034 for the
+unused `here`, and SC2128 + SC2178 for the `gov` array/scalar collision. **The two
+items filed as "mechanical" were the entire lint delta.** The lesson is that a linter
+held in a permanent soft-skip is not a gate, and a soft-skip that nobody re-tests is
+indistinguishable from a pass in every summary that quotes it — which is exactly how
+two real warnings survived three review rounds.
 
 ## Carry-forward (open items)
 

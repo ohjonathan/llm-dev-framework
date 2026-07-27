@@ -162,7 +162,7 @@ executed locally with `LLM_DEV_VERIFY_LIVE_PROBES` unset. No
 | 46 | ROUND-4 POST-BOARD R4-P1-2 — SHARED ENFORCEMENT STATE IS SEPARATED FROM THE COMMITTABLE EVIDENCE MIRROR, so two protocol-compliant detached worktrees at one SHA share one budget. Round 3 anchored the only ledger at `<adopter root>/.llm-dev/circuit-breaker/<id>.yaml`, and because the mandatory per-seat isolation protocol makes every worktree its own adopter root, the maintainer got ONE attempt in worktree A and ZERO in worktree B at the same commit. Enforcement now lives at `<git common dir>/llm-dev-circuit-breaker/<id>.yaml` — `git rev-parse --git-common-dir` is identical in every worktree of a repository — accepted only when `git rev-parse --show-toplevel` proves the adopter root IS a worktree top, with NO caller flag and NO environment override; the evidence mirror stays in-tree and committable; the budget is the UNION of both surfaces plus receipts plus the result ledger, so neither being empty can lower the count and no caller can choose the emptier surface; and `load_verified` REQUIRES `ledger_role` to name the surface it was read from. Fixture case 23 builds TWO REAL `git worktree add --detach` worktrees at one SHA with `attempt_budget: 1` and admits EXACTLY ONE provider call across both: 23b refuses B on the round floor (it reads a completed round written by another worktree) and 23c — the leg that isolates the attempt budget by making A FAIL so no completed round exists — refuses B on `reason=attempt-budget scope=durable-attempts`, both with B provider and local-probe markers absent and no receipt. Case 23e is the control: the byte-identical failing pair at `attempt_budget: 2` sees BOTH worktrees reach the provider and both claims land in ONE shared file. | PASSED | test-pass | `bash examples/circuit-breaker-bound-fixture.sh` |
 | 47 | ROUND-4 POST-BOARD R4-P1-3 — A ZERO-PROVIDER REFUSAL CONSUMES NO BUDGET. Round 3 placed the claim above pure CLI resolution and above every later usage check and disclosed the consequence as fail-closed; charging attempt budget for a refusal that reached no provider and no capability probe is a denial-of-budget surface, so that trade is reversed. Every side-effect-free validation and executable-resolution check now runs BEFORE the transaction (usage checks, the governing-manifest requirement, manifest readability, CLI binary resolution, provider-stem and allowlist guards, the intent cross-check, fallback-chain extraction, prompt-mode resolution and binding, `--model auto` resolution, the wrapper-owned runtime roots) and the atomic gate-and-claim runs immediately before the FIRST provider binary execution — the AGY `--help`/`auth status` preflight was moved down with it, because that preflight executes the provider binary. Fixture case 24 at `attempt_budget: 1` repeats three refusal classes THREE TIMES EACH — missing binary (exit 2), non-allowlisted provider stem (exit 1), and a later artifact-path refusal caught by the intent cross-check (exit 1) — and asserts after every one of the nine that NO ledger exists at all and no provider marker appeared; then 24d shows the following VALID dispatch still reaching the provider and consuming EXACTLY ONE attempt, and 24e shows the next valid dispatch refused, so the budget was enforced rather than merely unspent. | PASSED | test-pass | `bash examples/circuit-breaker-bound-fixture.sh` |
 | 48 | ROUND-4 REPEAT-RUN EVIDENCE for the concurrency fix — a single pass is not evidence for a concurrency claim, and the round-3 notes themselves recorded a race iteration passing by luck. Cases 20 and 21 were extracted VERBATIM into a focused harness and run 12 times: 12/12 runs green with 0 failures, comprising 36 independent barrier-synchronized two-invocation races (12 runs x `race_iters=3`) carrying 108 race assertions, 12 `20e` non-vacuity controls, and 12 concurrent-finalization runs carrying 84 assertions. No `.tmp` collision and no lost outcome stamp occurred in any run. The reproduction command below runs the full fixture, which contains both cases; the 12x tally is recorded in D.4 section 9d. | PASSED | test-pass | `for i in 1 2 3 4 5 6 7 8 9 10; do bash examples/circuit-breaker-bound-fixture.sh \|\| exit 1; done` |
-| 49 | ROUND-4 MECHANICAL GATE ITEMS and the HONEST shellcheck exit code. The assigned-and-never-read `here` in `scripts/verify-dispatch-wave.sh` is removed and the race fixture scalar `gov` is renamed `gov_manifest` so it no longer collides with the `local -a gov` array of the same name in `run_gated`. `bash scripts/verify-shellcheck.sh` EXITS 2 (skip) on this host because the shellcheck binary is absent; no system package was installed and the skip is NOT represented as a pass anywhere in this deliverable. This row therefore asserts the two mechanical edits, not a shellcheck pass. | PASSED | grep-empty | `! grep -qn "^here=" scripts/verify-dispatch-wave.sh && ! grep -qn 'local repo="\$1" idx="\$2" gov="\$3"' examples/circuit-breaker-bound-fixture.sh` |
+| 49 | ROUND-4 MECHANICAL GATE ITEMS — and shellcheck, now a REAL gate, proves they were not cosmetic. The assigned-and-never-read `here` in `scripts/verify-dispatch-wave.sh` is removed and the race fixture scalar `gov` is renamed `gov_manifest` so it no longer collides with the `local -a gov` array of the same name in `run_gated`. shellcheck was absent for rounds 1-3, so `verify-shellcheck.sh` soft-skipped at exit 2 and these two defects survived three review rounds unseen; with shellcheck 0.11.0 installed the verifier exits 0 here at `102 scripts clean at severity=warning`, and exits 1 at head `cedf47a` with exactly three warning-level findings — SC2034 at `verify-dispatch-wave.sh:155` and SC2128 + SC2178 at `circuit-breaker-bound-fixture.sh:1016,1034` — i.e. precisely these two items and nothing else. No pre-existing warning outside this lane was touched. | PASSED | command-exit-0 | `bash scripts/verify-shellcheck.sh` |
 
 ## Category coverage
 
@@ -272,10 +272,11 @@ B.1's seats did not overlap; the wrapper evidence contradicts that and the
 wrapper evidence is what this gate follows (`correction_to_orchestrator_brief`
 in `B.1-provider-limited-record.yaml`).
 
-**Row 3 run history and flake disclosure (all four runs, not only the green
-ones).** `bash scripts/verify-all.sh` was run four times on this host during
-D.6. Three exited 0 with `verify-all: PASSED (skipped: verify-shellcheck.sh
-model-routing-neuralwatt-opencode-live-probe.py)`; one exited non-zero.
+**Row 3 run history and flake disclosure (every run, not only the green ones).**
+`bash scripts/verify-all.sh` was run four times on this host during D.6 — three
+exited 0 with `verify-all: PASSED (skipped: verify-shellcheck.sh
+model-routing-neuralwatt-opencode-live-probe.py)` and one exited non-zero — plus
+one further run on the round-4 corrected head, recorded as run 5.
 
 | Run | Tree state | Result | Host load (1-min) |
 |---|---|---|---|
@@ -283,6 +284,7 @@ model-routing-neuralwatt-opencode-live-probe.py)`; one exited non-zero.
 | 2 | all closeout artifacts present, untracked | PASSED, exit 0 | moderate |
 | 3 | **committed** (`bc3cc07`) | **FAILED, `verify-all: FAILED: dispatch-timeout-fixture.sh`** | ~29.8 |
 | 4 | **committed** (`bc3cc07`) | PASSED, exit 0 | ~11.7 |
+| 5 | **committed, round-4 head** — first run in which `verify-shellcheck.sh` actually LINTS rather than soft-skipping | see the round-4 result recorded in D.4 §9d | moderate |
 
 Run 3's single failing assertion was `dispatch-timeout-fixture.sh` case E
 (`FAIL E helper-signal: rc=1 (want 143) survivor=YES marker=no`), caused by
@@ -313,10 +315,17 @@ than filtered out. A maintainer re-running `verify-all.sh` on a busy host
 should expect this class of timing failure and re-run the named fixture
 standalone before treating it as a real regression.
 
-Two skips are disclosed rather than counted as passes in every green run:
-`shellcheck` is not installed on this host, and the NeuralWatt live probe is
-opt-in and stayed off because `LLM_DEV_VERIFY_LIVE_PROBES` is unset. Neither
-skip is a failure and neither is claimed as coverage.
+**Skips, and the one that stopped being a skip in round 4.** Runs 1-4 above both
+skipped `verify-shellcheck.sh` (shellcheck was not installed) and
+`model-routing-neuralwatt-opencode-live-probe.py` (opt-in, `LLM_DEV_VERIFY_LIVE_PROBES`
+unset), and both were disclosed rather than counted as passes. **`shellcheck` 0.11.0
+was installed on this host during the round-4 corrections**, so `verify-shellcheck.sh`
+is no longer skipped by the harness and is reported at its real exit code — **0**,
+`102 scripts clean at severity=warning` (row 49). That also retro-explains a real
+gap: `verify-all.sh` counts exit 2 as *skipped* rather than *failed*, so a linter
+sitting in a permanent soft-skip caught nothing for three rounds — and the two
+warning-level findings it would have raised (row 49) survived all three. The
+NeuralWatt live probe remains an opt-in skip and is still not claimed as coverage.
 
 ## Failure diagnosis
 
