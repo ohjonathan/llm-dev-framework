@@ -1,0 +1,36 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-invalid-class/review-board
+dispatches:
+- dispatch_id: gemini-advisory-failed
+  family: gemini
+  role: r10-attestor
+  review_mode: focused-adversarial
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-invalid-class/review-board/bad.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  advisory_only: true
+  advisory_reason: Phase-3 contaminated wrapper artifact retained for audit only.
+  superseded_by_dispatch_id: gemini-clean-superseder
+  status: completed
+  supersession_mode: cross_family_substitution
+  provider_failure_class: provider_oops
+  substitution_authority: docs/logs/2026-05-10_support-cross-family-provider-substitution.md
+  substitution_reason: Dispatch gemini-advisory-failed hit provider failure on 2026-05-10;
+    single replacement authorized.
+  substitution_scope: single_dispatch
+- dispatch_id: gemini-clean-superseder
+  family: claude
+  role: r10-attestor
+  review_mode: focused-adversarial
+  expected_provider: claude
+  expected_cli: claude
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-invalid-class/review-board/clean.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  status: completed
+  substituted_for_dispatch_id: gemini-advisory-failed
+  failed_dispatch_ids:
+  - gemini-advisory-failed

@@ -1,0 +1,113 @@
+results:
+- dispatch_id: gemini-advisory-failed
+  family: gemini
+  role: r10-attestor
+  execution_provider: gemini
+  execution_cli: gemini
+  resolved_executable: /opt/homebrew/bin/gemini
+  resolved_executable_realpath: /opt/homebrew/bin/gemini
+  cli_version: gemini fixture
+  provider_probe_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) provider fixture model probe
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - gemini
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/.prompts/bad.md
+  prompt_sha256: sha256:c8aa4632e4cfbdfd7f47ef3928b4b4db0a661224050787bdfe22d07349c45940
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-04-27T05:00:00Z'
+  ended_at: '2026-04-27T05:00:01Z'
+  raw_output_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/.raw/bad.raw.txt
+  raw_output_hash: sha256:d2b7219a95f92eafca4dbc2fcb6f8631ea3179fe9b59735d7ad9a478363d7d30
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 1
+  artifact_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/bad.md
+  artifact_sha256: sha256:d2b7219a95f92eafca4dbc2fcb6f8631ea3179fe9b59735d7ad9a478363d7d30
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 1
+    started_at: '2026-04-27T05:00:00Z'
+    ended_at: '2026-04-27T05:00:01Z'
+    detected_429: true
+    stderr_tail_200: 'RESOURCE_EXHAUSTED: 429 quota exceeded'
+    stdout_substantive: false
+  fallback_reason: 429_no_fallback_models
+  wrapper_429_classification: failed-nonzero
+  artifact_source: raw_stdout
+  artifact_write_conflict: true
+  artifact_prewrite_sha256: null
+- dispatch_id: gemini-clean-superseder
+  family: claude
+  role: r10-attestor
+  execution_provider: claude
+  execution_cli: claude
+  resolved_executable: /opt/homebrew/bin/claude
+  resolved_executable_realpath: /opt/homebrew/bin/claude
+  cli_version: claude fixture
+  provider_probe_hash: sha256:0000000000000000000000000000000000000000000000000000000000000000
+  model_id: auto
+  resolved_model: cli-default-unknown
+  model_probe_command: (post-dispatch) provider fixture model probe
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-best-effort
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - claude
+  - -p
+  - <prompt-body-redacted>
+  prompt_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/.prompts/clean.md
+  prompt_sha256: sha256:32db80e08abe8d541bca78f7f41f0559ffd8e52eb20395296586e953700a01d6
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-04-27T05:00:00Z'
+  ended_at: '2026-04-27T05:00:01Z'
+  raw_output_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/.raw/clean.raw.txt
+  raw_output_hash: sha256:b064d7868537d29bac3f0e0fd94980da712b57490ba30baab51422d74e1dc07a
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: .gemini-wrapper-maintenance-q8kw0juy/bad-cross-family-blanket-waiver/review-board/clean.md
+  artifact_sha256: sha256:b064d7868537d29bac3f0e0fd94980da712b57490ba30baab51422d74e1dc07a
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: cli-default-unknown
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-04-27T05:00:00Z'
+    ended_at: '2026-04-27T05:00:01Z'
+    detected_429: false
+    stderr_tail_200: ''
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null

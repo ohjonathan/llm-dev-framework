@@ -1,0 +1,16 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/fallback-p14/reviews
+authoring_session_family: codex
+dispatches:
+- dispatch_id: fallback-p14
+  family: gemini
+  role: adversarial
+  review_mode: fixture
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/fallback-p14/reviews/fallback-p14.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models:
+  - claude-3-opus-20240229
+  status: pending

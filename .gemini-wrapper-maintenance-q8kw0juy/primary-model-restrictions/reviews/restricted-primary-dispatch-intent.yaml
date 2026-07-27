@@ -1,0 +1,19 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/primary-model-restrictions/reviews
+authoring_session_family: gemini
+model_restrictions:
+  Gemini:
+    denied_models:
+    - gemini-2.5-flash
+dispatches:
+- dispatch_id: primary-model-restrictions
+  family: gemini
+  role: adversarial
+  review_mode: fixture
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: gemini-2.5-flash
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/primary-model-restrictions/reviews/restricted-primary.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  status: pending

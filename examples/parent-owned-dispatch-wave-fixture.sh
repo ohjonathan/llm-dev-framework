@@ -168,8 +168,12 @@ st="$(state_of "$tmp/l3.yaml")"
 if [[ "$st" == "concurrent" ]]; then
   receipts_for "$tmp/l3.yaml" "$tmp/l3-receipts.yaml"
   out="$(bash "$VERIFY" --ledger "$tmp/l3.yaml" --receipts "$tmp/l3-receipts.yaml" 2>&1)"; rc=$?
-  if [[ $rc -eq 0 ]] && grep -qF "CONCURRENT proven (parent-owned)" <<<"$out"; then
-    pass "3-child parent-launched wave: CONCURRENT proven (parent-owned), barrier-enforced"
+  # The claim is asserted in TWO parts after codex-D2-P1-1: overlap is receipt-bound and PROVEN;
+  # launch-all-before-await is ATTESTED by a parent-authored barrier record and is explicitly
+  # labelled as not independently witnessed. The fixture asserts BOTH strings, so a future edit
+  # that quietly re-inflates the attestation back into a proof breaks this assertion.
+  if [[ $rc -eq 0 ]]      && grep -qF "(RECEIPT-BOUND, proven)" <<<"$out"      && grep -qF "PARENT-AUTHORED, not independently witnessed" <<<"$out"; then
+    pass "3-child parent-launched wave: overlap receipt-bound+proven, launch discipline attested-not-witnessed"
   else
     fail "3-child wave should verify as parent-owned concurrent (exit $rc)"; sed 's/^/      /' <<<"$out" | tail -4
   fi

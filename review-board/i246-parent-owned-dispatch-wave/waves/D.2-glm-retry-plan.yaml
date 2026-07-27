@@ -1,0 +1,26 @@
+# D.2 ONE-SEAT RETRY plan — alignment/glm only.
+# Bound to the original wave via retry_of. The original D.2 wave was genuinely concurrent
+# (barrier enforced, 2/2 children blocked at release) and stays recorded as it happened; the
+# codex adversarial seat completed and is NOT re-run. Per spec section 7 a one-seat retry
+# cannot relabel its round as either sequential or concurrent.
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: D.2
+round: 1
+reviewed_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+declared_execution_state: one-seat-retry
+retry_of: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+retry_depth: 1
+wave_deadline_seconds: 1800
+children:
+- role: alignment
+  family: glm
+  evidence_cap: static-inspection
+  capture_id: i246-d2-glm-alignment-retry
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm
+  intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  mutex_scope: opencode
+  dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm && bash scripts/dispatch-family-review.sh --family glm --lens alignment --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md --model glm-5.2 --expected-cli opencode --dispatch-id i246-parent-owned-dispatch-wave-d2-glm-alignment --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2 --round 1 --template-id 05-review-board-alignment --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID" --allow-sequential "One-seat retry of alignment/glm after the original D.2 wave failed this seat on an opencode positional-argument parse error (the prompt began with ---, which yargs read as an unknown option). The originally concurrent wave stands recorded; the codex adversarial seat completed and is NOT re-run. This caveat attests THIS invocation only and does not relabel D.2 as a sequential board."

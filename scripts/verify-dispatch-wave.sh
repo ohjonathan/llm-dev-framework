@@ -78,6 +78,28 @@
 #    is no parent-side receipt to bind it to. Documented, not fixed.
 #
 # ---------------------------------------------------------------------------
+# D.2 CORRECTION (2026-07-27) — codex-D2-P1-1, and what the parent tier does NOT establish
+#
+# The parent-owned tier adds a launch barrier and this verifier requires it to have been enforced
+# with every child blocked at release. That defeats the shape a timestamp comparison could not
+# detect — a parent that launches A, polls A while in flight, then launches B before A ends.
+#
+# BUT the barrier's two operands are parent-authored. `launch_barrier.enforced` and
+# `children_blocked_before_release` come from the same principal that chooses when to fork, await
+# and release, and neither is bound into a child receipt. A non-conforming parent can write N
+# barrier markers, declare enforced: true, and supply receipt-backed overlapping windows; nothing
+# here distinguishes that from the shipped launcher.
+#
+# So the honest statement, and the one this verifier now prints:
+#   * OVERLAP is PROVEN — receipt-bound, one-to-one, per-field.
+#   * LAUNCH-ALL-BEFORE-AWAIT is ATTESTED, not witnessed. The barrier makes a conforming launcher
+#     unable to get it wrong by accident (an early await deadlocks, proven by fixture); it does not
+#     make a dishonest ledger unable to assert it.
+# Closing that gap requires a SECOND WRITER — each child binding its own barrier observation into
+# its wrapper-written receipt. That is queued as
+# re_adjudication_queue[ra-i246-barrier-second-writer] and is NOT implemented here.
+#
+# ---------------------------------------------------------------------------
 # SCOPE OF #246 AS DELIVERED — the parent-owned wave is RE-SCOPED, not shipped
 #
 # Both B.1 seats independently concluded that this lane ships BUILDING BLOCKS
@@ -842,12 +864,35 @@ for i, w in enumerate(waves):
         # seat before awaiting any" (what a parent-owned ledger proves via the barrier).
         if ledger_tier == PARENT_TIER:
             lb = w.get("launch_barrier") or {}
+            # WHAT THIS LINE MAY AND MAY NOT CLAIM (codex-D2-P1-1, P1).
+            #
+            # The overlap half IS receipt-bound: it rests on child windows corroborated one-to-one
+            # against independently-written receipts. That half is proven.
+            #
+            # The launch-discipline half is NOT. `launch_barrier.enforced` and
+            # `children_blocked_before_release` are both authored by the SAME principal that decides
+            # when to fork, await and release. A non-conforming parent can write N barrier markers,
+            # declare enforced: true, and supply receipt-backed overlapping windows; this verifier
+            # has no independent observation that distinguishes that from the shipped launcher.
+            #
+            # The barrier is therefore a CORRECTNESS mechanism for the launcher — an early-awaiting
+            # parent deadlocks, which examples/parent-owned-dispatch-wave-fixture.sh proves — and an
+            # ATTESTATION in the ledger. It is not independent evidence about an arbitrary ledger's
+            # provenance. Saying "proven" of it would be the same overclaim, one layer up, that
+            # #246 exists to remove. So the output states the two halves separately.
             print(
-                f"verify-dispatch-wave: {label}: CONCURRENT proven (parent-owned) — "
-                f"{len(child_windows)} seats overlap on "
-                f"[{latest_start.isoformat()},{earliest_end.isoformat()}]; launch-all-before-await "
-                f"enforced by barrier with {lb.get('children_blocked_before_release')}/"
-                f"{len(child_windows)} children blocked at release"
+                f"verify-dispatch-wave: {label}: CONCURRENT — {len(child_windows)} seats overlap on "
+                f"[{latest_start.isoformat()},{earliest_end.isoformat()}] (RECEIPT-BOUND, proven)"
+            )
+            print(
+                f"verify-dispatch-wave: {label}: launch-all-before-await ATTESTED by the parent's "
+                f"barrier record ({lb.get('children_blocked_before_release')}/"
+                f"{len(child_windows)} children blocked at release, enforced="
+                f"{lb.get('enforced')}) — PARENT-AUTHORED, not independently witnessed. The barrier "
+                f"makes an early-awaiting launcher DEADLOCK rather than pass, so a conforming "
+                f"launcher cannot produce this record by accident; a dishonest one still can by "
+                f"construction. Same trust class as the fabricate-both-artifacts residual already "
+                f"documented for this verifier"
             )
         else:
             print(

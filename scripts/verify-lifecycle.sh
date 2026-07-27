@@ -1703,10 +1703,11 @@ def _f37_gate_applies(version):
 #
 #   * NON-SELF-ASSERTED — a manifest cannot add itself to this table. Only a reviewable change to
 #     this file can, which is exactly the audit trail codex asked for.
-#   * CONTENT-HASH BOUND — each entry pins the sha256 of the identities of the sibling receipts in
-#     that phase at its latest round (run_id | role | family | round, sorted). Re-dispatching the
-#     phase changes the identities and therefore INVALIDATES the pin, so the exemption cannot be
-#     inherited by new evidence.
+#   * CONTENT-HASH BOUND — each entry pins the sha256 of the FULL CANONICAL CONTENT of the sibling
+#     receipts in that phase at its latest round. Re-dispatching changes the content and therefore
+#     INVALIDATES the pin, so the exemption cannot be inherited by new evidence. It hashed only
+#     four identity labels until codex-D2-P2-3 pointed out that editing those four strings back
+#     revived the pin regardless of every other field.
 #   * FAIL-CLOSED — an unpinned failing phase is a hard failure. A pinned phase whose hash no
 #     longer matches is also a hard failure.
 #   * NEVER CERTIFYING — a pinned phase is reported as legacy-unattested. It cannot satisfy a
@@ -1717,22 +1718,31 @@ def _f37_gate_applies(version):
 # every manifest at manifest_version >= 1.7.0 and exactly these seven (deliverable, phase) tuples
 # emit F37-info. This table is deliberately not extensible by configuration.
 _F37_LEGACY_UNATTESTED_PINS = {
-    ("i205-sboxfs", "D.2"): "2b35adbd380b8053dc0e6b2b67c43e770ed04e55ed29652266e58309aa92bcec",
-    ("eh-2-route-attestation-pins-reratification", "D.5"): "bd1e7d2b83c8df1f5d0bfe45505895b37797304b367f70459091c48dd68e4ec5",
-    ("eh14-advslot", "B.1"): "c1856aefccbc43ce5f3bb6ca8e2a615c7b42b4ed104e04fb71821ba05f6697e0",
-    ("eh14-advslot", "D.2"): "ecb48170c99f2484b29fb028976deb920f3075546302a4bc62ea77970303b05d",
-    ("eh14-advslot", "D.5"): "cbb3d61c1fd58a1614e6f4734efc7c3f0e6c5865a5622ed29cd28831700acb4f",
-    ("v2-wave1-c2", "D.2"): "598aaa5f22c424ca93f9a8482626ce335613f126dab8e009b23576d69f777856",
-    ("v2-wave3-c3", "D.2"): "61be95b93047db5e129fd0b5f58e7cba50b38f6cd5f7421e8fb7d83f31714a6d",
+    ("i205-sboxfs", "D.2"): "8fd9645de8b28a91bae07c22d45bceb534ff75979f008cc77bd97b80b1630b10",
+    ("eh-2-route-attestation-pins-reratification", "D.5"): "03dc941829720b5cbe0d03f33d496f693d6c7c7eda15d746bd5abe800917814f",
+    ("eh14-advslot", "B.1"): "974420dee60a82a1dfc196378e69b99b80b0e93d333d59470357cca14dfcc69a",
+    ("eh14-advslot", "D.2"): "0b18396b9c22dfbeced071505a5bea0469820b8ea3fb6c3d7ca4dfa90556f33b",
+    ("eh14-advslot", "D.5"): "7642a17be62d40986f4f07430984b31fafbf88fe1fc378f4695115ec3e39cbaa",
+    ("v2-wave1-c2", "D.2"): "4192ca2a5369801882c24641bb146733499a3bb2651eb393f116063524383054",
+    ("v2-wave3-c3", "D.2"): "e1ce9198654715199564ff6550bf2e5b310822b1165c1565b4cbc223da86a422",
 }
 
 
-def _f37_receipt_identity_hash(entries):
-    """sha256 over the sorted identities of the sibling receipts in one phase."""
-    import hashlib as _h
+def _f37_receipt_content_hash(entries):
+    """sha256 over the FULL CONTENT of the sibling receipts in one phase.
+
+    codex-D2-P2-3 (P2). The first version hashed only `run_id|role|family|round` — four
+    caller-supplied identity LABELS. A re-dispatch tripped f37-legacy-pin-stale as intended, but
+    editing the new receipts' four labels back to the old values REVIVED the pin regardless of any
+    other change to those receipts. The table was closed by key, but the claim that it was bound to
+    the exact historical evidence was too strong.
+
+    Hashing the canonical serialization of each whole receipt closes that: reviving the pin now
+    requires reproducing every field of the original receipts, not four strings."""
+    import hashlib as _h, json as _j
     ident = sorted(
-        f"{r.get('run_id')}|{role}|{family}|{r.get('round')}"
-        for role, family, r in entries
+        _j.dumps(r, sort_keys=True, separators=(",", ":"), default=str)
+        for _role, _family, r in entries
     )
     return _h.sha256("\n".join(ident).encode()).hexdigest()
 
@@ -1742,7 +1752,7 @@ def _f37_legacy_pin_matches(did, phase, entries):
     pinned = _F37_LEGACY_UNATTESTED_PINS.get(key)
     if not pinned:
         return False
-    actual = _f37_receipt_identity_hash(entries)
+    actual = _f37_receipt_content_hash(entries)
     if actual != pinned:
         # The pin exists but the evidence moved. That is a HARD failure, not a fallback to the
         # exemption: inheriting a waiver across a re-dispatch is how a stale waiver becomes

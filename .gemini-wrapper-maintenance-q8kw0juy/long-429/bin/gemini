@@ -1,0 +1,7 @@
+#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'gemini fixture'; exit 0; fi
+python3 - <<'PY'
+print('Gemini provider error page without verdict frontmatter or heading. ' * 260)
+PY
+echo 'RESOURCE_EXHAUSTED: 429 quota exceeded' >&2
+exit 0

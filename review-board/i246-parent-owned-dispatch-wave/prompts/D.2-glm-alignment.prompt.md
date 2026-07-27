@@ -1,11 +1,3 @@
----
-phase: D.2
-role: alignment
-family: glm
-deliverable_id: i246-parent-owned-dispatch-wave
-status: completed
----
-
 # D.2 alignment review — `i246-parent-owned-dispatch-wave` (IMPLEMENTATION)
 
 Family `glm`, lens **alignment**, `evidence_cap: static-inspection`.
@@ -14,10 +6,24 @@ Base `e6f914bb80c3666e9f0211f7498766068fd3ea50`.
 
 ### CRITICAL — the first seven lines of your output file
 
-Your artifact MUST begin with the YAML frontmatter block reproduced at the very top of THIS prompt,
-with `role: alignment`. The file's first byte must be the `-` of `---`. Nothing before it: no blank
-line, no heading, no code fence. A B.1 attempt was rejected twice as `shape_invalid` for omitting
-it. Write the three hyphens literally; they are not a horizontal rule and must not be fenced.
+Your artifact's **very first byte** must be the `-` of a `---` line. Nothing before it: no blank
+line, no heading, no prose, no code fence. A B.1 attempt was rejected twice as `shape_invalid` for
+omitting this. The first seven lines must be exactly:
+
+- line 1: three hyphens
+- line 2: `phase: D.2`
+- line 3: `role: alignment`
+- line 4: `family: glm`
+- line 5: `deliverable_id: i246-parent-owned-dispatch-wave`
+- line 6: `status: completed`
+- line 7: three hyphens
+
+Those five keys are the complete required set — do not add or omit any. Write the three hyphens
+literally; they are not a markdown horizontal rule and must not be fenced.
+
+(This prompt deliberately does NOT itself begin with a `---` block. It is passed to `opencode run`
+as a positional argument, and a positional starting with `---` is parsed as an unknown option — the
+first D.2 attempt failed exactly that way, with opencode printing its usage and exiting 1.)
 
 Then a `#` heading, then your body. End with a `## Verdict` heading whose first non-blank following
 line is the BARE canonical word (`Approve` / `Request changes` / `Concur` / `Reject`) — no label, no

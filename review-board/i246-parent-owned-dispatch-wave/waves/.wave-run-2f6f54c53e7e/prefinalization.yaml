@@ -1,0 +1,18 @@
+# Durable pre-finalization record. Written before any child result exists.
+# If finalize never runs, this file is the evidence that the wave was LAUNCHED, and the
+# terminal disposition is parent-interrupted (NOT partial, and never concurrent).
+wave_launched: true
+parent_started_at: '2026-07-27T21:31:51.753054Z'
+barrier_path: 'review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-2f6f54c53e7e/release.token'
+expected_children: 2
+sealed_document: 'review-board/i246-parent-owned-dispatch-wave/waves/D.2-sealed.yaml'
+parent_await_started_at: '2026-07-27T21:28:23.876249Z'
+parent_ended_at: '2026-07-27T21:32:27.905677Z'
+barrier_released_at: '2026-07-27T21:28:23.904591Z'
+children_blocked_before_release: 2
+barrier_enforced: true
+parent_await_started_at: '2026-07-27T21:31:51.944997Z'
+parent_ended_at: '2026-07-27T21:35:02.654839Z'
+barrier_released_at: '2026-07-27T21:31:51.973947Z'
+children_blocked_before_release: 2
+barrier_enforced: true

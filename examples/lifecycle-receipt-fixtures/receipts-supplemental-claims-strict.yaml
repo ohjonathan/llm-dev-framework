@@ -1,3 +1,12 @@
+# Sibling receipts carry a shared dispatch_batch_id so this fixture's evidence is
+# CONFORMANT under the V2-I246 (#246) F37 supported-version policy. The gate used to
+# apply only to manifest_version == "1.7.0", which exempted this fixture's 1.11.0/2.x
+# manifests; it now applies to every supported version at or above 1.7.0, so evidence
+# that carries neither a batch id nor a sequential caveat correctly fails. Attesting a
+# SYNTHETIC fixture is not fabricating a real wave's ordering — it makes the fixture
+# represent a conformant deliverable, which is what it is for.
+# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+# exercise the refusal.
 schema_version: 4
 deliverable_id: lifecycle-strict-happy-fixture
 receipts:
@@ -22,6 +31,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-B.1-r1
 - run_id: lifecycle-strict-happy-fixture-B.1-codex-alignment
   deliverable_id: lifecycle-strict-happy-fixture
   phase: B.1
@@ -43,6 +53,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-B.1-r1
 - run_id: lifecycle-strict-happy-fixture-B.1-gemini-adversarial
   deliverable_id: lifecycle-strict-happy-fixture
   phase: B.1
@@ -64,6 +75,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-B.1-r1
 - run_id: lifecycle-strict-happy-fixture-D.2-claude-sonnet-peer
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.2
@@ -85,6 +97,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.2-r1
 - run_id: lifecycle-strict-happy-fixture-D.2-codex-alignment
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.2
@@ -106,6 +119,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.2-r1
 - run_id: lifecycle-strict-happy-fixture-D.2-gemini-adversarial
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.2
@@ -127,6 +141,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.2-r1
 - run_id: lifecycle-strict-happy-fixture-D.5-codex-verifier
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.5
@@ -148,6 +163,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.5-r1
 - run_id: lifecycle-strict-happy-fixture-D.5-gemini-verifier
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.5
@@ -169,6 +185,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.5-r1
 - run_id: lifecycle-strict-happy-fixture-D.5-claude-sonnet-verifier
   deliverable_id: lifecycle-strict-happy-fixture
   phase: D.5
@@ -190,6 +207,7 @@ receipts:
   provider_limited_fallback: false
   dispatch_intent_path: fixture-dispatch-intent.yaml
   dispatch_result_path: fixture-dispatch-result.yaml
+  dispatch_batch_id: fixture-lifecycle-strict-happy-fixture-D.5-r1
 supplemental_reviews:
 - supplemental_id: sonnet-product-b1
   phase: B.1
@@ -197,8 +215,7 @@ supplemental_reviews:
   family: claude-sonnet
   provider: claude
   provider_overlap_basis: claude-opus
-  rationale: Product lens from a distinct model of the author provider; legitimate
-    evidence, never a strict-P3 receipt.
+  rationale: Product lens from a distinct model of the author provider; legitimate evidence, never a strict-P3 receipt.
   round: 1
   output_artifact_path: artifacts/lifecycle-strict-happy-fixture-B.1-claude-sonnet-product.md
   output_artifact_sha256: 08199687955758a73eefc7f244c33f79aaf43af0879d9ee97ede56c837210148

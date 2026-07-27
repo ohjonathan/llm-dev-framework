@@ -1,0 +1,14 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/provider/reviews
+authoring_session_family: codex
+dispatches:
+- dispatch_id: provider-mismatch
+  family: codex
+  role: alignment
+  review_mode: fixture
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/provider/reviews/provider-mismatch.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  status: pending

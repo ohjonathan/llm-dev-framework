@@ -806,11 +806,51 @@ print(int((p('$mwait_end')-p('$mwait_start')).total_seconds()*1000))" > "$rundir
   local released; released="$(stamp)"
   : > "$barrier"
 
-  local rc=0 k=0
+  # WAVE-LEVEL DEADLINE, ENFORCED (codex-D2-P2-1).
+  #
+  # wave_deadline_seconds was sealed and copied into the ledger but NEVER READ: the only real
+  # deadline bounded mutex acquisition. A sealed dispatch_command that hangs — or that spawns a
+  # descendant holding descriptors — left the parent waiting with no wave-level bound, while the
+  # ledger asserted a deadline that meant nothing.
+  #
+  # A declared bound that is not enforced is worse than no bound, because a reader trusts it.
+  local deadline; deadline="$(python3 -c "
+import yaml
+print(int((yaml.safe_load(open('$sealed_doc')) or {}).get('wave_deadline_seconds') or 3600))")"
+  local rc=0 timed_out=0
+  local waited=0
+  while :; do
+    local alive=0 k=0
+    while [[ $k -lt $n ]]; do
+      if kill -0 "${PIDS[$k]}" 2>/dev/null; then alive=1; fi
+      k=$((k+1))
+    done
+    [[ $alive -eq 0 ]] && break
+    if [[ $waited -ge $deadline ]]; then
+      timed_out=1
+      echo "dispatch-wave: WAVE DEADLINE EXCEEDED after ${deadline}s — terminating outstanding children" >&2
+      k=0
+      while [[ $k -lt $n ]]; do
+        if kill -0 "${PIDS[$k]}" 2>/dev/null; then
+          # Signal the child's whole process group so a descendant holding descriptors goes too.
+          kill -TERM -"${PIDS[$k]}" 2>/dev/null || kill -TERM "${PIDS[$k]}" 2>/dev/null || true
+          [[ -f "$rundir/child.$k.exit" ]] || echo "99" > "$rundir/child.$k.exit"
+          [[ -f "$rundir/child.$k.ended_at" ]] || stamp > "$rundir/child.$k.ended_at"
+          echo "wave-deadline-exceeded" > "$rundir/child.$k.failure_reason"
+        fi
+        k=$((k+1))
+      done
+      break
+    fi
+    sleep 1
+    waited=$((waited+1))
+  done
+  local k=0
   while [[ $k -lt $n ]]; do
     wait "${PIDS[$k]}" 2>/dev/null || rc=1
     k=$((k+1))
   done
+  [[ $timed_out -eq 1 ]] && echo "wave_deadline_exceeded: true" >> "$prefinal"
   local parent_ended; parent_ended="$(stamp)"
 
   {
@@ -916,16 +956,24 @@ requested = str(doc.get("declared_execution_state") or "concurrent")
 barrier_enforced = bool(pre.get("barrier_enforced"))
 blocked = int(pre.get("children_blocked_before_release") or 0)
 
+# PRECEDENCE, CORRECTED BY codex-D2-P2-2.
+#
+# The first version tested retry_of and sequential_authorization BEFORE the failure check, so a
+# child with a non-zero or absent exit_status was reported as a truthful `one-seat-retry` or
+# `authorized-sequential` rather than `partial`. Completed FAILED work could therefore wear an
+# honest-looking label. Failure now outranks both labels: the only thing above it is
+# parent-interrupted, because a parent that never finished cannot characterise its children at all.
+#
+# A retry or a sequential wave whose child FAILED is a partial wave that happens to have been a
+# retry — and `partial` is the state that cannot support a concurrency claim, which is the point.
 if not pre.get("parent_ended_at"):
     state = "parent-interrupted"
-elif any_deadlock:
+elif any_deadlock or any_missing or any_failed:
     state = "partial"
 elif doc.get("retry_of"):
     state = "one-seat-retry"
 elif doc.get("sequential_authorization"):
     state = "authorized-sequential"
-elif any_missing or any_failed:
-    state = "partial"
 else:
     state = requested
 
@@ -934,6 +982,13 @@ if state == "partial" and requested == "concurrent":
     note = ("Requested concurrent; recorded PARTIAL because at least one child failed, deadlocked "
             "or is missing evidence. Every successful sibling's artifacts are preserved — a failed "
             "child must not erase them, and must not be erased to restore a concurrent claim.")
+elif state == "partial" and doc.get("retry_of"):
+    note = ("Recorded PARTIAL rather than one-seat-retry: the retried child failed or is missing. "
+            "Failure outranks the retry label (codex-D2-P2-2) so completed failed work cannot wear "
+            f"an honest-looking retry label. retry_of={doc['retry_of']} is preserved.")
+elif state == "partial" and doc.get("sequential_authorization"):
+    note = ("Recorded PARTIAL rather than authorized-sequential: a child failed or is missing. "
+            "Failure outranks the sequential label (codex-D2-P2-2).")
 elif state == "parent-interrupted":
     note = ("The parent did not reach finalize. Recovered from the durable pre-finalization record. "
             "NOT partial and never concurrent.")

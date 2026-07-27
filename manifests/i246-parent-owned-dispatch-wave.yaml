@@ -364,6 +364,35 @@ re_adjudication_queue:
       manifests/i246-parent-owned-dispatch-wave.yaml --mode strict-p3
     status: pending
 
+  - id: ra-i246-barrier-second-writer
+    artifact_under_judgment: scripts/verify-dispatch-wave.sh
+    blocked_family_ref: gemini
+    reason: >-
+      D.2 codex-D2-P1-1 (P1). The launch barrier defeats the shape a timestamp comparison cannot
+      detect — a parent that launches A, polls A while in flight, then launches B before A ends —
+      and it makes a CONFORMING launcher unable to get the ordering wrong by accident, because an
+      early-awaiting parent deadlocks (proven by examples/parent-owned-dispatch-wave-fixture.sh).
+      But both of the barrier's operands, launch_barrier.enforced and
+      children_blocked_before_release, are authored by the SAME principal that decides when to
+      fork, await and release, and neither is bound into a child receipt. A non-conforming parent
+      can write N barrier markers, declare enforced: true, and supply receipt-backed overlapping
+      windows; the verifier has no independent observation that distinguishes that from the shipped
+      launcher. So launch-all-before-await is ATTESTED, not witnessed, and the verifier now says
+      exactly that instead of printing "proven". Closing the gap needs a SECOND WRITER: each child
+      binding its own barrier observation into its wrapper-written receipt, which requires editing
+      scripts/dispatch-family-review.sh. NOT implemented here; the residual is OPEN and is the same
+      trust class as the fabricate-both-artifacts residual PR #259 already documented.
+    rerun_trigger: >-
+      "A slice scoped to the dispatch wrapper has each child write its barrier observation into its
+      own receipt, giving the barrier claim a second independent writer"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      After the wrapper records a child-side barrier attestation: extend
+      examples/parent-owned-dispatch-wave-fixture.sh with a case where the parent declares
+      enforced/blocked counts that the CHILD receipts contradict, and require it to FAIL.
+    status: pending
+
   - id: ra-i246-toctou-child-attests-seal-deferred
     artifact_under_judgment: docs/specs/i246-parent-owned-dispatch-wave-spec.md
     blocked_family_ref: gemini

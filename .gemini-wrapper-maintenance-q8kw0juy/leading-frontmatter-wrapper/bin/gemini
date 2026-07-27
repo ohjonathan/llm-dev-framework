@@ -1,0 +1,16 @@
+#!/bin/sh
+if [ "$1" = "--version" ]; then echo 'gemini fixture'; exit 0; fi
+python3 - <<'PY'
+print('')
+print('---')
+print('id: fixture-leading-frontmatter')
+print('evidence_labels_used: [`static-inspection`]')
+print('status: completed')
+print('---')
+print('# Leading Frontmatter Fixture')
+print('## Verdict')
+print('Approve')
+print('## Notes')
+print('Substantive wrapper evidence text. ' * 80)
+PY
+exit 0

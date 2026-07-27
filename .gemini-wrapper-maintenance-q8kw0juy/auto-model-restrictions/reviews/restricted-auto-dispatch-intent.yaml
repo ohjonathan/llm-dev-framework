@@ -1,0 +1,19 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/auto-model-restrictions/reviews
+authoring_session_family: codex
+model_restrictions:
+  gemini:
+    denied_models:
+    - gemini-2.5-flash
+dispatches:
+- dispatch_id: auto-model-restrictions
+  family: gemini
+  role: adversarial
+  review_mode: fixture
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/auto-model-restrictions/reviews/restricted-auto.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  status: pending

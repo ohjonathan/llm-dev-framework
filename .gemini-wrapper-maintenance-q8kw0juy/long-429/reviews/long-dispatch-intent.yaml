@@ -1,0 +1,14 @@
+artifact_root: .gemini-wrapper-maintenance-q8kw0juy/long-429/reviews
+authoring_session_family: codex
+dispatches:
+- dispatch_id: long-429
+  family: gemini
+  role: adversarial
+  review_mode: fixture
+  expected_provider: gemini
+  expected_cli: gemini
+  expected_model: auto
+  expected_artifact: .gemini-wrapper-maintenance-q8kw0juy/long-429/reviews/long-429.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  status: pending
