@@ -1661,6 +1661,110 @@ _check_zero_attempt_provider_limited_fallback()
 # adopter inventory.
 # ---------------------------------------------------------------------------
 
+# ---------------------------------------------------------------------------
+# F37 SUPPORTED-VERSION POLICY (V2-I246 / #246 item C).
+#
+# THE DEFECT. The gate below used to read `if manifest_version == "1.7.0":`. The schema enum
+# admits nineteen values (1.7.0 through 1.14.0) and deliverable manifests additionally use 2.0.0
+# and 2.1.0, so the intended fail-closed rule fired for exactly ONE of them and every later
+# version received informational behavior instead. A rule that applies to one literal version is
+# not a rule.
+def _f37_gate_applies(version):
+    """True for every SUPPORTED manifest version at or above 1.7.0.
+
+    Pre-1.7.0 manifests keep their legacy informational behavior, because the attestation fields
+    did not exist for them to carry. Everything from 1.7.0 forward is gated — including 2.x, which
+    the previous condition silently exempted."""
+    parts = []
+    for chunk in str(version or "0").split("."):
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3]) >= (1, 7, 0)
+
+
+# ---------------------------------------------------------------------------
+# THE CLOSED LEGACY PIN TABLE.
+#
+# B.1 codex-P1-2 (P1). The reviewed design proposed recognizing the manifest's own
+# `historical_receipt_gaps` as the disposition for a failing F37 phase. That is an UNRESTRICTED
+# OPT-OUT: nothing in the schema proves an entry is historical, pre-feature, or one of the
+# measured instances, so any manifest — including a brand-new deliverable that simply failed to
+# attest — could add `disposition: accepted-non-blocking-debt` with free-form closure text and
+# escape the gate. `strict_p3_certified: false` describes the gap ITEM; it does not stop the
+# surrounding lifecycle verifier from treating the deliverable as complete. An exemption wearing a
+# disclosure label is worse than the version-keyed condition it replaced.
+#
+# SO `historical_receipt_gaps` HAS ZERO GATE EFFECT. It stays pure disclosure, which is its actual
+# purpose, and is validated as before by scripts/verify-historical-receipt-gaps.sh.
+#
+# Suppression lives HERE instead, and is closed by construction:
+#
+#   * NON-SELF-ASSERTED — a manifest cannot add itself to this table. Only a reviewable change to
+#     this file can, which is exactly the audit trail codex asked for.
+#   * CONTENT-HASH BOUND — each entry pins the sha256 of the identities of the sibling receipts in
+#     that phase at its latest round (run_id | role | family | round, sorted). Re-dispatching the
+#     phase changes the identities and therefore INVALIDATES the pin, so the exemption cannot be
+#     inherited by new evidence.
+#   * FAIL-CLOSED — an unpinned failing phase is a hard failure. A pinned phase whose hash no
+#     longer matches is also a hard failure.
+#   * NEVER CERTIFYING — a pinned phase is reported as legacy-unattested. It cannot satisfy a
+#     concurrent-wave requirement, strict-P3 completion, or a D.5/D.6 gate. Nothing is
+#     retro-certified; the ordering of these waves is genuinely unknown and stays labeled so.
+#
+# The five entries are MEASURED, not assumed: verify-lifecycle.sh --mode strict-p3 was run across
+# every manifest at manifest_version >= 1.7.0 and exactly these seven (deliverable, phase) tuples
+# emit F37-info. This table is deliberately not extensible by configuration.
+_F37_LEGACY_UNATTESTED_PINS = {
+    ("i205-sboxfs", "D.2"): "2b35adbd380b8053dc0e6b2b67c43e770ed04e55ed29652266e58309aa92bcec",
+    ("eh-2-route-attestation-pins-reratification", "D.5"): "bd1e7d2b83c8df1f5d0bfe45505895b37797304b367f70459091c48dd68e4ec5",
+    ("eh14-advslot", "B.1"): "c1856aefccbc43ce5f3bb6ca8e2a615c7b42b4ed104e04fb71821ba05f6697e0",
+    ("eh14-advslot", "D.2"): "ecb48170c99f2484b29fb028976deb920f3075546302a4bc62ea77970303b05d",
+    ("eh14-advslot", "D.5"): "cbb3d61c1fd58a1614e6f4734efc7c3f0e6c5865a5622ed29cd28831700acb4f",
+    ("v2-wave1-c2", "D.2"): "598aaa5f22c424ca93f9a8482626ce335613f126dab8e009b23576d69f777856",
+    ("v2-wave3-c3", "D.2"): "61be95b93047db5e129fd0b5f58e7cba50b38f6cd5f7421e8fb7d83f31714a6d",
+}
+
+
+def _f37_receipt_identity_hash(entries):
+    """sha256 over the sorted identities of the sibling receipts in one phase."""
+    import hashlib as _h
+    ident = sorted(
+        f"{r.get('run_id')}|{role}|{family}|{r.get('round')}"
+        for role, family, r in entries
+    )
+    return _h.sha256("\n".join(ident).encode()).hexdigest()
+
+
+def _f37_legacy_pin_matches(did, phase, entries):
+    key = (str(did or "").strip(), str(phase or "").strip())
+    pinned = _F37_LEGACY_UNATTESTED_PINS.get(key)
+    if not pinned:
+        return False
+    actual = _f37_receipt_identity_hash(entries)
+    if actual != pinned:
+        # The pin exists but the evidence moved. That is a HARD failure, not a fallback to the
+        # exemption: inheriting a waiver across a re-dispatch is how a stale waiver becomes
+        # permanent.
+        problems.append(
+            f"f37-legacy-pin-stale: phase={phase!r} deliverable={did!r} carries a legacy "
+            f"unattested pin, but the receipts in that phase have changed "
+            f"(pinned={pinned} actual={actual}). The exemption is bound to the exact "
+            f"historical evidence and does NOT transfer to re-dispatched receipts — either restore "
+            f"the pinned evidence or attest the new wave properly with a parent-owned "
+            f"dispatch_batch_id (scripts/dispatch-wave.sh)"
+        )
+        return False
+    diag(
+        f"F37-legacy-unattested: phase={phase!r} deliverable={did!r} — this phase predates the "
+        f"parent-owned wave and its real dispatch ordering is UNKNOWN. Labeled unattested under a "
+        f"closed, content-hash-bound pin; NOT retro-certified, and it cannot satisfy any "
+        f"concurrent-wave requirement, strict-P3 completion, or D.5/D.6 gate"
+    )
+    return True
+
+
 def _check_sibling_attestation():
     by_phase = {}
     for (phase, role, family), (rnd, r) in indexed.items():
@@ -1696,7 +1800,9 @@ def _check_sibling_attestation():
         if all_share_one_batch or all_have_sequential:
             continue  # pass
 
-        if manifest_version == "1.7.0":
+        if _f37_gate_applies(manifest_version) and not _f37_legacy_pin_matches(
+            deliverable_id, phase, entries
+        ):
             # Build a precise diagnostic naming each offending receipt.
             missing = []
             for role, family, bid, seq in per_receipt:
@@ -1718,7 +1824,8 @@ def _check_sibling_attestation():
             problems.append(
                 f"parallelism-attestation-missing: phase={phase!r} "
                 f"batch_ids={sorted(batch_ids)} missing={missing}; {hint} "
-                f"(F37 v1.7.0: coordinated sibling-slot waves must share a "
+                f"(F37, all supported manifest versions >= 1.7.0: coordinated "
+                f"sibling-slot waves must share a "
                 f"dispatch_batch_id, or sequential execution must be "
                 f"authorized via --allow-sequential <reason>)"
             )
