@@ -1,0 +1,18 @@
+schema_version: 2
+deliverable_id: i246-parent-owned-dispatch-wave
+# Canonical receipt inventory for the #246 parent-owned dispatch-wave deliverable.
+#
+# Created EMPTY at Phase 0/B.1 launch because #228's pre-spend gate fails closed on a
+# manifest that names a canonical inventory it cannot produce
+# (CB-BIND=canonical-inventory-missing): "a manifest that names its canonical receipt
+# inventory and then cannot produce it offers no durable history to reconcile, so it cannot
+# authorize spend". That refusal fired on the first B.1 launch attempt and cost no provider
+# call — the guard working as designed.
+#
+# Every receipt appended below is written by the seat's own wrapper process under per-seat
+# worktree isolation, then normalized into this canonical location with provenance preserved
+# and hashes recomputed here. All receipts in this deliverable are
+# provider_limited_fallback (NOT strict_p3_candidate): the board never reaches the strict-P3
+# >= 3-distinct-non-author-family quorum, because gemini/AGY is version-gated at 1.0.8 below
+# the 1.1.1 certifying gate in every round and direct Gemini CLI dispatch is retired.
+receipts: []
