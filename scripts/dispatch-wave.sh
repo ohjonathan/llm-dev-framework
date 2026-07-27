@@ -333,6 +333,21 @@ for i, c in enumerate(kids_in):
         # absence-as-agreement seam (B.1 glm-P2-3).
         "mutex_scope": (str(c["mutex_scope"]).strip() or None) if c.get("mutex_scope") is not None else None,
     }
+    # THE PRODUCTION CHILD COMMAND, SEALED.
+    #
+    # Found by dogfooding this command in its own D.2 round: the first version had no production
+    # path at all — only the fixture-only LLM_DEV_WAVE_CHILD_CMD seam — so a real wave could not
+    # invoke scripts/dispatch-family-review.sh. A parent operation that cannot launch the real
+    # wrapper is not a parent operation.
+    #
+    # It is part of the SEALED document on purpose. The command is what actually runs against a
+    # provider, so leaving it unsealed would mean the wave binds every input except the one that
+    # spends budget: a caller could seal a reviewed plan and then swap the invocation.
+    dc = c.get("dispatch_command")
+    if dc is not None:
+        if not isinstance(dc, str) or not dc.strip():
+            die(1, "plan-invalid", f"children[{i}] dispatch_command must be a non-empty string when present")
+        entry["dispatch_command"] = dc.strip()
     for k in ("artifact_path", "result_path"):
         if not entry[k]:
             die(1, "plan-invalid", f"children[{i}] is missing required key {k!r}")
@@ -617,11 +632,12 @@ c=d['planned_children'][$i]
 print(c['role']); print(c['family']); print(c['capture_id'])
 print(c.get('mutex_scope') or '')
 print(c['intent_path'])
+print((c.get('dispatch_command') or '').replace(chr(10), ' '))
 ")"
-    local role family cap mutex ipath
+    local role family cap mutex ipath dcmd
     role="$(sed -n 1p <<<"$meta")"; family="$(sed -n 2p <<<"$meta")"
     cap="$(sed -n 3p <<<"$meta")"; mutex="$(sed -n 4p <<<"$meta")"
-    ipath="$(sed -n 5p <<<"$meta")"
+    ipath="$(sed -n 5p <<<"$meta")"; dcmd="$(sed -n 6p <<<"$meta")"
 
     # PARENT-SIDE STAMP, PRE-FORK. A stamp taken inside the backgrounded unit records
     # scheduling, not launch, and races against await_started_at (AF-1, found by dogfooding
@@ -705,14 +721,23 @@ print(int((p('$mwait_end')-p('$mwait_start')).total_seconds()*1000))" > "$rundir
 
       # The actual dispatch. In production this is the real wrapper; the fixture seam replaces
       # it with a deterministic child that still exercises barrier + mutex + markers.
-      if [[ -n "${LLM_DEV_WAVE_CHILD_CMD:-}" ]]; then
+      # PRODUCTION PATH FIRST: the sealed per-child dispatch_command. The fixture seam only
+      # applies under --test-mode (guarded at the top of this script) and never overrides a
+      # sealed command in production.
+      if [[ -n "$dcmd" ]]; then
+        LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
+        LLM_DEV_WAVE_CHILD_FAMILY="$family" LLM_DEV_WAVE_CHILD_CAPTURE="$cap" \
+        LLM_DEV_WAVE_CHILD_INTENT="$ipath" LLM_DEV_WAVE_RUNDIR="$rundir" \
+          bash -c "$dcmd"
+        rc=$?
+      elif [[ -n "${LLM_DEV_WAVE_CHILD_CMD:-}" ]]; then
         LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
         LLM_DEV_WAVE_CHILD_FAMILY="$family" LLM_DEV_WAVE_CHILD_CAPTURE="$cap" \
         LLM_DEV_WAVE_CHILD_INTENT="$ipath" LLM_DEV_WAVE_RUNDIR="$rundir" \
           bash -c "$LLM_DEV_WAVE_CHILD_CMD"
         rc=$?
       else
-        echo "dispatch-wave: no child command configured for $role/$family" >&2
+        echo "dispatch-wave: no child command for $role/$family — the plan must carry a sealed dispatch_command (production) or --test-mode must supply LLM_DEV_WAVE_CHILD_CMD (fixtures)" >&2
         rc=95
       fi
       echo "$rc" > "$rundir/child.$i.exit"

@@ -1,0 +1,75 @@
+results:
+- dispatch_id: s3-happy-route
+  capture_id: s3-happy-route-capture
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: peer
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /usr/local/bin/opencode
+  resolved_executable_realpath: /usr/local/bin/opencode
+  cli_version: opencode fixture
+  provider_probe_hash: sha256:2f150beebf55e4947b84200591b210673c96a8f445ab749f878e9bf8f6e2ac19
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (fixture) logical GLM model id
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - zai/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: examples/.model-routing-opencode-880c_06a/happy-route/review-board/.prompts/s3-happy-route.md
+  prompt_sha256: sha256:1dc58b5441c5ef1b084cd2cd3d8ca3dcebbd43df9983ca1516314e8dd9ae58e0
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-06-20T00:00:00Z'
+  ended_at: '2026-06-20T00:00:01Z'
+  raw_output_path: examples/.model-routing-opencode-880c_06a/happy-route/review-board/.raw/s3-happy-route.raw.txt
+  raw_output_hash: sha256:949de94eb290381e599f01c86234cd9cbf6bb841c34909d03b47c237342029d0
+  stderr_path: examples/.model-routing-opencode-880c_06a/happy-route/review-board/.raw/s3-happy-route.stderr.txt
+  stderr_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  artifact_path: examples/.model-routing-opencode-880c_06a/happy-route/review-board/s3-happy-route.md
+  artifact_sha256: sha256:949de94eb290381e599f01c86234cd9cbf6bb841c34909d03b47c237342029d0
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  status: completed
+  dispatch_method: external-cli
+  test_mode: true
+  artifact_source: raw_transcript_promoted
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: ''
+  opencode_advisory_route: true
+  opencode_model_ref: zai/glm-5.2
+  opencode_provider_id: zai
+  opencode_base_url_env: OPENCODE_BASE_URL
+  opencode_api_key_env: OPENCODE_API_KEY
+  serving_provider: zai
+  wire_protocol: openai-compatible
+  evidence_trust_tier: self-asserted-router
+  command_env_redacted:
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    OPENCODE_BASE_URL: <redacted:env>
+    OPENCODE_API_KEY: <redacted:env>
+  provider_config_redacted:
+    provider_id: zai
+    model_ref: zai/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      baseURL: <redacted>
+      baseURL_env: OPENCODE_BASE_URL
+      apiKey: <redacted:env>
+      apiKey_env: OPENCODE_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:e996a11a65e311987a96eeb0936b7f053dda0b6bd533b32c81de02904131d38b
+  endpoint_origin_label: zai

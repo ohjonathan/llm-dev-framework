@@ -93,6 +93,15 @@ definitions:
         $ref: "#/definitions/sha256_hex"
       artifact_path: {type: string, minLength: 1}
       result_path: {type: string, minLength: 1}
+      dispatch_command:
+        description: >-
+          The per-child provider invocation, SEALED. Found missing by dogfooding: the first version
+          had only a fixture-only environment seam, so a real wave could not invoke
+          scripts/dispatch-family-review.sh at all. It is sealed because it is the input that
+          actually spends provider budget — leaving it unsealed would bind every input except that
+          one, letting a caller seal a reviewed plan and then swap the invocation.
+        type: string
+        minLength: 1
       mutex_scope:
         description: >-
           Substrate token, or null for an unconstrained child. PARENT-AUTHORED ONLY: a child must
@@ -127,6 +136,15 @@ definitions:
           B.1 codex-P2-1: the seal binds the result_path string but not the filesystem object at
           that path, so a symlink or ancestor repointed after preflight was undetected.
         $ref: "#/definitions/sha256_hex"
+      dispatch_command:
+        description: >-
+          The per-child provider invocation, SEALED. Found missing by dogfooding: the first version
+          had only a fixture-only environment seam, so a real wave could not invoke
+          scripts/dispatch-family-review.sh at all. It is sealed because it is the input that
+          actually spends provider budget — leaving it unsealed would bind every input except that
+          one, letting a caller seal a reviewed plan and then swap the invocation.
+        type: string
+        minLength: 1
       mutex_scope: {type: [string, "null"], minLength: 1}
       launch_seq:
         description: >-
