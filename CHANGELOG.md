@@ -5,6 +5,70 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
+Proposed for the next patch release (**v2.0.4**). Not tagged or published; the
+release heading, the `manifest_version` enum widening, and the tag remain
+maintainer-deferred.
+
+- **EH-15-A adopter-root resolution (fail-closed).**
+  `scripts/verify-fix-summary-regressions.sh` resolved every commit and every
+  repo-relative evidence path against the framework bundle, so a D.4 fix summary
+  owned by an adopter could never be verified: `git -C <bundle> diff-tree <sha>`
+  reported `fatal: bad object` for adopter SHAs and the row failed for the wrong
+  reason. The verifier now distinguishes the framework bundle root from the
+  adopter root, resolving adopter commits and repo-relative evidence against the
+  adopter repository and framework-owned fixtures against the bundle. Adds the
+  optional `--adopter-root <path>` flag, spelled and validated exactly as in
+  `verify-staging.sh` / `verify-family-dispatch.sh` / `dispatch-family-review.sh`,
+  with `scripts/_lib/adopter_root.py` as the single source of truth via the F32
+  import pattern. The default walk-up deliberately starts from the evidence (the
+  fix summary's directory, else the manifest's, else `$PWD`) and never from
+  `$bundle`, because a plain non-submodule framework checkout carries its own
+  `.git` and a walk from `$bundle` terminates at the framework. When the
+  framework is its own adopter both roots resolve to the same path, so every
+  existing bundle fixture is unaffected. A SHA resolvable in neither root fails
+  closed.
+
+- **Three-way change classification replaces the prose/not-prose split.** The
+  non-code escape hatch was contradicted by any changed path whose suffix was not
+  one of five prose suffixes, which misclassified schema-validated declarative
+  deliverable manifests as executable product code and made a documented
+  configuration-only D.4 remediation unrepresentable. Classification is now
+  explicitly three-way with a fail-closed default: prose, declarative
+  configuration (`.yaml`/`.yml` **only** under `manifest/` or `manifests/`), and
+  executable/product code. Anything not positively recognised — including YAML
+  outside a manifest directory, `.github/**` workflows, `Dockerfile`, `Makefile`,
+  and extensionless files — rejects the escape hatch, with distinct diagnostics
+  for "executable/product code" and "ambiguous". Code rows are unchanged: they
+  still require a fixture that exists and is registered as an exercised runnable
+  regression fixture, and an adopter-owned fixture is explicitly refused rather
+  than silently passed, since the registry is framework-owned.
+
+- **Two further fail-open paths closed.** A multi-parent commit is now refused:
+  `git diff-tree --no-commit-id --name-only -r <merge>` reports no changed paths,
+  so a merge commit previously granted the non-code escape hatch unconditionally.
+  A commit that resolves but reports an empty change set is likewise refused.
+  And a manifest at `manifest_version >= 2.0.0` that declares
+  `artifacts.fix_summary` but has no resolvable file now fails closed instead of
+  printing `OK` — previously an adopter summary that resolved under the wrong
+  root produced a silent PASS. Pre-2.0.0 manifests keep the forward-compatible
+  skip. `repo_path` additionally consults the adopter root and `$PWD`, so a
+  relative summary path from an adopter checkout resolves instead of exiting 2
+  (which `verify-all.sh` maps to *skipped*).
+
+- **Regression coverage.** Adds
+  `examples/fix-summary-regression-fixtures/eh15a-adopter-root-regression.sh`,
+  registered in the `eh15a_regression_fixtures` array as a `shell` entry (no
+  registry-format change, so no consumer changes). It builds synthetic adopter
+  repositories under `mktemp -d` and asserts fifteen cases, each failure matched
+  against its expected diagnostic so a case cannot pass for the wrong reason:
+  an adopter-only commit resolving, a manifest/configuration-only amendment being
+  accepted, a code row still demanding registered runnable coverage, and
+  fail-closed behaviour for an adopter code path, an executable CI workflow YAML,
+  an ambiguous loose YAML, a merge commit, an absent commit, a wrong adopter
+  root, and a non-directory `--adopter-root`. The five pre-existing
+  framework-owned fix-summary fixtures are asserted to keep their exact expected
+  exit codes.
+
 ## v2.0.3 — Backlog-close tooling and route hardening (released 2026-07-23; main @ TBD)
 
 Publishes the completed post-v2.0.2 backlog-close cycle as the third v2 patch

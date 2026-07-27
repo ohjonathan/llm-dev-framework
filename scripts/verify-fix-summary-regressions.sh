@@ -20,9 +20,21 @@ set -euo pipefail
 
 usage() {
   cat <<'USAGE'
-usage: bash scripts/verify-fix-summary-regressions.sh [--manifest <path>] [fix-summary.md ...]
+usage: bash scripts/verify-fix-summary-regressions.sh [--manifest <path>]
+                                                     [--adopter-root <path>]
+                                                     [fix-summary.md ...]
 
 Validates EH-15-A Regression Coverage rows in D.4 fix summaries.
+
+  --adopter-root <path>  (v2.0.4+) absolute path naming the adopter repository
+                         that owns the fix summary. Adopter commits and
+                         repo-relative evidence resolve against this root;
+                         framework-owned fixtures continue to resolve against
+                         the bundle. When omitted, the _lib/adopter_root walk-up
+                         runs from the evidence — the first fix summary's
+                         directory, else the --manifest directory, else $PWD.
+                         In the framework's own self-test both roots resolve to
+                         the same path, so bundle behaviour is unchanged.
 USAGE
 }
 
@@ -30,6 +42,7 @@ here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 bundle="$(cd "$here/.." && pwd)"
 
 manifest_path=""
+adopter_root_arg=""
 paths=()
 
 while [[ $# -gt 0 ]]; do
@@ -38,6 +51,12 @@ while [[ $# -gt 0 ]]; do
       shift
       manifest_path="${1:-}"
       [[ -n "$manifest_path" ]] || { echo "verify-fix-summary-regressions: missing path after --manifest" >&2; exit 64; }
+      ;;
+    --adopter-root)
+      shift
+      adopter_root_arg="${1:-}"
+      [[ -n "$adopter_root_arg" ]] || { echo "verify-fix-summary-regressions: missing path after --adopter-root" >&2; exit 64; }
+      [[ -d "$adopter_root_arg" ]] || { echo "verify-fix-summary-regressions: --adopter-root path is not a directory: $adopter_root_arg" >&2; exit 64; }
       ;;
     -h|--help)
       usage
@@ -65,7 +84,42 @@ if ! command -v python3 >/dev/null 2>&1; then
   exit 2
 fi
 
-python_args=("$bundle" "$manifest_path")
+# Adopter-root resolution (v2.0.4). Uses scripts/_lib/adopter_root.py as the
+# single source of truth so this verifier and the dispatch/staging wrappers can
+# never disagree about where the adopter boundary is. Deliberately does NOT
+# start the walk from $bundle: a plain (non-submodule) framework checkout has
+# its own .git directory, so walking up from $bundle terminates at the
+# framework and silently reproduces the bug this resolution exists to fix.
+# Start from the evidence instead — the fix summary's directory, else the
+# manifest's directory, else $PWD.
+adopter_root="$(python3 - "$bundle" "$adopter_root_arg" "$manifest_path" "${paths[0]:-}" <<'PY'
+import sys
+from pathlib import Path
+
+bundle_str, ar_arg, manifest_arg, first_path = sys.argv[1:5]
+sys.path.insert(0, str(Path(bundle_str) / "scripts" / "_lib"))
+from adopter_root import resolve_adopter_root  # noqa: E402
+
+if ar_arg:
+    print(Path(ar_arg).expanduser().resolve())
+else:
+    for candidate in (first_path, manifest_arg):
+        if candidate:
+            start = Path(candidate).expanduser().resolve()
+            start = start if start.is_dir() else start.parent
+            break
+    else:
+        start = Path.cwd().resolve()
+    print(resolve_adopter_root(start))
+PY
+)"
+
+if [[ ! -d "$adopter_root" ]]; then
+  echo "verify-fix-summary-regressions: resolved adopter root does not exist: $adopter_root" >&2
+  exit 1
+fi
+
+python_args=("$bundle" "$manifest_path" "$adopter_root")
 if [[ ${#paths[@]} -gt 0 ]]; then
   python_args+=("${paths[@]}")
 fi
@@ -85,7 +139,11 @@ except ImportError:
 
 BUNDLE = Path(sys.argv[1]).resolve()
 MANIFEST = sys.argv[2]
-EXPLICIT = [Path(p) for p in sys.argv[3:]]
+# v2.0.4: the adopter repository that owns the fix summary. Distinct from
+# BUNDLE, which stays the framework bundle root. In the framework's own
+# self-test the two are the same path, so bundle behaviour is unchanged.
+ADOPTER = Path(sys.argv[3]).resolve()
+EXPLICIT = [Path(p) for p in sys.argv[4:]]
 SECTION = "Regression Coverage (EH-15-A)"
 ESCAPE = "no fixture — documented"
 VERIFY_ALL = BUNDLE / "scripts" / "verify-all.sh"
@@ -93,12 +151,66 @@ REGISTRY_ARRAY = "eh15a_regression_fixtures"
 RUNNABLE_FIXTURE_KINDS = {"shell"}
 _REGISTERED_FIXTURE_REFS = None
 
+# Roots that repo-relative evidence may resolve against, adopter first. When
+# the framework is its own adopter these collapse to a single entry, so
+# framework-owned fixtures keep their existing resolution order exactly.
+EVIDENCE_ROOTS = [ADOPTER] if ADOPTER == BUNDLE else [ADOPTER, BUNDLE]
+
+# --- Change classification (v2.0.4) -----------------------------------------
+# The non-code escape hatch is contradicted by a commit that touches executable
+# product code. Before v2.0.4 this was a two-way split on suffix (prose vs
+# "everything else"), which misclassified schema-validated declarative
+# manifests as product code. It is now an explicit three-way split with a
+# fail-closed default: anything not positively recognised as prose or as
+# declarative configuration rejects the escape hatch.
+PROSE_SUFFIXES = {".md", ".markdown", ".txt", ".rst", ".adoc"}
+DECLARATIVE_CONFIG_SUFFIXES = {".yaml", ".yml"}
+# Narrow on directory AND suffix. Deliverable manifests are declarative data
+# validated against manifest/deliverable-manifest.schema.yaml; they do not
+# execute. Executable YAML (CI workflows) must never qualify, which is why a
+# bare suffix test is not sufficient.
+DECLARATIVE_CONFIG_DIRS = ("manifest/", "manifests/")
+EXECUTABLE_CONFIG_DIRS = (".github/",)
+CODE_SUFFIXES = {
+    ".py", ".sh", ".bash", ".zsh", ".ps1", ".js", ".mjs", ".cjs", ".ts",
+    ".tsx", ".jsx", ".rb", ".go", ".rs", ".java", ".kt", ".c", ".h", ".cc",
+    ".cpp", ".hpp", ".m", ".swift", ".sql", ".toml", ".cfg", ".ini", ".mk",
+}
+CODE_BASENAMES = {"dockerfile", "makefile", "justfile", "rakefile", "gemfile"}
+
+
+def classify_path(path):
+    """Classify a changed repository path.
+
+    Returns one of "prose", "config", "code", "unknown". Only "prose" and
+    "config" may accompany a non-code Regression row; "code" and "unknown"
+    both reject it, so an unrecognised path fails closed.
+    """
+    norm = str(path).replace("\\", "/").strip()
+    while norm.startswith("./"):
+        norm = norm[2:]
+    lowered = norm.lower()
+    suffix = Path(norm).suffix.lower()
+    if suffix in PROSE_SUFFIXES:
+        return "prose"
+    if Path(lowered).name in CODE_BASENAMES or suffix in CODE_SUFFIXES:
+        return "code"
+    if suffix in DECLARATIVE_CONFIG_SUFFIXES:
+        if lowered.startswith(EXECUTABLE_CONFIG_DIRS):
+            return "code"
+        if lowered.startswith(DECLARATIVE_CONFIG_DIRS):
+            return "config"
+        return "unknown"
+    return "unknown"
+
 
 def rel_display(path):
-    try:
-        return str(path.resolve().relative_to(BUNDLE))
-    except ValueError:
-        return str(path)
+    for root in EVIDENCE_ROOTS:
+        try:
+            return str(path.resolve().relative_to(root))
+        except ValueError:
+            continue
+    return str(path)
 
 
 def version_tuple(value):
@@ -179,12 +291,24 @@ def repo_path(value, base=None):
     bases = []
     if base is not None:
         bases.append(base)
-    bases.append(BUNDLE)
+    # v2.0.4: adopter-owned evidence resolves against the adopter repository.
+    # BUNDLE stays in the list (last) so framework-owned paths are unaffected,
+    # and Path.cwd() is consulted so a relative path passed on the command line
+    # from the adopter's own checkout resolves instead of reporting "cannot
+    # read" (which verify-all.sh would have mapped to SKIP).
+    for root in EVIDENCE_ROOTS:
+        if root not in bases:
+            bases.append(root)
+    cwd = Path.cwd().resolve()
+    if cwd not in bases:
+        bases.append(cwd)
     for candidate_base in bases:
         candidate = (candidate_base / p).resolve()
         if candidate.exists():
             return candidate
-    return (bases[-1] / p).resolve()
+    # Nothing resolved. Report against the adopter root, which is the root the
+    # evidence was expected under.
+    return (EVIDENCE_ROOTS[0] / p).resolve()
 
 
 def registered_fixture_refs():
@@ -253,19 +377,59 @@ def parse_fixture_refs(value):
 
 
 def is_prose_path(path):
-    return Path(path).suffix.lower() in {".md", ".markdown", ".txt", ".rst", ".adoc"}
+    return classify_path(path) == "prose"
 
 
-def git_commit_paths(sha):
-    proc = subprocess.run(
-        ["git", "-C", str(BUNDLE), "diff-tree", "--no-commit-id", "--name-only", "-r", sha],
+def _git(root, *args):
+    return subprocess.run(
+        ["git", "-C", str(root), *args],
         capture_output=True,
         text=True,
         check=False,
     )
-    if proc.returncode != 0:
-        return None, proc.stderr.strip() or proc.stdout.strip()
-    return [line.strip() for line in proc.stdout.splitlines() if line.strip()], ""
+
+
+def git_commit_paths(sha):
+    """Resolve the paths a commit touches, adopter repository first.
+
+    v2.0.4: previously this ran only against BUNDLE, so a fix summary owned by
+    an adopter could never have its commits inspected — git reported
+    "fatal: bad object" and the row failed for the wrong reason. The adopter
+    root is tried first and the bundle second, so framework-owned fixtures
+    (which cite framework SHAs) keep working. A SHA present in NEITHER root
+    fails closed, as does a multi-parent commit, whose changed-path set
+    `diff-tree -r` reports as empty and would otherwise grant the escape hatch
+    unconditionally.
+    """
+    errors = []
+    for root in EVIDENCE_ROOTS:
+        if not (root / ".git").exists():
+            errors.append(f"{root} is not a git repository")
+            continue
+        probe = _git(root, "cat-file", "-e", f"{sha}^{{commit}}")
+        if probe.returncode != 0:
+            errors.append(f"not a commit in {root}")
+            continue
+        parents = _git(root, "rev-list", "--parents", "-n", "1", sha)
+        if parents.returncode != 0:
+            return None, parents.stderr.strip() or f"cannot read parents in {root}"
+        if len(parents.stdout.split()) > 2:
+            return None, (
+                f"{sha} is a merge commit in {root}; `diff-tree -r` reports no "
+                "changed paths for a multi-parent commit, so its contents cannot "
+                "be classified. Cite the individual non-merge commit instead."
+            )
+        proc = _git(root, "diff-tree", "--no-commit-id", "--name-only", "-r", sha)
+        if proc.returncode != 0:
+            return None, proc.stderr.strip() or proc.stdout.strip()
+        changed = [line.strip() for line in proc.stdout.splitlines() if line.strip()]
+        if not changed:
+            return None, (
+                f"{sha} resolves in {root} but reports no changed paths; refusing "
+                "to grant the non-code escape hatch on an empty change set"
+            )
+        return changed, ""
+    return None, "; ".join(errors) or f"cannot resolve {sha} against any known root"
 
 
 def commit_rows(text):
@@ -346,10 +510,23 @@ def validate_summary(path, require_section):
                         f"fixture ref {ref!r} must be repo-relative and must not escape the repo"
                     )
                     continue
-                fixture = (BUNDLE / ref).resolve()
-                try:
-                    fixture.relative_to(BUNDLE)
-                except ValueError:
+                # v2.0.4: repo-relative fixture evidence resolves against the
+                # adopter root first, then the bundle. Containment is checked
+                # against whichever root it resolved under, so a ref can never
+                # escape both roots.
+                fixture = None
+                for root in EVIDENCE_ROOTS:
+                    candidate = (root / ref).resolve()
+                    try:
+                        candidate.relative_to(root)
+                    except ValueError:
+                        continue
+                    if fixture is None:
+                        fixture = candidate
+                    if candidate.is_file():
+                        fixture = candidate
+                        break
+                if fixture is None:
                     problems.append(
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
                         f"fixture ref {ref!r} escapes the repo"
@@ -362,10 +539,17 @@ def validate_summary(path, require_section):
                     )
                 registered, detail, kind = verify_all_registers(ref)
                 if not registered:
+                    extra = ""
+                    if ADOPTER != BUNDLE:
+                        extra = (
+                            " — the registry is framework-owned, so an "
+                            "adopter-owned fixture cannot satisfy a code row "
+                            "through this verifier; refusing rather than passing"
+                        )
                     problems.append(
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
                         f"fixture {ref!r} is not registered as an exercised regression fixture "
-                        f"in scripts/verify-all.sh ({detail})"
+                        f"in scripts/verify-all.sh ({detail}){extra}"
                     )
                     continue
                 if kind not in RUNNABLE_FIXTURE_KINDS or is_prose_path(ref):
@@ -396,12 +580,24 @@ def validate_summary(path, require_section):
                         f"cannot inspect commit {sha!r}: {err}"
                     )
                     continue
-                code_paths = [p for p in changed if not is_prose_path(p)]
+                # v2.0.4: three-way classification. Prose and declarative
+                # deliverable manifests may accompany a non-code row; executable
+                # product code may not, and an unrecognised path fails closed.
+                code_paths = [p for p in changed if classify_path(p) == "code"]
+                unknown_paths = [p for p in changed if classify_path(p) == "unknown"]
                 if code_paths:
                     problems.append(
                         f"{rel_display(path)}: row {row_no} finding {finding!r}: "
-                        f"non-code escape hatch contradicted by code/config path(s) in {sha}: "
-                        + ", ".join(code_paths)
+                        f"non-code escape hatch contradicted by executable/product "
+                        f"code path(s) in {sha}: " + ", ".join(code_paths)
+                    )
+                if unknown_paths:
+                    problems.append(
+                        f"{rel_display(path)}: row {row_no} finding {finding!r}: "
+                        f"non-code escape hatch cannot be granted — path(s) in {sha} "
+                        f"are neither prose nor recognised declarative configuration, "
+                        f"so classification is ambiguous and fails closed: "
+                        + ", ".join(unknown_paths)
                     )
 
     if problems:
@@ -427,20 +623,36 @@ def manifest_fix_summary(manifest_path):
     fix = artifacts.get("fix_summary")
     if not isinstance(fix, str) or not fix.strip():
         print("verify-fix-summary-regressions: OK (manifest has no artifacts.fix_summary path)")
-        return None, False
+        return None, False, ""
     fpath = repo_path(fix, mpath.parent)
     require = version_tuple(manifest.get("manifest_version")) >= (2, 0, 0)
-    return fpath, require
+    return fpath, require, fix
 
 
 targets = []
 require_by_path = {}
 if MANIFEST:
-    fpath, require = manifest_fix_summary(MANIFEST)
+    fpath, require, fix_summary_declared = manifest_fix_summary(MANIFEST)
     if fpath is None:
         print("verify-fix-summary-regressions: OK")
         sys.exit(0)
     if not fpath.exists():
+        # v2.0.4: a manifest at manifest_version >= 2.0.0 that DECLARES a fix
+        # summary must have a resolvable one. Reporting OK here was a false
+        # PASS: an adopter manifest whose summary resolved under the wrong root
+        # silently satisfied the gate. Older manifests keep the
+        # forward-compatible skip.
+        if require:
+            print(
+                "verify-fix-summary-regressions: FAILED\n"
+                f"  - {MANIFEST}: manifest_version >= 2.0.0 declares "
+                f"artifacts.fix_summary {fix_summary_declared!r} but no file "
+                f"resolves for it (looked under: "
+                + ", ".join(str(r) for r in EVIDENCE_ROOTS)
+                + f"; last candidate {rel_display(fpath)})",
+                file=sys.stderr,
+            )
+            sys.exit(1)
         print(f"verify-fix-summary-regressions: OK (no D.4 fix-summary exists at {rel_display(fpath)})")
         sys.exit(0)
     targets.append(fpath)

@@ -1759,6 +1759,7 @@ echo "::: EH-15-A registered regression fixtures :::"
 eh15a_regression_fail=0
 eh15a_regression_fixtures=(
   "examples/fix-summary-regression-fixtures/eh15a-registered-regression-fixture.sh|shell|0||registered runnable fixture suite"
+  "examples/fix-summary-regression-fixtures/eh15a-adopter-root-regression.sh|shell|0||adopter-root resolution + change-classification regression suite"
   "examples/fix-summary-regression-fixtures/issue-187-handoff-checker-regression.sh|shell|0||Issue 187 handoff checker regression suite"
   "examples/fix-summary-regression-fixtures/issue-187-active-field-count-regression.sh|shell|0||Issue 187 active stale field-count wording sweep"
   "examples/fix-summary-regression-fixtures/issue-187-route-redaction-regression.sh|shell|0||Issue 187 lifecycle route-redaction regression suite"
