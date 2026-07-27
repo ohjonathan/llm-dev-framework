@@ -1804,6 +1804,33 @@ def _check_sibling_attestation():
 
         all_share_one_batch = len(batch_ids) == 1 and all(b for _, _, b, _ in per_receipt)
         all_have_sequential = all(s for _, _, _, s in per_receipt)
+
+        # F37 CANNOT EXPRESS "CONCURRENT WAVE + ONE-SEAT RETRY" (V2-I246 / #246 requirement 7).
+        #
+        # The two clauses above are binary: either all sibling receipts share ONE batch id, or ALL
+        # carry a sequential caveat. Neither holds for a board that was genuinely concurrent and then
+        # had ONE seat retried. The retried seat's receipt necessarily carries the RETRY wave's batch
+        # id, so the ids differ; and the seats that were never retried have no sequential caveat to
+        # carry, because their execution was not sequential. A completely truthful board fails both.
+        #
+        # This deliverable's own B.1 and D.2 rounds are exactly that shape, which is how the gap
+        # surfaced: both were barrier-enforced and receipt-reconciled, and each had one seat retried
+        # after a NON-provider failure (an F35 artifact-shape rejection, and an opencode
+        # positional-argument parse error).
+        #
+        # A third clause was drafted and then REMOVED rather than shipped. Any version narrow enough
+        # to keep a fully-sequential board from claiming "retry" (requiring >= 2 receipts to share the
+        # original batch id) cannot fire on a TWO-seat board, because with two seats and one retry
+        # exactly one receipt retains the original id. A clause that passes some truthful boards and
+        # fails others of the same shape is worse than none.
+        #
+        # THE LINKAGE EVIDENCE EXISTS — it is just not here. The parent ledger records `retry_of`
+        # binding each retry wave to the original concurrent wave, mechanically, for both rounds; and
+        # verify-dispatch-wave.sh validates that binding (self-reference, dangling reference and depth
+        # all fire). Wiring the parent ledger into this attestation is the correct fix and is queued as
+        # re_adjudication_queue[ra-i246-f37-cannot-express-retry-linked-wave]. Until then a
+        # concurrent-plus-retry round reports parallelism-attestation-missing, which is a FALSE
+        # NEGATIVE this comment exists to make legible rather than a silent pass.
         none_attested = not any(b or s for _, _, b, s in per_receipt)
         partial = (not all_share_one_batch) and (not all_have_sequential) and any(b or s for _, _, b, s in per_receipt)
 

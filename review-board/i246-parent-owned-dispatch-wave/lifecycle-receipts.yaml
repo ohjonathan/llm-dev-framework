@@ -67,8 +67,8 @@ receipts:
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
-  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-intent.yaml
-  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-result.yaml
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-result.yaml
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   execution_cli: opencode
@@ -174,8 +174,8 @@ receipts:
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
-  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
-  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-dispatch-result.yaml
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   execution_cli: opencode
@@ -280,8 +280,8 @@ receipts:
   exit_code: 0
   strict_p3_candidate: true
   provider_limited_fallback: false
-  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
-  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.5-glm-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.5-glm-dispatch-result.yaml
   meta_orchestrator_family: claude
   deliverable_author_family: claude
   execution_cli: opencode

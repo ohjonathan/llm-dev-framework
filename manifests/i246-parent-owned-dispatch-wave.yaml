@@ -421,6 +421,35 @@ re_adjudication_queue:
       manifests/i246-parent-owned-dispatch-wave.yaml --mode strict-p3
     status: pending
 
+  - id: ra-i246-f37-cannot-express-retry-linked-wave
+    artifact_under_judgment: scripts/verify-lifecycle.sh
+    blocked_family_ref: gemini
+    reason: >-
+      F37's sibling attestation is binary — all receipts share ONE dispatch_batch_id, or ALL carry a
+      sequential_dispatch_caveat — and neither clause can express a wave that was genuinely
+      CONCURRENT and then had ONE seat retried, which is a shape #246 requirement 7 explicitly
+      requires to be distinguishable. The retried seat's receipt necessarily carries the retry wave's
+      batch id so the ids differ, and the seats never retried have no sequential caveat to carry
+      because their execution was not sequential. This deliverable's own B.1 and D.2 rounds are that
+      shape (both barrier-enforced and receipt-reconciled, each with one seat retried after a
+      NON-provider failure), so both report parallelism-attestation-missing despite being truthful.
+      A third clause was drafted and REMOVED rather than shipped: any version narrow enough to stop a
+      fully-sequential board claiming "retry" cannot fire on a two-seat board, and a clause that
+      passes some truthful boards while failing others of the same shape is worse than none. The
+      linkage evidence DOES exist — the parent ledger records retry_of binding each retry to the
+      original wave, and verify-dispatch-wave.sh validates that binding — it is simply not consulted
+      by this attestation.
+    rerun_trigger: >-
+      "verify-lifecycle.sh is extended to consult the parent wave ledger's retry_of linkage when a
+      sibling phase's batch ids split"
+    owner: "Jonathan Oh"
+    priority: high
+    expected_rerun_command: >-
+      bash scripts/verify-lifecycle.sh manifests/i246-parent-owned-dispatch-wave.yaml --mode
+      provider-limited-fallback must stop reporting parallelism-attestation-missing for B.1 and D.2
+      once the retry_of linkage is consulted.
+    status: pending
+
   - id: ra-i246-barrier-second-writer
     artifact_under_judgment: scripts/verify-dispatch-wave.sh
     blocked_family_ref: gemini
@@ -474,7 +503,7 @@ re_adjudication_queue:
     status: pending
 
   - id: ra-i246-b1-cannot-dogfood-parent-command
-    artifact_under_judgment: review-board/i246-parent-owned-dispatch-wave/B.1-provider-limited-record.yaml
+    artifact_under_judgment: review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml
     blocked_family_ref: gemini
     reason: >-
       B.1 adjudicates the design of a command that does not exist when B.1 runs, so the B.1 round
