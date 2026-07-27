@@ -337,6 +337,12 @@ echo "::: check-meta-orchestrator-handoff.sh (fixtures) :::"
 mo_handoff_fixtures=(
   "good-full-checklist.md|0"
   "bad-no-fallback-continuation.md|1"
+  # V2-I246 (#246 item D): proves the exact acceptance criterion that a handoff saying only
+  # "dispatch all three" is REJECTED. That wording is satisfiable by three sequential
+  # invocations producing three otherwise-valid receipts, which is how a sequential board
+  # acquires the appearance of a concurrent one. Fields 1-10 and Worktree Isolation are
+  # deliberately compliant in that fixture, so it can only fail on field 11.
+  "bad-dispatch-all-three-only.md|1"
 )
 mo_handoff_fail=0
 for entry in "${mo_handoff_fixtures[@]}"; do

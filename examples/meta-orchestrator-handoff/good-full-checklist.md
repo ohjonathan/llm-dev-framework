@@ -109,3 +109,38 @@ At session end, emit ONE of the following two strings verbatim:
 - Fallback path: `provider_limited_fallback_complete; strict P3 not certified; maintainer release actions deferred`.
 
 Downstream automation matches these strings exactly; paraphrase is forbidden.
+
+## Concurrent-wave contract (field 11, V2-I246 / #246)
+
+**Launch every eligible sibling seat in this phase as one concurrent wave. Start all seats before awaiting any seat. Do not run the normal wave sequentially.**
+
+(The instruction above is deliberately on ONE line: the checker is line-based, so a contract split
+across a newline is not detectable by it. Keep it unwrapped.)
+
+A handoff that says only "dispatch all three" is non-compliant: that wording lets an orchestrator
+execute three commands one after another and still produce otherwise-valid receipts, which is
+exactly how a sequential board acquires the appearance of a concurrent one.
+
+**Phases that fan OUT concurrently.** `-A.proposal` and `-A.triage` lenses; **B.1** and **B.2**
+(all non-author engineering reviewers, plus the separate Product seat when `user_facing: true`);
+**D.2**; and **D.5** whenever more than one declared verifier seat exists. Use the canonical
+parent command `scripts/dispatch-wave.sh` once available, rather than hand-assembling background
+shell commands.
+
+**Boundaries that fan IN, and must NOT be parallelized.** A-phase spec authoring before B review;
+**B.3 consolidation** only after the B sibling wave completes; C after the approved spec; **D.3
+consolidation** after D.2; D.4 fixes after D.3; D.5 only after the fixed target is frozen;
+post-board falsification after terminal D.5; and **D.6 after post-board adjudication**. The shape
+is parallel fan-out inside an independent wave, followed by deterministic fan-in before the next
+dependent stage.
+
+**Substrate mutex, and its scope.** A bounded mutex may serialize seats that share one constrained
+substrate (for example multiple OpenCode/GLM calls). That mutex **must not** prevent unrelated
+Codex, AGY/Gemini, Claude or other independently runnable seats from starting. In the usual
+one-GLM-per-wave composition it is never contended.
+
+**Sequential execution is not pre-authorized.** Ordinary sequential sibling execution requires
+fresh maintainer authorization and is recorded as an authorized sequential exception, which is
+truthful but can never satisfy a concurrent-wave requirement. `--allow-sequential` is an honesty
+mechanism, not an alternate default. The narrow exception is a one-seat retry after an originally
+concurrent wave, which binds to the original wave and does not relabel the round.
