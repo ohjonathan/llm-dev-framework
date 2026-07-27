@@ -1,0 +1,2 @@
+SQLiteError: no such column: replacement_seq
+      at prepare (bun:sqlite:345:37)

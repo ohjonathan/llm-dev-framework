@@ -714,3 +714,104 @@ Recorded because they belong in the same ledger as the board's findings.
   — so a new deliverable's first dispatch needs an intentionally schema-invalid placeholder. Lane B
   never hit this because the check was added by Lane B's own round-2 correction.
   `manifest/lifecycle-receipt-inventory.schema.yaml` is in this deliverable's `forbidden_paths`.
+
+---
+
+# Revision 3 — corrections applied after the D.2 board (2026-07-27)
+
+Both D.2 seats returned **Request changes**: codex (adversarial) with 1 P1 + 3 P2, glm (alignment)
+with 1 P1 + 4 P2 + 3 P3. **Every finding accepted.** Consolidation is in
+`review-board/i246-parent-owned-dispatch-wave/D.3-provider-limited-record.yaml`; fixes in
+`D.4-fix-summary.md`.
+
+## R3-1 — the launch barrier is ATTESTED, not witnessed (codex-D2-P1-1)
+
+The most consequential finding of the deliverable, and it changes what may be claimed. Revision 2
+replaced an unprovable timestamp predicate with a launch barrier and treated the barrier as the
+proof. But `launch_barrier.enforced` and `children_blocked_before_release` are both authored by the
+same principal that decides when to fork, await and release, and neither is bound into a child
+receipt. A non-conforming parent can write N barrier markers, declare `enforced: true`, and supply
+receipt-backed overlapping windows; the verifier cannot distinguish that from the shipped launcher.
+
+In the seat's words: *"materially equivalent to the timestamp evidence it replaced: harder for the
+supplied launcher to get wrong accidentally, but no harder for the ledger author to assert
+falsely."*
+
+**Accepted without argument.** The verifier no longer prints "CONCURRENT proven (parent-owned)". It
+now states two things separately:
+
+- **overlap is PROVEN** — receipt-bound, one-to-one, per-field;
+- **launch-all-before-await is ATTESTED, not witnessed** — parent-authored; the barrier makes a
+  *conforming* launcher unable to get the ordering wrong by accident, because an early-awaiting
+  parent deadlocks (proven by fixture), but it does not stop a dishonest ledger from asserting it.
+
+The fixture asserts both strings, so re-inflating the attestation into a proof breaks the corpus.
+Closing the gap needs a second writer and is queued
+(`ra-i246-barrier-second-writer`, priority **blocking**). **This is the honest ceiling of what
+#246 delivers, and it is lower than revision 2 claimed.**
+
+## R3-2 — the schema stated a DEFERRED mitigation as fact (glm-D2-P1-1)
+
+`manifest/dispatch-wave-ledger.schema.yaml`'s `wave_seal` description read "…which is why each child
+re-verifies its own intent digest at read time and binds it into its receipt" — present tense,
+active, unhedged. Spec R2-7, R2-6 and the manifest queue all say that mitigation is **not
+implemented**, and `scripts/dispatch-family-review.sh` contains **zero** references to `wave_seal`.
+
+As the seat put it: the tree was honest three times and misleading once, and a reader consulting the
+field definition to learn what `wave_seal` guarantees would have concluded the TOCTOU residual was
+mitigated. **This was the fourth docs-truth defect** — the one I asked the seat to look for and did
+not find myself. Reworded to state the deferral, name the residual as OPEN, and point at R2-7.
+
+## R3-3 — the remaining accepted findings
+
+| Finding | Correction |
+|---|---|
+| codex-D2-P2-1 | `wave_deadline_seconds` was sealed, recorded, and **never read**. A declared bound that is not enforced is worse than none, because a reader trusts it. Now enforced by a monotonic wait loop that TERMs the child's process **group** on expiry, records `wave-deadline-exceeded` per child, and notes it in the pre-finalization record. |
+| codex-D2-P2-2 | Failure lost precedence to the `one-seat-retry` and `authorized-sequential` labels, so completed FAILED work could wear an honest-looking label. Failure now outranks both; only `parent-interrupted` sits above it. |
+| codex-D2-P2-3 | The legacy pins hashed four editable identity labels, so restoring `run_id\|role\|family\|round` revived a stale pin regardless of every other field. My "bound to the exact historical evidence" claim was too strong. Pins now hash full canonical receipt content; all seven recomputed. |
+| glm-D2-P2-2 | `verify-dispatch-wave.sh` was still mode 100644 while every sibling verifier is 100755. §10 committed to fixing it and I reported it done; `git add -A` had silently reset the index mode because the filesystem `chmod` was unavailable. Set via `git update-index --chmod=+x` and verified to survive the commit. |
+| glm-D2-P3-7 | The `examples/parent-owned-dispatch-wave-fixtures/**` allowlist entry was never used — the corpus builds its repo and worktrees at runtime. Removed rather than left as a false signal. |
+| glm-D2-P3-8 | The new fixture returned 0 on a missing dependency, so `verify-all` could not tell SKIP from PASS. It now exits 2 and `verify-all` records it as skipped. Reporting a skipped corpus as passing claims coverage that never ran. |
+
+## R3-4 — glm-D2-P2-3: the wrapper items, mapped individually
+
+Revision 1 §10 listed `scripts/dispatch-family-review.sh` for three things. Revision 2 folded them
+into one deferral without mapping them, which the seat correctly called out. Item by item:
+
+1. **"echo the parent-allocated batch id into the receipt" — DONE, and it required no wrapper
+   change.** The existing `--dispatch-batch-id` flag already records the id on both the dispatch
+   result and the receipt. Verified in this deliverable's own B.1 and D.2 rounds.
+2. **"accept the parent-sealed intent" — DONE, also with no wrapper change.** The wrapper already
+   takes `--intent-file`; the parent authors that file, so a parent-sealed intent is consumed by
+   construction. Nothing needed adding.
+3. **"record `wave_seal`" — NOT DONE, and it is the second-writer mitigation.** This is the only
+   one of the three that requires editing the wrapper, and it is deferred. Tracked by
+   `ra-i246-toctou-child-attests-seal-deferred` and, for the barrier, `ra-i246-barrier-second-writer`.
+
+## R3-5 — glm-D2-P2-5: the pin table is data-in-code, accepted with the tradeoff stated
+
+Seven SHA-256 values live as a literal Python dict in `scripts/verify-lifecycle.sh`. The seat notes
+this is data-in-code, extensible only by a maintainer, and will rot. All true. It is accepted
+deliberately: **non-self-assertion is the property that matters**, and any configuration-file
+mechanism would hand the manifest — or an adopter — a way to add its own key, which is exactly the
+unrestricted opt-out codex-B1-P1-2 rejected. Rot is bounded because the pins cover seven historical
+phases that will not grow, and a stale pin fails **closed** with a named diagnostic rather than
+silently passing.
+
+## R3-6 — glm-D2-P2-4: D.2 provenance, and the scope expansion
+
+D.2 ran across three SHAs before settling (`dfe33177` → `8415f820` → `57bf517c`), because two
+#228 binding refusals and one of my own errors each required a fix before the board could dispatch.
+The seat is right that this was not consolidated to the "scaffolding-only" standard B.1 met. The
+full sequence, with the reason for each re-pin, is recorded in
+`D.3-provider-limited-record.yaml` → `provenance_disclosures` rather than left for a reader to
+reconstruct.
+
+**The declared allowlist expansion** (`examples/lifecycle-receipt-fixtures/**`,
+`examples/v1_8-fallback-fixtures/**`) is documented in the manifest above `historical_receipt_gaps`
+and is named in the D.5 prompt as something the terminal round must judge. It exists because my
+Phase 0 blast-radius measurement scanned `manifests/` and `manifest/` and **never scanned
+`examples/`** — so 29 fixture inventories at 1.8.0/1.11.0/2.0.0/2.1.0 that the exact-version
+condition had exempted began failing correctly. Field 11 is gated behind
+`--require-concurrent-wave-contract` for the same reason, which is a real partial weakening of
+#246's acceptance criterion and is disclosed as such.

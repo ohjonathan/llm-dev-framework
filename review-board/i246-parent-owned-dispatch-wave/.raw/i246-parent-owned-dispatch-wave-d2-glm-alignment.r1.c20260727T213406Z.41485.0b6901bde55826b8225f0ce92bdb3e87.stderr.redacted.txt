@@ -1,0 +1,404 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mls -la <redacted:secret>/ 2>/dev/null && echo "---" && ls <redacted:secret> 2>/dev/null
+total 1384
+drwxr-xr-x@  25 Jonathan_Oh  staff     800 Jul 27 14:31 .
+drwxr-xr-x@ 991 Jonathan_Oh  staff   31712 Jul 27 14:16 ..
+drwxr-xr-x@  10 Jonathan_Oh  staff     320 Jul 27 14:34 .prompts
+drwxr-xr-x@  14 Jonathan_Oh  staff     448 Jul 27 14:31 .raw
+drwxr-xr-x@   3 Jonathan_Oh  staff      96 Jul 27 14:16 .route-attestation
+-rw-r--r--@   1 Jonathan_Oh  staff   10356 Jul 27 14:16 B.1-codex-peer.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5074 Jul 27 14:16 B.1-dispatch-intent.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff    3468 Jul 27 14:16 B.1-dispatch-result.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   17752 Jul 27 14:16 B.1-glm-adversarial.md
+-rw-r--r--@   1 Jonathan_Oh  staff    5756 Jul 27 14:16 B.1-glm-dispatch-intent.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   14991 Jul 27 14:16 B.1-glm-dispatch-result.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   14337 Jul 27 14:20 B.3-provider-limited-record.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff    5087 Jul 27 14:28 D.2-dispatch-intent.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff    8694 Jul 27 14:31 D.2-dispatch-result.yaml
+drwxr-xr-x@   5 Jonathan_Oh  staff     160 Jul 27 14:16 attempt-records
+drwxr-xr-x@   3 Jonathan_Oh  staff      96 Jul 27 14:16 blockage-evidence
+-rw-r--r--@   1 Jonathan_Oh  staff    6948 Jul 27 14:20 lifecycle-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff    5763 Jul 27 14:16 per-seat-normalization.yaml
+drwxr-xr-x@   6 Jonathan_Oh  staff     192 Jul 27 14:26 prompts
+-rw-r--r--@   1 Jonathan_Oh  staff   99625 Jul 27 14:16 reviewed-input-081e2b3.diff
+-rw-r--r--@   1 Jonathan_Oh  staff  218408 Jul 27 14:16 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff  250846 Jul 27 14:26 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff    7834 Jul 27 14:16 route-readiness.yaml
+drwxr-xr-x@   7 Jonathan_Oh  staff     224 Jul 27 14:16 wave-events
+drwxr-xr-x@   6 Jonathan_Oh  staff     192 Jul 27 14:26 waves
+---
+<redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mwc -l <redacted:secret> && echo "---SUMMARY---" && git diff --stat e6f914bb80c3666e9f0211f7498766068fd3ea50 8415f820ac6af17cf25710bee3aa03828fe70342 2>/dev/null | tail -50
+4613 <redacted:secret>
+---SUMMARY---
+ .../B.1-glm-adversarial.md                         |  306 ++
+ .../B.1-glm-dispatch-intent.yaml                   |   82 +
+ .../B.1-glm-dispatch-result.yaml                   |  338 ++
+ .../B.3-provider-limited-record.yaml               |  245 ++
+ .../<redacted:secret>  |  374 ++
+ ....<redacted:secret> |   20 +
+ ....<redacted:secret> |   22 +
+ .../<redacted:secret> |   42 +
+ .../lifecycle-receipts.yaml                        |  123 +
+ .../per-seat-normalization.yaml                    |  109 +
+ .../prompts/B.1-codex-peer.prompt.md               |  118 +
+ .../prompts/B.1-glm-adversarial.prompt.md          |  134 +
+ .../prompts/D.2-codex-adversarial.prompt.md        |   88 +
+ .../prompts/D.2-glm-alignment.prompt.md            |  102 +
+ .../reviewed-input-081e2b3.diff                    | 1671 +++++++
+ ...<redacted:secret> | 3611 ++++++++++++++++
+ ...2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff | 4544 ++++++++++++++++++++
+ .../route-readiness.yaml                           |  158 +
+ .../wave-events/B.1-launcher.sh                    |   76 +
+ ...B.1-round1-attempt1-prespend-refusal-events.txt |   18 +
+ .../B.1-round1-concurrent-wave-events.txt          |   18 +
+ .../<redacted:secret>   |    9 +
+ .../<redacted:secret>   |    9 +
+ .../.<redacted:secret>   |    1 +
+ .../<redacted:secret>  |    1 +
+ .../<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../.<redacted:secret>      |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../<redacted:secret>  |    1 +
+ .../<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../.<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    0
+ .../.<redacted:secret>    |   13 +
+ .../<redacted:secret>     |    0
+ .../waves/D.2-sealed.yaml                          |   66 +
+ .../waves/D.2-wave-ledger.yaml                     |   94 +
+ .../waves/D.2-wave-plan.yaml                       |   41 +
+ scripts/check-meta-orchestrator-handoff.sh         |   66 +-
+ scripts/dispatch-wave.sh                           | 1007 +++++
+ scripts/llm-dev                                    |   40 +
+ scripts/verify-all.sh                              |   35 +
+ scripts/verify-dispatch-wave.sh                    |  417 +-
+ scripts/verify-lifecycle.sh                        |  111 +-
+ templates/02-phase-dispatch-handoff.md             |   78 +-
+ <redacted:secret>          |   41 +-
+ 76 files changed, 21513 insertions(+), 22 deletions(-)
+[0m
+[0m$ [0mgrep "^diff --git" <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git a/framework.md b/framework.md
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+diff --git a/playbook.md b/playbook.md
+diff --git a/scripts/check-meta-orchestrator-handoff.sh <redacted:secret>
+diff --git a/scripts/dispatch-wave.sh b/scripts/dispatch-wave.sh
+diff --git a/scripts/llm-dev b/scripts/llm-dev
+diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+diff --git a/scripts/verify-lifecycle.sh b/scripts/verify-lifecycle.sh
+diff --git <redacted:secret> <redacted:secret>
+diff --git <redacted:secret> <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline e6f914bb80c3666e9f0211f7498766068fd3ea50..8415f820ac6af17cf25710bee3aa03828fe70342 2>/dev/null | head -30
+8415f82 D.2 prep (#246): allocate the batch id at SEAL, and declare the round history truthfully
+dfe3317 Remove 186 stray fixture-scratch files committed by accident in 37585f7
+37585f7 Phase C (#246) part 7: the production child-dispatch path, found by dogfooding
+6f5cd7e Phase C (#246) part 6: spec revision 2, doctrine truth-fixes, and the llm-dev entry point
+53b97da Phase C (#246) part 5: checker field 11 — the concurrent-wave contract
+4b28d24 Phase C (#246) part 4: F37 supported-version policy + a CLOSED legacy pin table
+a98659c Phase C (#246) part 3: the parent-owned falsification corpus (42 assertions, real processes)
+e7a481e Phase C (#246) part 2: extend the verifier with the parent-owned tier and three new states
+522fda1 Phase C (#246) part 1: the parent-owned dispatch-wave command + closed ledger schema
+841aa34 B.1 (#246): concurrent design board — both seats Request changes, 15 blockers into Phase C
+5f6122d B.1 scaffolding: seat prompts, reviewed input, and the canonical receipt inventory
+081e2b3 Phase A (#246): specification + frozen Phase C path allowlist
+ca30763 Phase 0 (#246 continuation): pin the base, probe the routes, open the deliverable
+[0m
+[0m→ [0mRead <redacted:secret>[90m [offset=1, limit=100][0m
+[0m
+[0m$ [0mgrep -n "^diff --git" <redacted:secret>
+1:diff --git <redacted:secret> <redacted:secret>
+723:diff --git <redacted:secret> <redacted:secret>
+743:diff --git <redacted:secret> <redacted:secret>
+848:diff --git <redacted:secret> <redacted:secret>
+891:diff --git <redacted:secret> <redacted:secret>
+1668:diff --git a/framework.md b/framework.md
+1728:diff --git <redacted:secret> <redacted:secret>
+2089:diff --git <redacted:secret> <redacted:secret>
+2609:diff --git a/playbook.md b/playbook.md
+2634:diff --git a/scripts/check-meta-orchestrator-handoff.sh <redacted:secret>
+2730:diff --git a/scripts/dispatch-wave.sh b/scripts/dispatch-wave.sh
+3743:diff --git a/scripts/llm-dev b/scripts/llm-dev
+3808:diff --git a/scripts/verify-all.sh b/scripts/verify-all.sh
+3861:diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+4326:diff --git a/scripts/verify-lifecycle.sh b/scripts/verify-lifecycle.sh
+4462:diff --git <redacted:secret> <redacted:secret>
+4558:diff --git <redacted:secret> <redacted:secret>
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=320, offset=2730][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=360, offset=1728][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=465, offset=3861][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=695, offset=3050][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=140, offset=4326][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=255, offset=2089][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=390, offset=4462][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=62, offset=1668][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=100, offset=2609][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=270, offset=2344][0m
+[0m
+[0m$ [0mgrep -niE "batch|concurrent|fan.?out|fan.?in|dispatch-wave|await|1\.7\.0|1\.8|sequential" templates/00-orchestrator-runbook.md 2>/dev/null | head -40 ; echo "---EXISTENCE---"; ls -la templates/00-orchestrator-runbook.md 2>/dev/null; echo "---DISPATCH-FAMILY REVIEW HEAD---"; grep -niE "wave_seal|dispatch-wave|child-attests|#246" scripts/dispatch-family-review.sh 2>/dev/null | head -20
+---EXISTENCE---
+-rw-r--r--@ 1 Jonathan_Oh  staff  9398 Jul 27 14:16 templates/00-orchestrator-runbook.md
+---DISPATCH-FAMILY REVIEW HEAD---
+357:# V2-I246 (#246): per-INVOCATION wave nonce. A genuinely concurrent wave is
+360:# must NEVER masquerade as a cross-invocation concurrency claim. Before #246
+371:# batch ids, i.e. exactly the collision #246 exists to eliminate. The
+468:# V2-I246 (#246), B.1 adversarial P2-5: the wave-nonce override is a
+471:# masquerade as one concurrent wave — the exact defect #246 removes — so
+478:    echo "dispatch-family-review: refusing — LLM_DEV_WAVE_NONCE_OVERRIDE is a fixture-only seam and requires --test-mode; honoring it in production would reproduce the auto dispatch_batch_id collision that V2-I246 (#246) exists to eliminate" >&2
+1667:# repo's OWN #246 wrapper fixture reproduced the bypass (its normal
+1671:# orchestration that simply never learned the flag. #228/#246 govern every
+7437:        # V2-I246 (#246): append the per-invocation wave nonce so that two
+[0m
+[0m$ [0mecho "=== wrapper reads LLM_DEV_WAVE_BATCH_ID? ==="; grep -n "LLM_DEV_WAVE_BATCH_ID\|wave_seal\|dispatch-batch-id\|dispatch_batch_id" scripts/dispatch-family-review.sh 2>/dev/null | head -20
+echo "=== dispatch-wave-fixture.sh unchanged vs base? ==="; git diff --stat e6f914bb80c3666e9f0211f7498766068fd3ea50 8415f820ac6af17cf25710bee3aa03828fe70342 -- examples/dispatch-wave-fixture.sh examples/dispatch-wave-fixtures/ 2>/dev/null
+echo "=== verify-dispatch-wave.sh executable bit ==="; git show 8415f820:scripts/verify-dispatch-wave.sh 2>/dev/null | head -1; ls -l scripts/verify-dispatch-wave.sh
+=== wrapper reads LLM_DEV_WAVE_BATCH_ID? ===
+342:# --dispatch-batch-id <id>  records a stable identifier shared by one
+354:dispatch_batch_id=""
+358:# owned by ONE parent that passes a shared --dispatch-batch-id to every
+366:# supplied --dispatch-batch-id links true siblings.
+448:    --dispatch-batch-id)   shift; dispatch_batch_id="${1:-}" ;;
+470:# byte-identical auto dispatch_batch_id that let separate sequential runs
+478:    echo "dispatch-family-review: refusing — LLM_DEV_WAVE_NONCE_OVERRIDE is a fixture-only seam and requires --test-mode; honoring it in production would reproduce the auto dispatch_batch_id collision that V2-I246 (#246) exists to eliminate" >&2
+482:  echo "dispatch-family-review: WARNING — LLM_DEV_WAVE_NONCE_OVERRIDE honored under --test-mode; the auto dispatch_batch_id is NOT collision-unique in this run (fixture posture)" >&2
+6917:  "${dispatch_batch_id:-}" "${sequential_dispatch_caveat_reason:-}" \
+6964: dispatch_batch_id, sequential_caveat_reason,
+7119:# Recorded only when the orchestrator passed --dispatch-batch-id or
+7121:if dispatch_batch_id:
+7122:    entry["dispatch_batch_id"] = dispatch_batch_id
+7433:  if [[ -z "${dispatch_batch_id:-}" \
+7442:        # --dispatch-batch-id.
+7443:        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}-inv-${wave_invocation_nonce}"
+7546:    "$dispatch_batch_id" \
+7575: dispatch_batch_id,
+7750:if dispatch_batch_id:
+7751:    entry["dispatch_batch_id"] = dispatch_batch_id
+=== dispatch-wave-fixture.sh unchanged vs base? ===
+=== verify-dispatch-wave.sh executable bit ===
+#!/usr/bin/env bash
+-rw-r--r--@ 1 Jonathan_Oh  staff  60451 Jul 27 14:16 scripts/verify-dispatch-wave.sh
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mecho "=== verify-dispatch-wave.sh git mode at target ==="; git ls-tree 8415f820ac6af17cf25710bee3aa03828fe70342 scripts/verify-dispatch-wave.sh
+echo "=== sibling verifier modes for comparison ==="; git ls-tree 8415f820ac6af17cf25710bee3aa03828fe70342 scripts/verify-lifecycle.sh scripts/verify-all.sh scripts/verify-d6-gate.sh 2>/dev/null
+echo "=== commit msg: 34 assertions claim ==="; git log -1 --format=%B 8415f820ac6af17cf25710bee3aa03828fe70342 | grep -iE "34|assertion|unchanged|pass" | head
+echo "=== is dispatch-family-review.sh in the 17-file diff? ==="; git diff --name-only e6f914bb80c3666e9f0211f7498766068fd3ea50 8415f820ac6af17cf25710bee3aa03828fe70342 | grep -E "dispatch-family|verify-dispatch-wave|dispatch-wave-fixture|templates/00" 
+=== verify-dispatch-wave.sh git mode at target ===
+100644 blob 113985d78b858b097cc045363867e859803355a9	scripts/verify-dispatch-wave.sh
+=== sibling verifier modes for comparison ===
+100755 blob f07a69bca94dbda6a328a2f6e8efde721594f976	scripts/verify-all.sh
+100755 blob 603af0cbb95155fd7463c2d341816f5a3a370057	scripts/verify-d6-gate.sh
+100755 blob 5456a15a24aaeae389b6fdfffd5a06013c4c8dfb	scripts/verify-lifecycle.sh
+=== commit msg: 34 assertions claim ===
+   Adding it to the sealed document broke 26 fixture assertions at once, correctly: dispatch_batch_id
+   derived fields are now excluded from the probe. All 42 assertions pass again.
+=== is dispatch-family-review.sh in the 17-file diff? ===
+<redacted:secret>
+scripts/verify-dispatch-wave.sh
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=55, offset=3808][0m
+[0m
+[0m$ [0mgrep -n "wave_seal\|child.*attest\|re-verif\|binds it into" <redacted:secret> 2>/dev/null
+echo "=== does wrapper record wave_seal? ==="; grep -c "wave_seal" scripts/dispatch-family-review.sh 2>/dev/null
+echo "=== R2-7 NOT implemented wording ==="; grep -n "is not implemented\|NOT implemented\|TOCTOU\|swap-and-restore" <redacted:secret> 2>/dev/null | head
+237:       wave_seal, sealed_at, parent, expected_seats]
+261:      wave_seal:
+268:          each child re-verifies its own intent digest at read time and binds it into its receipt.
+=== does wrapper record wave_seal? ===
+0
+=== R2-7 NOT implemented wording ===
+669:2. **(7) The seal is a snapshot, not a watch.** A swap-and-restore between launch and finalize
+671:   that path. **The planned mitigation is NOT implemented** — see R2-7.
+684:digest at read time and binding it into its receipt — **is not implemented.** Adding it means
+688:Stated plainly so it is not mistaken for done: **the TOCTOU swap-and-restore residual is open, and
+[0m
+[0m→ [0mRead <redacted:secret>[90m [limit=340, offset=891][0m
+[0m→ [0mRead <redacted:secret>[90m [limit=438, offset=1231][0m
+[0m
+[0m$ [0mecho "=== parent-owned-dispatch-wave-fixtures dir exists? ==="; ls -la <redacted:secret>/ 2>&1 | head; echo "---"; ls -la examples/dispatch-wave-fixtures/ 2>&1 | head
+echo "=== templates/00 touched in diff? (already know no) check stale concurrency text ==="; grep -niE "1\.7\.0|1\.8|deferred|auto-fill|deterministic batch" templates/00-orchestrator-runbook.md 2>/dev/null | head
+echo "=== meta-orchestrator-handoff fixtures in diff ==="; git show 8415f820:<redacted:secret> 2>/dev/null | head -30
+=== parent-owned-dispatch-wave-fixtures dir exists? ===
+ls: <redacted:secret>/: No such file or directory
+---
+total 224
+drwxr-xr-x@  30 Jonathan_Oh  staff   960 Jul 27 14:16 .
+drwxr-xr-x@ 188 Jonathan_Oh  staff  6016 Jul 27 14:18 ..
+-rw-r--r--@   1 Jonathan_Oh  staff  1198 Jul 27 14:16 <redacted:secret>
+-rw-r--r--@   1 Jonathan_Oh  staff  1402 Jul 27 14:16 authorized-sequential.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1511 Jul 27 14:16 batch-id-collision.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1107 Jul 27 14:16 concurrent-proven-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  1390 Jul 27 14:16 concurrent-proven.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff   620 Jul 27 14:16 duplicate-child-capture-receipts.yaml
+-rw-r--r--@   1 Jonathan_Oh  staff  2334 Jul 27 14:16 duplicate-child-capture.yaml
+=== templates/00 touched in diff? (already know no) check stale concurrency text ===
+134:| A     | all mandatory spec sections present; diagrams and prose agree; open questions resolved or deferred |
+=== meta-orchestrator-handoff fixtures in diff ===
+# FIXTURE — non-compliant handoff: "dispatch all three" without the concurrent-wave contract
+
+`scripts/check-meta-orchestrator-handoff.sh <redacted:secret>`
+must exit **1**, failing **field 11** specifically.
+
+This fixture exists to prove one exact acceptance criterion of issue #246:
+
+> The canonical implementation-orchestrator template/checker rejects a handoff that says only
+> "dispatch all three" without the explicit start-all-before-awaiting contract.
+
+Everything below is a **deliberately** compliant copy of fields 1–10 and the Worktree Isolation
+section, so the only thing this fixture can fail on is field 11. If it ever starts failing for
+another reason, the fixture has drifted and no longer tests what it claims to.
+
+The defect being demonstrated is subtle and is the whole reason #246 exists: **"dispatch all three"
+is satisfiable by three sequential invocations.** An orchestrator can run them one after another,
+produce three otherwise-valid receipts, and — before this deliverable — have them accepted as a
+coordinated wave. The wording never asked for overlap, so nothing was lying; the evidence simply
+did not mean what a reader assumed.
+
+---
+
+Deliverable id: `fixture-bad-dispatch-all-three`
+
+## User goal
+
+Demonstrate that the pre-#246 wording is insufficient.
+
+## Exact artifact list through Phase E
+[0m
+[0m$ [0mecho "=== what does 8415f82 (review target) add on top of dfe33177 (D.2 wave sealed sha)? ==="; git diff --stat dfe331777922ed0cbd2dd75a0ca650f74c162b4e 8415f820ac6af17cf25710bee3aa03828fe70342 2>/dev/null
+echo "=== D.2 dispatch-intent reviewed_sha ==="; grep -E "reviewed_sha|reviewed-target|review_target" <redacted:secret> 2>/dev/null | head
+echo "=== D.2 dispatch-result reviewed_sha ==="; grep -E "reviewed_sha|reviewed-target|target_sha|8415f82|dfe3317" <redacted:secret> 2>/dev/null | head
+=== what does 8415f82 (review target) add on top of dfe33177 (D.2 wave sealed sha)? ===
+ <redacted:secret>     |   35 +
+ .../prompts/D.2-codex-adversarial.prompt.md        |   88 +
+ .../prompts/D.2-glm-alignment.prompt.md            |  102 +
+ ...2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff | 4544 ++++++++++++++++++++
+ .../.<redacted:secret>   |    1 +
+ .../<redacted:secret>  |    1 +
+ .../<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../.<redacted:secret>      |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../<redacted:secret>  |    1 +
+ .../<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    1 +
+ .../.<redacted:secret>   |    1 +
+ .../.<redacted:secret>      |    1 +
+ .../.<redacted:secret>     |    0
+ .../.<redacted:secret>    |   13 +
+ .../<redacted:secret>     |    0
+ .../waves/D.2-sealed.yaml                          |   66 +
+ .../waves/D.2-wave-ledger.yaml                     |   94 +
+ .../waves/D.2-wave-plan.yaml                       |   41 +
+ scripts/dispatch-wave.sh                           |   40 +-
+ 23 files changed, 5032 insertions(+), 3 deletions(-)
+=== D.2 dispatch-intent reviewed_sha ===
+review_target_commit: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+    reviewed_sha, and the adopted non-receipted blocker adequate or minimising; spot-check commit-message
+=== D.2 dispatch-result reviewed_sha ===
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mecho "=== what is 57bf517? ==="; git log --oneline -1 57bf517c7447c96924a7106e1f953df2ea6b96d3 2>/dev/null
+echo "=== 57bf517 in the base..target range? ==="; git merge-base --is-ancestor 57bf517c7447c96924a7106e1f953df2ea6b96d3 8415f820ac6af17cf25710bee3aa03828fe70342 2>/dev/null && echo "ancestor of target" || echo "NOT ancestor of target"
+echo "=== diff 57bf517..dfe33177 (what changed) ==="; git diff --stat 57bf517c7447c96924a7106e1f953df2ea6b96d3 dfe331777922ed0cbd2dd75a0ca650f74c162b4e 2>/dev/null | tail -5
+echo "=== D.2-dispatch-result provenance fields ==="; grep -nE "reviewed_sha|review_target|worktree|sha|provenance|8415f82|dfe3317|57bf517" <redacted:secret> 2>/dev/null | head -20
+=== what is 57bf517? ===
+57bf517 D.2 board scaffolding: retarget seat prompts and reviewed-input to the D.2 head
+=== 57bf517 in the base..target range? ===
+NOT ancestor of target
+=== diff 57bf517..dfe33177 (what changed) ===
+ .../waves/D.2-sealed.yaml                          |   66 -
+ .../waves/D.2-wave-ledger.yaml                     |   94 -
+ .../waves/D.2-wave-plan.yaml                       |    0
+ scripts/dispatch-wave.sh                           |   40 +-
+ 23 files changed, 3 insertions(+), 5060 deletions(-)
+=== D.2-dispatch-result provenance fields ===
+13:  provider_probe_hash: sha256:1d6584ebe8a53f82da0c109cad510562290b50b5d35883e999c0adf28821bc4c
+30:  prompt_sha256: sha256:80bdef7464437a1df9151913fe62dd57f71222dbcaf7795f5d829a6a30b66c50
+32:  stdin_sha256: null
+37:  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+39:  stderr_hash: sha256:d62299ebc267afdf5bab2c07fbfe1a6625cc8769cb7073b3bad975e9531c5732
+44:  artifact_sha256: sha256:missing
+67:  artifact_prewrite_sha256: null
+83:  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+116:  provider_probe_hash: sha256:1d6584ebe8a53f82da0c109cad510562290b50b5d35883e999c0adf28821bc4c
+133:  prompt_sha256: sha256:80bdef7464437a1df9151913fe62dd57f71222dbcaf7795f5d829a6a30b66c50
+135:  stdin_sha256: null
+140:  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+142:  stderr_hash: sha256:d62299ebc267afdf5bab2c07fbfe1a6625cc8769cb7073b3bad975e9531c5732
+147:  artifact_sha256: sha256:missing
+170:  artifact_prewrite_sha256: null
+186:  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mecho "=== first 8 lines of artifact ==="; head -8 <redacted:secret>
+echo "=== verdict line (bare word) ==="; grep -A1 "^## Verdict" <redacted:secret>
+echo "=== working tree clean outside the artifact? (implementation files untouched) ==="; git diff --stat 2>/dev/null | grep -vE "review-board/i246" | head; echo "[end]"
+echo "=== git status (short) ==="; git status --short 2>/dev/null | head
+=== first 8 lines of artifact ===
+---
+phase: D.2
+role: alignment
+family: glm
+deliverable_id: i246-parent-owned-dispatch-wave
+status: completed
+---
+
+=== verdict line (bare word) ===
+## Verdict
+
+=== working tree clean outside the artifact? (implementation files untouched) ===
+ .../prompts/D.2-glm-alignment.prompt.md            | 30 +++++++++++++---------
+ 1 file changed, 18 insertions(+), 12 deletions(-)
+[end]
+=== git status (short) ===
+ M <redacted:secret>
+?? .llm-dev/circuit-breaker/
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+?? <redacted:secret>
+[0m
+[0m$ [0mecho "=== last 5 lines of artifact ==="; tail -5 <redacted:secret>
+echo "=== implementation files modified by me? (should be empty) ==="; git diff --stat -- scripts/ manifest/ manifests/ templates/ examples/ docs/ framework.md playbook.md 2>/dev/null; echo "[end-impl]"
+echo "=== what is the prompt file modification (not mine) ==="; git diff --stat -- <redacted:secret> 2>/dev/null
+=== last 5 lines of artifact ===
+need to change, only the tree's claim about what the seal mitigates.
+
+## Verdict
+
+Request changes
+=== implementation files modified by me? (should be empty) ===
+[end-impl]
+=== what is the prompt file modification (not mine) ===
+ .../prompts/D.2-glm-alignment.prompt.md            | 30 +++++++++++++---------
+ 1 file changed, 18 insertions(+), 12 deletions(-)
+[0m

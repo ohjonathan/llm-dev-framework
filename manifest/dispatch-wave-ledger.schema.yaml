@@ -77,6 +77,13 @@ definitions:
       evidence_cap: {type: string, enum: [direct-run, static-inspection]}
       capture_id: {type: string, minLength: 1}
       seat_root_id: {$ref: "#/definitions/seat_root_id"}
+      seat_root:
+        description: >-
+          Absolute, realpath-resolved seat worktree root. artifact_path and result_path are
+          SEAT-RELATIVE and finalize resolves them against this; resolving them against
+          dirname(intent_path) doubled the board-dir prefix and made every lookup silently miss.
+        type: string
+        minLength: 1
       intent_path: {type: string, minLength: 1}
       intent_sha256:
         description: >-
@@ -124,6 +131,13 @@ definitions:
       evidence_cap: {type: string, enum: [direct-run, static-inspection]}
       capture_id: {type: string, minLength: 1}
       seat_root_id: {$ref: "#/definitions/seat_root_id"}
+      seat_root:
+        description: >-
+          Absolute, realpath-resolved seat worktree root. artifact_path and result_path are
+          SEAT-RELATIVE and finalize resolves them against this; resolving them against
+          dirname(intent_path) doubled the board-dir prefix and made every lookup silently miss.
+        type: string
+        minLength: 1
       intent_path: {type: string, minLength: 1}
       intent_sha256: {$ref: "#/definitions/sha256_hex"}
       prompt_path: {type: string, minLength: 1}
@@ -143,6 +157,14 @@ definitions:
           scripts/dispatch-family-review.sh at all. It is sealed because it is the input that
           actually spends provider budget — leaving it unsealed would bind every input except that
           one, letting a caller seal a reviewed plan and then swap the invocation.
+        type: string
+        minLength: 1
+      planned_capture_id:
+        description: >-
+          The capture id the PLAN proposed, retained only when the wrapper minted a different one.
+          capture_id is wrapper-allocated at dispatch time, so a parent-invented value can never
+          reconcile against a receipt; the parent adopts the real id at finalize and keeps the
+          planned value here so the substitution is visible rather than silent.
         type: string
         minLength: 1
       mutex_scope: {type: [string, "null"], minLength: 1}
@@ -264,8 +286,17 @@ definitions:
           finalize recomputes it from the on-disk intents and refuses on mismatch, which is how
           mutation, substitution, deletion and symlink replacement of a child intent are all caught
           by one mechanism. Honest limit (B.1 glm-P3-1): this is a snapshot, not a watch — a
-          swap-and-restore between launch and finalize is not caught by the seal alone, which is why
-          each child re-verifies its own intent digest at read time and binds it into its receipt.
+          swap-and-restore between launch and finalize is not caught by the seal alone. THE
+          MITIGATION FOR THAT IS NOT IMPLEMENTED. The PLANNED fix — each child re-verifying its own
+          intent digest at read time and binding it into its receipt, giving the consumed bytes a
+          second independent writer — requires editing scripts/dispatch-family-review.sh and was
+          deferred; see spec § R2-7 and
+          re_adjudication_queue[ra-i246-toctou-child-attests-seal-deferred]. Until then the
+          swap-and-restore residual is OPEN. (D.2 glm-D2-P1-1: this description previously stated
+          the mitigation in the present tense, which contradicted the spec, the manifest queue and
+          the wrapper — which contains zero references to wave_seal. The tree was honest three times
+          and misleading here once, and a reader consulting the field definition would have drawn
+          the wrong conclusion.)
         $ref: "#/definitions/sha256_hex"
       sealed_at: {$ref: "#/definitions/tz_aware_timestamp"}
       parent: {$ref: "#/definitions/parent"}

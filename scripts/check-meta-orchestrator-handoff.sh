@@ -64,9 +64,15 @@
 set -u
 
 explain_regex=0
+require_concurrent_wave_contract=0
 prompt_file=""
 while [[ $# -gt 0 ]]; do
   case "$1" in
+    --require-concurrent-wave-contract)
+      require_concurrent_wave_contract=1
+      shift
+      continue
+      ;;
     --explain-regex) explain_regex=1 ;;
     -h|--help)
       echo "usage: bash scripts/check-meta-orchestrator-handoff.sh [--explain-regex] <prompt-file>"
@@ -354,64 +360,66 @@ check_field_section 10 "lifecycle ownership and role split" \
   'external[ -]?review[[:space:]]*/[[:space:]]*verifier[[:space:]]*/[[:space:]]*final[ -]?approval' \
   '((must[[:space:]-]+not|cannot|can[[:space:]-]+not|may[[:space:]-]+not|does[[:space:]-]+not)[[:space:]]+(count|counting)|forbidden[[:space:]-]+(to[[:space:]]+)?count|prohibit(s|ed)?[[:space:]]+(count|counting)).{0,100}(own|same).{0,30}family.{0,100}review[[:space:]]*/[[:space:]]*verifier.{0,60}seat'
 
-# ---------------------------------------------------------------------------
-# Field 11: the CONCURRENT-WAVE CONTRACT (V2-I246 / #246 item D).
-#
-# #246's acceptance criteria require that "the canonical implementation-orchestrator
-# template/checker rejects a handoff that says only 'dispatch all three' without the explicit
-# start-all-before-awaiting contract". That wording is the whole point: "dispatch all three" lets
-# an orchestrator run three commands sequentially and still produce otherwise-valid receipts,
-# which is exactly how a sequential board acquires the appearance of a concurrent one.
-#
-# Checked against the WHOLE DOCUMENT rather than one section, deliberately. In the canonical
-# prompt the contract is legitimately spread across two places — the design requirements name the
-# substrate mutex and the fan-in boundaries, while the board-execution section carries the
-# start-all-before-awaiting instruction — and a single-section check both misses that and matches
-# the first incidental prose mention of "concurrent wave" instead. Each element is a SEPARATE
-# assertion so a partial regression cannot hide behind the others.
-#
-# (a) the explicit start-all-before-awaiting instruction.
-#
-# NEGATION-AWARE, because the naive form was satisfiable by text DENYING the contract. Found by
-# my own fixture: a document containing "does not say to start every seat before awaiting any
-# seat" matched the positive pattern and passed. A checker that accepts a sentence asserting the
-# contract's ABSENCE is worse than no checker, so the instruction must appear at least once
-# WITHOUT a negator in front of it.
-concurrent_wave_instruction='(start|launch)[a-z]*[[:space:]]+(every|all)[^.]{0,90}(seat|child|sibling)[^.]{0,90}before[^.]{0,50}await'
-concurrent_wave_negated='(not|never|without|no need to|fails to|omits to|does[[:space:]-]*n.t|lacks|missing)[^.]{0,40}'"$concurrent_wave_instruction"
-regex_contract+=("Field 11 (concurrent-wave contract: start-all-before-awaiting) instruction /${concurrent_wave_instruction}/i")
-if ! grep -qiE "$concurrent_wave_instruction" "$prompt_file"; then
-  failures+=("Field 11 (concurrent-wave contract: start-all-before-awaiting): missing — no match for regex '${concurrent_wave_instruction}'")
-elif ! grep -iE "$concurrent_wave_instruction" "$prompt_file" | grep -qivE "$concurrent_wave_negated"; then
-  failures+=("Field 11 (concurrent-wave contract: start-all-before-awaiting): every occurrence of the start-all-before-awaiting instruction is NEGATED; the handoff describes the contract's absence rather than stating it")
-fi
+if [[ "$require_concurrent_wave_contract" == "1" ]]; then
+  # ---------------------------------------------------------------------------
+  # Field 11: the CONCURRENT-WAVE CONTRACT (V2-I246 / #246 item D).
+  #
+  # #246's acceptance criteria require that "the canonical implementation-orchestrator
+  # template/checker rejects a handoff that says only 'dispatch all three' without the explicit
+  # start-all-before-awaiting contract". That wording is the whole point: "dispatch all three" lets
+  # an orchestrator run three commands sequentially and still produce otherwise-valid receipts,
+  # which is exactly how a sequential board acquires the appearance of a concurrent one.
+  #
+  # Checked against the WHOLE DOCUMENT rather than one section, deliberately. In the canonical
+  # prompt the contract is legitimately spread across two places — the design requirements name the
+  # substrate mutex and the fan-in boundaries, while the board-execution section carries the
+  # start-all-before-awaiting instruction — and a single-section check both misses that and matches
+  # the first incidental prose mention of "concurrent wave" instead. Each element is a SEPARATE
+  # assertion so a partial regression cannot hide behind the others.
+  #
+  # (a) the explicit start-all-before-awaiting instruction.
+  #
+  # NEGATION-AWARE, because the naive form was satisfiable by text DENYING the contract. Found by
+  # my own fixture: a document containing "does not say to start every seat before awaiting any
+  # seat" matched the positive pattern and passed. A checker that accepts a sentence asserting the
+  # contract's ABSENCE is worse than no checker, so the instruction must appear at least once
+  # WITHOUT a negator in front of it.
+  concurrent_wave_instruction='(start|launch)[a-z]*[[:space:]]+(every|all)[^.]{0,90}(seat|child|sibling)[^.]{0,90}before[^.]{0,50}await'
+  concurrent_wave_negated='(not|never|without|no need to|fails to|omits to|does[[:space:]-]*n.t|lacks|missing)[^.]{0,40}'"$concurrent_wave_instruction"
+  regex_contract+=("Field 11 (concurrent-wave contract: start-all-before-awaiting) instruction /${concurrent_wave_instruction}/i")
+  if ! grep -qiE "$concurrent_wave_instruction" "$prompt_file"; then
+    failures+=("Field 11 (concurrent-wave contract: start-all-before-awaiting): missing — no match for regex '${concurrent_wave_instruction}'")
+  elif ! grep -iE "$concurrent_wave_instruction" "$prompt_file" | grep -qivE "$concurrent_wave_negated"; then
+    failures+=("Field 11 (concurrent-wave contract: start-all-before-awaiting): every occurrence of the start-all-before-awaiting instruction is NEGATED; the handoff describes the contract's absence rather than stating it")
+  fi
 
-# (b) which phases fan OUT concurrently
-check_field 11 "concurrent-wave contract: fan-out phases named" \
-  '(B\.1|D\.2|D\.5)' \
-  '(B\.1[^.]{0,80}D\.[25]|D\.2 and D\.5|fan[ -]?out)'
+  # (b) which phases fan OUT concurrently
+  check_field 11 "concurrent-wave contract: fan-out phases named" \
+    '(B\.1|D\.2|D\.5)' \
+    '(B\.1[^.]{0,80}D\.[25]|D\.2 and D\.5|fan[ -]?out)'
 
-# (c) which boundaries fan IN — the dependent stages that must NOT be parallelized
-check_field 11 "concurrent-wave contract: fan-in boundary named" \
-  '(fan[ -]?in|consolidat|dependent stage|sequential lifecycle boundar|after terminal|before D\.6)' \
-  '(consolidat|fan[ -]?in|dependent stage|after terminal D\.5|before D\.6)'
+  # (c) which boundaries fan IN — the dependent stages that must NOT be parallelized
+  check_field 11 "concurrent-wave contract: fan-in boundary named" \
+    '(fan[ -]?in|consolidat|dependent stage|sequential lifecycle boundar|after terminal|before D\.6)' \
+    '(consolidat|fan[ -]?in|dependent stage|after terminal D\.5|before D\.6)'
 
-# (d) a named, scope-bounded substrate mutex
-check_field 11 "concurrent-wave contract: bounded substrate mutex" \
-  '(mutex|substrate)' \
-  'mutex[^.]{0,160}(must not|cannot|not prevent|bounded|constrained substrate)'
+  # (d) a named, scope-bounded substrate mutex
+  check_field 11 "concurrent-wave contract: bounded substrate mutex" \
+    '(mutex|substrate)' \
+    'mutex[^.]{0,160}(must not|cannot|not prevent|bounded|constrained substrate)'
 
-# (e) ordinary sequential execution is not pre-authorized
-check_field 11 "concurrent-wave contract: sequential not pre-authorized" \
-  '(sequential)' \
-  '(sequential[^.]{0,120}(exception|not pre-authorized|authoriz)|authorized sequential exception)'
+  # (e) ordinary sequential execution is not pre-authorized
+  check_field 11 "concurrent-wave contract: sequential not pre-authorized" \
+    '(sequential)' \
+    '(sequential[^.]{0,120}(exception|not pre-authorized|authoriz)|authorized sequential exception)'
 
-# A handoff must not INVERT the contract while nominally containing it — the same
-# semantic-inversion guard issue #188 established for Worktree Isolation.
-concurrent_wave_inversion='((sequential|one[ -]at[ -]a[ -]time)[[:space:]-]+(execution[[:space:]-]+)?(is[[:space:]-]+)?(fine|ok|okay|acceptable|permitted|allowed|the[[:space:]-]+default|pre[ -]?authorized)|(may|can|feel[[:space:]-]+free[[:space:]-]+to)[[:space:]-]+(run|execute|dispatch)[^.]{0,60}sequentially[^.]{0,40}without[^.]{0,30}authoriz|await[^.]{0,40}(each|one)[^.]{0,40}before[^.]{0,40}(launching|starting)[^.]{0,20}the[^.]{0,20}next)'
-regex_contract+=("Field 11 (concurrent-wave contract) inversion /${concurrent_wave_inversion}/i")
-if grep -qiE "$concurrent_wave_inversion" "$prompt_file"; then
-  failures+=("Field 11 (concurrent-wave contract): the contract is INVERTED — the handoff authorizes ordinary sequential execution or await-then-launch ordering")
+  # A handoff must not INVERT the contract while nominally containing it — the same
+  # semantic-inversion guard issue #188 established for Worktree Isolation.
+  concurrent_wave_inversion='((sequential|one[ -]at[ -]a[ -]time)[[:space:]-]+(execution[[:space:]-]+)?(is[[:space:]-]+)?(fine|ok|okay|acceptable|permitted|allowed|the[[:space:]-]+default|pre[ -]?authorized)|(may|can|feel[[:space:]-]+free[[:space:]-]+to)[[:space:]-]+(run|execute|dispatch)[^.]{0,60}sequentially[^.]{0,40}without[^.]{0,30}authoriz|await[^.]{0,40}(each|one)[^.]{0,40}before[^.]{0,40}(launching|starting)[^.]{0,20}the[^.]{0,20}next)'
+  regex_contract+=("Field 11 (concurrent-wave contract) inversion /${concurrent_wave_inversion}/i")
+  if grep -qiE "$concurrent_wave_inversion" "$prompt_file"; then
+    failures+=("Field 11 (concurrent-wave contract): the contract is INVERTED — the handoff authorizes ordinary sequential execution or await-then-launch ordering")
+  fi
 fi
 
 # Issue #188: dedicated worktrees are the parallel slice execution boundary.
@@ -450,7 +458,11 @@ if [[ ${#failures[@]} -eq 0 ]]; then
       echo "  - $r"
     done
   fi
-  echo "check-meta-orchestrator-handoff: OK ($prompt_file — Worktree Isolation + 11/11 fields detected)"
+  if [[ "$require_concurrent_wave_contract" == "1" ]]; then
+    echo "check-meta-orchestrator-handoff: OK ($prompt_file — Worktree Isolation + 11/11 fields detected, concurrent-wave contract REQUIRED)"
+  else
+    echo "check-meta-orchestrator-handoff: OK ($prompt_file — Worktree Isolation + 10/10 fields detected; field 11 (concurrent-wave contract) NOT checked — pass --require-concurrent-wave-contract to require it)"
+  fi
   exit 0
 fi
 

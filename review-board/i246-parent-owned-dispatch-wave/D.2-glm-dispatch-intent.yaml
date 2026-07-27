@@ -1,0 +1,76 @@
+manifest_version: 2.1.0
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+- claude
+artifact_root: review-board/i246-parent-owned-dispatch-wave
+deliverable_id: i246-parent-owned-dispatch-wave
+strict_p3_claim: false
+review_target_commit: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+review_board_classification:
+  mode: i246_parent_owned_dispatch_wave_d2_advisory_provider_limited_two_family_parent_owned_dogfood
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: '#246 D.2 advisory IMPLEMENTATION review at 8415f820ac6af17cf25710bee3aa03828fe70342, DOGFOODING
+    the parent command this deliverable ships: the wave is sealed, preflighted, launched and finalized
+    by scripts/dispatch-wave.sh, and the resulting hash-bound ledger is adjudicated by scripts/verify-dispatch-wave.sh.
+    Round 2 of a hard 3-round ceiling; never a Round 4. gemini/AGY absent: 1.0.8 below the 1.1.1 certifying
+    gate under the standing 2026-07-17 no-upgrade ruling, and direct Gemini CLI dispatch is retired (exit
+    64), so only TWO non-author families can hold seats and the strict-P3 >=3-family quorum is structurally
+    infeasible. strict_p3_certified stays false; certification is HELD; no strict_p3_review_complete is
+    or may be claimed. Author family claude is excluded from every seat. PER-SEAT WORKTREE ISOLATION in
+    force per the 2026-07-25 directive: each seat has its own detached durable worktree pinned to this
+    target, so this intent carries exactly ONE dispatch entry and the parent ledger reconciles the wave.
+    Transmission authorized by this deliverable''s handoff prompt for a codex+glm advisory board with
+    certification HELD.'
+dispatches:
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-glm-alignment
+  family: glm
+  role: alignment
+  phase: D.2
+  review_mode: code-review
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 05-review-board-alignment
+  template_version: 1.1.0
+  scope: 'IN-REPO STATIC INSPECTION ONLY (the opencode sandbox rejects /tmp and /var; do NOT run mktemp-based
+    fixtures including either dispatch-wave fixture; read their source; modify nothing). ALIGNMENT review
+    of the #246 implementation at 8415f82 - judge whether the implementation matches what the B.1 board
+    asked for and whether the tree''s account of itself is HONEST. (1) Were the four glm B.1 P1s actually
+    fixed or merely described as fixed - exit_status required and zero, wave_seal over raw intent bytes
+    plus prompt_sha256 restored, every new field failing closed on absence tested field by field, and
+    the N>=2 floor named with a correct diagnostic. (2) The adjudicated split: glm rated historical_receipt_gaps
+    P3 and codex P1; the author sided with codex - judge whether that fairly represents the glm finding
+    and whether the resulting in-code pin table introduces a NEW problem (data in code, maintainer-only
+    extension, seven hashes that will rot). (3) HONESTY OF THE RECORD, the highest-value target: spec
+    R2-7 claims the child-attests-the-seal mitigation is NOT implemented and the TOCTOU residual is open
+    - is that accurate and is it contradicted anywhere; are R2-8''s five self-found defects really fixed
+    and is the list complete; are the B.3 disclosures about the non-independent glm retry, the differing
+    reviewed_sha, and the adopted non-receipted blocker adequate or minimising; spot-check commit-message
+    claims such as ''PR #259''s 34 assertions still pass unchanged''. (4) Frozen-allowlist conformance
+    of the 19-file delta, and whether deferring the promised wrapper integration is honest scope management
+    or an unmet commitment wearing a disclosure. (5) Doctrine consistency across framework.md F37, playbook.md,
+    templates/02 and templates/24 - verify the three claimed docs-truth fixes and look for a fourth. (6)
+    Whether an adopter reading only the tree could confuse overlap-proven with launch-all-before-await-proven,
+    parent-owned with legacy ledger, or a 2-family advisory board with strict-P3 - any blur is P1. Your
+    artifact MUST begin with the 5-key YAML frontmatter block (phase/role/family/deliverable_id/status)
+    as its first bytes, unfenced. Emit a BARE ''## Verdict'' line with exactly one canonical word.'
+  status: pending
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false

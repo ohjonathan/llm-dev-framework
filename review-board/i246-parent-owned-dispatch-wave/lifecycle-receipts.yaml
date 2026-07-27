@@ -121,3 +121,109 @@ receipts:
       and is not re-run. This caveat attests THIS invocation''s sequential execution and does NOT relabel
       B.1 round 1 as a sequential board.'
     timestamp: '2026-07-27T20:18:12Z'
+- run_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d-adversarial
+  dispatch_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial
+  capture_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d
+  deliverable_id: i246-parent-owned-dispatch-wave
+  phase: D.2
+  round: 1
+  role: adversarial
+  family: codex
+  actual_executed_family: codex
+  provider: codex
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  prompt_sha256: 732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  input_artifact_sha256: 732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  output_artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+  output_artifact_sha256: 7128f9d83801e21c4ac03ba41010da9bf585031475825e2ac4d3ca831d7f5141
+  transcript_or_log_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.raw.txt
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.stderr.txt
+  stderr_sha256: f3ac6da8a09d499b93c32ab756b9e1707eb254c523f17c645deb0a4cfe61ae29
+  started_at: '2026-07-27T21:31:54Z'
+  ended_at: '2026-07-27T21:35:01Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+- run_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87-alignment
+  dispatch_id: i246-parent-owned-dispatch-wave-d2-glm-alignment
+  capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87
+  deliverable_id: i246-parent-owned-dispatch-wave
+  phase: D.2
+  round: 1
+  role: alignment
+  family: glm
+  actual_executed_family: glm
+  provider: glm
+  template_id: 05-review-board-alignment
+  template_version: 1.1.0
+  prompt_sha256: ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+  input_artifact_sha256: ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+  output_artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  output_artifact_sha256: 35ca59ba1a92c98b6345cd2a0a7de335e7032d379ff75ce19ebd2366caed165e
+  transcript_or_log_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.raw.txt
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.stderr.redacted.txt
+  stderr_sha256: 7118e4123b37ac67eac22600fdf42057562787d8dccb6e2f1387b6bb1e14817b
+  started_at: '2026-07-27T21:34:07Z'
+  ended_at: '2026-07-27T21:45:39Z'
+  exit_code: 0
+  strict_p3_candidate: true
+  provider_limited_fallback: false
+  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  meta_orchestrator_family: claude
+  deliverable_author_family: claude
+  execution_cli: opencode
+  model_id: glm-5.2
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:35ca59ba1a92c98b6345cd2a0a7de335e7032d379ff75ce19ebd2366caed165e
+      artifact_source: worker_file
+      captured_at: '2026-07-27T21:45:39Z'
+      evidence_artifact_path: review-board/i246-parent-owned-dispatch-wave/.route-attestation/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.live-probe.yaml
+      evidence_artifact_sha256: sha256:a9a7fb8aaf38b6f7429b10246580f974f1ea4fb086c8bfefac5085365295444e
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+      schema_version: 1
+      status: passed
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-113469237df9
+  sequential_dispatch_caveat:
+    reason: One-seat retry of alignment/glm after the original D.2 wave failed this seat on an opencode
+      positional-argument parse error (the prompt began with ---, which yargs read as an unknown option).
+      The originally concurrent wave stands recorded; the codex adversarial seat completed and is NOT
+      re-run. This caveat attests THIS invocation only and does not relabel D.2 as a sequential board.
+    timestamp: '2026-07-27T21:34:05Z'

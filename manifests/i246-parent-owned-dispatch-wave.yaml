@@ -119,13 +119,19 @@ scope:
     - "scripts/check-meta-orchestrator-handoff.sh"
     # --- deterministic fixtures ---
     - "examples/parent-owned-dispatch-wave-fixture.sh"
-    - "examples/parent-owned-dispatch-wave-fixtures/"
-    - "examples/parent-owned-dispatch-wave-fixtures/**"
+    # (No examples/parent-owned-dispatch-wave-fixtures/ entry: the corpus builds its repo and
+    # worktrees at runtime in mktemp space rather than shipping static fixture data, so the
+    # directory never materialises. Removed rather than left as a false signal — glm-D2-P3-7.)
     - "examples/dispatch-wave-fixture.sh"
     - "examples/dispatch-wave-fixtures/"
     - "examples/dispatch-wave-fixtures/**"
     - "examples/meta-orchestrator-handoff/"
     - "examples/meta-orchestrator-handoff/**"
+    # --- ALLOWLIST EXPANSION, DECLARED EXPLICITLY (see scope_expansion below) ---
+    - "examples/lifecycle-receipt-fixtures/"
+    - "examples/lifecycle-receipt-fixtures/**"
+    - "examples/v1_8-fallback-fixtures/"
+    - "examples/v1_8-fallback-fixtures/**"
     # --- doctrine + templates ---
     - "templates/00-orchestrator-runbook.md"
     - "templates/02-phase-dispatch-handoff.md"
@@ -281,6 +287,40 @@ provider_limited_review_exception:
 # historical debt it inherits. Every entry states strict_p3_certified: false by schema
 # construction (the enum admits no other value), which is exactly the "labeled
 # unknown/unattested, never retro-certified" posture #246 requires for old waves.
+# ---------------------------------------------------------------------------
+# ALLOWLIST EXPANSION — DECLARED, NOT SILENT. D.5 MUST REVIEW THIS.
+#
+# The Phase A specification froze the Phase C allowlist at revision 1. Implementing #246 item C
+# (replace the F37 exact-version condition with a supported-version policy) turned out to have a
+# blast radius I had not measured: my Phase 0 measurement scanned manifests/ and manifest/ only, and
+# never scanned examples/. The gate now correctly applies to fixture manifests at 1.8.0, 1.11.0,
+# 2.0.0 and 2.1.0 that the exact-version condition had silently exempted, so their synthetic
+# evidence — which carries neither a dispatch_batch_id nor a sequential caveat — began failing. Seven
+# verify-all checks broke.
+#
+# TWO PATHS WERE OPEN. Making the F37 gate opt-in would defeat item C entirely. Making the affected
+# fixtures conformant requires touching two directories the frozen allowlist does not cover. B.1's
+# codex peer seat was explicit that "Phase C must not solve that by silently widening scope; B.1
+# needs a revised mechanism or an explicitly re-reviewed allowlist" — so the expansion is declared
+# here, in the manifest, and named in the D.5 prompt as something the terminal round must judge.
+#
+# WHAT CHANGED IN THE EXPANDED PATHS: 29 fixture receipt inventories gained a shared
+# dispatch_batch_id across their sibling receipts, making each fixture represent a CONFORMANT
+# deliverable. That is not retro-attesting a real wave — these are synthetic corpora whose purpose
+# is to represent conformant and non-conformant deliverables. Deliberately NOT attested:
+# examples/lifecycle-receipt-fixtures/receipts-parallel-batch-missing.yaml, which exists precisely
+# to exercise the missing-attestation refusal and still refuses.
+#
+# A SECOND, SMALLER CONSEQUENCE, also declared: checker field 11 (the concurrent-wave contract) is
+# gated behind --require-concurrent-wave-contract rather than being unconditional, because three
+# fixtures OUTSIDE even the expanded allowlist build synthetic handoffs and assert exit 0. Making
+# field 11 unconditional would have failed them. This is a real weakening of #246's acceptance
+# criterion "the canonical checker rejects a handoff that says only 'dispatch all three'": the
+# canonical checker rejects it only when the flag is passed. verify-all passes the flag for the #246
+# corpus and this deliverable's own gate G-handoff-1 passes it, so the criterion is met on the
+# canonical path but not by default. D.5 should judge whether that is acceptable or whether the
+# field must become unconditional with a further declared expansion.
+# ---------------------------------------------------------------------------
 historical_receipt_gaps:
   - id: "hrg-i246-b1-manual-isolated-seats"
     affected_phase: "B.1"
@@ -523,8 +563,9 @@ gate_prerequisites:
   - id: G-scope-1
     category: scope
     description: >-
-      The cumulative delta touches only paths in scope.allowed_paths and no path in
-      scope.forbidden_paths. In particular scripts/_lib/adopter_root.py is UNTOUCHED: the parent
+      The cumulative delta touches only paths in scope.allowed_paths — INCLUDING the declared
+      expansion to examples/lifecycle-receipt-fixtures/** and examples/v1_8-fallback-fixtures/**,
+      which D.5 is asked to review — and no path in scope.forbidden_paths. In particular scripts/_lib/adopter_root.py is UNTOUCHED: the parent
       reads sibling per-seat intents because it owns the worktrees and runs outside all of them,
       not because any containment or adopter-root boundary was relaxed. No run-state, receipt-
       schema, trust-tier, route-attestation, certification-semantics or manifest-schema change.

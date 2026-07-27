@@ -1,8 +1,0 @@
-#!/bin/sh
-if [ "$1" = "--version" ]; then echo 'gemini fixture'; exit 0; fi
-echo 'RESOURCE_EXHAUSTED: status 429 quota exceeded' >&2
-python3 - <<'PY' >&2
-print('trailing provider diagnostic ' * 40)
-PY
-echo 'provider capacity failure without a verdict'
-exit 0

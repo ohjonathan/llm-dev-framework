@@ -1,0 +1,170 @@
+results:
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial
+  capture_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.md
+  prompt_sha256: sha256:732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  stdin_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.md
+  stdin_sha256: sha256:732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  exit_code: 0
+  started_at: '2026-07-27T21:28:25Z'
+  ended_at: '2026-07-27T21:32:27Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.raw.txt
+  raw_output_hash: sha256:35c690935041c68879d5a239e2a11ff142922617a660eaf127d90e698a9425f3
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.stderr.txt
+  stderr_hash: sha256:935655bebdc635b8a3d613e635f89ace954711092ed87d9f381c44b3ea22989d
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+  artifact_sha256: sha256:e39eb880a4b9f9085e6ba7f89993e117c694a980d7ce705bf04e2d55bb6e71dd
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-27T21:28:25Z'
+    ended_at: '2026-07-27T21:32:27Z'
+    detected_429: false
+    stderr_tail_200: 'adopter_root.py` is untouched. No strict-P3 invariant, trust
+      promotion, or
+
+      +  countable-family addition was found.
+
+      +
+
+      +## Verdict
+
+      +
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      79,190'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  superseded_by_capture_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d
+  superseded_at: '2026-07-27T21:35:01Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial
+  capture_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: adversarial
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.md
+  prompt_sha256: sha256:732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  stdin_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.md
+  stdin_sha256: sha256:732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  exit_code: 0
+  started_at: '2026-07-27T21:31:54Z'
+  ended_at: '2026-07-27T21:35:01Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.raw.txt
+  raw_output_hash: sha256:1a2ccee36a52766687ac83298b85187d88a6d2e310b0be6f34953b2714896d97
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.stderr.txt
+  stderr_hash: sha256:f3ac6da8a09d499b93c32ab756b9e1707eb254c523f17c645deb0a4cfe61ae29
+  evidence_cap: direct-run
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+  artifact_sha256: sha256:7128f9d83801e21c4ac03ba41010da9bf585031475825e2ac4d3ca831d7f5141
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-27T21:31:54Z'
+    ended_at: '2026-07-27T21:35:01Z'
+    detected_429: false
+    stderr_tail_200: "de `scope.allowed_paths`; no forbidden path is touched.\n  \
+      \ `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust\
+      \ promotion, or\n\nhook: Stop\nhook: Stop Completed\ntokens used\n76,569"
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false
+  supersedes_capture_ids:
+  - i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c

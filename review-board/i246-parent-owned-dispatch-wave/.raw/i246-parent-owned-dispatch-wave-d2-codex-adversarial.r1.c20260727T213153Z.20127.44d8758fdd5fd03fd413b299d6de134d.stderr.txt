@@ -1,0 +1,2110 @@
+2026-07-27T21:31:54.936194Z ERROR codex_models_manager::cache: failed to load models cache: missing field `supports_reasoning_summaries` at line 86 column 5
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: none
+session id: 019fa57d-d64e-7603-bb83-264bbea55c50
+--------
+user
+# D.2 adversarial review — `i246-parent-owned-dispatch-wave` (IMPLEMENTATION)
+
+Family `codex`, lens **adversarial**, `evidence_cap: direct-run`.
+Reviewed target **`8415f820ac6af17cf25710bee3aa03828fe70342`** (immutable).
+Base `e6f914bb80c3666e9f0211f7498766068fd3ea50`.
+
+You reviewed the **design** at B.1 as the peer seat and returned Request changes with two P1s. This
+round reviews the **implementation** that answers them. Your remit now is adversarial: assume the
+fixes are incomplete or wrong.
+
+## Reviewed input
+
+`review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff`
+— sha256 `37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26`, 17 files,
++4260/-22. Read `docs/specs/i246-parent-owned-dispatch-wave-spec.md` **§ "Revision 2"** first: it
+records what changed and, deliberately, what was NOT done.
+
+## Attack these, in priority order
+
+**1. Your own P1-1 fix. Is the barrier actually a proof, or theatre?**
+You showed `max(launched_at) < await_started_at` cannot exclude an early await. The answer claims
+launch-before-await is now enforced by control flow: children block on a release token, the parent
+opens it only after the last fork, so an early-awaiting parent deadlocks. The verifier requires
+`launch_barrier.enforced` and `children_blocked_before_release == N`.
+
+Break it. Can a parent produce `children_blocked_before_release == N` **without** having launched
+all N before awaiting? Consider: writing the count itself (it is parent-authored); a child that
+never blocks; a barrier released and re-created; a child that exits before reaching the barrier; a
+parent that forks all N but awaits one *after* release yet before the others finish (is that even a
+violation?); `LLM_DEV_WAVE_SKIP_BARRIER` reachable in production. If the count is parent-authored,
+say plainly whether that makes it equivalent to the timestamp it replaced — that is the question
+this deliverable turns on.
+
+**2. Your own P1-2 fix. Is the pin table actually closed?**
+`historical_receipt_gaps` is claimed to have zero gate effect, with suppression moved to
+`_F37_LEGACY_UNATTESTED_PINS` inside `scripts/verify-lifecycle.sh`. Verify: can a manifest still
+reach that table? Can a *new* deliverable get a pinned tuple? Is `_f37_receipt_identity_hash` bound
+to anything a caller controls? Does `f37-legacy-pin-stale` actually fire on re-dispatch, or can a
+pinned tuple be revived by editing receipts to restore the old identities? And confirm the
+version-policy replacement is right: `_f37_gate_applies` on 1.6.2, 1.7.0, 2.1.0, and malformed
+values.
+
+**3. `intent_sha256` over raw bytes (glm-P1-2's fix).**
+Now the whole file is hashed. Does that break anything legitimate — a wrapper that rewrites the
+intent in place, a trailing-newline normalization, CRLF? And is the PROMPT still bindable given the
+wrapper copies prompts into `.prompts/` with a capture-id name?
+
+**4. The state machine, adversarially.**
+Seven states. Try to reach `concurrent` from a wave that should be `partial`, `parent-interrupted`
+or `authorized-sequential`. Check the finalize precedence chain in `dispatch-wave.sh` (the
+`if/elif` ladder) for an ordering bug: which state wins when a parent is interrupted AND a child
+failed AND a retry is declared? Is any state unreachable in practice?
+
+**5. The production `dispatch_command` added at part 7.**
+It is sealed. Attack that: shell metacharacters, a command that spawns its own children, a command
+that rewrites its own intent, a command exceeding the wave deadline, `bash -c` quoting. Does sealing
+the command actually prevent substitution, and is `bash -c` with a sealed string a new injection
+surface the design did not have before?
+
+**6. Denial of budget and cleanup.**
+Kill a child holding the substrate mutex. Kill the parent mid-wave. Does the `fcntl.flock` on the
+inherited fd release as claimed? Does the run directory sweep destroy evidence from a still-running
+concurrent wave sharing the same seal? Is the wave deadline enforced anywhere, or only declared?
+
+**7. Scope and invariants.**
+Confirm the 19-file delta stays inside `scope.allowed_paths` and touches no `forbidden_paths` — in
+particular that `scripts/_lib/adopter_root.py` is untouched. Confirm no strict-P3 invariant moved,
+and that nothing here promotes trust or adds a countable family.
+
+**8. Non-vacuity of the new corpus.**
+`examples/parent-owned-dispatch-wave-fixture.sh` claims 42 assertions. Neuter a guard in
+`dispatch-wave.sh` or `verify-dispatch-wave.sh` and confirm the matching assertion FAILS. Name any
+assertion that cannot fail. Two of its assertions were vacuous in an earlier draft; look for more.
+
+## Constraints
+
+- You hold `direct-run`. You may run `bash examples/parent-owned-dispatch-wave-fixture.sh` and
+  `bash examples/dispatch-wave-fixture.sh`. **Do NOT run `scripts/verify-all.sh`** (slow).
+- **Restore the worktree so `git diff 8415f820ac6af17cf25710bee3aa03828fe70342` is empty before your
+  verdict is accepted.**
+- Severity: P1 = ships a false concurrency claim, breaks containment, weakens strict-P3, or lets a
+  degenerate input certify. P2 = real but bounded. P3 = nit. Do not inflate.
+
+## Output
+
+Write the F35 artifact to `review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md`.
+Self-check with `scripts/llm-dev lint-artifact --family codex` until exit 0.
+End with a bare `## Verdict` line containing exactly one canonical word.
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll perform the implementation review against the immutable target, starting with Revision 2 and the repository review instructions. I’ll use only the permitted focused fixtures, preserve the worktree, and lint the final F35 artifact.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "pwd && rg --files -g 'AGENTS.md' -g 'docs/specs/i246-parent-owned-dispatch-wave-spec.md' -g 'review-board/i246-parent-owned-dispatch-wave/*' | sort && git status --short && git diff --stat e6f914bb80c3666e9f0211f7498766068fd3ea50 8415f820ac6af17cf25710bee3aa03828fe70342" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+/Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+docs/specs/i246-parent-owned-dispatch-wave-spec.md
+review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-intent.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-result.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-intent.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-result.yaml
+review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml
+review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+review-board/i246-parent-owned-dispatch-wave/per-seat-normalization.yaml
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-081e2b3.diff
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-5f6122dd03551cb4c2135e1efda9e998fcfa2e77.diff
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff
+review-board/i246-parent-owned-dispatch-wave/route-readiness.yaml
+M  review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+M  review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+M  review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-plan.yaml
+?? .llm-dev/circuit-breaker/
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r2.c20260727T212704Z.96503.d42dfe09f349cc264ff515ca6c04105b.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r2.c20260727T212748Z.4284.98e625ec269bfcc8b95f7e5454c7be1a.md
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.raw.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.stderr.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.raw.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.stderr.txt
+?? review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+?? review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+ docs/specs/i246-parent-owned-dispatch-wave-spec.md |  716 +++
+ ...-07-23_wave-0-issue-closure-execution-ledger.md |   71 +
+ ...rent-owned-dispatch-wave-orchestrator-prompt.md |  346 ++
+ examples/meta-orchestrator-handoff/README.md       |    3 +-
+ .../bad-dispatch-all-three-only.md                 |   99 +
+ .../good-full-checklist.md                         |   35 +
+ examples/parent-owned-dispatch-wave-fixture.sh     |  771 ++++
+ framework.md                                       |   49 +-
+ manifest/dispatch-wave-ledger.schema.yaml          |  355 ++
+ manifests/i246-parent-owned-dispatch-wave.yaml     |  514 +++
+ playbook.md                                        |   14 +-
+ ...0113Z.23704.d6efff3489021dc7f40d504f3480e7c6.md |  118 +
+ ...0113Z.23703.2df84145541f19d6d9959ad6157e76f6.md |  109 +
+ ...1048Z.37546.2a54e39349ff2a89403a58e0b3295c14.md |  109 +
+ ...1813Z.48754.5f15afa208154fce10fc91e7ddb8a482.md |  134 +
+ ....23704.d6efff3489021dc7f40d504f3480e7c6.raw.txt |    3 +
+ ...704.d6efff3489021dc7f40d504f3480e7c6.stderr.txt | 3085 +++++++++++++
+ ....23703.2df84145541f19d6d9959ad6157e76f6.raw.txt |   20 +
+ ...145541f19d6d9959ad6157e76f6.stderr.redacted.txt |   55 +
+ ....37546.2a54e39349ff2a89403a58e0b3295c14.raw.txt |   22 +
+ ...39349ff2a89403a58e0b3295c14.stderr.redacted.txt |  158 +
+ ....48754.5f15afa208154fce10fc91e7ddb8a482.raw.txt |   25 +
+ ...fa208154fce10fc91e7ddb8a482.stderr.redacted.txt |  147 +
+ ...f15afa208154fce10fc91e7ddb8a482.live-probe.yaml |   10 +
+ .../B.1-codex-peer.md                              |  168 +
+ .../B.1-dispatch-intent.yaml                       |   70 +
+ .../B.1-dispatch-result.yaml                       |   91 +
+ .../B.1-glm-adversarial.md                         |  306 ++
+ .../B.1-glm-dispatch-intent.yaml                   |   82 +
+ .../B.1-glm-dispatch-result.yaml                   |  338 ++
+ .../B.3-provider-limited-record.yaml               |  245 ++
+ .../B.1-glm-adversarial.attempt2-shape-invalid.md  |  374 ++
+ ....23703.2df84145541f19d6d9959ad6157e76f6.raw.txt |   20 +
+ ....37546.2a54e39349ff2a89403a58e0b3295c14.raw.txt |   22 +
+ .../blockage-evidence/gemini-agy-version-gated.txt |   42 +
+ .../lifecycle-receipts.yaml                        |  123 +
+ .../per-seat-normalization.yaml                    |  109 +
+ .../prompts/B.1-codex-peer.prompt.md               |  118 +
+ .../prompts/B.1-glm-adversarial.prompt.md          |  134 +
+ .../prompts/D.2-codex-adversarial.prompt.md        |   88 +
+ .../prompts/D.2-glm-alignment.prompt.md            |  102 +
+ .../reviewed-input-081e2b3.diff                    | 1671 +++++++
+ ...t-5f6122dd03551cb4c2135e1efda9e998fcfa2e77.diff | 3611 ++++++++++++++++
+ ...2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff | 4544 ++++++++++++++++++++
+ .../route-readiness.yaml                           |  158 +
+ .../wave-events/B.1-launcher.sh                    |   76 +
+ ...B.1-round1-attempt1-prespend-refusal-events.txt |   18 +
+ .../B.1-round1-concurrent-wave-events.txt          |   18 +
+ .../wave-events/B.1-round1-glm-retry2-events.txt   |    9 +
+ .../wave-events/B.1-round1-glm-retry3-events.txt   |    9 +
+ .../.wave-run-c41bb1a8d678/child.0.barrier_state   |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.0.ended_at  |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.0.exit      |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.launched_at     |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.mutex_wait_ms   |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.started_at      |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.barrier_state   |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.1.ended_at  |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.1.exit      |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.launched_at     |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.mutex_wait_ms   |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.started_at      |    1 +
+ .../.wave-run-c41bb1a8d678/mutex.opencode.lock     |    0
+ .../.wave-run-c41bb1a8d678/prefinalization.yaml    |   13 +
+ .../waves/.wave-run-c41bb1a8d678/release.token     |    0
+ .../waves/D.2-sealed.yaml                          |   66 +
+ .../waves/D.2-wave-ledger.yaml                     |   94 +
+ .../waves/D.2-wave-plan.yaml                       |   41 +
+ scripts/check-meta-orchestrator-handoff.sh         |   66 +-
+ scripts/dispatch-wave.sh                           | 1007 +++++
+ scripts/llm-dev                                    |   40 +
+ scripts/verify-all.sh                              |   35 +
+ scripts/verify-dispatch-wave.sh                    |  417 +-
+ scripts/verify-lifecycle.sh                        |  111 +-
+ templates/02-phase-dispatch-handoff.md             |   78 +-
+ templates/24-meta-orchestrator-kickoff.md          |   41 +-
+ 76 files changed, 21513 insertions(+), 22 deletions(-)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "rg -n '"'^## Revision 2|''^#|F35|artifact'"' docs/specs/i246-parent-owned-dispatch-wave-spec.md | tail -80; sed -n '/"'^## Revision 2/,/''^## /p'"' docs/specs/i246-parent-owned-dispatch-wave-spec.md; sed -n '1,240p' review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md 2>/dev/null; git diff --name-only e6f914bb80c3666e9f0211f7498766068fd3ea50 8415f820ac6af17cf25710bee3aa03828fe70342 | sort" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+14:# #246 — Parent-Owned Dispatch Wave: Specification
+19:This specification is the artifact B.1 reviews. It freezes the Phase C path allowlist (§10) before
+24:## 1. The problem, stated precisely
+56:### 1.1 Why this was blocked, and why it is not blocked now
+87:### 1.2 The live instance of the gap
+97:## 2. Scope boundary — what this specification does NOT change
+117:## 3. Child intent identity (property 1)
+119:### 3.1 The normalized intent digest
+134:| `artifact_path`, `result_path` | the child's declared outputs, so results cannot be substituted |
+145:### 3.2 Ephemeral filesystem spelling must not create identity ambiguity
+168:## 4. The parent, and the all-or-nothing preflight (property 2)
+170:### 4.1 Parent placement
+178:### 4.2 Preflight is all-or-nothing and lands before the first marker
+212:## 5. The two-phase binding and the hash-bound ledger (properties 3, 4)
+214:### 5.1 Why two phases
+220:### 5.2 Phase 1 — seal
+232:### 5.3 Phase 2 — allocate, launch, finalize
+240:### 5.4 The ledger is closed and versioned
+290:## 6. Launch-all-before-await, and bounded mutexes (property 5)
+292:### 6.1 The launch discipline
+298:### 6.2 The mechanical proof
+312:`(deliverable, phase, round)` labels; overlapping untrusted prose in a verdict artifact; a `launch_seq`
+315:### 6.3 Bounded substrate mutex
+335:## 7. Seven terminal dispositions, honestly distinct (properties 7, 8)
+352:- **`partial` preserves artifacts.** A failed or missing child must prevent a completed-concurrent claim
+354:  artifact, capture and receipt survive; the wave records which child failed and why. A failed child is
+367:## 8. Historical receipts and manifest-version coverage (properties 10, 11)
+369:### 8.1 Never retro-certify
+374:### 8.2 The exact-version condition is the defect
+384:### 8.3 The measured blast radius, and how it is handled
+412:## 9. Required falsification fixtures
+438:| 7a | Parent crash/interruption | artifacts preserved, **no** completed-concurrent claim |
+457:## 10. Frozen Phase C path allowlist
+462:### New
+471:### Extended (additive; existing behavior preserved)
+488:### Forbidden (in the manifest, and load-bearing)
+497:### 10.1 Two docs-truth defects fixed in passing
+509:## 11. Interface: `scripts/dispatch-wave.sh`
+534:## 12. Acceptance evidence
+551:## 13. Known residuals, stated plainly
+574:# Revision 2 — corrections applied after the B.1 board (2026-07-27)
+582:## R2-1 — §6.2 is replaced: launch-before-await is a control-flow property, not a predicate
+606:## R2-2 — `historical_receipt_gaps` gets ZERO gate effect
+625:## R2-3 — `intent_sha256` covers RAW FILE BYTES
+638:## R2-4 — other accepted findings, now mechanical
+644:| glm-A2-P1-1 | `N >= 2` is an explicit named floor for `concurrent`, reported on its own terms instead of as a "frozen clock" artifact. Empty child sets are refused at seal. |
+653:## R2-5 — the adjudicated split
+659:escape. The disputed artifact is the proposed mechanism, so codex's framing governs — and the fix
+662:## R2-6 — residuals, corrected and newly admitted
+676:## R2-7 — DEFERRED, and why: the wrapper-side seal echo
+692:## R2-8 — findings against my own work, found by self-testing rather than by the board
+---
+phase: "D.2"
+role: "adversarial"
+family: "codex"
+deliverable_id: "i246-parent-owned-dispatch-wave"
+status: "completed"
+---
+# Adversarial Implementation Review — i246-parent-owned-dispatch-wave
+
+Reviewed immutable target `8415f820ac6af17cf25710bee3aa03828fe70342` against
+`e6f914bb80c3666e9f0211f7498766068fd3ea50`. The supplied 17-file diff has the
+declared SHA-256 `37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26`.
+
+## Findings
+
+### codex-D2-P1-1 — P1 — the barrier record is still parent testimony, not a proof
+
+`scripts/verify-dispatch-wave.sh` accepts `launch_barrier.enforced: true` and
+`children_blocked_before_release == N` directly from the parent-authored ledger. Neither value is
+bound into a child receipt. In `scripts/dispatch-wave.sh`, each child writes the literal marker
+`blocked` before it tests the release token; the parent samples those mutable files, copies the
+count into `prefinalization.yaml`, and finalize copies it into the ledger. The same principal that
+chooses when to fork, await, and release therefore authors both operands the verifier calls proof.
+
+A nonconforming parent can write N `child.*.barrier_state` markers (or the final count), declare
+`enforced: true`, release/re-create the token, and supply receipt-backed overlapping child windows.
+The verifier has no independent observation capable of distinguishing that construction from the
+shipped launcher. The production launcher’s own control flow is well ordered, and its fixture
+correctly deadlocks the provided early-await seam, but that demonstrates this implementation,
+not the provenance of an arbitrary ledger accepted as “CONCURRENT proven (parent-owned).”
+
+This is materially equivalent to the timestamp evidence it replaced: harder for the supplied
+launcher to get wrong accidentally, but no harder for the ledger author to assert falsely. The
+headline false-concurrency claim therefore remains possible.
+
+### codex-D2-P2-1 — P2 — the declared wave deadline is not enforced
+
+`wave_deadline_seconds` is sealed and copied into the ledger, but no launch or wait path reads it.
+The only monotonic deadline in `dispatch-wave.sh` bounds mutex acquisition using
+`LLM_DEV_WAVE_BARRIER_TIMEOUT`. A sealed `dispatch_command` that hangs, spawns a descendant that
+retains descriptors, or simply exceeds the declared wave deadline leaves the parent waiting
+without a wave-level bound. Killing the parent can release its own descriptors, but does not make
+the declared deadline true or guarantee termination of descendants.
+
+### codex-D2-P2-2 — P2 — failure loses to retry/sequential labels
+
+Finalize selects `one-seat-retry` when `retry_of` is present and `authorized-sequential` when
+authorization is present before it tests `any_missing or any_failed`. Consequently a child with
+nonzero or absent `exit_status` is not finalized `partial` in either shape. The verifier’s
+`one-seat-retry` and `authorized-sequential` branches likewise do not require successful child
+exit. `parent-interrupted` correctly has highest precedence, but completed failed work can be
+reported as a truthful retry or authorized sequential wave.
+
+### codex-D2-P2-3 — P2 — the legacy pins bind editable identity labels, not receipt content
+
+The manifest’s `historical_receipt_gaps` field has zero gate effect, and a new deliverable cannot
+add a table key without changing verifier code. However, `_f37_receipt_identity_hash` hashes only
+`run_id|role|family|round`, all read from caller-supplied receipt objects. A re-dispatch initially
+triggers `f37-legacy-pin-stale`, but editing the new receipts back to the old four identity labels
+revives the pin regardless of changes to the rest of each receipt. The table is closed by key, but
+the claim that it is bound to the exact historical evidence is too strong.
+
+## Verification Notes
+
+- `bash examples/parent-owned-dispatch-wave-fixture.sh`: exit 0, 42 passes.
+- `bash examples/dispatch-wave-fixture.sh`: exit 0, 34 passes.
+- Non-vacuity mutation: changed the verifier’s `launch_barrier.enforced` refusal to an unreachable
+  condition, reran the new corpus, and observed the matching assertion fail with
+  `unenforced barrier was certified concurrent`; restored the verifier byte-for-byte afterward.
+- No assertion in the 42-assertion corpus was found structurally incapable of failing. The two
+  formerly vacuous ledger-existence checks now require readable state.
+- Raw-byte `intent_sha256` correctly detects mutation, substitution, deletion, symlink replacement,
+  prompt-path changes, newline changes, and CRLF changes. Those byte changes now intentionally
+  require resealing. Capture-id prompt copies remain bindable through the sealed intent’s
+  `prompt_path` and `prompt_sha256`.
+- Sealing `dispatch_command` prevents post-seal substitution at finalize, but `bash -c` still
+  intentionally interprets shell metacharacters. That is authority already granted to the plan
+  author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+  change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+  stripping gives surprising answers for malformed strings, but supported manifests are
+  schema-constrained before this policy is relevant.
+- The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+  `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+  countable-family addition was found.
+
+## Verdict
+
+Request changes
+docs/specs/i246-parent-owned-dispatch-wave-spec.md
+docs/v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md
+docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md
+examples/meta-orchestrator-handoff/README.md
+examples/meta-orchestrator-handoff/bad-dispatch-all-three-only.md
+examples/meta-orchestrator-handoff/good-full-checklist.md
+examples/parent-owned-dispatch-wave-fixture.sh
+framework.md
+manifest/dispatch-wave-ledger.schema.yaml
+manifests/i246-parent-owned-dispatch-wave.yaml
+playbook.md
+review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.md
+review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T200113Z.23703.2df84145541f19d6d9959ad6157e76f6.md
+review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201048Z.37546.2a54e39349ff2a89403a58e0b3295c14.md
+review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.md
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.raw.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6.stderr.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T200113Z.23703.2df84145541f19d6d9959ad6157e76f6.raw.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T200113Z.23703.2df84145541f19d6d9959ad6157e76f6.stderr.redacted.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201048Z.37546.2a54e39349ff2a89403a58e0b3295c14.raw.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201048Z.37546.2a54e39349ff2a89403a58e0b3295c14.stderr.redacted.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.raw.txt
+review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.stderr.redacted.txt
+review-board/i246-parent-owned-dispatch-wave/.route-attestation/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201813Z.48754.5f15afa208154fce10fc91e7ddb8a482.live-probe.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-codex-peer.md
+review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-intent.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-dispatch-result.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-adversarial.md
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-intent.yaml
+review-board/i246-parent-owned-dispatch-wave/B.1-glm-dispatch-result.yaml
+review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml
+review-board/i246-parent-owned-dispatch-wave/attempt-records/B.1-glm-adversarial.attempt2-shape-invalid.md
+review-board/i246-parent-owned-dispatch-wave/attempt-records/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T200113Z.23703.2df84145541f19d6d9959ad6157e76f6.raw.txt
+review-board/i246-parent-owned-dispatch-wave/attempt-records/i246-parent-owned-dispatch-wave-b1-glm-adversarial.r1.c20260727T201048Z.37546.2a54e39349ff2a89403a58e0b3295c14.raw.txt
+review-board/i246-parent-owned-dispatch-wave/blockage-evidence/gemini-agy-version-gated.txt
+review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+review-board/i246-parent-owned-dispatch-wave/per-seat-normalization.yaml
+review-board/i246-parent-owned-dispatch-wave/prompts/B.1-codex-peer.prompt.md
+review-board/i246-parent-owned-dispatch-wave/prompts/B.1-glm-adversarial.prompt.md
+review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-081e2b3.diff
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-5f6122dd03551cb4c2135e1efda9e998fcfa2e77.diff
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff
+review-board/i246-parent-owned-dispatch-wave/route-readiness.yaml
+review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-launcher.sh
+review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-round1-attempt1-prespend-refusal-events.txt
+review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-round1-concurrent-wave-events.txt
+review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-round1-glm-retry2-events.txt
+review-board/i246-parent-owned-dispatch-wave/wave-events/B.1-round1-glm-retry3-events.txt
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.barrier_state
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.ended_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.exit
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.launched_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.mutex_wait_ms
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.started_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.barrier_state
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.ended_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.exit
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.launched_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.mutex_wait_ms
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.started_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/mutex.opencode.lock
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/prefinalization.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/release.token
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-sealed.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-ledger.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-plan.yaml
+scripts/check-meta-orchestrator-handoff.sh
+scripts/dispatch-wave.sh
+scripts/llm-dev
+scripts/verify-all.sh
+scripts/verify-dispatch-wave.sh
+scripts/verify-lifecycle.sh
+templates/02-phase-dispatch-handoff.md
+templates/24-meta-orchestrator-kickoff.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+codex
+The existing draft already identifies a plausible P1: the verifier trusts barrier facts authored by the same parent whose ordering it is meant to prove. I’m treating that draft as unverified work and checking each claim against the target code and direct mutations before retaining it. The workspace also contains pre-existing dispatch artifacts; I’ll avoid altering or cleaning those.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "git show -s --format='%H %P %s' 8415f820ac6af17cf25710bee3aa03828fe70342; git diff --stat 8415f820ac6af17cf25710bee3aa03828fe70342"'^ 8415f820ac6af17cf25710bee3aa03828fe70342; sha256sum review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff; sed -n '"'574,730p' docs/specs/i246-parent-owned-dispatch-wave-spec.md; rg -n \"barrier|blocked_before|SKIP_BARRIER|retry_of|authorized-sequential|parent-interrupted|wave_deadline|dispatch_command|bash -c|run_dir|sweep|intent_sha256\" scripts/dispatch-wave.sh scripts/verify-dispatch-wave.sh examples/parent-owned-dispatch-wave-fixture.sh" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+8415f820ac6af17cf25710bee3aa03828fe70342 dfe331777922ed0cbd2dd75a0ca650f74c162b4e D.2 prep (#246): allocate the batch id at SEAL, and declare the round history truthfully
+ manifests/i246-parent-owned-dispatch-wave.yaml     |   35 +
+ .../prompts/D.2-codex-adversarial.prompt.md        |   88 +
+ .../prompts/D.2-glm-alignment.prompt.md            |  102 +
+ ...2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff | 4544 ++++++++++++++++++++
+ .../.wave-run-c41bb1a8d678/child.0.barrier_state   |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.0.ended_at  |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.0.exit      |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.launched_at     |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.mutex_wait_ms   |    1 +
+ .../.wave-run-c41bb1a8d678/child.0.started_at      |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.barrier_state   |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.1.ended_at  |    1 +
+ .../waves/.wave-run-c41bb1a8d678/child.1.exit      |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.launched_at     |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.mutex_wait_ms   |    1 +
+ .../.wave-run-c41bb1a8d678/child.1.started_at      |    1 +
+ .../.wave-run-c41bb1a8d678/mutex.opencode.lock     |    0
+ .../.wave-run-c41bb1a8d678/prefinalization.yaml    |   13 +
+ .../waves/.wave-run-c41bb1a8d678/release.token     |    0
+ .../waves/D.2-sealed.yaml                          |   66 +
+ .../waves/D.2-wave-ledger.yaml                     |   94 +
+ .../waves/D.2-wave-plan.yaml                       |   41 +
+ scripts/dispatch-wave.sh                           |   40 +-
+ 23 files changed, 5032 insertions(+), 3 deletions(-)
+37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26  review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff
+# Revision 2 — corrections applied after the B.1 board (2026-07-27)
+
+Both B.1 seats returned **Request changes**. Six P1s and nine P2/P3s were raised; **every one was
+accepted**. This section records what changed, so a reader comparing revision 1 against the
+implementation is not left inferring it. The reviewed target for B.1 was
+`5f6122dd03551cb4c2135e1efda9e998fcfa2e77`; consolidation is in
+`review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml`.
+
+## R2-1 — §6.2 is replaced: launch-before-await is a control-flow property, not a predicate
+
+**codex-B1-P1-1.** Revision 1 proved the property with `max(child.launched_at) <
+parent.await_started_at`. That predicate only proves the parent *recorded* an await stamp after its
+launch stamps. The seat's counterexample: launch A; begin polling A while A is in flight; launch B
+before A ends. Truthful `launched_at` values, a complete `launch_seq`, an `await_started_at` after
+B's launch — **every conjunct passes on a parent that awaited early.**
+
+The property is now enforced structurally and proven by **deadlock**. Each child writes its start
+marker and then blocks on a release token. The parent forks every child in a loop containing no
+await-capable operation, stamps `await_started_at`, releases, and only then waits once. A parent
+that awaits before launching every child cannot terminate: the child it waits on never finishes,
+because release comes only after the last fork.
+
+The verifier requires `launch_barrier.enforced` literally true and
+`children_blocked_before_release == N`. A parent that released early shows fewer blocked children
+than it launched — the observable signature no timestamp comparison can produce. **Timestamps are
+now corroborating; the barrier is the proof.** Measured: the conforming 3-child wave reports 3/3
+blocked; the violating parent reports 2/3, burns the barrier timeout, and finalizes `partial`.
+
+Also narrowed, per both seats: preflight completes before any **dispatch child, provider binary or
+wrapper capability probe** — not before any OS child process, since preflight itself runs `git`.
+Revision 1 overclaimed.
+
+## R2-2 — `historical_receipt_gaps` gets ZERO gate effect
+
+**codex-B1-P1-2.** Revision 1 §8.3 proposed recognizing the manifest's own
+`historical_receipt_gaps` as the disposition for a failing F37 phase. That is an unrestricted
+opt-out: nothing proves an entry is historical or pre-feature, so any manifest could add
+`disposition: accepted-non-blocking-debt` with free-form text and escape the gate.
+`strict_p3_certified: false` describes the gap *item*, not the surrounding lifecycle verdict. I was
+pleased with that reuse; the seat was right that it was an exemption wearing a disclosure label.
+
+Suppression now lives in a **closed, content-hash-bound, non-self-asserted pin table inside
+`scripts/verify-lifecycle.sh`** — already in the frozen allowlist, so no scope widening. A manifest
+cannot add itself; only a reviewable code change can. Each of the 7 entries pins the sha256 of the
+sibling receipt identities in that phase, so re-dispatching **invalidates** the pin
+(`f37-legacy-pin-stale`) rather than inheriting it. Pinned phases report `F37-legacy-unattested` and
+can never satisfy a concurrent-wave requirement, strict-P3 completion, or a D.5/D.6 gate.
+
+Proven structurally rather than asserted: the only two mentions of `historical_receipt_gaps` inside
+the F37 code region are comments. The gate cannot consult a field it never reads.
+
+## R2-3 — `intent_sha256` covers RAW FILE BYTES
+
+**glm-B1-P1-2, the most consequential finding of the round.** Revision 1 §3.1 digested exactly
+eleven fields, so `prompt_path`, `expected_cli`, `expected_model`, `expected_provider`,
+`review_mode`, `dispatch_method` and `status` were unprotected. A post-seal `prompt_path` swap
+recomputed the subset digest identically, re-sealed identically, finalize passed — **and the child
+reviewed a prompt the sealed wave never bound.** That directly falsified revision 1's §5.2 claim
+that one mechanism catches mutation, substitution, deletion and symlink replacement.
+
+`intent_sha256` is now the SHA-256 of the raw intent file bytes, which removes the class rather
+than patching one field back in. `prompt_sha256` is additionally restored to the digest set, since
+`verify-dispatch-wave.sh`'s own step *i* always specified a prompt hash and revision 1 dropped it.
+
+## R2-4 — other accepted findings, now mechanical
+
+| Finding | Correction |
+|---|---|
+| glm-P1-1 | `exit_status` required and `== 0` for every child. A concurrent wave is a COMPLETED wave; reconciliation is not success. |
+| glm-P1-3 | Every new field fails closed on absence — `await_started_at`, the barrier record, `exit_status`, `mutex_scope`. |
+| glm-A2-P1-1 | `N >= 2` is an explicit named floor for `concurrent`, reported on its own terms instead of as a "frozen clock" artifact. Empty child sets are refused at seal. |
+| codex-P2-1 | Result objects validated at consumption: realpath, regular-file, and `result_sha256` over the bytes actually read. |
+| codex-P2-2 | `seat_root_id` carries `repo_id` = sha256(realpath of git-common-dir + root-commit oid), so two clones with a same-named worktree at one SHA no longer collide. |
+| codex-P2-3 | Kernel-managed advisory lock; lock-wait timeout distinct from provider timeout; wave-level deadline; `parent-interrupted` outranks `partial`; durable pre-finalization record makes a crashed parent recoverable and is where `preflight-failed` lives. |
+| glm-P2-2 | `retry_of` resolved: self-reference, dangling reference and depth > 3 all fire. |
+| glm-P2-3 | `mutex_scope` parent-authored, `""` normalized to `null`. |
+| glm-P2-5 | `expected_seats` reconciled against the manifest roster; a `partial` wave declaring no failed child fires, because erasure is cheaper than fabrication. |
+| glm-P3-2 | Preflight `git` calls documented as side-effect-free reads. |
+
+## R2-5 — the adjudicated split
+
+The seats disagreed on `historical_receipt_gaps` severity: codex **P1**, glm **P3** ("adequately
+machine-locked, not self-serving in fact"). **Adjudicated toward codex.** glm verified that the
+*existing* `verify-historical-receipt-gaps.sh` validates a gap entry's shape, which is true; codex
+evaluated the *proposed change*, where consulting that field to suppress F37 lets any manifest
+escape. The disputed artifact is the proposed mechanism, so codex's framing governs — and the fix
+preserves glm's disclosure concern, so no evidence is lost by siding with codex.
+
+## R2-6 — residuals, corrected and newly admitted
+
+Revision 1 §13 listed five. glm found three the design did not admit; all are now on the record.
+
+1. **(6) `await_started_at` is parent-authored on both sides.** Largely *dissolved* by R2-1: once
+   the barrier is the proof, the stamp is corroborating. The remainder is disclosed rather than
+   described as corroborated.
+2. **(7) The seal is a snapshot, not a watch.** A swap-and-restore between launch and finalize
+   defeats it without full fabrication, so revision 1's §13.1 forgery-cost claim was overstated for
+   that path. **The planned mitigation is NOT implemented** — see R2-7.
+3. **(8) Erasure is cheaper than fabrication.** Addressed by roster reconciliation and the
+   partial-without-failure refusal, but the underlying asymmetry stands: removing evidence is
+   cheaper than forging it.
+
+## R2-7 — DEFERRED, and why: the wrapper-side seal echo
+
+Revision 1 §10 listed `scripts/dispatch-family-review.sh` for "narrowly necessary integration". The
+parent-allocated `dispatch_batch_id` already flows through the existing `--dispatch-batch-id` flag
+and is recorded on both the dispatch result and the receipt — verified in this deliverable's own B.1
+round — so no wrapper change was needed for that.
+
+The **child-attests-the-seal** mitigation for residual (7) — each child re-verifying its own intent
+digest at read time and binding it into its receipt — **is not implemented.** Adding it means
+editing a 379 KB production wrapper that governs every dispatch in the repository, for a mitigation
+that narrows one already-disclosed residual. That is disproportionate risk for this slice.
+
+Stated plainly so it is not mistaken for done: **the TOCTOU swap-and-restore residual is open, and
+the second-writer attestation that would narrow it is future work.** It is queued in the manifest
+rather than left in prose.
+
+## R2-8 — findings against my own work, found by self-testing rather than by the board
+
+Recorded because they belong in the same ledger as the board's findings.
+
+- **AF-1.** My B.1 launcher stamped `launched_at` inside the backgrounded unit, so
+  `await_started_at` preceded both children's stamps by ~19 ms on a genuinely concurrent wave. `foo
+  &` forks before the function body runs, so a child-side stamp records scheduling, not launch. The
+  parent now stamps pre-fork. Superseded in severity by codex-P1-1, which showed the timestamp
+  approach cannot prove the property at all.
+- **`flock(1)` does not exist on macOS.** The mutex path failed with "command not found", the child
+  exited 98, and the wave honestly recorded `partial`. The state machine was right; the lock was
+  broken. Now uses `fcntl.flock` on the inherited fd, preserving kernel-release-on-death portably.
+- **The run directory was shared across waves.** Derived from the sealed-document path, so two
+  waves from one plan leaked child markers between runs — a prior run's `failure_reason` surfaced on
+  a later wave's child. Now keyed on the wave seal and swept before launch.
+- **Two fixture assertions passed vacuously** when the ledger was missing ("state != concurrent" is
+  trivially true of a nonexistent file). Both now require the ledger to exist and name a state.
+- **My checker accepted a NEGATED contract.** The field-11 positive regex matched "does not say to
+  start every seat before awaiting any seat". Assertion (a) is now negation-aware. This is the same
+  absence-as-agreement defect the board kept finding in the design — this time in my test of it.
+- **#228 bootstrapping deadlock (out of scope, recorded).** Its `canonical-inventory-missing` gate
+  requires the declared inventory to exist, while the inventory schema requires `receipts` non-empty
+  — so a new deliverable's first dispatch needs an intentionally schema-invalid placeholder. Lane B
+  never hit this because the check was added by Lane B's own round-2 correction.
+  `manifest/lifecycle-receipt-inventory.schema.yaml` is in this deliverable's `forbidden_paths`.
+examples/parent-owned-dispatch-wave-fixture.sh:17:#       because the barrier makes that shape non-terminating.
+examples/parent-owned-dispatch-wave-fixture.sh:82:# A child that also records the ORDER in which children got past the barrier, used by the mutex
+examples/parent-owned-dispatch-wave-fixture.sh:172:    pass "3-child parent-launched wave: CONCURRENT proven (parent-owned), barrier-enforced"
+examples/parent-owned-dispatch-wave-fixture.sh:179:print(w['launch_barrier']['children_blocked_before_release'])")"
+examples/parent-owned-dispatch-wave-fixture.sh:181:    pass "all 3 children were blocked on the barrier at release (launch-all-before-await)"
+examples/parent-owned-dispatch-wave-fixture.sh:185:  # Corroborating: the parent's own stamps must agree with the barrier.
+examples/parent-owned-dispatch-wave-fixture.sh:193:    fail "parent stamps contradict the barrier"
+examples/parent-owned-dispatch-wave-fixture.sh:200:# launching the rest. The barrier makes that non-terminating, so it must NOT be concurrent.
+examples/parent-owned-dispatch-wave-fixture.sh:208:  fail "early-await case produced no ledger at all — cannot distinguish a bound barrier from a broken fixture"
+examples/parent-owned-dispatch-wave-fixture.sh:214:    pass "early-await parent CANNOT claim concurrent (state=$st) — the barrier deadlocked it"
+examples/parent-owned-dispatch-wave-fixture.sh:216:    fail "early-await parent produced a concurrent claim; the barrier did not bind"
+examples/parent-owned-dispatch-wave-fixture.sh:221:print(w['launch_barrier']['children_blocked_before_release'])" 2>/dev/null || echo "")"
+examples/parent-owned-dispatch-wave-fixture.sh:223:    fail "early-await ledger carries no barrier count"
+examples/parent-owned-dispatch-wave-fixture.sh:306:  pass "post-seal PROMPT swap detected — intent_sha256 over raw bytes plus prompt_sha256"
+examples/parent-owned-dispatch-wave-fixture.sh:500:w["launch_barrier"]["children_blocked_before_release"] = 1
+examples/parent-owned-dispatch-wave-fixture.sh:538:# CASE: the barrier record removed / unenforced must refuse a parent-owned concurrent claim.
+examples/parent-owned-dispatch-wave-fixture.sh:541:d = yaml.safe_load(open(sys.argv[1])); d["dispatch_waves"][-1].pop("launch_barrier", None)
+examples/parent-owned-dispatch-wave-fixture.sh:546:[[ $rc -eq 3 ]] && grep -qF "wave-launch-barrier-absent" <<<"$out" \
+examples/parent-owned-dispatch-wave-fixture.sh:547:  && pass "a parent-owned concurrent claim WITHOUT the barrier record is refused" \
+examples/parent-owned-dispatch-wave-fixture.sh:548:  || fail "missing barrier record was tolerated (exit $rc)"
+examples/parent-owned-dispatch-wave-fixture.sh:563:# CASE: retry_of self-reference and dangling reference (B.1 glm-P2-2).
+examples/parent-owned-dispatch-wave-fixture.sh:570:w["retry_of"] = w["dispatch_batch_id"]           # self-reference
+examples/parent-owned-dispatch-wave-fixture.sh:579:d = yaml.safe_load(open(sys.argv[1])); d["dispatch_waves"][-1]["retry_of"] = "no-such-wave"
+examples/parent-owned-dispatch-wave-fixture.sh:592:    declared_execution_state: authorized-sequential
+examples/parent-owned-dispatch-wave-fixture.sh:614:        intent_sha256: $(printf 'b%.0s' {1..64})
+examples/parent-owned-dispatch-wave-fixture.sh:630:        intent_sha256: $(printf 'c%.0s' {1..64})
+examples/parent-owned-dispatch-wave-fixture.sh:644:  || fail "authorized-sequential wave was not accepted (exit $rc)"
+examples/parent-owned-dispatch-wave-fixture.sh:722:for seam in LLM_DEV_WAVE_CHILD_CMD LLM_DEV_WAVE_FORCE_EARLY_AWAIT LLM_DEV_WAVE_SKIP_BARRIER; do
+examples/parent-owned-dispatch-wave-fixture.sh:731:# CASE: --test-mode with the barrier skipped must not yield a parent-owned concurrent claim.
+examples/parent-owned-dispatch-wave-fixture.sh:733:run_wave "$tmp/pnobar.yaml" "$tmp/lnobarrier.yaml" \
+examples/parent-owned-dispatch-wave-fixture.sh:734:  "LLM_DEV_WAVE_CHILD_CMD=$CHILD_OK" "LLM_DEV_WAVE_SKIP_BARRIER=1"
+examples/parent-owned-dispatch-wave-fixture.sh:737:print(yaml.safe_load(open('$tmp/lnobarrier.yaml'))['dispatch_waves'][-1]['launch_barrier']['enforced'])" 2>/dev/null || echo unknown)"
+examples/parent-owned-dispatch-wave-fixture.sh:739:  receipts_for "$tmp/lnobarrier.yaml" "$tmp/lnobarrier-receipts.yaml"
+examples/parent-owned-dispatch-wave-fixture.sh:740:  out="$(bash "$VERIFY" --ledger "$tmp/lnobarrier.yaml" --receipts "$tmp/lnobarrier-receipts.yaml" 2>&1)"; rc=$?
+examples/parent-owned-dispatch-wave-fixture.sh:741:  [[ $rc -eq 3 ]] && grep -qF "wave-launch-barrier-unenforced" <<<"$out" \
+examples/parent-owned-dispatch-wave-fixture.sh:742:    && pass "a wave launched WITHOUT the barrier cannot be certified concurrent" \
+examples/parent-owned-dispatch-wave-fixture.sh:743:    || fail "unenforced barrier was certified concurrent (exit $rc)"
+examples/parent-owned-dispatch-wave-fixture.sh:745:  fail "barrier-skipped wave recorded enforced=$enf"
+scripts/dispatch-wave.sh:50:#    immediately after writing its start marker. The parent opens the barrier only after the last
+scripts/dispatch-wave.sh:60:#    never bound. intent_sha256 is now the SHA-256 of the RAW FILE BYTES.
+scripts/dispatch-wave.sh:99:#   LLM_DEV_WAVE_BARRIER_TIMEOUT    seconds before the barrier declares deadlock (default 30)
+scripts/dispatch-wave.sh:100:#   LLM_DEV_WAVE_SKIP_BARRIER       launch without the barrier — must refuse a concurrent claim
+scripts/dispatch-wave.sh:129:  for seam in LLM_DEV_WAVE_CHILD_CMD LLM_DEV_WAVE_FORCE_EARLY_AWAIT LLM_DEV_WAVE_BARRIER_TIMEOUT LLM_DEV_WAVE_SKIP_BARRIER; do
+scripts/dispatch-wave.sh:329:        "intent_sha256": sha256_file_raw(ip_abs),
+scripts/dispatch-wave.sh:346:    dc = c.get("dispatch_command")
+scripts/dispatch-wave.sh:349:            die(1, "plan-invalid", f"children[{i}] dispatch_command must be a non-empty string when present")
+scripts/dispatch-wave.sh:350:        entry["dispatch_command"] = dc.strip()
+scripts/dispatch-wave.sh:375:    "wave_deadline_seconds": int(plan.get("wave_deadline_seconds") or 3600),
+scripts/dispatch-wave.sh:380:if plan.get("retry_of"):
+scripts/dispatch-wave.sh:381:    sealed_doc["retry_of"] = str(plan["retry_of"])
+scripts/dispatch-wave.sh:387:# hash). Child integrity rides on intent_sha256, which is raw-bytes.
+scripts/dispatch-wave.sh:508:    if actual != c.get("intent_sha256"):
+scripts/dispatch-wave.sh:510:            f"children[{i}]: intent bytes changed after seal ({ip}): sealed={str(c.get('intent_sha256'))[:16]}… actual={actual[:16]}…")
+scripts/dispatch-wave.sh:565:if doc.get("retry_of"):
+scripts/dispatch-wave.sh:566:    if str(doc["retry_of"]) == str(doc.get("dispatch_batch_id") or ""):
+scripts/dispatch-wave.sh:567:        bad("wave-retry-self-reference", "retry_of names this same wave")
+scripts/dispatch-wave.sh:615:  local barrier="$rundir/release.token"
+scripts/dispatch-wave.sh:616:  rm -f "$barrier"
+scripts/dispatch-wave.sh:641:  # parent-interrupted rather than being reconstructed after the fact as partial.
+scripts/dispatch-wave.sh:645:    echo "# terminal disposition is parent-interrupted (NOT partial, and never concurrent)."
+scripts/dispatch-wave.sh:648:    echo "barrier_path: '$barrier'"
+scripts/dispatch-wave.sh:653:  local barrier_timeout="${LLM_DEV_WAVE_BARRIER_TIMEOUT:-30}"
+scripts/dispatch-wave.sh:654:  local skip_barrier="${LLM_DEV_WAVE_SKIP_BARRIER:-}"
+scripts/dispatch-wave.sh:668:print((c.get('dispatch_command') or '').replace(chr(10), ' '))
+scripts/dispatch-wave.sh:686:      echo "blocked" > "$rundir/child.$i.barrier_state"
+scripts/dispatch-wave.sh:690:      if [[ -z "$skip_barrier" ]]; then
+scripts/dispatch-wave.sh:692:        while [[ ! -f "$barrier" ]]; do
+scripts/dispatch-wave.sh:695:          if [[ $waited -gt $((barrier_timeout*20)) ]]; then
+scripts/dispatch-wave.sh:696:            echo "deadlock" > "$rundir/child.$i.barrier_state"
+scripts/dispatch-wave.sh:703:      echo "released" > "$rundir/child.$i.barrier_state"
+scripts/dispatch-wave.sh:707:      # barrier establishes. Children sharing a token serialize against each other; children
+scripts/dispatch-wave.sh:740:' "$barrier_timeout" 9<&9; then
+scripts/dispatch-wave.sh:756:      # it with a deterministic child that still exercises barrier + mutex + markers.
+scripts/dispatch-wave.sh:757:      # PRODUCTION PATH FIRST: the sealed per-child dispatch_command. The fixture seam only
+scripts/dispatch-wave.sh:764:          bash -c "$dcmd"
+scripts/dispatch-wave.sh:770:          bash -c "$LLM_DEV_WAVE_CHILD_CMD"
+scripts/dispatch-wave.sh:773:        echo "dispatch-wave: no child command for $role/$family — the plan must carry a sealed dispatch_command (production) or --test-mode must supply LLM_DEV_WAVE_CHILD_CMD (fixtures)" >&2
+scripts/dispatch-wave.sh:783:    # the rest. With the barrier in place this MUST deadlock — child 0 cannot finish until
+scripts/dispatch-wave.sh:789:      echo "dispatch-wave: [test-mode] early await returned; the barrier made the violating shape terminate only via deadlock" >&2
+scripts/dispatch-wave.sh:798:  # Count children observed blocked on the barrier at release time. For a conforming wave this
+scripts/dispatch-wave.sh:802:    [[ "$(cat "$rundir/child.$j.barrier_state" 2>/dev/null)" == "blocked" ]] && blocked=$((blocked+1))
+scripts/dispatch-wave.sh:807:  : > "$barrier"
+scripts/dispatch-wave.sh:819:    echo "barrier_released_at: '$released'"
+scripts/dispatch-wave.sh:820:    echo "children_blocked_before_release: $blocked"
+scripts/dispatch-wave.sh:821:    echo "barrier_enforced: $([[ -z "$skip_barrier" ]] && echo true || echo false)"
+scripts/dispatch-wave.sh:824:  echo "dispatch-wave: LAUNCHED $n child(ren); $blocked were blocked on the barrier at release; awaited once after the last fork"
+scripts/dispatch-wave.sh:853:    if sha256_file_raw(ip) != c.get("intent_sha256"):
+scripts/dispatch-wave.sh:878:    ex, bstate = rd("exit", i, int), rd("barrier_state", i)
+scripts/dispatch-wave.sh:916:barrier_enforced = bool(pre.get("barrier_enforced"))
+scripts/dispatch-wave.sh:917:blocked = int(pre.get("children_blocked_before_release") or 0)
+scripts/dispatch-wave.sh:920:    state = "parent-interrupted"
+scripts/dispatch-wave.sh:923:elif doc.get("retry_of"):
+scripts/dispatch-wave.sh:926:    state = "authorized-sequential"
+scripts/dispatch-wave.sh:937:elif state == "parent-interrupted":
+scripts/dispatch-wave.sh:956:        "interrupted": state == "parent-interrupted",
+scripts/dispatch-wave.sh:958:    "launch_barrier": {
+scripts/dispatch-wave.sh:959:        "enforced": barrier_enforced,
+scripts/dispatch-wave.sh:960:        "release_token_path": str(pre.get("barrier_path") or ""),
+scripts/dispatch-wave.sh:961:        "released_at": pre.get("barrier_released_at"),
+scripts/dispatch-wave.sh:962:        "children_blocked_before_release": blocked,
+scripts/dispatch-wave.sh:966:    "wave_deadline_seconds": int(doc.get("wave_deadline_seconds") or 3600),
+scripts/dispatch-wave.sh:971:if doc.get("retry_of"):
+scripts/dispatch-wave.sh:972:    wave["retry_of"] = doc["retry_of"]
+scripts/dispatch-wave.sh:988:      f"blocked_at_release={blocked}/{len(children)} barrier_enforced={barrier_enforced} -> {ledger_path}")
+scripts/verify-dispatch-wave.sh:25:#       authorized-sequential — every seat carries a sequential_dispatch_caveat;
+scripts/verify-dispatch-wave.sh:50:#    receipt evidence may still be recorded — as authorized-sequential or
+scripts/verify-dispatch-wave.sh:68:#    timestamps, or declare authorized-sequential.
+scripts/verify-dispatch-wave.sh:205:# `parent-interrupted` are added because a failed wave, a refused wave and a crashed parent are
+scripts/verify-dispatch-wave.sh:209:    "concurrent", "authorized-sequential", "one-seat-retry", "legacy-unknown",
+scripts/verify-dispatch-wave.sh:210:    "partial", "preflight-failed", "parent-interrupted",
+scripts/verify-dispatch-wave.sh:217:# held to the full #246 standard: launch barrier enforced, every child blocked before release,
+scripts/verify-dispatch-wave.sh:329:# found retry_of was schema-checked but never resolved — dangling, self-referential and chained
+scripts/verify-dispatch-wave.sh:349:    retry_of = (w.get("retry_of") or "").strip() if isinstance(w.get("retry_of"), str) else ""
+scripts/verify-dispatch-wave.sh:350:    if retry_of:
+scripts/verify-dispatch-wave.sh:351:        if retry_of == bid:
+scripts/verify-dispatch-wave.sh:354:                f"{ledger_path}: {label}: wave-retry-self-reference — retry_of names this same "
+scripts/verify-dispatch-wave.sh:357:        elif retry_of not in known_bids:
+scripts/verify-dispatch-wave.sh:360:                f"{ledger_path}: {label}: wave-retry-dangling — retry_of {retry_of!r} names no "
+scripts/verify-dispatch-wave.sh:371:    if state == "one-seat-retry" and ledger_tier == PARENT_TIER and not retry_of:
+scripts/verify-dispatch-wave.sh:375:            f"carry retry_of naming the original wave"
+scripts/verify-dispatch-wave.sh:380:    if state in ("preflight-failed", "parent-interrupted", "partial"):
+scripts/verify-dispatch-wave.sh:383:            "parent-interrupted": "the parent crashed or was signalled before finalizing, so it "
+scripts/verify-dispatch-wave.sh:580:        # early-awaiting parent deadlocks. What this verifier checks is that the barrier was
+scripts/verify-dispatch-wave.sh:587:            lb = w.get("launch_barrier")
+scripts/verify-dispatch-wave.sh:591:                    f"{ledger_path}: {label}: wave-launch-barrier-absent — a parent-owned "
+scripts/verify-dispatch-wave.sh:592:                    f"concurrent claim requires a launch_barrier record. Without it the claim "
+scripts/verify-dispatch-wave.sh:601:                    f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+scripts/verify-dispatch-wave.sh:602:                    f"launch_barrier.enforced is not literally true, so nothing prevented the "
+scripts/verify-dispatch-wave.sh:606:            blocked = lb.get("children_blocked_before_release")
+scripts/verify-dispatch-wave.sh:610:                    f"{ledger_path}: {label}: wave-launch-barrier-uncounted — "
+scripts/verify-dispatch-wave.sh:611:                    f"children_blocked_before_release is absent or not an integer; absence is not "
+scripts/verify-dispatch-wave.sh:619:                    f"of {n_kids} children were blocked on the barrier when the parent released "
+scripts/verify-dispatch-wave.sh:629:                    f"{ledger_path}: {label}: wave-launch-barrier-unstamped — "
+scripts/verify-dispatch-wave.sh:630:                    f"launch_barrier.released_at is absent or not tz-aware"
+scripts/verify-dispatch-wave.sh:650:                    f"{ledger_path}: {label}: wave-barrier-released-before-await — the barrier "
+scripts/verify-dispatch-wave.sh:711:                    f"{await_dt.isoformat()}. Corroborating check: the barrier is the proof, but "
+scripts/verify-dispatch-wave.sh:784:                f"authorized-sequential)"
+scripts/verify-dispatch-wave.sh:842:        # seat before awaiting any" (what a parent-owned ledger proves via the barrier).
+scripts/verify-dispatch-wave.sh:844:            lb = w.get("launch_barrier") or {}
+scripts/verify-dispatch-wave.sh:849:                f"enforced by barrier with {lb.get('children_blocked_before_release')}/"
+scripts/verify-dispatch-wave.sh:860:                f"is NOT. Only a ledger from scripts/dispatch-wave.sh carries the barrier evidence "
+scripts/verify-dispatch-wave.sh:890:    elif state == "parent-interrupted":
+scripts/verify-dispatch-wave.sh:896:                f"parent-interrupted but parent.interrupted is not literally true"
+scripts/verify-dispatch-wave.sh:902:                f"parent-interrupted but parent.ended_at is present; a parent that recorded its "
+scripts/verify-dispatch-wave.sh:911:    elif state == "authorized-sequential":
+scripts/verify-dispatch-wave.sh:916:                f"authorized-sequential but not every child carries a non-empty "
+
+hook: PostToolUse
+hook: PostToolUse Completed
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash examples/parent-owned-dispatch-wave-fixture.sh' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+2026-07-27T21:32:33.129628Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:32:40.822478Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 15777ms:
+--- Part A: the central pair (real launch discipline) ---
+  PASS 3-child parent-launched wave: CONCURRENT proven (parent-owned), barrier-enforced
+  PASS all 3 children were blocked on the barrier at release (launch-all-before-await)
+  PASS max(launched_at) < await_started_at (parent-side pre-fork stamping)
+  PASS early-await parent CANNOT claim concurrent (state=partial) — the barrier deadlocked it
+  PASS early-await parent shows only 2/3 children blocked at release — the observable signature
+  PASS hand-relabelling the early-await wave to 'concurrent' is REFUSED (exit 3)
+--- Part B: all-or-nothing preflight, before any provider/local-probe marker ---
+  PASS post-seal intent MUTATION refuses the whole wave (exit 64, wave-intent-digest-mismatch)
+  PASS the refusal states no child was launched and no provider binary was executed locally
+  PASS no child marker exists after the refusal — nothing ran
+  PASS post-seal intent SUBSTITUTION detected (exit 64)
+  PASS post-seal intent DELETION detected (exit 64)
+  PASS post-seal intent SYMLINK REPLACEMENT detected (exit 64)
+  PASS post-seal PROMPT swap detected — intent_sha256 over raw bytes plus prompt_sha256
+  PASS generic repo-boundary traversal ('../../') into a sibling seat is REFUSED
+  PASS duplicate seat AND duplicate capture_id both fire in one all-or-nothing refusal
+  PASS two concurrent seats in ONE worktree is refused (the Lane A D.2 interference)
+  PASS an EMPTY wave is refused at seal (max([]) never gets the chance to skip a guard)
+  PASS a seat pinned to a DIFFERENT commit than reviewed_sha is refused
+--- Part C: the mutex serializes only the constrained substrate ---
+  PASS a wave with a contended substrate mutex still completes as concurrent
+UNCONSTRAINED_OK
+SERIALIZED_OK
+detail codex_wait_ms=18 constrained_waits=[42, 497]
+  PASS the unrelated provider carries mutex_scope: null and is never enrolled in the lock
+--- Part D: honest states stay distinct ---
+  PASS one failed child yields PARTIAL, not concurrent
+  PASS the partial wave PRESERVES all 3 children — a failed child does not erase its siblings
+  PASS ERASING the failed child from both lists and relabelling concurrent is REFUSED (exit 3)
+  PASS single-child concurrent refused with the CORRECT diagnostic (not 'frozen clock')
+  PASS ABSENT exit_status is refused, not read as success
+  PASS ABSENT await_started_at is refused — absence is never agreement
+  PASS a parent-owned concurrent claim WITHOUT the barrier record is refused
+  PASS a duplicated launch_seq is refused (a child was added or dropped after launch)
+  PASS a retry naming ITSELF is refused
+  PASS a retry naming a NON-EXISTENT wave is refused (the binding is no longer cosmetic)
+  PASS an authorized sequential wave is TRUTHFUL (exit 0) on its own terms
+  PASS relabelling that sequential wave 'concurrent' is REFUSED (its seats never overlapped)
+  PASS a preflight-failed wave with both marker attestations is truthful (and has no children)
+  PASS a refusal that cannot assert it preceded the LOCAL PROBE is refused (#228's lesson)
+  PASS historical receipts remain READABLE as legacy-unknown (never retro-certified)
+  PASS a LEGACY concurrent pass is explicitly scoped: overlap proven, launch-all-before-await NOT
+--- Part E: non-vacuity and seam containment ---
+  PASS NON-VACUITY: the valid parent-owned wave is accepted (exit 0)
+  PASS LLM_DEV_WAVE_CHILD_CMD is refused without --test-mode (no silent production escape hatch)
+  PASS LLM_DEV_WAVE_FORCE_EARLY_AWAIT is refused without --test-mode (no silent production escape hatch)
+  PASS LLM_DEV_WAVE_SKIP_BARRIER is refused without --test-mode (no silent production escape hatch)
+  PASS a wave launched WITHOUT the barrier cannot be certified concurrent
+  PASS the parent-authored ledger validates against the closed ledger schema
+
+parent-owned-dispatch-wave-fixture: 0 failure(s)
+parent-owned-dispatch-wave-fixture: OK
+
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash examples/dispatch-wave-fixture.sh' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+2026-07-27T21:32:45.242358Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+2026-07-27T21:32:53.183658Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 12599ms:
+  PASS concurrent-unreceipted-fires (exit 3; 'wave-concurrency-unreceipted')
+  PASS concurrent-unbacked-child-fires (exit 3; 'wave-concurrency-unreceipted')
+  PASS nonadvancing-clock-fires (exit 3; 'wave-nonadvancing-clock')
+  PASS zero-duration-child-fires (exit 3; 'wave-nonadvancing-clock')
+  PASS parent-window-receipt-fires (exit 3; 'wave-parent-window-receipt-violation')
+  PASS batch-id-collision-fires (exit 3; 'batch-id-collision')
+  PASS authorized-sequential-ok (exit 0; 'AUTHORIZED-SEQUENTIAL')
+  PASS sequential-caveat-missing (exit 3; 'sequential-caveat-missing')
+  PASS one-seat-retry-ok (exit 0; 'ONE-SEAT-RETRY')
+  PASS one-seat-retry-multi-fires (exit 3; 'one-seat-retry-multi-seat')
+  PASS legacy-unknown-advisory (exit 0; 'LEGACY-UNKNOWN')
+  PASS seat-mismatch-fires (exit 3; 'wave-seat-mismatch')
+  PASS parent-window-fires (exit 3; 'wave-parent-window-violation')
+  PASS receipts-reconcile-ok (exit 0; 'receipts reconciled')
+  PASS receipts-reconcile-fires (exit 3; 'wave-receipt-reconciliation')
+  PASS duplicate-child-capture-fires (exit 3; 'wave-duplicate-child-capture')
+  PASS duplicate-child-capture-cardinality-fires (exit 3; 'wave-receipt-cardinality')
+  PASS the two-seats-one-receipt wave is no longer reported reconciled or truthful
+  PASS duplicate-receipt-capture-fires (exit 3; 'wave-duplicate-receipt-capture')
+  PASS receipt-seat-mismatch-fires (exit 3; 'wave-receipt-seat-mismatch')
+  PASS receipt-field-absent-role-fires (exit 3; 'wave-receipt-field-absent')
+  PASS receipt-field-absent-family-fires (exit 3; 'wave-receipt-field-absent')
+  PASS receipt-field-absent-started-at-fires (exit 3; 'wave-receipt-field-absent')
+  PASS receipt-field-absent-ended-at-fires (exit 3; 'wave-receipt-field-absent')
+  PASS receipt-field-absent-all-fires (exit 3; 'wave-receipt-field-absent')
+  PASS receipt-field-unparseable-fires (exit 3; 'wave-receipt-field-unparseable')
+  PASS the capture-id-stub wave is no longer reported reconciled or truthful
+  PASS auto batch id keeps the deliverable/phase/round prefix (auto-wavedemo-B.1-round-1-inv-28111-3264927898-20260727213245)
+  PASS separate sequential invocations do NOT share an auto batch id (auto-wavedemo-B.1-round-1-inv-28111-3264927898-20260727213245 != auto-wavedemo-B.1-round-1-inv-28705-2534121036-20260727213248)
+  PASS same pinned nonce reproduces a shared id (auto-wavedemo-B.1-round-1-inv-pinnednonce) — the nonce is the discriminator
+  PASS nonce override without --test-mode is REFUSED (exit 64) — no silent production escape hatch
+  PASS the refused invocation wrote no receipt
+dispatch-wave-fixture: 0 failure(s)
+dispatch-wave-fixture: OK
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:32:57.159496Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '900,940p' scripts/dispatch-wave.sh; sed -n '570,625p' scripts/verify-dispatch-wave.sh; sed -n '90,180p' scripts/verify-lifecycle.sh; rg -n '_F37_LEGACY|_f37_receipt_identity_hash|_f37_gate_applies|historical_receipt_gaps' scripts/verify-lifecycle.sh manifests/i246-parent-owned-dispatch-wave.yaml; git diff --name-only dfe331777922ed0cbd2dd75a0ca650f74c162b4e 8415f820ac6af17cf25710bee3aa03828fe70342" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+    rp = entry.get("result_path") or ""
+    rp_abs = rp if os.path.isabs(rp) else os.path.join(os.path.dirname(entry.get("intent_path") or ""), rp)
+    if os.path.exists(rp_abs):
+        if os.path.islink(rp_abs):
+            die(3, "wave-result-object-invalid",
+                f"children[{i}]: result path is a symlink at consumption: {rp_abs}",
+                "The seal binds the path string, not the object; a repointed result is only "
+                "detectable when the bytes are read.")
+        if not os.path.isfile(rp_abs):
+            die(3, "wave-result-object-invalid", f"children[{i}]: result path is not a regular file: {rp_abs}")
+        entry["result_sha256"] = sha256_file_raw(rp_abs)
+    children.append(entry)
+
+# TERMINAL DISPOSITION. Precedence is explicit: an interrupted parent outranks a partial wave
+# (B.1 codex-P2-3), because a signalled parent's state is not "some children failed".
+requested = str(doc.get("declared_execution_state") or "concurrent")
+barrier_enforced = bool(pre.get("barrier_enforced"))
+blocked = int(pre.get("children_blocked_before_release") or 0)
+
+if not pre.get("parent_ended_at"):
+    state = "parent-interrupted"
+elif any_deadlock:
+    state = "partial"
+elif doc.get("retry_of"):
+    state = "one-seat-retry"
+elif doc.get("sequential_authorization"):
+    state = "authorized-sequential"
+elif any_missing or any_failed:
+    state = "partial"
+else:
+    state = requested
+
+note = None
+if state == "partial" and requested == "concurrent":
+    note = ("Requested concurrent; recorded PARTIAL because at least one child failed, deadlocked "
+            "or is missing evidence. Every successful sibling's artifacts are preserved — a failed "
+            "child must not erase them, and must not be erased to restore a concurrent claim.")
+elif state == "parent-interrupted":
+    note = ("The parent did not reach finalize. Recovered from the durable pre-finalization record. "
+            "NOT partial and never concurrent.")
+
+        # =====================================================================
+        # (0b) PARENT-OWNED TIER: the launch-all-before-await proof.
+        #
+        # B.1 codex-P1-1 defeated the timestamp predicate: a parent may launch A, poll A while in
+        # flight, then launch B before A ends, and still record truthful launched_at values, a
+        # complete launch_seq, and an await_started_at after B's launch. Every timestamp conjunct
+        # passes on a parent that awaited early.
+        #
+        # So the load-bearing evidence is the LAUNCH BARRIER, not the stamps: every child blocks
+        # until the parent releases, and the parent releases only after the last fork. An
+        # early-awaiting parent deadlocks. What this verifier checks is that the barrier was
+        # actually enforced and that EVERY child was blocked on it at release — a parent that
+        # released early shows fewer blocked children than it has.
+        #
+        # Timestamps are still checked, as corroboration. They are no longer the proof.
+        if ledger_tier == PARENT_TIER:
+            n_kids = len(child_windows)
+            lb = w.get("launch_barrier")
+            if not isinstance(lb, dict):
+                escalate(3)
+                problem(
+                    f"{ledger_path}: {label}: wave-launch-barrier-absent — a parent-owned "
+                    f"concurrent claim requires a launch_barrier record. Without it the claim "
+                    f"rests on parent-authored timestamps, which cannot exclude an early await "
+                    f"(the parent may poll child A, then launch B before A ends, and every "
+                    f"timestamp conjunct still passes)"
+                )
+                continue
+            if lb.get("enforced") is not True:
+                escalate(3)
+                problem(
+                    f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+                    f"launch_barrier.enforced is not literally true, so nothing prevented the "
+                    f"parent from awaiting before launching every seat"
+                )
+                continue
+            blocked = lb.get("children_blocked_before_release")
+            if not isinstance(blocked, int):
+                escalate(3)
+                problem(
+                    f"{ledger_path}: {label}: wave-launch-barrier-uncounted — "
+                    f"children_blocked_before_release is absent or not an integer; absence is not "
+                    f"agreement"
+                )
+                continue
+            if blocked != n_kids:
+                escalate(3)
+                problem(
+                    f"{ledger_path}: {label}: wave-launch-before-await-violated — only {blocked} "
+                    f"of {n_kids} children were blocked on the barrier when the parent released "
+                    f"it. A conforming parent forks every child, THEN releases, so all N are "
+                    f"waiting. Fewer means the parent released (and therefore awaited) before "
+                    f"launching every seat — the exact shape a timestamp comparison cannot detect"
+                )
+                continue
+            released = to_dt(lb.get("released_at"))
+      shift
+      final_approval="${1:-}"
+      [[ -n "$final_approval" ]] || { echo "verify-lifecycle: missing path after --final-approval" >&2; exit 64; }
+      ;;
+    --allow-warn)
+      allow_warn=1
+      ;;
+    --explain-recovery)
+      # F35/F36/F37 (v1.7.0, Issue #17): diagnostic-only flag. When set,
+      # the verifier classifies each strict-P3 failure into one of eight
+      # recovery classes and prints the next action for each. Pure
+      # diagnostic — no artifacts, receipts, or dispatch results are
+      # mutated. Exit code is unaffected (still 0 on pass, non-zero on
+      # any unresolved problems).
+      explain_recovery=1
+      ;;
+    --skip-dispatch-verification)
+      # Fixture / bundle-regression mode ONLY. Production CI must NOT
+      # use this flag — strict-P3 closure depends on the dispatch-bundle
+      # subprocess. To prevent silent leakage into adopter CI, the flag
+      # is gated behind LLM_DEV_TEST_FIXTURE=1 (D.2 review CODE-ADV-3 +
+      # SPEC-ADV-1). Adopters who try to use it without the env var
+      # get a hard exit-64 refusal, not a quiet warning.
+      if [[ "${LLM_DEV_TEST_FIXTURE:-}" != "1" ]]; then
+        echo "verify-lifecycle: refusing — --skip-dispatch-verification requires LLM_DEV_TEST_FIXTURE=1 (fixture/test-harness env guard; production CI must NOT bypass dispatch attestation)" >&2
+        exit 64
+      fi
+      skip_dispatch=1
+      echo "verify-lifecycle: WARNING — --skip-dispatch-verification bypasses the dispatch-bundle subprocess; LLM_DEV_TEST_FIXTURE=1 is set, so this is a fixture/test-harness run" >&2
+      ;;
+    -h|--help)
+      cat <<'USAGE'
+usage: verify-lifecycle.sh <manifest> --mode strict-p3
+                           [--receipt-inventory <path>]
+                           [--final-approval <path>]
+                           [--allow-warn]
+
+       verify-lifecycle.sh <manifest> --mode provider-limited-fallback
+                           [--receipt-inventory <path>]
+                           [--final-approval <path>]
+
+Lifecycle receipt verifier with two modes:
+
+  strict-p3 (legacy)
+    Validates strict-P3 receipts. --allow-warn tolerates a manifest
+    carrying the v1.5.1 `p3_exception` block (warning-only fallback)
+    and emits `provider_limited_fallback_complete`.
+
+  provider-limited-fallback (v1.8.0+, Issue #10)
+    Validates v1.8.0 fallback manifests honestly. Discharges missing
+    strict-P3 receipts against `harness_blocked_families[]` /
+    `harness_blocked_providers[]` evidence and accepts the new receipt
+    categories `provider_limited_fallback`, `operator_judged`, and
+    `mechanical_stub`. Requires `provider_limited_review_exception`
+    and (for judgment-bearing artifacts) a populated
+    `re_adjudication_queue[]`. Mutually exclusive with --allow-warn.
+
+Emits one status line. Exits 0 on strict_p3_review_complete,
+provider_limited_fallback_complete, or operator_judged_fallback_complete.
+USAGE
+      exit 0
+      ;;
+    --*)
+      echo "verify-lifecycle: unknown flag: $1" >&2
+      echo "run with -h for usage" >&2
+      exit 64
+      ;;
+    *)
+      if [[ -z "$manifest_path" ]]; then
+        manifest_path="$1"
+      else
+        echo "verify-lifecycle: unexpected positional arg: $1" >&2
+        exit 64
+      fi
+      ;;
+  esac
+  shift || true
+done
+
+if [[ -z "$manifest_path" ]]; then
+  echo "verify-lifecycle: missing <manifest> path" >&2
+  echo "run with -h for usage" >&2
+  exit 64
+fi
+if [[ -z "$mode" ]]; then
+  echo "verify-lifecycle: missing --mode (one of: strict-p3, provider-limited-fallback)" >&2
+  exit 64
+fi
+if [[ "$mode" != "strict-p3" && "$mode" != "provider-limited-fallback" ]]; then
+  echo "verify-lifecycle: unknown mode '$mode' (one of: strict-p3, provider-limited-fallback)" >&2
+  exit 64
+manifests/i246-parent-owned-dispatch-wave.yaml:284:historical_receipt_gaps:
+scripts/verify-lifecycle.sh:1672:def _f37_gate_applies(version):
+scripts/verify-lifecycle.sh:1691:# `historical_receipt_gaps` as the disposition for a failing F37 phase. That is an UNRESTRICTED
+scripts/verify-lifecycle.sh:1699:# SO `historical_receipt_gaps` HAS ZERO GATE EFFECT. It stays pure disclosure, which is its actual
+scripts/verify-lifecycle.sh:1719:_F37_LEGACY_UNATTESTED_PINS = {
+scripts/verify-lifecycle.sh:1730:def _f37_receipt_identity_hash(entries):
+scripts/verify-lifecycle.sh:1742:    pinned = _F37_LEGACY_UNATTESTED_PINS.get(key)
+scripts/verify-lifecycle.sh:1745:    actual = _f37_receipt_identity_hash(entries)
+scripts/verify-lifecycle.sh:1803:        if _f37_gate_applies(manifest_version) and not _f37_legacy_pin_matches(
+manifests/i246-parent-owned-dispatch-wave.yaml
+review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.barrier_state
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.ended_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.exit
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.launched_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.mutex_wait_ms
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.0.started_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.barrier_state
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.ended_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.exit
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.launched_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.mutex_wait_ms
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/child.1.started_at
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/mutex.opencode.lock
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/prefinalization.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-c41bb1a8d678/release.token
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-sealed.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-ledger.yaml
+review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-plan.yaml
+scripts/dispatch-wave.sh
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:33:06.300358Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/scripts/verify-dispatch-wave.sh
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+2026-07-27T21:33:12.451482Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash examples/parent-owned-dispatch-wave-fixture.sh' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+2026-07-27T21:33:17.745404Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+2026-07-27T21:33:24.327067Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+2026-07-27T21:33:32.288811Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ exited 1 in 15983ms:
+--- Part A: the central pair (real launch discipline) ---
+  PASS 3-child parent-launched wave: CONCURRENT proven (parent-owned), barrier-enforced
+  PASS all 3 children were blocked on the barrier at release (launch-all-before-await)
+  PASS max(launched_at) < await_started_at (parent-side pre-fork stamping)
+  PASS early-await parent CANNOT claim concurrent (state=partial) — the barrier deadlocked it
+  PASS early-await parent shows only 2/3 children blocked at release — the observable signature
+  PASS hand-relabelling the early-await wave to 'concurrent' is REFUSED (exit 3)
+--- Part B: all-or-nothing preflight, before any provider/local-probe marker ---
+  PASS post-seal intent MUTATION refuses the whole wave (exit 64, wave-intent-digest-mismatch)
+  PASS the refusal states no child was launched and no provider binary was executed locally
+  PASS no child marker exists after the refusal — nothing ran
+  PASS post-seal intent SUBSTITUTION detected (exit 64)
+  PASS post-seal intent DELETION detected (exit 64)
+  PASS post-seal intent SYMLINK REPLACEMENT detected (exit 64)
+  PASS post-seal PROMPT swap detected — intent_sha256 over raw bytes plus prompt_sha256
+  PASS generic repo-boundary traversal ('../../') into a sibling seat is REFUSED
+  PASS duplicate seat AND duplicate capture_id both fire in one all-or-nothing refusal
+  PASS two concurrent seats in ONE worktree is refused (the Lane A D.2 interference)
+  PASS an EMPTY wave is refused at seal (max([]) never gets the chance to skip a guard)
+  PASS a seat pinned to a DIFFERENT commit than reviewed_sha is refused
+--- Part C: the mutex serializes only the constrained substrate ---
+  PASS a wave with a contended substrate mutex still completes as concurrent
+UNCONSTRAINED_OK
+SERIALIZED_OK
+detail codex_wait_ms=21 constrained_waits=[514, 41]
+  PASS the unrelated provider carries mutex_scope: null and is never enrolled in the lock
+--- Part D: honest states stay distinct ---
+  PASS one failed child yields PARTIAL, not concurrent
+  PASS the partial wave PRESERVES all 3 children — a failed child does not erase its siblings
+  PASS ERASING the failed child from both lists and relabelling concurrent is REFUSED (exit 3)
+  PASS single-child concurrent refused with the CORRECT diagnostic (not 'frozen clock')
+  PASS ABSENT exit_status is refused, not read as success
+  PASS ABSENT await_started_at is refused — absence is never agreement
+  PASS a parent-owned concurrent claim WITHOUT the barrier record is refused
+  PASS a duplicated launch_seq is refused (a child was added or dropped after launch)
+  PASS a retry naming ITSELF is refused
+  PASS a retry naming a NON-EXISTENT wave is refused (the binding is no longer cosmetic)
+  PASS an authorized sequential wave is TRUTHFUL (exit 0) on its own terms
+  PASS relabelling that sequential wave 'concurrent' is REFUSED (its seats never overlapped)
+  PASS a preflight-failed wave with both marker attestations is truthful (and has no children)
+  PASS a refusal that cannot assert it preceded the LOCAL PROBE is refused (#228's lesson)
+  PASS historical receipts remain READABLE as legacy-unknown (never retro-certified)
+  PASS a LEGACY concurrent pass is explicitly scoped: overlap proven, launch-all-before-await NOT
+--- Part E: non-vacuity and seam containment ---
+  PASS NON-VACUITY: the valid parent-owned wave is accepted (exit 0)
+  PASS LLM_DEV_WAVE_CHILD_CMD is refused without --test-mode (no silent production escape hatch)
+  PASS LLM_DEV_WAVE_FORCE_EARLY_AWAIT is refused without --test-mode (no silent production escape hatch)
+  PASS LLM_DEV_WAVE_SKIP_BARRIER is refused without --test-mode (no silent production escape hatch)
+  FAIL unenforced barrier was certified concurrent (exit 3)
+  PASS the parent-authored ledger validates against the closed ledger schema
+
+parent-owned-dispatch-wave-fixture: 1 failure(s)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/scripts/verify-dispatch-wave.sh b/scripts/verify-dispatch-wave.sh
+index 113985d78b858b097cc045363867e859803355a9..b50fa9144f0b3891477254e2645dd90c9c268ecf
+--- a/scripts/verify-dispatch-wave.sh
++++ b/scripts/verify-dispatch-wave.sh
+@@ -595,7 +595,7 @@
+                     f"timestamp conjunct still passes)"
+                 )
+                 continue
+-            if lb.get("enforced") is not True:
++            if False and lb.get("enforced") is not True:
+                 escalate(3)
+                 problem(
+                     f"{ledger_path}: {label}: wave-launch-barrier-unenforced — "
+
+2026-07-27T21:33:36.900521Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/scripts/verify-dispatch-wave.sh
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:33:40.946139Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1660,1760p' scripts/verify-lifecycle.sh; sed -n '620,835p' scripts/dispatch-wave.sh; sed -n '200,270p' manifests/i246-parent-owned-dispatch-wave.yaml; git diff -- scripts/verify-dispatch-wave.sh; git diff --name-only 8415f820ac6af17cf25710bee3aa03828fe70342; git status --short" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+# preserves backward compatibility for every existing fixture and
+# adopter inventory.
+# ---------------------------------------------------------------------------
+
+# ---------------------------------------------------------------------------
+# F37 SUPPORTED-VERSION POLICY (V2-I246 / #246 item C).
+#
+# THE DEFECT. The gate below used to read `if manifest_version == "1.7.0":`. The schema enum
+# admits nineteen values (1.7.0 through 1.14.0) and deliverable manifests additionally use 2.0.0
+# and 2.1.0, so the intended fail-closed rule fired for exactly ONE of them and every later
+# version received informational behavior instead. A rule that applies to one literal version is
+# not a rule.
+def _f37_gate_applies(version):
+    """True for every SUPPORTED manifest version at or above 1.7.0.
+
+    Pre-1.7.0 manifests keep their legacy informational behavior, because the attestation fields
+    did not exist for them to carry. Everything from 1.7.0 forward is gated — including 2.x, which
+    the previous condition silently exempted."""
+    parts = []
+    for chunk in str(version or "0").split("."):
+        digits = "".join(ch for ch in chunk if ch.isdigit())
+        parts.append(int(digits) if digits else 0)
+    while len(parts) < 3:
+        parts.append(0)
+    return tuple(parts[:3]) >= (1, 7, 0)
+
+
+# ---------------------------------------------------------------------------
+# THE CLOSED LEGACY PIN TABLE.
+#
+# B.1 codex-P1-2 (P1). The reviewed design proposed recognizing the manifest's own
+# `historical_receipt_gaps` as the disposition for a failing F37 phase. That is an UNRESTRICTED
+# OPT-OUT: nothing in the schema proves an entry is historical, pre-feature, or one of the
+# measured instances, so any manifest — including a brand-new deliverable that simply failed to
+# attest — could add `disposition: accepted-non-blocking-debt` with free-form closure text and
+# escape the gate. `strict_p3_certified: false` describes the gap ITEM; it does not stop the
+# surrounding lifecycle verifier from treating the deliverable as complete. An exemption wearing a
+# disclosure label is worse than the version-keyed condition it replaced.
+#
+# SO `historical_receipt_gaps` HAS ZERO GATE EFFECT. It stays pure disclosure, which is its actual
+# purpose, and is validated as before by scripts/verify-historical-receipt-gaps.sh.
+#
+# Suppression lives HERE instead, and is closed by construction:
+#
+#   * NON-SELF-ASSERTED — a manifest cannot add itself to this table. Only a reviewable change to
+#     this file can, which is exactly the audit trail codex asked for.
+#   * CONTENT-HASH BOUND — each entry pins the sha256 of the identities of the sibling receipts in
+#     that phase at its latest round (run_id | role | family | round, sorted). Re-dispatching the
+#     phase changes the identities and therefore INVALIDATES the pin, so the exemption cannot be
+#     inherited by new evidence.
+#   * FAIL-CLOSED — an unpinned failing phase is a hard failure. A pinned phase whose hash no
+#     longer matches is also a hard failure.
+#   * NEVER CERTIFYING — a pinned phase is reported as legacy-unattested. It cannot satisfy a
+#     concurrent-wave requirement, strict-P3 completion, or a D.5/D.6 gate. Nothing is
+#     retro-certified; the ordering of these waves is genuinely unknown and stays labeled so.
+#
+# The five entries are MEASURED, not assumed: verify-lifecycle.sh --mode strict-p3 was run across
+# every manifest at manifest_version >= 1.7.0 and exactly these seven (deliverable, phase) tuples
+# emit F37-info. This table is deliberately not extensible by configuration.
+_F37_LEGACY_UNATTESTED_PINS = {
+    ("i205-sboxfs", "D.2"): "2b35adbd380b8053dc0e6b2b67c43e770ed04e55ed29652266e58309aa92bcec",
+    ("eh-2-route-attestation-pins-reratification", "D.5"): "bd1e7d2b83c8df1f5d0bfe45505895b37797304b367f70459091c48dd68e4ec5",
+    ("eh14-advslot", "B.1"): "c1856aefccbc43ce5f3bb6ca8e2a615c7b42b4ed104e04fb71821ba05f6697e0",
+    ("eh14-advslot", "D.2"): "ecb48170c99f2484b29fb028976deb920f3075546302a4bc62ea77970303b05d",
+    ("eh14-advslot", "D.5"): "cbb3d61c1fd58a1614e6f4734efc7c3f0e6c5865a5622ed29cd28831700acb4f",
+    ("v2-wave1-c2", "D.2"): "598aaa5f22c424ca93f9a8482626ce335613f126dab8e009b23576d69f777856",
+    ("v2-wave3-c3", "D.2"): "61be95b93047db5e129fd0b5f58e7cba50b38f6cd5f7421e8fb7d83f31714a6d",
+}
+
+
+def _f37_receipt_identity_hash(entries):
+    """sha256 over the sorted identities of the sibling receipts in one phase."""
+    import hashlib as _h
+    ident = sorted(
+        f"{r.get('run_id')}|{role}|{family}|{r.get('round')}"
+        for role, family, r in entries
+    )
+    return _h.sha256("\n".join(ident).encode()).hexdigest()
+
+
+def _f37_legacy_pin_matches(did, phase, entries):
+    key = (str(did or "").strip(), str(phase or "").strip())
+    pinned = _F37_LEGACY_UNATTESTED_PINS.get(key)
+    if not pinned:
+        return False
+    actual = _f37_receipt_identity_hash(entries)
+    if actual != pinned:
+        # The pin exists but the evidence moved. That is a HARD failure, not a fallback to the
+        # exemption: inheriting a waiver across a re-dispatch is how a stale waiver becomes
+        # permanent.
+        problems.append(
+            f"f37-legacy-pin-stale: phase={phase!r} deliverable={did!r} carries a legacy "
+            f"unattested pin, but the receipts in that phase have changed "
+            f"(pinned={pinned} actual={actual}). The exemption is bound to the exact "
+            f"historical evidence and does NOT transfer to re-dispatched receipts — either restore "
+            f"the pinned evidence or attest the new wave properly with a parent-owned "
+            f"dispatch_batch_id (scripts/dispatch-wave.sh)"
+        )
+        return False
+    diag(
+        f"F37-legacy-unattested: phase={phase!r} deliverable={did!r} — this phase predates the "
+  local n; n="$(python3 -c "
+import yaml,sys
+print(len((yaml.safe_load(open('$sealed_doc')) or {}).get('planned_children') or []))")"
+  [[ "$n" -ge 1 ]] || { echo "dispatch-wave: sealed document has no children" >&2; exit 1; }
+
+  # The parent-allocated batch id, read from the sealed document and exported to every child so
+  # each seat's receipt carries the PARENT's id rather than its own auto nonce. This is what makes
+  # the id parent-allocated and child-attested rather than self-declared on either side.
+  local batch_id; batch_id="$(python3 -c "
+import yaml
+print((yaml.safe_load(open('$sealed_doc')) or {}).get('dispatch_batch_id') or '')")"
+  if [[ -z "$batch_id" ]]; then
+    echo "dispatch-wave: sealed document carries no dispatch_batch_id — reseal with a current dispatch-wave.sh" >&2
+    return 1
+  fi
+  export LLM_DEV_WAVE_BATCH_ID="$batch_id"
+
+  local parent_started; parent_started="$(stamp)"
+
+  # DURABLE PRE-FINALIZATION RECORD (B.1 codex-P2-3). Written BEFORE any result exists, so a
+  # crashed parent — which cannot author its own terminal ledger entry — is still recoverable as
+  # parent-interrupted rather than being reconstructed after the fact as partial.
+  {
+    echo "# Durable pre-finalization record. Written before any child result exists."
+    echo "# If finalize never runs, this file is the evidence that the wave was LAUNCHED, and the"
+    echo "# terminal disposition is parent-interrupted (NOT partial, and never concurrent)."
+    echo "wave_launched: true"
+    echo "parent_started_at: '$parent_started'"
+    echo "barrier_path: '$barrier'"
+    echo "expected_children: $n"
+    echo "sealed_document: '$sealed_doc'"
+  } > "$prefinal"
+
+  local barrier_timeout="${LLM_DEV_WAVE_BARRIER_TIMEOUT:-30}"
+  local skip_barrier="${LLM_DEV_WAVE_SKIP_BARRIER:-}"
+  local force_early="${LLM_DEV_WAVE_FORCE_EARLY_AWAIT:-}"
+
+  declare -a PIDS=() LAUNCHED=()
+  local i=0
+  while [[ $i -lt $n ]]; do
+    # Read this child's fields.
+    local meta; meta="$(python3 -c "
+import yaml
+d=yaml.safe_load(open('$sealed_doc'))
+c=d['planned_children'][$i]
+print(c['role']); print(c['family']); print(c['capture_id'])
+print(c.get('mutex_scope') or '')
+print(c['intent_path'])
+print((c.get('dispatch_command') or '').replace(chr(10), ' '))
+")"
+    local role family cap mutex ipath dcmd
+    role="$(sed -n 1p <<<"$meta")"; family="$(sed -n 2p <<<"$meta")"
+    cap="$(sed -n 3p <<<"$meta")"; mutex="$(sed -n 4p <<<"$meta")"
+    ipath="$(sed -n 5p <<<"$meta")"; dcmd="$(sed -n 6p <<<"$meta")"
+
+    # PARENT-SIDE STAMP, PRE-FORK. A stamp taken inside the backgrounded unit records
+    # scheduling, not launch, and races against await_started_at (AF-1, found by dogfooding
+    # the manual B.1 protocol). Persisted here, by the parent, so finalize reads the parent's
+    # value and not something a child could have written.
+    LAUNCHED[$i]="$(stamp)"
+    echo "${LAUNCHED[$i]}" > "$rundir/child.$i.launched_at"
+
+    (
+      # ---- child ----
+      cs="$(stamp)"
+      echo "$cs" > "$rundir/child.$i.started_at"
+      echo "blocked" > "$rundir/child.$i.barrier_state"
+
+      # BARRIER: block until the parent releases. This is what makes an early-awaiting parent
+      # deadlock instead of silently passing.
+      if [[ -z "$skip_barrier" ]]; then
+        waited=0
+        while [[ ! -f "$barrier" ]]; do
+          sleep 0.05
+          waited=$((waited+1))
+          if [[ $waited -gt $((barrier_timeout*20)) ]]; then
+            echo "deadlock" > "$rundir/child.$i.barrier_state"
+            echo "97" > "$rundir/child.$i.exit"
+            echo "$(stamp)" > "$rundir/child.$i.ended_at"
+            exit 97
+          fi
+        done
+      fi
+      echo "released" > "$rundir/child.$i.barrier_state"
+
+      # SUBSTRATE MUTEX — acquired INSIDE the child, AFTER launch. Parent-side acquisition
+      # before backgrounding would serialize the LAUNCH and break the very property the
+      # barrier establishes. Children sharing a token serialize against each other; children
+      # with a different token, or none, never wait.
+      mwait_start="$(stamp)"
+      if [[ -n "$mutex" ]]; then
+        lock="$rundir/mutex.$mutex.lock"
+        exec 9>"$lock"
+        # KERNEL-MANAGED ADVISORY LOCK, PORTABLY.
+        #
+        # flock(1) does not exist on macOS, and the first version of this block used it — so the
+        # mutex path failed with "flock: command not found", the child exited 98, and the wave
+        # honestly recorded `partial`. The state machine was right; the lock was broken.
+        #
+        # python3 is already a hard dependency of this script, so acquire fcntl.flock on the
+        # INHERITED fd 9. The lock lives on the open file description, not the process, so it
+        # persists after the python helper exits (the shell still holds fd 9) and is released by
+        # the kernel if the holder dies — which is the property codex-P2-3 asked for. Bounded by
+        # a non-blocking retry loop so a starved sibling becomes an honest failure, not a hang.
+        if ! python3 -c '
+import fcntl, os, sys, time
+timeout = float(sys.argv[1])
+deadline = time.monotonic() + timeout
+fd = 9
+while True:
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        sys.exit(0)
+    except BlockingIOError:
+        if time.monotonic() >= deadline:
+            sys.exit(1)
+        time.sleep(0.02)
+    except OSError as exc:
+        print(f"dispatch-wave: mutex fd unusable: {exc}", file=sys.stderr)
+        sys.exit(2)
+' "$barrier_timeout" 9<&9; then
+          echo "98" > "$rundir/child.$i.exit"
+          echo "lock-wait-timeout" > "$rundir/child.$i.failure_reason"
+          echo "$(stamp)" > "$rundir/child.$i.ended_at"
+          exit 98
+        fi
+      fi
+      mwait_end="$(stamp)"
+      python3 -c "
+import datetime as dt
+def p(s):
+    s=s.strip()
+    return dt.datetime.fromisoformat(s[:-1]+'+00:00' if s.endswith('Z') else s)
+print(int((p('$mwait_end')-p('$mwait_start')).total_seconds()*1000))" > "$rundir/child.$i.mutex_wait_ms"
+
+      # The actual dispatch. In production this is the real wrapper; the fixture seam replaces
+      # it with a deterministic child that still exercises barrier + mutex + markers.
+      # PRODUCTION PATH FIRST: the sealed per-child dispatch_command. The fixture seam only
+      # applies under --test-mode (guarded at the top of this script) and never overrides a
+      # sealed command in production.
+      if [[ -n "$dcmd" ]]; then
+        LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
+        LLM_DEV_WAVE_CHILD_FAMILY="$family" LLM_DEV_WAVE_CHILD_CAPTURE="$cap" \
+        LLM_DEV_WAVE_CHILD_INTENT="$ipath" LLM_DEV_WAVE_RUNDIR="$rundir" \
+          bash -c "$dcmd"
+        rc=$?
+      elif [[ -n "${LLM_DEV_WAVE_CHILD_CMD:-}" ]]; then
+        LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
+        LLM_DEV_WAVE_CHILD_FAMILY="$family" LLM_DEV_WAVE_CHILD_CAPTURE="$cap" \
+        LLM_DEV_WAVE_CHILD_INTENT="$ipath" LLM_DEV_WAVE_RUNDIR="$rundir" \
+          bash -c "$LLM_DEV_WAVE_CHILD_CMD"
+        rc=$?
+      else
+        echo "dispatch-wave: no child command for $role/$family — the plan must carry a sealed dispatch_command (production) or --test-mode must supply LLM_DEV_WAVE_CHILD_CMD (fixtures)" >&2
+        rc=95
+      fi
+      echo "$rc" > "$rundir/child.$i.exit"
+      echo "$(stamp)" > "$rundir/child.$i.ended_at"
+      exit "$rc"
+    ) &
+    PIDS[$i]=$!
+
+    # THE VIOLATING PARENT, available only under --test-mode. It awaits child 0 before launching
+    # the rest. With the barrier in place this MUST deadlock — child 0 cannot finish until
+    # release, and release comes only after the last fork. That is the fixture's proof that the
+    # property is structural rather than testified.
+    if [[ -n "$force_early" && $i -eq 0 && $n -gt 1 ]]; then
+      echo "dispatch-wave: [test-mode] simulating the codex-P1-1 early-await parent — awaiting child 0 before launching the remaining $((n-1)) child(ren)" >&2
+      wait "${PIDS[0]}" 2>/dev/null
+      echo "dispatch-wave: [test-mode] early await returned; the barrier made the violating shape terminate only via deadlock" >&2
+    fi
+
+    i=$((i+1))
+  done
+
+  # AFTER THE LAST FORK.
+  local await_started; await_started="$(stamp)"
+
+  # Count children observed blocked on the barrier at release time. For a conforming wave this
+  # equals N: every child had been launched and was waiting.
+  local blocked=0 j=0
+  while [[ $j -lt $n ]]; do
+    [[ "$(cat "$rundir/child.$j.barrier_state" 2>/dev/null)" == "blocked" ]] && blocked=$((blocked+1))
+    j=$((j+1))
+  done
+
+  local released; released="$(stamp)"
+  : > "$barrier"
+
+  local rc=0 k=0
+  while [[ $k -lt $n ]]; do
+    wait "${PIDS[$k]}" 2>/dev/null || rc=1
+    k=$((k+1))
+  done
+  local parent_ended; parent_ended="$(stamp)"
+
+  {
+    echo "parent_await_started_at: '$await_started'"
+    echo "parent_ended_at: '$parent_ended'"
+    echo "barrier_released_at: '$released'"
+    echo "children_blocked_before_release: $blocked"
+    echo "barrier_enforced: $([[ -z "$skip_barrier" ]] && echo true || echo false)"
+  } >> "$prefinal"
+
+  echo "dispatch-wave: LAUNCHED $n child(ren); $blocked were blocked on the barrier at release; awaited once after the last fork"
+  return 0
+}
+
+# ===========================================================================
+# FINALIZE — phase 2. Recompute the seal from disk, collect results, write the ledger.
+# ===========================================================================
+do_finalize() {
+  run_py <<'PY'
+sealed_path = os.environ["SEALED"]; ledger_path = os.environ["LEDGER"]
+doc = load(sealed_path, "sealed document")
+# Same per-seal keying as launch, so finalize can never read another wave's run state.
+# provider call, which is the guard working exactly as designed.
+#
+# Entries are PHASE-ONLY, which is the correct shape here: one round of a phase covers both of its
+# sibling seats, because a 2-seat round is one review cycle rather than two, and B4 counts a
+# phase-only entry as covering every (role, family) in that phase.
+#
+# preserved_blocker_ids are the findings each round left OPEN when it closed. B.1 left fifteen;
+# every one was accepted rather than argued down, and the dispositions are recorded in
+# review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml and in the
+# specification's "Revision 2" section.
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids:
+      - codex-B1-P1-1
+      - codex-B1-P1-2
+      - codex-B1-P2-1
+      - codex-B1-P2-2
+      - codex-B1-P2-3
+      - codex-B1-P2-4
+      - glm-B1-P1-1
+      - glm-B1-P1-2
+      - glm-B1-P1-3
+      - glm-B1-P2-1
+      - glm-B1-P2-2
+      - glm-B1-P2-3
+      - glm-B1-P3-1
+      - glm-B1-P3-2
+      - glm-B1-A2-P1-1
+
+fallback_evidence_mode: "provider_limited_fallback"
+
+harness_blocked_families:
+  - family: "gemini"
+    provider: "google"
+    affected_phases: ["B.1", "D.2", "D.5"]
+    blockage_category: "cli_unavailable"
+    blockage_evidence_path: "review-board/i246-parent-owned-dispatch-wave/blockage-evidence/gemini-agy-version-gated.txt"
+    blockage_evidence_sha256: "59a3445fa18e1df0dd4fb7873bc43bbebdc62d3e197aaf7e769c5d341a530472"
+    first_observed: "2026-07-27T00:00:00Z"
+    retry_policy: >-
+      Not retried. The Phase 0 probe recorded AGY 1.0.8 against the >= 1.1.1 certifying gate at
+      scripts/_lib/agy-health.sh:12, so no number of retries could produce a certifying receipt.
+      The standing 2026-07-17 maintainer ruling forbids the upgrade and this deliverable's handoff
+      re-states it ("Do not upgrade it or imply certification"). A gemini CLI IS installed (0.41.1)
+      but direct Gemini CLI dispatch is retired at dispatch-family-review.sh:939-947 (exit 64,
+      gemini-cli-retired), so a present gemini binary does not make the family dispatchable.
+    fallback_route: >-
+      No substitute seat. The two route-ready non-author families (codex, glm) hold their own
+      seats; neither stands in for gemini, so the board runs at 2 of the >= 3 distinct non-author
+      families strict-P3 requires. Partial strict dispatch is fallback by definition.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: "ra-i246-gemini-agy-version-gate"
+
+provider_limited_review_exception:
+  scope: >-
+    The gemini/AGY certifying seat across B.1, D.2 and D.5. Two route-ready non-author families
+    (codex, glm) staff every other seat; the third distinct non-author family strict-P3 requires
+    is unavailable in every round for a structural, version-gated reason recorded at Phase 0.
+  strict_p3_roles_unsatisfied: ["peer", "alignment", "adversarial", "verifier"]
+  fallback_roles_used: ["peer", "adversarial", "alignment", "verifier"]
+  evidence_type: "product_correctness_evidence"
+  strict_p3_certified: false
+  authorization_ref: >-
+    The i246-parent-owned-dispatch-wave handoff prompt (stored byte-for-byte at
+    docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md,
+    "Provider-limited fallback path") authorizes transmission of the scoped #246 specification,
+    implementation diff, fixtures and lifecycle prompts to the repository's already configured
+    external review providers, and directs continuation through B.1/B.3, C, D.2/D.3, conditional
+    D.4, D.5, D.6 and E under provider-limited-review-exception. Executed under the standing
+    maintainer 2-family ruling of 2026-07-17.
+review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+ M review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+M  review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+M  review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+ D review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff
+A  review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff
+M  review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-plan.yaml
+?? .llm-dev/circuit-breaker/
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r2.c20260727T212704Z.96503.d42dfe09f349cc264ff515ca6c04105b.md
+?? review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r2.c20260727T212748Z.4284.98e625ec269bfcc8b95f7e5454c7be1a.md
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.raw.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.stderr.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.raw.txt
+?? review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T213153Z.20127.44d8758fdd5fd03fd413b299d6de134d.stderr.txt
+?? review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+?? review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+?? review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:33:50.008851Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "git apply --stat review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff | tail -25; python3 - <<'PY'
+def f(version):
+ p=[]
+ for chunk in str(version or '0').split('.'):
+  digits=''.join(ch for ch in chunk if ch.isdigit()); p.append(int(digits) if digits else 0)
+ while len(p)<3:p.append(0)
+ return tuple(p[:3]),tuple(p[:3]) >= (1,7,0)
+for v in ['1.6.2','1.7.0','2.1.0','banana','1.7rc1','v2.1.0','1..7']:
+ print(v, f(v))
+PY
+rg -n 'scope:|allowed_paths|forbidden_paths|strict_p3|countable|trust' manifests/i246-parent-owned-dispatch-wave.yaml | head -80; sed -n '1,110p' manifests/i246-parent-owned-dispatch-wave.yaml" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+error: can't open patch 'review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff': No such file or directory
+1.6.2 ((1, 6, 2), False)
+1.7.0 ((1, 7, 0), True)
+2.1.0 ((2, 1, 0), True)
+banana ((0, 0, 0), False)
+1.7rc1 ((1, 71, 0), True)
+v2.1.0 ((2, 1, 0), True)
+1..7 ((1, 0, 7), False)
+107:scope:
+108:  allowed_paths:
+149:  forbidden_paths:
+155:    - "scripts/_lib/route_trust.py"
+255:  scope: >-
+259:  strict_p3_roles_unsatisfied: ["peer", "alignment", "adversarial", "verifier"]
+262:  strict_p3_certified: false
+281:# historical debt it inherits. Every entry states strict_p3_certified: false by schema
+296:    strict_p3_certified: false
+329:    strict_p3_certified: false
+412:# lifecycle_effect: none / evidence_effect: none / strict_p3_evidence: false and confer no
+497:      The cumulative delta touches only paths in scope.allowed_paths and no path in
+498:      scope.forbidden_paths. In particular scripts/_lib/adopter_root.py is UNTOUCHED: the parent
+501:      schema, trust-tier, route-attestation, certification-semantics or manifest-schema change.
+503:      command: "test -z \"$(git diff --name-only e6f914bb80c3666e9f0211f7498766068fd3ea50 HEAD -- scripts/_lib/adopter_root.py manifest/deliverable-manifest.schema.yaml scripts/verify-d6-gate.sh scripts/_lib/route_trust.py scripts/_lib/agy-health.sh)\""
+510:      route, nor any declared capability can promote trust or add a countable family. Two of three
+manifest_version: "2.1.0"
+id: i246-parent-owned-dispatch-wave
+slug: i246-parent-owned-dispatch-wave
+
+summary: >-
+  The parent-owned dispatch-wave residual of #246: make concurrent multi-model review waves
+  concurrent BY CONSTRUCTION rather than by operator convention. PR #259 (Lane B) shipped three
+  building blocks — a collision-proof per-invocation wave nonce in the dispatch wrapper,
+  scripts/verify-dispatch-wave.sh as a post-facto receipt-bound adjudicator, and cross-wave
+  batch-id uniqueness — and then honestly re-scoped the rest; its own header records that steps
+  i-iv are UNIMPLEMENTED and only step v exists. This deliverable builds steps i-iv: per-seat
+  normalized intent digests recorded before launch, a parent living OUTSIDE every external-seat
+  root that reads those intents by explicit path, one closed hash-bound parent ledger, and an
+  all-or-nothing preflight that completes before the first provider or local-probe marker. It
+  also adds the launch-all-before-await proof that nothing in the repository can currently
+  express, and replaces the F37 exact-version condition (manifest_version == "1.7.0", which
+  covers 1 of 19 supported versions) with a supported-version policy.
+  This is a NEW deliverable with a fresh lifecycle and a fresh three-round ceiling. It is NOT
+  Round 4 of wave-1-dispatch-controls, does not reopen PR #259's board, and does not rewrite or
+  relabel that board's historical evidence.
+  strict-P3 is NOT certified and cannot be certified from this evidence: the gemini/AGY family is
+  version-gated at 1.0.8 below the 1.1.1 certifying gate under the standing 2026-07-17 maintainer
+  no-upgrade ruling, and direct Gemini CLI dispatch is retired, so only two distinct non-author
+  families (codex, glm) are route-ready. Certification is HELD. #246 REMAINS OPEN.
+
+owners: ["Jonathan Oh"]
+
+deliverable_type: standard
+user_facing: false
+
+# ---------------------------------------------------------------------------
+# BASE PIN — e6f914bb80c3666e9f0211f7498766068fd3ea50
+#
+# origin/main was re-fetched at Phase 0 and was still byte-identical to the SHA the handoff
+# prompt pins; it descends from 1304b6a89a2cd24a7554a2b42de8e0a3e7058989
+# (git merge-base --is-ancestor = true). The single intervening commit is e6f914b itself
+# (PR #264, Wave 1 closeout), which touches only docs and manifests/wave-1-evidence-rfc.yaml —
+# no overlap with any #246 implementation surface. scripts/dispatch-wave.sh does not exist at
+# that base, so nothing pre-implements this work. No stale-assumption conflict.
+#
+# WORKTREE PATHS ACTUALLY USED, and why they differ from the prompt's bytes.
+# The handoff prompt names /Users/jonathanoh/Developer/workspaces/{llm-dev-framework,
+# wt-i246-parent-wave}. No `workspaces/` directory exists under /Users/Jonathan_Oh/Developer;
+# the same fictional path convention appears in every earlier lane prompt (see
+# docs/v2/handoffs/2026-07-23_wave-1-dispatch-controls-orchestrator-prompt.md), so it is a
+# convention of the prompt series rather than a fact about this filesystem. The prompt is
+# stored byte-for-byte anyway. The substantive constraints are honored exactly as written:
+#
+#   shared/root checkout (meta/control-plane ONLY; never edited, never git checkout/switch):
+#     /Users/Jonathan_Oh/Developer/llm-dev-framework
+#   dedicated slice worktree AND parent controller root (outside every seat worktree):
+#     /Users/Jonathan_Oh/Developer/wt-i246-parent-wave   [branch codex/i246-parent-owned-dispatch-wave]
+#   external seat worktrees (detached, durable, one per seat, never /private/tmp):
+#     /Users/Jonathan_Oh/Developer/wt-seat-i246-<phase>-<family>
+# ---------------------------------------------------------------------------
+references:
+  - path: "docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md"
+    relevance: >-
+      This deliverable's one-shot implementation-orchestrator handoff, stored byte-for-byte, plus
+      the transcription and worktree-path disclosures.
+  - path: "docs/specs/i246-parent-owned-dispatch-wave-spec.md"
+    relevance: "The Phase A specification and the frozen Phase C path allowlist."
+  - path: "scripts/verify-dispatch-wave.sh"
+    relevance: >-
+      PR #259's post-facto adjudicator (step v). Its header specifies steps i-iv, which this
+      deliverable implements, and records that they are UNIMPLEMENTED. Extended, never replaced.
+  - path: "examples/dispatch-wave-fixture.sh"
+    relevance: >-
+      PR #259's 34-assertion receipt-bound concurrency corpus. Must keep passing unchanged; this
+      deliverable extends coverage rather than weakening it.
+  - path: "manifests/wave-1-dispatch-controls.yaml"
+    relevance: >-
+      The predecessor lane. re_adjudication_queue[ra-246-parent-owned-wave-open] is the residual
+      this deliverable discharges. Its board and evidence are NOT reopened or relabeled.
+  - path: "docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md"
+    relevance: >-
+      The mandatory per-seat detached-worktree directive, and the "Direct input to Lane B" section
+      naming the two exits from the isolation-vs-shared-ledger conflict. This deliverable takes
+      exit (b), canonical parent normalization, and weakens no containment rule.
+  - path: "docs/v2/handoffs/2026-07-27_wave-1-closeout-report.md"
+    relevance: "§7 records #246 as the open parent-owned-wave residual after PR #259."
+  - path: "docs/v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md"
+    relevance: "Append-only tracker; carries this deliverable's #246 continuation entry."
+  - path: "templates/24-meta-orchestrator-kickoff.md"
+    relevance: >-
+      §10.5 is the handoff checklist this deliverable extends with the concurrent-wave contract
+      field required by #246 item D.
+
+authorship:
+  deliverable_author_family: "claude"
+  deliverable_author_families: ["claude"]
+  structural_orchestrator_families: ["claude"]
+
+# The concurrency/locking claim under review, declared at Phase A so the locking statements are
+# tested against the intended envelope rather than widened in prose. mode is
+# multi-writer-mutual-exclusion because the parent serializes calls to ONE constrained substrate
+# behind a bounded mutex while unrelated providers start without waiting — the exact property
+# #246 requires a mutex not to violate.
+concurrency_envelope:
+  mode: multi-writer-mutual-exclusion
+  cleanup_claims_require_executable_test: true
+  verification_commands:
+    - "bash examples/parent-owned-dispatch-wave-fixture.sh"
+    - "bash examples/dispatch-wave-fixture.sh"
+    - "bash scripts/verify-dispatch-wave.sh --ledger <parent-authored ledger> --receipts review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"
+
+scope:
+  allowed_paths:
+    # --- the canonical parent command (new) ---
+    - "scripts/dispatch-wave.sh"
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:34:01.234622Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+codex
+Direct-run results are now concrete: both focused corpora pass unchanged (42/42 and 34/34), and disabling the `launch_barrier.enforced` refusal makes the intended non-vacuity assertion fail. I restored that mutation byte-for-byte. The state precedence check also confirms a separate bounded defect: retry and sequential labels are selected before ordinary child failure.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'scripts/llm-dev lint-artifact --family codex review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+verify-dispatch-shape: OK — verdict_shaped (verdict: request_changes)
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:34:18.813769Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "rg -n '"'^## Verdict$'"' review-board | head -10 | cut -d: -f1 | while read f; do tail -3 \""'$f"; done' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+Approve
+
+The slice is coherent and implementable: D4 Regression Coverage, the D4 check, the D6 strict gate hook, and self-test fixtures are clearly bounded to EH-15-A Tier A. The D6 hook is certification-bound to v2.0.0+ manifests carrying a fix summary, requires a D4 regression row, and runs the D4 check before lifecycle closure; non-certifying or pre-fix-summary cases stay out of scope. Fixture ids are repo-relative paths or script names the suite visibly exercises, matching the scheme. The code-vs-prose boundary is crisp: the forward-only rule is content-based, and the prose escape hatch is exact-string only for non-code fixes with a contradiction check against cited commits. Positive fixtures plus must-fail absent/unrun controls make the negative controls non-vacuous. The tracker marks only A implemented with B/C proposed, so it avoids overclaiming. Scope exclusions (strict core, trust-tier/evidence machinery, receipt schemas, frozen contracts, historical receipts, non-fix-summary templates) are consistent throughout.
+Approve
+
+--print-timeout
+## Verdict
+
+Approve
+`bun:sqlite` is not intrinsically process-local to OpenCode; a provider/proxy implemented with Bun could leak that stack text in its upstream 500 body. Required action: make the local classifier require OpenCode-local provenance, for example by limiting this marker to the local stdout server-log stream or adding a stricter co-occurrence condition, and add an upstream `500 ... bun:sqlite ...` negative-control fixture that must stay `server-5xx`.
+
+Other checks: enum spelling is synchronized, Template 02 uses `qwen3.5-397b`, `bash -n` passes for both shell scripts, `git diff --check` passes. The full fixture run hit the documented `.claude/worktrees` rc=65 containment failure.
+The exemption is confined to `scan_committed_artifact` and only wired into the two committed-file re-scan sites in `verify-family-dispatch.sh`. Capture-time and persist paths still call `scan_text_for_secrets` directly (`dispatch-family-review.sh`, `run_state_store.scan_json_blob`), and `scan_text_for_secrets` is byte-unchanged in the G1 diff.
+
+I verified exact `(path, sha256)` matching, void-on-edit behavior, no path/sha fallback, 9 registry entries, and no receipt inventory edits in the G1 diff. Targeted fixtures passed: at-rest exemption, cache/run-state hygiene, D.2 splice/url-fragment, `py_compile`, and `bash -n`.
+## Verdict
+
+Approve
+Core assessment: C2 is additive. The coverage block is gated behind `--strict-p3` plus a resolvable coverage manifest, and falls through to the existing strict-P3 path when coverage is not applicable ([scripts/verify-d6-gate.sh](/Users/jonathanoh/Developer/workspaces/wt-c2-coverage/scripts/verify-d6-gate.sh:362), [scripts/verify-d6-gate.sh](/Users/jonathanoh/Developer/workspaces/wt-c2-coverage/scripts/verify-d6-gate.sh:1081)). I found no input where C2 relaxes or flips `strict_p3_core`.
+
+Non-blocking observation: the gate accepts some schema/audit-only inconsistencies when live recomputation is clean, e.g. a tree-valued but non-HEAD `target_treeish`, or mismatched nested `pathspec_version`. I do not classify this as a blocker for #86 because closure is still derived against live `HEAD`, commit objects are rejected, and forged tree/scope digests are denied. If target metadata integrity is meant to be enforced by the D.6 gate itself, add explicit equality checks.
+Approve
+
+The design soundly realizes the frozen Wave-0 contract for the Wave-1 profile-hygiene half: the contract's intent (profile credentials referenced, never inlined; secrets in comments/unparsed lines still caught) is implemented, the flag-vs-allow boundary is coherent, the key-format class is closed by construction, and the scope is correctly Wave-1-only with both frozen surfaces byte-unchanged. The only residual is the already-documented `#api_key:` no-space / zero-width should-fix — non-blocking and narrow (shaped/high-entropy secrets in those positions are still caught by Pass 2). This concurs with the sibling B.1 codex-adversarial and gemini-alignment verdicts.
+concrete fix: Rewrite the example as `git diff --quiet <reviewed_treeish> <target_treeish> -- <code-only-pathspec>` and state that `target_treeish` is HEAD’s resolved tree object when applicable.
+
+Confirmed fixed: bare `coverage_complete: true` now fails validation; `sha_ack_override` plus `coverage_complete: true` fails validation; override plus absent/false coverage is fail-closed; tree-object identity is specified as a Wave-1 verifier rule; duplicate per-path records are at least called out as verifier-rejected.
+Approve
+
+The B.1 and D.2 evidence supports certification of the C4 shadow-equivalence board.
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-27T21:34:25.754771Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+2026-07-27T21:34:37.210056Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'scripts/llm-dev lint-artifact --family codex review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md; git diff --check -- review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md scripts/verify-dispatch-wave.sh; git diff 8415f820ac6af17cf25710bee3aa03828fe70342 -- scripts/verify-dispatch-wave.sh; git diff --name-status 8415f820ac6af17cf25710bee3aa03828fe70342 | head -40' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+verify-dispatch-shape: OK — verdict_shaped (verdict: request_changes)
+M	review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+2026-07-27T21:34:41.903925Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git diff -- review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml | head -100' in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+ succeeded in 0ms:
+diff --git a/review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml b/review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+index 577d2ee..152f766 100644
+--- a/review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
++++ b/review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+@@ -1,18 +1,5 @@
+ schema_version: 2
+ deliverable_id: i246-parent-owned-dispatch-wave
+-# Canonical receipt inventory. Each receipt below was written by that seat's OWN wrapper
+-# process inside its own detached worktree under the 2026-07-25 per-seat isolation directive,
+-# then normalized here with provenance preserved (see per-seat-normalization.yaml) and hashes
+-# recomputed at this canonical location. No bytes were altered in transport.
+-#
+-# All receipts are provider_limited_fallback, NOT strict_p3_candidate: the board never reaches
+-# the strict-P3 >= 3-distinct-non-author-family quorum, because gemini/AGY is version-gated at
+-# 1.0.8 below the 1.1.1 certifying gate and direct Gemini CLI dispatch is retired. Two of three
+-# is not strict-P3.
+-#
+-# The dispatch wrapper re-serializes this document when it appends a receipt, which drops YAML
+-# comments. These comments are re-applied at normalization; the receipt DATA below is exactly
+-# what the wrappers wrote.
+ receipts:
+ - run_id: i246-parent-owned-dispatch-wave-b1-codex-peer.r1.c20260727T200113Z.23704.d6efff3489021dc7f40d504f3480e7c6-peer
+   dispatch_id: i246-parent-owned-dispatch-wave-b1-codex-peer
+@@ -115,9 +102,39 @@ receipts:
+       status: passed
+   dispatch_batch_id: i246-b1-r1-glm-retry3-20260727T201812Z
+   sequential_dispatch_caveat:
+-    reason: 'One-seat retry of the adversarial/glm seat after an F35 shape_invalid rejection on the originally
+-      CONCURRENT wave i246-b1-r1-20260727T200112Z (both seats started 2026-07-27T20:01:14Z, overlapped
+-      2m25s per wrapper-owned timestamps). Single-seat by construction: the codex peer seat completed
+-      and is not re-run. This caveat attests THIS invocation''s sequential execution and does NOT relabel
++    reason: 'One-seat retry of the adversarial/glm seat after an F35 shape_invalid
++      rejection on the originally CONCURRENT wave i246-b1-r1-20260727T200112Z (both
++      seats started 2026-07-27T20:01:14Z, overlapped 2m25s per wrapper-owned timestamps).
++      Single-seat by construction: the codex peer seat completed and is not re-run.
++      This caveat attests THIS invocation''s sequential execution and does NOT relabel
+       B.1 round 1 as a sequential board.'
+     timestamp: '2026-07-27T20:18:12Z'
++- run_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c-adversarial
++  dispatch_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial
++  capture_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c
++  deliverable_id: i246-parent-owned-dispatch-wave
++  phase: D.2
++  round: 1
++  role: adversarial
++  family: codex
++  actual_executed_family: codex
++  provider: codex
++  template_id: 05-review-board-adversarial
++  template_version: 1.1.0
++  prompt_sha256: 732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
++  input_artifact_sha256: 732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
++  output_artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++  output_artifact_sha256: e39eb880a4b9f9085e6ba7f89993e117c694a980d7ce705bf04e2d55bb6e71dd
++  transcript_or_log_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.raw.txt
++  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-codex-adversarial.r1.c20260727T212824Z.7691.b640f6527e7b24035022acfd9f9e281c.stderr.txt
++  stderr_sha256: 935655bebdc635b8a3d613e635f89ace954711092ed87d9f381c44b3ea22989d
++  started_at: '2026-07-27T21:28:25Z'
++  ended_at: '2026-07-27T21:32:27Z'
++  exit_code: 0
++  strict_p3_candidate: true
++  provider_limited_fallback: false
++  dispatch_intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
++  dispatch_result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
++  meta_orchestrator_family: claude
++  deliverable_author_family: claude
++  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+2026-07-27T21:34:47.799562Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'git restore --source=8415f820ac6af17cf25710bee3aa03828fe70342 --worktree -- review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml && test -z "$(git diff --name-only 8415f820ac6af17cf25710bee3aa03828fe70342)" && echo '"'tracked-worktree-diff-empty' && scripts/llm-dev lint-artifact --family codex review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md" in /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+ succeeded in 133ms:
+verify-dispatch-shape: OK — verdict_shaped (verdict: request_changes)
+
+codex
+Completed the adversarial review and wrote the F35 artifact:
+
+[D.2-codex-adversarial.md](/Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md)
+
+Verdict: **Request changes**, led by one P1 barrier-proof defect and three P2 findings. Both permitted fixture suites passed, the non-vacuity mutation failed as expected, lint exits 0, and the tracked diff against the reviewed target is empty.
+diff --git a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+index 0692d8eee67fb4cbd7d64b39ceaa8efd369983ad..8a854b9978cffda06765fcc82fee47aba782370e
+--- a/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
++++ b/review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+@@ -77,8 +77,9 @@
+   intentionally interprets shell metacharacters. That is authority already granted to the plan
+   author, not a new injection across a lower-trust data boundary. Flattening embedded newlines may
+   change legitimate multiline shell syntax, but is bounded input-compatibility risk.
+-- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. Its permissive digit
+-  stripping gives surprising answers for malformed strings, but supported manifests are
++- `_f37_gate_applies` yields false for `1.6.2`, true for `1.7.0` and `2.1.0`. For malformed
++  values it yields false for `banana` and `1..7`, but true for `1.7rc1` (parsed as `1.71.0`) and
++  `v2.1.0`; that permissive digit stripping is surprising, but supported manifests are
+   schema-constrained before this policy is relevant.
+ - The reviewed 17 paths are inside `scope.allowed_paths`; no forbidden path is touched.
+   `scripts/_lib/adopter_root.py` is untouched. No strict-P3 invariant, trust promotion, or
+
+hook: Stop
+hook: Stop Completed
+tokens used
+76,569

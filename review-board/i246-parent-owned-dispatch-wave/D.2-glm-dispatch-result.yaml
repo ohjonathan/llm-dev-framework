@@ -1,0 +1,332 @@
+results:
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-glm-alignment
+  capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T212824Z.7700.6fb030d0268d37189a160a8886ab72ec
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: alignment
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /opt/homebrew/bin/opencode
+  resolved_executable_realpath: /opt/homebrew/lib/node_modules/opencode-ai/bin/opencode.exe
+  cli_version: 1.18.7
+  provider_probe_hash: sha256:1d6584ebe8a53f82da0c109cad510562290b50b5d35883e999c0adf28821bc4c
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T212824Z.7700.6fb030d0268d37189a160a8886ab72ec.md
+  prompt_sha256: sha256:80bdef7464437a1df9151913fe62dd57f71222dbcaf7795f5d829a6a30b66c50
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-27T21:28:26Z'
+  ended_at: '2026-07-27T21:28:26Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T212824Z.7700.6fb030d0268d37189a160a8886ab72ec.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T212824Z.7700.6fb030d0268d37189a160a8886ab72ec.stderr.redacted.txt
+  stderr_hash: sha256:d62299ebc267afdf5bab2c07fbfe1a6625cc8769cb7073b3bad975e9531c5732
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 1
+    started_at: '2026-07-27T21:28:26Z'
+    ended_at: '2026-07-27T21:28:26Z'
+    detected_429: false
+    stderr_tail_200: "t: false]\n      --auto         auto-approve permissions that\
+      \ are not explicitly denied (dangerous!)\n                                 \
+      \                                         [boolean] [default: false]"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: malformed-output
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  superseded_by_capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e
+  superseded_at: '2026-07-27T21:31:56Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-glm-alignment
+  capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: alignment
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /opt/homebrew/bin/opencode
+  resolved_executable_realpath: /opt/homebrew/lib/node_modules/opencode-ai/bin/opencode.exe
+  cli_version: 1.18.7
+  provider_probe_hash: sha256:1d6584ebe8a53f82da0c109cad510562290b50b5d35883e999c0adf28821bc4c
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e.md
+  prompt_sha256: sha256:80bdef7464437a1df9151913fe62dd57f71222dbcaf7795f5d829a6a30b66c50
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 1
+  started_at: '2026-07-27T21:31:55Z'
+  ended_at: '2026-07-27T21:31:56Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e.raw.txt
+  raw_output_hash: sha256:e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e.stderr.redacted.txt
+  stderr_hash: sha256:d62299ebc267afdf5bab2c07fbfe1a6625cc8769cb7073b3bad975e9531c5732
+  evidence_cap: static-inspection
+  evidence_labels_used: []
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  artifact_sha256: sha256:missing
+  status: failed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 1
+    started_at: '2026-07-27T21:31:55Z'
+    ended_at: '2026-07-27T21:31:56Z'
+    detected_429: false
+    stderr_tail_200: "t: false]\n      --auto         auto-approve permissions that\
+      \ are not explicitly denied (dangerous!)\n                                 \
+      \                                         [boolean] [default: false]"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  opencode_dispatch_failure_class: malformed-output
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  supersedes_capture_ids:
+  - i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T212824Z.7700.6fb030d0268d37189a160a8886ab72ec
+  superseded_by_capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87
+  superseded_at: '2026-07-27T21:45:39Z'
+  supersession_reason: redispatch round 1
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-glm-alignment
+  capture_id: i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87
+  round: 1
+  family: glm
+  actual_executed_family: glm
+  role: alignment
+  execution_provider: glm
+  execution_cli: opencode
+  resolved_executable: /opt/homebrew/bin/opencode
+  resolved_executable_realpath: /opt/homebrew/lib/node_modules/opencode-ai/bin/opencode.exe
+  cli_version: 1.18.7
+  provider_probe_hash: sha256:1d6584ebe8a53f82da0c109cad510562290b50b5d35883e999c0adf28821bc4c
+  model_id: glm-5.2
+  resolved_model: glm-5.2
+  model_probe_command: (intent) OpenCode advisory route logical model_id with opencode_model_ref
+  model_candidate_list:
+  - glm-5.2
+  model_selection_rule: operator-declared-advisory-route
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - opencode
+  - run
+  - --model
+  - neuralwatt/glm-5.2
+  - --dir
+  - <repo-root>
+  - <prompt-body-redacted>
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.md
+  prompt_sha256: sha256:ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+  stdin_path: null
+  stdin_sha256: null
+  exit_code: 0
+  started_at: '2026-07-27T21:34:07Z'
+  ended_at: '2026-07-27T21:45:39Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.raw.txt
+  raw_output_hash: sha256:1e0a1d7f24567224685037aa5251687be4599609ad2d736a8bd86ed0a5f2c7bd
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.stderr.redacted.txt
+  stderr_hash: sha256:7118e4123b37ac67eac22600fdf42057562787d8dccb6e2f1387b6bb1e14817b
+  evidence_cap: static-inspection
+  evidence_labels_used:
+  - static-inspection
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  artifact_sha256: sha256:35ca59ba1a92c98b6345cd2a0a7de335e7032d379ff75ce19ebd2366caed165e
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: glm-5.2
+  model_used: glm-5.2
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: glm-5.2
+    exit_code: 0
+    started_at: '2026-07-27T21:34:07Z'
+    ended_at: '2026-07-27T21:45:39Z'
+    detected_429: false
+    stderr_tail_200: "d-impl]\n=== what is the prompt file modification (not mine)\
+      \ ===\n .../prompts/D.2-glm-alignment.prompt.md            | 30 +++++++++++++---------\n\
+      \ 1 file changed, 18 insertions(+), 12 deletions(-)\n\e[0m"
+    stdout_substantive: false
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-113469237df9
+  sequential_dispatch_caveat:
+    reason: One-seat retry of alignment/glm after the original D.2 wave failed this
+      seat on an opencode positional-argument parse error (the prompt began with ---,
+      which yargs read as an unknown option). The originally concurrent wave stands
+      recorded; the codex adversarial seat completed and is NOT re-run. This caveat
+      attests THIS invocation only and does not relabel D.2 as a sequential board.
+    timestamp: '2026-07-27T21:34:05Z'
+  intent_model_restrictions:
+    family: glm
+    execution_cli: opencode
+    denied_models: []
+    allowed_models: []
+    active: false
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_provider_id: neuralwatt
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  evidence_trust_tier: attested-third-party
+  endpoint_origin_redacted: true
+  endpoint_origin_hash: sha256:c0029dc16c79fb52971abbf65f3d94c7dcbdc7ebf8d7b1a8ab454f05fa17f95f
+  endpoint_origin_label: neuralwatt
+  command_env_redacted:
+    NEURALWATT_API_KEY: <redacted:env>
+    NEURALWATT_BASE_URL: <redacted:env>
+    OPENCODE_CONFIG_CONTENT: <redacted>
+    XDG_DATA_HOME: <redacted>
+    XDG_STATE_HOME: <redacted>
+  provider_config_redacted:
+    model_ref: neuralwatt/glm-5.2
+    npm: '@ai-sdk/openai-compatible'
+    options:
+      apiKey: <redacted:env>
+      apiKey_env: NEURALWATT_API_KEY
+      baseURL: <redacted>
+      baseURL_env: NEURALWATT_BASE_URL
+    provider_id: neuralwatt
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  route_attestation_evidence:
+    live_probe:
+      artifact_sha256: sha256:35ca59ba1a92c98b6345cd2a0a7de335e7032d379ff75ce19ebd2366caed165e
+      artifact_source: worker_file
+      captured_at: '2026-07-27T21:45:39Z'
+      evidence_artifact_path: review-board/i246-parent-owned-dispatch-wave/.route-attestation/i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213406Z.41485.0b6901bde55826b8225f0ce92bdb3e87.live-probe.yaml
+      evidence_artifact_sha256: sha256:a9a7fb8aaf38b6f7429b10246580f974f1ea4fb086c8bfefac5085365295444e
+      family: glm
+      model_id: glm-5.2
+      producer: dispatch-family-review.sh
+      profile_id: neuralwatt-opencode-glm-5-2-v1
+      prompt_sha256: sha256:ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+      schema_version: 1
+      status: passed
+  supersedes_capture_ids:
+  - i246-parent-owned-dispatch-wave-d2-glm-alignment.r1.c20260727T213153Z.20126.6076c99592e548d958f915023893055e

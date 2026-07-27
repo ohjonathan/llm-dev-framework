@@ -31,9 +31,12 @@ failures=0
 pass() { echo "  PASS $*"; }
 fail() { echo "  FAIL $*"; failures=$((failures+1)); }
 
-command -v python3 >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (python3 missing)"; exit 0; }
-python3 -c "import yaml" >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (pyyaml missing)"; exit 0; }
-command -v git >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (git missing)"; exit 0; }
+# Exit 2 on a missing dependency, matching the repository 0/1/2 contract so verify-all can tell a
+# SKIP from a PASS (glm-D2-P3-8). Reporting a skipped corpus as passing would claim coverage that
+# never ran.
+command -v python3 >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (python3 missing)"; exit 2; }
+python3 -c "import yaml" >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (pyyaml missing)"; exit 2; }
+command -v git >/dev/null 2>&1 || { echo "parent-owned-dispatch-wave-fixture: SKIP (git missing)"; exit 2; }
 
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT

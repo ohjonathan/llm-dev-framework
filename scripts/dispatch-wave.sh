@@ -324,6 +324,10 @@ for i, c in enumerate(kids_in):
         "evidence_cap": c["evidence_cap"].strip(),
         "capture_id": c["capture_id"].strip(),
         "seat_root_id": sid,
+        # The absolute seat root. Needed because artifact_path/result_path are SEAT-RELATIVE, and
+        # finalize previously resolved them against dirname(intent_path) — which is already inside
+        # the board dir, so the join doubled the prefix and every lookup silently missed.
+        "seat_root": real(c["seat_root"]),
         "intent_path": ip_abs,
         # RAW BYTES (B.1 glm-P1-2).
         "intent_sha256": sha256_file_raw(ip_abs),
@@ -923,6 +927,42 @@ for i, c in enumerate(kids):
     if bstate == "deadlock" or ex == 97:
         any_deadlock = True
     entry = dict(c)
+    # THE CAPTURE ID IS WRAPPER-ALLOCATED, NOT PARENT-ALLOCATED.
+    #
+    # Found by reconciling this deliverable's own D.2 ledger against its receipt inventory: every
+    # capture failed to match. The parent had been recording the capture_id from its own PLAN, but
+    # the wrapper mints the real one at dispatch time (dispatch_id + round + UTC stamp + pid +
+    # entropy) and writes THAT into the result and the receipt. A parent-invented capture id can
+    # never reconcile, so the wave was unverifiable no matter how honest it was.
+    #
+    # The parent therefore ADOPTS the child's actual capture id at finalize, read from the
+    # wrapper-written result file and matched on dispatch_id. That is the correct direction for this
+    # design: the id is child-minted and parent-recorded, so reconciliation binds two independently
+    # written artifacts rather than one document agreeing with itself. The planned value is retained
+    # as planned_capture_id when it differs, so the substitution is visible rather than silent.
+    rp_for_cap = entry.get("result_path") or ""
+    _base = entry.get("seat_root") or os.path.dirname(entry.get("intent_path") or "")
+    rp_abs_cap = rp_for_cap if os.path.isabs(rp_for_cap) else os.path.join(_base, rp_for_cap)
+    if os.path.isfile(rp_abs_cap):
+        try:
+            with open(rp_abs_cap) as _f:
+                _rdoc = yaml.safe_load(_f) or {}
+            want_role, want_fam = entry.get("role"), entry.get("family")
+            best = None
+            for _r in (_rdoc.get("results") or []):
+                if not isinstance(_r, dict):
+                    continue
+                if _r.get("role") == want_role and _r.get("family") in (want_fam, None):
+                    cap_actual = (_r.get("capture_id") or "").strip()
+                    if cap_actual and str(_r.get("status")) == "completed":
+                        best = cap_actual
+                    elif cap_actual and best is None:
+                        best = cap_actual
+            if best and best != entry.get("capture_id"):
+                entry["planned_capture_id"] = entry.get("capture_id")
+                entry["capture_id"] = best
+        except (OSError, yaml.YAMLError):
+            pass
     entry["launch_seq"] = i
     entry["launched_at"] = rd("launched_at", i) or pre.get("parent_started_at")
     entry["started_at"] = started
@@ -938,7 +978,8 @@ for i, c in enumerate(kids):
     # STRING; it cannot bind the filesystem object at that path. A symlink or ancestor repointed
     # after preflight is only catchable here, when the bytes are actually consumed.
     rp = entry.get("result_path") or ""
-    rp_abs = rp if os.path.isabs(rp) else os.path.join(os.path.dirname(entry.get("intent_path") or ""), rp)
+    rp_abs = rp if os.path.isabs(rp) else os.path.join(
+        entry.get("seat_root") or os.path.dirname(entry.get("intent_path") or ""), rp)
     if os.path.exists(rp_abs):
         if os.path.islink(rp_abs):
             die(3, "wave-result-object-invalid",

@@ -92,3 +92,66 @@ dispatch_waves:
   terminal_disposition_note: Requested concurrent; recorded PARTIAL because at least one child failed,
     deadlocked or is missing evidence. Every successful sibling's artifacts are preserved — a failed child
     must not erase them, and must not be erased to restore a concurrent claim.
+- dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-113469237df9
+  declared_execution_state: one-seat-retry
+  deliverable_id: i246-parent-owned-dispatch-wave
+  phase: D.2
+  round: 1
+  reviewed_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  wave_seal: 113469237df9f6ecd1081ad685964feac37162e08bb9e8b8133fd88be77cca13
+  sealed_at: '2026-07-27T21:33:56.976535Z'
+  parent:
+    root_id:
+      repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
+      worktree_name: wt-i246-parent-wave
+      head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+    started_at: '2026-07-27T21:34:05.383305Z'
+    await_started_at: '2026-07-27T21:34:05.479048Z'
+    ended_at: '2026-07-27T21:45:40.609487Z'
+    interrupted: false
+  launch_barrier:
+    enforced: true
+    release_token_path: review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-113469237df9/release.token
+    released_at: '2026-07-27T21:34:05.503808Z'
+    children_blocked_before_release: 1
+  expected_seats:
+  - role: alignment
+    family: glm
+  children:
+  - role: alignment
+    family: glm
+    evidence_cap: static-inspection
+    capture_id: i246-d2-glm-alignment-retry
+    seat_root_id:
+      repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
+      worktree_name: wt-seat-i246-d2-glm
+      head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+    intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+    intent_sha256: 699ba607f2c6bcd38f75df0f072c4d2c62f0f71729b35bcab6b3de3410ae32ce
+    artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+    result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+    mutex_scope: opencode
+    dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm && bash scripts/dispatch-family-review.sh
+      --family glm --lens alignment --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+      --model glm-5.2 --expected-cli opencode --dispatch-id i246-parent-owned-dispatch-wave-d2-glm-alignment
+      --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md --intent-file
+      review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+      --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+      --phase D.2 --round 1 --template-id 05-review-board-alignment --template-version 1.1.0 --dispatch-batch-id
+      "$LLM_DEV_WAVE_BATCH_ID" --allow-sequential "One-seat retry of alignment/glm after the original
+      D.2 wave failed this seat on an opencode positional-argument parse error (the prompt began with
+      ---, which yargs read as an unknown option). The originally concurrent wave stands recorded; the
+      codex adversarial seat completed and is NOT re-run. This caveat attests THIS invocation only and
+      does not relabel D.2 as a sequential board."
+    prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+    prompt_sha256: ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
+    launch_seq: 0
+    launched_at: '2026-07-27T21:34:05.458544Z'
+    started_at: '2026-07-27T21:34:05.479647Z'
+    ended_at: '2026-07-27T21:45:40.591023Z'
+    exit_status: 0
+    mutex_wait_ms: 39
+  wave_deadline_seconds: 1800
+  prefinalization_record_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-113469237df9/prefinalization.yaml
+  retry_of: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+  retry_depth: 1

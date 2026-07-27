@@ -6,3 +6,8 @@ parent_started_at: '2026-07-27T21:34:05.383305Z'
 barrier_path: 'review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-113469237df9/release.token'
 expected_children: 1
 sealed_document: 'review-board/i246-parent-owned-dispatch-wave/waves/D.2-glm-retry-sealed.yaml'
+parent_await_started_at: '2026-07-27T21:34:05.479048Z'
+parent_ended_at: '2026-07-27T21:45:40.609487Z'
+barrier_released_at: '2026-07-27T21:34:05.503808Z'
+children_blocked_before_release: 1
+barrier_enforced: true

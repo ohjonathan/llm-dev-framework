@@ -1,3 +1,0 @@
-#!/bin/sh
-printf invoked > /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/.gemini-wrapper-maintenance-q8kw0juy/fallback-model-restrictions/provider-invoked.marker
-exit 0

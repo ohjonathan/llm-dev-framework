@@ -1,0 +1,1 @@
+500 internal error: database is locked (no such table: sessions)

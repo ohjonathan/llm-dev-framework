@@ -1,0 +1,39 @@
+# CANONICAL #228 SPEND LEDGER (V2-I228 / #228, round-4 post-board P1).
+# APPEND-ONLY pre-spend attempt claims, one row per provider attempt for this
+# deliverable, written by scripts/dispatch-family-review.sh under the shared
+# enforcement lock (a kernel flock, NOT a PID file) immediately BEFORE the
+# first provider binary execution.
+#
+# TWO SURFACES, separated on purpose (`ledger_role` says which this is):
+#   enforcement     <git common dir>/llm-dev-circuit-breaker/<id>.yaml — the
+#                   SAME file in every worktree of the repository, so a fresh
+#                   per-seat worktree cannot reset the bound.
+#   evidence-mirror <adopter root>/.llm-dev/circuit-breaker/<id>.yaml — in-tree
+#                   and committable, so the ledger is durable review evidence.
+# The budget is the UNION of the two, so neither being empty lowers the count.
+#
+# Neither location is a function of --intent-file, --result-file or
+# --append-receipt, so the review budget cannot be reset by naming a fresh
+# output file, nor by copying or relocating a dispatch intent. A row with no
+# matching outcome is a FAILED / ABORTED / NO-VERDICT attempt and still
+# consumes the attempt budget. Do not edit, move or prune by hand.
+schema_version: 3
+ledger_kind: cb-spend-pre-spend-attempt-claims
+ledger_role: evidence-mirror
+deliverable_id: i205-sboxfs-fixture
+canonical_path: .llm-dev/circuit-breaker/i205-sboxfs-fixture.yaml
+attempts:
+- capture_id: i205-attested-root-bearing.r1.c20260727T215416Z.52205.b8a51c8966e54240a3d912e3c32ad748
+  deliverable_id: i205-sboxfs-fixture
+  dispatch_id: i205-attested-root-bearing
+  phase: B.1
+  role: peer
+  family: glm
+  round: 1
+  claimed_at: '2026-07-27T21:54:16Z'
+  claimed_by_pid: 52205
+  claim_stage: pre-spend
+  outcome: completed
+  artifact_status: completed
+  exit_code: 0
+  outcome_stamped_at: '2026-07-27T21:54:18Z'

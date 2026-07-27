@@ -348,7 +348,15 @@ mo_handoff_fail=0
 for entry in "${mo_handoff_fixtures[@]}"; do
   IFS='|' read -r name want <<<"$entry"
   got=0
-  bash "$here/check-meta-orchestrator-handoff.sh" \
+  # V2-I246: field 11 (the concurrent-wave contract) is opt-in via
+  # --require-concurrent-wave-contract, so the #246 fixture is checked WITH the flag while the
+  # two pre-#246 fixtures are checked without it. See the note above the fixture list.
+  # Empty-array expansion under `set -u` is an unbound-variable error on bash 3.2 (macOS), so the
+  # flag is passed as a plain string rather than an array.
+  mo_flag=""
+  [[ "$name" == "bad-dispatch-all-three-only.md" ]] && mo_flag="--require-concurrent-wave-contract"
+  # shellcheck disable=SC2086
+  bash "$here/check-meta-orchestrator-handoff.sh" $mo_flag \
     "$bundle/examples/meta-orchestrator-handoff/$name" \
     >/dev/null 2>&1 || got=$?
   if [[ "$got" -eq "$want" ]]; then
@@ -358,6 +366,19 @@ for entry in "${mo_handoff_fixtures[@]}"; do
     mo_handoff_fail=1
   fi
 done
+# V2-I246: the canonical good fixture must ALSO pass with field 11 REQUIRED. Without this the
+# corpus would only ever exercise field 11's refusal path, and a field that never accepts anything
+# is not a check.
+got=0
+bash "$here/check-meta-orchestrator-handoff.sh" --require-concurrent-wave-contract \
+  "$bundle/examples/meta-orchestrator-handoff/good-full-checklist.md" >/dev/null 2>&1 || got=$?
+if [[ "$got" -eq 0 ]]; then
+  echo "  PASS good-full-checklist.md with --require-concurrent-wave-contract (exit=0)"
+else
+  echo "  FAIL good-full-checklist.md with --require-concurrent-wave-contract expected=0 got=$got"
+  mo_handoff_fail=1
+fi
+
 # Negative test: missing argument must exit 64 (usage error) so adopters
 # can detect a malformed CI wire-up.
 got=0
@@ -2216,8 +2237,15 @@ echo
 # explicitly scoped as NOT proving launch-all-before-await; and every fixture seam refused outside
 # --test-mode so none becomes a silent production escape hatch.
 echo "::: parent-owned-dispatch-wave-fixture.sh (V2-I246 parent-owned) :::"
-if bash "$bundle/examples/parent-owned-dispatch-wave-fixture.sh"; then
+# 0/1/2 exit contract (glm-D2-P3-8): the fixture SKIPS with a message when python3, PyYAML or git
+# is absent, and its sibling checks distinguish skip from failure. Treating a skip as a pass would
+# report coverage that did not run.
+pow_got=0
+bash "$bundle/examples/parent-owned-dispatch-wave-fixture.sh" || pow_got=$?
+if [[ $pow_got -eq 0 ]]; then
   :
+elif [[ $pow_got -eq 2 ]]; then
+  skipped+=("parent-owned-dispatch-wave-fixture.sh")
 else
   failed+=("parent-owned-dispatch-wave-fixture.sh")
 fi

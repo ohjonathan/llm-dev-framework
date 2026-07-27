@@ -6,7 +6,7 @@ parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
 parent_root_id:
   repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
   worktree_name: wt-i246-parent-wave
-  head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  head_sha: 3d354d9cd4f8caaf0ae491b6370bcddbf9964628
 expected_seats:
 - role: alignment
   family: glm
@@ -19,6 +19,7 @@ planned_children:
     repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
     worktree_name: wt-seat-i246-d2-glm
     head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm
   intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
   intent_sha256: 699ba607f2c6bcd38f75df0f072c4d2c62f0f71729b35bcab6b3de3410ae32ce
   artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
@@ -41,8 +42,8 @@ freshness_bound_seconds: 3600
 wave_deadline_seconds: 1800
 manifest_roster_path: ''
 declared_execution_state: one-seat-retry
-sealed_at: '2026-07-27T21:33:56.976535Z'
+sealed_at: '2026-07-27T21:54:26.344647Z'
 retry_of: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
 retry_depth: 1
-wave_seal: 113469237df9f6ecd1081ad685964feac37162e08bb9e8b8133fd88be77cca13
-dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-113469237df9
+wave_seal: a5f0162e6147d49165175a91c0e056fe5a725a20166e2c3345693796f1a99c1e
+dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-a5f0162e6147

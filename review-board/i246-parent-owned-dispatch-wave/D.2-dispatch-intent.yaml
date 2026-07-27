@@ -1,0 +1,65 @@
+manifest_version: 2.1.0
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+- claude
+artifact_root: review-board/i246-parent-owned-dispatch-wave
+deliverable_id: i246-parent-owned-dispatch-wave
+strict_p3_claim: false
+review_target_commit: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+review_board_classification:
+  mode: i246_parent_owned_dispatch_wave_d2_advisory_provider_limited_two_family_parent_owned_dogfood
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: '#246 D.2 advisory IMPLEMENTATION review at 8415f820ac6af17cf25710bee3aa03828fe70342, DOGFOODING
+    the parent command this deliverable ships: the wave is sealed, preflighted, launched and finalized
+    by scripts/dispatch-wave.sh, and the resulting hash-bound ledger is adjudicated by scripts/verify-dispatch-wave.sh.
+    Round 2 of a hard 3-round ceiling; never a Round 4. gemini/AGY absent: 1.0.8 below the 1.1.1 certifying
+    gate under the standing 2026-07-17 no-upgrade ruling, and direct Gemini CLI dispatch is retired (exit
+    64), so only TWO non-author families can hold seats and the strict-P3 >=3-family quorum is structurally
+    infeasible. strict_p3_certified stays false; certification is HELD; no strict_p3_review_complete is
+    or may be claimed. Author family claude is excluded from every seat. PER-SEAT WORKTREE ISOLATION in
+    force per the 2026-07-25 directive: each seat has its own detached durable worktree pinned to this
+    target, so this intent carries exactly ONE dispatch entry and the parent ledger reconciles the wave.
+    Transmission authorized by this deliverable''s handoff prompt for a codex+glm advisory board with
+    certification HELD.'
+dispatches:
+- dispatch_id: i246-parent-owned-dispatch-wave-d2-codex-adversarial
+  family: codex
+  role: adversarial
+  phase: D.2
+  review_mode: code-review
+  expected_provider: codex
+  expected_cli: codex
+  expected_model: auto
+  expected_artifact: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+  evidence_cap: direct-run
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 05-review-board-adversarial
+  template_version: 1.1.0
+  scope: 'Adversarial review of the #246 parent-owned wave IMPLEMENTATION at 8415f82. Attack: (1) whether
+    the launch barrier is a real proof or theatre - can a parent report children_blocked_before_release
+    == N without having launched all N before awaiting, given that count is parent-authored (if it is
+    equivalent to the timestamp it replaced, that is P1 and the deliverable turns on it); (2) whether
+    the F37 pin table is genuinely closed - can a manifest reach it, can a new deliverable get pinned,
+    does f37-legacy-pin-stale fire on re-dispatch, and is _f37_gate_applies correct on 1.6.2/1.7.0/2.1.0/malformed;
+    (3) whether raw-bytes intent_sha256 breaks legitimate flows (in-place rewrite, trailing newline, CRLF)
+    and whether the prompt is still bindable given the wrapper copies prompts into .prompts/ under a capture-id
+    name; (4) the finalize precedence ladder - which state wins when the parent is interrupted AND a child
+    failed AND a retry is declared, and is any state unreachable; (5) the newly sealed dispatch_command
+    - shell metacharacters, self-spawning children, a command that rewrites its own intent, and whether
+    bash -c on a sealed string is a NEW injection surface; (6) denial of budget and cleanup - kill a child
+    holding the mutex, kill the parent mid-wave, whether fcntl.flock on the inherited fd releases as claimed,
+    whether the run-dir sweep can destroy a concurrent wave''s evidence, and whether the wave deadline
+    is enforced anywhere or merely declared; (7) scope - the 19-file delta against allowed_paths, adopter_root.py
+    untouched, no strict-P3 invariant moved; (8) non-vacuity - neuter a guard and confirm the matching
+    assertion FAILS, and name any assertion that cannot fail (two were vacuous in an earlier draft). You
+    may run both dispatch-wave fixtures. Do NOT run verify-all.sh. Restore the worktree so git diff 8415f82
+    is empty. Write the F35 artifact to the expected_artifact path and self-check with scripts/llm-dev
+    lint-artifact --family codex until exit 0. Emit a BARE ''## Verdict'' line with exactly one canonical
+    word.'
+  status: pending

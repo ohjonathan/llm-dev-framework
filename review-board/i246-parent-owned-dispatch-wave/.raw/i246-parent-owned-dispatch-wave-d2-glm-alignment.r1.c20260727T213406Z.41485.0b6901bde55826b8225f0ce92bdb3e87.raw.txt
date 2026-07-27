@@ -1,0 +1,36 @@
+I'll start by reading the key input files in parallel: the spec, the B.3 record, and exploring the review board directory structure.
+Now let me read the B.3 provider-limited record and check the diff size:
+Let me get the file list of the reviewed-input diff and start reading the key implementation files:
+Let me find the line offsets for each file in the diff:
+Let me read the key implementation files — first `scripts/dispatch-wave.sh` and the ledger schema:
+I see key details. Note `launch_barrier` is NOT in `wave.required`, and `prompt_sha256`/`prompt_path` are NOT in `planned_child.required`. I need to check the verifier fails closed. Let me read the verifier and the rest of dispatch-wave.sh:
+Now let me read the F37 lifecycle changes, doctrine files, and the manifest:
+Let me read the doctrine files and check-meta-orchestrator-handoff.sh:
+Let me read framework.md, playbook.md, and the handoff checker:
+Let me read the rest of the manifest and check templates/00 for stale concurrency text:
+Let me verify the wrapper's batch-id/seal consumption and check the D.2 ledger/receipts, plus confirm the unchanged fixture:
+Important findings emerging. Let me verify the lifecycle receipts, D.2 dispatch result, and commit message claims:
+I found a key contradiction. Let me verify the schema's `wave_seal` description against R2-7, and check verify-all.sh + the fixture's barrier proof:
+The P1 is confirmed: the schema's `wave_seal` description states the child-attests-the-seal mitigation as present-tense fact, while R2-7 says it's NOT implemented and the wrapper has zero `wave_seal` references. Let me read the fixture source to verify the barrier/deadlock and fail-closed claims match the implementation:
+Let me read the rest of the fixture to confirm the N>=2 floor and absent-field fail-closed assertions:
+Let me check the fixture data directory existence and verify the meta-orchestrator handoff fixtures:
+Let me check the provenance of the D.2 wave's reviewed_sha vs the actual review target:
+Let me examine the D.2 provenance — three different SHAs appear (dfe33177 in the wave ledger, 8415f82 as review target, 57bf517 in the intent):
+I have a comprehensive picture. Let me write the review artifact:
+Let me verify the artifact's shape and confirm the working tree is otherwise clean:
+Let me confirm the verdict line is present and bare, and verify I touched no implementation files:
+The D.2 alignment review is written to `review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md`.
+
+**Verdict: Request changes.**
+
+One P1 blocks: the ledger schema's `wave_seal` description states the deferred child-attests-the-seal mitigation as a present-tense fact ("each child re-verifies its own intent digest at read time and binds it into its receipt"), directly contradicting R2-7/R2-6/the manifest queue (all say "NOT implemented") and the wrapper (`grep -c wave_seal scripts/dispatch-family-review.sh` = 0). This is also the fourth docs-truth defect — the one missed because it lives in a schema `description:` rather than in framework/playbook/templates. Fix is a one-line reword; the implementation itself need not change.
+
+Otherwise the implementation is strong and honest:
+- **All four glm B.1 P1s are genuinely fixed** (mechanically, each with a falsification fixture): `exit_status` required+zero, `wave_seal` over raw bytes + `prompt_sha256` restored, all seven new fields fail closed on absence, `N>=2` floor with its own diagnostic.
+- **Adjudicated split fairly represented** — R2-5 accurately states my P3 framing; the in-verifier pin table meets codex's requirement. New bounded problem: 7 hardcoded hashes as data-in-code (P2).
+- **Allowlist clean** — all 17 files within `allowed_paths`, no forbidden path touched, `adopter_root.py` untouched, five F37 manifests deliberately not edited (claim accurate).
+- **Three docs-truth fixes verified** (templates/02, framework.md, playbook.md); fourth found (the schema P1).
+
+Three P2s beyond the P1: `verify-dispatch-wave.sh` still mode 100644 despite §10's "make it executable" commitment; §10's "record wave_seal"/"accept parent-sealed intent" wrapper items not explicitly named as deferred; and D.2 provenance has three SHAs (ledger `dfe33177`, intent `review_target_commit 57bf517` [non-ancestor], target `8415f820`) with a 40-line code delta in between — not yet consolidated to B.1's "scaffolding-only" standard.
+
+No implementation files were modified; only the artifact was written. (The `prompts/D.2-glm-alignment.prompt.md` diff and untracked `.prompts/`/`.raw/`/`.llm-dev/` files are dispatch-runner session byproducts, not my edits.)

@@ -1,0 +1,3 @@
+receipts: [
+  - run_id: broken
+:::not yaml:::

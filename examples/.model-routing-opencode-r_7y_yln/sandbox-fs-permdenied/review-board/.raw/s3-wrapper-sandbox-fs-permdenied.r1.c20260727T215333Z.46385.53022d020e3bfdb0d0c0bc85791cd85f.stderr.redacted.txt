@@ -1,0 +1,1 @@
+EACCES: FileSystem.open (<redacted:runtime-root>/data/opencode/log/opencode.log) permission denied

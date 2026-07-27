@@ -6,7 +6,7 @@ parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
 parent_root_id:
   repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
   worktree_name: wt-i246-parent-wave
-  head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  head_sha: 3d354d9cd4f8caaf0ae491b6370bcddbf9964628
 expected_seats:
 - role: adversarial
   family: codex
@@ -21,6 +21,7 @@ planned_children:
     repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
     worktree_name: wt-seat-i246-d2-codex
     head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
   intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
   intent_sha256: cbbf9d0801c1e740d30c6ffd6f4b93464d6d9fb392c39393c3b0f556c7ce9c6e
   artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
@@ -34,7 +35,7 @@ planned_children:
     --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2
     --round 1 --template-id 05-review-board-adversarial --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
   prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
-  prompt_sha256: 732d39c2505ba8e124f73ff58a982f969e6578cd03db8899274e39b34eee8031
+  prompt_sha256: b650cf96eda1c9e41938b2514b7ffd1cc2d2a420c0f526241f51d1779a4e5236
 - role: alignment
   family: glm
   evidence_cap: static-inspection
@@ -43,6 +44,7 @@ planned_children:
     repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
     worktree_name: wt-seat-i246-d2-glm
     head_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm
   intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
   intent_sha256: 699ba607f2c6bcd38f75df0f072c4d2c62f0f71729b35bcab6b3de3410ae32ce
   artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
@@ -56,11 +58,11 @@ planned_children:
     --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2
     --round 1 --template-id 05-review-board-alignment --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
   prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
-  prompt_sha256: 80bdef7464437a1df9151913fe62dd57f71222dbcaf7795f5d829a6a30b66c50
+  prompt_sha256: ddcbace39ff38a79b6760343bb15f363ccf3dce9a649ba8d3be273339cd7e158
 freshness_bound_seconds: 3600
 wave_deadline_seconds: 1800
 manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
 declared_execution_state: concurrent
-sealed_at: '2026-07-27T21:28:13.462670Z'
-wave_seal: 2f6f54c53e7e8bed23d92b821483179b67948a4a33a48ee85f4a30e4718edfc3
-dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-2f6f54c53e7e
+sealed_at: '2026-07-27T21:54:26.076118Z'
+wave_seal: c5ed4a687832e0727388e788a72608e4acc24c7df7e6ab68431d99901544b206
+dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r1-c5ed4a687832
