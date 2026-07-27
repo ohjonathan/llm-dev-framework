@@ -40,3 +40,16 @@ review-board/**/*.yaml -whitespace
 review-board/**/*.yaml text=auto
 review-board/**/*-transcripts/* -whitespace
 review-board/**/*-transcripts/* text=auto
+# Archival reviewed-input captures (review-board/<deliverable>/reviewed-input-
+# <sha>.diff). These are VERBATIM `git diff` output for the exact commit range a
+# board seat reviewed, so their bytes are the evidence — rewriting whitespace
+# would silently falsify what was reviewed. They belong to the same category as
+# .raw/ captures but were not matched by any pattern above, which is why the
+# ranged `git diff --check <base>..HEAD` failed (exit 2) while the bare
+# `git diff --check` on a clean checkout passed trivially. Post-board correction
+# P2-A extends the exemption to the capture extension rather than editing the
+# captured bytes.
+review-board/*.diff -whitespace
+review-board/*.diff text=auto
+review-board/**/*.diff -whitespace
+review-board/**/*.diff text=auto

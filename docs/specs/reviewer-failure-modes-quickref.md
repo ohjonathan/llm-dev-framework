@@ -20,11 +20,15 @@ the templates or verifier output.
 | `family 'agy' is not a review family` | AGY was written as the reviewer family instead of execution CLI. | Use `family: gemini` and `execution_cli: agy`. |
 | `gemini-bare-h1-stdout` | Wrapper error: "Gemini stdout was not verdict-shaped — completed Gemini dispatches must stream the FULL artifact to stdout: YAML frontmatter + H1 title (not a bare H1 alone, not a summary) + '## Verdict' with a bare verdict word". The prompt asked for a summary or a bare H1 instead of full artifact streaming. | Fix the prompt to instruct streaming frontmatter + H1 + body to stdout; prevent recurrence by piping candidate stdout through `scripts/llm-dev lint-artifact --family gemini -`. |
 | `unpinned-verdict-line` | Wrapper `missing[]` diagnostics `verdict-line-labeled` / `verdict-verified-rejected`: the prompt did not pin the `## Verdict` heading's first non-blank line to a bare verdict word, so the worker wrote a labeled line (`Verdict: Approve`) or `Verified`. | Fix the prompt to pin the bare verdict word (`Approve`, `Request changes`, `Reject`, or `Concur` — no label prefix, no punctuation, no `Verified`); preflight with `scripts/llm-dev lint-artifact <artifact-path>` before re-dispatch. |
+| `verdict-line-fenced` | The first non-blank line under `## Verdict` sits inside a ```` ``` ````/`~~~` code fence. F35 requirements 4, 5 and 6 (any heading, the H1, `## Verdict`, and the bare verdict word) are satisfiable only by TOP-LEVEL lines: content inside a fence is quoted material — tool output, another agent's artifact, a prior round's verdict — not this artifact's own shape. The same rule is why an H1 or a `## Verdict` heading that appears only inside a fence yields `missing H1 heading` / "missing `## Verdict` section" even though the text is visible in the file. | Move the verdict word — and any borrowed H1 or `## Verdict` heading — outside the fence; keep fenced blocks for evidence only. NOTE an unbalanced fence masks the body from the stray delimiter onward, so a single stray ```` ``` ```` before the verdict section triggers this too: check for an unclosed fence. Preflight with `scripts/llm-dev lint-artifact <artifact-path>`. |
 
 Reviewer artifact shape reminders:
 
 - After YAML frontmatter, Gemini-family adversarial and verifier artifacts
   start with an H1 (`# ...`).
+- Every shape-bearing line — the H1, `## Verdict`, and the verdict word —
+  must sit OUTSIDE every code fence. Fenced blocks are evidence, never
+  shape.
 - Under `## Verdict`, the first non-blank line is exactly one of
   `Approve`, `Request changes`, `Reject`, or `Concur`.
 - Explanation, caveats, and tables come after the verdict line, not on it.

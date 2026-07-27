@@ -1,0 +1,394 @@
+diff --git a/examples/v1_10_0-agy-substrate-fixture.py b/examples/v1_10_0-agy-substrate-fixture.py
+index 03e63a6..32fdad6 100644
+--- a/examples/v1_10_0-agy-substrate-fixture.py
++++ b/examples/v1_10_0-agy-substrate-fixture.py
+@@ -265,6 +265,18 @@ case "$1" in
+         echo "CLI failed to start - listen tcp 127.0.0.1:0: bind: operation not permitted" >&2
+         exit 1
+         ;;
++      auth_stdout_only_startup)
++        # Issue #198 (preserve genuine failures): AGY fails to authenticate
++        # at dispatch startup and emits the auth error ONLY on stdout — no
++        # stderr, no log auth line, and NO model review. Because stdout is
++        # not a recoverable review stream, the fatal-stream scan still reads
++        # it and must classify auth-unavailable. This proves the review-
++        # stream exclusion does NOT over-recover a true startup-auth failure.
++        write_agy_log "agy fixture log: auth_stdout_only_startup"
++        echo "error getting token source: You are not logged into Antigravity."
++        echo "login required"
++        exit 1
++        ;;
+       auth_noise_recovered|auth_failure_after_success|auth_stderr_after_log_recovery)
+         if [[ "$mode" == "auth_noise_recovered" || "$mode" == "auth_stderr_after_log_recovery" ]]; then
+           write_agy_log "error getting token source: You are not logged into Antigravity."
+@@ -407,10 +419,45 @@ Approve
+ '''
+ if mode == "multiplexed_bad_frontmatter":
+     terminal = terminal.replace("role: peer", "role: adversarial")
++if mode == "multiplexed_self_referential_authprose":
++    # Issue #198: a COMPLETED self-referential review whose own prose (and
++    # agent-loop narration) quote the exact auth-failure shapes it is
++    # reviewing. Those strings are review CONTENT, not a provider startup
++    # failure. The dispatch must recover this as agy_transcript_final and
++    # must NEVER classify it auth-unavailable off its own review stdout.
++    terminal = '''---
++phase: B.1
++role: peer
++family: gemini
++deliverable_id: agy-substrate-fixture
++status: completed
++evidence_labels_used:
++  - static-inspection
++---
++# AGY health-classifier review
++
++## Summary
++
++This review covers the auth-unavailable classification path. The classifier
++must treat a provider "authentication required" line, a "You are not logged
++into Antigravity" line, and "credentials unavailable" as startup failures, and
++must keep a "login required" line fatal when it comes from stderr or the log.
++This prose deliberately quotes those shapes; it is review content, not a
++provider failure, and the wrapper must recover it as a terminal review.
++
++## Verdict
++
++Approve
++'''
+ prefix = [
+     "I will inspect the bounded fixture surfaces.",
+     "I will validate the final response contract.",
+ ]
++if mode == "multiplexed_self_referential_authprose":
++    prefix = [
++        "I will inspect the auth-unavailable classification path.",
++        "I will confirm login required and credentials unavailable stay fatal on stderr and the log.",
++    ]
+ rows = [
+     {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[0]},
+     {"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": prefix[1]},
+@@ -1496,6 +1543,58 @@ def case_transcript_final_sidecar(tmp: Path, agy_bin: Path) -> None:
+     passed("transcript-final: malformed binding/reconstruction/terminal/frontmatter cases fail closed")
+ 
+ 
++def case_transcript_final_self_referential_authprose(tmp: Path, agy_bin: Path) -> None:
++    """Issue #198 (input-provenance): a COMPLETED self-referential review whose
++    own prose and agent-loop narration quote auth-failure shapes must recover
++    as agy_transcript_final and never be misclassified auth-unavailable off its
++    own review stdout. Before the fix, the AGY fatal-stream scan read the
++    review stdout, matched the auth pattern in the reviewer's prose, forced
++    exit_code=1, and suppressed the transcript-final recovery — dropping a
++    genuine completed review as a provider failure."""
++    reviews = tmp / "transcript-final-authprose" / "reviews"
++    home = tmp / "transcript-final-authprose" / "home"
++    intent, result, prompt, artifact = make_intent(reviews)
++    proc = invoke_wrapper(
++        intent=intent,
++        result=result,
++        prompt=prompt,
++        artifact=artifact,
++        agy_bin=agy_bin,
++        mode="multiplexed_self_referential_authprose",
++        extra_env={"HOME": str(home), "PYTHONPATH": PYTHON_SITE},
++        test_mode=False,
++        use_path_binary=True,
++    )
++    if proc.returncode != 0:
++        fail("self-referential-authprose wrapper exit", f"expected zero, got {proc.returncode}", proc)
++    entry = (yaml.safe_load(result.read_text()) or {}).get("results", [None])[0]
++    if not isinstance(entry, dict):
++        fail("self-referential-authprose result", "expected one result row", proc)
++    problems: list[str] = []
++    if entry.get("status") != "completed":
++        problems.append(f"status={entry.get('status')!r} (auth-shaped review prose must not fail the review)")
++    if entry.get("artifact_source") != "agy_transcript_final":
++        problems.append(f"source={entry.get('artifact_source')!r} (expected agy_transcript_final recovery)")
++    if entry.get("agy_dispatch_fatal_class") == "auth-unavailable":
++        problems.append("review prose was misclassified as an auth-unavailable provider failure")
++    if entry.get("agy_dispatch_fatal_class"):
++        problems.append(f"unexpected fatal class {entry.get('agy_dispatch_fatal_class')!r} on a completed review")
++    if "agy auth login" in proc.stderr:
++        problems.append("a completed self-referential review must not recommend auth login")
++    # The recovered artifact must be the reviewer's prose (proving a REVIEW was
++    # recovered), not an empty/failure surface.
++    if artifact.is_file():
++        body = artifact.read_text(encoding="utf-8", errors="replace")
++        if "authentication required" not in body or "## Verdict" not in body:
++            problems.append("recovered artifact is not the self-referential review prose")
++    else:
++        problems.append("recovered artifact missing")
++    if problems:
++        fail("self-referential-authprose", "; ".join(problems), proc)
++    shutil.rmtree(home, ignore_errors=True)
++    passed("self-referential-authprose: completed review recovered, not misclassified auth-unavailable")
++
++
+ def case_auth_status_log_isolation(tmp: Path, agy_bin: Path) -> None:
+     """Auth-status output cannot pollute print transcript marker evidence."""
+     reviews = tmp / "auth-status-log-isolation" / "reviews"
+@@ -1993,6 +2092,7 @@ def main() -> int:
+         case_transient_auth_noise_recovered(tmp, agy_bin)
+         case_transcript_path_safety(tmp)
+         case_transcript_final_sidecar(tmp, agy_bin)
++        case_transcript_final_self_referential_authprose(tmp, agy_bin)
+         case_auth_status_log_isolation(tmp, agy_bin)
+         case_log_replacement_after_capture(tmp, agy_bin)
+         case_round2_prompt_artifact_path_drift(tmp, agy_bin)
+@@ -2047,6 +2147,13 @@ def main() -> int:
+             tmp, agy_bin, "auth_stderr_after_log_recovery",
+             "auth-unavailable", "auth-stderr-after-log-recovery",
+         )
++        # Issue #198 (preserve genuine failures / don't over-recover): a
++        # startup-auth failure that emits auth text ONLY on stdout, produces
++        # no review stream, must stay auth-unavailable.
++        case_dispatch_fatal_class(
++            tmp, agy_bin, "auth_stdout_only_startup",
++            "auth-unavailable", "auth-stdout-only-startup",
++        )
+         case_literal_model_rejected(tmp, agy_bin)
+         case_forged_snapshot_rejected(tmp)
+ 
+diff --git a/examples/verdict-shape-predicate-fixture.py b/examples/verdict-shape-predicate-fixture.py
+index 2cb9faa..366d110 100644
+--- a/examples/verdict-shape-predicate-fixture.py
++++ b/examples/verdict-shape-predicate-fixture.py
+@@ -20,6 +20,19 @@ Each row asserts the returned `shape` and that the `missing` list (when
+ shape_invalid) names the failing requirement. Exit 0 on pass; non-zero
+ on any unexpected classification. Registered in
+ `scripts/verify-all.sh`.
++
++Issue #217 additions (agent-loop-narrated verdict promotion candidacy via
++`strip_bounded_leading_preamble`):
++  * NON-VACUOUS positive: a genuine opencode/GLM concurrence wrapped in
++    12 lines / >600 chars of agent-loop narration (exceeding the OLD 8-
++    line / 500-char caps) strips to a verdict-shaped artifact. The fixture
++    also asserts the OLD caps rejected it, so the widening stays load-
++    bearing.
++  * Negative control (garbage): 20 lines of narration with NO frontmatter
++    fence stays unstripped and shape_invalid.
++  * Negative control (impersonation): a code-fenced tool-output block in
++    the preamble is refused by the markdown-artifact guard — nothing is
++    promoted.
+ """
+ from __future__ import annotations
+ 
+@@ -30,7 +43,10 @@ here = Path(__file__).resolve().parent
+ bundle = here.parent
+ sys.path.insert(0, str(bundle / "scripts" / "_lib"))
+ 
+-from verdict_shape import classify_verdict_shape  # noqa: E402
++from verdict_shape import (  # noqa: E402
++    classify_verdict_shape,
++    strip_bounded_leading_preamble,
++)
+ 
+ 
+ HAPPY = """---
+@@ -243,6 +259,100 @@ def run() -> int:
+     else:
+         print("  PASS labeled-verdict -> shape_invalid")
+ 
++    # ------------------------------------------------------------------
++    # Issue #217 — agent-loop-narrated verdict promotion candidacy.
++    #
++    # An agentic CLI (opencode/GLM) narrates each read/tool step before
++    # emitting the canonical artifact. Before the fix, the bounded
++    # preamble caps (8 lines / 500 chars) were too tight: this genuine
++    # concurrence failed the fence search and F36 dropped it as
++    # malformed-output. It must now strip to a verdict-shaped artifact,
++    # while true garbage and any artifact-shaped (heading/fence) preamble
++    # still fail CLOSED.
++    #
++    # NON-VACUITY: the narration below is 12 non-blank lines / >600 chars,
++    # i.e. it genuinely exceeds the OLD caps. We assert that too, so a
++    # regression that narrows the caps back re-breaks this case.
++    narration_lines = [
++        "I'll review the route-reliability slice now.",
++        "Reading scripts/_lib/verdict_shape.py to understand the predicate.",
++        "Checking scripts/dispatch-family-review.sh for the F36 promotion path.",
++        "Cross-checking the acceptance criteria against the handoff scope.",
++        "Inspecting the non-vacuous fixture and its negative control.",
++        "Verifying the frontmatter binding matches the dispatch intent.",
++        "Confirming the ## Verdict section uses a bare vocabulary word.",
++        "Re-reading the preamble-cap guard to confirm it fails closed.",
++        "Tracing the raw_transcript_promoted provenance fields.",
++        "Everything checks out; the caps are widened without a new hole.",
++        "I have finished my analysis and will emit the canonical artifact.",
++        "Here is my strict-P3 verdict:",
++    ]
++    AGENT_LOOP_NARRATED = "\n".join(narration_lines) + "\n" + HAPPY.replace(
++        "family: claude-sonnet", "family: glm"
++    ).replace("Approve\n", "Concur\n")
++
++    nonblank = len([ln for ln in narration_lines if ln.strip()])
++    chars_before = AGENT_LOOP_NARRATED.index("---")
++    if nonblank <= 8 or chars_before <= 500:
++        failures.append(
++            "agent-loop non-vacuity: narration must exceed the OLD 8-line / "
++            f"500-char caps (got {nonblank} lines / {chars_before} chars)"
++        )
++    # Old caps must have rejected this (proves the widening is load-bearing).
++    _old = strip_bounded_leading_preamble(
++        AGENT_LOOP_NARRATED, max_lines=8, max_chars=500
++    )[1]
++    if _old.get("preamble_stripped"):
++        failures.append(
++            "agent-loop non-vacuity: OLD caps unexpectedly stripped the "
++            "narration — the widened caps would not be load-bearing"
++        )
++    stripped, meta = strip_bounded_leading_preamble(AGENT_LOOP_NARRATED)
++    r = classify_verdict_shape(stripped, require_h1=True)
++    if not meta.get("preamble_stripped") or r["shape"] != "verdict_shaped" or r["verdict_vocab"] != "concur":
++        failures.append(
++            f"agent-loop-narrated: meta={meta!r} shape={r['shape']!r} "
++            f"vocab={r['verdict_vocab']!r} (expected stripped -> verdict_shaped/concur)"
++        )
++    else:
++        print("  PASS agent-loop-narrated -> stripped -> verdict_shaped (vocab=concur)")
++
++    # NEGATIVE CONTROL 1 — true garbage: long agent chatter with NO
++    # frontmatter fence at all must NOT be promotable (no bounded fence).
++    GARBAGE = "\n".join(
++        f"[step {i}] still working, no verdict emitted yet, just narration."
++        for i in range(20)
++    ) + "\n"
++    g_text, g_meta = strip_bounded_leading_preamble(GARBAGE)
++    g_res = classify_verdict_shape(g_text, require_h1=True)
++    if g_meta.get("preamble_stripped") or g_res["shape"] != "shape_invalid":
++        failures.append(
++            f"garbage-negative-control: meta={g_meta!r} shape={g_res['shape']!r} "
++            "(expected NOT stripped and shape_invalid)"
++        )
++    else:
++        print("  PASS garbage-negative-control -> not stripped -> shape_invalid")
++
++    # NEGATIVE CONTROL 2 — tool-output / artifact-shape impersonation: the
++    # preamble contains a code fence (a smuggled artifact / tool echo). The
++    # markdown-artifact guard must refuse the strip so nothing is promoted.
++    IMPERSONATION = (
++        "Here is the tool output I captured:\n"
++        "```markdown\n"
++        "---\nfake: frontmatter\n---\n"
++        "## Verdict\nApprove\n"
++        "```\n"
++        "And now my real answer:\n"
++    ) + HAPPY
++    i_text, i_meta = strip_bounded_leading_preamble(IMPERSONATION)
++    if i_meta.get("preamble_stripped") or "markdown artifact" not in i_meta.get("preamble_strip_reason", ""):
++        failures.append(
++            f"impersonation-negative-control: meta={i_meta!r} "
++            "(expected NOT stripped, reason names markdown artifact)"
++        )
++    else:
++        print("  PASS impersonation-negative-control -> not stripped (markdown-artifact guard)")
++
+     if failures:
+         print()
+         print("verdict-shape-predicate-fixture: FAIL")
+diff --git a/scripts/_lib/verdict_shape.py b/scripts/_lib/verdict_shape.py
+index d1def27..5fd3df6 100644
+--- a/scripts/_lib/verdict_shape.py
++++ b/scripts/_lib/verdict_shape.py
+@@ -297,17 +297,44 @@ def _has_h1_heading(body: str) -> bool:
+ def strip_bounded_leading_preamble(
+     text: str,
+     *,
+-    max_lines: int = 8,
+-    max_chars: int = 500,
++    max_lines: int = 64,
++    max_chars: int = 6000,
+ ) -> Tuple[str, Dict[str, Any]]:
+-    """Strip a small Claude-style preamble before YAML frontmatter.
++    """Strip a bounded leading prose preamble before YAML frontmatter.
+ 
+     This is intentionally narrow and side-effect free. It only strips
+-    prose before the first standalone `---` when that prose is short and
+-    contains no markdown/code-fence shape that could itself be an
++    prose before the first standalone `---` when that prose is bounded
++    and contains NO markdown/code-fence shape that could itself be an
+     artifact. Callers use it for raw-transcript promotion candidacy; the
+     canonical verifier still requires the promoted bytes themselves to be
+     verdict-shaped after stripping.
++
++    Issue #217: the original caps (8 lines / 500 chars) were tuned for a
++    terse "Claude-style" preamble and silently discarded genuine
++    opencode/GLM verdicts wrapped in agent-loop narration. An agentic CLI
++    narrates each read/tool step before emitting the canonical artifact,
++    so a real non-author concurrence or dissent routinely carried tens of
++    lines of leading prose and failed the fence search ("no bounded
++    frontmatter fence") — the F36 `raw_transcript_promoted` path then
++    dropped it as `malformed-output`. The caps are widened to admit that
++    narration while keeping the strip BOUNDED (never unbounded).
++
++    The security posture is unchanged and is what keeps this safe to
++    widen:
++      * Only PROSE is strippable. Any preamble line opening with `#`,
++        ```` ``` ````, or `~~~` fails the markdown-artifact guard and the
++        whole strip is refused — so a smuggled `## Verdict` heading, a
++        code-fenced tool-output impersonation, or any heading-bearing
++        artifact in the discarded region fails CLOSED (a verdict requires
++        a `## Verdict` heading, i.e. a `#` line, which the guard rejects).
++      * The strip targets only the FIRST standalone `---`; the bytes from
++        that fence onward are what the caller re-classifies. Ambiguity,
++        truncation, or a second plausible verdict in the retained region
++        is caught by the full `classify_verdict_shape` gate the caller
++        applies next (and, for AGY, by the transcript terminal binding),
++        never by this helper guessing.
++      * A preamble exceeding the (widened) caps, or with no bounded fence,
++        still returns the input unchanged and unstripped — fail closed.
+     """
+     if not isinstance(text, str):
+         return text, {
+diff --git a/scripts/dispatch-family-review.sh b/scripts/dispatch-family-review.sh
+index 3055324..d9c6e04 100755
+--- a/scripts/dispatch-family-review.sh
++++ b/scripts/dispatch-family-review.sh
+@@ -3559,6 +3559,27 @@ is_promotable_raw_verdict_output() {
+   [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
+ }
+ 
++# Issue #198: true when AGY dispatch STDOUT itself carries a recoverable
++# model review — either a direct verdict-shaped stream or a multiplexed
++# narrated stream whose bounded leading agent-loop preamble (F35 #217
++# widening) strips to a verdict-shaped, H1-bearing artifact. Such a stream
++# is review OUTPUT, so auth/sandbox/listener-shaped text inside it is the
++# reviewer's own prose (a self-referential review OF the health-classifier
++# code), NOT a provider startup failure. A genuine startup failure never
++# produces a review stream — AGY emits an error and no artifact — so its
++# stdout fails this predicate and stays subject to the fatal-stream scan.
++# This is the "recover the multiplexed channel BEFORE classifying provider
++# failure" ordering: it only gates the STDOUT contribution to the fatal
++# classification; STDERR and the wrapper-owned LOG (where real auth/listener/
++# filesystem faults surface) are always scanned, and the promotion path still
++# fully validates F35 + intent binding + hashes before any artifact is used.
++agy_stdout_is_review_stream() {
++  [[ -f "$1" ]] || return 1
++  local shape_json
++  shape_json="$(classify_verdict_shape_file "$1" strip-gemini-fence,strip-preamble,require-h1)"
++  [[ "$(predicate_shape "$shape_json")" == "verdict_shaped" ]]
++}
++
+ # Issue #122 (tactical half): route one provider-CLI attempt either
+ # through the process-group timeout watchdog (when --timeout was given)
+ # or, by default, exactly as before. scripts/_lib/process_timeout.py
+@@ -3888,7 +3909,19 @@ fi
+ # these paths.
+ agy_fatal_class=""
+ if [[ "$gemini_via_agy_substrate" == "1" ]]; then
+-  if class="$(agy_dispatch_fatal_class "$raw_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
++  # Issue #198: AGY's dispatch STDOUT is the (possibly multiplexed) model
++  # review stream. When that stream is itself a recoverable review, exclude
++  # it from the fatal-stream scan so a completed self-referential review whose
++  # prose mentions auth/sandbox/listener shapes is not misclassified as a
++  # provider startup failure (which would force exit_code=1 and suppress the
++  # transcript-final recovery below). STDERR and the wrapper-owned LOG are
++  # always scanned, so genuine stdout-only startup auth/listener/filesystem
++  # failures — which never produce a review stream — remain fatal.
++  _agy_fatal_stdout="$raw_stdout"
++  if [[ -f "$raw_stdout" ]] && agy_stdout_is_review_stream "$raw_stdout"; then
++    _agy_fatal_stdout=""
++  fi
++  if class="$(agy_dispatch_fatal_class "$_agy_fatal_stdout" "$raw_stderr" "$agy_dispatch_log_path_abs")"; then
+     agy_fatal_class="$class"
+     if [[ "$class" != "rate-limit" && $exit_code -eq 0 ]]; then
+       exit_code=1
