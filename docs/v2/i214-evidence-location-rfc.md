@@ -472,6 +472,93 @@ integration-base re-pin, whose excluded-path set is identical and therefore no w
 re-review seat reviewed a newly pinned target. `revision: 4` is not bumped. Strict-P3 remains
 held, #214 remains open, and **D.6 rows 9 and 25 are both FAILED**.
 
+### 0.8 Revision 4 (continued) — a SECOND authorized re-review returned `Request changes`; BOTH §0.7 corrections were still defective, are fixed here, and row 25 stays FAILED (still NOT a round)
+
+**What came back.** The maintainer issued a **second**, separate grant on 2026-07-27 — one
+further seat, scoped to **only** the two P1 blockers the first re-review raised and the
+corrections made to them, pinned to `3cb660a`, advisory, non-certifying, `is_round_4: false`,
+`further_round_authorized: false`. That seat ran. Its artifact is
+`review-board/wave-1-evidence-rfc/R25B-codex-verifier.md`, with dispatch intent, dispatch
+result, prompt and raw transcript normalized alongside it and every wrapper-recorded sha256
+recomputing over the copied bytes. **Verdict: `Request changes`. Neither P1 was closed.** Under
+the grant's own outcome rule — if either P1 remains open, row 25 stays FAILED — **D.6 row 25
+remains FAILED**, this second grant is now **consumed**, and **no further round is
+automatically authorized**. This is the **fourth consecutive round in which a review found a
+real defect in the previous round's fix**, and the fix in this section does not and cannot move
+row 25: fixing a finding is not having the fix reviewed.
+
+1. **P1-1 was NOT closed: the ten conjuncts still admitted an artifact that checked nothing
+   that matters.** The narrow all-zero bypass genuinely closed — the seat reproduced both legs
+   (AD1 refuses the zero declarations against a real corpus; AD8 refuses them against a
+   genuinely empty one; AD5 refuses `accepted: false` with empty errors) — and AD3 genuinely
+   refuses one real row padded with fabricated siblings. But the seat ran a different attack
+   and it worked: **the artifact SELECTED ITS OWN SOURCE.** With a victim deliverable whose
+   rows are about to be deleted, an artifact naming a real, reachable, **irrelevant** one-row
+   receipt file as `receipt_source`, `1/1` coverage, one unique outcome for that irrelevant
+   `(run_id, slot)` marked `accepted: true` with `errors: []` and all twelve condition names,
+   reconciling totals, the literal mode and the correct publication tuple, satisfied **every
+   one of AD1–AD10 while checking zero rows of the victim.** AD1 and AD7 are mechanically
+   different but not independent: both reconcile an attacker-coherent view without ever
+   establishing that the selected source is the deletion target's complete corpus. Separately,
+   `E_CONDITION_UNEVALUATED` remained **launderable at the artifact boundary**, because AD6
+   proves twelve *names* occur once each and records no per-condition *result* or proof.
+   **Corrected:** §12.1.1 is now a **closed thirteen-conjunct predicate AD1–AD13**. AD11 makes
+   the gate enumerate the receipt corpus for `deliverable_id` **itself**, from the
+   deliverable's manifest in the tree of the removal commit's parent, and requires **set
+   equality** with `receipt_source[]` plus a blob-oid match per entry. AD12 requires a
+   per-outcome `conditions[]` record — one `{ condition, result, proof }` per A1–A12 — and
+   makes the gate **recompute** `accepted` and `errors[]` from those results, with
+   `conditions[]` governing over `conditions_evaluated`. AD13 requires each result to carry a
+   proof the gate **re-derives** from git objects and receipt bytes, and treats an
+   unrecomputable proof as `unevaluated`, which AD12 turns into a refusal. §12.1 step 5 gates
+   on the thirteen by name and adds two explicit non-gating shapes: a self-consistent artifact
+   over a self-selected corpus, and an outcome naming conditions without carrying results.
+2. **P1-2 was NOT closed: rows 32 and 34 tested substring presence, and substrings are
+   bypassable.** The seat cleared two of this row-set's three parts, and both clearances are
+   recorded rather than dropped. **Row 30's new factual claim is TRUE at this head,
+   independently verified** — the seat extracted I5, §10.2, N5 and the §12.3 guarantee row from
+   `9bd52d8` and HEAD, normalized as the row does, computed character opcodes, found only
+   `equal` plus exactly one `insert` per surface, confirmed each inserted run mentions
+   `sidecar`, and recomputed all four SHA-256 digests as matching the row's pins. **And row
+   32's re-basing from `9bd52d8` to `d2739e5` was specifically tested for tautology and
+   CLEARED** — `d2739e5` is after the sidecar changes row 30 separately measures, the claim row
+   32 now makes is the narrower "the later §0.6 closure pass moved none of those invariants",
+   and row 32 no longer claims the broader thing. What was still open is the **operative-body
+   test**: it defined "operative" as everything after the first `## 1. Status and scope`, so it
+   included §§14–17 and every Appendix, and it did not parse Markdown structure, fences,
+   comments, headings, or the section a signature is defined in. The seat's **MUT-E** removed
+   the four closure signatures from every pre-Appendix definition and appended them only inside
+   a fenced `text` block under the Appendices; row 32 **admitted** it. Its **MUT-F** kept every
+   AD heading and searched fragment and appended one weakening sentence to AD1; row 34
+   **admitted** it. The seat's deeper point is the one that matters: patching a substring
+   predicate keeps failing this way. **Corrected in `final-approval.md`:** rows 32 and 34 no
+   longer grep. Both parse the document into fence-aware, comment-stripped sections and require
+   each closure signature in the **specific section that defines it**, and row 34 additionally
+   extracts each AD conjunct as a structural list item inside §12.1.1 and **pins its normalized
+   body by sha256**, so an appended exception changes a digest and is refused rather than
+   retained-and-ignored. Row 30's *conclusion* is also corrected: insertion-only plus pinned
+   digests is **true evidence about bytes**, and the step from there to "no invariant was
+   re-scoped" is a **reviewed human reading of four pinned strings**, not a mechanical proof;
+   the row now says so.
+
+**What the seat confirmed clean, recorded because it is evidence.** Rows 26–27's corrected
+wording is honest and no longer claims wrapper-origin or wrapper-completeness.
+`open_findings_at_terminal: 1` honestly preserves the immutable D.5 board count, with the two
+new P1s recorded separately rather than netted against the superseded finding. Moving the
+revision-4 disposition from `externally_reviewed: false` to `advisory-only` is supported by the
+recorded artifact, intent, result, hashes and verdict, and is correctly **not** rounded up to
+strict-P3. Gate integrity held — 34 rows, 32 passing, only rows 9 and 25 failed;
+provider-limited lifecycle 0; strict-P3 1 with `manifest_valid`; re-adjudication 0 — with the
+seat's own caveat retained here: **a passing gate total does not cure the class defect in rows
+32 and 34**, which is why those two rows are rewritten rather than defended. Design-only
+discipline held: no evidence relocated, no product code, no resolver or ref tooling, no
+`verify-all` fixture, no runtime-migration claim, N1/N2/N6 real, handles bounded.
+
+**Posture, unchanged.** Still no Round 4: the closed D.5 board is not reopened and this seat
+reviewed a pinned target under a separate grant. `revision: 4` is not bumped. Strict-P3 remains
+held, #214 remains open, **D.6 rows 9 and 25 are both FAILED**, and a **third** seat would
+require a **fresh maintainer grant** that does not exist.
+
 ## 1. Status and scope
 
 - **Status:** `design`. `ship_now: false`. `target_release: unassigned` —
@@ -1988,18 +2075,25 @@ When authorized, migration is per-deliverable and monotonic:
 5. **Removal gate** — the removal commit is admissible only if a recorded
    `relocated-only` verification result from step 4 — the named artifact
    `manifests/evidence-relocated-only/<deliverable_id>.<UTC>.jcs`, schema
-   `evidence-relocated-only-verification/1` (§12.1.1) — satisfies **every one of the ten
-   admissibility conjuncts AD1–AD10 of §12.1.1**. Those conjuncts are what "covers
+   `evidence-relocated-only-verification/1` (§12.1.1) — satisfies **every one of the
+   thirteen admissibility conjuncts AD1–AD13 of §12.1.1**. Those conjuncts are what "covers
    **100%** of the deliverable's receipt rows and slots" has to mean mechanically:
-   totals **recomputed from `receipt_source`** rather than read off the artifact (AD1);
+   totals **recomputed from the receipt corpus** rather than read off the artifact (AD1);
    one unique `accepted: true` outcome, with an empty `errors` array, for **every** cited
    `(run_id, slot)` (AD3–AD5); every required condition evaluated **exactly once** per
    outcome (AD6); aggregate totals **reconciled** to the outcomes rather than declared
    (AD7); a **non-zero floor**, so an empty corpus cannot pass vacuously (AD8); a literal
-   `relocated-only` mode that **no default-mode run can ever satisfy** (AD9); and the
-   publication that is about to become authoritative (AD10). Partial coverage does not
-   gate; **an empty or all-zero artifact does not gate**; a default-mode run can never
-   gate; **prose does not gate** — the gate reads that file *and recomputes what it
+   `relocated-only` mode that **no default-mode run can ever satisfy** (AD9); the
+   publication that is about to become authoritative (AD10); a receipt corpus **the gate
+   enumerates for itself** for `deliverable_id`, set-equal to what the artifact declares, so
+   the artifact cannot choose a real-but-irrelevant source (AD11); acceptance **recomputed
+   from per-condition results**, never read off `accepted` / `conditions_evaluated` / an
+   empty `errors` array (AD12); and every condition result carrying a **proof the gate
+   re-derives** from git objects and receipt bytes it reads itself (AD13). Partial coverage
+   does not gate; **an empty or all-zero artifact does not gate**; **an artifact that is
+   self-consistent over a corpus it selected for itself does not gate**; **an outcome that
+   names conditions without carrying their results does not gate**; a default-mode run can
+   never gate; **prose does not gate** — the gate reads that file *and recomputes what it
    claims*.
 6. **Only then** remove the product-tree copies in a separate, reviewable commit.
 
@@ -2046,10 +2140,15 @@ not a change to the default resolution order:
   deliverable_id, generated_at, tool_version,
   mode: "relocated-only",                   # literal; a default-mode run MUST NOT emit this schema
   publication: { pub_id, ref, ref_tip },    # the publication about to become authoritative
-  receipt_source: { path, blob_oid, commit_oid },
+  receipt_source: [ { path, blob_oid, commit_oid } ],  # the COMPLETE corpus. AD11 set-equates
+                                            # it to the gate's OWN enumeration, and refuses a
+                                            # source the ARTIFACT selected
   coverage: { rows_total, rows_checked, slots_total, slots_checked },
   outcomes: [ { run_id, slot, accepted: bool,
                 conditions_evaluated: [ "A1", … , "A12" ],
+                conditions: [ { condition, result, proof } ],   # result ∈ pass|fail|unevaluated.
+                                            # AD12 RECOMPUTES accepted from these results and
+                                            # AD13 RECOMPUTES each proof; a NAME is not a RESULT
                 errors: [ { code, condition } ] } ],   # code ∈ §8.2, incl. E_RELOCATED_UNRESOLVED
   totals: { accepted, e_relocated_unresolved, e_condition_unevaluated, other_errors } }
 ```
@@ -2059,8 +2158,9 @@ not a change to the default resolution order:
   deliverable's publication ref and covered by the §9.2 GC corpus; independently
   recomputable by re-running the mode against the same `ref_tip`.
 
-  **Admissibility, restated as a closed ten-conjunct predicate (AD1–AD10) after the
-  authorized terminal re-review (§0.7).** The earlier formulation of this paragraph
+  **Admissibility, restated as a closed thirteen-conjunct predicate (AD1–AD13): ten written
+  after the FIRST authorized terminal re-review (§0.7), and AD11–AD13 added after the SECOND
+  (§0.8), which showed the ten were still bypassable.** The earlier formulation of this paragraph
   admitted step 5 on four equalities — `rows_checked == rows_total`,
   `slots_checked == slots_total`, a matching `ref_tip`, and zero error totals — **every one
   of which an artifact declaring nothing at all satisfies.** An artifact with
@@ -2070,32 +2170,49 @@ not a change to the default resolution order:
   commit that **destroys the legacy evidence**. Naming the artifact in the §0.6 pass turned
   prose into a file; it did not bind that file to the property the gate asserts. Because
   step 5 authorizes the one destructive act in this design, a vacuous pass is its **worst
-  possible failure mode**, and the gate is therefore specified as ten conjuncts, **all** of
-  which must hold:
+  possible failure mode**.
+
+  **The second re-review then showed that ten was still not enough, and AD11–AD13 close what
+  it found (§0.8).** Two holes, both of them in what the ten conjuncts *believed*: (i) every
+  one of AD1–AD10 derived its counts from the `receipt_source` **the artifact itself named**,
+  and nothing bound that source to the corpus of the deliverable whose evidence step 6
+  deletes — so an artifact naming a real, reachable, **irrelevant one-row** receipt file
+  satisfied all ten with `1/1` coverage while checking **zero rows of the victim
+  deliverable**; and (ii) `conditions_evaluated` carries condition **names**, never condition
+  **results**, so an outcome could assert all twelve names, set `accepted: true` and
+  `errors: []`, and satisfy AD5/AD6 without any condition ever having been evaluated. Both
+  counterexamples are constructed and refused in the falsification evidence for the §0.8
+  pass. The gate is therefore specified as **thirteen** conjuncts, **all** of which must hold:
 
   - **AD1 — totals are derived, never believed.** The gate MUST recompute `rows_expected`
-    and `slots_expected` **itself**, from `receipt_source` (the receipt file identified by
-    `receipt_source.path` at `receipt_source.blob_oid` / `receipt_source.commit_oid`), and
-    MUST require `coverage.rows_total == rows_expected` and
+    and `slots_expected` **itself**, over the corpus AD11 binds — every entry of
+    `receipt_source[]`, each read at its own `blob_oid` / `commit_oid` — and MUST require
+    `coverage.rows_total == rows_expected` and
     `coverage.slots_total == slots_expected`. The artifact's declared totals are an *input
-    to a comparison*, never the basis of one. AD2–AD10 are evaluated against the derived
-    counts.
+    to a comparison*, never the basis of one. AD2–AD13 are evaluated against the derived
+    counts. **Deriving over a source the artifact chose is not derivation:** AD1 is evidence
+    only in conjunction with AD11, which fixes *which* corpus it derives over.
   - **AD2 — full sweep.** `coverage.rows_checked == coverage.rows_total` and
     `coverage.slots_checked == coverage.slots_total` — retained, now over derived totals.
   - **AD3 — one outcome per cited slot, no more and no fewer.** The set of
     `(run_id, slot)` pairs over `outcomes[]` MUST equal, **exactly**, the set enumerated
-    from `receipt_source`: no omitted slot, no unrecognized slot, and **no duplicate pair**
-    (a repeated pair is a refusal, not a re-check).
+    from the AD11-bound corpus: no omitted slot, no unrecognized slot, and **no duplicate
+    pair** (a repeated pair is a refusal, not a re-check).
   - **AD4 — cardinality binds coverage to outcomes.**
     `len(outcomes) == coverage.slots_checked == slots_expected`. A coverage number no
     outcome supports is inadmissible.
   - **AD5 — every outcome accepted, with an empty `errors` array.** `accepted: true` for
     **every** entry and `errors: []` for **every** entry. `accepted: false` is a refusal to
     delete whether or not it carries an error; an `accepted: true` entry carrying a
-    non-empty `errors` array is self-contradictory and equally inadmissible.
+    non-empty `errors` array is self-contradictory and equally inadmissible. **AD5 checks the
+    SHAPE of an assertion and cannot check its truth** — `accepted` and `errors` are only
+    admissible after AD12 has recomputed both from per-condition results.
   - **AD6 — every required condition evaluated exactly once.** For every outcome,
     `conditions_evaluated` MUST contain each condition this mode requires — A1–A12, no
     exemptions — **exactly once**: no omission, no duplicate, no unrecognized entry.
+    **A NAME IS NOT A RESULT:** AD6 proves twelve names occur once each and proves nothing
+    about whether any condition ran. That is AD12/AD13's job, and AD6 is inadmissible
+    evidence of evaluation on its own.
   - **AD7 — totals reconcile to the outcomes.** `totals.accepted` MUST equal the number of
     outcomes with `accepted: true`, and each of `totals.e_relocated_unresolved`,
     `totals.e_condition_unevaluated` and `totals.other_errors` MUST equal the count
@@ -2116,13 +2233,56 @@ not a change to the default resolution order:
     `publication.ref_tip` MUST equal the tip of the publication ref that step 6's removal
     makes the sole source, and `publication.pub_id` / `publication.ref` MUST name that same
     publication — retained.
+  - **AD11 — the receipt corpus is determined by the GATE, never selected by the artifact.**
+    AD1–AD10 all derive from `receipt_source[]`, so an artifact that picks its own source can
+    satisfy every one of them over a real, reachable, **irrelevant** file while checking not
+    one row of the deliverable step 6 deletes. The gate MUST therefore enumerate the corpus
+    **before, and independently of, reading the artifact**: from
+    `manifests/<deliverable_id>.yaml` → `artifacts.lifecycle_receipts`, together with every
+    other path that manifest declares receipt-bearing for `deliverable_id`, resolved in the
+    tree of `commit_oid_expected` — the **parent of the removal commit**, which is the tree
+    step 6 is about to change. It MUST then require **set equality, not containment**, between
+    `{ e.path for e in receipt_source }` and that enumeration: no missing file, no extra file,
+    no substitute file. For every entry it MUST require that `blob_oid` is the oid git reports
+    for that `path` at that `commit_oid`, and that every `commit_oid` equals
+    `commit_oid_expected`. **A source the artifact chose is not evidence about a deliverable
+    the artifact did not check.** A corpus that cannot be enumerated at all fails the gate
+    under the closure clause below, exactly as a violated conjunct does.
+  - **AD12 — acceptance is DERIVED from per-condition results, never read off the artifact.**
+    `accepted`, `conditions_evaluated` and an empty `errors` array are **assertions**, and
+    AD5/AD6 check only their shape: an outcome may name all twelve conditions, declare
+    `accepted: true` and `errors: []` with no condition ever evaluated. Every outcome MUST
+    therefore carry `conditions[]` holding **exactly one** record per condition A1–A12, each
+    `{ condition, result, proof }` with `result` one of `pass`, `fail`, `unevaluated`. The
+    gate MUST compute `accepted_derived` as "every one of the twelve results is `pass`", MUST
+    require `outcome.accepted == accepted_derived`, and MUST require `errors[]` to equal the
+    error list **it recomputes** from the non-`pass` results — an `unevaluated` result
+    recomputing to `E_CONDITION_UNEVALUATED` (§8.2) and never to a pass, an omission or a "not
+    applicable", which this mode does not have. `conditions_evaluated` survives only as a
+    redundant restatement and MUST equal the `condition` multiset of `conditions[]`; where the
+    two disagree, **`conditions[]` governs and the artifact is refused**. An outcome missing a
+    `conditions[]` record for any required condition is refused as `unevaluated`, whatever it
+    declares. **This is where `E_CONDITION_UNEVALUATED` stops being launderable at the
+    artifact boundary.**
+  - **AD13 — every condition result carries a proof the gate RECOMPUTES.** AD12 on its own
+    still reads results out of the artifact, so each `conditions[]` record MUST carry a
+    `proof` the gate can re-derive **without trusting the record**: for A6 the descriptor blob
+    oid read; for A7 the provenance tuple compared and the descriptor it was read from; for
+    A10 the competing candidates rejected; for A11 the sha256 recorded in the receipt row and
+    the blob oid it was recomputed over; for A12 the origin commit and the slot path anchored
+    in it. The gate MUST recompute each proof and MUST require agreement. A record whose proof
+    is absent, malformed, or does not recompute is **`unevaluated`**, which AD12 turns into a
+    refusal; a `pass` asserted with no recomputable proof is refused, not believed. This is
+    the conjunct that makes the other twelve resistant to a self-consistent fabrication: the
+    artifact must agree with **git objects and receipt bytes the gate reads for itself**, over
+    a corpus **the gate** chose.
 
-  A missing, partial, stale, vacuous, self-inconsistent or default-mode artifact is a
-  **refusal to delete**, never a warning. **The conjunction is closed:** an implementation
-  MUST NOT admit step 5 on any weaker predicate, and MUST NOT treat an unevaluatable
-  conjunct as satisfied — an admissibility conjunct that cannot be evaluated (an
-  unreachable `receipt_source`, for instance) fails the gate exactly as a violated conjunct
-  does.
+  A missing, partial, stale, vacuous, self-inconsistent, self-sourced, result-free or
+  default-mode artifact is a **refusal to delete**, never a warning. **The conjunction is
+  closed:** an implementation MUST NOT admit step 5 on any weaker predicate, and MUST NOT
+  treat an unevaluatable conjunct as satisfied — an admissibility conjunct that cannot be
+  evaluated (an unreachable `receipt_source` entry, a corpus that cannot be enumerated, or a
+  proof that cannot be recomputed) fails the gate exactly as a violated conjunct does.
 - **It never runs on the deletion commit's tree.** The mode is defined so that the
   legacy copies are still present on disk while it runs — it *declines* to read them.
   Verification must never depend on deletion having already happened; that ordering
@@ -2142,6 +2302,17 @@ and the artifact above belong to handle **H1** (§15), which already owns accept
 and the §8.2 taxonomy — so no new handle is created and nothing here becomes authorized or
 shipped. A requirement with no owning handle is a requirement nobody has been asked to
 implement, which is why it is assigned rather than left implicit.
+
+**And the closure clause is a REQUIREMENT, not a mechanism — stated plainly because the
+second authorized re-review was right to say so (§0.8).** "An implementation MUST NOT admit
+step 5 on any weaker predicate" binds a future conforming implementation. In *this* lane it
+enforces nothing, because this lane ships nothing: there is no code path that reads an
+`evidence-relocated-only-verification/1` artifact, so no sentence in this document can refuse
+one. What AD1–AD13 buy here is that the obligation is **complete and closed on paper** before
+anyone writes the destructive step, and that each conjunct names the computation it requires
+rather than the assertion it will accept. Whoever implements H1 must make AD1–AD13 executable;
+until then the removal gate is specified, not enforced, and no D.6 row in this lane may claim
+otherwise.
 
 **Step 4 is not self-certifying, and revision 2 read as though it were.** Before
 A11/A12, "every row resolves" was satisfiable by descriptors the migration itself
@@ -2481,6 +2652,12 @@ shipped by this lane:
   `evidence-relocated-only-verification/1` result artifact that §12.1 step 5's removal gate
   consumes. Those were requirements on "the migration implementation" with no named owner
   until this pass; they are H1's because H1 is where acceptance and the taxonomy live.
+  **Extended in the §0.8 pass:** H1 also owns the AD11–AD13 obligations — enumerating the
+  receipt corpus for `deliverable_id` **itself** rather than reading `receipt_source[]`,
+  emitting a per-condition `conditions[]` record with a `result` and a recomputable `proof`
+  for each of A1–A12, and recomputing `accepted` and `errors[]` from those results. Those are
+  the three places where the gate must **compute** rather than **believe**, so they belong to
+  the handle that owns acceptance.
 - **H2 — receipt *resolution* sidecar (REDEFINED).** Revision 1 proposed a
   "receipt-rebinding command … so a receipt's path can be re-pointed to a
   relocated object *iff* `sha256`/`size` match." Both seats hit this: codex

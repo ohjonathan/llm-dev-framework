@@ -1185,3 +1185,42 @@ Either way, `Closes #214` in a PR body only takes effect **on merge**, and merge
 maintainer-deferred: `merge_authority.mode: recommendation_only`, certification
 HELD, and RFC §12.5 makes design-complete disposition a maintainer act at the
 declared integration barrier. Nothing in this session closes the issue.
+
+## Postscript — TWO authorized advisory re-reviews later, `Refs #214` is the only honest wording (added 2026-07-27, §0.8 pass)
+
+This section supersedes **the recommendation immediately above, forward only**. The
+"Issue disposition" analysis is left unedited because it was written honestly on the evidence
+then available, and it named the exact condition under which its own recommendation flips: *"If
+the maintainer's bar for closing #214 is 'an external seat has seen the final text,' then the
+honest wording is `Refs #214`."* **Two external seats have now seen it, and both said no.**
+
+- **First authorized seat** (one-seat maintainer grant, 2026-07-26, target `02c3540`, advisory
+  and non-certifying): verdict `Request changes`. It **superseded** the original A12
+  fast-forward blocker — the §4.6 retraction complete, internally consistent, and soundly
+  reasoned after it searched for an overlooked in-repo ordering witness and found none — and
+  filed **two new P1 blockers**.
+- **Second authorized seat** (a separate one-seat grant, 2026-07-27, target `3cb660a`, scoped to
+  only those two P1s and the corrections made to them): verdict `Request changes`, with **both
+  P1s still OPEN**. The removal gate's ten conjuncts still admitted an artifact that named a
+  real but **irrelevant** receipt source and checked **zero rows** of the deliverable the
+  deletion targets; and D.6 rows 32 and 34 were substring tests that admitted a fenced
+  Appendix-only signature set and a maintainer-exception sentence appended to AD1.
+
+**Both are fixed in the §0.8 pass — thirteen conjuncts AD1–AD13, and structural, digest-pinned
+row predicates — and neither fix moves D.6 row 25.** Both grants are consumed, neither
+authorized a further round, and a third seat requires a fresh maintainer grant that does not
+exist. **Rows 9 and 25 are both FAILED and `verify-d6-gate.sh` exits 1 naming exactly those
+two.**
+
+**The lesson this lane actually earned, stated without softening it.** This is the **fourth
+consecutive round in which a review found a real defect in the previous round's fix**, and the
+last three were defects in *reasoning*, not code: a predicate that could not fail, a claim that
+was false, a fragment grep that pinned nothing, a conjunct set that derived its counts from a
+source the attacker chose. The pattern is specific and it is not bad luck — **a gate written by
+the actor whose work it gates will tend to test the shape of the assertion rather than its
+truth.** Two mitigations are now in the artifact rather than in this retro: predicates that
+**recompute** rather than **read** (AD1, AD7, AD11, AD12, AD13), and predicates that **pin bytes
+by digest** rather than search for fragments (rows 30, 34). Both were adopted only after a
+reviewer forced them, which is the honest version of this lesson: the review caught what the
+author's self-check did not, four times running, and the correct inference is to widen review
+earlier rather than to trust the next self-authored fix.

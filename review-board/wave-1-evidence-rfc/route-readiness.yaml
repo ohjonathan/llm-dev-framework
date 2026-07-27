@@ -487,8 +487,8 @@ d6_gate:
   # Re-pinned 33 -> 34 in the section-0.7 pass, when row 34 was added (the removal gate's
   # ten-conjunct admissibility predicate). Row 31's total assertion is what forces this
   # mirror to be updated in the same commit, which is exactly why it was added.
-  rows_total: 34
-  rows_passed: 32
+  rows_total: 35
+  rows_passed: 33
   # TWO failed rows after the round-2 correction pass, in two different categories. The
   # single-row form of this field (`failed_row`) is superseded; it named only row 25.
   failed_rows:
@@ -649,6 +649,177 @@ d6_gate:
       - docs/v2/i214-evidence-location-rfc.md (section 0.7)
       - review-board/wave-1-evidence-rfc/A12-post-board-disposition.md (section 11)
       - review-board/wave-1-evidence-rfc/post-board-evidence/r25-p1-falsification.txt
+  # ---------------------------------------------------------------------------------------
+  # A SECOND, SEPARATE MAINTAINER GRANT, recorded 2026-07-27, and ITS OUTCOME. Placed after the
+  # first grant and its outcome, which are left UNEDITED. This block supersedes FORWARD ONLY.
+  # It does NOT move row 25. It records that row 25 is STILL FAILED for a second time.
+  # ---------------------------------------------------------------------------------------
+  row_25_second_terminal_re_review_authority:
+    granted: true
+    granted_by: maintainer
+    granted_on: "2026-07-27"
+    why_a_second_grant_was_needed: >-
+      The first grant authorized ONE seat, was consumed, and stated "no further round is
+      automatically authorized". The corrections at 3cb660a therefore could not move row 25
+      without a new maintainer decision. The meta-orchestrator did not infer one: it presented
+      three options (authorize another seat / record row 25 as waived-FAILED / leave #260
+      unmerged) and the maintainer chose to authorize another seat, with the risk on the record
+      that a third seat plausibly finds a third defect and row 25 stays FAILED again. It did.
+    grant_verbatim: >-
+      One further authorized seat, reviewing only the two new P1 blockers raised by the first
+      terminal re-review, and the corrections made to them.
+    maintainer_decision_record: >-
+      docs/logs/2026-07-27_pr260-row25-second-seat-grant-shellcheck-install.md — archived in the
+      MAINTAINER'S OWN CHECKOUT, outside this branch. Referenced BY NAME.
+    pinned_target: 3cb660abe32d6b20f8d51f1bbe39f4ad36e51995
+    scope_boundary: >-
+      ONLY the two new P1 blockers and the corrections made to them. The original A12 blocker is
+      OUT OF SCOPE and may not be relitigated as a blocker.
+    seats_authorized: 1
+    seat_family: codex
+    seat_role: verifier
+    standing: advisory
+    certifying: false
+    is_round_4: false
+    strict_p3_hold: unchanged          # still HELD
+    issue_214_state: open              # unchanged
+    further_round_authorized: false    # a THIRD seat needs a FRESH maintainer grant
+    row_9_effect: none
+    outcome_rule_stated_before_the_seat_ran: >-
+      If either P1 remains open, row 25 stays FAILED.
+
+  row_25_second_terminal_re_review_outcome:
+    seat: codex verifier (advisory, non-certifying, one seat, authorized above)
+    artifact: review-board/wave-1-evidence-rfc/R25B-codex-verifier.md
+    artifact_sha256: sha256:849aaeb25e44638caeff33aafd7fca8b43370829e53f407322b849d744309806
+    dispatch_intent: review-board/wave-1-evidence-rfc/R25B-dispatch-intent.yaml
+    dispatch_result: review-board/wave-1-evidence-rfc/R25B-dispatch-result.yaml
+    prompt: review-board/wave-1-evidence-rfc/prompts/R25B-codex-verifier.prompt.md
+    capture_id: wave-1-evidence-rfc-r25b-codex-verifier.r1.c20260727T042412Z.91163.9553594523eee49c5d8963353663bc53
+    evidence_hash_bound_by: final-approval.md row 35 (five wrapper-recorded sha256 values recomputed)
+    verdict: Request changes
+    both_p1_blockers_closed: false
+    p1_1_closed: false
+    p1_1_continuing_statement_verbatim: >-
+      RFC 12.1 step 5 and 12.1.1 must bind receipt_source.{path,blob_oid,commit_oid} to the
+      independently determined complete authoritative receipt corpus for deliverable_id, and the
+      gate must derive acceptance from condition results rather than trusting the artifact's
+      accepted, conditions_evaluated, and empty-error assertions. Otherwise a self-consistent
+      irrelevant artifact admits deletion.
+    p1_1_what_was_actually_fixed_and_what_was_not: >-
+      The narrow all-zero bypass IS closed and the seat reproduced both legs (AD1 refuses the zero
+      declarations against a real corpus, AD8 against a genuinely empty one, AD5 refuses accepted
+      false with empty errors), and AD3 genuinely refuses one real row padded with fabricated
+      siblings. What was NOT closed: every one of AD1-AD10 derived its counts from the
+      receipt_source THE ARTIFACT NAMED, so an artifact naming a real, reachable, IRRELEVANT
+      one-row receipt file satisfied all ten with 1/1 coverage while checking ZERO rows of the
+      victim deliverable; and conditions_evaluated carries condition NAMES, never RESULTS, so
+      E_CONDITION_UNEVALUATED stayed launderable at the artifact boundary.
+    p1_2_closed: false
+    p1_2_continuing_statement_verbatim: >-
+      final-approval row 32 does not establish that closure definitions are operative, because
+      fenced Appendix-only signatures pass. Row 34 repeats the fragment-presence failure mode and
+      admits a direct weakening of AD1. Row 30's insertion/digest calculation is correct, but its
+      "not weakened" conclusion remains a reviewed semantic judgment rather than the mechanical
+      property the row says is load-bearing.
+    p1_2_mutants_that_were_admitted:
+      - >-
+        MUT-E — the four closure signatures removed from every pre-Appendix operative definition
+        and appended only inside a fenced text block under the Appendices. The literal row-32
+        predicate returned ADMITTED=True and the invariant byte comparisons still passed.
+      - >-
+        MUT-F — every AD heading and searched fragment retained, with "However, a maintainer
+        exception MAY substitute artifact-declared totals." appended to AD1. Row 34 ADMITTED it.
+    positive_findings_recorded_not_dropped:
+      - >-
+        ROW 30's NEW FACTUAL CLAIM IS TRUE AT THIS HEAD, INDEPENDENTLY VERIFIED. The seat
+        extracted I5, 10.2, N5 and the 12.3 guarantee row from 9bd52d8 and HEAD, normalized them
+        as the row does, computed character opcodes, found only equal plus exactly one insert per
+        surface, confirmed each inserted run mentions sidecar, and RECOMPUTED ALL FOUR SHA-256
+        DIGESTS AS MATCHING the row's pins.
+      - >-
+        ROW 32's RE-BASE FROM 9bd52d8 TO d2739e5 WAS CHALLENGED AS A TAUTOLOGY, TESTED, AND
+        CLEARED. The seat was specifically directed to check whether byte-identity became true
+        only because the base moved past the commit that changed the bytes. It did not: d2739e5 is
+        after the sidecar changes row 30 separately measures, the claim row 32 now makes is the
+        narrower "the later 0.6 closure pass did not move those invariants", and row 32 no longer
+        claims the broader thing. Appropriate and disclosed, not a tautology.
+    brief_checks_clean:
+      - rows 26-27 corrected wording is honest; no wrapper-origin or wrapper-completeness claim
+      - >-
+        open_findings_at_terminal 1 honestly preserves the immutable D.5 board count; the two R25
+        P1s are separately recorded and are NOT concealed or netted against the superseded finding
+      - >-
+        externally_reviewed moving false to advisory-only is supported by the recorded R25
+        artifact, intent, result, hashes and verdict, and is correctly not rounded up to strict-P3
+      - >-
+        gate integrity at the reviewed head — 34 rows, 32 passing, only rows 9 and 25 failed;
+        provider-limited lifecycle 0; strict-p3 1 with manifest_valid; re-adjudication 0. The
+        seat's caveat is kept: A PASSING GATE TOTAL DOES NOT CURE THE CLASS DEFECT in rows 32
+        and 34, which is why those rows were rewritten rather than defended.
+      - >-
+        design-only discipline intact — no evidence relocated, no product code, no resolver or ref
+        tooling, no verify-all fixture, no runtime-migration claim; N1/N2/N6 real; handles bounded
+    row_25_status: FAILED
+    row_25_status_reason: >-
+      The grant's outcome rule was stated before the seat ran: if either P1 remains open, row 25
+      stays FAILED. BOTH remain open. Correcting both in the section-0.8 pass does NOT close the
+      row — the grant authorized ONE seat, that seat is CONSUMED, and no further round is
+      automatically authorized. Fixing a finding is not having the fix reviewed.
+    corrections_do_not_close_the_row: true
+    second_grant_consumed: true
+    further_seat_required: true
+    further_seat_authority: maintainer only
+    further_seat_grant_exists: false
+    consecutive_rounds_finding_a_defect_in_the_previous_fix: 4
+    row_9_effect: none
+    open_findings_at_terminal_unchanged_reason: >-
+      d6_gate.open_findings_at_terminal stays 1 for the same reason as before: it counts open
+      findings in the CLOSED D.5 BOARD RECORD, which is immutable and is not what either advisory
+      seat reviewed. The two continuing R25 P1s are recorded here, not netted against it.
+    corrections_made_in_the_section_0_8_pass:
+      - >-
+        RFC 12.1.1 is now a CLOSED THIRTEEN-CONJUNCT predicate AD1-AD13. AD11 makes the GATE
+        enumerate the receipt corpus for deliverable_id itself, from the deliverable manifest in
+        the tree of the removal commit's PARENT, and requires SET EQUALITY with receipt_source[]
+        plus a blob_oid match per entry. AD12 requires one {condition, result, proof} record per
+        A1-A12 and makes the gate RECOMPUTE accepted and errors[] from those results, with
+        conditions[] governing over conditions_evaluated. AD13 requires each result to carry a
+        proof the gate RE-DERIVES, and treats an unrecomputable proof as unevaluated. 12.1 step 5
+        gates on the thirteen by name and adds two non-gating shapes.
+      - >-
+        D.6 rows 32 and 34 stop grepping. Both call a committed structural predicate
+        (post-board-evidence/rfc-structure.py, sha256-verified by each row's own Reproduction)
+        that parses the RFC into a fence-aware, comment-stripped section tree, binds each closure
+        signature to THE SECTION THAT DEFINES IT, and pins every AD conjunct body by sha256.
+      - >-
+        Row 30's conclusion is narrowed: insertion-only plus four pinned digests is TRUE evidence
+        about bytes; the step from there to "no invariant was re-scoped" is a reviewed human
+        reading, not a mechanical proof.
+      - >-
+        Non-vacuity is proved and re-runnable: six mutants (MUT-E through MUT-J) against both the
+        literal predicates read out of final-approval.md at 3cb660a and the new ones, and eight
+        artifacts against the AD10 and AD13 evaluators, in
+        post-board-evidence/r25b-p1-falsification.txt.
+    residual_not_fixed_and_disclosed:
+      - >-
+        AD11's enumeration is only as authoritative as the deliverable manifest it reads. An actor
+        who can edit that manifest in the removal commit's parent can shrink the corpus the gate
+        believes is complete, and this design does not verify manifest authority. NOT CLOSED.
+      - >-
+        A sha256 pin proves the reviewed bytes did not MOVE. It cannot distinguish a weakening
+        edit from a strengthening one, and there is no mechanical test in a design-only lane for
+        "this prose is not semantically weaker". NOT CLOSED; stated instead of papered over.
+      - >-
+        AD1-AD13 remain a REQUIREMENT and not a MECHANISM. This lane ships no resolver, no CLI and
+        no verification mode (N1, N2, N6), so no sentence in the RFC refuses any artifact today.
+        RFC 12.1.1 now says this in the document.
+    also_recorded_in:
+      - review-board/wave-1-evidence-rfc/final-approval.md (rows 25, 30, 32, 33, 34, 35)
+      - docs/v2/i214-evidence-location-rfc.md (section 0.8, 12.1 step 5, 12.1.1, 15/H1)
+      - review-board/wave-1-evidence-rfc/A12-post-board-disposition.md (section 12)
+      - review-board/wave-1-evidence-rfc/post-board-evidence/r25b-p1-falsification.txt
+
   routes_to_closure_row_9:
     - >-
       the MAINTAINER runs `bash scripts/verify-all.sh` at the published head, alone, on a

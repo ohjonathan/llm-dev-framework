@@ -153,3 +153,56 @@ record_cardinality:
   receipts: 6
   receipt_bearing_families: 2
   strict_p3_families_required: 3
+
+# POST-BOARD AUTHORIZED RE-REVIEW SEATS (added 2026-07-27, section-0.8 pass).
+#
+# READ THIS BLOCK AS SEPARATE FROM EVERYTHING ABOVE. `seats[]` is a snapshot of the
+# normalization DEFECT as it stood at 3daa350, and `original_per_seat_dispatch_results[]` is
+# the six-entry BOARD record that D.6 rows 26 and 27 bind (len == 6, 7 records). NEITHER is
+# edited here, and neither may be: the two advisory re-review seats below are NOT board seats,
+# carry NO receipt, and count toward NO cardinality. They are recorded here only so the
+# normalization of every seat that ever ran is in one place.
+#
+# Hashes below are recomputed AT THIS CANONICAL LOCATION over the copied bytes. For R25B every
+# sha256 the WRAPPER recorded in R25B-dispatch-result.yaml is re-verified by D.6 row 35.
+post_board_authorized_re_review_normalization:
+  - seat_worktree: wt-seat-d-r25-codex
+    grant: first maintainer grant, 2026-07-26 (one seat, advisory, non-certifying)
+    pinned_target: 02c3540
+    verdict: Request changes
+    outcome: original A12 blocker SUPERSEDED; TWO NEW P1 blockers filed; row 25 stayed FAILED
+    normalized:
+      - R25-codex-verifier.md  # sha256:3d69c3cefab5868a
+      - R25-dispatch-intent.yaml
+      - R25-dispatch-result.yaml
+      - .prompts/wave-1-evidence-rfc-r25-codex-verifier.r1.c20260727T033023Z.11817.1a357834585b488f1d1120a6ce5a1c8e.md
+      - .raw/wave-1-evidence-rfc-r25-codex-verifier.r1.c20260727T033023Z.11817.1a357834585b488f1d1120a6ce5a1c8e.raw.txt
+      - .raw/wave-1-evidence-rfc-r25-codex-verifier.r1.c20260727T033023Z.11817.1a357834585b488f1d1120a6ce5a1c8e.stderr.txt
+    disclosed_gap: >-
+      R25-dispatch-intent.yaml declares prompt_path prompts/R25-codex-verifier.prompt.md, and
+      that path was NOT normalized — only the wrapper's .prompts/<capture_id>.md copy was. The
+      bytes are the ones the wrapper hashed (prompt_sha256 in R25-dispatch-result.yaml
+      recomputes over the .prompts/ copy), so nothing is missing evidentially, but the intent's
+      declared path does not resolve at HEAD. Recorded rather than manufactured: writing a file
+      at a path that seat never wrote to would be fabrication, not normalization. R25B does not
+      repeat this — both paths exist there because the seat itself wrote both.
+  - seat_worktree: wt-seat-d-r25b-codex
+    grant: SECOND, separate maintainer grant, 2026-07-27 (one seat, advisory, non-certifying)
+    pinned_target: 3cb660abe32d6b20f8d51f1bbe39f4ad36e51995
+    verdict: Request changes
+    outcome: >-
+      BOTH assigned P1 blockers NOT CLOSED; row 25 REMAINS FAILED; the second grant is CONSUMED
+      and no further round is automatically authorized.
+    capture_id: wave-1-evidence-rfc-r25b-codex-verifier.r1.c20260727T042412Z.91163.9553594523eee49c5d8963353663bc53
+    normalized:
+      - R25B-codex-verifier.md  # sha256:849aaeb25e44638caeff33aafd7fca8b43370829e53f407322b849d744309806
+      - R25B-dispatch-intent.yaml  # sha256:22be4a3c29216e364c45ac8c1f9d86eb66177a4ea2ace3a23ea6e30cd96f7c13
+      - R25B-dispatch-result.yaml  # sha256:9d92db0fcf37c62ee99cf1762266d9c1fb2d8fdbb0475fdb066222165545050e
+      - prompts/R25B-codex-verifier.prompt.md  # sha256:b9a2b774435f66a59e631d85f51df5d9be8773a5d9f3da812b86b14a325afc42
+      - .prompts/wave-1-evidence-rfc-r25b-codex-verifier.r1.c20260727T042412Z.91163.9553594523eee49c5d8963353663bc53.md  # sha256:b9a2b774435f66a59e631d85f51df5d9be8773a5d9f3da812b86b14a325afc42
+      - .raw/wave-1-evidence-rfc-r25b-codex-verifier.r1.c20260727T042412Z.91163.9553594523eee49c5d8963353663bc53.raw.txt  # sha256:72748a99d8e17a4b91d0850e9933958a1f50ca5238d48da444ae30c15d43707b
+      - .raw/wave-1-evidence-rfc-r25b-codex-verifier.r1.c20260727T042412Z.91163.9553594523eee49c5d8963353663bc53.stderr.txt  # sha256:5240df14ac8e5baafdb8077aab618f9de55bbf8deac43eb048334d747fee4a00
+    wrapper_recorded_hashes_reverified: 5   # artifact, prompt, stdin, raw_output, stderr — D.6 row 35
+    receipt_bearing: false
+    counts_toward_cardinality: false
+    board_seat: false

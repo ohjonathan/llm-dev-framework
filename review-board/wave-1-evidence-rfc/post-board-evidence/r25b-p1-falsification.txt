@@ -1,0 +1,372 @@
+R25B SECOND AUTHORIZED TERMINAL RE-REVIEW — P1 FALSIFICATION EVIDENCE  (#214, Lane D)
+=====================================================================================
+deliverable_id : wave-1-evidence-rfc
+seat           : the SECOND maintainer-authorized advisory, NON-CERTIFYING codex verifier
+                 re-review, under a separate grant issued 2026-07-27 and scoped to ONLY
+                 the two P1 blockers the first re-review raised and the corrections made
+                 to them. Artifact: review-board/wave-1-evidence-rfc/R25B-codex-verifier.md
+pinned target  : 3cb660abe32d6b20f8d51f1bbe39f4ad36e51995
+verdict        : Request changes
+outcome        : BOTH assigned P1s NOT CLOSED
+d6 row 25      : STILL FAILED. The grant's outcome rule is explicit — if either P1 remains
+                 open, row 25 stays FAILED — and the grant authorized ONE seat, is now
+                 CONSUMED, and authorizes no further round. The corrections recorded in
+                 this file do NOT and CANNOT close the row. A THIRD seat requires a FRESH
+                 maintainer grant, which does not exist.
+d6 row 9       : STILL FAILED, independently.
+round count    : this is the FOURTH consecutive round in which a review found a real
+                 defect in the previous round's fix.
+generated_at   : 2026-07-27 (local; LLM_DEV_VERIFY_LIVE_PROBES unset)
+
+PURPOSE
+-------
+A correction that cannot fail is not evidence. This file records, for each of the two
+continuing P1s: what the seat found, what changed, and the CONSTRUCTED counterexamples
+with the pre-fix predicate ADMITTING them and the post-fix predicate REFUSING them, plus
+legitimate inputs that still pass. Nothing here is shipped code: the lane is design-only
+(N1, N2, N6). The harnesses are reference evaluators OF THE RFC's OWN STATED CONDITIONS
+and of THIS ARTIFACT's OWN ROW PREDICATES.
+
+Both harnesses are committed and re-runnable:
+  review-board/wave-1-evidence-rfc/post-board-evidence/ad13-admissibility-harness.py
+  review-board/wave-1-evidence-rfc/post-board-evidence/rfc-structure.py
+
+
+PART 1 — P1-1: THE TEN CONJUNCTS STILL ADMITTED AN ARTIFACT THAT CHECKED NOTHING
+================================================================================
+
+WHAT THE SEAT CONFIRMED WAS FIXED, AND IS NOT RELITIGATED HERE
+--------------------------------------------------------------
+The narrow all-zero bypass IS closed, on both legs, reproduced independently by the seat:
+against a real non-empty corpus the zero declarations disagree with the recomputed counts
+and AD1 refuses them; against a genuinely empty corpus AD8 refuses them; an
+`accepted: false` outcome with empty errors is refused by AD5. AD3 also genuinely refuses
+the "one real row plus fabricated sibling outcomes" shape — the seat checked and confirmed
+it. None of that is undone.
+
+THE FINDING (verbatim continuing-P1 statement from R25B-codex-verifier.md)
+-------------------------------------------------------------------------
+    RFC 12.1 step 5 and 12.1.1 must bind receipt_source.{path,blob_oid,commit_oid} to the
+    independently determined complete authoritative receipt corpus for deliverable_id, and
+    the gate must derive acceptance from condition results rather than trusting the
+    artifact's accepted, conditions_evaluated, and empty-error assertions. Otherwise a
+    self-consistent irrelevant artifact admits deletion.
+
+Two holes, both in what the ten conjuncts BELIEVED:
+
+  (i)  ATTACKER-SELECTED SOURCE. Every one of AD1-AD10 derived its counts from the
+       `receipt_source` THE ARTIFACT NAMED. Nothing bound that source to the corpus of the
+       deliverable whose legacy evidence step 6 deletes. The seat's counterexample: the
+       victim deliverable has rows to be deleted; the artifact names a real, reachable,
+       IRRELEVANT one-row receipt file; coverage 1/1 row and 1/1 slot; one unique outcome
+       for that irrelevant (run_id, slot) with accepted: true, errors: [] and
+       conditions_evaluated [A1..A12]; totals reconcile; mode literal; the publication
+       tuple names the about-to-be-authoritative publication. ALL OF AD1-AD10 EVALUATED
+       TRUE WHILE VICTIM RECEIPT ROWS CHECKED = 0.
+       AD1 and AD7 are mechanically different — AD1 compares coverage to the selected
+       source, AD7 compares totals to outcomes — but they are NOT independent authority:
+       both reconcile an attacker-coherent view without establishing that the selected
+       source is the deletion target's complete corpus.
+  (ii) A NAME IS NOT A RESULT. `conditions_evaluated` carries condition NAMES. AD6 proved
+       twelve names occur exactly once and recorded no per-condition RESULT or proof, so
+       E_CONDITION_UNEVALUATED remained launderable AT THE ARTIFACT BOUNDARY: an outcome
+       could assert all twelve names, set accepted: true and errors: [], and satisfy
+       AD5/AD6 without any condition ever having been evaluated.
+
+The seat also ruled, correctly, that the closure sentence ("no weaker predicate may admit
+step 5") is an enforceable normative requirement for a FUTURE conforming implementation but
+IS NOT A MECHANISM in a design-only lane, and cannot strengthen conjuncts that have
+source-binding and result-binding holes. That is now stated in the RFC itself, in 12.1.1's
+"the closure clause is a REQUIREMENT, not a mechanism" paragraph, rather than left implied.
+
+THE CORRECTION
+--------------
+12.1.1 is now a CLOSED THIRTEEN-CONJUNCT PREDICATE AD1-AD13. AD1-AD10 are retained, with
+AD1 and AD3 re-pointed at the AD11-bound corpus and AD5/AD6 explicitly demoted to shape
+checks. Added:
+
+  AD11  the receipt corpus is determined by the GATE, never selected by the artifact. The
+        gate enumerates it BEFORE and INDEPENDENTLY OF reading the artifact, from the
+        deliverable manifest's receipt-bearing paths resolved in the tree of
+        commit_oid_expected (the removal commit's PARENT), and requires SET EQUALITY — not
+        containment — with {e.path for e in receipt_source}, plus a blob_oid match per
+        entry and commit_oid == commit_oid_expected.
+  AD12  acceptance is DERIVED from per-condition results, never read off the artifact.
+        Every outcome carries conditions[] with exactly one {condition, result, proof}
+        record per A1-A12; the gate recomputes `accepted` as "all twelve pass" and
+        recomputes errors[] from the non-pass results, with `unevaluated` recomputing to
+        E_CONDITION_UNEVALUATED and never to a pass. conditions[] GOVERNS over
+        conditions_evaluated.
+  AD13  every condition result carries a PROOF the gate RECOMPUTES (A6's descriptor blob
+        oid, A7's provenance tuple, A10's rejected candidates, A11's sha256 and the blob it
+        was computed over, A12's origin commit and anchored slot path). An unrecomputable
+        proof is `unevaluated`, which AD12 turns into a refusal; a `pass` with no
+        recomputable proof is refused, not believed.
+
+12.1 step 5 gates on the thirteen BY NAME and adds two explicit non-gating shapes: an
+artifact that is self-consistent over a corpus IT selected, and an outcome that names
+conditions without carrying their results. The schema gains `receipt_source[]` as a LIST
+and `outcomes[].conditions[]`.
+
+RUN — AD10 (section-0.7) vs AD13 (section-0.8), EIGHT ARTIFACTS
+--------------------------------------------------------------
+$ python3 review-board/wave-1-evidence-rfc/post-board-evidence/ad13-admissibility-harness.py
+X1  THE RE-REVIEW'S COUNTEREXAMPLE: a real, reachable, IRRELEVANT one-row receipt file
+     named as receipt_source. 1/1 coverage, one unique outcome, accepted, empty errors,
+     all twelve condition NAMES, totals reconciled, literal mode, correct publication.
+     Victim receipt rows checked: 0.
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD11: receipt_source is not SET-EQUAL to the corpus the gate enumerated for deliverable_id (missing ['review-board/victim-deliverable/lifecycle-receipts.yaml'], extra ['review-board/some-other-deliverable/lifecycle-receipts.yaml'])
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X2  ALL TWELVE NAMES ASSERTED, NO RESULTS: the complete victim corpus, every outcome
+     accepted with errors: [] and conditions_evaluated A1..A12 - and no conditions[]
+     record, so nothing shows any condition was ever evaluated.
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD12: outcome 'raw_output' carries no conditions[] records - it named twelve conditions and reported none of their results
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X3  RESULTS PRESENT BUT ONE PROOF DOES NOT RECOMPUTE: every condition claims pass; the
+     gate cannot re-derive the proofs on one outcome.
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD13: outcome 'raw_output' asserts A1: pass with a proof the gate cannot recompute - treated as unevaluated
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X4  AN UNEVALUATED CONDITION LAUNDERED INTO AN ACCEPTANCE: A12 is unevaluated, yet the
+     outcome declares accepted: true with errors: [].
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD12: outcome 'raw_output' declares accepted=True; recomputed from its own condition results it is False
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X5  PARTIAL CORPUS: the deliverable's authoritative corpus is TWO receipt files; the
+     artifact declares only one and is internally perfect over it.
+     corpus the GATE enumerated      : 2 file(s), 3 rows, 4 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD11: receipt_source is not SET-EQUAL to the corpus the gate enumerated for deliverable_id (missing ['review-board/victim-deliverable/lifecycle-receipts.part2.yaml'], extra [])
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X6  A FORGED blob_oid for the right path: the corpus is set-equal, the counts are right,
+     but the declared blob is not what git reports at the removal commit's parent.
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : REFUSED AD11: review-board/victim-deliverable/lifecycle-receipts.yaml declares blob_oid 'blob-forged'; git reports 'blob-victim' at that commit
+     ==> FLIP: the ten-conjunct gate ADMITTED this; the thirteen REFUSE it
+
+X7  LEGITIMATE: the gate-enumerated corpus, complete and unique coverage, one
+     conditions[] record per A1-A12 with re-derivable proofs, all pass, totals reconciled.
+     corpus the GATE enumerated      : 1 file(s), 2 rows, 3 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : ADMITTED
+     ==> both admit (the legitimate artifact still gates)
+
+X8  LEGITIMATE over the TWO-FILE corpus: both receipt files declared, 3 rows / 4 slots.
+     corpus the GATE enumerated      : 2 file(s), 3 rows, 4 slots
+     AD10 (section-0.7, ten conjuncts)   : ADMITTED
+     AD13 (section-0.8, thirteen)        : ADMITTED
+     ==> both admit (the legitimate artifact still gates)
+
+flips demonstrated: 6 of 6 expected; cases behaving as stated: 8 of 8
+
+WHAT PART 1 DOES AND DOES NOT ESTABLISH
+---------------------------------------
+1. It establishes that six constructed artifacts the TEN-conjunct predicate ADMITTED — the
+   seat's attacker-selected-source counterexample among them — are REFUSED by the
+   thirteen, each for a NAMED conjunct, and that two legitimate artifacts still gate.
+2. It does NOT make AD1-AD13 executable. No resolver, CLI flag or verification mode is
+   shipped by this lane (N1, N2, N6). `Gate` in the harness MODELS the git-object and
+   receipt-byte reads a real gate performs; modelling them is not implementing them.
+3. It does NOT prove the thirteen are complete. Three of them were added because a review
+   found the previous ten incomplete, twice. What can honestly be said is that the two
+   named holes are closed and that AD13 moves the trust boundary from "what the artifact
+   asserts" to "what the gate can re-derive from git objects and receipt bytes".
+4. RESIDUAL, DISCLOSED. AD11's enumeration is only as authoritative as the deliverable
+   manifest it reads. If an actor can edit that manifest in the removal commit's parent,
+   they can shrink the corpus the gate believes is complete — and this design does not
+   verify manifest authority. That is the next rung down, it is NOT closed here, and it is
+   named rather than papered over. AD13 likewise assumes A1-A12 have re-derivable proofs;
+   defining each proof's exact shape is H1's implementation work, not this document's.
+
+
+PART 2 — P1-2: ROWS 32 AND 34 TESTED SUBSTRING PRESENCE
+=======================================================
+
+WHAT THE SEAT VERIFIED AS TRUE, AND IS RECORDED AS EVIDENCE RATHER THAN DROPPED
+------------------------------------------------------------------------------
+1. ROW 30's NEW FACTUAL CLAIM IS TRUE AT THIS HEAD, INDEPENDENTLY VERIFIED. The seat
+   extracted I5, 10.2, N5 and the 12.3 guarantee row from 9bd52d8 and HEAD, normalized them
+   as the row does, computed character opcodes, found only `equal` plus exactly ONE `insert`
+   per surface, confirmed each inserted run mentions `sidecar`, and RECOMPUTED all four
+   SHA-256 digests as MATCHING the row's pins:
+     87fbada9010f22fafe44f09025bda22b6f2800512d15a5f8dec719fd491aeec7
+     b72e316b45df0b2a80a82f74a7904acc63b963b89e2680c21e027a36e263877b
+     4a5041b543f030695ee4429df5a0f3889fca973f77914cee1d0e1154e8636fc0
+     bb277d768ca9bdfa4379e86cea1ad8969f8d1ccca5dc27c2cb6148aba20220a0
+2. ROW 32's RE-BASING FROM 9bd52d8 TO d2739e5 WAS RAISED, TESTED AND CLEARED. The
+   meta-orchestrator specifically directed the seat to test whether byte-identity became
+   true ONLY because the base moved past the commit that changed the bytes, which would make
+   the row a tautology and a P1. The seat checked and CLEARED it: d2739e5 is AFTER the
+   sidecar changes that row 30 separately measures from 9bd52d8; the claim row 32 now makes
+   is the NARROWER "the later 0.6 closure pass did not move those invariants"; and row 32 no
+   longer claims the broader thing. The re-base is appropriate and disclosed, not a
+   tautology.
+
+THE FINDING (verbatim continuing-P1 statement from R25B-codex-verifier.md)
+-------------------------------------------------------------------------
+    final-approval row 32 does not establish that closure definitions are operative, because
+    fenced Appendix-only signatures pass. Row 34 repeats the fragment-presence failure mode
+    and admits a direct weakening of AD1. Row 30's insertion/digest calculation is correct,
+    but its "not weakened" conclusion remains a reviewed semantic judgment rather than the
+    mechanical property the row says is load-bearing.
+
+The operative-body test defined "operative" as everything after the first
+`## 1. Status and scope`, so it INCLUDED sections 14-17 and every Appendix, and it did not
+parse Markdown structure, fences, comments, headings, or the section in which a signature is
+defined. Two mutants the seat ran:
+
+  MUT-E  remove the four closure signatures from all pre-Appendix operative definitions and
+         append them ONLY inside a fenced ```text block under the Appendices
+         -> the literal row-32 predicate returned ADMITTED=True; the invariant byte
+            comparisons still passed. Works equally with a comment or an unrelated later
+            section.
+  MUT-F  retain every AD heading and every searched fragment, and append to AD1: "However, a
+         maintainer exception MAY substitute artifact-declared totals."
+         -> row 34 ADMITTED it.
+
+The seat's conclusion, accepted here: row 34 was largely CEREMONIAL. It detected the
+disappearance of named bullets and selected phrases, could not detect a weakening sentence
+that retained its fragments, and explicitly proved no implementation enforcement. And the
+seat's deeper point is the one that governs the fix: PATCHING A SUBSTRING PREDICATE KEEPS
+FAILING THIS WAY.
+
+THE CORRECTION
+--------------
+Rows 32 and 34 stop grepping. Both now call a committed structural predicate,
+`post-board-evidence/rfc-structure.py`, which:
+
+  * parses the RFC into a real Markdown section tree that is FENCE-AWARE (a ``` or ~~~ block
+    is not prose, and a `#` line inside one is not a heading) and COMMENT-STRIPPED (an
+    `<!-- ... -->` region is not prose);
+  * defines the operative region STRUCTURALLY as the subtrees of top-level sections 1-13, so
+    section 0, sections 14-17 and EVERY Appendix are genuinely excluded rather than
+    approximately excluded by one string index;
+  * binds each closure signature to THE SPECIFIC SECTION THAT MUST DEFINE IT — `**A3-sidecar**`
+    in 8.1, `E_CONDITION_UNEVALUATED` in BOTH 8.2 and 12.1.1, and the schema id and artifact
+    path in 12.1.1 — instead of to a coarse "somewhere after section 1";
+  * for row 34, extracts each AD conjunct as a STRUCTURAL LIST ITEM inside 12.1.1's own prose
+    and PINS its whitespace-normalized body by sha256 — thirteen conjunct digests plus the
+    closure paragraph's and step 5's — so an appended exception CHANGES A DIGEST and is
+    refused rather than retained-and-ignored. A deny-list of escape-hatch vocabulary is a
+    deliberate SECOND layer, evaluated after the digests, so the digests are demonstrably the
+    load-bearing part;
+  * requires step 5 to gate on the thirteen BY NAME and to carry all four non-gating clauses.
+
+Row 32's Reproduction and row 34's Reproduction each first verify the sha256 of that script,
+so the row is bound to the exact predicate bytes it prints.
+
+RUN — SIX MUTANTS, OLD (literal, read from final-approval.md at 3cb660a) vs NEW
+------------------------------------------------------------------------------
+$ python3 review-board/wave-1-evidence-rfc/post-board-evidence/rfc-structure.py mutants
+NON-VACUITY for D.6 rows 32 and 34 (section-0.8 pass, #214 Lane D)
+
+Each mutant is applied TWICE, because a predicate can only be tested against the
+document it was written for:
+  OLD leg - the mutant applied to the REVIEWED document at 3cb660a, evaluated by the
+            row's LITERAL Reproduction command read out of final-approval.md at 3cb660a
+            and run through bash, so it cannot be paraphrased in this file's favour.
+  NEW leg - the same mutant applied to HEAD, evaluated by the structural predicate.
+A flip is OLD=ADMITTED and NEW=REFUSED.
+
+  BASELINE  unmutated HEAD, NEW row 32 -> PASS
+  BASELINE  unmutated HEAD, NEW row 34 -> PASS
+
+  MUT-E  closure signatures only inside a fenced block under the Appendices
+     OLD row 32 -> ADMITTED
+     NEW row 32 -> REFUSED   row32: closure signature '**A3-sidecar**' is not DEFINED in section 8.1's own fence-free, comment-free prose
+     OLD row 34 -> ADMITTED
+     NEW row 34 -> REFUSED   row34: conjunct body digest(s) moved for AD[12] - a conjunct was reworded, extended or weakened
+
+  MUT-F  AD1 keeps every fragment and gains a maintainer-exception sentence
+     OLD row 32 -> ADMITTED
+     NEW row 32 -> ADMITTED
+     OLD row 34 -> ADMITTED
+     NEW row 34 -> REFUSED   row34: conjunct body digest(s) moved for AD[1] - a conjunct was reworded, extended or weakened
+
+  MUT-G  closure signatures only inside an HTML comment in 12.1.1
+     OLD row 32 -> ADMITTED
+     NEW row 32 -> REFUSED   row32: closure signature '**A3-sidecar**' is not DEFINED in section 8.1's own fence-free, comment-free prose
+     OLD row 34 -> ADMITTED
+     NEW row 34 -> REFUSED   row34: conjunct body digest(s) moved for AD[12] - a conjunct was reworded, extended or weakened
+
+  MUT-H  AD11 deleted; every other conjunct and fragment retained
+     OLD row 32 -> n/a       not constructible against 3cb660a
+     NEW row 32 -> ADMITTED
+     OLD row 34 -> n/a       not constructible against 3cb660a
+     NEW row 34 -> REFUSED   row34: 12.1.1 does not define AD1..AD13 exactly once, in order, as structural list items - found [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 13]
+
+  MUT-I  the whole conjunct list moved out of 12.1.1 into a new 12.1.2
+     OLD row 32 -> ADMITTED
+     NEW row 32 -> ADMITTED
+     OLD row 34 -> ADMITTED
+     NEW row 34 -> REFUSED   row34: 12.1.1 does not define AD1..AD13 exactly once, in order, as structural list items - found []
+
+  MUT-J  E_CONDITION_UNEVALUATED defined in section 17 instead of the 8.2 taxonomy
+     OLD row 32 -> ADMITTED
+     NEW row 32 -> REFUSED   row32: closure signature 'E_CONDITION_UNEVALUATED' is not DEFINED in section 8.2's own fence-free, comment-free prose
+     OLD row 34 -> ADMITTED
+     NEW row 34 -> ADMITTED
+
+
+FLIP SUMMARY
+------------
+  MUT-E  OLD row 32 ADMITTED -> NEW row 32 REFUSED   (the seat's own mutant, verbatim)
+         OLD row 34 ADMITTED -> NEW row 34 REFUSED
+  MUT-F  OLD row 34 ADMITTED -> NEW row 34 REFUSED   (the seat's own mutant, verbatim)
+         refused by the CONJUNCT DIGEST, not by the deny-list: the digests run first
+         NEW row 32 still ADMITS MUT-F, correctly — MUT-F touches no signature and no
+         invariant surface, and row 34 is the row whose job it is
+  MUT-G  OLD rows 32 and 34 ADMITTED -> NEW rows 32 and 34 REFUSED   (added here)
+  MUT-H  OLD n/a (AD11 does not exist at 3cb660a) -> NEW row 34 REFUSED   (added here)
+  MUT-I  OLD rows 32 and 34 ADMITTED -> NEW row 34 REFUSED   (added here)
+  MUT-J  OLD rows 32 and 34 ADMITTED -> NEW row 32 REFUSED   (added here)
+
+Every mutant the old predicates admitted is refused by at least one new predicate, and the
+unmutated document passes both. The OLD leg is not paraphrased: the harness reads the row's
+Reproduction cell out of `final-approval.md` at 3cb660a and runs it through bash.
+
+WHAT PART 2 DOES AND DOES NOT ESTABLISH — INCLUDING WHAT IS NOT FIXED
+--------------------------------------------------------------------
+1. It establishes that the two bypasses the seat demonstrated, and four more constructed
+   here, are refused; and that the refusals are structural (section, fence, comment, list
+   position) or cryptographic (digest), not lexical.
+2. ROW 30's CONCLUSION IS CORRECTED RATHER THAN DEFENDED. "Insertion only" is TRUE evidence
+   about bytes and is NOT by itself a semantic non-weakening property: an appended exception
+   can weaken a prohibition without deleting a character. The four sha256 pins make the
+   current additions exact, but the step from "these four pinned strings" to "no invariant
+   was re-scoped" is A REVIEWED HUMAN READING, not a mechanical proof. Row 30 now says that
+   in the row, and no longer prints the stronger claim.
+3. NOT FIXED, AND LEFT OPEN AND DISCLOSED: a digest pin proves the reviewed bytes did not
+   MOVE. It cannot distinguish a weakening edit from a strengthening one — it refuses BOTH,
+   and a legitimate future edit must re-pin and be re-reviewed. There is no mechanical test
+   in a design-only lane for "this prose is not semantically weaker", because that requires
+   reading. The honest bound is: the conjunct text a human reviewed is the conjunct text
+   these rows enforce, byte for byte, and any change to it fails the gate until someone
+   re-reviews and re-pins.
+4. It does NOT prove any implementation enforces AD1-AD13. Row 34 says so explicitly, and
+   12.1.1 now says so too.
+
+
+PART 3 — WHAT THIS FILE DOES NOT DO
+===================================
+IT DOES NOT MOVE D.6 ROW 25. The second grant authorized ONE seat; that seat ran, returned
+`Request changes` with both P1s open, and the grant is CONSUMED. It states that no further
+round is automatically authorized. Fixing a finding is not having the fix reviewed — this
+lane has now been wrong about exactly that distinction twice, and the corrections in this
+file are offered on the same terms as the last set: as a better document, not as closure.
+
+ROW 25 IS FAILED. ROW 9 IS FAILED. `verify-d6-gate.sh` exits 1 naming both and no others.
+A THIRD seat requires a FRESH MAINTAINER GRANT that does not exist. strict-P3 remains HELD,
+#214 remains open, and merge authority remains maintainer-deferred.

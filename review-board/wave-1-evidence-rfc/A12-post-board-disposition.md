@@ -29,6 +29,22 @@ terminal_re_review:
   original_a12_blocker: superseded
   new_p1_blockers: 2
   d6_row_25: FAILED
+second_terminal_re_review:
+  grant: separate maintainer grant, 2026-07-27; one seat; scoped to the two new P1s only
+  pinned_target: 3cb660abe32d6b20f8d51f1bbe39f4ad36e51995
+  seats: 1
+  standing: advisory
+  certifying: false
+  verdict: Request changes
+  p1_1_closed: false
+  p1_2_closed: false
+  both_p1_blockers_closed: false
+  grant_consumed: true
+  further_round_authorized: false
+  third_seat_grant_exists: false
+  consecutive_rounds_finding_a_defect_in_the_previous_fix: 4
+  d6_row_25: FAILED
+  d6_row_9: FAILED
 classification: A-in-scope-design-blocker
 remedy: retraction
 ---
@@ -443,3 +459,108 @@ Also recorded in `review-board/wave-1-evidence-rfc/route-readiness.yaml`
 (`d6_gate.row_25_terminal_re_review_outcome`), in RFC §0.7, in
 `review-board/wave-1-evidence-rfc/final-approval.md` (the §0.7 pass section and rows 25–27,
 30, 32, 34), and in `post-board-evidence/r25-p1-falsification.txt`.
+
+## 12. THE SECOND AUTHORIZED SEAT RAN — BOTH P1s CAME BACK OPEN, and D.6 row 25 is STILL FAILED (added 2026-07-27, supersedes forward only)
+
+### 12.1 The second grant, and why it existed
+
+The first grant authorized **one** seat, was consumed, and stated that no further round was
+automatically authorized. The corrections at `3cb660a` therefore could not move row 25 without a
+new maintainer decision. The meta-orchestrator did not infer one: it presented three options —
+authorize another seat, record row 25 as waived-FAILED, or leave #260 unmerged — and the
+maintainer authorized another seat, **with the risk on the record** that three consecutive rounds
+had each found a real defect in the previous round's fix and a third seat plausibly finds a third.
+
+The grant, verbatim: *"One further authorized seat, reviewing only the two new P1 blockers raised
+by the first terminal re-review, and the corrections made to them."* Bounds carried verbatim into
+`R25B-dispatch-intent.yaml`: `seats_authorized: 1`, `standing: advisory`, `certifying: false`,
+`is_round_4: false`, `strict_p3_hold` unchanged (HELD), `issue_214_state: open`,
+`further_round_authorized: false`, `row_9_effect: none`. Pinned target
+`3cb660abe32d6b20f8d51f1bbe39f4ad36e51995`. The original A12 blocker was **out of scope and could
+not be relitigated as a blocker**. The outcome rule was stated before the seat ran: **if either P1
+remains open, row 25 stays FAILED.** The maintainer's own decision record is archived outside this
+branch as `docs/logs/2026-07-27_pr260-row25-second-seat-grant-shellcheck-install.md` and is
+referenced by name.
+
+### 12.2 The verdict: `Request changes`. NEITHER P1 IS CLOSED.
+
+The artifact is `review-board/wave-1-evidence-rfc/R25B-codex-verifier.md`, with dispatch intent,
+dispatch result, prompt and raw transcript normalized alongside it; D.6 row **35** recomputes all
+five sha256 values its own wrapper result records.
+
+**P1-1 is not closed.** The narrow all-zero bypass genuinely closed, and the seat reproduced both
+legs — AD1 refuses the zero declarations against a real corpus, AD8 against a genuinely empty one,
+AD5 refuses `accepted: false` with empty errors — and AD3 genuinely refuses one real row padded
+with fabricated siblings. But the seat ran the attack the ten conjuncts had no answer for: **the
+artifact selected its own source.** A real, reachable, **irrelevant** one-row receipt file named
+as `receipt_source`, with `1/1` coverage, one unique accepted outcome carrying empty errors and
+all twelve condition names, reconciling totals, the literal mode and the correct publication tuple,
+satisfied **every one of AD1–AD10 while checking zero rows of the deliverable step 6 deletes.** And
+`E_CONDITION_UNEVALUATED` was still launderable at the artifact boundary, because AD6 proves twelve
+**names** occur once each and records no per-condition **result** or proof. The seat's continuing-P1
+statement is quoted verbatim in `route-readiness.yaml` →
+`d6_gate.row_25_second_terminal_re_review_outcome.p1_1_continuing_statement_verbatim`.
+
+**P1-2 is not closed.** The operative-body test defined "operative" as everything after the first
+`## 1. Status and scope`, so it included §§14–17 and every Appendix and parsed no Markdown
+structure. **MUT-E** moved the four closure signatures into a fenced block under the Appendices and
+**row 32 admitted it**; **MUT-F** kept every AD heading and searched fragment, appended one
+maintainer-exception sentence to AD1, and **row 34 admitted it**. Row 34 was largely ceremonial.
+
+### 12.3 Two findings came back POSITIVE, and they are recorded rather than dropped
+
+- **Row 30's new factual claim is TRUE at this head, independently verified.** The seat extracted
+  all four invariant surfaces from `9bd52d8` and HEAD, normalized them as the row does, computed
+  character opcodes, found only `equal` plus exactly one `insert` per surface, confirmed each
+  inserted run mentions `sidecar`, and **recomputed all four sha256 digests as matching** the row's
+  pins.
+- **Row 32's re-base from `9bd52d8` to `d2739e5` was challenged as a tautology, tested, and
+  CLEARED.** The seat was specifically directed to check whether byte-identity became true only
+  because the base moved past the commit that changed the bytes. It did not: `d2739e5` is after
+  those sidecar changes, and the claim row 32 makes is the narrower one about the later §0.6 pass.
+  Appropriate and disclosed.
+
+Four brief checks came back **clean**: rows 26–27's corrected wording is honest;
+`open_findings_at_terminal: 1` honestly preserves the immutable D.5 board count without netting
+the two new P1s against the superseded finding; `externally_reviewed: advisory-only` is
+evidence-supported and correctly not rounded up to strict-P3; and gate integrity held at the
+reviewed head — with the seat's caveat kept, that **a passing gate total does not cure the class
+defect in rows 32 and 34**.
+
+### 12.4 What this does to row 25 — nothing, and it says so
+
+- **Row 25 is FAILED.** The grant's outcome rule is explicit and both P1s remain open.
+- **Both continuing P1s are FIXED in the §0.8 pass, and that cannot move the row.** The second
+  grant authorized one seat, that seat is **consumed**, and it states that no further round is
+  automatically authorized. **A third seat requires a fresh maintainer grant, and none exists.**
+  Fixing a finding is not having the fix reviewed — this document's §8 exists because that
+  distinction was collapsed once, and §11.3 refused it a third time. This is the **fourth
+  consecutive round** in which a review found a real defect in the previous round's fix.
+- **Row 9 is untouched and also still FAILED.**
+
+### 12.5 What was fixed, and what is left open and disclosed
+
+Fixed: RFC §12.1.1 is now a closed **thirteen**-conjunct predicate AD1–AD13, adding AD11 (the
+**gate** enumerates the receipt corpus, set-equal to `receipt_source[]`, blob-oid matched, at the
+removal commit's parent), AD12 (acceptance **recomputed** from a per-outcome `conditions[]` record
+per A1–A12, with `conditions[]` governing) and AD13 (each result carrying a proof the gate
+**re-derives**); §12.1 step 5 gates on the thirteen by name. D.6 rows 32 and 34 stop grepping and
+call a committed structural predicate whose sha256 each row verifies, with every conjunct body
+pinned. Row 30's conclusion is narrowed to what bytes can prove.
+
+**Left open and disclosed rather than papered over:** AD11's enumeration is only as authoritative
+as the deliverable manifest it reads, and this design does not verify manifest authority; a sha256
+pin proves the reviewed bytes did not **move** and cannot distinguish weakening from strengthening,
+so there is no mechanical test here for "this prose is not semantically weaker"; and AD1–AD13
+remain a **requirement**, not a **mechanism**, because this lane ships no resolver, CLI or
+verification mode (N1, N2, N6) — which RFC §12.1.1 now states in the document.
+
+`d5_verdict_preserved: true` and `round_4_run: false` both **stay true**: this seat also reviewed a
+newly pinned target under a separate grant and did not reopen the closed board.
+`externally_reviewed` stays **`advisory-only`** — two advisory seats are still not a certifying
+review, and both returned `Request changes`.
+
+Also recorded in `review-board/wave-1-evidence-rfc/route-readiness.yaml`
+(`d6_gate.row_25_second_terminal_re_review_authority` and `…_outcome`), in RFC §0.8, in
+`review-board/wave-1-evidence-rfc/final-approval.md` (rows 25, 30, 32, 33, 34, 35), and in
+`post-board-evidence/r25b-p1-falsification.txt`.

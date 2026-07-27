@@ -197,6 +197,16 @@ re_adjudication_queue:
       pinned target under maintainer authorization; a CERTIFYING re-review additionally
       requires the third route-ready non-author family this queue's gemini item covers,
       which is why that family is the blocked_family_ref here.
+      UPDATED 2026-07-27, section-0.8 pass, and the item STAYS PENDING AND BLOCKING. Revision 4 has
+      now been read by TWO maintainer-authorized ADVISORY, NON-CERTIFYING codex verifier seats,
+      under two separate one-seat grants. BOTH returned `Request changes`. The first
+      (R25-codex-verifier.md, target 02c3540) superseded the original A12 blocker and filed two new
+      P1s. The second (R25B-codex-verifier.md, target 3cb660a) found BOTH of those P1s still OPEN
+      after correction. Two advisory reads are not a certifying review, both grants are consumed,
+      no further round is automatically authorized, and the section-0.8 corrections are themselves
+      unreviewed by anyone. D.6 row 25 is FAILED. This obligation is therefore NOT discharged and
+      is not closer to discharged than it was: it still requires a NEW board on a freshly pinned
+      target, and a CERTIFYING one still requires the third route-ready non-author family.
     rerun_trigger: "maintainer authorizes a new board on a freshly pinned target carrying RFC revision 4"
     owner: "Jonathan Oh"
     priority: blocking
