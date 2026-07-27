@@ -1692,17 +1692,26 @@ fi
 # seat: strict-P3 boards are receipt-bound (scripts/verify-lifecycle.sh).
 # Both legs are asserted in examples/circuit-breaker-bound-fixture.sh.
 #
-# D.2 board correction 2 (codex, capability-probe ordering) — THIS GATE NOW
-# SITS ABOVE CLI BINARY RESOLUTION, so it precedes every LOCAL execution of
-# the provider binary as well as the provider round-trip: the `--version`
-# probe, the `claude --help` alias probe, the AGY `--help`/`--version`/`auth
-# status` probes, and the R-27 version-signature gate all run after this
-# point. Previously the gate sat immediately before invoke_cli_attempt, so
-# an exhausted seat still executed the untrusted binary locally three times
-# first. No prompt and no spend were involved, but "no local side effect
-# either" is strictly better and costs nothing: this block reads only
-# argument-derived values. The fixture proves the reorder with a SECOND
-# marker the fake CLI touches on `--version`/`--help`.
+# D.2 board correction 2 (codex, capability-probe ordering) — THE GATE PRECEDES
+# EVERY LOCAL EXECUTION OF THE PROVIDER BINARY as well as the provider
+# round-trip: the `--version` probe, the `claude --help` alias probe, the AGY
+# `--help`/`--version`/`auth status` probes, and the R-27 version-signature gate
+# all run after it. Previously the gate sat immediately before
+# invoke_cli_attempt, so an exhausted seat still executed the untrusted binary
+# locally three times first. No prompt and no spend were involved, but "no local
+# side effect either" is strictly better and costs nothing. The fixture proves
+# the reorder with a SECOND marker the fake CLI touches on `--version`/`--help`.
+#
+# ROUND-4 (P1/P2-3) REFINEMENT OF THAT ORDERING. The D.2 correction achieved it by
+# hoisting the gate ABOVE CLI binary resolution, which also put the pre-spend claim
+# above every dependency and usage refusal — so a missing binary or a wrong provider
+# stem consumed attempt budget with nothing executed. The gate transaction now sits
+# immediately before the FIRST provider binary execution instead, which keeps the
+# D.2 property in full (nothing between here and the transaction executes the
+# provider binary — `command -v`, `basename`, `realpath` and the allowlist regex do
+# not) while making a zero-provider refusal cost nothing. What remains at THIS point
+# is only the governing-manifest requirement and manifest readability; see the
+# transaction block just above `provider probe`.
 #
 # Disclosed consequence of the hoist: the gate's role token is the caller's
 # --lens, which is validated against the intent entry's `role` LATER (the
@@ -3184,8 +3193,13 @@ if [[ -n "$cb_gate_manifest" ]]; then
   # board seats accepted — you did not have to author a false manifest, you
   # could point at an unrelated TRUE one.
   #
-  # THE BINDING NOW ENFORCED, all of it pre-spend and argument/file-derived (no
-  # binary is executed, so this stays above CLI binary resolution):
+  # THE BINDING NOW ENFORCED, all of it pre-spend and argument/file-derived —
+  # ROUND-4 (P1/P2-3) correction to this note: the binding no longer sits above
+  # CLI binary resolution. It now runs immediately before the FIRST provider binary
+  # execution, so that a dependency or usage refusal cannot consume attempt budget.
+  # The property that mattered is preserved and is stronger: nothing between the
+  # start of the script and this point executes the provider binary at all, so an
+  # exhausted or unbound seat still refuses before any local execution:
   #   B1 the governing manifest MUST declare an identity (`id`, else
   #      `deliverable_id`). An anonymous manifest cannot be shown to be THIS
   #      deliverable's durable evidence, so it may not authorize its spend.
