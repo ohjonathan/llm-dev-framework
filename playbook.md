@@ -1312,9 +1312,18 @@ from three sequential runs that happened to share an id. Use
 `scripts/dispatch-wave.sh run --plan <plan.yaml> --ledger <ledger.yaml>`
 instead — it validates every child intent before the first provider call,
 starts every eligible seat before awaiting any, and authors a hash-bound
-ledger whose launch barrier is what actually proves the ordering. Then
+ledger carrying the launch barrier that makes an early-awaiting parent
+deadlock rather than pass. Then
 reconcile with `scripts/verify-dispatch-wave.sh --ledger <ledger>
 --receipts <inventory>`.
+
+**Read the two halves of that result separately.** The verifier reports
+overlap as PROVEN — receipt-bound against independently written receipts —
+and launch-all-before-await as ATTESTED, parent-authored and not
+independently witnessed, because both barrier operands come from the same
+process that decides when to fork, await and release. The barrier stops a
+conforming launcher getting the ordering wrong by accident; it does not
+stop a dishonest ledger asserting it.
 
 For **every supported manifest version at or above 1.7.0** (not just
 1.7.0 — that exact-version condition was the #246 defect),

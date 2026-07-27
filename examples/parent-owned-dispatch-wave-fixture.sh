@@ -713,6 +713,38 @@ else
   fail "legacy concurrent pass did not state the narrower scope (exit $rc)"
 fi
 
+# CASE (codex-D5-P1-2): THE WAVE DEADLINE MUST REACH A DESCENDANT, not just the child subshell.
+#
+# The seat falsified the original claim empirically: a child running `sleep 300 & wait` had its
+# subshell terminated at the deadline while the backgrounded `sleep` survived, because the subshell
+# was not a process-group leader and `kill -TERM -<pid>` addressed nothing. The child now publishes
+# the PGID of a setsid'd dispatch process and the parent signals THAT group.
+write_plan "$tmp/pdead.yaml" 2
+python3 - "$tmp/pdead.yaml" "$tmp/descendant.pid" <<'PY2'
+import sys, yaml
+plan_path, pidfile = sys.argv[1], sys.argv[2]
+d = yaml.safe_load(open(plan_path))
+d["wave_deadline_seconds"] = 2
+d["children"][0]["dispatch_command"] = f"sleep 300 & echo $! > {pidfile}; wait"
+d["children"][1]["dispatch_command"] = "sleep 0.3"
+yaml.safe_dump(d, open(plan_path, "w"), sort_keys=False, width=10000)
+PY2
+: > "$tmp/descendant.pid"
+run_wave "$tmp/pdead.yaml" "$tmp/ldead.yaml" "LLM_DEV_WAVE_CHILD_CMD=unused"
+dpid="$(tr -d '[:space:]' < "$tmp/descendant.pid" 2>/dev/null || true)"
+if [[ -z "$dpid" ]]; then
+  fail "deadline case recorded no descendant pid — assertion would be vacuous"
+elif kill -0 "$dpid" 2>/dev/null; then
+  fail "the wave deadline did NOT reach the descendant (pid $dpid survived)"
+  kill -9 "$dpid" 2>/dev/null || true
+else
+  pass "the wave deadline terminates a DESCENDANT of the dispatched child, not just its subshell"
+fi
+st="$(state_of "$tmp/ldead.yaml")"
+[[ "$st" == "partial" ]] \
+  && pass "a deadline-exceeded wave finalizes PARTIAL, never concurrent" \
+  || fail "deadline-exceeded wave finalized '$st'"
+
 # ===========================================================================
 echo "--- Part E: non-vacuity and seam containment ---"
 # ===========================================================================

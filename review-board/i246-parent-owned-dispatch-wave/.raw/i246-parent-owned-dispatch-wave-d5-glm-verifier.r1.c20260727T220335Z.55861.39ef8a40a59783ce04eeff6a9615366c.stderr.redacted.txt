@@ -1,0 +1,244 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit rev-parse HEAD
+9a4024163833bec2fb28db7fd88f3eb5d52ac49c
+[0m
+[0m$ [0mgit diff --stat
+(no output)
+[0m
+[0m$ [0mls <redacted:secret>/
+B.1-codex-peer.md
+B.1-dispatch-intent.yaml
+B.1-dispatch-result.yaml
+B.1-glm-adversarial.md
+B.1-glm-dispatch-intent.yaml
+B.1-glm-dispatch-result.yaml
+B.3-provider-limited-record.yaml
+D.2-codex-adversarial.md
+D.2-dispatch-intent.yaml
+D.2-dispatch-result.yaml
+D.2-glm-alignment.md
+D.2-glm-dispatch-intent.yaml
+D.2-glm-dispatch-result.yaml
+D.3-provider-limited-record.yaml
+D.4-fix-summary.md
+D.5-dispatch-intent.yaml
+attempt-records
+blockage-evidence
+lifecycle-receipts.yaml
+per-seat-normalization.yaml
+prompts
+reviewed-input-081e2b3.diff
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+route-readiness.yaml
+wave-events
+waves
+[0m
+[0m$ [0mls -la <redacted:secret>/ <redacted:secret>/ <redacted:secret>/ <redacted:secret>/ <redacted:secret>/
+<redacted:secret>/:
+total 64
+drwxr-xr-x@  5 Jonathan_Oh  staff    160 Jul 27 14:59 .
+drwxr-xr-x@ 34 Jonathan_Oh  staff   1088 Jul 27 15:03 ..
+-rw-r--r--@  1 Jonathan_Oh  staff  23912 Jul 27 14:59 <redacted:secret>
+-rw-r--r--@  1 Jonathan_Oh  staff   2050 Jul 27 14:59 <redacted:secret>
+-rw-r--r--@  1 Jonathan_Oh  staff   3883 Jul 27 14:59 <redacted:secret>
+
+<redacted:secret>/:
+total 8
+drwxr-xr-x@  3 Jonathan_Oh  staff    96 Jul 27 14:59 .
+drwxr-xr-x@ 34 Jonathan_Oh  staff  1088 Jul 27 15:03 ..
+-rw-r--r--@  1 Jonathan_Oh  staff  1467 Jul 27 14:59 gemini-agy-version-gated.txt
+
+<redacted:secret>/:
+total 104
+drwxr-xr-x@  8 Jonathan_Oh  staff   256 Jul 27 15:03 .
+drwxr-xr-x@ 34 Jonathan_Oh  staff  1088 Jul 27 15:03 ..
+-rw-r--r--@  1 Jonathan_Oh  staff  7730 Jul 27 14:59 B.1-codex-peer.prompt.md
+-rw-r--r--@  1 Jonathan_Oh  staff  8254 Jul 27 14:59 B.1-glm-adversarial.prompt.md
+-rw-r--r--@  1 Jonathan_Oh  staff  5443 Jul 27 14:59 D.2-codex-adversarial.prompt.md
+-rw-r--r--@  1 Jonathan_Oh  staff  6581 Jul 27 14:59 D.2-glm-alignment.prompt.md
+-rw-r--r--@  1 Jonathan_Oh  staff  5652 Jul 27 15:03 D.5-codex-verifier.prompt.md
+-rw-r--r--@  1 Jonathan_Oh  staff  5488 Jul 27 15:03 D.5-glm-verifier.prompt.md
+
+<redacted:secret>/:
+total 40
+drwxr-xr-x@  7 Jonathan_Oh  staff   224 Jul 27 14:59 .
+drwxr-xr-x@ 34 Jonathan_Oh  staff  1088 Jul 27 15:03 ..
+-rw-r--r--@  1 Jonathan_Oh  staff  3233 Jul 27 14:59 B.1-launcher.sh
+-rw-r--r--@  1 Jonathan_Oh  staff   727 Jul 27 14:59 B.1-round1-attempt1-prespend-refusal-events.txt
+-rw-r--r--@  1 Jonathan_Oh  staff   726 Jul 27 14:59 B.1-round1-concurrent-wave-events.txt
+-rw-r--r--@  1 Jonathan_Oh  staff   396 Jul 27 14:59 B.1-round1-glm-retry2-events.txt
+-rw-r--r--@  1 Jonathan_Oh  staff   397 Jul 27 14:59 B.1-round1-glm-retry3-events.txt
+
+<redacted:secret>/:
+total 112
+drwxr-xr-x@ 15 Jonathan_Oh  staff   480 Jul 27 15:03 .
+drwxr-xr-x@ 34 Jonathan_Oh  staff  1088 Jul 27 15:03 ..
+drwxr-xr-x@ 11 Jonathan_Oh  staff   352 Jul 27 14:59 .wave-run-113469237df9
+drwxr-xr-x@ 17 Jonathan_Oh  staff   544 Jul 27 14:59 .wave-run-2f6f54c53e7e
+drwxr-xr-x@ 17 Jonathan_Oh  staff   544 Jul 27 14:59 .wave-run-325156f870b8
+drwxr-xr-x@ 17 Jonathan_Oh  staff   544 Jul 27 14:59 .wave-run-c41bb1a8d678
+drwxr-xr-x@ 17 Jonathan_Oh  staff   544 Jul 27 15:03 .wave-run-eed516459b47
+-rw-r--r--@  1 Jonathan_Oh  staff  2544 Jul 27 14:59 D.2-glm-retry-plan.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  3129 Jul 27 14:59 D.2-glm-retry-sealed.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  4634 Jul 27 14:59 D.2-sealed.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  9675 Jul 27 14:59 D.2-wave-ledger.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  4271 Jul 27 14:59 D.2-wave-plan.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  4594 Jul 27 15:03 D.5-sealed.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  5933 Jul 27 15:03 D.5-wave-ledger.yaml
+-rw-r--r--@  1 Jonathan_Oh  staff  3566 Jul 27 15:03 D.5-wave-plan.yaml
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=836][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>[90m [offset=1823][0m
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log --oneline -15
+9a40241 D.5 prep (#246): declare the D.2 round, and make seat prompts target-agnostic
+e289810 D.3 + D.4 (#246): consolidation and fix record for the D.2 round
+fa55aa5 D.4 (#246) part 2: glm's P1, the capture-id defect the reconciliation itself found, and scope
+3d354d9 D.4 (#246): fix all four D.2 findings, including the overclaim at the centre of the deliverable
+57bf517 D.2 board scaffolding: retarget seat prompts and reviewed-input to the D.2 head
+8415f82 D.2 prep (#246): allocate the batch id at SEAL, and declare the round history truthfully
+dfe3317 Remove 186 stray fixture-scratch files committed by accident in 37585f7
+37585f7 Phase C (#246) part 7: the production child-dispatch path, found by dogfooding
+6f5cd7e Phase C (#246) part 6: spec revision 2, doctrine truth-fixes, and the llm-dev entry point
+53b97da Phase C (#246) part 5: checker field 11 — the concurrent-wave contract
+4b28d24 Phase C (#246) part 4: F37 supported-version policy + a CLOSED legacy pin table
+a98659c Phase C (#246) part 3: the parent-owned falsification corpus (42 assertions, real processes)
+e7a481e Phase C (#246) part 2: extend the verifier with the parent-owned tier and three new states
+522fda1 Phase C (#246) part 1: the parent-owned dispatch-wave command + closed ledger schema
+841aa34 B.1 (#246): concurrent design board — both seats Request changes, 15 blockers into Phase C
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mfor f in child.0.exit child.1.exit child.0.barrier_state child.1.barrier_state child.0.started_at child.0.ended_at child.1.started_at child.1.ended_at; do echo "=== $f ==="; cat "<redacted:secret>/$f"; done
+=== child.0.exit ===
+3
+=== child.1.exit ===
+3
+=== child.0.barrier_state ===
+released
+=== child.1.barrier_state ===
+released
+=== child.0.started_at ===
+2026-07-27T22:01:24.811388Z
+=== child.0.ended_at ===
+2026-07-27T22:01:26.835596Z
+=== child.1.started_at ===
+2026-07-27T22:01:24.905767Z
+=== child.1.ended_at ===
+2026-07-27T22:01:27.052133Z
+[0m
+[0m✗ [0mRead <redacted:secret> failed
+[91m[1mError: [0mFile not found: /<redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mgit log -1 --format='%B' e289810 && echo "=== HEAD ===" && git log -1 --format='%B' 9a40241
+D.3 + D.4 (#246): consolidation and fix record for the D.2 round
+
+D.3 records both Request-changes verdicts, the twelve preserved blockers, the dogfood defects the
+parent command found in itself, and the honest limit that the D.2 ledger does NOT reconcile against
+the receipt inventory because the capture-adoption fix landed after the board had run.
+
+D.4 documents every fix, the two accepted-with-tradeoff dispositions, the two blocking residuals,
+and the declared scope expansion that D.5 is asked to judge.
+
+Neither document certifies anything or confers authority.
+
+Refs #246
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+
+=== HEAD ===
+D.5 prep (#246): declare the D.2 round, and make seat prompts target-agnostic
+
+#228's binding check refused the D.5 launch with CB-BIND=history-divergence: the manifest declared
+the B.1 round but not D.2, while the inventory records two D.2 receipts. Same class as the refusal
+that blocked D.2's own launch, and the same honest fix — declare the round that actually ran, with
+all twelve preserved blocker ids. No provider budget was spent; the barrier reported 2/2 children
+blocked at release throughout.
+
+The D.5 seat prompts no longer hardcode the reviewed SHA. A prompt cannot be committed into the
+commit it names, which forced a two-commit dance in B.1 and D.2 and left both rounds' artifacts
+citing a stale target. The prompts now say 'the commit your worktree is pinned to; confirm with
+git rev-parse HEAD and state that SHA in your artifact', which is truthful at any head and removes
+the churn.
+
+Refs #246
+
+Co-Authored-By: Claude Opus 5 <noreply@anthropic.com>
+[0m
+[0m→ [0mRead <redacted:secret>[90m [offset=2786][0m
+[0m✱ [0mGrep "proven|PROVEN|attested|ATTESTED|not independently witnessed|not witnessed"[90m 100 matches[0m
+[0m✱ [0mGrep "RECEIPT-BOUND|PARENT-AUTHORED|not independently witnessed|ATTESTED|proven"[90m 100 matches[0m
+[0m→ [0mRead scripts/verify-dispatch-wave.sh[90m [offset=855, limit=80][0m
+[0m→ [0mRead scripts/verify-dispatch-wave.sh[90m [offset=85, limit=25][0m
+[0m→ [0mRead framework.md[90m [offset=1495, limit=60][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=3660][0m
+[0m→ [0mRead <redacted:secret>[90m [offset=4545][0m
+[0m
+[0m$ [0mrg -n 'proven|PROVEN|attested|ATTESTED|not independently witnessed|launch.*barrier.*prov|barrier.*prov' templates/02-phase-dispatch-handoff.md <redacted:secret> playbook.md 2>/dev/null | rg -iv 'provenance|approved' | head -40
+playbook.md:665:`sequencing-mirror-missing`, `sequencing-user-gate-unattested`).
+playbook.md:1315:ledger whose launch barrier is what actually proves the ordering. Then
+playbook.md:1679:<manifest>`. Self-attested D.6 PASSED (an author family assembling a
+playbook.md:1825:**Known limits (n=2 proven).** At n=2 with disjoint code surfaces and
+templates/02-phase-dispatch-handoff.md:267:`sequencing-user-gate-unattested`). Adopter evidence: company-os
+templates/02-phase-dispatch-handoff.md:572:      evidence_trust_tier:           <first-party-native|attested-third-party|self-asserted-router|legacy-unattested> | null  # S1 optional stored tier; verifier derives/clamps effective tier
+templates/02-phase-dispatch-handoff.md:573:      route_attestation_profile_id:  <profile-id> | null  # S6a optional; verifier-matched named profile for attested-third-party only
+templates/02-phase-dispatch-handoff.md:838:  `legacy-unattested` only. `serving_provider`, `execution_cli`, and
+templates/02-phase-dispatch-handoff.md:1364:The accepted S6a Neuralwatt/GLM attested tuple is deliberately narrower
+templates/02-phase-dispatch-handoff.md:1374:evidence_trust_tier: attested-third-party
+templates/02-phase-dispatch-handoff.md:1384:`evidence_trust_tier: attested-third-party` is strict-P3 eligible only
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m$ [0mrg -n 'receipts-parallel-batch-missing' examples/lifecycle-receipt-fixtures/ 2>/dev/null; echo "=== file exists? ==="; ls -la <redacted:secret> 2>/dev/null; echo "=== dispatch_batch_id in it? ==="; rg -n 'dispatch_batch_id' <redacted:secret> 2>/dev/null || echo "NO dispatch_batch_id (correct — deliberately unattested)"
+<redacted:secret>:8:# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+examples/lifecycle-receipt-fixtures/receipts-strict-happy.yaml:8:# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+examples/lifecycle-receipt-fixtures/receipts-supplemental-happy.yaml:8:# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+examples/lifecycle-receipt-fixtures/receipts-supplemental-claims-strict.yaml:8:# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+<redacted:secret>:38:lifecycle_receipt_inventory_path: receipts-parallel-batch-missing.yaml
+<redacted:secret>:8:# receipts-parallel-batch-missing.yaml is deliberately NOT attested: it exists to
+=== file exists? ===
+-rw-r--r--@ 1 Jonathan_Oh  staff  8685 Jul 27 14:59 <redacted:secret>
+=== dispatch_batch_id in it? ===
+NO dispatch_batch_id (correct — deliberately unattested)
+[0m
+[0m$ [0mgit ls-files -s scripts/dispatch-wave.sh scripts/verify-dispatch-wave.sh <redacted:secret> && echo "=== git diff ===" && git diff --stat
+100755 64e0baa67f85c15fd916f16d1c4541d1ab239480 0	<redacted:secret>
+100755 c591450d354c404047d158662d674303cd52fed9 0	scripts/dispatch-wave.sh
+100755 e70678e574197c59ef49c4c5460ada3fd2ba8a1e 0	scripts/verify-dispatch-wave.sh
+=== git diff ===
+[0m
+[0m→ [0mRead <redacted:secret>
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mhead -7 <redacted:secret> && echo "..." && tail -5 <redacted:secret> && echo "=== git diff ===" && git diff --stat
+---
+phase: D.5
+role: verifier
+family: glm
+deliverable_id: i246-parent-owned-dispatch-wave
+status: completed
+---
+...
+evidence *is* absent, and two doctrine surfaces still say "proven" of the launch discipline.
+
+## Verdict
+
+Request changes
+=== git diff ===
+[0m

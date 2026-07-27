@@ -1,0 +1,92 @@
+results:
+- dispatch_id: i246-parent-owned-dispatch-wave-d5-codex-verifier
+  capture_id: i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f
+  round: 1
+  family: codex
+  actual_executed_family: codex
+  role: verifier
+  execution_provider: codex
+  execution_cli: codex
+  resolved_executable: /opt/homebrew/bin/codex
+  resolved_executable_realpath: /opt/homebrew/Caskroom/codex/0.144.6/codex-aarch64-apple-darwin
+  cli_version: codex-cli 0.144.6
+  provider_probe_hash: sha256:a560ff1e62b63d4f161d1705f0b0ed337f602f084c3b45e15ef213478d24f2b3
+  model_id: auto
+  resolved_model: gpt-5.6-sol
+  model_probe_command: '(post-dispatch) grep -E ''^model: '' <raw_stderr> | head -1'
+  model_candidate_list:
+  - cli-config-default
+  model_selection_rule: cli-config-default+post-dispatch-banner-parse
+  model_selection_rule_version: v1.3.0
+  command_argv_redacted:
+  - codex
+  - exec
+  - --dangerously-bypass-approvals-and-sandbox
+  - --sandbox
+  - workspace-write
+  - --skip-git-repo-check
+  - '-'
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f.md
+  prompt_sha256: sha256:3ddb325ba2ed36ebbb8f40386c406bdbc1cc5edef326693bded1cf4872949fd2
+  stdin_path: review-board/i246-parent-owned-dispatch-wave/.prompts/i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f.md
+  stdin_sha256: sha256:3ddb325ba2ed36ebbb8f40386c406bdbc1cc5edef326693bded1cf4872949fd2
+  exit_code: 0
+  started_at: '2026-07-27T22:03:39Z'
+  ended_at: '2026-07-27T22:11:48Z'
+  raw_output_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f.raw.txt
+  raw_output_hash: sha256:8ebd39dba7ae17282e0d861c8dde5f453ae0763a3a476bebc6243df6074e29a9
+  stderr_path: review-board/i246-parent-owned-dispatch-wave/.raw/i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f.stderr.txt
+  stderr_hash: sha256:0737283be6c10afe9f4b010d70f66dfe03b67696bfd30cd583d7e6748c20bd7e
+  evidence_cap: direct-run
+  evidence_labels_used:
+  - direct-run
+  evidence_cap_violations: 0
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-codex-verifier.md
+  artifact_sha256: sha256:2cf0923a7a65df278b02b87cbd06e5d157504902664194a45ab205b624e43111
+  status: completed
+  dispatch_method: external-cli
+  test_mode: false
+  primary_model_requested: null
+  model_used: gpt-5.6-sol
+  fallback_candidate_chain: []
+  fallback_attempts:
+  - attempt: 1
+    mode: primary
+    model_requested: ''
+    exit_code: 0
+    started_at: '2026-07-27T22:03:39Z'
+    ended_at: '2026-07-27T22:11:44Z'
+    detected_429: false
+    stderr_tail_200: 'removed. The acceptance-evidence
+
+      +failure and three additional live defects make a terminal approval impossible.
+
+      +
+
+      +## Verdict
+
+      +
+
+      +Request changes
+
+
+      hook: Stop
+
+      hook: Stop Completed
+
+      tokens used
+
+      135,204'
+    stdout_substantive: true
+  fallback_reason: none
+  wrapper_429_classification: none
+  artifact_source: worker_file
+  artifact_write_conflict: false
+  artifact_prewrite_sha256: null
+  dispatch_batch_id: i246-parent-owned-dispatch-wave-D.5-r1-dd9fbf1f65b0
+  intent_model_restrictions:
+    family: codex
+    execution_cli: codex
+    denied_models: []
+    allowed_models: []
+    active: false

@@ -1,26 +1,26 @@
 ledger_schema_version: 1
 dispatch_waves:
-- dispatch_batch_id: i246-parent-owned-dispatch-wave-D.5-r1-eed516459b47
-  declared_execution_state: partial
+- dispatch_batch_id: i246-parent-owned-dispatch-wave-D.5-r1-dd9fbf1f65b0
+  declared_execution_state: concurrent
   deliverable_id: i246-parent-owned-dispatch-wave
   phase: D.5
   round: 1
-  reviewed_sha: e28981050db373f4752971a259569aaca1a9ad99
-  wave_seal: eed516459b47efc593b1452f736f8e639ade1082542cdbcacc92c363eacf8a3e
-  sealed_at: '2026-07-27T22:01:15.496179Z'
+  reviewed_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
+  wave_seal: dd9fbf1f65b0969d02194b89576585e3b50c43749fe62d61ad02e42aaf65e539
+  sealed_at: '2026-07-27T22:03:19.371497Z'
   parent:
     root_id:
       repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
       worktree_name: wt-i246-parent-wave
-      head_sha: e28981050db373f4752971a259569aaca1a9ad99
-    started_at: '2026-07-27T22:01:24.670833Z'
-    await_started_at: '2026-07-27T22:01:24.904788Z'
-    ended_at: '2026-07-27T22:01:28.020579Z'
+      head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
+    started_at: '2026-07-27T22:03:30.025553Z'
+    await_started_at: '2026-07-27T22:03:32.219846Z'
+    ended_at: '2026-07-27T22:13:20.350668Z'
     interrupted: false
   launch_barrier:
     enforced: true
-    release_token_path: review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-eed516459b47/release.token
-    released_at: '2026-07-27T22:01:24.939265Z'
+    release_token_path: review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-dd9fbf1f65b0/release.token
+    released_at: '2026-07-27T22:03:32.301056Z'
     children_blocked_before_release: 2
   expected_seats:
   - role: verifier
@@ -31,14 +31,14 @@ dispatch_waves:
   - role: verifier
     family: codex
     evidence_cap: direct-run
-    capture_id: i246-d5-codex-verifier
+    capture_id: i246-parent-owned-dispatch-wave-d5-codex-verifier.r1.c20260727T220334Z.55850.606fcd2e8903567a2a508b601792640f
     seat_root_id:
       repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
       worktree_name: wt-seat-i246-d5-codex
-      head_sha: e28981050db373f4752971a259569aaca1a9ad99
+      head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
     seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex
     intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex/review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
-    intent_sha256: 3413e44e7624d38268cda469406bf931b22e32e15212ad44d2490c58f4128274
+    intent_sha256: 277fa22b59f9ff4f86ba4cf01f7ffbf34d604114908cf42cc4954a79f92fb77b
     artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-codex-verifier.md
     result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
     mutex_scope: null
@@ -50,24 +50,28 @@ dispatch_waves:
       --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5
       --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
     prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex/review-board/i246-parent-owned-dispatch-wave/prompts/D.5-codex-verifier.prompt.md
-    prompt_sha256: 778bb82ece1139d22c228efc8859933f8882d213a750bbaa35b44914838f44b5
+    prompt_sha256: 3ddb325ba2ed36ebbb8f40386c406bdbc1cc5edef326693bded1cf4872949fd2
+    planned_capture_id: i246-d5-codex-verifier
     launch_seq: 0
-    launched_at: '2026-07-27T22:01:24.781845Z'
-    started_at: '2026-07-27T22:01:24.811388Z'
-    ended_at: '2026-07-27T22:01:26.835596Z'
-    exit_status: 3
-    mutex_wait_ms: 27
+    launched_at: '2026-07-27T22:03:31.370035Z'
+    started_at: '2026-07-27T22:03:39Z'
+    ended_at: '2026-07-27T22:11:48Z'
+    exit_status: 0
+    parent_observed_started_at: '2026-07-27T22:03:31.467043Z'
+    parent_observed_ended_at: '2026-07-27T22:11:54.100357Z'
+    mutex_wait_ms: 38
+    result_sha256: 4f973cc31290646e5e83ca7f9bc5097ae27fdb75c925a05205f8c141ee6db6ac
   - role: verifier
     family: glm
     evidence_cap: static-inspection
-    capture_id: i246-d5-glm-verifier
+    capture_id: i246-parent-owned-dispatch-wave-d5-glm-verifier.r1.c20260727T220335Z.55861.39ef8a40a59783ce04eeff6a9615366c
     seat_root_id:
       repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
       worktree_name: wt-seat-i246-d5-glm
-      head_sha: e28981050db373f4752971a259569aaca1a9ad99
+      head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
     seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm
     intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm/review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
-    intent_sha256: d4b3ca16dfeb2d9fdd47783d2309b3e10bada1ea4b3dc7c21947902ed42831e8
+    intent_sha256: 5529834ff2f8c91c2c299370320ce92acfbdcef4b8cb1c92b618818f73badfd4
     artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-glm-verifier.md
     result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
     mutex_scope: opencode
@@ -79,16 +83,17 @@ dispatch_waves:
       --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5
       --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
     prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm/review-board/i246-parent-owned-dispatch-wave/prompts/D.5-glm-verifier.prompt.md
-    prompt_sha256: 53467e2de58a195ff59ee79b64574c1a6c7f2835f7441cd971807e8b11bc5eba
+    prompt_sha256: 1c8d23704393581bc04e0eb06b816075ffd2272e0181dd9ebf1ce0b49e2f23f0
+    planned_capture_id: i246-d5-glm-verifier
     launch_seq: 1
-    launched_at: '2026-07-27T22:01:24.881891Z'
-    started_at: '2026-07-27T22:01:24.905767Z'
-    ended_at: '2026-07-27T22:01:27.052133Z'
-    exit_status: 3
-    mutex_wait_ms: 52
+    launched_at: '2026-07-27T22:03:32.131366Z'
+    started_at: '2026-07-27T22:03:41Z'
+    ended_at: '2026-07-27T22:13:17Z'
+    exit_status: 0
+    parent_observed_started_at: '2026-07-27T22:03:32.207342Z'
+    parent_observed_ended_at: '2026-07-27T22:13:20.239584Z'
+    mutex_wait_ms: 86
+    result_sha256: f67159a43c1d5309d6f168930998328fcfe4361cc390dfec25bf122d55dff2d1
   wave_deadline_seconds: 2400
-  prefinalization_record_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-eed516459b47/prefinalization.yaml
+  prefinalization_record_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/review-board/i246-parent-owned-dispatch-wave/waves/.wave-run-dd9fbf1f65b0/prefinalization.yaml
   manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
-  terminal_disposition_note: Requested concurrent; recorded PARTIAL because at least one child failed,
-    deadlocked or is missing evidence. Every successful sibling's artifacts are preserved — a failed child
-    must not erase them, and must not be erased to restore a concurrent claim.

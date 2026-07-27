@@ -1,12 +1,12 @@
 deliverable_id: i246-parent-owned-dispatch-wave
 phase: D.5
 round: 1
-reviewed_sha: e28981050db373f4752971a259569aaca1a9ad99
+reviewed_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
 parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
 parent_root_id:
   repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
   worktree_name: wt-i246-parent-wave
-  head_sha: e28981050db373f4752971a259569aaca1a9ad99
+  head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
 expected_seats:
 - role: verifier
   family: codex
@@ -20,10 +20,10 @@ planned_children:
   seat_root_id:
     repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
     worktree_name: wt-seat-i246-d5-codex
-    head_sha: e28981050db373f4752971a259569aaca1a9ad99
+    head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
   seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex
   intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex/review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
-  intent_sha256: 3413e44e7624d38268cda469406bf931b22e32e15212ad44d2490c58f4128274
+  intent_sha256: 277fa22b59f9ff4f86ba4cf01f7ffbf34d604114908cf42cc4954a79f92fb77b
   artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-codex-verifier.md
   result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
   mutex_scope: null
@@ -35,7 +35,7 @@ planned_children:
     --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5
     --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
   prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex/review-board/i246-parent-owned-dispatch-wave/prompts/D.5-codex-verifier.prompt.md
-  prompt_sha256: 778bb82ece1139d22c228efc8859933f8882d213a750bbaa35b44914838f44b5
+  prompt_sha256: 3ddb325ba2ed36ebbb8f40386c406bdbc1cc5edef326693bded1cf4872949fd2
 - role: verifier
   family: glm
   evidence_cap: static-inspection
@@ -43,10 +43,10 @@ planned_children:
   seat_root_id:
     repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
     worktree_name: wt-seat-i246-d5-glm
-    head_sha: e28981050db373f4752971a259569aaca1a9ad99
+    head_sha: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
   seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm
   intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm/review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
-  intent_sha256: d4b3ca16dfeb2d9fdd47783d2309b3e10bada1ea4b3dc7c21947902ed42831e8
+  intent_sha256: 5529834ff2f8c91c2c299370320ce92acfbdcef4b8cb1c92b618818f73badfd4
   artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-glm-verifier.md
   result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
   mutex_scope: opencode
@@ -58,11 +58,11 @@ planned_children:
     --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5
     --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
   prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm/review-board/i246-parent-owned-dispatch-wave/prompts/D.5-glm-verifier.prompt.md
-  prompt_sha256: 53467e2de58a195ff59ee79b64574c1a6c7f2835f7441cd971807e8b11bc5eba
+  prompt_sha256: 1c8d23704393581bc04e0eb06b816075ffd2272e0181dd9ebf1ce0b49e2f23f0
 freshness_bound_seconds: 3600
 wave_deadline_seconds: 2400
 manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
 declared_execution_state: concurrent
-sealed_at: '2026-07-27T22:01:15.496179Z'
-wave_seal: eed516459b47efc593b1452f736f8e639ade1082542cdbcacc92c363eacf8a3e
-dispatch_batch_id: i246-parent-owned-dispatch-wave-D.5-r1-eed516459b47
+sealed_at: '2026-07-27T22:03:19.371497Z'
+wave_seal: dd9fbf1f65b0969d02194b89576585e3b50c43749fe62d61ad02e42aaf65e539
+dispatch_batch_id: i246-parent-owned-dispatch-wave-D.5-r1-dd9fbf1f65b0

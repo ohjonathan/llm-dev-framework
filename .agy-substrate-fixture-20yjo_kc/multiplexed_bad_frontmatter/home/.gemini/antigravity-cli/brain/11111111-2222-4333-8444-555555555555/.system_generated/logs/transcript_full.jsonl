@@ -1,5 +1,0 @@
-{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": "I will inspect the bounded fixture surfaces."}
-{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": "I will validate the final response contract."}
-{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "tool_calls": [{"name": "view_file"}]}
-{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "tool_calls": [{"name": "list_dir"}]}
-{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "content": "---\nphase: B.1\nrole: adversarial\nfamily: gemini\ndeliverable_id: agy-substrate-fixture\nstatus: completed\nevidence_labels_used:\n  - static-inspection\n---\n# AGY transcript-final fixture verdict\n\n## Verdict\n\nApprove\n"}

@@ -1532,10 +1532,34 @@ all.** A parent may launch A, begin polling A while A is in flight, then
 launch B before A ends, and record truthful launch stamps, a complete
 launch order, and a later await stamp. Every timestamp comparison passes
 on a parent that awaited early. So the property is enforced by CONTROL
-FLOW and proven by DEADLOCK: each child blocks on a release barrier the
-parent opens only after the last fork, so an early-awaiting parent cannot
-terminate. The verifier requires the barrier to have been enforced with
-every child blocked at release; timestamps are corroborating only.
+FLOW: each child blocks on a release barrier the parent opens only after
+the last fork, so an early-awaiting parent cannot terminate.
+
+**But the barrier record is ATTESTED, not independently witnessed, and
+this distinction is load-bearing.** `launch_barrier.enforced` and
+`children_blocked_before_release` are authored by the same process that
+decides when to fork, await and release, and neither is bound into a
+child receipt. A non-conforming parent can write N barrier markers,
+declare `enforced: true`, and supply receipt-backed overlapping windows;
+the verifier cannot distinguish that from the shipped launcher. So the
+barrier makes a CONFORMING launcher unable to get the ordering wrong by
+accident — an early-awaiting parent genuinely deadlocks, which the
+fixture proves — while a dishonest ledger can still assert it.
+
+Therefore the two halves of a `concurrent` claim carry different
+strengths, and
+[`scripts/verify-dispatch-wave.sh`](scripts/verify-dispatch-wave.sh)
+prints them separately:
+
+- **overlap is PROVEN** — receipt-bound, one-to-one, per-field against
+  independently written receipts;
+- **launch-all-before-await is ATTESTED** — parent-authored, not
+  independently witnessed. Same trust class as the
+  fabricate-both-artifacts residual #259 already documented.
+
+Closing that gap needs a SECOND WRITER: each child binding its own
+barrier observation into its wrapper-written receipt. That is queued and
+is NOT implemented.
 
 Seven terminal dispositions stay mutually exclusive — `concurrent`,
 `authorized-sequential`, `one-seat-retry`, `partial`, `preflight-failed`,

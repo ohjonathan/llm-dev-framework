@@ -1,0 +1,68 @@
+manifest_version: 2.1.0
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+- claude
+artifact_root: review-board/i246-parent-owned-dispatch-wave
+deliverable_id: i246-parent-owned-dispatch-wave
+strict_p3_claim: false
+review_target_commit: 9a4024163833bec2fb28db7fd88f3eb5d52ac49c
+review_board_classification:
+  mode: i246_parent_owned_dispatch_wave_d5_terminal_advisory_provider_limited_two_family_parent_owned_dogfood
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: '#246 D.5 TERMINAL verification at 9a4024163833bec2fb28db7fd88f3eb5d52ac49c, dogfooding the
+    parent command: sealed, preflighted, launched and finalized by scripts/dispatch-wave.sh, with the
+    finalized ledger reconciled against the canonical receipt inventory by scripts/verify-dispatch-wave.sh.
+    Round 3 of a hard 3-round ceiling; there is no Round 4. gemini/AGY absent: 1.0.8 below the 1.1.1 certifying
+    gate under the standing 2026-07-17 no-upgrade ruling, and direct Gemini CLI dispatch is retired, so
+    only TWO non-author families can hold seats and the strict-P3 >=3-family quorum is structurally infeasible.
+    strict_p3_certified stays false; certification is HELD. Author family claude is excluded from every
+    seat. PER-SEAT WORKTREE ISOLATION in force: each seat has its own detached durable worktree pinned
+    to this target.'
+dispatches:
+- dispatch_id: i246-parent-owned-dispatch-wave-d5-glm-verifier
+  family: glm
+  role: verifier
+  phase: D.5
+  review_mode: verification
+  expected_provider: glm
+  expected_cli: opencode
+  expected_model: glm-5.2
+  expected_artifact: review-board/i246-parent-owned-dispatch-wave/D.5-glm-verifier.md
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.5-glm-verifier.prompt.md
+  evidence_cap: static-inspection
+  dispatch_method: external-cli
+  fallback_models: []
+  template_id: 06-review-board-verifier
+  template_version: 1.1.0
+  scope: 'TERMINAL D.5 verification of the #246 parent-owned wave at 9a40241. Verify: (1) the corrected
+    central claim - overlap RECEIPT-BOUND/proven vs launch-all-before-await ATTESTED/parent-authored/not-independently-witnessed
+    - is truthful and agrees on EVERY surface (spec, framework.md, playbook.md, templates 02/24, ledger
+    schema, manifest, fixture pass strings, commit messages); one surface still saying ''proven'' of the
+    launch discipline is P1. (2) The three D.2 P2 fixes are real: wave_deadline_seconds genuinely enforced
+    including the process-group TERM, failure outranking the retry/sequential labels, and full-receipt-content
+    pin hashing defeating the label-restoration revival. (3) THE LOAD-BEARING EVIDENCE: whether the D.5
+    parent ledger reconciles one-to-one against the canonical receipt inventory with children_blocked_before_release
+    equal to the child count - if it does not, #246''s acceptance evidence is ABSENT and Concur/Approve
+    would be wrong. (4) The DECLARED scope expansion to examples/lifecycle-receipt-fixtures/** and examples/v1_8-fallback-fixtures/**
+    with 29 fixture inventories attested - legitimate or laundering the gate''s blast radius, and is the
+    declaration adequate; confirm receipts-parallel-batch-missing.yaml is still unattested. (5) Whether
+    gating field 11 behind --require-concurrent-wave-contract is an acceptable partial weakening of #246''s
+    acceptance criterion. (6) Non-vacuity and no regression of PR #259''s 34 assertions; the three scripts
+    at mode 100755. (7) Scope and strict-P3 invariants, adopter_root.py untouched. (8) Whether the HELD
+    posture, the two blocking residuals and #246 remaining OPEN are stated everywhere they need to be.
+    Do NOT run verify-all.sh. Emit a BARE ''## Verdict'' line with exactly one canonical word.'
+  status: pending
+  serving_provider: neuralwatt
+  wire_protocol: openai-compatible
+  opencode_provider_id: neuralwatt
+  opencode_model_ref: neuralwatt/glm-5.2
+  opencode_base_url_env: NEURALWATT_BASE_URL
+  opencode_api_key_env: NEURALWATT_API_KEY
+  endpoint_origin_label: neuralwatt
+  evidence_trust_tier: attested-third-party
+  route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+  advisory_only: false

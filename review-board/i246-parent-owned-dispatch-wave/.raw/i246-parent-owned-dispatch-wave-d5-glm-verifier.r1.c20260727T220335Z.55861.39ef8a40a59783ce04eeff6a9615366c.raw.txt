@@ -1,0 +1,27 @@
+I'll begin my terminal verification. First, let me confirm the pinned commit and gather the structure.
+HEAD confirmed: `9a4024163833bec2fb28db7fd88f3eb5d52ac49c`. Now let me read the key artifacts in parallel.
+Let me continue reading the diff and gather other key artifacts in parallel.
+Let me continue reading the diff and gather the ledger schema, manifest, and D.5 wave ledger in parallel.
+The D.5 ledger shows `partial` with both children `exit_status: 3`, and `lifecycle-receipts.yaml` has NO D.5 receipts. This is critical. Let me investigate the wave run directory and gather the remaining surfaces.
+Let me read the wave run internals and the dispatch result, plus the ledger schema and manifest.
+Both children exited 3; no D.5-dispatch-result.yaml; no D.5 receipts. Now let me check the critical doc surfaces for false claims, and the ledger schema's `wave_seal` description (my D.2 P1).
+My D.2 P1 (the `wave_seal` description) is now truthful — it states the deferral, names the residual as OPEN, points at R2-7. Good. Now let me check the remaining surfaces for the "proven vs attested" distinction and read the rest of the diff.
+Let me search for "proven" vs "attested" language across all the critical surfaces, and check the remaining doc surfaces.
+Let me read the verifier's output strings in detail, and the framework.md F37 section in context.
+The verifier output is correct — it separates overlap "(RECEIPT-BOUND, proven)" from launch discipline "ATTESTED... PARENT-AUTHORED, not independently witnessed." But framework.md F37 says "the property is... proven by DEADLOCK" without the attested caveat. Let me check the remaining surfaces: playbook.md, templates/02, templates/24, and the rest of the diff.
+Let me read the remaining diff sections for playbook.md, templates/02, and templates/24.
+Let me check templates/02, templates/24, and the playbook for "proven" language about the launch discipline, and verify the D.5-dispatch-intent.
+Let me verify the file modes and check git diff is empty, then write my artifact.
+I now have all the evidence I need. The D.5 wave is `partial` with both children exit 3, no D.5 receipts exist, and the reconciliation does not hold. Two doctrine surfaces say "proven"/"proves" of the launch discipline without the attested caveat. Let me write my terminal verdict.
+Let me verify my artifact's format and that `git diff --stat` remains empty.
+Artifact written and verified. The first seven lines match the required frontmatter exactly, `git diff --stat` is empty (no tracked file modified), and the file ends with a bare `## Verdict` line.
+
+**Terminal verdict: Request changes.**
+
+Two P1s found:
+
+1. **P1-1 — The D.5 wave is `partial` and the reconciliation does not hold.** Both children exited 3 within ~2 seconds of launch. `lifecycle-receipts.yaml` contains zero D.5 receipts — the declared capture ids (`i246-d5-codex-verifier`, `i246-d5-glm-verifier`) match nothing. Gate G-dogfood-1's verification command would not exit 0. The load-bearing acceptance evidence for #246 is absent, exactly as D.3 and D.4 warned: "if D.5 does not reconcile, #246's load-bearing acceptance evidence is absent."
+
+2. **P1-2 — Two doctrine surfaces say "proven"/"proves" of the launch discipline.** `framework.md:1534-1535` says "the property is… proven by DEADLOCK" and `playbook.md:1315` says "whose launch barrier is what actually proves the ordering" — neither includes the attested-not-witnessed caveat that the verifier output, the spec R3-1, the D.3/D.4 records, and the ledger schema all correctly state.
+
+What was verified as fixed: my D.2 P1 (the `wave_seal` schema description), all four B.1 P1s, the scope expansion (adequate, `receipts-parallel-batch-missing.yaml` still unattested), field 11 behind its flag (acceptable as disclosed), and all D.2 P2 fixes.

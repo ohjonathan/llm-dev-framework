@@ -12,8 +12,9 @@ summary: >-
   normalized intent digests recorded before launch, a parent living OUTSIDE every external-seat
   root that reads those intents by explicit path, one closed hash-bound parent ledger, and an
   all-or-nothing preflight that completes before the first provider or local-probe marker. It
-  also adds the launch-all-before-await proof that nothing in the repository can currently
-  express, and replaces the F37 exact-version condition (manifest_version == "1.7.0", which
+  also adds a launch-all-before-await CONTROL-FLOW mechanism that nothing in the repository can
+  currently express — attested by the parent rather than independently witnessed, which the
+  verifier states explicitly rather than calling it proof (D.2 codex-D2-P1-1) — and replaces the F37 exact-version condition (manifest_version == "1.7.0", which
   covers 1 of 19 supported versions) with a supported-version policy.
   This is a NEW deliverable with a fresh lifecycle and a fresh three-round ceiling. It is NOT
   Round 4 of wave-1-dispatch-controls, does not reopen PR #259's board, and does not rewrite or
@@ -506,7 +507,7 @@ advisory_falsification:
 smoke_checks:
   - phase: "C"
     checks:
-      - name: "#246 parent-owned dispatch-wave fixture — real child processes, deterministic markers: launch-all-before-await proven on a 3-child parent-launched wave, all-or-nothing preflight refusal before every provider/local-probe marker, post-preflight intent mutation/substitution/deletion/symlink detection, partial + crashed-parent preservation without a completed-concurrent claim, and same-substrate mutex serializing only the constrained children"
+      - name: "#246 parent-owned dispatch-wave fixture — real child processes, deterministic markers: launch-all-before-await enforced by a release barrier on a 3-child parent-launched wave (an early-awaiting parent deadlocks; the barrier record itself is parent-attested, not independently witnessed), all-or-nothing preflight refusal before every provider/local-probe marker, post-preflight intent mutation/substitution/deletion/symlink detection, partial + crashed-parent preservation without a completed-concurrent claim, and same-substrate mutex serializing only the constrained children"
         command: "bash examples/parent-owned-dispatch-wave-fixture.sh"
         expect: "exit-0"
       - name: "#246 pre-existing dispatch-wave receipt-bound concurrency fixture still passes unchanged (PR #259 coverage is extended, never weakened)"
@@ -527,7 +528,7 @@ gate_prerequisites:
     description: >-
       The parent-owned dispatch-wave fixture passes at the reviewed head. It runs REAL child
       processes with deterministic markers — it does not prove concurrency by feeding a handcrafted
-      passing ledger to the verifier. It proves launch-all-before-await on a parent-launched
+      passing ledger to the verifier. It exercises the launch-all-before-await barrier on a parent-launched
       three-child wave, an all-or-nothing preflight refusal that lands before every provider AND
       local-probe marker, detection of intent mutation/substitution/deletion/symlink replacement
       after preflight, that a crashed parent and a partially failed wave preserve artifacts without

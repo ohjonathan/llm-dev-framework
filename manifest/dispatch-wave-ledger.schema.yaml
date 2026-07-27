@@ -29,12 +29,14 @@ definitions:
 
   tz_aware_timestamp:
     description: >-
-      RFC3339 with an explicit offset AND sub-second precision. Sub-second is required, not
-      cosmetic: verify-dispatch-wave.sh refuses a concurrent claim whose child windows are
-      byte-identical (the non-advancing-clock refusal), and whole-second stamps collide routinely
-      on fast local waves.
+      RFC3339 with an explicit offset. Sub-second precision is STRONGLY preferred and is what the
+      parent emits, because verify-dispatch-wave.sh refuses a concurrent claim whose child windows
+      are byte-identical (the non-advancing-clock refusal) and whole-second stamps collide
+      routinely on fast local waves. It is not mandatory, because the child windows are ADOPTED
+      from wrapper-written receipts and the wrapper emits whole seconds; a wave whose adopted
+      windows collide is refused by that check rather than by this pattern.
     type: string
-    pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}\.[0-9]+(Z|[+-][0-9]{2}:[0-9]{2})$'
+    pattern: '^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?(Z|[+-][0-9]{2}:[0-9]{2})$'
 
   sha256_hex:
     type: string
@@ -190,6 +192,16 @@ definitions:
           completed-concurrent claim, but nothing required this field, so a crashed child recorded
           as 0 — or omitting it — certified `concurrent`.
         type: integer
+      parent_observed_started_at:
+        description: >-
+          The parent's own observation of when the child PROCESS started — wider than the provider
+          call because it includes barrier wait, mutex acquisition and wrapper startup. Retained for
+          transparency; started_at itself carries the WRAPPER's provider window, which is the
+          independent evidence the reconciliation compares against.
+        $ref: "#/definitions/tz_aware_timestamp"
+      parent_observed_ended_at:
+        description: The parent's own observation of when the child process ended. See above.
+        $ref: "#/definitions/tz_aware_timestamp"
       mutex_wait_ms: {type: integer, minimum: 0}
       failure_reason: {type: string, minLength: 1}
 
@@ -220,7 +232,8 @@ definitions:
 
   launch_barrier:
     description: >-
-      THE CONTROL-FLOW PROOF of launch-all-before-await, and the reason this deliverable does not
+      THE CONTROL-FLOW MECHANISM for launch-all-before-await — attested by the parent, NOT
+      independently witnessed (see the closing note below) — and the reason this deliverable does not
       rest on parent-authored timestamps for its central property.
 
       B.1 codex-P1-1 showed the timestamp predicate cannot exclude an early await: a parent may

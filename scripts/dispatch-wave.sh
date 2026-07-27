@@ -762,10 +762,32 @@ print(int((p('$mwait_end')-p('$mwait_start')).total_seconds()*1000))" > "$rundir
       # applies under --test-mode (guarded at the top of this script) and never overrides a
       # sealed command in production.
       if [[ -n "$dcmd" ]]; then
+        # PROCESS-GROUP LEADER, so the wave deadline can actually reach descendants.
+        #
+        # codex-D5-P1-2 proved the previous claim false by empirical test: the backgrounded subshell
+        # was NOT a process-group leader, so `kill -TERM -"$pid"` had no group to address and the
+        # fallback signalled only the subshell. A `sleep 300` descendant survived the deadline. D.4
+        # claimed such a descendant "goes too"; it did not.
+        #
+        # os.setsid() makes this child a session and process-group leader before exec, so the
+        # negative-PID signal below reaches the whole group. python3 is already a hard dependency, and
+        # setsid(1) is not portable to macOS.
         LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
         LLM_DEV_WAVE_CHILD_FAMILY="$family" LLM_DEV_WAVE_CHILD_CAPTURE="$cap" \
         LLM_DEV_WAVE_CHILD_INTENT="$ipath" LLM_DEV_WAVE_RUNDIR="$rundir" \
-          bash -c "$dcmd"
+          python3 -c 'import os,sys
+try:
+    os.setsid()
+except OSError:
+    pass
+os.execvp("bash", ["bash", "-c", sys.argv[1]])' "$dcmd" &
+        dpid=$!
+        # The setsid'd process IS its own process-group leader, so its PID is the PGID. Publish it so
+        # the parent's deadline path can signal the GROUP. Recording the backgrounded subshell's PID
+        # instead was the residual half of codex-D5-P1-2: the subshell is not a group leader, so the
+        # negative-PID signal addressed nothing and a descendant survived.
+        echo "$dpid" > "$rundir/child.$i.pgid"
+        wait "$dpid"
         rc=$?
       elif [[ -n "${LLM_DEV_WAVE_CHILD_CMD:-}" ]]; then
         LLM_DEV_WAVE_CHILD_INDEX="$i" LLM_DEV_WAVE_CHILD_ROLE="$role" \
@@ -836,8 +858,19 @@ print(int((yaml.safe_load(open('$sealed_doc')) or {}).get('wave_deadline_seconds
       k=0
       while [[ $k -lt $n ]]; do
         if kill -0 "${PIDS[$k]}" 2>/dev/null; then
-          # Signal the child's whole process group so a descendant holding descriptors goes too.
-          kill -TERM -"${PIDS[$k]}" 2>/dev/null || kill -TERM "${PIDS[$k]}" 2>/dev/null || true
+          # Signal the PUBLISHED process GROUP (the setsid'd dispatch process, which is its own group
+          # leader) so descendants holding descriptors are reached. Then the subshell itself. TERM
+          # first, KILL after a grace second for anything that ignores TERM.
+          cpgid="$(cat "$rundir/child.$k.pgid" 2>/dev/null || true)"
+          if [[ -n "$cpgid" ]]; then
+            kill -TERM -"$cpgid" 2>/dev/null || kill -TERM "$cpgid" 2>/dev/null || true
+          fi
+          kill -TERM "${PIDS[$k]}" 2>/dev/null || true
+          sleep 1
+          if [[ -n "$cpgid" ]]; then
+            kill -KILL -"$cpgid" 2>/dev/null || kill -KILL "$cpgid" 2>/dev/null || true
+          fi
+          kill -KILL "${PIDS[$k]}" 2>/dev/null || true
           [[ -f "$rundir/child.$k.exit" ]] || echo "99" > "$rundir/child.$k.exit"
           [[ -f "$rundir/child.$k.ended_at" ]] || stamp > "$rundir/child.$k.ended_at"
           echo "wave-deadline-exceeded" > "$rundir/child.$k.failure_reason"
@@ -968,6 +1001,38 @@ for i, c in enumerate(kids):
     entry["started_at"] = started
     entry["ended_at"] = ended
     entry["exit_status"] = ex if ex is not None else -1
+    # ADOPT THE WRAPPER'S PROVIDER WINDOW, for the same reason as the capture id — and AFTER the
+    # run-dir assignments above, because those set started_at/ended_at and an earlier adoption was
+    # silently clobbered by them.
+    #
+    # Found by the D.5 reconciliation. The parent observes when the CHILD PROCESS started and ended,
+    # which includes barrier wait, mutex acquisition and wrapper startup, so it is strictly WIDER
+    # than the provider call. The receipt records the PROVIDER CALL window. Those measure different
+    # things, and the per-field agreement check inherited from #259 requires equality — so a
+    # truthful parent-owned wave failed reconciliation by ~8 seconds at the start.
+    #
+    # The receipt is the INDEPENDENT evidence, so the ledger adopts the wrapper's window and keeps
+    # the parent's own observation under parent_observed_*. That is also strictly better evidence:
+    # the overlap proof then rests on wrapper-written timestamps rather than the parent's own, which
+    # is the direction every other fix in this deliverable moved.
+    if os.path.isfile(rp_abs_cap):
+        try:
+            with open(rp_abs_cap) as _f2:
+                _rdoc2 = yaml.safe_load(_f2) or {}
+            _cap = (entry.get("capture_id") or "").strip()
+            for _r in (_rdoc2.get("results") or []):
+                if not isinstance(_r, dict):
+                    continue
+                if (_r.get("capture_id") or "").strip() != _cap:
+                    continue
+                for _fld in ("started_at", "ended_at"):
+                    _v = _r.get(_fld)
+                    if _v:
+                        entry[f"parent_observed_{_fld}"] = entry.get(_fld)
+                        entry[_fld] = _v if isinstance(_v, str) else str(_v)
+                break
+        except (OSError, yaml.YAMLError):
+            pass
     mw = rd("mutex_wait_ms", i, int)
     if mw is not None:
         entry["mutex_wait_ms"] = mw
