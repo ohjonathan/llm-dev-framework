@@ -9,7 +9,7 @@ status: completed
 # D.2 alignment review — `i246-parent-owned-dispatch-wave` (IMPLEMENTATION)
 
 Family `glm`, lens **alignment**, `evidence_cap: static-inspection`.
-Reviewed target **`dfe331777922ed0cbd2dd75a0ca650f74c162b4e`** (immutable).
+Reviewed target **`8415f820ac6af17cf25710bee3aa03828fe70342`** (immutable).
 Base `e6f914bb80c3666e9f0211f7498766068fd3ea50`.
 
 ### CRITICAL — the first seven lines of your output file
@@ -32,8 +32,8 @@ was demanded, what was built, and what the tree CLAIMS was built is your target.
 
 ## Reviewed input
 
-`review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff`
-— sha256 `577dc7b57700dbb0b9708411a16d93849edc44bf9a6d5684e7e9b7abdc702684`, 17 files, +4260/-22.
+`review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff`
+— sha256 `37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26`, 17 files, +4260/-22.
 
 Read in this order: `docs/specs/i246-parent-owned-dispatch-wave-spec.md` § "Revision 2" (what the
 author says changed), then `review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml`

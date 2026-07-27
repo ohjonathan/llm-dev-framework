@@ -2088,10 +2088,10 @@ index 0000000..6d2f1bf
 +      terminal_disposition_note: {type: string, minLength: 1}
 diff --git a/manifests/i246-parent-owned-dispatch-wave.yaml b/manifests/i246-parent-owned-dispatch-wave.yaml
 new file mode 100644
-index 0000000..f61b0e9
+index 0000000..8e716bd
 --- /dev/null
 +++ b/manifests/i246-parent-owned-dispatch-wave.yaml
-@@ -0,0 +1,479 @@
+@@ -0,0 +1,514 @@
 +manifest_version: "2.1.0"
 +id: i246-parent-owned-dispatch-wave
 +slug: i246-parent-owned-dispatch-wave
@@ -2285,6 +2285,41 @@ index 0000000..f61b0e9
 +    assignments:
 +      codex: "verifier"
 +      glm: "verifier"
++
++# ---------------------------------------------------------------------------
++# ROUND HISTORY. Declared because #228's P1-A binding check reconciles this against the
++# append-only receipt inventory and REFUSES to authorize spend when the manifest under-reports
++# what durable evidence proves happened (CB-BIND=history-divergence). It fired on this
++# deliverable's own D.2 launch — 0 declared rounds against 1 recorded B.1 attempt — and cost no
++# provider call, which is the guard working exactly as designed.
++#
++# Entries are PHASE-ONLY, which is the correct shape here: one round of a phase covers both of its
++# sibling seats, because a 2-seat round is one review cycle rather than two, and B4 counts a
++# phase-only entry as covering every (role, family) in that phase.
++#
++# preserved_blocker_ids are the findings each round left OPEN when it closed. B.1 left fifteen;
++# every one was accepted rather than argued down, and the dispositions are recorded in
++# review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml and in the
++# specification's "Revision 2" section.
++review_rounds:
++  - phase: "B.1"
++    round: 1
++    preserved_blocker_ids:
++      - codex-B1-P1-1
++      - codex-B1-P1-2
++      - codex-B1-P2-1
++      - codex-B1-P2-2
++      - codex-B1-P2-3
++      - codex-B1-P2-4
++      - glm-B1-P1-1
++      - glm-B1-P1-2
++      - glm-B1-P1-3
++      - glm-B1-P2-1
++      - glm-B1-P2-2
++      - glm-B1-P2-3
++      - glm-B1-P3-1
++      - glm-B1-P3-2
++      - glm-B1-A2-P1-1
 +
 +fallback_evidence_mode: "provider_limited_fallback"
 +
@@ -2694,10 +2729,10 @@ index 2a927fb..0892d24 100755
  exit 1
 diff --git a/scripts/dispatch-wave.sh b/scripts/dispatch-wave.sh
 new file mode 100644
-index 0000000..82cdfa5
+index 0000000..4594a25
 --- /dev/null
 +++ b/scripts/dispatch-wave.sh
-@@ -0,0 +1,973 @@
+@@ -0,0 +1,1007 @@
 +#!/usr/bin/env bash
 +# dispatch-wave.sh — the parent-owned dispatch-wave operation (V2-I246 / #246).
 +#
@@ -3087,6 +3122,23 @@ index 0000000..82cdfa5
 +# hash). Child integrity rides on intent_sha256, which is raw-bytes.
 +sealed_doc["wave_seal"] = sha256_bytes(canon(sealed_doc))
 +
++# THE BATCH ID IS ALLOCATED HERE, AT SEAL — not at finalize.
++#
++# Found by dogfooding this command on its own D.2 round. The first version allocated it at
++# finalize, but children run during LAUNCH, before finalize exists. So no child ever received the
++# parent-allocated id: each fell back to the wrapper's per-invocation auto nonce, and the
++# parent-allocated / child-attested binding that the whole two-phase design rests on was simply
++# absent. The spec said "allocate, then launch with --dispatch-batch-id"; the code allocated after
++# launching.
++#
++# Deriving it from wave_seal is deliberate: the seal already covers the child set, the reviewed
++# SHA and sealed_at, so the id is unique per wave, deterministic, reproducible from the sealed
++# document, and — critically — available BEFORE the first provider call.
++sealed_doc["dispatch_batch_id"] = (
++    f"{sealed_doc['deliverable_id']}-{sealed_doc['phase']}-r{sealed_doc['round']}-"
++    f"{sealed_doc['wave_seal'][:12]}"
++)
++
 +with open(out_path, "w") as f:
 +    yaml.safe_dump(sealed_doc, f, sort_keys=False, width=100, allow_unicode=True)
 +print(f"dispatch-wave: SEALED {len(planned)} child(ren) — wave_seal={sealed_doc['wave_seal'][:16]}… -> {out_path}")
@@ -3107,7 +3159,11 @@ index 0000000..82cdfa5
 +
 +# (0) THE SEAL ITSELF. Recompute over the document with wave_seal removed.
 +claimed = doc["wave_seal"]
-+probe = {k: v for k, v in doc.items() if k != "wave_seal"}
++# EXCLUDE BOTH DERIVED FIELDS. wave_seal cannot contain its own hash, and dispatch_batch_id is
++# derived FROM wave_seal, so including either in the probe makes the seal unverifiable. Adding the
++# batch id at seal without excluding it here is what broke 26 fixture assertions at once.
++_DERIVED = ("wave_seal", "dispatch_batch_id")
++probe = {k: v for k, v in doc.items() if k not in _DERIVED}
 +if sha256_bytes(canon(probe)) != claimed:
 +    die(64, "wave-seal-mismatch",
 +        "the sealed document does not match its own wave_seal",
@@ -3300,6 +3356,18 @@ index 0000000..82cdfa5
 +import yaml,sys
 +print(len((yaml.safe_load(open('$sealed_doc')) or {}).get('planned_children') or []))")"
 +  [[ "$n" -ge 1 ]] || { echo "dispatch-wave: sealed document has no children" >&2; exit 1; }
++
++  # The parent-allocated batch id, read from the sealed document and exported to every child so
++  # each seat's receipt carries the PARENT's id rather than its own auto nonce. This is what makes
++  # the id parent-allocated and child-attested rather than self-declared on either side.
++  local batch_id; batch_id="$(python3 -c "
++import yaml
++print((yaml.safe_load(open('$sealed_doc')) or {}).get('dispatch_batch_id') or '')")"
++  if [[ -z "$batch_id" ]]; then
++    echo "dispatch-wave: sealed document carries no dispatch_batch_id — reseal with a current dispatch-wave.sh" >&2
++    return 1
++  fi
++  export LLM_DEV_WAVE_BATCH_ID="$batch_id"
 +
 +  local parent_started; parent_started="$(stamp)"
 +
@@ -3510,7 +3578,7 @@ index 0000000..82cdfa5
 +
 +# ANTI-DRIFT: recompute the seal, and re-verify every intent's RAW BYTES from disk. This is the
 +# check that catches mutation, substitution, deletion and symlink replacement after preflight.
-+probe = {k: v for k, v in doc.items() if k != "wave_seal"}
++probe = {k: v for k, v in doc.items() if k not in ("wave_seal", "dispatch_batch_id")}
 +if sha256_bytes(canon(probe)) != doc.get("wave_seal"):
 +    die(3, "wave-seal-mismatch", "the sealed document changed between seal and finalize")
 +for i, c in enumerate(kids):
@@ -3606,7 +3674,8 @@ index 0000000..82cdfa5
 +            "NOT partial and never concurrent.")
 +
 +wave = {
-+    "dispatch_batch_id": str(doc.get("dispatch_batch_id") or f"{doc['deliverable_id']}-{doc['phase']}-r{doc['round']}-{doc['wave_seal'][:12]}"),
++    # Read from the sealed document; the id was allocated at seal so children could receive it.
++    "dispatch_batch_id": str(doc.get("dispatch_batch_id") or ""),
 +    "declared_execution_state": state,
 +    "deliverable_id": doc["deliverable_id"],
 +    "phase": doc["phase"],

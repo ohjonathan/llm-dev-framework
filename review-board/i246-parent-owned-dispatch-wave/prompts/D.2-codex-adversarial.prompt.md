@@ -1,7 +1,7 @@
 # D.2 adversarial review — `i246-parent-owned-dispatch-wave` (IMPLEMENTATION)
 
 Family `codex`, lens **adversarial**, `evidence_cap: direct-run`.
-Reviewed target **`dfe331777922ed0cbd2dd75a0ca650f74c162b4e`** (immutable).
+Reviewed target **`8415f820ac6af17cf25710bee3aa03828fe70342`** (immutable).
 Base `e6f914bb80c3666e9f0211f7498766068fd3ea50`.
 
 You reviewed the **design** at B.1 as the peer seat and returned Request changes with two P1s. This
@@ -10,8 +10,8 @@ fixes are incomplete or wrong.
 
 ## Reviewed input
 
-`review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-dfe331777922ed0cbd2dd75a0ca650f74c162b4e.diff`
-— sha256 `577dc7b57700dbb0b9708411a16d93849edc44bf9a6d5684e7e9b7abdc702684`, 17 files,
+`review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff`
+— sha256 `37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26`, 17 files,
 +4260/-22. Read `docs/specs/i246-parent-owned-dispatch-wave-spec.md` **§ "Revision 2"** first: it
 records what changed and, deliberately, what was NOT done.
 
@@ -76,7 +76,7 @@ assertion that cannot fail. Two of its assertions were vacuous in an earlier dra
 
 - You hold `direct-run`. You may run `bash examples/parent-owned-dispatch-wave-fixture.sh` and
   `bash examples/dispatch-wave-fixture.sh`. **Do NOT run `scripts/verify-all.sh`** (slow).
-- **Restore the worktree so `git diff dfe331777922ed0cbd2dd75a0ca650f74c162b4e` is empty before your
+- **Restore the worktree so `git diff 8415f820ac6af17cf25710bee3aa03828fe70342` is empty before your
   verdict is accepted.**
 - Severity: P1 = ships a false concurrency claim, breaks containment, weakens strict-P3, or lets a
   degenerate input certify. P2 = real but bounded. P3 = nit. Do not inflate.
