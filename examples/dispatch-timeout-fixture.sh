@@ -30,6 +30,11 @@
 #      H1 EPERM on a group we own that is still ALIVE -> needs-an-operator note;
 #      H2 EPERM on the final SIGKILL after our leader exited -> exhausted-group
 #      note (macOS returns EPERM, not ESRCH, for a zombie-only group).
+#   I. Positive control for the A/E survivor sentinel: a descendant that setsid()s
+#      out of the process group genuinely outlives the group TERM+KILL and IS
+#      still reported. Keeps A/E load-bearing rather than merely quiet — see the
+#      survivor-probe block below for why the old sentinel produced false
+#      `survivor=YES` reports under load.
 
 set -uo pipefail
 
@@ -47,6 +52,46 @@ if ! python3 -c "import yaml" >/dev/null 2>&1; then
   echo "dispatch-timeout-fixture: SKIP (python3 pyyaml missing)"
   exit 0
 fi
+
+# ---- Provable survivor probe (cases A, E and the I positive control) ----
+# Cases A/E assert that no descendant outlives the process-group kill. The old
+# sentinel could not prove that, and reported survivors that did not exist: with
+# `( sleep N; write sentinel ) &`, bash 3.2 has its foreground `sleep` killed by
+# the group SIGTERM, treats the command as COMPLETED, and runs the NEXT command in
+# the list — a builtin needing no fork — before honouring its own deferred
+# terminating signal. Measured: the sentinel appeared +0.001s after the group
+# SIGTERM (a real survivor of `sleep 4` needs +3.2s) while `ps` showed the group
+# already reduced from 4 members to only the helper's own zombie leader. That is a
+# false `survivor=YES`, and it is what made cases A and E flake under load.
+#
+# This probe closes it two independent ways:
+#   1. It is a SINGLE exec'd python3 process, not a shell, so there is no "next
+#      command" for a deferred signal to let slip through.
+#   2. The write is gated on MONOTONIC elapsed time inside that process, so even a
+#      short-circuited sleep cannot satisfy it.
+# It stays load-BEARING: a descendant that really outlives the kill still writes.
+# With LLM_DEV_FIXTURE_SURVIVOR_ESCAPE=1 the probe calls setsid() and leaves the
+# process group, becoming a genuine survivor the group kill cannot reach — that is
+# the positive control (case I) and the non-vacuity switch for cases A/E.
+probe="$tmp/survivor-probe.py"
+cat >"$probe" <<'PY'
+import os
+import sys
+import time
+
+if os.environ.get("LLM_DEV_FIXTURE_SURVIVOR_ESCAPE") == "1":
+    os.setsid()  # leave the child's process group: a REAL survivor
+
+seconds = float(sys.argv[1])
+sentinel = sys.argv[2]
+start = time.monotonic()
+time.sleep(seconds)
+elapsed = time.monotonic() - start
+# Only a process that actually lived out its sleep may claim survival.
+if elapsed >= seconds - 0.25:
+    with open(sentinel, "a", encoding="utf-8") as fh:
+        fh.write("survivor after %.3fs\n" % elapsed)
+PY
 
 # Build a throwaway adopter repo (intent + prompt + a fake `claude` whose real
 # dispatch body is $1). The probe surfaces (--version/--help) always return fast
@@ -99,8 +144,10 @@ run_dispatch() {
 
 # ---- Case A: SIGTERM-sensitive descendant — killed; truthful timeout report ----
 repoA="$tmp/A"
-make_repo "$repoA" '( sleep 3; printf "grandchild survived\n" >> "$LLM_DEV_TIMEOUT_MARKER" ) &
-sleep 30'
+# Background SIMPLE command: bash fork+execs the probe directly, so the group
+# contains no shell that could write the sentinel on a deferred signal.
+make_repo "$repoA" "python3 '$probe' 3 \"\$LLM_DEV_TIMEOUT_MARKER\" &
+sleep 30"
 markerA="$tmp/A.marker"
 set +e; run_dispatch "$repoA" "$markerA" --timeout 1s > "$tmp/A.out" 2>&1; rcA=$?; set -e
 sleep 4
@@ -172,7 +219,7 @@ surv_e="$tmp/E.surv"
 mk_e="$tmp/E.marker"
 cat >"$tmp/E.child.sh" <<SH
 #!/usr/bin/env bash
-( sleep 6; echo survived > "$surv_e" ) &
+python3 '$probe' 6 '$surv_e' &
 sleep 60
 SH
 chmod +x "$tmp/E.child.sh"
@@ -394,6 +441,34 @@ h_case 1 all SIGTERM 'genuine permission failure'
 # H2: real SIGTERM, then EPERM on the final SIGKILL once our leader has exited
 # -> the benign exhausted-group classification, still recorded (never swallowed).
 h_case 2 kill-only SIGKILL 'no signalable member left'
+
+# ---- Case I: positive control — the A/E survivor sentinel still FIRES ----
+# Cases A and E assert "no descendant outlived the group kill". That assertion is
+# only load-bearing if the sentinel can still be written when one genuinely does,
+# so prove it with the very same probe: LLM_DEV_FIXTURE_SURVIVOR_ESCAPE=1 makes it
+# setsid() out of the child's process group before sleeping, so neither the group
+# SIGTERM nor the group SIGKILL can reach it. The sentinel MUST appear. If this
+# case ever fails, the hardened sentinel has gone blind and A/E are vacuous.
+surv_i="$tmp/I.surv"
+cat >"$tmp/I.child.sh" <<SH
+#!/usr/bin/env bash
+python3 '$probe' 2 '$surv_i' &
+sleep 30
+SH
+chmod +x "$tmp/I.child.sh"
+set +e
+LLM_DEV_FIXTURE_SURVIVOR_ESCAPE=1 python3 "$pt" --timeout-seconds 1 \
+  --stdout "$tmp/I.out" --stderr "$tmp/I.err" --marker "$tmp/I.marker" \
+  -- "$tmp/I.child.sh" >/dev/null 2>&1
+rcI=$?
+set -e
+sleep 4   # the escaped probe writes at ~2s, then exits on its own (nothing leaks)
+if [[ "$rcI" -eq 124 && -e "$surv_i" ]]; then
+  echo "  PASS I positive control: setsid-escaped descendant IS still detected ($(tr -d '\n' < "$surv_i"))"
+else
+  echo "  FAIL I positive control: a real escaped survivor was NOT detected (rc=$rcI want 124, sentinel=$([ -e "$surv_i" ] && echo present || echo MISSING)); cases A/E are vacuous"
+  failures=$((failures+1))
+fi
 
 if [[ "$failures" -ne 0 ]]; then
   echo "dispatch-timeout-fixture: FAIL ($failures assertion(s) failed)"
