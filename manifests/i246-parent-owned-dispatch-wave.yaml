@@ -192,6 +192,41 @@ model_assignments:
       codex: "verifier"
       glm: "verifier"
 
+# ---------------------------------------------------------------------------
+# ROUND HISTORY. Declared because #228's P1-A binding check reconciles this against the
+# append-only receipt inventory and REFUSES to authorize spend when the manifest under-reports
+# what durable evidence proves happened (CB-BIND=history-divergence). It fired on this
+# deliverable's own D.2 launch — 0 declared rounds against 1 recorded B.1 attempt — and cost no
+# provider call, which is the guard working exactly as designed.
+#
+# Entries are PHASE-ONLY, which is the correct shape here: one round of a phase covers both of its
+# sibling seats, because a 2-seat round is one review cycle rather than two, and B4 counts a
+# phase-only entry as covering every (role, family) in that phase.
+#
+# preserved_blocker_ids are the findings each round left OPEN when it closed. B.1 left fifteen;
+# every one was accepted rather than argued down, and the dispositions are recorded in
+# review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml and in the
+# specification's "Revision 2" section.
+review_rounds:
+  - phase: "B.1"
+    round: 1
+    preserved_blocker_ids:
+      - codex-B1-P1-1
+      - codex-B1-P1-2
+      - codex-B1-P2-1
+      - codex-B1-P2-2
+      - codex-B1-P2-3
+      - codex-B1-P2-4
+      - glm-B1-P1-1
+      - glm-B1-P1-2
+      - glm-B1-P1-3
+      - glm-B1-P2-1
+      - glm-B1-P2-2
+      - glm-B1-P2-3
+      - glm-B1-P3-1
+      - glm-B1-P3-2
+      - glm-B1-A2-P1-1
+
 fallback_evidence_mode: "provider_limited_fallback"
 
 harness_blocked_families:

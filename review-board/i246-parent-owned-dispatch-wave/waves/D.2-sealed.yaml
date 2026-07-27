@@ -1,0 +1,66 @@
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: D.2
+round: 2
+reviewed_sha: dfe331777922ed0cbd2dd75a0ca650f74c162b4e
+parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+parent_root_id:
+  repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
+  worktree_name: wt-i246-parent-wave
+  head_sha: dfe331777922ed0cbd2dd75a0ca650f74c162b4e
+expected_seats:
+- role: adversarial
+  family: codex
+- role: alignment
+  family: glm
+planned_children:
+- role: adversarial
+  family: codex
+  evidence_cap: direct-run
+  capture_id: i246-d2-codex-adversarial
+  seat_root_id:
+    repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
+    worktree_name: wt-seat-i246-d2-codex
+    head_sha: dfe331777922ed0cbd2dd75a0ca650f74c162b4e
+  intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+  intent_sha256: dea470b87fa3ea7f82d9d38ac25ce118c8e4a61ba6a952a0f09b8ac76448c374
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+  result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  mutex_scope: null
+  dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex && bash scripts/dispatch-family-review.sh
+    --family codex --lens adversarial --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+    --model auto  --dispatch-id i246-parent-owned-dispatch-wave-d2-codex-adversarial --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+    --intent-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml --result-file
+    review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml
+    --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2
+    --round 2 --template-id 05-review-board-adversarial --template-version 1.1.0 --dispatch-batch-id $LLM_DEV_WAVE_BATCH_ID
+  prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex/review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+  prompt_sha256: b650cf96eda1c9e41938b2514b7ffd1cc2d2a420c0f526241f51d1779a4e5236
+- role: alignment
+  family: glm
+  evidence_cap: static-inspection
+  capture_id: i246-d2-glm-alignment
+  seat_root_id:
+    repo_id: cb7224402335d3b7f4031ba96d1cfd75e681e65b554ea12515c84e14be35529c
+    worktree_name: wt-seat-i246-d2-glm
+    head_sha: dfe331777922ed0cbd2dd75a0ca650f74c162b4e
+  intent_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+  intent_sha256: 9a31bc64760a00144286e8399dac60383ec4006d760d1dfa7b7ec61d85fd51a4
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+  result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+  mutex_scope: opencode
+  dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm && bash scripts/dispatch-family-review.sh
+    --family glm --lens alignment --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+    --model glm-5.2 --expected-cli opencode --dispatch-id i246-parent-owned-dispatch-wave-d2-glm-alignment
+    --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+    --result-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml
+    --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2
+    --round 2 --template-id 05-review-board-alignment --template-version 1.1.0 --dispatch-batch-id $LLM_DEV_WAVE_BATCH_ID
+  prompt_path: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm/review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+  prompt_sha256: 7c9e9dc96b935e416f6035fd5daf55b02ef1ba2ac91edc0f4c2f05fac3e8afc7
+freshness_bound_seconds: 3600
+wave_deadline_seconds: 1800
+manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
+declared_execution_state: concurrent
+sealed_at: '2026-07-27T21:22:25.440251Z'
+wave_seal: c41bb1a8d6784c6a831dcec2ffa5a56dc933d68d4b03e5ff4394eaa9a123eae0
+dispatch_batch_id: i246-parent-owned-dispatch-wave-D.2-r2-c41bb1a8d678

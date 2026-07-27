@@ -1,0 +1,41 @@
+# D.2 wave plan — DOGFOODING scripts/dispatch-wave.sh on this deliverable's own board.
+#
+# This is the load-bearing acceptance evidence for #246: the parent command seals every child
+# intent before any provider call, preflights the whole wave all-or-nothing, launches every
+# eligible seat before awaiting any (enforced by the release barrier, not by timestamps), and
+# authors one hash-bound ledger that verify-dispatch-wave.sh then adjudicates against the
+# canonical receipt inventory.
+#
+# dispatch_command is SEALED per child. It is the input that actually spends provider budget, so
+# leaving it unsealed would bind every input except that one.
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: D.2
+round: 2
+reviewed_sha: dfe331777922ed0cbd2dd75a0ca650f74c162b4e
+parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+declared_execution_state: concurrent
+manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
+wave_deadline_seconds: 1800
+children:
+  - role: adversarial
+    family: codex
+    evidence_cap: direct-run
+    capture_id: i246-d2-codex-adversarial
+    seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex
+    intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+    prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md
+    artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+    result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+    mutex_scope: null
+    dispatch_command: "cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-codex && bash scripts/dispatch-family-review.sh --family codex --lens adversarial --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-codex-adversarial.prompt.md --model auto  --dispatch-id i246-parent-owned-dispatch-wave-d2-codex-adversarial --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2 --round 2 --template-id 05-review-board-adversarial --template-version 1.1.0 --dispatch-batch-id $LLM_DEV_WAVE_BATCH_ID"
+  - role: alignment
+    family: glm
+    evidence_cap: static-inspection
+    capture_id: i246-d2-glm-alignment
+    seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm
+    intent_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml
+    prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md
+    artifact_path: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+    result_path: review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml
+    mutex_scope: opencode
+    dispatch_command: "cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d2-glm && bash scripts/dispatch-family-review.sh --family glm --lens alignment --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.2-glm-alignment.prompt.md --model glm-5.2 --expected-cli opencode --dispatch-id i246-parent-owned-dispatch-wave-d2-glm-alignment --artifact-path review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.2-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.2 --round 2 --template-id 05-review-board-alignment --template-version 1.1.0 --dispatch-batch-id $LLM_DEV_WAVE_BATCH_ID"

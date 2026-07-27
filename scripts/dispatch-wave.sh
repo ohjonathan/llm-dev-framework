@@ -387,6 +387,23 @@ if plan.get("sequential_authorization"):
 # hash). Child integrity rides on intent_sha256, which is raw-bytes.
 sealed_doc["wave_seal"] = sha256_bytes(canon(sealed_doc))
 
+# THE BATCH ID IS ALLOCATED HERE, AT SEAL — not at finalize.
+#
+# Found by dogfooding this command on its own D.2 round. The first version allocated it at
+# finalize, but children run during LAUNCH, before finalize exists. So no child ever received the
+# parent-allocated id: each fell back to the wrapper's per-invocation auto nonce, and the
+# parent-allocated / child-attested binding that the whole two-phase design rests on was simply
+# absent. The spec said "allocate, then launch with --dispatch-batch-id"; the code allocated after
+# launching.
+#
+# Deriving it from wave_seal is deliberate: the seal already covers the child set, the reviewed
+# SHA and sealed_at, so the id is unique per wave, deterministic, reproducible from the sealed
+# document, and — critically — available BEFORE the first provider call.
+sealed_doc["dispatch_batch_id"] = (
+    f"{sealed_doc['deliverable_id']}-{sealed_doc['phase']}-r{sealed_doc['round']}-"
+    f"{sealed_doc['wave_seal'][:12]}"
+)
+
 with open(out_path, "w") as f:
     yaml.safe_dump(sealed_doc, f, sort_keys=False, width=100, allow_unicode=True)
 print(f"dispatch-wave: SEALED {len(planned)} child(ren) — wave_seal={sealed_doc['wave_seal'][:16]}… -> {out_path}")
@@ -407,7 +424,11 @@ for k in ("wave_seal", "planned_children", "parent_root", "parent_root_id", "rev
 
 # (0) THE SEAL ITSELF. Recompute over the document with wave_seal removed.
 claimed = doc["wave_seal"]
-probe = {k: v for k, v in doc.items() if k != "wave_seal"}
+# EXCLUDE BOTH DERIVED FIELDS. wave_seal cannot contain its own hash, and dispatch_batch_id is
+# derived FROM wave_seal, so including either in the probe makes the seal unverifiable. Adding the
+# batch id at seal without excluding it here is what broke 26 fixture assertions at once.
+_DERIVED = ("wave_seal", "dispatch_batch_id")
+probe = {k: v for k, v in doc.items() if k not in _DERIVED}
 if sha256_bytes(canon(probe)) != claimed:
     die(64, "wave-seal-mismatch",
         "the sealed document does not match its own wave_seal",
@@ -600,6 +621,18 @@ print((yaml.safe_load(open('$sealed_doc')) or {}).get('wave_seal','nosea')[:12])
 import yaml,sys
 print(len((yaml.safe_load(open('$sealed_doc')) or {}).get('planned_children') or []))")"
   [[ "$n" -ge 1 ]] || { echo "dispatch-wave: sealed document has no children" >&2; exit 1; }
+
+  # The parent-allocated batch id, read from the sealed document and exported to every child so
+  # each seat's receipt carries the PARENT's id rather than its own auto nonce. This is what makes
+  # the id parent-allocated and child-attested rather than self-declared on either side.
+  local batch_id; batch_id="$(python3 -c "
+import yaml
+print((yaml.safe_load(open('$sealed_doc')) or {}).get('dispatch_batch_id') or '')")"
+  if [[ -z "$batch_id" ]]; then
+    echo "dispatch-wave: sealed document carries no dispatch_batch_id — reseal with a current dispatch-wave.sh" >&2
+    return 1
+  fi
+  export LLM_DEV_WAVE_BATCH_ID="$batch_id"
 
   local parent_started; parent_started="$(stamp)"
 
@@ -810,7 +843,7 @@ if not kids:
 
 # ANTI-DRIFT: recompute the seal, and re-verify every intent's RAW BYTES from disk. This is the
 # check that catches mutation, substitution, deletion and symlink replacement after preflight.
-probe = {k: v for k, v in doc.items() if k != "wave_seal"}
+probe = {k: v for k, v in doc.items() if k not in ("wave_seal", "dispatch_batch_id")}
 if sha256_bytes(canon(probe)) != doc.get("wave_seal"):
     die(3, "wave-seal-mismatch", "the sealed document changed between seal and finalize")
 for i, c in enumerate(kids):
@@ -906,7 +939,8 @@ elif state == "parent-interrupted":
             "NOT partial and never concurrent.")
 
 wave = {
-    "dispatch_batch_id": str(doc.get("dispatch_batch_id") or f"{doc['deliverable_id']}-{doc['phase']}-r{doc['round']}-{doc['wave_seal'][:12]}"),
+    # Read from the sealed document; the id was allocated at seal so children could receive it.
+    "dispatch_batch_id": str(doc.get("dispatch_batch_id") or ""),
     "declared_execution_state": state,
     "deliverable_id": doc["deliverable_id"],
     "phase": doc["phase"],
