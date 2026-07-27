@@ -277,9 +277,19 @@ historical_receipt_gaps:
       estimated: verify-lifecycle.sh --mode strict-p3 was run across every manifest at >= 1.7.0 and
       exactly these five emit F37-info across seven sibling phases in total. Their real dispatch
       ordering is genuinely unknown — the receipts carry neither a dispatch_batch_id nor a
-      sequential_dispatch_caveat — so the honest disposition is to LABEL them unattested. They are
-      not retro-attested (that would fabricate ordering evidence), and they are not exempted by
-      manifest version (that would re-create the exact-version defect #246 item C exists to remove).
+      sequential_dispatch_caveat — so the honest disposition is to LABEL them unattested.
+      MECHANISM CORRECTED AFTER B.1 (codex-B1-P1-2, P1). The original plan was to have
+      verify-lifecycle.sh recognize THIS field as the F37 disposition. The board showed that is an
+      unrestricted opt-out: nothing proves an entry is historical, so any manifest could add
+      accepted-non-blocking-debt with free-form closure text and escape the gate. This field
+      therefore has ZERO GATE EFFECT and is pure disclosure. Suppression lives in a closed,
+      content-hash-bound, non-self-asserted pin table inside scripts/verify-lifecycle.sh: a manifest
+      cannot add itself, only a reviewable code change can, and re-dispatching a pinned phase
+      invalidates the pin (f37-legacy-pin-stale) rather than inheriting it. Pinned phases report
+      F37-legacy-unattested and can never satisfy a concurrent-wave requirement, strict-P3
+      completion, or a D.5/D.6 gate. The five manifests themselves are NOT edited: the labeling is
+      mechanical in the verifier, so touching five unrelated historical deliverables would be churn
+      with no evidentiary benefit.
     disposition: "accepted-non-blocking-debt"
     strict_p3_certified: false
     owner: "Jonathan Oh"
@@ -317,6 +327,29 @@ re_adjudication_queue:
       i246-parent-owned-dispatch-wave --phase B.1 --seat gemini:adversarial ... ; repeat for D.2
       (alignment) and D.5 (verifier), then re-run bash scripts/verify-lifecycle.sh
       manifests/i246-parent-owned-dispatch-wave.yaml --mode strict-p3
+    status: pending
+
+  - id: ra-i246-toctou-child-attests-seal-deferred
+    artifact_under_judgment: docs/specs/i246-parent-owned-dispatch-wave-spec.md
+    blocked_family_ref: gemini
+    reason: >-
+      B.1 glm-P3-1/P2-4 established that the wave seal is a SNAPSHOT, not a watch: a
+      swap-and-restore of a child intent between launch and finalize defeats it without full
+      fabrication, so the spec's original forgery-cost claim was overstated for that path. The
+      planned mitigation — each child re-verifying its own intent digest at read time and binding it
+      into its receipt, so a second independent writer attests the consumed bytes — is NOT
+      IMPLEMENTED. Implementing it means editing scripts/dispatch-family-review.sh, a 379 KB
+      production wrapper governing every dispatch in the repository, to narrow one already-disclosed
+      residual. That was judged disproportionate risk for this slice and is recorded here rather
+      than left in prose so it cannot be mistaken for done. The residual is OPEN.
+    rerun_trigger: >-
+      "A slice scoped to the dispatch wrapper adds child-side intent re-verification and binds the
+      consumed digest into the receipt"
+    owner: "Jonathan Oh"
+    priority: high
+    expected_rerun_command: >-
+      After the wrapper records the child-attested seal: bash examples/parent-owned-dispatch-wave-fixture.sh
+      must gain a swap-and-restore case that FAILS, proving the snapshot gap is closed.
     status: pending
 
   - id: ra-i246-b1-cannot-dogfood-parent-command

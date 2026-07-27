@@ -189,6 +189,63 @@ reason about sibling state without reading the sibling's manifest.
 When `sibling_deliverable_ids[]` is empty or absent, this section
 is omitted from the preamble entirely.
 
+## Lifecycle concurrency / fan-in matrix (V2-I246 / #246)
+
+The desired shape is **parallel fan-out inside an independent wave, followed by
+deterministic fan-in before the next dependent stage**. Concurrency is not a
+performance preference here: a wave that is claimed concurrent and ran
+sequentially is a false evidence claim, which is why the claim is now
+mechanically adjudicated rather than labelled.
+
+### Fan OUT — launch every eligible seat before awaiting any
+
+| Stage | Seats that fan out concurrently |
+|---|---|
+| `-A.proposal` | the proposal-review lenses |
+| `-A.triage` | peer, alignment and adversarial lenses |
+| `B.1` | all non-author engineering reviewers, plus the separate Product seat when `user_facing: true` |
+| `B.2` | same composition as B.1, when B.2 is declared |
+| `D.2` | all non-author engineering reviewers, plus Product when required |
+| `D.5` | every declared non-author verifier seat |
+| Cross-deliverable Phase C | independent slices only, and only when the four-axis disjointness and dedicated-worktree rules pass |
+
+For the strict-P3 receipt surface the mechanically governed sibling phases are
+**B.1, B.2, D.2 and multi-verifier D.5**. Pre-A waves get the same orchestrator
+instruction even though they are not strict-P3 receipt phases.
+
+### Fan IN — dependent boundaries that must NOT be parallelized
+
+| Boundary | Why it serializes |
+|---|---|
+| A spec authoring -> B review | B reviews a frozen artifact |
+| B sibling wave -> `B.3` consolidation | consolidation reads every sibling verdict |
+| approved spec -> `C` | implementation follows the reviewed design |
+| `D.2` -> `D.3` | consolidation reads every D.2 verdict |
+| `D.3` -> `D.4` | fixes answer preserved blockers |
+| fixed target frozen -> `D.5` | verification needs an immutable target |
+| terminal `D.5` -> post-board falsification | falsification attacks the terminal head |
+| post-board adjudication -> `D.6` | D.6 records an adjudicated state |
+| dependency / merge order across deliverables | existing ordering rules |
+
+### The substrate mutex, and its limit
+
+A bounded mutex may serialize seats sharing **one constrained substrate** (for
+example several OpenCode/GLM calls). It MUST NOT prevent unrelated Codex,
+AGY/Gemini, Claude or other independently runnable seats from starting. It is
+acquired **inside the child, after launch** — never by the parent before
+forking, because a parent holding the lock before backgrounding would serialize
+the *launch* and destroy the property the wave exists to establish. In the usual
+one-GLM-per-wave composition the mutex is never contended.
+
+### What is never sufficient as a concurrency claim
+
+A shared `dispatch_batch_id`; matching `(deliverable, phase, round)` labels;
+overlapping prose in a verdict artifact; or a parent's own `launched_at` and
+`await_started_at` stamps alone. A parent may launch A, poll A while in flight,
+then launch B before A ends and satisfy every timestamp comparison. The
+load-bearing evidence is the launch barrier recorded by
+`scripts/dispatch-wave.sh` and adjudicated by `scripts/verify-dispatch-wave.sh`.
+
 ## Code-first sequencing context (v1.11.0+)
 
 When the dispatching deliverable's manifest declares
@@ -934,10 +991,23 @@ records the id on both `dispatch-result.yaml` and (when
 `--append-receipt`) the lifecycle receipt; `verify-lifecycle.sh
 --mode strict-p3` for v1.7.0 manifests requires either a shared batch
 id across all sibling receipts OR an explicit
-`sequential_dispatch_caveat` on every one. v1.10.3 wrapper receipts
-auto-fill a deterministic batch id for B.1/B.2/D.2/D.5 sibling phases
-when neither explicit flag is present, but operators should still pass
-a human-readable batch id for real parallel waves.
+`sequential_dispatch_caveat` on every one. **DOCS-TRUTH CORRECTION (V2-I246 / #246).** v1.10.3 receipts used to
+auto-fill a *deterministic* batch id `auto-<deliverable>-<phase>-round-<n>`
+for B.1/B.2/D.2/D.5 when neither flag was present. That id was
+**byte-identical across separate sequential invocations**, so two
+independent sequential runs collided on one batch id and falsely
+satisfied this very attestation. PR #259 replaced it with a
+**per-invocation wave nonce**, so an auto id can no longer link separate
+invocations. Only an explicit parent-supplied `--dispatch-batch-id` links
+true siblings.
+
+**Use the canonical parent command.** `scripts/dispatch-wave.sh`
+(`seal` -> `preflight` -> `launch` -> `finalize`) allocates the shared batch
+id, validates every child intent before the first provider call, starts
+every eligible seat before awaiting any, and authors one hash-bound
+wave ledger that `scripts/verify-dispatch-wave.sh` adjudicates. Prefer it
+over hand-assembled background shell commands: a hand-assembled wave can
+prove overlap at best, never launch-all-before-await.
 
 ### GPT (Codex substrate) final-message contract (F36, v1.7.0)
 

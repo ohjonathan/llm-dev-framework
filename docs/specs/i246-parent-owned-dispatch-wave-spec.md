@@ -568,3 +568,149 @@ Honesty about what this does **not** make unforgeable:
 5. **Two of three families.** Everything here is advisory. strict-P3 is HELD.
 
 These belong in the B.1 review's attack surface, not hidden from it.
+
+---
+
+# Revision 2 — corrections applied after the B.1 board (2026-07-27)
+
+Both B.1 seats returned **Request changes**. Six P1s and nine P2/P3s were raised; **every one was
+accepted**. This section records what changed, so a reader comparing revision 1 against the
+implementation is not left inferring it. The reviewed target for B.1 was
+`5f6122dd03551cb4c2135e1efda9e998fcfa2e77`; consolidation is in
+`review-board/i246-parent-owned-dispatch-wave/B.3-provider-limited-record.yaml`.
+
+## R2-1 — §6.2 is replaced: launch-before-await is a control-flow property, not a predicate
+
+**codex-B1-P1-1.** Revision 1 proved the property with `max(child.launched_at) <
+parent.await_started_at`. That predicate only proves the parent *recorded* an await stamp after its
+launch stamps. The seat's counterexample: launch A; begin polling A while A is in flight; launch B
+before A ends. Truthful `launched_at` values, a complete `launch_seq`, an `await_started_at` after
+B's launch — **every conjunct passes on a parent that awaited early.**
+
+The property is now enforced structurally and proven by **deadlock**. Each child writes its start
+marker and then blocks on a release token. The parent forks every child in a loop containing no
+await-capable operation, stamps `await_started_at`, releases, and only then waits once. A parent
+that awaits before launching every child cannot terminate: the child it waits on never finishes,
+because release comes only after the last fork.
+
+The verifier requires `launch_barrier.enforced` literally true and
+`children_blocked_before_release == N`. A parent that released early shows fewer blocked children
+than it launched — the observable signature no timestamp comparison can produce. **Timestamps are
+now corroborating; the barrier is the proof.** Measured: the conforming 3-child wave reports 3/3
+blocked; the violating parent reports 2/3, burns the barrier timeout, and finalizes `partial`.
+
+Also narrowed, per both seats: preflight completes before any **dispatch child, provider binary or
+wrapper capability probe** — not before any OS child process, since preflight itself runs `git`.
+Revision 1 overclaimed.
+
+## R2-2 — `historical_receipt_gaps` gets ZERO gate effect
+
+**codex-B1-P1-2.** Revision 1 §8.3 proposed recognizing the manifest's own
+`historical_receipt_gaps` as the disposition for a failing F37 phase. That is an unrestricted
+opt-out: nothing proves an entry is historical or pre-feature, so any manifest could add
+`disposition: accepted-non-blocking-debt` with free-form text and escape the gate.
+`strict_p3_certified: false` describes the gap *item*, not the surrounding lifecycle verdict. I was
+pleased with that reuse; the seat was right that it was an exemption wearing a disclosure label.
+
+Suppression now lives in a **closed, content-hash-bound, non-self-asserted pin table inside
+`scripts/verify-lifecycle.sh`** — already in the frozen allowlist, so no scope widening. A manifest
+cannot add itself; only a reviewable code change can. Each of the 7 entries pins the sha256 of the
+sibling receipt identities in that phase, so re-dispatching **invalidates** the pin
+(`f37-legacy-pin-stale`) rather than inheriting it. Pinned phases report `F37-legacy-unattested` and
+can never satisfy a concurrent-wave requirement, strict-P3 completion, or a D.5/D.6 gate.
+
+Proven structurally rather than asserted: the only two mentions of `historical_receipt_gaps` inside
+the F37 code region are comments. The gate cannot consult a field it never reads.
+
+## R2-3 — `intent_sha256` covers RAW FILE BYTES
+
+**glm-B1-P1-2, the most consequential finding of the round.** Revision 1 §3.1 digested exactly
+eleven fields, so `prompt_path`, `expected_cli`, `expected_model`, `expected_provider`,
+`review_mode`, `dispatch_method` and `status` were unprotected. A post-seal `prompt_path` swap
+recomputed the subset digest identically, re-sealed identically, finalize passed — **and the child
+reviewed a prompt the sealed wave never bound.** That directly falsified revision 1's §5.2 claim
+that one mechanism catches mutation, substitution, deletion and symlink replacement.
+
+`intent_sha256` is now the SHA-256 of the raw intent file bytes, which removes the class rather
+than patching one field back in. `prompt_sha256` is additionally restored to the digest set, since
+`verify-dispatch-wave.sh`'s own step *i* always specified a prompt hash and revision 1 dropped it.
+
+## R2-4 — other accepted findings, now mechanical
+
+| Finding | Correction |
+|---|---|
+| glm-P1-1 | `exit_status` required and `== 0` for every child. A concurrent wave is a COMPLETED wave; reconciliation is not success. |
+| glm-P1-3 | Every new field fails closed on absence — `await_started_at`, the barrier record, `exit_status`, `mutex_scope`. |
+| glm-A2-P1-1 | `N >= 2` is an explicit named floor for `concurrent`, reported on its own terms instead of as a "frozen clock" artifact. Empty child sets are refused at seal. |
+| codex-P2-1 | Result objects validated at consumption: realpath, regular-file, and `result_sha256` over the bytes actually read. |
+| codex-P2-2 | `seat_root_id` carries `repo_id` = sha256(realpath of git-common-dir + root-commit oid), so two clones with a same-named worktree at one SHA no longer collide. |
+| codex-P2-3 | Kernel-managed advisory lock; lock-wait timeout distinct from provider timeout; wave-level deadline; `parent-interrupted` outranks `partial`; durable pre-finalization record makes a crashed parent recoverable and is where `preflight-failed` lives. |
+| glm-P2-2 | `retry_of` resolved: self-reference, dangling reference and depth > 3 all fire. |
+| glm-P2-3 | `mutex_scope` parent-authored, `""` normalized to `null`. |
+| glm-P2-5 | `expected_seats` reconciled against the manifest roster; a `partial` wave declaring no failed child fires, because erasure is cheaper than fabrication. |
+| glm-P3-2 | Preflight `git` calls documented as side-effect-free reads. |
+
+## R2-5 — the adjudicated split
+
+The seats disagreed on `historical_receipt_gaps` severity: codex **P1**, glm **P3** ("adequately
+machine-locked, not self-serving in fact"). **Adjudicated toward codex.** glm verified that the
+*existing* `verify-historical-receipt-gaps.sh` validates a gap entry's shape, which is true; codex
+evaluated the *proposed change*, where consulting that field to suppress F37 lets any manifest
+escape. The disputed artifact is the proposed mechanism, so codex's framing governs — and the fix
+preserves glm's disclosure concern, so no evidence is lost by siding with codex.
+
+## R2-6 — residuals, corrected and newly admitted
+
+Revision 1 §13 listed five. glm found three the design did not admit; all are now on the record.
+
+1. **(6) `await_started_at` is parent-authored on both sides.** Largely *dissolved* by R2-1: once
+   the barrier is the proof, the stamp is corroborating. The remainder is disclosed rather than
+   described as corroborated.
+2. **(7) The seal is a snapshot, not a watch.** A swap-and-restore between launch and finalize
+   defeats it without full fabrication, so revision 1's §13.1 forgery-cost claim was overstated for
+   that path. **The planned mitigation is NOT implemented** — see R2-7.
+3. **(8) Erasure is cheaper than fabrication.** Addressed by roster reconciliation and the
+   partial-without-failure refusal, but the underlying asymmetry stands: removing evidence is
+   cheaper than forging it.
+
+## R2-7 — DEFERRED, and why: the wrapper-side seal echo
+
+Revision 1 §10 listed `scripts/dispatch-family-review.sh` for "narrowly necessary integration". The
+parent-allocated `dispatch_batch_id` already flows through the existing `--dispatch-batch-id` flag
+and is recorded on both the dispatch result and the receipt — verified in this deliverable's own B.1
+round — so no wrapper change was needed for that.
+
+The **child-attests-the-seal** mitigation for residual (7) — each child re-verifying its own intent
+digest at read time and binding it into its receipt — **is not implemented.** Adding it means
+editing a 379 KB production wrapper that governs every dispatch in the repository, for a mitigation
+that narrows one already-disclosed residual. That is disproportionate risk for this slice.
+
+Stated plainly so it is not mistaken for done: **the TOCTOU swap-and-restore residual is open, and
+the second-writer attestation that would narrow it is future work.** It is queued in the manifest
+rather than left in prose.
+
+## R2-8 — findings against my own work, found by self-testing rather than by the board
+
+Recorded because they belong in the same ledger as the board's findings.
+
+- **AF-1.** My B.1 launcher stamped `launched_at` inside the backgrounded unit, so
+  `await_started_at` preceded both children's stamps by ~19 ms on a genuinely concurrent wave. `foo
+  &` forks before the function body runs, so a child-side stamp records scheduling, not launch. The
+  parent now stamps pre-fork. Superseded in severity by codex-P1-1, which showed the timestamp
+  approach cannot prove the property at all.
+- **`flock(1)` does not exist on macOS.** The mutex path failed with "command not found", the child
+  exited 98, and the wave honestly recorded `partial`. The state machine was right; the lock was
+  broken. Now uses `fcntl.flock` on the inherited fd, preserving kernel-release-on-death portably.
+- **The run directory was shared across waves.** Derived from the sealed-document path, so two
+  waves from one plan leaked child markers between runs — a prior run's `failure_reason` surfaced on
+  a later wave's child. Now keyed on the wave seal and swept before launch.
+- **Two fixture assertions passed vacuously** when the ledger was missing ("state != concurrent" is
+  trivially true of a nonexistent file). Both now require the ledger to exist and name a state.
+- **My checker accepted a NEGATED contract.** The field-11 positive regex matched "does not say to
+  start every seat before awaiting any seat". Assertion (a) is now negation-aware. This is the same
+  absence-as-agreement defect the board kept finding in the design — this time in my test of it.
+- **#228 bootstrapping deadlock (out of scope, recorded).** Its `canonical-inventory-missing` gate
+  requires the declared inventory to exist, while the inventory schema requires `receipts` non-empty
+  — so a new deliverable's first dispatch needs an intentionally schema-invalid placeholder. Lane B
+  never hit this because the check was added by Lane B's own round-2 correction.
+  `manifest/lifecycle-receipt-inventory.schema.yaml` is in this deliverable's `forbidden_paths`.

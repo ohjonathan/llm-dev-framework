@@ -1501,13 +1501,48 @@ naming the offending phase + receipts. Legacy ≤v1.6.2 manifests get
 an informational note at most; no existing fixture or adopter
 inventory regresses.
 
-Full wrapper-owned `--batch` fan-out (the wrapper itself launching
-sibling commands concurrently from a single invocation) is
-intentionally deferred to v1.8. v1.7.0 ships the
-minimum-honest receipt path: orchestrators continue to launch sibling
-commands concurrently, but every sibling carries the shared
-`--dispatch-batch-id` so the receipt inventory can prove
-coordination.
+**SUPERSEDED BY V2-I246 (#246).** Two statements above were true of
+v1.7.0 and are no longer true of the shipped tree.
+
+*First*, the gate is no longer version-pinned. `manifest_version ==
+"1.7.0"` covered exactly one of the nineteen versions the schema enum
+admits (and none of the 2.x deliverable manifests), so the intended
+fail-closed rule almost never fired. It now applies to **every supported
+manifest version at or above 1.7.0**.
+
+*Second*, wrapper-owned fan-out is no longer deferred. It ships as
+[`scripts/dispatch-wave.sh`](scripts/dispatch-wave.sh), the parent-owned
+wave operation: `seal` records a per-seat intent digest over raw file
+bytes before any provider call; `preflight` validates every child and
+refuses the ENTIRE wave (exit 64) before any dispatch child, provider
+binary or wrapper capability probe; `launch` starts every eligible seat
+before awaiting any; `finalize` authors one closed, hash-bound ledger
+that [`scripts/verify-dispatch-wave.sh`](scripts/verify-dispatch-wave.sh)
+adjudicates.
+
+**A shared batch id was never proof of coordination, and the receipt
+inventory could not prove it.** Two things follow. The auto-derived id
+`auto-<deliverable>-<phase>-round-<n>` was byte-identical across separate
+sequential invocations, so two independent runs collided on one id and
+satisfied this attestation — fixed in PR #259 by a per-invocation nonce.
+And even a genuine shared id proves only grouping, never overlap.
+
+**Launch-all-before-await cannot be proven from parent timestamps at
+all.** A parent may launch A, begin polling A while A is in flight, then
+launch B before A ends, and record truthful launch stamps, a complete
+launch order, and a later await stamp. Every timestamp comparison passes
+on a parent that awaited early. So the property is enforced by CONTROL
+FLOW and proven by DEADLOCK: each child blocks on a release barrier the
+parent opens only after the last fork, so an early-awaiting parent cannot
+terminate. The verifier requires the barrier to have been enforced with
+every child blocked at release; timestamps are corroborating only.
+
+Seven terminal dispositions stay mutually exclusive — `concurrent`,
+`authorized-sequential`, `one-seat-retry`, `partial`, `preflight-failed`,
+`parent-interrupted`, `legacy-unknown`. Only the first may support a
+concurrency claim. Historical waves stay readable and are labeled
+unattested under a closed, content-hash-bound pin; nothing is
+retro-certified.
 
 ### `--explain-recovery` recovery diagnostics
 

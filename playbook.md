@@ -1305,7 +1305,19 @@ done
 wait
 ```
 
-For `manifest_version: "1.7.0"`,
+**Prefer the canonical parent command.** The loop above is the pre-#246
+hand-assembled form: it backgrounds each sibling, which is necessary but
+not sufficient, because nothing in the resulting receipts distinguishes it
+from three sequential runs that happened to share an id. Use
+`scripts/dispatch-wave.sh run --plan <plan.yaml> --ledger <ledger.yaml>`
+instead — it validates every child intent before the first provider call,
+starts every eligible seat before awaiting any, and authors a hash-bound
+ledger whose launch barrier is what actually proves the ordering. Then
+reconcile with `scripts/verify-dispatch-wave.sh --ledger <ledger>
+--receipts <inventory>`.
+
+For **every supported manifest version at or above 1.7.0** (not just
+1.7.0 — that exact-version condition was the #246 defect),
 `scripts/verify-lifecycle.sh --mode strict-p3` requires every sibling
 phase with more than one engineering-role receipt to satisfy ONE of:
 (a) all receipts share one non-empty `dispatch_batch_id`, or (b)

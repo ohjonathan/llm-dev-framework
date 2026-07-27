@@ -306,7 +306,7 @@ When this Meta Orchestrator kickoff emits a one-shot
 implementation-orchestrator handoff prompt — a Template-02-style prompt
 the user can paste into a fresh implementation session to carry a
 deliverable end-to-end through Phase E — the prompt MUST include a
-Worktree Isolation section plus the following 10 fields. Missing or
+Worktree Isolation section plus the following 11 fields. Missing or
 implicit fields are framework violations and produce the v1.5.0-class
 incident this section exists to prevent
 ("the prompt warned not to fabricate evidence but did not say what to
@@ -456,3 +456,42 @@ The structured output block in §11 is the final report schema. Emit
 the YAML verbatim at session end with all required fields populated;
 optional fields included if the session produced an O6 release-line
 decision.
+
+11. **Concurrent-wave contract (v1.14.x+, V2-I246 / #246).** The prompt MUST
+    instruct, in these terms: *"Launch every eligible sibling seat in this
+    phase as one concurrent wave. Start all seats before awaiting any seat.
+    Do not run the normal wave sequentially."*
+
+    **A handoff that says only "dispatch all three" is NON-COMPLIANT.** That
+    wording is satisfiable by three sequential invocations producing three
+    otherwise-valid receipts, which is exactly how a sequential board acquires
+    the appearance of a concurrent one — the #246 defect. Nothing lies; the
+    evidence simply does not mean what a reader assumes.
+
+    The contract has five parts, each mechanically checked by
+    `scripts/check-meta-orchestrator-handoff.sh` as a separate assertion so a
+    partial regression cannot hide behind the others:
+
+    - the explicit **start-all-before-awaiting** instruction (checked
+      negation-aware: a sentence describing the contract's ABSENCE does not
+      satisfy it);
+    - which phases **fan out** — pre-A lenses, B.1, B.2, D.2, and multi-verifier
+      D.5, plus the separate Product seat when `user_facing: true`;
+    - which boundaries **fan in** and must NOT be parallelized — A before B,
+      B.3 after the B wave, C after the approved spec, D.3 after D.2, D.4 after
+      D.3, D.5 after the frozen target, post-board falsification after terminal
+      D.5, D.6 after adjudication;
+    - a **named, scope-bounded substrate mutex** — it may serialize seats
+      sharing one constrained substrate (e.g. several OpenCode/GLM calls) but
+      MUST NOT prevent unrelated Codex, AGY/Gemini or Claude seats from
+      starting;
+    - that **ordinary sequential execution is not pre-authorized** — it needs
+      fresh maintainer authorization, is recorded as an authorized sequential
+      exception, and can never satisfy a concurrent-wave requirement. The narrow
+      carve-out is a one-seat retry after an originally concurrent wave, which
+      binds to the original wave and does not relabel the round.
+
+    Once `scripts/dispatch-wave.sh` exists, the prompt MUST require the
+    canonical parent command rather than hand-assembled background shell
+    commands.
+

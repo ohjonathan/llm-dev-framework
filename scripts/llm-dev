@@ -17,6 +17,7 @@
 #                                            does NOT prove lifecycle
 #                                            execution or reviewer dispatch)
 #   verify-lifecycle <manifest-path>       — run framework verify-lifecycle.sh
+#   dispatch-wave <sub>                    — V2-I246 parent-owned dispatch wave
 #                                            in --mode strict-p3 by default;
 #                                            v1.8.0+ accepts --mode
 #                                            provider-limited-fallback for
@@ -2982,6 +2983,44 @@ cmd_agents_install() {
 # ---------------------------------------------------------------------------
 # main
 # ---------------------------------------------------------------------------
+# ---------------------------------------------------------------------------
+# dispatch-wave <subcommand> — V2-I246 (#246) parent-owned dispatch wave.
+#
+# Thin passthrough to scripts/dispatch-wave.sh. The parent operation validates every child intent
+# before the first provider call, starts every eligible seat before awaiting any, and authors one
+# hash-bound ledger that scripts/verify-dispatch-wave.sh adjudicates.
+#
+# Prefer this over hand-assembling background shell commands: a hand-assembled wave can prove
+# overlap at best, never launch-all-before-await. A parent may launch A, poll A while in flight,
+# then launch B before A ends, and satisfy every timestamp comparison — which is why the property
+# is enforced by a release barrier rather than by stamps.
+# ---------------------------------------------------------------------------
+cmd_dispatch_wave() {
+  local fw
+  fw="$(framework_path_or_self)"
+  if [[ "${1:-}" == "-h" || "${1:-}" == "--help" || $# -eq 0 ]]; then
+    cat <<'USAGE'
+usage: scripts/llm-dev dispatch-wave <seal|preflight|launch|finalize|run> [flags]
+
+  seal      --plan <plan.yaml> --out <sealed.yaml>
+  preflight --sealed <sealed.yaml>
+  launch    --sealed <sealed.yaml> --ledger <ledger.yaml>
+  finalize  --sealed <sealed.yaml> --ledger <ledger.yaml>
+  run       --plan <plan.yaml> --ledger <ledger.yaml>     (all four, in order)
+
+Exit codes: 0 ok · 1 usage/schema · 2 missing dependency · 3 false claim
+            64 PREFLIGHT REFUSAL — refused before any dispatch child, provider
+               binary or wrapper capability probe (distinct from 3: a refused
+               wave and a false claim are different events)
+
+Then reconcile the finalized ledger against the canonical receipt inventory:
+  bash scripts/verify-dispatch-wave.sh --ledger <ledger> --receipts <inventory>
+USAGE
+    exit 0
+  fi
+  exec bash "$fw/scripts/dispatch-wave.sh" "$@"
+}
+
 main() {
   local command="${1:-}"
   shift || true
@@ -2991,6 +3030,7 @@ main() {
     verify)             cmd_verify "$@" ;;
     init-permissions)   cmd_init_permissions "$@" ;;
     verify-lifecycle)   cmd_verify_lifecycle "$@" ;;
+    dispatch-wave)      cmd_dispatch_wave "$@" ;;
     verify-staging)     cmd_verify_staging "$@" ;;
     re-adjudication)    cmd_re_adjudication "$@" ;;
     record-fallback-receipt) cmd_record_fallback_receipt "$@" ;;
