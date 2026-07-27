@@ -61,12 +61,33 @@ def reset_fixture_cb_ledger(bundle, deliverable_id):
     path has no way to request it: nothing in scripts/dispatch-family-review.sh or
     scripts/_lib/cb_spend_ledger.py reads a flag or environment variable that can
     relocate, clear or opt out of the ledger.
+
+    ROUND-4 UPDATE (R4-P1-2): there are now TWO surfaces to clear — the SHARED
+    enforcement ledger under the git common directory (the same file for every
+    worktree of the repository, which is exactly why a fixture must clear it: its
+    scratch deliverable would otherwise accrue across worktrees as well as across
+    runs) and the committable evidence mirror under the adopter root. Both are
+    resolved through the production module so this helper cannot drift from the
+    locations the wrapper actually writes.
     """
-    ledger = Path(bundle) / ".llm-dev" / "circuit-breaker" / f"{deliverable_id}.yaml"
-    for path in (ledger, Path(str(ledger) + ".lock"), Path(str(ledger) + ".tmp")):
+    import sys as _sys
+    lib = str(Path(bundle) / "scripts" / "_lib")
+    if lib not in _sys.path:
+        _sys.path.insert(0, lib)
+    import cb_spend_ledger as cbl
+
+    targets = []
+    for locate in (cbl.enforcement_ledger_path, cbl.mirror_ledger_path):
+        try:
+            targets.append(Path(locate(bundle, deliverable_id).path))
+        except cbl.LedgerError:
+            pass
+    for base in list(targets):
+        targets.extend(base.parent.glob(f"{base.name}.*.tmp"))
+    for path in targets:
         try:
             path.unlink()
-        except FileNotFoundError:
+        except (FileNotFoundError, IsADirectoryError):
             pass
 
 

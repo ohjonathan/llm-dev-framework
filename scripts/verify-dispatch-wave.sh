@@ -152,7 +152,9 @@
 
 set -euo pipefail
 
-here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+# ROUND-4 mechanical gate item: the `here` bundle-root variable was assigned and
+# never read (this verifier resolves nothing relative to its own directory), so it
+# is removed rather than left as a false signal that it is load-bearing.
 
 ledger=""
 receipts=""

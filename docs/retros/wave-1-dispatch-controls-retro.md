@@ -877,26 +877,184 @@ round. The lock's stale-owner reaper trusts `os.kill(pid, 0)`, so a recycled pid
 fails closed on a 20-second timeout rather than permitting a double-spend.
 `review_rounds` remain unsigned.
 
+## Round-4 post-board corrections (maintainer instruction, 2026-07-26) — STILL NOT a Round 4 review round
+
+The maintainer reviewed head `cedf47a` — the head carrying the round-3
+corrections — and returned **Request changes** with three defects and explicit,
+prescriptive instructions rather than opening a board round. **No provider was
+dispatched, no seat occupied, no round opened.** Ceiling 3 and `round_4_run: false`
+unchanged. Certification stays **HELD**, `strict_p3_core` untouched,
+`reviewer_overrule_record` and `board_outcome: HELD` intact, #228 still the only
+closing issue and #246 still referenced-not-closed.
+
+**STEP 0 — integrate before correcting, again.** PR #262 merged, so `origin/main`
+advanced to `35c2320`. Lane B was brought forward with **`git merge` and never a
+rebase**, so all ten prior lane SHAs remain ancestors. Clean merge, two files
+auto-merged.
+
+### The lesson that cost the most: my own tests said no
+
+The round-3 defect was not found by an argument the maintainer had to construct.
+**The fixtures submitted with round 3 already contained the refutation.** The
+maintainer forced the stale-replacement interleaving and both contenders returned
+successfully from `acquire()`; one then unlinked the other live lock; the focused
+circuit-breaker fixture went to **exit 1** with four concurrency/finalization
+failures, the full `verify-all` went to **exit 1**, cases 20/2 and 20/3 entered
+`write_durable` concurrently and collided on `.tmp`, and one focused run lost a
+finalization outcome. Those suites were run, seen green once, and shipped.
+
+Two generalizable rules come out of that:
+
+* **A concurrency suite that has ever been red is red until you know why.** Round 3
+  even *documented* an iteration passing by luck, in its own neutering notes, and
+  still treated one green run as evidence. Round 4 runs cases 20 and 21 **12
+  times** and reports the tally — 12/12 green, 36 independent barrier-synchronized
+  races, 12 concurrent finalizations — because that is the only shape of evidence a
+  concurrency claim can have.
+* **`.tmp` collisions and lost stamps are not flakes; they are the defect
+  speaking.** Round 3 saw both and read them as noise adjacent to the fix. They
+  were the fix failing. A shared temp filename inside a critical section is
+  diagnostic of two writers, not of an unlucky scheduler.
+
+### Fixing a lock means changing the primitive, not the heuristic
+
+Round 3's lock was a pathname plus a forgeable token: create `O_EXCL`, write the
+PID afterwards, reap when the recorded PID looks dead, release by `unlink`. All
+three thefts are *consequences of that shape* — an empty file in the creation
+window, a read-then-unlink pair with an interleaving in between, and a release that
+deletes a pathname it no longer owns. Each is individually patchable and the next
+one is always still there.
+
+**The general lesson: when a mutual-exclusion bug has three instances, stop
+patching instances and ask what the lock IS.** The replacement is a kernel
+`fcntl.flock` on an open descriptor, and its properties are not code that has to be
+kept correct: the kernel refuses a second `LOCK_EX`, the kernel releases on process
+death including SIGKILL, and **no code path unlinks the rendezvous file at all**, so
+the three thefts are not mitigated — they are unreachable. Staleness stopped being a
+heuristic and became a property. The PID is still written, purely so a human
+debugging a timeout can see who holds the lock; nothing reads it to decide anything.
+
+The interesting design constraint was that the lock must span bash — read →
+decision → `verify-circuit-breaker.sh` → durable claim — while a flock dies with
+its last descriptor. **The answer was to make the shell the supervisor**:
+`exec 9>>"$lockfile"` in bash, then a short-lived python child inherits fd 9 and
+flocks it. Because a flock attaches to the *open file description* shared by parent
+and child, it survives the child exiting and is released by `exec 9>&-` or by the
+shell dying. A pleasant second-order effect: there is no lockfile to remove, so
+**there is no EXIT trap** — which also removed a latent collision, since the
+round-3 trap would have clobbered the pre-existing `opencode_runtime_cleanup` EXIT
+trap once the transaction moved lower in the script.
+
+### "Canonical" is relative to a scope you have to name
+
+Round 3 anchored the ledger at the **adopter root** and called it canonical. It was
+canonical *within one worktree* — and this repo's mandatory per-seat isolation
+protocol guarantees every worktree is its own adopter root, so two detached
+worktrees at the same SHA reported one attempt and zero. The bound reset itself
+every time a seat got a fresh worktree, which is the normal case here.
+
+**The general lesson: two requirements that both sound like "canonical" are usually
+different requirements.** Enforcement state must be *shared by everything that
+could spend*; review evidence must be *committable and diffable*. Round 3 collapsed
+them into one file and got a file that was good at neither. Round 4 separates them:
+enforcement under the **git common directory** (identical in every worktree of one
+repository, and accepted only when the adopter root is provably a worktree top of
+it), evidence in-tree as before, and the budget read as the **union** so neither
+surface being empty can lower a count. Union is what makes the separation safe
+rather than merely tidy — a fresh clone has only the mirror, a fresh worktree has
+only the enforcement rows, and no caller gets to pick the emptier one.
+
+### Fail-closed is a direction, not a licence
+
+Round 3 disclosed that a refusal which never reached a provider would consume
+attempt budget, and defended it as the fail-closed direction. The maintainer named
+it correctly: a **denial-of-budget** surface. Three malformed invocations could
+exhaust a budget of three with no provider round-trip at all.
+
+**The general lesson: fail-closed applies to work that happened, not to work that
+was refused.** Charging for a refusal is not conservative; it is a different bug
+pointing the other way. The transaction did not have to become less atomic to fix
+it — it only had to start later. Every side-effect-free validation and every
+executable-resolution check now runs first, and the gate-and-claim runs immediately
+before the first provider binary execution. That included noticing that the AGY
+`--help` / `auth status` preflight *is* a provider binary execution and had to move
+down with the transaction rather than sit above it.
+
+### Non-vacuity by construction beats non-vacuity by neutering
+
+Rounds 2 and 3 proved guards non-vacuous by neutering the production code, watching
+the fixture fail, and restoring it (round 3 verified restoration by sha256, which
+was the right instinct). Round 4 did something cheaper and stronger for the lock:
+the fixture **embeds a faithful transcription of the round-3 algorithm** and asserts
+that each of the three arranged scenarios *fools it*, immediately before asserting
+that the production primitive refuses the same arranged state. Nothing has to be
+neutered and nothing has to be restored, so there is no restoration to get wrong —
+and the fixture now carries a permanent, executable record of what the old protocol
+did. It also asserts the lock is still *releasable*, so "refuses" cannot be
+satisfied by a lock nobody can take.
+
+### A tooling footgun worth writing down
+
+bash 3.2 — the system bash on macOS — scans for the closing paren of `$( ... )`
+**without honouring `#` comments**. An apostrophe in a python comment, inside a
+heredoc, inside a command substitution, opens a quote in that parser and can hide
+the matching paren; `bash -n` catches it but points at an unrelated line, so it
+costs a full diagnosis each time. This bit twice in one session. Both sites are now
+guarded: the `#228` identity-binding heredoc carries an explicit editor note and
+keeps apostrophes out of its comments, and the new theft-barrier driver is written
+to a file and executed rather than piped through a heredoc inside a substitution.
+
+### What is still not fixed, and is not claimed to be
+
+Deleting **both** ledger surfaces still lowers the bound — deleting only the
+in-tree mirror no longer does, since the enforcement copy is a union member and
+lives outside the working tree. The enforcement surface is not committable, so a
+fresh clone rebuilds enforcement state from committed evidence only; that is
+exactly why the union includes the mirror. A kill between the provider returning
+and the outcome stamp still leaves the row counted as an attempt but not as a
+completed round. The repo-wide enforcement lock serializes gate transactions for
+*different* deliverables in one repository — a bounded critical section that
+excludes every provider round-trip. `review_rounds` remain unsigned. And
+`verify-shellcheck.sh` **exits 2 (skip)** on this host because the binary is
+absent: recorded as a skip, never as a pass.
+
 ## Carry-forward (open items)
 
-1. **#228 — closable after merge, on the post-board corrections of ALL THREE
-   passes.** The board's own basis for this conclusion did not hold three times
+1. **#228 — closable after merge, on the post-board corrections of ALL FOUR
+   passes.** The board's own basis for this conclusion did not hold four times
    over: both terminal seats probed for a bypass and found none, the maintainer's
    first falsification pass found one (P1-A), the round-2 re-review found two more
    in the fix itself (a budget resettable by partitioning receipt history, and an
    attempt budget that failed attempts never touched) plus one in #246's verifier,
-   and the round-3 instruction found two more in *that* fix — a ledger identity
-   that still depended on a caller-selected directory, and a gate whose decision
-   and claim were not one transaction. It is closable now because all of them are
-   closed and proved closed by must-fire fixtures with dual-marker
+   the round-3 instruction found two more in *that* fix (a ledger identity that
+   still depended on a caller-selected directory, and a gate whose decision and
+   claim were not one transaction), and the round-4 instruction found three more in
+   *that* fix — a PID-file lock that could admit two owners (falsified by round 3's
+   own fixtures), a "canonical" history that fragmented across worktrees, and
+   zero-provider refusals consuming attempt budget. It is closable now because all
+   of them are closed and proved closed by must-fire fixtures with dual-marker
    no-provider-call proof: case 17 replaying the maintainer's own three-dispatch
    reset, case 18 exhausting the attempt budget on failed attempts alone before the
    provider is reached, six per-field receipt-completeness refusals, case 19
    refusing a byte-identical relocated intent with no second ledger created, case
    20 holding to one claim and one provider marker across a barrier-synchronized
-   race run three times, and case 21 preserving both outcome stamps under
-   concurrent finalization. It was not closable at the board's terminal head, nor
-   at `d1cc7bd`, nor at `58fb0a2`. Closure is maintainer-deferred.
+   race (now run 12 times over, 36 races, 0 failures), case 21 preserving both
+   outcome stamps under concurrent finalization, case 22 refusing all three lock
+   thefts deterministically while a transcription of the round-3 algorithm is
+   fooled by each, case 23 admitting exactly ONE provider call across two real
+   detached worktrees at one SHA, and case 24 proving nine zero-provider refusals
+   write no ledger at all before one valid dispatch consumes exactly one attempt.
+   It was not closable at the board's terminal head, nor at `d1cc7bd`, nor at
+   `58fb0a2`, nor at `cedf47a`. Closure is maintainer-deferred.
+
+   **On the round-4 conditional.** The maintainer's R4-P1-2 instruction said that
+   if a repository-wide enforcement bound could only be delivered by #246, then
+   #228 could not close from this PR. **It did not require #246.** The shared
+   identity is `git rev-parse --git-common-dir`, which is a property of the
+   repository and is already identical in every worktree, so no parent coordinator
+   and no cross-process protocol was needed — and no caller flag or environment
+   override was introduced. #228 therefore remains closable from this PR, and #246
+   remains referenced-not-closed for the reasons in item 2, which are unchanged.
 2. **#246 — OPEN, and must stay open.** Parent-owned dispatch-wave
    construction is unimplemented because the repo-boundary /
    per-seat-isolation constraint prevents this lane from truthfully

@@ -380,6 +380,118 @@ effect is a fail-closed 20-second timeout, never a permitted double-spend.
 `review_rounds` remain unsigned; HMAC / attestation is still the CI hardening
 path. None of these is claimed as fixed.
 
+## 9d. ROUND-4 POST-BOARD CORRECTIONS — maintainer instruction, 2026-07-26
+
+**NOT a Round 4 review round.** The maintainer reviewed head `cedf47a` — the head
+that carried §9c — and returned *Request changes* with three defects and explicit,
+prescriptive instructions. **No provider was dispatched, no seat was occupied and
+no review round was opened for this correction**; the ceiling of 3 and
+`round_4_run: false` are unchanged. Certification remains **HELD**, strict-P3 is
+still not claimed, `strict_p3_core` is untouched, the `reviewer_overrule_record`
+and `board_outcome: HELD` are intact, and **#246 remains referenced with no
+closing keyword anywhere in this deliverable or in any commit message.**
+
+### What §9c got wrong, stated plainly
+
+**§9c's own submitted fixtures falsified §9c's lock.** That is the finding to lead
+with, because it is worse than a defect a reviewer had to construct: the evidence
+was already in the box. The maintainer forced the stale-replacement interleaving
+and **both contenders returned successfully from `acquire()`**, after which
+contender 1 unlinked contender 2's live lock. The consequences reproduced in this
+lane's own suites: the focused circuit-breaker fixture at **exit 1** with four
+concurrency/finalization failures; the full `verify-all` at **exit 1**; cases
+**20/2 and 20/3 entering `write_durable` concurrently** and colliding on `.tmp`;
+and one focused run **losing a finalization outcome**. §9c's D.6 row 41 claimed
+the transaction was safe under concurrency. It was not. A lock built on a pathname
+plus a PID token cannot be made safe by a better staleness heuristic, so it has
+been **replaced with a different primitive** rather than patched.
+
+**§9c also chose the wrong side of a trade it did disclose.** The row above marked
+"DISCLOSED CONSEQUENCE of closing the transaction above the probe" accepted that a
+refusal which never reached a provider would consume attempt budget, on the
+grounds that this was the fail-closed direction. Fail-closed is the right instinct
+for an attempt that reached a provider; charging budget for a refusal that reached
+*nothing* is a **denial-of-budget surface** — three malformed invocations could
+exhaust a budget of three without a single provider round-trip. That row is
+**superseded by R4-P1-3 below.**
+
+### STEP 0 — the lane was brought onto the new main again
+
+`origin/main` advanced to `35c2320` when PR #262 merged (it fixes the `killpg`
+EPERM crash and makes the dispatch-timeout survivor sentinel provable). Lane B was
+updated by **`git merge origin/main`**, never a rebase, so all ten prior lane SHAs
+(`63b3ea3`, `b1aa367`, `68b41d5`, `bc3cc07`, `6b9dceb`, `d1cc7bd`, `58fb0a2`,
+`f81931c`, `cedf47a`, `a34be9e`) remain ancestors and every round's reviewed bytes
+stay reachable. The merge was clean; two files auto-merged
+(`examples/dispatch-timeout-fixture.sh`, `scripts/_lib/process_timeout.py`).
+
+| # | Finding | Disposition |
+|---|---|---|
+| R4-P1-1 | **The PID-file lock could admit two owners — and this lane's own fixtures proved it.** Three unsafe transitions, all inherent to a pathname-plus-token design: **(a)** a newly created lock exists **EMPTY** before its PID is written, and the reaper treated an empty owner as unattributable → stale → `unlink`, so a contender deleted a lock that had just been legitimately taken; **(b)** the reaper **read** an owner PID and later **unlinked** the pathname — two syscalls, between which the original owner can release and a third caller acquire, so the unlink destroyed a *different, live* lock; **(c)** `release()` unlinked the pathname unconditionally, so a late or replayed release from a former owner deleted its successor's lock. | **FIXED by replacing the primitive, not the heuristic.** The lock is now a **kernel-backed `fcntl.flock(LOCK_EX)`** on an open descriptor. **Ownership cannot be stolen because the protocol contains no pathname operation at all** — nothing unlinks the rendezvous file on any path: not acquisition, not stale recovery (which no longer exists), not release. (a), (b) and (c) are not mitigated, they are **unreachable**. **Staleness needs no PID heuristic:** a flock is owned by an OPEN FILE DESCRIPTION and the kernel releases it when the last descriptor on that description closes — on exit, on crash, on SIGKILL — so a dead owner cannot wedge the deliverable and a live owner can never be reaped. The PID still written into the lock file is **diagnostics only; nothing reads it to decide anything.** **How the lock outlives a python child:** the transaction spans bash, so **bash is the long-lived supervisor** — `exec 9>>"$lockfile"` holds the descriptor across read → decision → `verify-circuit-breaker.sh` → durable claim, and the short-lived python child inherits fd 9 and flocks it; because the flock attaches to the shared open file description, it survives the child exiting and is released by `exec 9>&-`. **There is consequently no lockfile to clean up and no EXIT trap** — which also removes the round-3 trap that would otherwise have clobbered the pre-existing `opencode_runtime_cleanup` EXIT trap now that the transaction sits lower in the script. **Unforgeable identity is still checked:** `fstat(fd)` must match `lstat(lock_path)` on `st_dev`/`st_ino`, so a descriptor that does not refer to the file currently at the canonical pathname is refused (`ledger-lock-identity`) rather than trusted; the binding re-runs that check against the rendezvous derived from the **verified** deliverable id. The lock is deliberately **repo-wide** (`<enforcement root>/.enforcement.lock`) rather than per-deliverable, because bash must open the descriptor *before* the id has been verified and a per-deliverable lock would let a caller-supplied intent choose the rendezvous; the disclosed cost is that two dispatches for different deliverables serialize through their gate transactions, a critical section that closes before any provider executes. `write_durable` additionally uses a **per-writer tmp name**, so a future bug degrades to two independent atomic writes instead of the `O_EXCL` collision the maintainer observed. Fixture: case **22**, three deterministic barriers. |
+| R4-P1-2 | **"Canonical" history fragmented across worktrees.** Two protocol-compliant **detached worktrees at the exact same SHA**, same deliverable id, one claim written in worktree A: **A reported one attempt, B reported zero**, because §9c anchored the only ledger at `<adopter root>/.llm-dev/circuit-breaker/<id>.yaml` and the mandatory per-seat isolation protocol guarantees **every worktree is its own adopter root**. Spinning up a fresh per-seat worktree therefore reset the very bound later review waves must use. | **FIXED by separating two requirements §9c had conflated.** **Shared enforcement state** lives at `<git common dir>/llm-dev-circuit-breaker/<deliverable_id>.yaml`. `git rev-parse --git-common-dir` names the main repository's `.git` and is **identical in every worktree of that repository**, so all worktrees resolve the same enforcement ledger and take the same lock. It is derived, not argued: **no flag and no environment variable selects it**, and it is accepted only when `git rev-parse --show-toplevel` proves the adopter root *is* a worktree top of that repository — otherwise a scratch tree that merely sits inside some enclosing checkout would inherit that repository's enforcement state. **The committable evidence mirror** stays at `<adopter root>/.llm-dev/circuit-breaker/<deliverable_id>.yaml`: in-tree, not `.gitignore`d, reviewable in a diff, surviving a fresh clone — which is what makes the ledger durable *review evidence* rather than machine-local scratch. It is written under the same lock, **after** the enforcement surface, so a crash between the two writes leaves "budget consumed, mirror behind" (fail-closed) rather than the reverse. **The budget is the UNION** of the two (plus receipts and the result ledger), deduplicated on `capture_id`: a fresh clone has no enforcement state but a committed mirror, a fresh worktree has no mirror but the shared enforcement state, and because it is a union **no caller can lower the count by choosing which surface to look at** — which is the defect class itself. `load_verified` now also REQUIRES `ledger_role` to name the surface it was read from, so the two cannot be substituted for one another, and validates `canonical_path` relative to that surface's own anchor. Where the adopter root is not a git worktree top (fixture temp trees, non-git adopters) enforcement and mirror coincide, which is §9c's behaviour and correct where there are no worktree siblings. Fixture: case **23**, two real detached worktrees. |
+| R4-P1-3 | **Zero-provider refusals consumed budget.** The claim landed **above** pure CLI resolution and above every later usage check, so a missing binary, a wrong provider stem or a later path refusal consumed attempt budget even though no provider and no capability probe had run. | **FIXED by moving the transaction, not by weakening it.** Every side-effect-free validation and every executable-resolution check now runs **before** the transaction: argument and usage checks, the governing-manifest requirement, manifest readability, CLI binary resolution, the provider-stem and allowlist guards, the intent cross-check, fallback-chain extraction, prompt-mode resolution and binding, `--model auto` resolution, and the wrapper-owned runtime roots. **None of them touches either ledger surface**, so every refusal among them leaves the budget byte-identical. The atomic gate-and-claim then runs **immediately before the first provider binary execution** — the AGY `--help`/`auth status` preflight moved down with it, because that preflight *executes the provider binary*, so it too now happens only after the attempt has been claimed. The transaction is unchanged in shape and is still one critical section; it simply starts later. §9c's trade was a false choice: atomicity never required charging for refusals. Fixture: case **24**, `attempt_budget: 1`, three refusal classes repeated three times each with **no ledger written at all**, then one valid dispatch consuming **exactly one** attempt and the next refused. |
+| — | **Mechanical gate items.** | **DONE.** The assigned-and-never-read `here` in `scripts/verify-dispatch-wave.sh` is removed (that verifier resolves nothing relative to its own directory, so the variable was a false signal that it was load-bearing). The race fixture's scalar `gov` — which collided with `run_gated`'s `local -a gov` array of the same name — is renamed `gov_manifest`. |
+| — | **`verify-shellcheck.sh` STILL SKIPS ON THIS HOST, and the exit code is 2, not 0.** | **REPORTED, NOT CLAIMED.** `bash scripts/verify-shellcheck.sh` prints `verify-shellcheck: shellcheck not installed — skip (install via brew install shellcheck)` and exits **2**. The binary is absent and no system package was installed. This is a skip and it is not represented as a pass anywhere in this deliverable. `bash -n` is clean on every shell file this correction touches. |
+| — | **A bash 3.2 parsing footgun this correction hit twice, recorded so the next editor does not.** | **DOCUMENTED IN PLACE.** bash 3.2 (the system bash on macOS) scans for the closing paren of `$( ... )` **without honouring `#` comments**, so an apostrophe in a python comment inside a heredoc inside a command substitution can hide the matching paren; `bash -n` catches it but reports an unrelated line. The `#228` identity-binding heredoc now carries an explicit editor note and no apostrophes in its comments, and the case-22 driver is written to a file and executed rather than piped through a heredoc inside a substitution. |
+
+### Non-vacuity of the round-4 guards
+
+The round-4 barriers are non-vacuous **by construction rather than by neutering**,
+which is stronger: each of the three theft scenarios in case 22 is first run
+against `legacy_acquire` / `legacy_release` — a **faithful transcription of the
+round-3 algorithm, embedded in the fixture** — and every one of them **must be
+fooled** (`T1-legacy-was-fooled`, `T2-legacy-was-fooled`,
+`T3-legacy-was-fooled`) before the same arranged state is put to the production
+primitive, which must refuse and must leave the rendezvous inode unchanged. A
+barrier that only showed the new code refusing would not show the scenario was
+ever dangerous. Case 22 also asserts `T3-lock-is-releasable`, so "refuses" cannot
+be satisfied by a lock nobody can ever take.
+
+Cases 23 and 24 carry conventional controls: **23e** is the byte-identical failing
+two-worktree pair at `attempt_budget: 2`, where BOTH worktrees reach the provider
+and the shared ledger accumulates both claims in one file — so 23c is the shared
+budget refusing and not something worktree-specific about B; **24d/24e** prove the
+budget still binds after the refusals, one valid dispatch consuming exactly one
+attempt and the next being refused.
+
+**Repeat-run evidence for the concurrency fix.** A single pass is not evidence for
+a concurrency claim, and §9c's own neutering notes recorded an iteration passing by
+luck. Cases 20 and 21 were extracted verbatim into a focused harness and run
+**12 times**: **12/12 runs green, 0 failures**, comprising **36 independent
+barrier-synchronized two-invocation races** (12 runs × `race_iters=3`) with 108
+race assertions, 12 `20e` non-vacuity controls, and 12 concurrent-finalization
+runs with 84 assertions. No `.tmp` collision and no lost outcome stamp occurred in
+any run.
+
+### Residual left standing after round 4, stated not overclaimed
+
+* An operator with write access can still DELETE either ledger surface. That is
+  evidence destruction — visible and attributable for the in-tree mirror,
+  detectable by a committed-inventory diff — rather than the silent, edit-free
+  path-choice these corrections remove. **Deleting the mirror alone no longer
+  resets the budget**, because the enforcement surface is read as a union member;
+  deleting both is required, and the enforcement copy lives outside the working
+  tree where an ordinary edit does not reach it.
+* The enforcement surface is **not committable** (it lives under `.git/`), so it
+  does not survive a fresh clone. That is precisely why the union includes the
+  mirror. A clone rebuilds enforcement state from committed evidence only — the
+  honest bound, not a claim of stronger durability.
+* §9c's stale-owner-reaper residual (a recycled PID making a dead owner look
+  alive) is **gone**, because no PID is consulted for any decision.
+* The kill-window residual on the outcome stamp is unchanged: if the wrapper dies
+  between the provider returning and the stamp, the row keeps its pre-spend shape
+  and counts as an ATTEMPT but not as a completed round. Nothing is laundered (no
+  receipt was written either), but the round floor is permissive in that window.
+* The repo-wide enforcement lock serializes gate transactions for *different*
+  deliverables in one repository. Disclosed above; the critical section excludes
+  every provider round-trip.
+* `review_rounds` remain unsigned; HMAC / attestation is still the CI hardening
+  path.
+* `verify-shellcheck.sh` exits **2** (skip) on this host because the binary is
+  absent. Not a pass.
+
+None of these is claimed as fixed.
+
 ## 10. What this summary is not
 
 It is not a certification. It is not a claim of strict-P3, of external-family

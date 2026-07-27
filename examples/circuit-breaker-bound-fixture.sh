@@ -30,6 +30,21 @@
 #      N consecutive failed same-seat dispatches exhaust it and the next one is
 #      refused BEFORE the provider is reached, with both markers absent
 #      (case 18), while the same corpus under a larger budget still dispatches.
+#   9. (round-4 post-board, R4-P1-1) The transaction lock CANNOT ADMIT TWO OWNERS.
+#      Case 22 arranges all three theft interleavings round 3 allowed — empty new
+#      lock, stale-read against a live replacement, and a late release from a
+#      former owner — deterministically, shows the transcribed round-3 algorithm
+#      being fooled by each, and shows the kernel-backed lock refusing each while
+#      never unlinking the rendezvous.
+#  10. (round-4 post-board, R4-P1-2) TWO REAL DETACHED WORKTREES at one SHA share
+#      one budget: case 23 runs the maintainer scenario and admits exactly ONE
+#      provider call at attempt_budget 1, refused on the round floor and on the
+#      attempt budget in turn, with a two-worktree control at budget 2.
+#  11. (round-4 post-board, P1/P2-3) A ZERO-PROVIDER REFUSAL CONSUMES NO BUDGET:
+#      case 24 repeats three refusal classes (missing binary, wrong provider stem,
+#      later path refusal) and asserts no ledger is written at all, then that the
+#      following valid dispatch consumes exactly one attempt and the next is
+#      refused.
 
 set -uo pipefail
 
@@ -1013,7 +1028,11 @@ fi
 # exits 3 BEFORE provider execution.
 # ---------------------------------------------------------------------------
 race_launch() {   # <repo> <idx> <manifest>
-  local repo="$1" idx="$2" gov="$3"
+  # ROUND-4 mechanical gate item: this parameter used to be named `gov`, which is
+  # the name run_gated() uses for an ARRAY (`local -a gov=(--circuit-breaker-manifest
+  # ...)`). Two functions in one file giving one name two shapes is a reading trap,
+  # so the scalar is named for what it holds.
+  local repo="$1" idx="$2" gov_manifest="$3"
   (
     : > "$repo/READY-$idx"
     while [[ ! -e "$repo/GO" ]]; do sleep 0.01; done
@@ -1031,7 +1050,7 @@ race_launch() {   # <repo> <idx> <manifest>
       --result-file "$repo/review-board/race$idx-dispatch-result.yaml" \
       --append-receipt "$repo/review-board/receipts-$idx.yaml" \
       --artifact-root review-board --adopter-root "$repo" \
-      --circuit-breaker-manifest "$gov" \
+      --circuit-breaker-manifest "$gov_manifest" \
       --cli-binary "$repo/bin/claude" --test-mode > "$repo/log-$idx.txt" 2>&1
     echo "$?" > "$repo/rc-$idx"
   ) &
@@ -1162,8 +1181,15 @@ import sys, os
 bundle, repo = sys.argv[1], sys.argv[2]
 sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
 import cb_spend_ledger as cbl
-p = cbl.canonical_ledger_path(repo, "cbfinal", create_root=True)
-doc = cbl.load_verified(repo, p, "cbfinal")
+# ROUND-4 (R4-P1-2): build through the ENFORCEMENT ref, which is the surface the
+# finalizer stamps first and the budget is enforced from. This fixture repo is a
+# plain temporary directory rather than a git worktree top, so the enforcement root
+# falls back to the adopter root and the two surfaces coincide — asserted below, so
+# the case cannot silently start testing only one of them.
+ref = cbl.enforcement_ledger_path(repo, "cbfinal", create_root=True)
+mir = cbl.mirror_ledger_path(repo, "cbfinal", create_root=True)
+assert ref.path == mir.path, (ref.path, mir.path)
+doc = cbl.load_verified(ref, "cbfinal")
 def row(cid, n):
     return {"capture_id": cid, "deliverable_id": "cbfinal",
             "dispatch_id": "cbfinal-B.1-peer", "phase": "B.1", "role": "peer",
@@ -1174,7 +1200,7 @@ for n in range(200):
     cbl.append_claim(doc, row(f"filler-{n:04d}", n % 60))
 cbl.append_claim(doc, row("capture-alpha", 1))
 cbl.append_claim(doc, row("capture-beta", 2))
-cbl.write_durable(repo, p, doc)
+cbl.write_durable(ref, doc)
 PY
 fledger="$frepo/.llm-dev/circuit-breaker/cbfinal.yaml"
 [[ -f "$fledger" ]] \
@@ -1243,6 +1269,596 @@ still="$(python3 -c 'import yaml,sys; d=yaml.safe_load(open(sys.argv[1])) or {};
 [[ "$still" == "completed" ]] \
   && pass "21e: the completed outcome is intact after the replay attempt" \
   || fail "21e: the completed outcome became '$still' after a replayed failed finalize"
+
+# ---------------------------------------------------------------------------
+# 22 (ROUND-4 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, R4-P1-1) —
+# THE LOCK MUST NOT ADMIT TWO OWNERS: THREE DETERMINISTIC THEFT BARRIERS.
+#
+# WHAT ROUND 3 GOT WRONG, and how its own fixtures proved it. The round-3 lock was
+# a pathname plus a PID token: create `<ledger>.lock` O_CREAT|O_EXCL, write the
+# owner pid, "reap" a lock whose recorded pid is provably gone, release by
+# `unlink`. The maintainer forced the stale-replacement interleaving and BOTH
+# contenders returned successfully from acquire(); contender 1 then deleted
+# contender 2's live lock, cases 20/2 and 20/3 entered write_durable concurrently
+# and collided on `.tmp`, and a focused run lost a finalization outcome.
+#
+# THREE UNSAFE TRANSITIONS, each given its own barrier below:
+#   T1 EMPTY-NEW-LOCK THEFT — the lock exists but is still EMPTY (the pid is
+#      written after O_EXCL returns). Round 3 read an empty owner as
+#      "unattributable" -> stale -> unlink, so a contender deleted a lock that had
+#      just been legitimately taken.
+#   T2 STALE-READ / LIVE-REPLACEMENT THEFT — the reaper read an owner pid, decided
+#      it was dead, and unlinked. Read and unlink are two syscalls on a PATHNAME:
+#      between them the lock instance can be a different, LIVE one.
+#   T3 OLD-OWNER RELEASE — release() unlinked the pathname unconditionally, so a
+#      late or replayed release from a former owner deleted its successor's lock.
+#
+# THIS CASE IS DETERMINISTIC, NOT A RACE. Each barrier arranges the exact hostile
+# state by construction (an empty lock file; a lock file containing a provably dead
+# pid; a lock already handed from one owner to the next) and then asserts what the
+# PRODUCTION primitive does with it. No sleeps, no scheduler dependence.
+#
+# NON-VACUITY IS BUILT IN. Every barrier is first run against `legacy_acquire` /
+# `legacy_release` — a faithful transcription of the round-3 algorithm — which MUST
+# be fooled, and then against the production `flock_fd` / `release`, which MUST
+# refuse. A barrier that only showed the new code refusing would not show that the
+# scenario was ever dangerous.
+# ---------------------------------------------------------------------------
+# The driver is written to a FILE and then run, rather than fed through a heredoc
+# inside a command substitution. bash 3.2 (the system bash on macOS) scans for the
+# closing paren of $( ... ) without honouring `#` comments, so an apostrophe in a
+# python comment can hide the matching paren and report a syntax error pointing at
+# an unrelated line. A file has no such interaction.
+mkdir -p "$gtmp/theft"
+cat > "$gtmp/theft-barriers.py" <<'PY'
+import errno, fcntl, os, subprocess, sys
+
+bundle, root = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+import cb_spend_ledger as cbl
+
+os.makedirs(root, exist_ok=True)
+lock = cbl.enforcement_lock_path(root, create_root=True)
+
+results = []
+def check(name, ok, detail=""):
+    results.append((name, bool(ok), detail))
+
+def ident(p):
+    st = os.lstat(str(p))
+    return (st.st_dev, st.st_ino)
+
+def dead_pid():
+    """A pid that is provably not running: spawn, reap, reuse the number."""
+    p = subprocess.Popen([sys.executable, "-c", "pass"])
+    p.wait()
+    return p.pid
+
+# ---------------------------------------------------------------------------
+# The ROUND-3 protocol, transcribed. This is the code under indictment; it is
+# here so each barrier can demonstrate the theft actually worked before showing
+# that it no longer can.
+# ---------------------------------------------------------------------------
+def legacy_owner_alive(pid):
+    try:
+        os.kill(pid, 0)
+    except ProcessLookupError:
+        return False
+    except OSError:
+        return True
+    return True
+
+def legacy_acquire(path, owner_pid, tries=3):
+    """Returns True if this caller believes it now owns the lock."""
+    for _ in range(tries):
+        try:
+            fd = os.open(str(path), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o644)
+        except FileExistsError:
+            pass
+        else:
+            with os.fdopen(fd, "w") as f:
+                f.write(f"{int(owner_pid)}\n")
+            return True
+        try:
+            with open(str(path)) as f:
+                owner = f.read().strip()
+        except OSError:
+            owner = ""
+        stale = True
+        if owner:
+            try:
+                stale = not legacy_owner_alive(int(owner.split()[0]))
+            except (TypeError, ValueError):
+                stale = False
+        if stale:
+            try:
+                os.unlink(str(path))          # <-- the theft
+            except OSError:
+                pass
+            continue
+        return False
+    return False
+
+def legacy_release(path):
+    try:
+        os.unlink(str(path))                  # <-- the theft (T3)
+    except OSError:
+        pass
+
+def production_contender(timeout=0.15):
+    """A SEPARATE PROCESS attempting the production acquisition, so the attempt is
+    a genuine second owner and not this process re-locking its own descriptor
+    (flock is per open file description, so a same-process retry would be
+    meaningless)."""
+    code = (
+        "import os,sys;"
+        f"sys.path.insert(0, {os.path.join(bundle, 'scripts', '_lib')!r});"
+        "import cb_spend_ledger as cbl;"
+        f"lp={str(lock)!r};"
+        "fd=cbl.open_lock_fd(lp);"
+        "\ntry:\n"
+        f"    cbl.flock_fd(fd, lp, os.getpid(), {timeout!r})\n"
+        "except cbl.LedgerError as exc:\n"
+        "    print('REFUSED:' + exc.token); raise SystemExit(0)\n"
+        "print('ACQUIRED')\n"
+    )
+    out = subprocess.run([sys.executable, "-c", code], capture_output=True,
+                         text=True)
+    return (out.stdout or "").strip() + (out.stderr or "").strip()
+
+# ===========================================================================
+# T1 — EMPTY-NEW-LOCK THEFT
+# ===========================================================================
+# Arrange the exact window round 3 left open: the lock file exists and is EMPTY.
+for p in (lock,):
+    try:
+        os.unlink(str(p))
+    except FileNotFoundError:
+        pass
+
+# (a) legacy: a contender facing an EMPTY lock steals it.
+open(str(lock), "w").close()                  # empty, "just created by owner A"
+before = ident(lock)
+stolen = legacy_acquire(lock, os.getpid())
+check("T1-legacy-was-fooled", stolen and ident(lock) != before,
+      f"legacy_acquire returned {stolen}, inode changed={ident(lock) != before}")
+
+# (b) production: owner A holds the flock on an EMPTY rendezvous; a contender must
+#     be REFUSED and the file must NOT be unlinked.
+try:
+    os.unlink(str(lock))
+except FileNotFoundError:
+    pass
+fd_a = cbl.open_lock_fd(lock)
+cbl.flock_fd(fd_a, lock, None, 5.0)           # owner_pid=None -> file stays EMPTY
+os.ftruncate(fd_a, 0)
+check("T1-rendezvous-is-empty", os.path.getsize(str(lock)) == 0)
+before = ident(lock)
+verdict = production_contender()
+check("T1-contender-refused", verdict.startswith("REFUSED:ledger-lock-timeout"),
+      verdict)
+check("T1-lock-not-unlinked", os.path.exists(str(lock)) and ident(lock) == before)
+cbl.release(fd_a)
+
+# ===========================================================================
+# T2 — STALE-READ / LIVE-REPLACEMENT THEFT
+# ===========================================================================
+# Arrange: the lock file records a provably DEAD pid, but the lock instance is
+# held LIVE. Round 3 read the pid, believed the owner was gone, and unlinked.
+try:
+    os.unlink(str(lock))
+except FileNotFoundError:
+    pass
+gone = dead_pid()
+
+# (a) legacy: contender reads the dead pid and steals a lock that is live.
+with open(str(lock), "w") as f:
+    f.write(f"{gone}\n")
+before = ident(lock)
+stolen = legacy_acquire(lock, os.getpid())
+check("T2-legacy-was-fooled", stolen and ident(lock) != before,
+      f"legacy_acquire returned {stolen}")
+
+# (b) production: same dead pid in the file, but the flock is HELD. The contender
+#     must be refused, and the inode must survive: staleness is the kernel's job,
+#     so the recorded pid is not consulted for any decision.
+try:
+    os.unlink(str(lock))
+except FileNotFoundError:
+    pass
+fd_a = cbl.open_lock_fd(lock)
+cbl.flock_fd(fd_a, lock, gone, 5.0)           # writes the DEAD pid as diagnostics
+with open(str(lock)) as f:
+    recorded = f.read().strip()
+check("T2-dead-pid-recorded", recorded == str(gone), recorded)
+before = ident(lock)
+verdict = production_contender()
+check("T2-contender-refused", verdict.startswith("REFUSED:ledger-lock-timeout"),
+      verdict)
+check("T2-lock-not-unlinked", os.path.exists(str(lock)) and ident(lock) == before)
+cbl.release(fd_a)
+
+# ===========================================================================
+# T3 — OLD-OWNER RELEASE MUST NOT DELETE A REPLACEMENT LOCK
+# ===========================================================================
+# Arrange: owner A takes the lock and releases it; owner B takes it; owner A then
+# performs a LATE / REPLAYED release. Round 3 released by unlinking a pathname, so
+# A deleted B's lock and a third caller could then create its own.
+try:
+    os.unlink(str(lock))
+except FileNotFoundError:
+    pass
+
+# (a) legacy: A releases late, and a third caller walks in while B still "holds".
+assert legacy_acquire(lock, os.getpid())      # A
+legacy_release(lock)                          # A releases normally
+assert legacy_acquire(lock, os.getpid())      # B now holds
+b_ident = ident(lock)
+legacy_release(lock)                          # A's LATE release — deletes B's lock
+c_took = legacy_acquire(lock, os.getpid())    # C acquires while B thinks it holds
+check("T3-legacy-was-fooled",
+      c_took and (not os.path.exists(str(lock)) or ident(lock) != b_ident),
+      f"C acquired={c_took}")
+
+# (b) production: A releases, B acquires, A replays BOTH release forms (the fd it
+#     no longer owns and the round-3 pathname form). B must still hold the lock,
+#     the inode must be unchanged, and a third contender must still be refused.
+try:
+    os.unlink(str(lock))
+except FileNotFoundError:
+    pass
+fd_a = cbl.open_lock_fd(lock)
+cbl.flock_fd(fd_a, lock, os.getpid(), 5.0)
+cbl.release(fd_a)                             # A releases properly
+fd_b = cbl.open_lock_fd(lock)
+cbl.flock_fd(fd_b, lock, os.getpid(), 5.0)    # B is now the owner
+b_ident = ident(lock)
+cbl.release(lock)                             # A's LATE release, pathname form
+cbl.release(str(lock))                        # and again, as a string
+check("T3-late-release-did-not-unlink",
+      os.path.exists(str(lock)) and ident(lock) == b_ident)
+verdict = production_contender()
+check("T3-successor-still-holds",
+      verdict.startswith("REFUSED:ledger-lock-timeout"), verdict)
+# And the lock is genuinely releasable — the barrier is not "nobody can ever lock".
+cbl.release(fd_b)
+verdict = production_contender(timeout=5.0)
+check("T3-lock-is-releasable", verdict.startswith("ACQUIRED"), verdict)
+
+for name, ok, detail in results:
+    print(f"{'OK' if ok else 'BAD'} {name} {detail}".rstrip())
+PY
+theft_rc=0
+theft_out="$(python3 "$gtmp/theft-barriers.py" "$bundle" "$gtmp/theft" 2>&1)" || theft_rc=$?
+for t in T1-legacy-was-fooled T1-rendezvous-is-empty T1-contender-refused T1-lock-not-unlinked \
+         T2-legacy-was-fooled T2-dead-pid-recorded T2-contender-refused T2-lock-not-unlinked \
+         T3-legacy-was-fooled T3-late-release-did-not-unlink T3-successor-still-holds T3-lock-is-releasable; do
+  if grep -qE "^OK $t( |\$)" <<<"$theft_out"; then
+    pass "22 $t"
+  else
+    fail "22 $t"
+    grep -E "^(OK|BAD) $t" <<<"$theft_out" | sed 's/^/      /'
+  fi
+done
+[[ "$theft_rc" -eq 0 ]] \
+  && pass "22: the theft-barrier driver ran to completion" \
+  || { fail "22: the theft-barrier driver exited $theft_rc"; sed 's/^/      /' <<<"$theft_out" | tail -12; }
+
+# ---------------------------------------------------------------------------
+# 23 (ROUND-4 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, R4-P1-2) —
+# TWO REAL DETACHED WORKTREES AT THE SAME SHA SHARE ONE BUDGET.
+#
+# THE DEFECT this closes. The maintainer created two protocol-compliant DETACHED
+# WORKTREES at the exact same commit, same deliverable id, and wrote one claim in
+# worktree A: A reported ONE attempt and B reported ZERO, because the round-3
+# anchor was `<adopter root>/.llm-dev/circuit-breaker/<id>.yaml` and the mandatory
+# per-seat isolation protocol guarantees every worktree is its OWN adopter root.
+# So spinning up a fresh per-seat worktree reset the very bound later review waves
+# depend on.
+#
+# THIS CASE IS THE MAINTAINER SCENARIO, EXECUTED. A real `git init` repository, one
+# commit, then `git worktree add --detach <sha>` TWICE, so both worktrees are at
+# the same SHA and share one git common directory. attempt_budget 1. Dispatch the
+# same deliverable/seat/round through A, then through B, each with its OWN
+# --adopter-root, its own receipt inventory and its own result ledger, so nothing
+# but the SHARED ENFORCEMENT LEDGER can connect them.
+#
+# REQUIRED, at attempt_budget 1: exactly ONE invocation reaches the provider; the
+# other observes the first claim and stops before executing the binary. BOTH #228
+# counters are exercised through the shared surface, because they are enforced
+# separately and a per-seat worktree used to reset both:
+#   23b A SUCCEEDS, so B at the same round sees the COMPLETED ROUND A stamped in a
+#       file A wrote in a DIFFERENT worktree, and is refused on the round floor.
+#   23c A FAILS (a fake CLI that writes a non-verdict-shaped artifact), so there is
+#       no completed round to bar B — and B is refused on the ATTEMPT BUDGET,
+#       scope=durable-attempts, purely because it can see the ATTEMPT A CLAIMED.
+#       This is the leg that isolates `attempt_budget: 1`.
+#
+# NON-VACUITY: case 23e is the byte-identical failing pair at attempt_budget 2,
+# where BOTH worktrees reach the provider. Without it, "B was refused" could be B
+# failing for any unrelated worktree-specific reason.
+# ---------------------------------------------------------------------------
+worktree_pair() {   # <root> <attempt_budget> [malformed] ; sets $wt_a $wt_b $wt_common
+  local root="$1" budget="$2" cli_mode="${3:-ok}"
+  rm -rf "$root"; mkdir -p "$root/src"
+  gate_repo "$root/src" "$FX/treadmill-multi-phase-converging.yaml"
+  # `malformed` swaps in the fake CLI that writes a NON-verdict-shaped artifact, so
+  # the dispatch reaches the provider, FAILS, and writes no receipt and no
+  # completed-round stamp. That is what lets 23c isolate the attempt budget from the
+  # round floor.
+  [[ "$cli_mode" == "malformed" ]] && malformed_cli "$root/src"
+  # review_rounds stays EMPTY: with attempt_budget 1 a single recorded round would
+  # itself count as the one permitted attempt and exhaust the seat before any
+  # dispatch, so the budget under test has to start unspent.
+  {
+    printf '%s\n' 'id: cbgate'
+    printf '%s\n' 'circuit_breaker:'
+    printf '%s\n' '  review_cycle_budget: 3'
+    printf '%s\n' "  attempt_budget: $budget"
+    printf '%s\n' 'review_rounds: []'
+  } > "$root/src/review-board/empty.yaml"
+  ( cd "$root/src" \
+    && git init -q . \
+    && git add -A . \
+    && git -c user.name=cbfixture -c user.email=cbfixture@example.invalid \
+         commit -q -m "cb worktree fixture base" ) >/dev/null 2>&1 \
+    || return 1
+  local sha
+  sha="$(git -C "$root/src" rev-parse HEAD)" || return 1
+  git -C "$root/src" worktree add --detach "$root/wtA" "$sha" >/dev/null 2>&1 || return 1
+  git -C "$root/src" worktree add --detach "$root/wtB" "$sha" >/dev/null 2>&1 || return 1
+  wt_a="$root/wtA"; wt_b="$root/wtB"
+  wt_common="$(git -C "$root/wtA" rev-parse --path-format=absolute --git-common-dir 2>/dev/null \
+               || git -C "$root/wtA" rev-parse --git-common-dir)"
+  # The worktrees are checkouts, so bin/claude comes back without the exec bit on
+  # some filesystems; and they need the marker-writing CLI to be runnable.
+  chmod +x "$wt_a/bin/claude" "$wt_b/bin/claude"
+  [[ "$(git -C "$wt_a" rev-parse HEAD)" == "$(git -C "$wt_b" rev-parse HEAD)" ]]
+}
+# Dispatch inside ONE worktree, with every caller-nameable path local to it.
+run_in_worktree() {   # <worktree> <tag> [round]
+  local wt="$1" tag="$2" rnd="${3:-1}"
+  rm -f "$wt/PROVIDER-RAN" "$wt/PROBE-RAN"
+  grc=0
+  gout="$( cd "$wt" && \
+    FIXTURE_ARTIFACT_ABS="$wt/review-board/cbgate-B.1-peer.md" \
+    FIXTURE_PROVIDER_MARKER="$wt/PROVIDER-RAN" \
+    FIXTURE_PROBE_MARKER="$wt/PROBE-RAN" \
+    bash "$bundle/scripts/dispatch-family-review.sh" \
+      --family claude --lens peer \
+      --phase B.1 --round "$rnd" --template-id 04-review-lens --template-version 1.0.0 \
+      --prompt-file "$wt/review-board/.prompts/p.md" --model auto \
+      --dispatch-id cbgate-B.1-peer \
+      --artifact-path review-board/cbgate-B.1-peer.md \
+      --intent-file "$wt/review-board/cbgate-dispatch-intent.yaml" \
+      --result-file "$wt/review-board/$tag-dispatch-result.yaml" \
+      --append-receipt "$wt/review-board/receipts-$tag.yaml" \
+      --artifact-root review-board --adopter-root "$wt" \
+      --circuit-breaker-manifest "$wt/review-board/empty.yaml" \
+      --cli-binary "$wt/bin/claude" --test-mode 2>&1 )" || grc=$?
+}
+rows_in() {   # <ledger path> -> row count, or ABSENT / BAD
+  [[ -f "$1" ]] || { echo ABSENT; return; }
+  python3 -c 'import yaml,sys; print(len((yaml.safe_load(open(sys.argv[1])) or {}).get("attempts") or []))' \
+    "$1" 2>/dev/null || echo BAD
+}
+
+if ! command -v git >/dev/null 2>&1; then
+  pass "23: SKIP — git is unavailable, so the two-worktree scenario cannot be built"
+elif ! worktree_pair "$gtmp/wt1" 1; then
+  fail "23 premise: could not build two detached worktrees at one SHA"
+else
+  pass "23 premise: two DETACHED worktrees at the SAME SHA, each its own adopter root"
+  enf_ledger="$wt_common/llm-dev-circuit-breaker/cbgate.yaml"
+  [[ "$(git -C "$wt_a" rev-parse --git-common-dir)" == "$(git -C "$wt_b" rev-parse --git-common-dir)" ]] \
+    && pass "  └─ and ONE shared git common directory — the repository-wide identity the bound is derived from" \
+    || fail "  └─ the two worktrees do not share a git common directory"
+
+  # 23a — worktree A spends the single attempt.
+  run_in_worktree "$wt_a" a
+  if [[ "$grc" -eq 0 ]] && grep -qF "CB-SPEND=claimed" <<<"$gout" \
+     && [[ -e "$wt_a/PROVIDER-RAN" ]]; then
+    pass "23a: worktree A dispatches and claims the single attempt"
+  else
+    fail "23a: worktree A did not dispatch (exit $grc) — case 23 would prove nothing"
+    sed 's/^/      /' <<<"$gout" | tail -8
+  fi
+  [[ "$(rows_in "$enf_ledger")" == "1" ]] \
+    && pass "  └─ the SHARED enforcement ledger under the git common dir holds ONE claim" \
+    || fail "  └─ shared enforcement ledger holds $(rows_in "$enf_ledger") claim(s) at $enf_ledger (want 1)"
+  [[ "$(rows_in "$wt_a/.llm-dev/circuit-breaker/cbgate.yaml")" == "1" ]] \
+    && pass "  └─ and A's in-tree COMMITTABLE evidence mirror holds the same one claim" \
+    || fail "  └─ A's evidence mirror holds $(rows_in "$wt_a/.llm-dev/circuit-breaker/cbgate.yaml") claim(s)"
+  # THE LOAD-BEARING SEPARATION: B has NO mirror of its own, which is exactly why
+  # round 3 read zero attempts there.
+  [[ "$(rows_in "$wt_b/.llm-dev/circuit-breaker/cbgate.yaml")" == "ABSENT" ]] \
+    && pass "  └─ worktree B has NO evidence mirror — the round-3 anchor really would read 0 attempts here" \
+    || fail "  └─ worktree B unexpectedly has its own mirror; the scenario is not the maintainer's"
+
+  # 23b — worktree B at the SAME round must observe the COMPLETED round A stamped
+  # in the shared enforcement ledger and stop on the round floor.
+  run_in_worktree "$wt_b" b 1
+  if [[ "$grc" -eq 3 ]] && grep -qF "CB-BIND=round-misdeclared" <<<"$gout"; then
+    pass "23b: worktree B at round 1 is REFUSED (exit 3, CB-BIND=round-misdeclared) — it read a completed round written by ANOTHER worktree"
+  else
+    fail "23b: worktree B was not refused on the round floor: exit $grc"
+    sed 's/^/      /' <<<"$gout" | tail -10
+  fi
+  [[ ! -e "$wt_b/PROVIDER-RAN" ]] \
+    && pass "  └─ B did not reach the provider" \
+    || fail "  └─ BOTH worktrees reached the provider against attempt_budget 1"
+  [[ ! -e "$wt_b/PROBE-RAN" ]] \
+    && pass "  └─ B did not even execute the binary locally" \
+    || fail "  └─ B executed the binary locally before refusing"
+
+  # 23c — THE LOAD-BEARING LEG for attempt_budget: 1. A fresh pair whose fake CLI
+  # makes the dispatch FAIL, so A consumes its attempt WITHOUT stamping a completed
+  # round. The round floor therefore cannot refuse B; only the ATTEMPT budget can,
+  # and the single attempt it sees is the one A claimed in another worktree.
+  if ! worktree_pair "$gtmp/wt3" 1 malformed; then
+    fail "23c premise: could not build the failing-dispatch worktree pair"
+  else
+    enf3="$wt_common/llm-dev-circuit-breaker/cbgate.yaml"
+    run_in_worktree "$wt_a" a 1
+    if [[ "$grc" -ne 0 ]] && [[ -e "$wt_a/PROVIDER-RAN" ]] \
+       && grep -qF "CB-SPEND=claimed" <<<"$gout" \
+       && [[ ! -f "$wt_a/review-board/receipts-a.yaml" ]]; then
+      pass "23c premise: worktree A reaches the provider, FAILS (exit $grc), claims its attempt and writes NO receipt"
+    else
+      fail "23c premise: worktree A did not produce a claimed-but-failed attempt (exit $grc)"
+      sed 's/^/      /' <<<"$gout" | tail -8
+    fi
+    run_in_worktree "$wt_b" b 1
+    if [[ "$grc" -eq 3 ]] && grep -qF "CB-GATE=blocked" <<<"$gout" \
+       && grep -qF "reason=attempt-budget" <<<"$gout" \
+       && grep -qF "scope=durable-attempts" <<<"$gout"; then
+      pass "23c: worktree B is REFUSED on the ATTEMPT BUDGET (exit 3, reason=attempt-budget, scope=durable-attempts) — attempt_budget 1 admits exactly ONE provider call across BOTH worktrees"
+    else
+      fail "23c: worktree B was not refused on the attempt budget: exit $grc"
+      sed 's/^/      /' <<<"$gout" | tail -10
+    fi
+    [[ ! -e "$wt_b/PROVIDER-RAN" ]] \
+      && pass "  └─ exactly ONE invocation reached the provider across the two worktrees" \
+      || fail "  └─ B reached the provider despite an exhausted shared attempt budget"
+    [[ ! -e "$wt_b/PROBE-RAN" ]] \
+      && pass "  └─ and it did not execute the binary locally either" \
+      || fail "  └─ B executed the binary locally before refusing"
+    [[ ! -f "$wt_b/review-board/receipts-b.yaml" ]] \
+      && pass "  └─ B wrote no receipt" \
+      || fail "  └─ B wrote a receipt for an attempt it was not granted"
+    [[ "$(rows_in "$enf3")" == "1" ]] \
+      && pass "  └─ and the shared enforcement ledger holds exactly ONE claim — B spent nothing" \
+      || fail "  └─ shared enforcement ledger holds $(rows_in "$enf3") claim(s) (want 1)"
+
+    # 23e — CONTROL (non-vacuity): the byte-identical failing pair at
+    # attempt_budget 2. BOTH worktrees must reach the provider, so 23c is the
+    # SHARED attempt budget refusing and not something worktree-specific about B.
+    if ! worktree_pair "$gtmp/wt4" 2 malformed; then
+      fail "23e control: could not build the control worktree pair"
+    else
+      run_in_worktree "$wt_a" a 1
+      a_ok=$([[ -e "$wt_a/PROVIDER-RAN" ]] && echo 1 || echo 0)
+      run_in_worktree "$wt_b" b 1
+      b_ok=$([[ -e "$wt_b/PROVIDER-RAN" ]] && echo 1 || echo 0)
+      if [[ "$a_ok" == "1" && "$b_ok" == "1" ]]; then
+        pass "23e control: at attempt_budget 2 BOTH worktrees reach the provider — 23c is the shared budget refusing, not the worktree"
+      else
+        fail "23e control: A=$a_ok B=$b_ok reached the provider under attempt_budget 2 — 23c proves nothing"
+        sed 's/^/      /' <<<"$gout" | tail -8
+      fi
+      [[ "$(rows_in "$wt_common/llm-dev-circuit-breaker/cbgate.yaml")" == "2" ]] \
+        && pass "  └─ and the shared enforcement ledger accumulated BOTH worktree claims in ONE file" \
+        || fail "  └─ shared enforcement ledger holds $(rows_in "$wt_common/llm-dev-circuit-breaker/cbgate.yaml") claim(s) (want 2)"
+    fi
+  fi
+fi
+
+# ---------------------------------------------------------------------------
+# 24 (ROUND-4 POST-BOARD CORRECTION, maintainer instruction 2026-07-26, P1/P2-3) —
+# A ZERO-PROVIDER REFUSAL MUST CONSUME NO BUDGET.
+#
+# THE DEFECT this closes. Round 3 put the claim ABOVE pure CLI resolution and above
+# every later usage check, so a missing binary, a wrong provider stem or a later
+# path refusal consumed attempt budget with no provider call and no capability
+# probe. Round 3 disclosed that as "the fail-closed direction"; it is a
+# DENIAL-OF-BUDGET surface — anyone able to trigger three malformed invocations
+# could exhaust a budget of three without a single provider round-trip.
+#
+# THIS CASE, at attempt_budget 1: three refusal classes, each repeated, each of
+# which must leave BOTH ledger surfaces untouched —
+#   24a MISSING BINARY      (--cli-binary naming a path that does not exist)
+#   24b WRONG PROVIDER STEM (--cli-binary resolving to a non-allowlisted basename)
+#   24c LATER PATH REFUSAL  (an --artifact-path the dispatch intent does not
+#                            declare, caught by the intent cross-check)
+# and then, on the SAME repo whose budget is still intact:
+#   24d one VALID dispatch consumes EXACTLY ONE attempt;
+#   24e the next VALID dispatch is refused, so the budget really was 1 all along.
+#
+# Without 24d/24e this case would pass against a wrapper that had simply stopped
+# enforcing anything.
+# ---------------------------------------------------------------------------
+relocation_repo "$gtmp/refusal" 1
+ref_repo="$gtmp/refusal"
+ref_enf="$ref_repo/.llm-dev/circuit-breaker/cbgate.yaml"
+# This repo is a plain temp directory, not a git worktree top, so enforcement and
+# mirror coincide here (asserted, so the case cannot drift into checking one file
+# while the wrapper writes another).
+ref_paths="$(python3 - "$bundle" "$ref_repo" <<'PY'
+import os, sys
+bundle, repo = sys.argv[1], sys.argv[2]
+sys.path.insert(0, os.path.join(bundle, "scripts", "_lib"))
+import cb_spend_ledger as cbl
+print(cbl.enforcement_ledger_path(repo, "cbgate").path)
+print(cbl.mirror_ledger_path(repo, "cbgate").path)
+PY
+)"
+[[ "$(head -1 <<<"$ref_paths")" == "$(tail -1 <<<"$ref_paths")" ]] \
+  && pass "24 premise: in a non-worktree adopter root the two surfaces coincide, so one path is the whole budget" \
+  || fail "24 premise: enforcement and mirror differ in a non-git tree: $ref_paths"
+[[ ! -f "$ref_enf" ]] \
+  && pass "24 premise: no ledger exists before any dispatch" \
+  || fail "24 premise: a ledger already exists at $ref_enf"
+
+refuse_and_assert() {   # <label> <want_rc_regex> <extra run_gated args...>
+  local label="$1" want="$2"; shift 2
+  local n
+  for n in 1 2 3; do
+    rm -f "$ref_repo/PROVIDER-RAN" "$ref_repo/PROBE-RAN"
+    run_gated "$ref_repo" --gov-manifest "$ref_repo/review-board/empty.yaml" "$@"
+    if [[ ! "$grc" =~ $want ]]; then
+      fail "$label attempt $n: exit $grc does not match /$want/"
+      sed 's/^/      /' <<<"$gout" | tail -6
+      return
+    fi
+    if [[ -e "$ref_repo/PROVIDER-RAN" ]]; then
+      fail "$label attempt $n reached the provider"; return
+    fi
+    if [[ -f "$ref_enf" ]]; then
+      fail "$label attempt $n CREATED a spend ledger — the refusal consumed budget"
+      sed 's/^/      /' <<<"$(cat "$ref_enf")" | head -12
+      return
+    fi
+  done
+  pass "$label refused 3x (exit $grc) with NO ledger written — zero-provider refusals consume no budget"
+}
+
+# 24a — a dependency refusal: the named CLI binary does not exist.
+refuse_and_assert "24a missing-binary" '^(1|2)$' --cli-binary "$ref_repo/bin/absent-claude"
+# 24b — a dependency refusal: the binary exists but is not a provider stem.
+cp "$ref_repo/bin/claude" "$ref_repo/bin/notaprovider"
+chmod +x "$ref_repo/bin/notaprovider"
+refuse_and_assert "24b wrong-provider-stem" '^1$' --cli-binary "$ref_repo/bin/notaprovider"
+# 24c — a LATER path refusal: an artifact path the intent does not declare.
+refuse_and_assert "24c later-path-refusal" '^(1|64)$' --artifact-path review-board/not-declared.md
+
+# 24d — the budget is still intact: one VALID dispatch, exactly one attempt.
+rm -f "$ref_repo/PROVIDER-RAN" "$ref_repo/PROBE-RAN"
+run_gated "$ref_repo" --gov-manifest "$ref_repo/review-board/empty.yaml"
+if [[ "$grc" -eq 0 ]] && grep -qF "CB-SPEND=claimed" <<<"$gout" \
+   && [[ -e "$ref_repo/PROVIDER-RAN" ]]; then
+  pass "24d: after 9 refusals the VALID dispatch still has its attempt and reaches the provider"
+else
+  fail "24d: the valid dispatch was refused (exit $grc) — the refusals did consume budget after all"
+  sed 's/^/      /' <<<"$gout" | tail -8
+fi
+[[ "$(rows_in "$ref_enf")" == "1" ]] \
+  && pass "  └─ and it consumed EXACTLY ONE attempt (1 claim row)" \
+  || fail "  └─ the ledger holds $(rows_in "$ref_enf") claim row(s) after one valid dispatch (want 1)"
+
+# 24e — and the budget of one is real: the next valid dispatch is refused.
+rm -f "$ref_repo/PROVIDER-RAN" "$ref_repo/PROBE-RAN"
+run_gated "$ref_repo" --gov-manifest "$ref_repo/review-board/empty.yaml" \
+  --receipt-at "$ref_repo/review-board/receipts-2.yaml"
+if [[ "$grc" -eq 3 ]] \
+   && { grep -qF "CB-GATE=blocked" <<<"$gout" || grep -qF "CB-BIND=round-misdeclared" <<<"$gout"; }; then
+  pass "24e: the SECOND valid dispatch is refused — attempt_budget 1 was enforced, not merely un-consumed"
+else
+  fail "24e: a second valid dispatch was permitted under attempt_budget 1 (exit $grc)"
+  sed 's/^/      /' <<<"$gout" | tail -8
+fi
+[[ ! -e "$ref_repo/PROVIDER-RAN" ]] \
+  && pass "  └─ and it did not reach the provider" \
+  || fail "  └─ the second dispatch reached the provider"
 
 echo "circuit-breaker-bound-fixture: $((failures == 0)) ok ($failures failure(s))"
 [[ "$failures" -eq 0 ]] || exit 1
