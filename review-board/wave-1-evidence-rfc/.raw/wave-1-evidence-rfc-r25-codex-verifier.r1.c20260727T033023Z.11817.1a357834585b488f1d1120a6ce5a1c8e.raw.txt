@@ -1,0 +1,9 @@
+Review completed and saved at [R25-codex-verifier.md](/Users/Jonathan_Oh/Developer/wt-seat-d-r25-codex/review-board/wave-1-evidence-rfc/R25-codex-verifier.md).
+
+Verdict: `Request changes`
+
+- Original A12 blocker: explicitly superseded.
+- New P1s: bypassable relocated-only deletion gate; rows 30/32 do not mechanically prove their claims.
+- F35 lint: passed (`verdict_shaped`).
+- Tracked diff against `02c3540`: empty.
+- Artifact remains on disk and was printed to stdout.

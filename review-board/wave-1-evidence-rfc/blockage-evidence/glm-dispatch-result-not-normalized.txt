@@ -1,0 +1,107 @@
+glm dispatch-result normalization defect — CORRECTION RECORD  (Wave 1 Lane D, #214)
+===================================================================================
+deliverable_id : wave-1-evidence-rfc
+family         : glm  (served via neuralwatt / opencode, profile
+                 neuralwatt-opencode-glm-5-2-v1)
+affected phases: B.1 (adversarial), D.2 (alignment), D.5 (verifier)
+status         : CORRECTED — all three glm seats are now receipt-attested
+first observed : 2026-07-26 (during post-board lifecycle assembly)
+corrected      : 2026-07-26 (meta-orchestrator re-normalization + verification here)
+
+READ THIS FIRST — THIS FILE'S NAME IS NOW A MISNOMER, DELIBERATELY KEPT
+----------------------------------------------------------------------
+This file was originally written to disclose what looked like a permanent evidence
+gap: three glm seats that ran but could not be receipt-attested. THAT WAS WRONG, and
+this file now records the correction instead. The filename is retained rather than
+renamed because moving or renaming an evidence file is forbidden in this lane; the
+content below supersedes the original disclosure completely.
+
+glm was never blocked. All three glm seats RAN, COMPLETED and RETURNED VERDICTS
+(B.1 Request changes; D.2 Concur; D.5 Concur), and glm is correctly absent from
+harness_blocked_families[]. The only harness-blocked family in this deliverable is
+gemini/google.
+
+WHAT ACTUALLY HAPPENED — A FILENAME COLLISION, NOT AN EVIDENCE GAP
+-----------------------------------------------------------------
+Under the 2026-07-25 per-seat worktree isolation directive, every seat runs in its own
+detached worktree and writes its OWN `<phase>-dispatch-result.yaml`. Six seats
+therefore produced six result files across six worktrees, but only THREE distinct
+canonical filenames exist (one per phase).
+
+The meta-orchestrator's post-round normalization step copied seat files with an
+`if not tgt.exists()` guard. codex was processed first, so codex won
+`B.1-dispatch-result.yaml`, `D.2-dispatch-result.yaml` and `D.5-dispatch-result.yaml`,
+and the three glm result files were SILENTLY SKIPPED — no error, no warning, no
+record. The glm wrapper-owned results were never missing. They were sitting in
+wt-seat-d-d1-glm, wt-seat-d-d2-glm and wt-seat-d-d5-glm the entire time.
+
+Copy-if-absent is the defect. Reconciliation across per-seat worktrees must MERGE by
+`(dispatch_id, capture_id)`, never copy-if-absent, because per-phase filenames collide
+by construction under per-seat isolation. That is concrete input for #246's
+normalization contract.
+
+WHAT WAS DONE ABOUT IT
+----------------------
+1. The real per-seat glm result entries were MERGED into the canonical files:
+     B.1-dispatch-result.yaml  1 -> 2 entries  (codex, glm)
+     D.2-dispatch-result.yaml  2 -> 3 entries  (codex attempt 1 failed, codex
+                                                attempt 2 completed, glm)
+     D.5-dispatch-result.yaml  1 -> 2 entries  (codex, glm)
+2. The real per-seat INTENTS were merged symmetrically, because otherwise every
+   merged result entry became an `orphan-result` under
+   `verify-family-dispatch.sh --require-complete`. Each canonical
+   `<phase>-dispatch-intent.yaml` now carries both seats' dispatches[] entries,
+   copied verbatim; the committed codex prefix bytes are unchanged and only appended
+   to. The two per-seat top-level blocks were verified field-for-field identical
+   before merging.
+3. Per-seat originals are preserved verbatim as
+   `<phase>-dispatch-intent.<seat>.yaml` so per-seat provenance is not lost.
+4. Three glm receipts were added to lifecycle-receipts.yaml (3 -> 6), every field
+   transcribed PROGRAMMATICALLY from the merged wrapper-owned result entry and the
+   wrapper's own live-probe attestation. No field was typed by hand.
+
+INDEPENDENT VERIFICATION — THE PART THAT MATTERS
+------------------------------------------------
+A merge performed by the same actor that wrote the normalization bug is not
+self-certifying. Every merged glm value was therefore cross-checked against evidence
+that was ALREADY COMMITTED AT 3daa350 — i.e. before the merge existed:
+
+  anchor A: the wrapper-owned route attestations under .route-attestation/
+            (producer: dispatch-family-review.sh), which independently record
+            prompt_sha256, artifact_sha256, family, model_id and captured_at
+  anchor B: the committed .raw capture and redacted-stderr files, re-hashed from disk
+
+Results (all three seats):
+  prompt_sha256    entry == attestation   MATCH
+  artifact_sha256  entry == attestation   MATCH
+  ended_at         entry == attestation.captured_at   MATCH
+  raw_output_hash / stderr_hash / prompt_sha256 / artifact_sha256
+                   recomputed from disk == entry      MATCH
+  every referenced path present in commit 3daa350     YES
+  codex entries mutated or dropped by the merge        NONE (0 of 4)
+
+  B.1 glm  prompt 2610eac7… artifact fd502a25… captured_at 2026-07-26T02:45:58Z
+  D.2 glm  prompt 97399c6f… artifact bc74e02e… captured_at 2026-07-26T03:43:14Z
+  D.5 glm  prompt 3447a1f7… artifact 495aed14… captured_at 2026-07-26T04:38:13Z
+
+That cross-check is this RFC's own A11 condition applied to its own evidence: compare
+the served bytes against a binding the rewriter did not author. It is the reason this
+correction can be believed rather than merely asserted.
+
+WHAT WAS NOT DONE, AT ANY POINT
+-------------------------------
+NO receipt and NO dispatch result was ever hand-authored. When the glm results appeared
+to be missing, the gap was DISCLOSED rather than filled, precisely because fabricating
+a wrapper-owned artifact to turn a verifier green is the receipt->artifact laundering
+this RFC exists to describe. The earlier gap disposition was the correct call on the
+information then available; it is retired now because better information exists, not
+because the standard moved.
+
+POSTURE — UNCHANGED
+-------------------
+Six receipts across TWO families is not three families. The strict-P3
+>=3-distinct-non-author-family quorum remains STRUCTURALLY INFEASIBLE because
+gemini/AGY was version-gated at 1.0.8 below the 1.1.1 certifying gate in every round
+(see gemini-agy-version-gated.txt). strict_p3_certified stays false and certification
+stays HELD. The D.5 verdicts are unchanged: codex `Request changes`, glm `Concur`,
+with one P1 open at board close.

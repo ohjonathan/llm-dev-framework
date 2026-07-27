@@ -1,0 +1,44 @@
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/wave-1-evidence-rfc
+deliverable_id: wave-1-evidence-rfc
+strict_p3_claim: false
+review_target_commit: bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc
+review_board_classification:
+  mode: wave_1_evidence_rfc_b1_advisory_provider_limited_two_family_design_only
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: "Wave 1 Lane D (issue #214) B.1 advisory DESIGN review at bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc. Design-only: the entire delta is one new 385-line document, docs/v2/i214-evidence-location-rfc.md; no product code, no evidence relocation, no verify-all fixture. Lane D is orthogonal to Lanes A/B/C and runs concurrently with Lane B's board per the maintainer directive of 2026-07-25. gemini/AGY is intentionally absent: AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never reversed) and no valid >=1.1.1 build exists locally. Only TWO non-author families can occupy seats, so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification is HELD, and no strict_p3_review_complete is or may be claimed. Approving a design milestone does not authorize implementation or evidence relocation. Author family claude is excluded from every seat; the meta-orchestrator dispatches but occupies no seat. Hard 3-round ceiling; never a Round 4. PER-SEAT WORKTREE ISOLATION is in force per the 2026-07-25 maintainer directive, so this intent carries exactly ONE dispatch entry and the wave is reconciled by post-round normalization. Transmission authorized by the maintainer 2026-07-25 for a codex+glm advisory board, certification HELD."
+dispatches:
+  - dispatch_id: wave-1-evidence-rfc-b1-glm-adv
+    family: glm
+    role: adversarial
+    phase: B.1
+    review_mode: spec-review
+    expected_provider: glm
+    expected_cli: opencode
+    expected_model: glm-5.2
+    expected_artifact: review-board/wave-1-evidence-rfc/B.1-glm-adversarial.md
+    prompt_path: review-board/wave-1-evidence-rfc/prompts/B.1-glm-adversarial.prompt.md
+    evidence_cap: static-inspection
+    dispatch_method: external-cli
+    serving_provider: neuralwatt
+    wire_protocol: openai-compatible
+    opencode_provider_id: neuralwatt
+    opencode_model_ref: neuralwatt/glm-5.2
+    opencode_base_url_env: NEURALWATT_BASE_URL
+    opencode_api_key_env: NEURALWATT_API_KEY
+    endpoint_origin_label: neuralwatt
+    evidence_trust_tier: attested-third-party
+    route_attestation_profile_id: neuralwatt-opencode-glm-5-2-v1
+    advisory_only: false
+    fallback_models: []
+    template_id: 05-review-board-adversarial
+    template_version: 1.1.0
+    scope: "Adversarial DESIGN review of the #214 evidence-location RFC at bcf3bbe by IN-REPO STATIC INSPECTION ONLY (the opencode sandbox rejects external dirs /tmp and /var; do NOT run mktemp-based fixtures; do not modify any file). Confirm design-only discipline (one new 385-line doc; no product code, no relocation, no runtime-migration claim). Attack: (1) identity soundness including collisions, dual identities, zero-byte artifacts, and case-insensitive-filesystem path ambiguity (live on macOS); (2) two-phase publication crash safety across all interleavings, judging whether 'orphan, never dangling receipt' is guaranteed; (3) resolver fail-closed discipline and exhaustiveness of typed failures; (4) historical verifiability with no restamp or re-hash, and rollback symmetry; (5) THE LAUNDERING QUESTION - whether relocation could let a receipt point at an artifact never produced by the dispatch it claims, which is a P1 because it would let a future board manufacture provenance; (6) trust-boundary honesty given signing deferred to #66; (7) the asserted #129 orthogonality verified against scripts/_lib/capture_hygiene.py; (8) whether non-goals are real constraints or escape hatches and whether implementation handles are bounded. Your verdict MUST be exactly one of the four canonical words Approve | Concur | Request changes | Reject as a BARE `## Verdict` line."
+    status: pending

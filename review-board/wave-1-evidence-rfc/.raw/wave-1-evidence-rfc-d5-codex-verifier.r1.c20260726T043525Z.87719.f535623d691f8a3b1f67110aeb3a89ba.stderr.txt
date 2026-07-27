@@ -1,0 +1,2447 @@
+2026-07-26T04:35:26.219174Z ERROR codex_models_manager::cache: failed to load models cache: missing field `supports_reasoning_summaries` at line 86 column 5
+OpenAI Codex v0.144.6
+--------
+workdir: /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+model: gpt-5.6-sol
+provider: openai
+approval: never
+sandbox: danger-full-access
+reasoning effort: none
+reasoning summaries: none
+session id: 019f9cb4-dd20-7881-8419-b6a27b74699d
+--------
+user
+# D.5 Verifier Review — wave-1-evidence-rfc (#214)
+
+You are the **codex** family in the **verifier** role for phase **D.5** — the TERMINAL round of an advisory design review board.
+
+`evidence_cap: direct-run` — you may read files and run commands. You have your own private worktree.
+
+**Review target:** `0e8146d757b16d93950dde7462298abaebc12073` — **TERMINAL round (D.5). There is NO Round 4.**
+**D.2 target:** `eee01b3` (direct parent) · **B.1 target:** `bcf3bbe` · **Wave base:** `4e3330cc8`
+Delta to review: `git diff eee01b3 0e8146d` — ONE file, +721/-64. RFC is now ~2150 lines. Still DESIGN-ONLY.
+
+## Round history
+
+- **B.1** — both seats `Request changes`. Both independently found receipt->artifact laundering (codex via
+  historical SHA-only lookup; glm via duplicate-content join).
+- **D.2** — split: glm `Concur` (its B.1 P1 discharged; it retracted its own framing in three places);
+  codex `Request changes` with two P1s.
+
+**Because this is the terminal round, an unresolved P1 here does not get another correction cycle — it
+closes the board with an open finding and a maintainer decision. Judge accordingly: be neither lenient nor
+performatively harsh.**
+
+## What changed, and the decisive question
+
+### P1a — publisher-side laundering: G6 was **RETRACTED**, not fixed
+codex showed a publisher can copy A's byte-identical blob to B's derived address and mint B's
+descriptor/`aid`, with all three barriers and A1-A10 passing — because every barrier binds the
+**descriptor**, which the publisher authors. The author **agrees, rebuts nothing**, walked the attack
+condition-by-condition (A1-A10 all pass; A5 trivially because byte-identical bytes are ONE Git blob), and
+replaced G6 with a bounded claim G6' whose operative sentence is:
+
+> "Where two runs produced byte-identical bytes, this RFC **cannot prove** which run produced the bytes it
+> serves. Identical-byte origin is **declared and cross-checked, never proven.**"
+
+The author ALSO added a legacy anchor (§4.6 / A12) but states explicitly — in §4.4.1 — that **A11 and A12
+pass for the attacker too** (A11 because equal recorded hashes are the attack's premise; A12 because
+byte-identical artifacts are one Git object). The anchor's claimed scope is narrower: it removes
+"publishing bytes that were never at that row's path" (concretely reachable via the 110-row empty-hash
+class), rooted in a commit reachable from a declared product ref with `origin.legacy_path` forced to the
+receipt's OWN recorded path — unforgeable because forging it requires rewriting the receipt the anchor is
+compared against (fabrication, not substitution). §13.2 discloses that `native`-kind forward publication
+has **no anchor at all**.
+
+**THE DECISIVE QUESTION FOR THIS ROUND: is an honest retraction an acceptable disposition for P1a, or do
+you hold that a design claiming to relocate lifecycle evidence MUST prove identical-byte origin?** Answer
+it directly. If retraction suffices, say so and why. If it does not, say so plainly and accept that the
+board closes with that finding open. Do not split the difference.
+
+Verify while you are there: is the retraction complete and consistent (no surviving text still asserting
+the strong property), is A11/A12's disclosed ineffectiveness against the attacker stated honestly, and is
+the anchor's narrower claim actually true?
+
+### P1b — forward occurrence uniqueness: contract specified (new §4.5)
+- **U1** >=128-bit CSPRNG entropy in every `run_id`. Author reports the normal path conformant
+  (`dispatch-family-review.sh:1466` -> `:6079`) but the **fallback path NOT** (`scripts/llm-dev:1295` has no
+  nonce in `run_id` or `capture_id`, so `capture_id` cannot rescue it).
+- **U2** declared uniqueness domain; incomplete enumeration is `E_DOMAIN_INCOMPLETE`, a typed abort, so GC
+  state and ref-discovery gaps never pick a winner.
+- **U3** collision refusal before receipt creation (`E_RUN_ID_REUSE`), re-checked at S2; never suffix,
+  overwrite, or first-match.
+- **U4** re-execution = NEW occurrence (fresh `run_id`, supersession via `superseded_by_run_id`);
+  re-publication = SAME occurrence, idempotent, byte-identical descriptor required.
+- **U5** concedes "A10 failing closed is not uniqueness" verbatim; §2.1/§10.2 now scope 353/353 and
+  1743/1743 to bounded historical migration eligibility only.
+
+Verify each clause is normative rather than aspirational, and that the U1 fallback-path non-conformance is
+handled (blocked, not merely noted).
+
+### Three findings the author self-reported that NEITHER seat raised — verify them
+1. **A1-A10 were self-certifying on bytes**: A3 compared only against publisher-authored `content.hash`;
+   nothing compared it to the receipt's own recorded sha256. Claimed fixed by A11.
+2. **1059 of 1743 slot citations carry no receipt sha256 at all** (both dispatch slots lack the field;
+   `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh:2110` but present on 0/353 rows), so §2's
+   earlier "path + its sha" statement was wrong.
+3. **§5.2 drift quantified**: 42 citations over 15 paths do not hash-match at `HEAD`, plus 2 absent — which
+   is why the anchor must search history and why §12.2 makes an unanchorable citation an eligibility
+   failure. Fallback-row exclusion measured as currently vacuous (0/353), stated as a forward guard.
+
+### Also
+§11/§13.6/§15 H4/A.3: "truncated capture" -> "hygiene-bearing capture". §7.2's non-atomic procedure
+labelled INFORMATIVE/non-normative and retained because §7.3 row 9 and §7.4 item 2 disclose the residual it
+explains. glm's three B.1 retractions accepted and not re-litigated.
+
+### Residual scope check
+Confirm still design-only: no evidence file moved, no product code, no verifier change, no `verify-all`
+fixture, non-goals still real, handles still bounded, no strict-P3 or shipped-runtime claim. Note there is
+an untracked fixture temp dir `examples/.model-routing-opencode-nnetv3vv/` in the author's worktree — it is
+residue from a killed fixture run, is NOT in the commit, and a cleanup `rm` was denied by the local
+permission system. It is not part of the delta; confirm it is absent from the commit rather than treating it
+as scope creep.
+
+## Provider / certification posture
+
+**ADVISORY / provider-limited, NOT strict-P3.** Two route-ready non-author families; gemini/AGY is
+version-gated at 1.0.8 below the 1.1.1 certifying gate under a standing maintainer no-upgrade ruling, so the
+>=3-family quorum is structurally infeasible. `strict_p3_claim: false`; certification HELD. Your verdict does
+**not** certify this deliverable and approving a design milestone does not authorize implementation. Author
+family is **claude**, excluded from every seat.
+
+## REQUIRED OUTPUT — exact F35 shape (a malformed artifact is discarded)
+
+**Write your review to this exact path:**
+`review-board/wave-1-evidence-rfc/D.5-codex-verifier.md`
+
+```
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: wave-1-evidence-rfc
+status: completed
+---
+
+# D.5 Verifier Review — wave-1-evidence-rfc (#214)
+
+<your direct answer on P1a's retraction; then P1b clause-by-clause; then the three self-reported findings;
+then any remaining P1/P2 with section + failure scenario>
+
+## Verdict
+Approve
+```
+
+All six requirements are mandatory: (1) leading YAML frontmatter fenced by `---`; (2) keys `phase`, `role`,
+`family`, `deliverable_id`, `status`, non-empty exactly as above; (3) `status: completed` regardless of
+verdict; (4) at least one ATX `#` heading outside frontmatter; (5) a `## Verdict` heading; (6) first
+non-blank line under `## Verdict` is the **BARE** verdict word — no label, no punctuation, no backticks, not
+fenced — exactly one of `Approve` | `Request changes` | `Reject` | `Concur`. "Approve with nits",
+"VERDICT: Approve" and "Verified" are `shape_invalid` and do NOT count.
+
+## CRITICAL — do NOT delete your review artifact
+
+Your artifact is the deliverable. **Leave it on disk.** It lives under `review-board/`, which is untracked,
+so it never appears in `git diff` and needs no cleanup. Any mutation-restore applies **only to TRACKED
+source files you modified while testing** — restore those so `git diff 0e8146d -- ':!review-board'` is
+empty. Deleting the artifact makes the dispatch fail as "expected artifact not produced" and wastes the
+whole review.
+
+**Self-check (direct-run seat — actually run it):**
+
+```
+bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+```
+
+Exit 0 = `verdict_shaped`; fix and re-run until 0. Also print the FULL review to stdout as a fallback.
+Do NOT run the full `scripts/verify-all.sh`. You filed both remaining P1s at D.2 — this is your call.
+
+hook: SessionStart
+hook: SessionStart Completed
+hook: UserPromptSubmit
+hook: UserPromptSubmit Completed
+codex
+I’ll inspect the exact D.2→D.5 RFC delta, trace each normative clause and cited implementation fact, then write and lint the required artifact. I’ll keep testing read-only and verify the untracked residue is absent from the target commit.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "git status --short && git diff --stat eee01b3 0e8146d && git diff --name-only eee01b3 0e8146d && git show --stat --oneline 0e8146d && rg -n \"G6|G6'|A11|A12|E_DOMAIN_INCOMPLETE|E_RUN_ID_REUSE|run_id|superseded_by_run_id|self-cert|1059|42 citations|hygiene-bearing|INFORMATIVE|strict_p3|strict-P3|native|legacy_path|transcript_or_log_sha256\" "'$(git diff --name-only eee01b3 0e8146d)' in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-26T04:35:39.118416Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 729ms:
+?? review-board/wave-1-evidence-rfc/
+ docs/v2/i214-evidence-location-rfc.md | 785 +++++++++++++++++++++++++++++++---
+ 1 file changed, 721 insertions(+), 64 deletions(-)
+docs/v2/i214-evidence-location-rfc.md
+0e8146d docs(rfc): evidence-location RFC revision 3 — G6 retracted, occurrence allocation contract, pre-publication origin anchor (design-only, #214)
+ docs/v2/i214-evidence-location-rfc.md | 785 +++++++++++++++++++++++++++++++---
+ 1 file changed, 721 insertions(+), 64 deletions(-)
+48:   an **occurrence** identity keyed by `(run_id, slot)` and sealed by a
+53:   receipt-holder, not against a publisher. G6 is retracted in revision 3.)*
+96:1. **§§3, 4.4, 8.1, 13.1–13.2 — publisher-side laundering. G6 is RETRACTED.**
+103:   *publisher*. G6 ("a receipt can never be satisfied by an artifact of different
+108:   revision 2 was missing — a receipt-side byte comparison (A11) and a
+110:   cannot forge (§4.6, A12). Those close the *adjacent* cases — a declared hash
+115:   byte-identical origins. G6 is not restored.
+118:   measured `run_id` 353/353 and `(run_id, slot)` 1743/1743 are now scoped
+121:   a normative contract in the new **§4.5**: globally fresh `run_id` allocation
+130:"**hygiene-bearing** capture" (codex §6, glm P2-2 — the same defect from two
+136:the **receipt's own recorded sha256** (A11 closes it), and 1059 of 1743 slot
+181:(353/353 rows) and `stderr` (331/331 rows citing it). `transcript_or_log_sha256`
+184:receipt schema at all. So **1059 of 1743** slot citations pin a *path* and no
+238:| Distinct `run_id` values | **353 — zero duplicates** |
+239:| Occurrence keys `(run_id, slot)` | **1743 — zero duplicates** |
+240:| Rows missing any of `run_id`/`deliverable_id`/`phase`/`round` | **0** |
+256:`(run_id, slot)`; only an allocation rule can, and revision 2 specified none.
+259:`run_id` "primary" or "unique," it means "primary under §4.5, and measured unique
+272:**(G6 — RETRACTED in revision 3.)** Revision 2 claimed: "A receipt can never be
+282:**(G6′, replacement — the claim actually delivered.)** A receipt is satisfied
+286:records (A11) and (b) for a migrated legacy row, the pre-existing committed object
+287:at the receipt's **own recorded path** in this repository's history (§4.6, A12).
+293:G6′ is strictly weaker than G6 and strictly stronger than revision 2 actually
+319:The consequence is deliberate and is the mechanism behind G6′ (§3):
+351:    run_id:          <str>            # PRIMARY occurrence key; freshness and
+381:    kind:            migration | native
+382:    legacy_path:     <str>|null       # the path THE RECEIPT ITSELF records for
+386:    blob:            <hex>|null       # blob oid at legacy_path in that commit
+422:that is closed**, because `aid` binds `provenance.run_id` and
+431:| Join key | `sha256` | `aid` over `(run_id, slot)` + bytes |
+432:| A's identity | `e3b0c442…` | `aid_A` = f(run_id **A**, `stderr`, empty-hash, …) |
+433:| B's identity | `e3b0c442…` — **identical to A** | `aid_B` ≠ `aid_A` (run_id differs) |
+437:| A's object offered for B | accepted (bytes match) | descriptor's `run_id` = A ≠ B → **`E_PROVENANCE_MISMATCH`** |
+444:2. **Seal barrier.** The descriptor beside the bytes names A's `run_id`. Serving
+480:than left for a reader to discover.** **A11** ✓: the premise of the attack is that
+482:recorded sha256 succeeds. **A12** ✓: byte-identical artifacts are **one** Git
+484:served. A11 and A12 remove the adjacent cases — a declared hash diverging from the
+486:this one. That is the whole reason G6 is retracted instead of patched, and why §4.6
+491:and calling that "fabrication" did not reconcile it with G6's absolute wording
+495:production provenance. G6 is retracted (§3) and §13.2 is corrected accordingly.
+505:  recorded (A11), and the object this repository's committed history already holds
+506:  at the receipt's own recorded path (§4.6, A12). Neither proves production
+515:codex's second D.2 P1 is conceded in full: revision 2 called `run_id` primary and
+521:**U1 — freshness by construction.** Every `run_id` MUST embed at least **128 bits
+530:  `receipt_run_id = "${capture_id}-${lens}"`. So `run_id` inherits the nonce and
+533:  `run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"`
+536:  the same tuple therefore regenerates *the same* `run_id` **and** the same
+546:`run_id` must be fresh with respect to the union of:
+554:with `E_DOMAIN_INCOMPLETE`. It never proceeds over the visible subset. This is
+560:(§7.2), the producer MUST verify that `run_id` appears nowhere in the U2 domain,
+561:and that `(run_id, slot)` appears nowhere for any slot the row is about to cite.
+563:`E_RUN_ID_REUSE`. It is **never** resolved by appending a suffix, by overwriting,
+570:  MUST allocate a **fresh** `run_id` under U1 and MUST NOT reuse the prior one.
+572:  `superseded_by_run_id` (97 rows), `supersedes_run_ids` (91), `superseded_at`
+573:  (97) — never by mutating `run_id`, which I5 forbids.
+580:  `run_id` for another in place. Under U4, (a) the supplied `--new-run-id` MUST
+583:  while no publication ref and no binding index cites the old `run_id`. Once an
+596:| `(run_id, slot)` reused, **different** bytes | Two competing descriptors at one derived address | `E_AMBIGUOUS` fails closed, which is *correct* but leaves the occurrence **unresolvable** — the receipt cannot be verified at all, so the row is lost rather than protected |
+597:| `(run_id, slot)` reused, **identical** bytes and otherwise identical provenance | One descriptor, one `aid`; two claimed-distinct occurrences **collapse into one** | No error fires at all. The corpus silently under-counts occurrences |
+604:case never reaches publication: it is `E_RUN_ID_REUSE` at receipt-creation time.
+608:G6 is retracted and is not restored by this section. §4.6 adds the one
+616:- `origin.legacy_path` MUST equal, by exact string comparison, the path **the
+622:- The tree of `origin.commit` MUST map `origin.legacy_path` to `origin.blob` at
+626:  **that recorded value** (A11), which pins *which* historical blob is acceptable
+629:Verification is A12 (§8.1); the tooling that would perform it is bounded handle
+630:**H8** (§15) and is not authorized or shipped by this lane. For a `native`-kind
+631:publication `origin` fields are explicit `null`, A12 is not evaluable, and §13.2
+634:**Why a publisher cannot forge it.** `origin.legacy_path` is receipt-determined,
+649:**1059 of 1743** slot citations that carry no receipt sha256 at all (§2, Appendix
+651:why A12 is load-bearing rather than decorative.
+653:**What it does NOT prove — stated because it is the whole point of the G6
+697:checked against. Derivation's real load-bearing role is enabling A12: because the
+737:logical_path := <deliverable_id>/<phase>/r<round>/<run_id>/<slot><suffix_chain>
+765:  Measured maxima for the current corpus: 136 (a `run_id` segment) and 207 —
+779:  `capture_id` and `run_id` themselves contain `.`, so naive
+978:> **INFORMATIVE (non-normative) — never selected under the §6.3 gate.** codex
+1094:#129's own compression/extension checks. **A11 and A12 do not apply either**, for
+1095:opposite reasons: A11 is *subsumed* at tier 1, because A3-legacy already compares
+1097:independent binding A11 restores for tiers 2–3; and A12 is *inapplicable*, because
+1108:**Tiers 2–3 — relocated.** Accept iff **ALL** of A1–A12 hold. Byte-equality
+1119:| A7 | Descriptor `provenance` **equals field-for-field** the provenance the receipt row asserts (`run_id`, `slot`, `deliverable_id`, `phase`, `round`, `role`, `family`, and `dispatch_id`/`capture_id` where non-null) | `E_PROVENANCE_MISMATCH` |
+1122:| A10 | Exactly **one** candidate satisfies every other condition (A1–A9, A11–A12) | `E_AMBIGUOUS` |
+1123:| A11 | Where the **receipt row itself** records a sha256 for this slot, `sha256(bytes)` equals **that recorded value** — not merely the descriptor's `content.hash` | `E_RECEIPT_HASH_MISMATCH` |
+1124:| A12 | For a `migration`-kind publication, the §4.6 origin anchor verifies in full: receipt-determined `legacy_path`, `origin.commit` reachable from a declared product ref, that tree mapping the path to `origin.blob` at mode `100644`, and the resolved bytes' blob oid equal to `origin.blob` | `E_ORIGIN_MISSING` / `E_ORIGIN_UNREACHABLE` / `E_ORIGIN_UNBOUND` / `E_ORIGIN_MISMATCH` / `E_ORIGIN_UNVERIFIABLE` |
+1131:**A11 and A12 are new in revision 3, and A11 closes a gap neither D.2 seat
+1133:descriptor the publisher authored** — so A1–A10 are self-certifying on bytes: a
+1135:recorded sha256 and every condition would still pass. A11 is the independent
+1139:Availability is bounded and measured (Appendix B.6): A11 is evaluable for **684 of
+1141:the other 1059** (`transcript`, `dispatch_intent`, `dispatch_result` carry no
+1142:receipt sha256; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh` but
+1143:appears on **0 of 353** rows). For those 1059, A12 is the only pre-existing byte
+1147:**Neither A11 nor A12 restores G6.** Both are cross-checks against bindings the
+1153:Beyond A1–A12:
+1167:| `E_RECEIPT_HASH_MISMATCH` | Bytes hash-match the descriptor but not the sha256 the **receipt** recorded (A11) |
+1170:| `E_ORIGIN_UNBOUND` | `origin.commit`'s tree does not map `origin.legacy_path` to `origin.blob` at mode `100644` |
+1171:| `E_ORIGIN_MISMATCH` | Resolved bytes' blob oid ≠ `origin.blob`, or `origin.legacy_path` ≠ the receipt's own recorded path |
+1173:| `E_RUN_ID_REUSE` | `run_id` or `(run_id, slot)` already present in the U2 uniqueness domain (§4.5 U3) |
+1174:| `E_DOMAIN_INCOMPLETE` | The U2 uniqueness domain could not be fully enumerated; the run aborts rather than narrowing to what is visible (§4.5 U2) |
+1183:cannot satisfy A1–A12 **MUST fail**; it MUST NOT substitute, repair, or
+1242:Measured over all 353 historical rows: `run_id`, `deliverable_id`, `phase`, and
+1243:`round` are present in **100%** of rows; `run_id` is unique **353/353**; and
+1244:`(run_id, slot)` is unique **1743/1743** with zero collisions.
+1256:  pre-#61 rows resolve on `run_id` alone, which is measurably sufficient.
+1280:      run_id, slot,
+1339:  point exists, migrating a **hygiene-bearing** capture is **not authorized**.
+1343:  than the §12.2 gate's "hygiene-bearing row" and narrower than the actual
+1345:  probes apply to **untruncated** hygiene-bearing rows too, and A9 invokes
+1371:4. **Verify** that **every** receipt row resolves under §8.1 A1–A12 — including
+1372:   A9 for hygiene-bearing rows, A11 wherever the receipt records a sha256, and
+1373:   A12's origin anchor for every cited slot.
+1380:**Step 4 is not self-certifying, and revision 2 read as though it were.** Before
+1381:A11/A12, "every row resolves" was satisfiable by descriptors the migration itself
+1383:110-row empty-hash class made concretely reachable (§4.4.1). With A11 and A12, step
+1390:A deliverable is **migration-eligible** iff, for every receipt row: `run_id`,
+1393:E3; and every hygiene-bearing row can be validated through the R3 entry point.
+1398:  MUST freeze the enumerated legacy corpus and verify `run_id` and
+1399:  `(run_id, slot)` uniqueness over it at gate time. §2.1's 353/353 and 1743/1743
+1402:- **No fallback-generated rows until H7.** A row whose `run_id` was produced by
+1412:  enumerated, the gate aborts with `E_DOMAIN_INCOMPLETE` rather than proceeding
+1417:citations are absent from `HEAD`, and 42 citations across 15 paths do not hash-match
+1424:rows carry a `run_id` matching the fallback pattern (`…-fallback-r<N>`) and **0**
+1436:derivation would have stranded exactly those rows. `run_id`-keyed derivation
+1437:covers them, which is why `run_id` is the primary key in §4.2. Their descriptors
+1505:codex was right to name it alongside G6. **Tamper-evidence is not
+1509:sha256 (A11, evaluable for 684 of 1743 citations) and the committed object at the
+1510:receipt's own recorded path (A12, §4.6). Both are cross-checks, not attestations.
+1530:The corrected boundary — the claim actually delivered (G6′, §3):
+1535:> own recorded sha256 where the receipt records one** (A11), and for a migrated
+1537:> holds at the receipt's own recorded path** (A12, §4.6).
+1549:> For a `native`-kind (forward, first-time) publication there is **no**
+1551:> produced inside one flow, so `origin` is `null`, A12 is not evaluable, and the
+1558:The `native`-kind paragraph is the disclosure **neither** seat asked for and
+1593:`(tree, logical_path)` addressing under A1–A12, which is exactly the
+1609:**hygiene-bearing** captures until the R3 entry point exists. The resolver never
+1624:- **N7.** Not claiming strict-P3 certification or that runtime migration
+1631:  `provenance` block **produced** the bytes. G6 is retracted (§3); what is
+1632:  delivered is declared-provenance consistency plus the A11/A12 cross-checks.
+1635:- **N11 (new, rev 3).** Not claiming forward `(run_id, slot)` uniqueness from the
+1646:  implementing derivation (§5.3), acceptance A1–A12, and the typed taxonomy
+1665:  Requires the R3 hygiene entry point before **hygiene-bearing** captures may
+1673:  §4.5: a `run_id` generator carrying ≥128 bits of CSPRNG entropy on **every**
+1675:  `scripts/llm-dev:1295`, where neither `run_id` nor `capture_id` carries a nonce
+1676:  today; U2 domain enumeration with `E_DOMAIN_INCOMPLETE` on partial visibility;
+1677:  U3 pre-receipt collision refusal (`E_RUN_ID_REUSE`); and the U4 bound on
+1681:- **H8 — origin-anchor verifier (new, rev 3).** Implements §4.6 and A12: the
+1683:  receipt-determined `legacy_path` comparison, and A11's receipt-side hash check,
+1685:  measured boundary cases — 42 citations across 15 paths that do not hash-match at
+1703:  discardable, never consulted for acceptance, never a substitute for A1–A12.
+1710:- **Q7 (new, rev 3).** The cost model for A12's origin-anchor search. Rooting the
+1723:This lane is provider-limited: the strict-P3 quorum is unavailable and
+1724:certification is **HELD**. This RFC is **not** certified strict-P3 and makes no
+1756:| **glm P1** — receipt→artifact laundering via duplicate-content join | **Fixed for the resolver-side route; PARTLY SUPERSEDED in revision 3.** Confirmed and quantified against the corpus (§2.1: 745 ambiguous hash classes; the empty-stderr class is 110 receipts deep). §7.1's "byte-equal is byte-equal … indistinguishable to the verifier" is deleted. §8 disambiguated as glm demanded: tier 3 queries the **derived** `(tree, logical_path)`, never a hash. glm confirmed this discharged at D.2. But revision 2's claim that the three barriers are **independent** is retracted (§4.4.1): they all bind the publisher-authored descriptor, so the publisher-side route remains open and G6 is withdrawn (§3, Appendix C.1). |
+1781:empty blob."** The concern is right and is closed by A1–A12, but a restriction
+1791:present: `run_id` is unique 353/353 and `(run_id, slot)` unique 1743/1743
+1806:receipt rows carry a full provenance tuple today: `run_id`, `dispatch_id`,
+1809:`exit_code`, and more. Measured: `run_id`, `deliverable_id`, `phase`, and
+1810:`round` are present in **100% of 353 rows**; `run_id` is unique **353/353**;
+1871:suffix-preserving temp path), and migrating **hygiene-bearing** captures is
+1932:| Distinct `run_id` / duplicates | 353 / **0** |
+1934:| Rows missing `run_id`, `deliverable_id`, `phase`, or `round` | **0** |
+1936:| Occurrence keys `(run_id, slot)` / duplicates | **1743 / 0** |
+1970:| Max encoded segment length | 136 bytes (cap 160) — a `run_id` |
+2003:A11's evaluability domain (§8.1) — while **683** could actually be *checked against
+2009:- **1059 of 1743 citations (60.8%) carry no receipt-recorded sha256 at all** —
+2012:  `transcript_or_log_sha256` — which `verify-lifecycle.sh:2110` *does* accept — is
+2013:  carried by **0 of 353** rows. So A11 is vacuous for those citations and A12 is
+2015:- **42 citations across 15 distinct paths, affecting 42 rows, do not hash-match
+2028:**B.7 — `run_id` generator conformance to §4.5 U1 (new, rev 3).** Read from source,
+2033:| Normal capture — `dispatch-family-review.sh:1466` → `:6079` | `capture_id = "{dispatch_id}.r{round}.c{stamp}.{pid}.{secrets.token_hex(16)}"`; `run_id = "${capture_id}-${lens}"` | **Yes** (`secrets.token_hex(16)`) |
+2034:| Fallback — `scripts/llm-dev:1295` | `run_id = "{deliverable_id}-{phase}-{family}-{role}-fallback-r{round}"`; `capture_id = "{dispatch_id}.generated-r{round}"` | **No — neither field carries any nonce** |
+2037:tuple regenerates the identical `run_id` **and** the identical `capture_id`, so
+2041:Measured incidence in the current corpus: **0 of 353** rows carry a `run_id`
+2054:| **P1 — §§3, 4.4, 8.1, 13.1–13.2.** A publisher can copy A's byte-identical blob to B's derived address and mint B's descriptor/`aid`; all three barriers and A1–A10 pass | **Conceded; G6 RETRACTED.** codex's remedy option 2 is taken as the primary disposition: G6 is withdrawn (§3) and replaced by G6′, declared-provenance consistency, with the explicit statement that legacy identical-byte origin **cannot be proven, only declared and cross-checked**. §4.4.1 reproduces the walkthrough condition by condition and retracts "three independent barriers." §13.1 scopes tamper-evidence away from origin-evidence; §13.2 retracts "distinguishable and not interchangeable." Additionally — **not** as a way to keep G6 — revision 3 adds the two cross-checks revision 2 lacked: A11 (receipt-side hash) and A12 + §4.6 (pre-publication origin anchor rooted in committed history under a declared product ref, with `legacy_path` receipt-determined so a publisher cannot aim it). §4.6 states in terms why the anchor **cannot** separate byte-identical origins and therefore does not restore G6. |
+2055:| **P1 — §§2.1, 4.1–4.2, 5.3, 10.2.** Snapshot uniqueness treated as a forward invariant with no generation/collision/retry contract | **Conceded; contract specified.** New **§4.5**: U1 requires ≥128-bit CSPRNG entropy in every `run_id` and names the two generators — normal path conformant (`dispatch-family-review.sh:1466`/`:6079`), fallback path **not** (`scripts/llm-dev:1295`, no nonce in `run_id` **or** `capture_id`); U2 declares the uniqueness domain and makes incomplete enumeration a typed abort (`E_DOMAIN_INCOMPLETE`) so GC state and ref-discovery gaps never pick a winner; U3 requires collision refusal (`E_RUN_ID_REUSE`) before receipt creation and again at S2; U4 decides the semantics — **re-execution = new occurrence with a fresh `run_id`**, **re-publication = same occurrence, byte-identical descriptor required**, and `repair-redispatch` renames refused once published; U5 concedes "A10 failing closed is not uniqueness" verbatim and tabulates both reuse shapes. §2.1 and §10.2 now scope the measurement to bounded historical migration eligibility. N11 records that U1–U4 are **not implemented** by this lane. |
+2056:| **§6 — R3's §11 wording is narrower than the dependency** | **Fixed as filed.** "truncated capture" → "hygiene-bearing capture" at §11 R3, §13.6, §15 H4, and A.3. glm filed the same defect as P2-2; one fix closes both. |
+2057:| **§3 — §7.2's non-atomic-plus-hook procedure is never selected under §6.3** | **Fixed by explicit labelling**, taking codex's second option. The block is marked **INFORMATIVE (non-normative)** and states that all three of its branches are outside authorized migration under §6.3. Retained rather than deleted because §7.3 row 9 and §7.4 item 2 disclose the residual it explains; deleting it would leave those disclosures without a referent. |
+2065:publisher passes every one. A11 and A12 are recorded as narrowing the adjacent
+2077:| **P2-1 — forward `(run_id, slot)` uniqueness is documented as measurement, not invariant**; §2.1 should defer explicitly rather than read as a guarantee | **Fixed, and subsumed by codex's P1.** §2.1 now scopes the measurement to bounded historical migration eligibility, and §4.5 supplies the normative contract glm noted was missing. glm independently identified the same non-conformant fallback generator (`scripts/llm-dev:1295`), which is now cited in U1, B.7, H7, and §12.2. One qualification of glm's reasoning, offered as correction rather than dispute: glm read the identical-bytes reuse case as "a harmless re-publish," which holds only when the two runs are the *same* occurrence — for genuinely distinct executions it is a **silent merge** with no typed failure, which is why U3 refuses it at receipt-creation time rather than relying on collapse (U5 table, row 2). |
+2084:| **A1–A10 were self-certifying on bytes.** A3 compares bytes to `content.hash`, a field *inside the publisher-authored descriptor*. Nothing compared them to the sha256 **the receipt itself recorded**, so a descriptor could declare a hash differing from the receipt's and every condition would pass | **Fixed:** A11, `E_RECEIPT_HASH_MISMATCH` (§8.1). This is what confines §4.4.1's attack to genuinely byte-identical cases rather than merely declared-identical ones. |
+2085:| **Receipt-side byte pinning is partial, and §2 misstated it.** Revision 2 wrote "`transcript_or_log_path` + its sha." Measured: **1059 of 1743** citations carry no receipt sha256 at all; the two dispatch slots have no such field in the schema; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh` but present on **0 of 353** rows | **Fixed:** §2 corrected, Appendix B.6 added. This is why A12 is load-bearing for 61% of citations rather than a redundancy on top of A11. |
+2086:| **The §5.2 overwrite drift was acknowledged but never quantified**, and it determines whether an origin anchor can be rooted at `HEAD` | **Measured:** 42 citations across 15 paths do not hash-match at `HEAD`, plus 2 citations absent from `HEAD` (B.6). §4.6 therefore specifies an existence search over commits reachable from the declared product-ref set, and §12.2 makes an unanchorable citation an eligibility failure rather than a relaxation. |
+2087:| **Forward (`native`-kind) publication has no anchor at all** — bytes, descriptor, and receipt are produced in one flow | **Disclosed:** §13.2's third paragraph. The anchor that helps migration does not exist going forward, so forward publication sits at the weakest of the three rungs. Neither seat asked for this; stating it is the point of the G6 retraction. |
+
+codex
+The revision is unusually explicit: it concedes the laundering construction, says A11/A12 also pass, and scopes G6′ to cross-checking rather than production attribution. I’m now testing whether any contradictory strong claim survived elsewhere, and whether the legacy anchor’s reachability/path/blob rules really support its narrower claim.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '250,670p' docs/v2/i214-evidence-location-rfc.md; sed -n '1080,1178p' docs/v2/i214-evidence-location-rfc.md; sed -n '1385,1430p' docs/v2/i214-evidence-location-rfc.md; sed -n '1490,1565p' docs/v2/i214-evidence-location-rfc.md; sed -n '1615,1692p' docs/v2/i214-evidence-location-rfc.md; git grep -n -E \"never be satisfied|different run|different occurrence|origin.*proven|prove.*origin|distinguishable|not interchangeable|independent barriers|produced the bytes|production provenance\" 0e8146d -- docs/v2/i214-evidence-location-rfc.md; git ls-tree -r --name-only 0e8146d | rg '"'^examples/'"\\.model-routing-opencode-nnetv3vv/' || true; git status --short" in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+ succeeded in 0ms:
+uniqueness numbers above are a **snapshot over an explicitly enumerated, frozen
+legacy corpus**. They are evidence for exactly one thing: **bounded historical
+migration eligibility** — a migration gate can freeze that corpus and verify
+uniqueness over it once, before publishing (§12.2). They are **not** a forward
+invariant, and revision 2 wrongly used them as one. Nothing in a measurement can
+establish that a future retry, replay, or re-dispatch will not reuse
+`(run_id, slot)`; only an allocation rule can, and revision 2 specified none.
+Forward uniqueness is therefore specified normatively in **§4.5** (U1–U5) and is
+the *only* basis on which this RFC claims it. Wherever this document calls
+`run_id` "primary" or "unique," it means "primary under §4.5, and measured unique
+over the frozen legacy corpus" — never "unique by nature."
+
+## 3. Design goals and preserved invariants
+
+**Goals.** (G1) Evidence identity survives relocation. (G2) The product PR diff
+no longer carries the evidence corpus. (G3) Every existing certified lifecycle
+remains verifiable byte-for-byte, with no receipt rewrite and no evidence
+rewrite — **bounded** by §12.3: pre-removal, by any verifier; post-removal, by a
+resolver-aware verifier only. (G4) A single resolver is the one source of truth
+for producer and verifier. (G5) Rollback is always available and never destroys
+evidence.
+
+**(G6 — RETRACTED in revision 3.)** Revision 2 claimed: "A receipt can never be
+satisfied by an artifact of different provenance, even when the bytes are
+identical." codex falsified it at D.2 and was right. All three barriers of §4.4
+bind **the descriptor**; the descriptor is authored by the publisher; so a
+publisher that copies A's byte-identical blob to B's derived address and mints
+B's descriptor satisfies every barrier and every one of A1–A10 by construction.
+An absolute non-substitution guarantee is not obtainable without authenticity,
+which this RFC explicitly reserves to #66 (I4). The claim is withdrawn rather than
+weakened by adjective.
+
+**(G6′, replacement — the claim actually delivered.)** A receipt is satisfied
+only by an artifact whose **declared** provenance equals the receipt's, at the
+address **derived** from that provenance, and only when that artifact
+additionally agrees with (a) every byte binding the receipt itself already
+records (A11) and (b) for a migrated legacy row, the pre-existing committed object
+at the receipt's **own recorded path** in this repository's history (§4.6, A12).
+Where two runs produced byte-identical bytes, this RFC **cannot prove** which run
+produced the bytes it serves. Identical-byte origin is **declared and
+cross-checked, never proven.** Proving it requires signed capture-time
+attestation (#66).
+
+G6′ is strictly weaker than G6 and strictly stronger than revision 2 actually
+was. That trade is deliberate: revision 2's §7.1 crash-safety retraction
+established that an honest bounded claim beats an unachievable strong one, and the
+same standard is applied here to the RFC's own headline security goal.
+
+**Preserved invariants (non-negotiable).** (I1) Nothing is deleted; archival is
+relocation-with-rebinding, never loss (archival policy Rule 1). (I2) sha256
+binds committed bytes *as stored*; verification never hashes a decompressed or
+re-derived representation (consistency rung; #129). (I3) The author family is
+never a countable review seat, and no relocation scheme changes seat counting.
+(I4) Receipts stay unsigned/consistency-bound in this RFC — authenticity
+(signing) is the separate #66 rung and is explicitly **not** introduced here.
+**(I5, new) No historical receipt is rewritten, restamped, re-hashed, or
+re-pointed. Every binding this RFC adds is computed at verification time or
+recorded in a separate append-only artifact.**
+
+## 4. Evidence identity model (occurrence identity)
+
+### 4.1 Occurrence identity, not content identity — stated once, unambiguously
+
+Revision 1 claimed both at once. **This RFC defines an *occurrence*
+identity.** An occurrence is "the bytes that *this* run produced for *this*
+artifact slot." Content identity (`sha256`) remains a *component* of the
+occurrence identity and continues to bind bytes as stored (I2), but it is never
+the identity and never the join key.
+
+The consequence is deliberate and is the mechanism behind G6′ (§3):
+
+- Two runs that produce byte-identical artifacts have **two distinct
+  occurrence identities**. Revision 1 called this a bug in its own model; it is
+  the property that makes *resolver-side* substitution detectable. It does **not**
+  make publisher-side minting detectable — the two identities are distinct only
+  because the two *declarations* differ, and the publisher writes both (§4.4.1).
+- **RETRACTED (revision 1, §4):** "Two receipts citing the same bytes produce
+  byte-identical `evidence_id` tuples regardless of storage location — this is
+  the relocation invariant." This was false, as both seats found: re-publication
+  changes `commit`, and a second logical path changes `path`.
+- **Replacement invariant (true, and the only one claimed):** for a *fixed
+  occurrence*, the occurrence id `aid` is invariant under (a) relocation of any
+  working-tree copy, (b) republication of the same descriptor into any number of
+  additional commits, trees, refs, mirrors, or repositories, and (c) fetch by
+  any client. `aid` is **not** invariant across occurrences and **must not be** —
+  see §4.4.
+
+### 4.2 The evidence descriptor
+
+Every published artifact is accompanied by a **descriptor**: a small canonical
+document that binds provenance to bytes. The descriptor is itself published as a
+blob (§5.4), so it is immutable, content-addressed, and fetchable by the same
+mechanism as the artifact.
+
+```
+evidence_descriptor := {
+  schema:      "evidence-descriptor/1"
+
+  provenance: {                       # WHO the publisher DECLARES produced these
+                                      # bytes, and as what (declared, not proven —
+                                      # §13.2)
+    run_id:          <str>            # PRIMARY occurrence key; freshness and
+                                      # collision contract in §4.5 (U1–U4)
+    slot:            <enum>           # WHICH artifact of that run (§5.2)
+    deliverable_id:  <str>
+    phase:           <str>            # e.g. "B.1"
+    round:           <int>
+    role:            <str>            # alignment | peer | adversarial | verifier | ...
+    family:          <str>
+    dispatch_id:     <str>|null       # null for pre-#61 rows (§12.2)
+    capture_id:      <str>|null       # null for pre-#61 rows (§12.2)
+  }
+
+  content: {                          # WHAT the bytes are
+    hash:            "sha256:<64-hex>"  # sha256 of committed bytes AS STORED (I2)
+    size:            <int>              # exact committed byte length
+    format:          identity | gzip    # #129 storage format; descriptive only
+    suffix_chain:    <str>              # canonical filename suffix (§5.3)
+    hygiene_sha256:  "sha256:<64-hex>"|null  # seal over the #129 sub-block (§11)
+  }
+
+  location: {                         # WHERE it lives inside the evidence tree
+    logical_path:    <str>            # DERIVED, never free-form (§5.3)
+  }
+
+  git: {                              # object-graph binding
+    blob:            <hex>            # git blob object id of the artifact
+    object_format:   sha1 | sha256    # git object hash algorithm in use
+  }
+
+  origin: {                           # PRE-PUBLICATION anchor (§4.6, new in rev 3)
+    kind:            migration | native
+    legacy_path:     <str>|null       # the path THE RECEIPT ITSELF records for
+                                      # this slot — never publisher-chosen
+    commit:          <hex>|null       # a commit reachable from a DECLARED product
+                                      # ref (§9.2 corpus set)
+    blob:            <hex>|null       # blob oid at legacy_path in that commit
+  }
+}
+
+aid := sha256(canonical_bytes(evidence_descriptor))
+```
+
+`aid` (**a**rtifact **i**dentity) is the occurrence identity. It is a single
+64-hex string, so it is cheap to record, index, log, and compare.
+
+### 4.3 Canonical serialization (so `aid` is reproducible)
+
+Revision 1 defined no canonical form, so `aid` would not have been reproducible.
+Canonicalization is now specified exactly:
+
+- `canonical_bytes` is **RFC 8785 JSON Canonicalization Scheme (JCS)**: UTF-8,
+  lexicographic key ordering by UTF-16 code unit, no insignificant whitespace,
+  shortest round-tripping number form.
+- All integers are JSON numbers with no fraction and no exponent; a value that
+  cannot be represented exactly as such is a fatal
+  `E_DESCRIPTOR_MALFORMED`. **No floats appear in a descriptor.**
+- Absent optional fields are serialized as explicit `null`, never omitted, so
+  two producers cannot disagree on presence.
+- All string values are NFC-normalized before serialization. Because
+  `logical_path` is pure ASCII by construction (§5.3), normalization can never
+  alter it — the Unicode alias class both seats raised is eliminated rather
+  than merely checked.
+- Unknown fields are **rejected**, not ignored (`E_DESCRIPTOR_MALFORMED`). A
+  descriptor is a closed schema; forward compatibility comes from bumping
+  `schema`.
+
+### 4.4 What the occurrence model closes, and what it does not
+
+The laundering attack — in both the codex form (historical SHA-only lookup) and
+the glm form (duplicate-content join) — requires that a receipt be satisfiable
+by *any* object with matching bytes. **On the resolver side and the receipt side
+that is closed**, because `aid` binds `provenance.run_id` and
+`provenance.slot`. **On the publisher side it is not**, and revision 2 claimed
+otherwise. Both halves are stated below in that order.
+
+Worked against glm's own scenario (A-stderr vs B-stderr, both empty, both
+`e3b0c442…b855`, size 0):
+
+| Step | Revision 1 | Revision 2 |
+| --- | --- | --- |
+| Join key | `sha256` | `aid` over `(run_id, slot)` + bytes |
+| A's identity | `e3b0c442…` | `aid_A` = f(run_id **A**, `stderr`, empty-hash, …) |
+| B's identity | `e3b0c442…` — **identical to A** | `aid_B` ≠ `aid_A` (run_id differs) |
+| A's logical path | not derived | `…/A-run/stderr.txt` |
+| B's logical path | not derived | `…/B-run/stderr.txt` — **a different path** |
+| B unpublished, tiers 1–2 miss | tier 3 returns **A's object**; **silent green** | lookup at B's path finds nothing → **`E_NOT_PUBLISHED`**, fail-closed |
+| A's object offered for B | accepted (bytes match) | descriptor's `run_id` = A ≠ B → **`E_PROVENANCE_MISMATCH`** |
+
+Three barriers, each individually sufficient **against a resolver or a
+receipt-holder**:
+
+1. **Address barrier.** Lookup is by `(tree, logical_path)` derived from B's own
+   provenance. A's bytes are not at B's address. Absence is a typed failure.
+2. **Seal barrier.** The descriptor beside the bytes names A's `run_id`. Serving
+   it for B fails provenance comparison.
+3. **Identity barrier.** `aid_B` is not computable from A's descriptor, so no
+   `aid`-keyed index can return A for B.
+
+**Byte-equality is demoted from a success criterion to a necessary
+condition.** Revision 1's "byte-equal is byte-equal … indistinguishable to the
+verifier" (§7.1) presented the trust hole as a virtue; glm was right to name
+that. It is deleted. The replacement rule is in §8.1: *provenance-equal AND
+byte-equal, at the derived address.*
+
+#### 4.4.1 The barriers are NOT independent of the publisher (codex D.2 P1)
+
+**RETRACTED (revision 2, §4.4):** "Three independent barriers, each individually
+sufficient." They are not independent, and the reason is structural: **all three
+bind the descriptor, and the descriptor is authored by the publisher.** Whoever
+*mints* the descriptor therefore satisfies all three by construction. codex's
+walkthrough is reproduced because it is correct and because burying it would
+repeat revision 1's mistake:
+
+| Barrier | Why a publisher passes it |
+| --- | --- |
+| Address | Git deduplicates identical bytes to **one blob**; §5.2 says so itself. The publisher adds a tree entry for that blob at B's derived `logical_path`. A1 now holds. |
+| Seal | The publisher writes a *new* `.evd` over those same bytes asserting **B's** receipt fields. The descriptor is publisher-authored, not an attestation from the producing run. A6/A7 now hold. |
+| Identity | `aid_B` is `sha256` of that newly minted descriptor. It proves consistency with the assertion, never that B produced the bytes. |
+
+Walked end to end against revision 2's own acceptance list, with A and B having
+equal recorded hash, size, format, and suffix: **A1** ✓ (entry placed there),
+**A2** ✓ (`100644`), **A3** ✓ (bytes hash to the declared `content.hash`),
+**A4** ✓, **A5** ✓ (same blob object, so the oid matches trivially), **A6** ✓
+(minted descriptor canonicalizes to the requested `aid`), **A7** ✓ (asserted
+provenance equals the receipt's, field for field), **A8** ✓, **A9** ✓ (the seal
+is computed by the same publisher), **A10** ✓ (exactly one candidate). Every
+condition passes.
+
+**And revision 3's two new conditions do not stop it either — stated here rather
+than left for a reader to discover.** **A11** ✓: the premise of the attack is that
+A and B have *equal recorded* hashes, so comparing the bytes against B's own
+recorded sha256 succeeds. **A12** ✓: byte-identical artifacts are **one** Git
+object, so the object committed at B's own historical path *is* the object being
+served. A11 and A12 remove the adjacent cases — a declared hash diverging from the
+receipt's, and bytes that were never at B's path at all — and they do **not** remove
+this one. That is the whole reason G6 is retracted instead of patched, and why §4.6
+states the limit in terms rather than claiming a fix.
+
+Revision 2's §13.2 already conceded the enabling fact — "an
+actor authorized to publish can write a descriptor asserting any provenance" —
+and calling that "fabrication" did not reconcile it with G6's absolute wording
+or with §13.1's claim that provenance mutation is detected. It does not.
+
+What revision 2 actually established is **declared-provenance consistency**, not
+production provenance. G6 is retracted (§3) and §13.2 is corrected accordingly.
+
+Two consequences are drawn rather than deferred:
+
+- **§13.1's tamper-evidence claim is scoped.** A6/A7/A9 detect provenance and
+  hygiene mutation **after** publication. They cannot detect provenance
+  **minted at** publication, because there is no earlier state to compare
+  against. Tamper-evidence is not origin-evidence.
+- **A cross-check is still available, and revision 2 omitted it.** Two bindings
+  exist that a publisher does *not* author: the sha256 the receipt itself already
+  recorded (A11), and the object this repository's committed history already holds
+  at the receipt's own recorded path (§4.6, A12). Neither proves production
+  provenance. Both remove the case that actually matters operationally —
+  publishing bytes that were *never* at B's path — and that case is not
+  hypothetical: with the empty-file hash spanning **110** receipt rows (§2.1), a
+  buggy migration could otherwise satisfy a row from any unrelated empty file and
+  report "every row resolves" (§12.1 step 4).
+
+### 4.5 Occurrence allocation, collision refusal, retry semantics (new in rev 3)
+
+codex's second D.2 P1 is conceded in full: revision 2 called `run_id` primary and
+unique but specified **no allocation rule, no uniqueness domain, no create-time
+collision check, and no retry/replay/re-dispatch semantics**. A key with no
+allocation contract is not a key. The contract follows. It is normative for the
+forward protocol and is a §12.2 eligibility condition for migration.
+
+**U1 — freshness by construction.** Every `run_id` MUST embed at least **128 bits
+of CSPRNG entropy drawn at dispatch time**, and MUST NOT be a pure function of
+`(deliverable_id, phase, family, role, round)` or of any other tuple that can
+recur. Measured against the code, the two generators in this repo differ:
+
+- **Normal capture path — already conformant.**
+  `scripts/dispatch-family-review.sh:1466` builds
+  `capture_id = f"{dispatch_id}.r{round}.c{stamp}.{pid}.{secrets.token_hex(16)}"`
+  (128 bits of `secrets` entropy), and `:6079` sets
+  `receipt_run_id = "${capture_id}-${lens}"`. So `run_id` inherits the nonce and
+  U1 holds by construction.
+- **Fallback path — NOT conformant.** `scripts/llm-dev:1295` builds
+  `run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"`
+  and `capture_id = f"{dispatch_id}.generated-r{receipt_round}"`. **Neither carries
+  any nonce**, and both are deterministic per tuple. A retried fallback dispatch on
+  the same tuple therefore regenerates *the same* `run_id` **and** the same
+  `capture_id` — so `capture_id` cannot rescue it either, which is exactly the
+  hole codex identified. glm independently flagged this generator at D.2.
+
+Closing U1 requires a bounded change to the fallback generator, recorded as **H7**
+(§15) and **not shipped by this lane**. Until it ships, rows produced by the
+fallback path are **not migration-eligible** (§12.2). That is a real, stated
+restriction, not a promise.
+
+**U2 — the uniqueness domain is declared and must be fully enumerable.** A
+`run_id` must be fresh with respect to the union of:
+
+1. every `*receipts.yaml` reachable from the **declared product-ref set** of §9.2
+   (default `refs/heads/main` plus every `refs/tags/v*`);
+2. every `_index/MANIFEST.jcs` reachable from any `refs/evidence/pub/*`;
+3. every migration binding index (§10.3).
+
+A producer or publisher that **cannot enumerate the whole declared domain aborts**
+with `E_DOMAIN_INCOMPLETE`. It never proceeds over the visible subset. This is
+codex's requirement that GC state and incomplete ref discovery must not determine
+which occurrence is observed: discovery incompleteness is a **typed abort**, never
+a silent narrowing, and never a tiebreak.
+
+**U3 — collision refusal before receipt creation.** Before S3 writes a receipt row
+(§7.2), the producer MUST verify that `run_id` appears nowhere in the U2 domain,
+and that `(run_id, slot)` appears nowhere for any slot the row is about to cite.
+The publisher MUST repeat the check at S2, because S2 precedes S3. A hit is a fatal
+`E_RUN_ID_REUSE`. It is **never** resolved by appending a suffix, by overwriting,
+by preferring the newer row, or by first-match. Refusal is the only outcome.
+
+**U4 — retry versus replay, decided rather than left open.**
+
+- **Re-execution is a NEW occurrence.** A retry, a re-dispatch, or a
+  `repair-redispatch` re-run produces bytes from a *different execution*, so it
+  MUST allocate a **fresh** `run_id` under U1 and MUST NOT reuse the prior one.
+  Supersession is recorded through the additive fields the corpus already carries —
+  `superseded_by_run_id` (97 rows), `supersedes_run_ids` (91), `superseded_at`
+  (97) — never by mutating `run_id`, which I5 forbids.
+- **Re-publication is the SAME occurrence and MUST be idempotent.** Publishing an
+  already-finalized occurrence again (no re-execution) MUST recompute a
+  **byte-identical descriptor** and therefore an identical `aid`. Any difference is
+  `E_PUBLICATION_CONFLICT` (§7.2), never a force-update.
+- **`repair-redispatch` is constrained on both ends.**
+  `scripts/llm-dev repair-redispatch --old-run-id … --new-run-id …` substitutes one
+  `run_id` for another in place. Under U4, (a) the supplied `--new-run-id` MUST
+  itself satisfy U1 and U3 — freshly allocated with a nonce and collision-checked,
+  never hand-composed from the tuple — and (b) the substitution is permitted **only**
+  while no publication ref and no binding index cites the old `run_id`. Once an
+  occurrence is published, an in-place rename is a re-point of a published
+  occurrence and is forbidden by I5; the correct action is a new occurrence plus a
+  supersession record. Enforcing both ends is part of H7.
+
+**U5 — what the measurement is, and what A10 is not.** §2.1's 353/353 and
+1743/1743 are scoped to bounded historical migration eligibility (§2.1). codex's
+sharpest sentence is adopted verbatim: **A10 failing closed is not uniqueness.**
+The two reuse shapes are named, because A10 covers neither as a uniqueness
+property:
+
+| Reuse shape | Behaviour without U1–U4 | Why A10 is not the answer |
+| --- | --- | --- |
+| `(run_id, slot)` reused, **different** bytes | Two competing descriptors at one derived address | `E_AMBIGUOUS` fails closed, which is *correct* but leaves the occurrence **unresolvable** — the receipt cannot be verified at all, so the row is lost rather than protected |
+| `(run_id, slot)` reused, **identical** bytes and otherwise identical provenance | One descriptor, one `aid`; two claimed-distinct occurrences **collapse into one** | No error fires at all. The corpus silently under-counts occurrences |
+
+The second row also corrects revision 2's own reasoning. glm's D.2 §2 read that
+case as "a harmless re-publish"; that reading holds only if the two runs are the
+*same* occurrence. When they are genuinely distinct executions it is a silent
+merge, and no typed failure exists to catch it. glm recorded this as P2-1 asking
+for exactly this qualification, and the qualification is adopted here. Under U3 the
+case never reaches publication: it is `E_RUN_ID_REUSE` at receipt-creation time.
+
+### 4.6 Pre-publication origin anchor (new in rev 3)
+
+G6 is retracted and is not restored by this section. §4.6 adds the one
+cross-check that a publisher **cannot** author, states precisely what it proves,
+and states precisely what it does not.
+
+**The anchor.** For a `migration`-kind publication, the descriptor's `origin`
+block binds the served bytes to an object that **already existed in committed
+history before publication**:
+
+- `origin.legacy_path` MUST equal, by exact string comparison, the path **the
+  receipt row itself records** for this slot (`output_artifact_path`,
+  `transcript_or_log_path`, `stderr_path`, `dispatch_intent_path`, or
+  `dispatch_result_path`). The publisher does not choose it; the receipt does.
+- `origin.commit` MUST be a commit **reachable from at least one ref in the
+  declared product-ref set of §9.2**.
+- The tree of `origin.commit` MUST map `origin.legacy_path` to `origin.blob` at
+  mode `100644`.
+- The resolved bytes' Git blob oid MUST equal `origin.blob`.
+- Where the receipt records a sha256 for the slot, `sha256(bytes)` MUST equal
+  **that recorded value** (A11), which pins *which* historical blob is acceptable
+  when a path held different bytes at different commits.
+
+Verification is A12 (§8.1); the tooling that would perform it is bounded handle
+**H8** (§15) and is not authorized or shipped by this lane. For a `native`-kind
+publication `origin` fields are explicit `null`, A12 is not evaluable, and §13.2
+says so plainly.
+
+**Why a publisher cannot forge it.** `origin.legacy_path` is receipt-determined,
+so the publisher cannot point the anchor at a path of its choosing. Once the path
+is fixed, `origin.blob` is fixed by history, not by the publisher. Forging a
+different `origin.commit` requires writing a commit reachable from a **declared
+product ref** — a history rewrite plus a force-push to a protected branch or tag,
+detectable as divergence by every existing clone. And that rewrite would have to
+rewrite the receipt file the anchor is compared against, which makes it
+**fabrication of the receipt** (§13.2), not substitution of an artifact. Within
+the substitution threat model this RFC addresses, the anchor is
+publisher-unforgeable; against an actor who can rewrite protected history it is
+not, and that actor is already outside the model (§7.4 item 3 takes the same
+posture for GC authority).
+
+**What it proves.** The bytes served for a migrated row are **the exact Git object
+this repository's history recorded at that row's own recorded path**. For the
+**1059 of 1743** slot citations that carry no receipt sha256 at all (§2, Appendix
+B.6), this is the *only* pre-existing byte binding in the entire design — which is
+why A12 is load-bearing rather than decorative.
+
+**What it does NOT prove — stated because it is the whole point of the G6
+retraction.** It does **not** prove that the run named in `provenance` produced
+the bytes. When two runs produced byte-identical output, Git stores **one** object,
+so the anchor is satisfied by that shared object and **cannot separate the two
+origins**. No anchor rooted in bytes ever can: for byte-identical artifacts there
+is no byte-level fact that distinguishes origin. Only a capture-time signature over
+provenance would, and that is #66. This is exactly why the honest disposition is
+retraction plus cross-check, not a stronger mechanism dressed up as a proof.
+
+**Measured availability, including where it fails** (Appendix B.6). Of 1743 slot
+citations, **1741** are present at `HEAD` and **2** are not (both `.raw/` captures
+of one run). Of the 683 citations that both carry a receipt sha256 and are present
+at `HEAD`, **641 hash-match at `HEAD` and 42 do not** — across **15 distinct
+paths**, affecting **42 rows**. Those 42 are precisely the same-path-
+different-bytes drift §5.2 identified: rounds overwrote one working-tree path, so
+`HEAD` holds only the last round's bytes.
+
+Two design consequences follow, and both are restrictions:
+all of:
+
+- **A1-legacy** — the bytes are read from the *literal path the receipt itself
+  recorded*, and from nowhere else.
+- **A2-legacy** — that path is a regular file, not a symlink, directory, or
+  device (the working-tree analogue of A2, matching the symlink guard
+  `dispatch-family-review.sh` already applies).
+- **A3, A4** — recorded sha256 and size match.
+- **A9** — where a #129 hygiene sub-block is present, `validate_capture_hygiene`
+  passes. At tier 1 this is directly invocable, because a filesystem path exists
+  (contrast R3, §11).
+
+A5–A8 do not apply: there is no descriptor and no `content` block to compare
+against, and format/extension consistency is already enforced inside A9 by
+#129's own compression/extension checks. **A11 and A12 do not apply either**, for
+opposite reasons: A11 is *subsumed* at tier 1, because A3-legacy already compares
+the bytes against the receipt's own recorded sha256 — that is precisely the
+independent binding A11 restores for tiers 2–3; and A12 is *inapplicable*, because
+nothing has been relocated, so the bytes are still at the very path an origin
+anchor would point to.
+
+Tier 1 needs no provenance seal because **the address is the receipt's own
+recorded string**: laundering requires serving bytes from an address the receipt
+did not name, and here the receipt names exactly one. This is why the laundering
+hole only ever existed for tiers 2–3 — precisely as glm scoped it ("whenever
+tiers 1 and 2 both miss") — and why pre-migration verification is preserved in
+full (§12.3) with no change to today's verifier behavior.
+
+**Tiers 2–3 — relocated.** Accept iff **ALL** of A1–A12 hold. Byte-equality
+alone is never sufficient.
+
+| # | Condition | Failure |
+| --- | --- | --- |
+| A1 | Entry exists at exactly the **derived** `logical_path` (§5.3) in a tree reachable from a create-only publication ref | `E_NOT_PUBLISHED` |
+| A2 | Entry is a regular blob, mode `100644` | `E_ENTRY_TYPE` |
+| A3 | `sha256(bytes) == content.hash` | `E_HASH_MISMATCH` |
+| A4 | `len(bytes) == content.size` (checked **before** hashing) | `E_SIZE_MISMATCH` |
+| A5 | Git blob oid == `git.blob`, under the declared `object_format` | `E_OID_MISMATCH` |
+| A6 | Sibling `<logical_path>.evd` exists, parses, and canonicalizes to bytes whose sha256 == the requested `aid` | `E_DESCRIPTOR_MISSING` / `E_DESCRIPTOR_MALFORMED` / `E_AID_MISMATCH` |
+| A7 | Descriptor `provenance` **equals field-for-field** the provenance the receipt row asserts (`run_id`, `slot`, `deliverable_id`, `phase`, `round`, `role`, `family`, and `dispatch_id`/`capture_id` where non-null) | `E_PROVENANCE_MISMATCH` |
+| A8 | `content.format` recognized, and consistent with `suffix_chain` | `E_FORMAT_UNSUPPORTED` |
+| A9 | Where the receipt carries a #129 hygiene sub-block: `hygiene_sha256` matches its seal **and** `validate_capture_hygiene` passes on the resolved bytes (§11) | `E_HYGIENE_INCONSISTENT` |
+| A10 | Exactly **one** candidate satisfies every other condition (A1–A9, A11–A12) | `E_AMBIGUOUS` |
+| A11 | Where the **receipt row itself** records a sha256 for this slot, `sha256(bytes)` equals **that recorded value** — not merely the descriptor's `content.hash` | `E_RECEIPT_HASH_MISMATCH` |
+| A12 | For a `migration`-kind publication, the §4.6 origin anchor verifies in full: receipt-determined `legacy_path`, `origin.commit` reachable from a declared product ref, that tree mapping the path to `origin.blob` at mode `100644`, and the resolved bytes' blob oid equal to `origin.blob` | `E_ORIGIN_MISSING` / `E_ORIGIN_UNREACHABLE` / `E_ORIGIN_UNBOUND` / `E_ORIGIN_MISMATCH` / `E_ORIGIN_UNVERIFIABLE` |
+
+A10 is the criterion revision 1 lacked. glm's nit — "§7.1's failure taxonomy
+lacks `E_AMBIGUOUS`, by design, which is the P1 in one line" — was exactly
+right, and it is now a fatal error class. **Ambiguity is never resolved by
+first-match.**
+
+**A11 and A12 are new in revision 3, and A11 closes a gap neither D.2 seat
+raised.** A3 compares the bytes to `content.hash` — a field **inside the
+descriptor the publisher authored** — so A1–A10 are self-certifying on bytes: a
+publisher could declare a `content.hash` that differs from the receipt's own
+recorded sha256 and every condition would still pass. A11 is the independent
+receipt-side comparison, and it is the reason the §4.4.1 attack is confined to
+genuinely byte-identical cases rather than merely *declared*-identical ones.
+
+Availability is bounded and measured (Appendix B.6): A11 is evaluable for **684 of
+1743** slot citations (353 `output_artifact` + 331 `stderr`) and is **vacuous for
+the other 1059** (`transcript`, `dispatch_intent`, `dispatch_result` carry no
+receipt sha256; `transcript_or_log_sha256` is accepted by `verify-lifecycle.sh` but
+appears on **0 of 353** rows). For those 1059, A12 is the only pre-existing byte
+binding — see §4.6. A condition that is vacuous for 61% of citations is stated as
+such rather than counted as coverage.
+
+**Neither A11 nor A12 restores G6.** Both are cross-checks against bindings the
+publisher did not author. Neither proves that the run named in `provenance`
+produced the bytes, and for byte-identical artifacts neither can (§4.6).
+
+### 8.2 Failure taxonomy (typed, fail-closed)
+
+Beyond A1–A12:
+
+| Error | Meaning |
+| --- | --- |
+| `E_REF_MISSING` | The deliverable's publication ref is not present locally or remotely |
+| `E_REF_ADVERTISED_NO_CLOSURE` | Remote advertised the ref but did not deliver its object closure |
+| `E_INCOMPLETE_CLOSURE` | Shallow/partial clone or broken promisor; required objects absent (`rev-list --missing=print` non-empty) |
+| `E_OBJECT_CORRUPT` | Object unreadable, wrong type, or malformed tree |
+| `E_FETCH_FAILED` | Network, auth, or protocol failure — distinct from absence |
+| `E_PATH_INVALID` / `E_PATH_COLLISION` | Grammar violation (E4) or case-fold collision (E3) |
+| `E_SLOT_UNKNOWN` | Receipt cites an artifact slot the resolver does not know |
+| `E_INDEX_INCONSISTENT` | `_index/` disagrees with the tree it describes |
+| `E_PUBLICATION_CONFLICT` | Same `pub_id`, different manifest (§7.2) |
+| `E_BINDING_CONFLICT` | Migration binding index maps one legacy key to non-identical candidates (§10.3) |
+| `E_RECEIPT_HASH_MISMATCH` | Bytes hash-match the descriptor but not the sha256 the **receipt** recorded (A11) |
+| `E_ORIGIN_MISSING` | A `migration`-kind descriptor omits any `origin` field (§4.6) |
+| `E_ORIGIN_UNREACHABLE` | `origin.commit` is not reachable from any declared product ref (§9.2 set) |
+| `E_ORIGIN_UNBOUND` | `origin.commit`'s tree does not map `origin.legacy_path` to `origin.blob` at mode `100644` |
+| `E_ORIGIN_MISMATCH` | Resolved bytes' blob oid ≠ `origin.blob`, or `origin.legacy_path` ≠ the receipt's own recorded path |
+| `E_ORIGIN_UNVERIFIABLE` | No commit reachable from a declared product ref carries the receipt's recorded path with its recorded bytes (§4.6) |
+| `E_RUN_ID_REUSE` | `run_id` or `(run_id, slot)` already present in the U2 uniqueness domain (§4.5 U3) |
+| `E_DOMAIN_INCOMPLETE` | The U2 uniqueness domain could not be fully enumerated; the run aborts rather than narrowing to what is visible (§4.5 U2) |
+
+codex's specific requirement is adopted: **`E_NOT_FOUND` is removed** as a
+catch-all. It collapsed "ordinary absence," "ref present but object missing,"
+and "fetch failed" into one signal, which is precisely the conflation that lets
+history-side object agreement for every cited slot. It still does **not** prove
+production provenance (§4.6, §13.2).
+
+### 12.2 Eligibility gate (and the measured pre-#61 subset)
+
+A deliverable is **migration-eligible** iff, for every receipt row: `run_id`,
+`deliverable_id`, `phase`, `round` are present; every cited slot is recognized;
+every derived path satisfies E1–E7; the derived paths are collision-free under
+E3; and every hygiene-bearing row can be validated through the R3 entry point.
+
+**Four conditions added in revision 3**, each traceable to a D.2 P1:
+
+- **Frozen-corpus uniqueness, verified rather than assumed.** The migration gate
+  MUST freeze the enumerated legacy corpus and verify `run_id` and
+  `(run_id, slot)` uniqueness over it at gate time. §2.1's 353/353 and 1743/1743
+  are what makes this *expected to pass*; they are not a substitute for running it
+  (§2.1, U5).
+- **No fallback-generated rows until H7.** A row whose `run_id` was produced by
+  the non-conformant fallback generator (`scripts/llm-dev:1295`, no nonce — §4.5
+  U1) is **not eligible**, because its key can recur by construction. This
+  restriction lifts only when H7 ships.
+- **Origin anchor resolvable for every cited slot.** Every citation must have a
+  commit reachable from a declared product ref (§9.2) whose tree carries the
+  receipt's own recorded path with bytes matching the receipt's recorded sha256
+  where one exists (§4.6). Any citation without such a commit is
+  `E_ORIGIN_UNVERIFIABLE` and makes the deliverable ineligible.
+- **U2 domain fully enumerable.** If the uniqueness domain cannot be completely
+  enumerated, the gate aborts with `E_DOMAIN_INCOMPLETE` rather than proceeding
+  over the visible subset.
+
+Measured against the current corpus, **the origin-anchor condition is the only one
+of the four that actually binds**, and it does not hold at `HEAD`: 2 of 1743
+citations are absent from `HEAD`, and 42 citations across 15 paths do not hash-match
+at `HEAD` (Appendix B.6). Those 42 are the §5.2 round-overwrite drift and require a
+history-resident anchor commit; the 2 absent captures require one as well, or their
+deliverable does not migrate. This is a real restriction on real rows, recorded
+rather than smoothed over.
+
+The fallback exclusion, by contrast, is currently **vacuous**: measured, **0 of 353**
+rows carry a `run_id` matching the fallback pattern (`…-fallback-r<N>`) and **0**
+carry a `.generated-r<N>` `capture_id` (Appendix B.7). So today it strands nothing —
+it is a forward guard against a generator that would otherwise produce recurring
+keys, in the same posture as the R3 restriction (§11), which is also currently moot
+at 0 of 353 rows. Both are stated as forward guards rather than counted as
+present-day coverage.
+
+
+## 13. Security and trust properties
+
+### 13.1 Tamper-evidence — and its boundary (corrected in revision 3)
+
+Identity binds provenance **and** `sha256` + `size` + blob oid over stored
+bytes. Any byte mutation flips A3/A5; any provenance mutation flips A6/A7; any
+hygiene-metadata mutation flips A9. All fail closed (§8.2).
+
+**The boundary revision 2 failed to state.** Those conditions detect mutation
+**after** publication, by comparing a later state against a sealed earlier one.
+They cannot detect provenance **minted at** publication, because in that case
+there is no earlier state to compare against — the seal and the assertion are
+created together by the same actor. Revision 2's flat claim that "any provenance
+mutation flips A6/A7" therefore read as an origin guarantee and was not one;
+codex was right to name it alongside G6. **Tamper-evidence is not
+origin-evidence.**
+
+Two bindings do predate publication and are checked: the receipt's own recorded
+sha256 (A11, evaluable for 684 of 1743 citations) and the committed object at the
+receipt's own recorded path (A12, §4.6). Both are cross-checks, not attestations.
+Origin-evidence requires signing (#66, I4).
+
+### 13.2 Trust boundary (corrected in revision 2, corrected again in revision 3)
+
+Revision 1 claimed "consistency + coverage (the bytes are what the receipt says,
+resolvable from an immutable object graph)." glm was right that this
+overstated: revision 1 delivered consistency plus only *per-hash* coverage, and
+never disclaimed the gap it actually had. The boundary now reads:
+
+**RETRACTED (revision 2, §13.2):** "Byte-identical artifacts of different
+provenance are **distinguishable** and are not interchangeable." They are
+distinguishable only by their **declared** provenance, which the publisher writes.
+codex showed at D.2 that a publisher satisfies every barrier and every acceptance
+condition by minting the declaration, so the sentence asserted a property the
+design does not have. Revision 2 also framed the residual as *only* "fabrication,"
+which understated it: minting a descriptor over an **existing** artifact's bytes at
+another row's derived address is substitution wearing a declaration, and revision 2
+disclaimed the former while claiming to have removed it.
+
+The corrected boundary — the claim actually delivered (G6′, §3):
+
+> This RFC binds a receipt to **declared-provenance consistency** at a derived
+> address: the descriptor's provenance must equal the receipt's field for field,
+> the bytes must hash-match the descriptor, they must hash-match **the receipt's
+> own recorded sha256 where the receipt records one** (A11), and for a migrated
+> legacy row they must be **the committed object this repository's history already
+> holds at the receipt's own recorded path** (A12, §4.6).
+>
+> It does **not** provide **authenticity**, and it does **not** prove
+> **production provenance**. Nothing here proves *who* wrote a descriptor, and
+> nothing here proves that the run named in a descriptor produced the bytes it
+> covers. Where two runs produced byte-identical bytes, Git stores one object and
+> **origin cannot be established at all** — it is *declared and cross-checked,
+> never proven*. An actor authorized to publish can mint a descriptor asserting any
+> provenance; the §4.6 anchor constrains it to bytes already committed at the
+> receipt's own path, which removes *publishing bytes that were never there* but
+> not *declaring the wrong producer for bytes that were*.
+>
+> For a `native`-kind (forward, first-time) publication there is **no**
+> pre-publication anchor at all: the bytes, the descriptor, and the receipt are all
+> produced inside one flow, so `origin` is `null`, A12 is not evaluable, and the
+> guarantee is declared-provenance consistency alone. This is stated plainly rather
+> than left to be inferred.
+>
+> Closing any of this requires signing — the separate #66 signed-provenance rung
+> (I4). No key material, signing, or attestation schema is introduced here.
+
+The `native`-kind paragraph is the disclosure **neither** seat asked for and
+revision 2 did not make: the anchor that helps migration does not exist going
+forward, so forward publication sits at the weakest rung of the three.
+
+### 13.3 Hash-algorithm posture (and a correction to codex's emphasis)
+
+codex raised deliberate SHA-256 collision as an attack path. Partially rebutted
+(Appendix A.4): no SHA-256 collision is publicly known, so it is not the live
+- **N2.** Not shipping a resolver, wrapper, ref tooling, server policy, forge
+  preflight, or any product code.
+- **N3.** Not introducing authenticity/signing (that is #66).
+- **N4.** Not changing #129 capture-hygiene behavior or coupling to it at
+  runtime. (R3 names a *future* additive entry point; it changes nothing now.)
+- **N5.** Not rewriting, restamping, re-pointing, or back-migrating any
+  historical receipt or evidence artifact (I5).
+- **N6.** Not adding a `verify-all` fixture beyond this document; not modifying
+  the existing verifier gates.
+- **N7.** Not claiming strict-P3 certification or that runtime migration
+  shipped.
+- **N8.** Not changing seat-counting, review-round ceilings, or the author-seat
+  exclusion.
+- **N9.** Not claiming any crash-safety property beyond §7.4, and not claiming
+  old-verifier compatibility past product-tree removal (§12.3).
+- **N10 (new, rev 3).** Not claiming that the run named in a descriptor's
+  `provenance` block **produced** the bytes. G6 is retracted (§3); what is
+  delivered is declared-provenance consistency plus the A11/A12 cross-checks.
+  Identical-byte origin is **not provable** at this rung, only declared and
+  cross-checked (§4.6, §13.2).
+- **N11 (new, rev 3).** Not claiming forward `(run_id, slot)` uniqueness from the
+  corpus measurement. Forward uniqueness rests solely on §4.5's U1–U4 contract,
+  which is **not implemented** by this lane; the non-conformant fallback generator
+  (`scripts/llm-dev:1295`) is named, not fixed (H7).
+
+## 15. Bounded implementation handles
+
+Each handle is a *future*, maintainer-gated slice — none is authorized or
+shipped by this lane:
+
+- **H1 — resolver library.** Single source of truth for producer + verifiers,
+  implementing derivation (§5.3), acceptance A1–A12, and the typed taxonomy
+  (§8.2). The natural sibling of `scripts/_lib/capture_hygiene.py`.
+- **H2 — receipt *resolution* sidecar (REDEFINED).** Revision 1 proposed a
+  "receipt-rebinding command … so a receipt's path can be re-pointed to a
+  relocated object *iff* `sha256`/`size` match." Both seats hit this: codex
+  noted it contradicts N5/I5 by rewriting the very receipt the RFC calls
+  immutable; glm noted its bound is the exact insufficient bound, making it a
+  documented substitution primitive. **Both are right, and the capability is
+  withdrawn as specified.** H2 becomes a **non-mutating** tool that (a)
+  derives the expected `logical_path` and `aid` for existing rows, (b) reports
+  resolvability, and (c) emits or audits a §10.3 binding index. It **never
+  writes into a receipt.** Rebinding-by-content does not exist in this design.
+  glm's proposed tightening — additionally require `(commit, tree, path)` to
+  match — is rebutted in Appendix A.2: it is self-defeating for a rebinder.
+- **H3 — publication tooling** implementing §7.2 (S1 / S2 / S2d / S3 / S4), the
+  `update-ref --stdin` transaction, and atomic push.
+- **H4 — verifier integration.** `verify-lifecycle.sh` /
+  `verify-family-dispatch.sh` gain a resolver read path behind a default-off
+  flag, preserving legacy dual-read (§10) until a lifecycle is migrated.
+  Requires the R3 hygiene entry point before **hygiene-bearing** captures may
+  migrate.
+- **H5 — GC/orphan tooling** implementing §9.2's declared corpus, quiesce, and
+  reporting-first audited collection, and distinguishing orphans from
+  pre-publication residue (§9.3).
+- **H6 — forge capability preflight** implementing probes P1–P8 (§6.3) and
+  emitting a dated capability artifact that migration consumes as a gate.
+- **H7 — occurrence allocator and collision refusal (new, rev 3).** Implements
+  §4.5: a `run_id` generator carrying ≥128 bits of CSPRNG entropy on **every**
+  path — which requires changing the non-conformant fallback generator at
+  `scripts/llm-dev:1295`, where neither `run_id` nor `capture_id` carries a nonce
+  today; U2 domain enumeration with `E_DOMAIN_INCOMPLETE` on partial visibility;
+  U3 pre-receipt collision refusal (`E_RUN_ID_REUSE`); and the U4 bound on
+  `repair-redispatch --old-run-id/--new-run-id` so an in-place rename is refused
+  once the occurrence is published. **Until H7 ships, fallback-generated rows are
+  migration-ineligible** (§12.2).
+- **H8 — origin-anchor verifier (new, rev 3).** Implements §4.6 and A12: the
+  history-resident anchor search over the declared product-ref set, the
+  receipt-determined `legacy_path` comparison, and A11's receipt-side hash check,
+  with the `E_ORIGIN_*` / `E_RECEIPT_HASH_MISMATCH` taxonomy. Must handle the
+  measured boundary cases — 42 citations across 15 paths that do not hash-match at
+  `HEAD`, and 2 citations absent from `HEAD` (Appendix B.6) — by searching history
+  rather than by relaxing the check.
+
+Each handle ships only under its own review lifecycle with explicit maintainer
+authorization.
+
+## 16. Open questions
+0e8146d:docs/v2/i214-evidence-location-rfc.md:97:   codex showed that all three "independent barriers" of revision 2 bind **the
+0e8146d:docs/v2/i214-evidence-location-rfc.md:103:   *publisher*. G6 ("a receipt can never be satisfied by an artifact of different
+0e8146d:docs/v2/i214-evidence-location-rfc.md:202:  one mutation surface, so routine evidence growth is indistinguishable, at the
+0e8146d:docs/v2/i214-evidence-location-rfc.md:289:produced the bytes it serves. Identical-byte origin is **declared and
+0e8146d:docs/v2/i214-evidence-location-rfc.md:450:condition.** Revision 1's "byte-equal is byte-equal … indistinguishable to the
+0e8146d:docs/v2/i214-evidence-location-rfc.md:457:**RETRACTED (revision 2, §4.4):** "Three independent barriers, each individually
+0e8146d:docs/v2/i214-evidence-location-rfc.md:468:| Identity | `aid_B` is `sha256` of that newly minted descriptor. It proves consistency with the assertion, never that B produced the bytes. |
+0e8146d:docs/v2/i214-evidence-location-rfc.md:495:production provenance. G6 is retracted (§3) and §13.2 is corrected accordingly.
+0e8146d:docs/v2/i214-evidence-location-rfc.md:698:address and the expected provenance are both receipt-determined, the origin anchor
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1149:produced the bytes, and for byte-identical artifacts neither can (§4.6).
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1386:production provenance (§4.6, §13.2).
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1521:provenance are **distinguishable** and are not interchangeable." They are
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1522:distinguishable only by their **declared** provenance, which the publisher writes.
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1540:> **production provenance**. Nothing here proves *who* wrote a descriptor, and
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1541:> nothing here proves that the run named in a descriptor produced the bytes it
+0e8146d:docs/v2/i214-evidence-location-rfc.md:1756:| **glm P1** — receipt→artifact laundering via duplicate-content join | **Fixed for the resolver-side route; PARTLY SUPERSEDED in revision 3.** Confirmed and quantified against the corpus (§2.1: 745 ambiguous hash classes; the empty-stderr class is 110 receipts deep). §7.1's "byte-equal is byte-equal … indistinguishable to the verifier" is deleted. §8 disambiguated as glm demanded: tier 3 queries the **derived** `(tree, logical_path)`, never a hash. glm confirmed this discharged at D.2. But revision 2's claim that the three barriers are **independent** is retracted (§4.4.1): they all bind the publisher-authored descriptor, so the publisher-side route remains open and G6 is withdrawn (§3, Appendix C.1). |
+0e8146d:docs/v2/i214-evidence-location-rfc.md:2054:| **P1 — §§3, 4.4, 8.1, 13.1–13.2.** A publisher can copy A's byte-identical blob to B's derived address and mint B's descriptor/`aid`; all three barriers and A1–A10 pass | **Conceded; G6 RETRACTED.** codex's remedy option 2 is taken as the primary disposition: G6 is withdrawn (§3) and replaced by G6′, declared-provenance consistency, with the explicit statement that legacy identical-byte origin **cannot be proven, only declared and cross-checked**. §4.4.1 reproduces the walkthrough condition by condition and retracts "three independent barriers." §13.1 scopes tamper-evidence away from origin-evidence; §13.2 retracts "distinguishable and not interchangeable." Additionally — **not** as a way to keep G6 — revision 3 adds the two cross-checks revision 2 lacked: A11 (receipt-side hash) and A12 + §4.6 (pre-publication origin anchor rooted in committed history under a declared product ref, with `legacy_path` receipt-determined so a publisher cannot aim it). §4.6 states in terms why the anchor **cannot** separate byte-identical origins and therefore does not restore G6. |
+?? review-board/wave-1-evidence-rfc/
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-26T04:35:47.842764Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '515,715p' docs/v2/i214-evidence-location-rfc.md; sed -n '590,665p' docs/v2/i214-evidence-location-rfc.md; sed -n '2020,2048p' docs/v2/i214-evidence-location-rfc.md; sed -n '1455,1475p' scripts/dispatch-family-review.sh; sed -n '6068,6085p' scripts/dispatch-family-review.sh; sed -n '1285,1305p' scripts/llm-dev; sed -n '2098,2118p' scripts/verify-lifecycle.sh; git diff --check eee01b3 0e8146d; git diff --name-status 4e3330cc8 0e8146d; git diff --name-status bcf3bbe 0e8146d" in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+ succeeded in 0ms:
+codex's second D.2 P1 is conceded in full: revision 2 called `run_id` primary and
+unique but specified **no allocation rule, no uniqueness domain, no create-time
+collision check, and no retry/replay/re-dispatch semantics**. A key with no
+allocation contract is not a key. The contract follows. It is normative for the
+forward protocol and is a §12.2 eligibility condition for migration.
+
+**U1 — freshness by construction.** Every `run_id` MUST embed at least **128 bits
+of CSPRNG entropy drawn at dispatch time**, and MUST NOT be a pure function of
+`(deliverable_id, phase, family, role, round)` or of any other tuple that can
+recur. Measured against the code, the two generators in this repo differ:
+
+- **Normal capture path — already conformant.**
+  `scripts/dispatch-family-review.sh:1466` builds
+  `capture_id = f"{dispatch_id}.r{round}.c{stamp}.{pid}.{secrets.token_hex(16)}"`
+  (128 bits of `secrets` entropy), and `:6079` sets
+  `receipt_run_id = "${capture_id}-${lens}"`. So `run_id` inherits the nonce and
+  U1 holds by construction.
+- **Fallback path — NOT conformant.** `scripts/llm-dev:1295` builds
+  `run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"`
+  and `capture_id = f"{dispatch_id}.generated-r{receipt_round}"`. **Neither carries
+  any nonce**, and both are deterministic per tuple. A retried fallback dispatch on
+  the same tuple therefore regenerates *the same* `run_id` **and** the same
+  `capture_id` — so `capture_id` cannot rescue it either, which is exactly the
+  hole codex identified. glm independently flagged this generator at D.2.
+
+Closing U1 requires a bounded change to the fallback generator, recorded as **H7**
+(§15) and **not shipped by this lane**. Until it ships, rows produced by the
+fallback path are **not migration-eligible** (§12.2). That is a real, stated
+restriction, not a promise.
+
+**U2 — the uniqueness domain is declared and must be fully enumerable.** A
+`run_id` must be fresh with respect to the union of:
+
+1. every `*receipts.yaml` reachable from the **declared product-ref set** of §9.2
+   (default `refs/heads/main` plus every `refs/tags/v*`);
+2. every `_index/MANIFEST.jcs` reachable from any `refs/evidence/pub/*`;
+3. every migration binding index (§10.3).
+
+A producer or publisher that **cannot enumerate the whole declared domain aborts**
+with `E_DOMAIN_INCOMPLETE`. It never proceeds over the visible subset. This is
+codex's requirement that GC state and incomplete ref discovery must not determine
+which occurrence is observed: discovery incompleteness is a **typed abort**, never
+a silent narrowing, and never a tiebreak.
+
+**U3 — collision refusal before receipt creation.** Before S3 writes a receipt row
+(§7.2), the producer MUST verify that `run_id` appears nowhere in the U2 domain,
+and that `(run_id, slot)` appears nowhere for any slot the row is about to cite.
+The publisher MUST repeat the check at S2, because S2 precedes S3. A hit is a fatal
+`E_RUN_ID_REUSE`. It is **never** resolved by appending a suffix, by overwriting,
+by preferring the newer row, or by first-match. Refusal is the only outcome.
+
+**U4 — retry versus replay, decided rather than left open.**
+
+- **Re-execution is a NEW occurrence.** A retry, a re-dispatch, or a
+  `repair-redispatch` re-run produces bytes from a *different execution*, so it
+  MUST allocate a **fresh** `run_id` under U1 and MUST NOT reuse the prior one.
+  Supersession is recorded through the additive fields the corpus already carries —
+  `superseded_by_run_id` (97 rows), `supersedes_run_ids` (91), `superseded_at`
+  (97) — never by mutating `run_id`, which I5 forbids.
+- **Re-publication is the SAME occurrence and MUST be idempotent.** Publishing an
+  already-finalized occurrence again (no re-execution) MUST recompute a
+  **byte-identical descriptor** and therefore an identical `aid`. Any difference is
+  `E_PUBLICATION_CONFLICT` (§7.2), never a force-update.
+- **`repair-redispatch` is constrained on both ends.**
+  `scripts/llm-dev repair-redispatch --old-run-id … --new-run-id …` substitutes one
+  `run_id` for another in place. Under U4, (a) the supplied `--new-run-id` MUST
+  itself satisfy U1 and U3 — freshly allocated with a nonce and collision-checked,
+  never hand-composed from the tuple — and (b) the substitution is permitted **only**
+  while no publication ref and no binding index cites the old `run_id`. Once an
+  occurrence is published, an in-place rename is a re-point of a published
+  occurrence and is forbidden by I5; the correct action is a new occurrence plus a
+  supersession record. Enforcing both ends is part of H7.
+
+**U5 — what the measurement is, and what A10 is not.** §2.1's 353/353 and
+1743/1743 are scoped to bounded historical migration eligibility (§2.1). codex's
+sharpest sentence is adopted verbatim: **A10 failing closed is not uniqueness.**
+The two reuse shapes are named, because A10 covers neither as a uniqueness
+property:
+
+| Reuse shape | Behaviour without U1–U4 | Why A10 is not the answer |
+| --- | --- | --- |
+| `(run_id, slot)` reused, **different** bytes | Two competing descriptors at one derived address | `E_AMBIGUOUS` fails closed, which is *correct* but leaves the occurrence **unresolvable** — the receipt cannot be verified at all, so the row is lost rather than protected |
+| `(run_id, slot)` reused, **identical** bytes and otherwise identical provenance | One descriptor, one `aid`; two claimed-distinct occurrences **collapse into one** | No error fires at all. The corpus silently under-counts occurrences |
+
+The second row also corrects revision 2's own reasoning. glm's D.2 §2 read that
+case as "a harmless re-publish"; that reading holds only if the two runs are the
+*same* occurrence. When they are genuinely distinct executions it is a silent
+merge, and no typed failure exists to catch it. glm recorded this as P2-1 asking
+for exactly this qualification, and the qualification is adopted here. Under U3 the
+case never reaches publication: it is `E_RUN_ID_REUSE` at receipt-creation time.
+
+### 4.6 Pre-publication origin anchor (new in rev 3)
+
+G6 is retracted and is not restored by this section. §4.6 adds the one
+cross-check that a publisher **cannot** author, states precisely what it proves,
+and states precisely what it does not.
+
+**The anchor.** For a `migration`-kind publication, the descriptor's `origin`
+block binds the served bytes to an object that **already existed in committed
+history before publication**:
+
+- `origin.legacy_path` MUST equal, by exact string comparison, the path **the
+  receipt row itself records** for this slot (`output_artifact_path`,
+  `transcript_or_log_path`, `stderr_path`, `dispatch_intent_path`, or
+  `dispatch_result_path`). The publisher does not choose it; the receipt does.
+- `origin.commit` MUST be a commit **reachable from at least one ref in the
+  declared product-ref set of §9.2**.
+- The tree of `origin.commit` MUST map `origin.legacy_path` to `origin.blob` at
+  mode `100644`.
+- The resolved bytes' Git blob oid MUST equal `origin.blob`.
+- Where the receipt records a sha256 for the slot, `sha256(bytes)` MUST equal
+  **that recorded value** (A11), which pins *which* historical blob is acceptable
+  when a path held different bytes at different commits.
+
+Verification is A12 (§8.1); the tooling that would perform it is bounded handle
+**H8** (§15) and is not authorized or shipped by this lane. For a `native`-kind
+publication `origin` fields are explicit `null`, A12 is not evaluable, and §13.2
+says so plainly.
+
+**Why a publisher cannot forge it.** `origin.legacy_path` is receipt-determined,
+so the publisher cannot point the anchor at a path of its choosing. Once the path
+is fixed, `origin.blob` is fixed by history, not by the publisher. Forging a
+different `origin.commit` requires writing a commit reachable from a **declared
+product ref** — a history rewrite plus a force-push to a protected branch or tag,
+detectable as divergence by every existing clone. And that rewrite would have to
+rewrite the receipt file the anchor is compared against, which makes it
+**fabrication of the receipt** (§13.2), not substitution of an artifact. Within
+the substitution threat model this RFC addresses, the anchor is
+publisher-unforgeable; against an actor who can rewrite protected history it is
+not, and that actor is already outside the model (§7.4 item 3 takes the same
+posture for GC authority).
+
+**What it proves.** The bytes served for a migrated row are **the exact Git object
+this repository's history recorded at that row's own recorded path**. For the
+**1059 of 1743** slot citations that carry no receipt sha256 at all (§2, Appendix
+B.6), this is the *only* pre-existing byte binding in the entire design — which is
+why A12 is load-bearing rather than decorative.
+
+**What it does NOT prove — stated because it is the whole point of the G6
+retraction.** It does **not** prove that the run named in `provenance` produced
+the bytes. When two runs produced byte-identical output, Git stores **one** object,
+so the anchor is satisfied by that shared object and **cannot separate the two
+origins**. No anchor rooted in bytes ever can: for byte-identical artifacts there
+is no byte-level fact that distinguishes origin. Only a capture-time signature over
+provenance would, and that is #66. This is exactly why the honest disposition is
+retraction plus cross-check, not a stronger mechanism dressed up as a proof.
+
+**Measured availability, including where it fails** (Appendix B.6). Of 1743 slot
+citations, **1741** are present at `HEAD` and **2** are not (both `.raw/` captures
+of one run). Of the 683 citations that both carry a receipt sha256 and are present
+at `HEAD`, **641 hash-match at `HEAD` and 42 do not** — across **15 distinct
+paths**, affecting **42 rows**. Those 42 are precisely the same-path-
+different-bytes drift §5.2 identified: rounds overwrote one working-tree path, so
+`HEAD` holds only the last round's bytes.
+
+Two design consequences follow, and both are restrictions:
+
+1. **The anchor cannot be rooted at `HEAD`.** It is an *existence* check over
+   history — some commit reachable from a declared product ref whose tree maps the
+   receipt's recorded path to a blob whose sha256 equals the receipt's recorded
+   value. Rooting it at `HEAD` would strand 42 rows.
+2. **A citation with no anchor commit makes its deliverable ineligible.** If no
+   such commit exists — as for the 2 absent citations, unless a history-resident
+   commit carries them — resolution is `E_ORIGIN_UNVERIFIABLE` and the deliverable
+   is **not migrated** (§12.2). It stays in the product tree and stays fully
+   verifiable there.
+
+The cost of that history search is a genuine open question, recorded as Q7 (§16).
+
+## 5. Logical paths: grammar, slots, derivation, layout
+
+### 5.1 Why the path is derived, never free-form
+
+If `logical_path` were free-form, a publisher could place any bytes at any
+address and the address barrier of §4.4 would evaporate. The path is therefore a
+**pure function of provenance**, recomputable by any verifier from the receipt
+row alone. This is what makes historical receipts resolvable without restamping
+(§10) — the verifier *derives* what revision 1 would have had to *store*.
+
+Note the honest bound (§4.4.1): derivation stops a publisher from choosing an
+*arbitrary* address, but it does not stop one from placing arbitrary bytes at the
+*derived* address, because the publisher also mints the descriptor that address is
+checked against. Derivation's real load-bearing role is enabling A12: because the
+address and the expected provenance are both receipt-determined, the origin anchor
+can be pinned to the receipt's own recorded path rather than to anything the
+publisher supplies (§4.6).
+
+### 5.2 Slot enumeration
+
+`slot` is a closed enum naming which artifact of a run is meant. The five slots
+present in the historical corpus, with measured citation counts (Appendix B):
+
+| `slot` | Receipt field | Rows citing |
+| --- | --- | --- |
+| `output_artifact` | `output_artifact_path` | 353 |
+| `transcript` | `transcript_or_log_path` | 353 |
+| `stderr` | `stderr_path` | 331 |
+| `dispatch_intent` | `dispatch_intent_path` | 353 |
+| `dispatch_result` | `dispatch_result_path` | 353 |
+
+Reserved for future receipt fields, not used by any historical row:
+sharpest sentence is adopted verbatim: **A10 failing closed is not uniqueness.**
+The two reuse shapes are named, because A10 covers neither as a uniqueness
+property:
+
+| Reuse shape | Behaviour without U1–U4 | Why A10 is not the answer |
+| --- | --- | --- |
+| `(run_id, slot)` reused, **different** bytes | Two competing descriptors at one derived address | `E_AMBIGUOUS` fails closed, which is *correct* but leaves the occurrence **unresolvable** — the receipt cannot be verified at all, so the row is lost rather than protected |
+| `(run_id, slot)` reused, **identical** bytes and otherwise identical provenance | One descriptor, one `aid`; two claimed-distinct occurrences **collapse into one** | No error fires at all. The corpus silently under-counts occurrences |
+
+The second row also corrects revision 2's own reasoning. glm's D.2 §2 read that
+case as "a harmless re-publish"; that reading holds only if the two runs are the
+*same* occurrence. When they are genuinely distinct executions it is a silent
+merge, and no typed failure exists to catch it. glm recorded this as P2-1 asking
+for exactly this qualification, and the qualification is adopted here. Under U3 the
+case never reaches publication: it is `E_RUN_ID_REUSE` at receipt-creation time.
+
+### 4.6 Pre-publication origin anchor (new in rev 3)
+
+G6 is retracted and is not restored by this section. §4.6 adds the one
+cross-check that a publisher **cannot** author, states precisely what it proves,
+and states precisely what it does not.
+
+**The anchor.** For a `migration`-kind publication, the descriptor's `origin`
+block binds the served bytes to an object that **already existed in committed
+history before publication**:
+
+- `origin.legacy_path` MUST equal, by exact string comparison, the path **the
+  receipt row itself records** for this slot (`output_artifact_path`,
+  `transcript_or_log_path`, `stderr_path`, `dispatch_intent_path`, or
+  `dispatch_result_path`). The publisher does not choose it; the receipt does.
+- `origin.commit` MUST be a commit **reachable from at least one ref in the
+  declared product-ref set of §9.2**.
+- The tree of `origin.commit` MUST map `origin.legacy_path` to `origin.blob` at
+  mode `100644`.
+- The resolved bytes' Git blob oid MUST equal `origin.blob`.
+- Where the receipt records a sha256 for the slot, `sha256(bytes)` MUST equal
+  **that recorded value** (A11), which pins *which* historical blob is acceptable
+  when a path held different bytes at different commits.
+
+Verification is A12 (§8.1); the tooling that would perform it is bounded handle
+**H8** (§15) and is not authorized or shipped by this lane. For a `native`-kind
+publication `origin` fields are explicit `null`, A12 is not evaluable, and §13.2
+says so plainly.
+
+**Why a publisher cannot forge it.** `origin.legacy_path` is receipt-determined,
+so the publisher cannot point the anchor at a path of its choosing. Once the path
+is fixed, `origin.blob` is fixed by history, not by the publisher. Forging a
+different `origin.commit` requires writing a commit reachable from a **declared
+product ref** — a history rewrite plus a force-push to a protected branch or tag,
+detectable as divergence by every existing clone. And that rewrite would have to
+rewrite the receipt file the anchor is compared against, which makes it
+**fabrication of the receipt** (§13.2), not substitution of an artifact. Within
+the substitution threat model this RFC addresses, the anchor is
+publisher-unforgeable; against an actor who can rewrite protected history it is
+not, and that actor is already outside the model (§7.4 item 3 takes the same
+posture for GC authority).
+
+**What it proves.** The bytes served for a migrated row are **the exact Git object
+this repository's history recorded at that row's own recorded path**. For the
+**1059 of 1743** slot citations that carry no receipt sha256 at all (§2, Appendix
+B.6), this is the *only* pre-existing byte binding in the entire design — which is
+why A12 is load-bearing rather than decorative.
+
+**What it does NOT prove — stated because it is the whole point of the G6
+retraction.** It does **not** prove that the run named in `provenance` produced
+the bytes. When two runs produced byte-identical output, Git stores **one** object,
+so the anchor is satisfied by that shared object and **cannot separate the two
+origins**. No anchor rooted in bytes ever can: for byte-identical artifacts there
+is no byte-level fact that distinguishes origin. Only a capture-time signature over
+provenance would, and that is #66. This is exactly why the honest disposition is
+retraction plus cross-check, not a stronger mechanism dressed up as a proof.
+
+**Measured availability, including where it fails** (Appendix B.6). Of 1743 slot
+citations, **1741** are present at `HEAD` and **2** are not (both `.raw/` captures
+of one run). Of the 683 citations that both carry a receipt sha256 and are present
+at `HEAD`, **641 hash-match at `HEAD` and 42 do not** — across **15 distinct
+- **2 citations are absent from `HEAD`** — the `.raw.txt` transcript and
+  `.stderr.txt` of one run
+  (`issue-201-falsifier-capability-B.1-gpt-peer.r2.c20260710T050447Z.58107.…`).
+  Under §12.2 they need a history-resident anchor commit or their deliverable is
+  not migration-eligible.
+- **0 of 353 rows carry a #129 hygiene sub-block** of any kind, which is why the
+  §11 R3 wording fix is forward-looking rather than currently blocking.
+
+**B.7 — `run_id` generator conformance to §4.5 U1 (new, rev 3).** Read from source,
+not inferred:
+
+| Path | Construction | ≥128-bit nonce? |
+| --- | --- | --- |
+| Normal capture — `dispatch-family-review.sh:1466` → `:6079` | `capture_id = "{dispatch_id}.r{round}.c{stamp}.{pid}.{secrets.token_hex(16)}"`; `run_id = "${capture_id}-${lens}"` | **Yes** (`secrets.token_hex(16)`) |
+| Fallback — `scripts/llm-dev:1295` | `run_id = "{deliverable_id}-{phase}-{family}-{role}-fallback-r{round}"`; `capture_id = "{dispatch_id}.generated-r{round}"` | **No — neither field carries any nonce** |
+
+The fallback row is the concrete forward-collision route: a retry on the same
+tuple regenerates the identical `run_id` **and** the identical `capture_id`, so
+`capture_id` provides no disambiguation either. H7 fixes it; until then §12.2
+excludes fallback-generated rows.
+
+Measured incidence in the current corpus: **0 of 353** rows carry a `run_id`
+matching `…-fallback-r<N>`, and **0** carry a `.generated-r<N>` `capture_id`. The
+§12.2 exclusion therefore strands **no** existing row — it is a forward guard, and
+is described as one rather than as coverage already achieved.
+
+---
+
+## Appendix C — D.2 finding disposition
+# Issue #61: every wrapper execution gets a capture-specific namespace.
+# Earlier versions named prompt/raw/stderr files by bare dispatch_id, so
+# a redispatch could overwrite bytes referenced by an older receipt.
+dispatch_round="${receipt_round:-1}"
+capture_id="$(python3 - "$dispatch_id" "$dispatch_round" "$$" <<'PY'
+import datetime as dt
+import secrets
+import sys
+
+dispatch_id, round_s, pid = sys.argv[1:4]
+stamp = dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+print(f"{dispatch_id}.r{round_s}.c{stamp}.{pid}.{secrets.token_hex(16)}")
+PY
+)"
+
+# Always copy to the capture-specific canonical prompt path. Even when
+# the caller supplies a prompt already under .prompts/, reusing it would
+# make later rounds able to mutate earlier receipt evidence.
+prompt_abs_input="$(python3 -c 'import os,sys; print(os.path.abspath(sys.argv[1]))' "$prompt_file")"
+canonical_prompt_abs="$prompts_abs_dir/${capture_id}.md"
+# F22: rm -f before cp removes any pre-existing entry (including
+        dispatch_batch_id="auto-${receipt_deliverable_id}-${receipt_phase}-round-${receipt_round}"
+        ;;
+    esac
+  fi
+
+  # When --family-as is set the receipt records the variant (e.g.,
+  # claude-sonnet) instead of the wrapper's --family (claude). The
+  # provider is always derived from the variant's leading stem so it
+  # stays consistent with the binary provider.
+  receipt_family="${canonical_family:-$family}"
+  receipt_provider="${receipt_family%%-*}"
+  receipt_run_id="${capture_id}-${lens}"
+
+  # Canonical repo-relative paths for intent + result. Re-use the same
+  # relativization logic as the result.yaml writes (prompt_path_rel /
+  # raw_output_path_rel are already repo-relative).
+  intent_file_rel="$(python3 - "$intent_file" "$repo_root" <<'PY'
+import os, sys
+provider = provider_of(family)
+blocked_ref = (
+    (blockage.get("family") or "").strip()
+    if blockage_kind == "family"
+    else (blockage.get("provider") or provider_of(family)).strip()
+)
+re_adj_ref = re_adj_arg or (blockage.get("re_adjudication_ref") or "").strip()
+
+now = dt.datetime.now(dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+safe_phase = phase.replace(".", "-")
+run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"
+dispatch_id = dispatch_id_arg or f"{deliverable_id}-{safe_phase}-{family}-{role}-fallback"
+if not ID_RE.match(dispatch_id):
+    fail(f"dispatch_id {dispatch_id!r} contains unsafe characters")
+capture_id = f"{dispatch_id}.generated-r{receipt_round}"
+bundle_dir = inventory_path.parent / "fallback-receipts" / run_id
+intent_path = bundle_dir / "dispatch-intent.yaml"
+result_path = bundle_dir / "dispatch-result.yaml"
+artifact_path = bundle_dir / "fallback-artifact.md"
+
+failed_row = find_failed_row(from_failed_path, dispatch_id_arg)
+    # validated for consistency; and the redaction scan runs on the logical
+    # retained content (bounded gunzip when compressed). Legacy rows carry
+    # neither field and behave exactly as before (existence-only + optional scan).
+    transcript_value = r.get("transcript_or_log_path")
+    transcript_path = resolve_relative(transcript_value, manifest_root()) if isinstance(transcript_value, str) else None
+    _cap_hygiene = r.get("capture_hygiene") if isinstance(r.get("capture_hygiene"), dict) else {}
+    if transcript_path is None or not transcript_path.is_file():
+        problems.append(
+            f"missing-transcript: receipt {key} round={rnd} "
+            f"transcript_or_log_path={transcript_value!r}"
+        )
+    else:
+        _t_sha_raw = r.get("transcript_or_log_sha256")
+        if _t_sha_raw is not None:
+            _t_declared, _t_sha_err = validate_declared_sha(_t_sha_raw)
+            if _t_sha_err is not None:
+                problems.append(
+                    f"invalid-sha256: receipt {key} round={rnd} "
+                    f"transcript_or_log_sha256 {_t_sha_err}"
+                )
+            else:
+A	docs/v2/i214-evidence-location-rfc.md
+M	docs/v2/i214-evidence-location-rfc.md
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-26T04:35:54.981979Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+codex
+One issue needs a hard severity call: A12 verifies reachability from the declared product-ref set, but the text also calls that a “pre-publication” fact. I’m checking whether the RFC actually freezes/ref-binds that set before publication; without an ordering/cutoff, an ordinary later commit or newly declared tag could manufacture the historical-looking anchor without rewriting the receipt.
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "sed -n '1180,1240p' docs/v2/i214-evidence-location-rfc.md; sed -n '840,960p' docs/v2/i214-evidence-location-rfc.md; sed -n '960,1070p' docs/v2/i214-evidence-location-rfc.md; rg -n \"before publication|pre-publication|freeze|frozen|cutoff|product-ref|refs/tags/v|protected|force-push|origin.commit|publication time|published_at\" docs/v2/i214-evidence-location-rfc.md" in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+ succeeded in 0ms:
+
+Every failure is **non-zero exit + typed reason**, propagated so
+`verify-lifecycle.sh` / `verify-family-dispatch.sh` fail closed. A resolver that
+cannot satisfy A1–A12 **MUST fail**; it MUST NOT substitute, repair, or
+approximate evidence.
+
+## 9. Retention, garbage collection, orphan cleanup
+
+### 9.1 Retention
+
+Any object referenced by any receipt is retained (I1). This now follows from
+§6.1's create-only topology rather than from an unstated assumption: every
+published object is reachable from a ref that is never advanced or deleted
+outside audited GC, so ordinary `git gc` cannot collect it.
+
+### 9.2 GC (authorized only, with a defined corpus and a quiesce)
+
+Revision 1's "no receipt in the entire receipt corpus references it" was not
+operationally defined. Definitions:
+
+- **The authoritative receipt corpus** is the union, over an explicitly
+  enumerated set of product refs (default: `refs/heads/main` plus every
+  `refs/tags/v*`, declared in the GC invocation and recorded in its audit
+  entry), of every `*receipts.yaml` reachable from those refs — **plus** every
+  migration binding index (§10.3). A GC run that cannot enumerate its full
+  declared set **aborts**.
+- **Quiesce.** GC records the corpus snapshot oid it scanned. Before deleting,
+  it re-verifies that no publication ref and no product ref in the declared set
+  has moved since that snapshot (compare-and-swap on the observed oids). Any
+  movement **aborts** the run. This closes codex's stale-snapshot race for
+  well-behaved runs; per §7.4 item 3 it does not make a mis-authorized run
+  impossible.
+- **Authority.** GC is the *single* authorized mutation of the protected
+  namespace, and requires an audit-logged reason and two-person/maintainer
+  authority. GC never touches a referenced object.
+
+### 9.3 Orphans and residue (now distinguished)
+
+Revision 1 conflated two states glm correctly separated:
+
+- **Orphan** — a *reachable*, durable, fetchable object with no referring
+  receipt (arises S2→S3, §7.3). Safe by construction; the only GC-eligible
+  class. Cleanup is reporting-first: list, prove non-reference against the
+  §9.2 corpus, then collect under GC authority. No orphan is deleted merely for
+  being old.
+- **Pre-publication residue** — *unreachable* loose objects from a crash during
+  S1. Not an orphan, not fetchable, not durable. Reclaimed by ordinary `git gc`
+  with no audit requirement, because by construction no receipt can reference
+  it: receipts are written only at S3.
+
+## 10. Historical dual-read (no restamping, no re-hashing)
+
+### 10.1 What revision 1 got wrong
+
+Revision 1 §8 said: "**The sha256 is the join key** across old and new
+location." Given §2.1's measurements — 745 ambiguous hash classes, one of them
+110 receipts deep — that sentence is the laundering hole in literal form. It is
+**deleted**.
+
+### 10.2 The replacement: derive, don't restamp
+
+  substitution tier is also gone, §8.1).
+
+### 6.2 Fetch configuration (non-forcing, separate destination)
+
+**RETRACTED (revision 1, §5):** the example refspec
+`+refs/evidence/*:refs/evidence/*`. codex is right that it is actively
+dangerous — the leading `+` forces, and the identical destination lets a remote
+overwrite local evidence refs. Replaced by:
+
+```
+fetch = refs/evidence/*:refs/evidence/remotes/<remote>/*
+```
+
+No `+`, and a **separate local destination namespace**. Consequences: a remote
+can never overwrite a local publication ref; local and remote views are
+independently inspectable and diffable; and a non-fast-forward divergence
+surfaces as a fetch failure instead of silent replacement. Verifiers fetch
+read-only.
+
+Because `refs/evidence/*` is outside `refs/heads/*`, evidence never appears as a
+branch, never enters a product PR diff, and never merges into `main` — which is
+the mechanism delivering G2 while keeping every byte in-repo and fetchable (G3).
+
+### 6.3 Forge capability preflight (a gate, not an assertion)
+
+codex's objection stands: "protected" was a server-specific assertion and the
+design must not assume it. Revision 2 makes host capability an **executable
+preflight whose failure blocks migration**. Migration is authorized only if
+every probe passes on every supported forge, with results recorded as a dated
+artifact:
+
+| # | Probe | Requirement |
+| --- | --- | --- |
+| P1 | Push a commit to `refs/evidence/pub/...` | Accepted |
+| P2 | Re-push a *different* oid to the same ref | **Rejected** by server |
+| P3 | Delete that ref as a non-admin | **Rejected** by server |
+| P4 | `git push --atomic` two refs, one invalid | **Neither** ref moves |
+| P5 | `ls-remote` from a fresh clone | Ref advertised |
+| P6 | `fetch` that ref from a **shallow** clone (`--depth 1`) | Full closure delivered |
+| P7 | Host-side GC / repo maintenance | Does **not** prune non-branch refs |
+| P8 | Fetch by explicit ref from a **partial** clone (`--filter=blob:none`) | Blobs delivered on demand |
+
+Notes on what is actually enforceable, stated as scope rather than assumption:
+branch-protection features on common forges are generally scoped to
+`refs/heads/*` (and tags), so P2/P3 for a custom namespace typically require a
+**server-side pre-receive hook**, which is available on self-hosted/enterprise
+installations but not on all hosted plans. This RFC does **not** assert what any
+named vendor does today; the preflight determines it per forge and per plan, and
+the result is recorded.
+
+**Failure posture (codex's ask, adopted).** A forge that fails any probe **fails
+migration**. It does not silently take a weaker fallback.
+
+**Q3 resolved — the same-repo evidence branch fallback is REJECTED.** codex
+correctly noted it contradicts the promise that evidence never enters branch
+history: a branch lives in `refs/heads/*`, so it re-enters the namespace whose
+exclusion delivers G2 and the protection model. The only permitted fallback is a
+**separate evidence repository** carrying the same create-only topology and its
+own passing preflight. Absent that, the deliverable stays in the product tree —
+an explicitly acceptable outcome, since the pre-migration state is fully
+verifiable.
+
+## 7. Publication protocol and its honest crash-safety envelope
+
+### 7.1 RETRACTION
+
+**RETRACTED (revision 1, §6):** "A crash between phases leaves a durable,
+fetchable object with **no** referring receipt — an *orphan*, never a dangling
+receipt."
+
+Both seats falsified this, and they were right on every count. Specifically:
+objects written before the ref update are neither durable nor fetchable (glm:
+fetch follows refs; unreferenced loose objects are ordinary `git gc` fodder);
+concurrent publishers could lose an update without compare-and-swap (codex);
+reachability proven at one instant could be undone by a later advance (codex);
+server acceptance of a receipt commit and of an evidence ref were not atomic
+(codex); and re-running a partially-completed publication could skip the
+ref-advance and convert a recoverable orphan into an unreachable object (glm).
+
+A weaker claim that is true is worth more than a strong claim that is not. The
+protocol below is designed to make as much of the guarantee real as Git permits,
+and §7.4 states precisely what is **not** claimed.
+
+### 7.2 The protocol
+
+**S1 — build (no ref, no receipt).** Finalize artifact bytes (reusing #129
+`finalize` where hygiene is enabled), compute `{hash, size, format,
+suffix_chain}`, derive `logical_path` (§5.3), build each descriptor and its
+`aid`, run the E1–E7 checks including the whole-tree case-fold check, then write
+the blob, `.evd`, `_index/`, tree, and commit objects. Nothing is reachable yet.
+*A crash here leaves **pre-publication residue** (§7.3), not an orphan.*
+
+**S2 — publish locally (one transaction).** In a **single**
+`git update-ref --stdin` invocation — which is transactional, all updates or
+none:
+
+```
+start
+create refs/evidence/pub/<deliverable_id>/<pub_id> <commit>
+verify refs/evidence/index/<deliverable_id> <old-tip-or-zero>
+update refs/evidence/index/<deliverable_id> <new-index-commit> <old-tip-or-zero>
+prepare
+commit
+```
+
+`create` fails if the ref already exists, and `verify` with the expected old oid
+is compare-and-swap; a zero oid asserts the ref does not currently exist. So the
+publication ref is create-only and the index ref advances only from the tip the
+publisher actually observed. codex's lost-update race is closed by construction.
+
+**S2d — prove durability and closure before any receipt exists.** With
+`core.fsync` including `objects,refs` (and a suitable `core.fsyncMethod`), then:
+`git fsck --connectivity-only` over the new commit, and
+`git rev-list --objects --missing=print <commit>` to prove **no missing
+objects** in the closure. Re-read every published blob via
+`git cat-file --batch` and re-check `sha256`, `size`, and blob oid. Only a clean
+result permits S3.
+
+**S3 — bind the receipt (locally).** Only now — with the evidence locally
+reachable from a create-only ref and closure-verified — is the receipt row
+written, carrying the `aid` (and, for convenience, `hash`/`size`), and committed.
+written, carrying the `aid` (and, for convenience, `hash`/`size`), and committed.
+The product-tree commit contains only the receipt: small and reviewable, never
+the evidence bytes. Completing S3 is what establishes **P-local** (§7.4).
+
+**S4 — publish remotely, atomically.** The evidence refs and the receipt commit
+are pushed in **one** `git push --atomic`, so the server either takes all of them
+or none:
+
+```
+git push --atomic origin \
+  refs/evidence/pub/<deliverable_id>/<pub_id>:refs/evidence/pub/<deliverable_id>/<pub_id> \
+  refs/evidence/index/<deliverable_id>:refs/evidence/index/<deliverable_id> \
+  HEAD:refs/heads/<branch>
+```
+
+This is the direct answer to codex's non-atomicity finding, and preflight P4
+verifies the forge honors it.
+
+> **INFORMATIVE (non-normative) — never selected under the §6.3 gate.** codex
+> noted at D.2 that the following non-atomic procedure is described but is
+> unreachable for any authorized migration, because §6.3 makes failure of probe
+> P4 (atomic push) block migration outright. That is correct, so the procedure is
+> **explicitly labelled informative** rather than deleted: it documents why the
+> §7.3 row-9 and §7.4 item-2 residual exist and what a future forge-support slice
+> would have to implement, and deleting it would leave those two disclosures
+> without their referent. It specifies **no** authorized behaviour.
+>
+> Where a forge does not advertise atomic push, publication would have to (a) push
+> the evidence refs first and require acknowledgement, then (b) push the receipt
+> commit, with (c) a server-side pre-receive hook rejecting a receipt commit citing
+> an `aid` not already reachable on the server. Absent both atomic push and such a
+> hook, the residual gap in §7.4 item 2 applies. **Under §6.3 as written, all three
+> of these branches are outside authorized migration**: a forge that fails P4 fails
+> migration and does not take this path.
+
+Note the deliberate asymmetry: the receipt is written **locally** before any
+push (S3), because local reachability is provable and is the property that
+matters at write time. Remote binding is a separate, later step (S4) with its own
+weaker, conditional claim. Revision 1 collapsed these two into one "phase 2" and
+inherited the strength of neither.
+
+**Idempotency covers the ref step, not just the objects.** glm's re-run hazard
+is closed explicitly: a re-run recomputes every `aid` and then checks *ref
+state*. If the publication ref is absent it is created even when all objects
+already exist — "objects already present" is never grounds to skip S2. If the
+ref exists, the publisher compares the existing `MANIFEST.jcs` `aid` with its
+own: equal → adopt and continue (idempotent success); unequal →
+`E_PUBLICATION_CONFLICT`, never a force-update. Concurrent same-evidence
+publication therefore converges; concurrent *different*-evidence publication
+under one `pub_id` fails loudly.
+
+### 7.3 Crash-safety envelope (per window, stated honestly)
+
+| Crash window | Object state | Receipt state | Claim |
+| --- | --- | --- | --- |
+| During S1 | Unreachable loose objects — **pre-publication residue**. *Not* durable, *not* fetchable, ordinary-`gc`-collectable | None | **Safe.** No receipt exists, so no receipt can dangle. Explicitly **not** an orphan. |
+| S1→S2 | Same as above | None | **Safe**, same reason. Residue is discardable by design; a re-run reproduces it byte-for-byte (content-addressed) and then completes S2. |
+| During S2 | Transaction is atomic: refs all-moved or none-moved | None | **Safe.** Partial ref state is not reachable. |
+| S2→S2d, S2d→S3 | Locally reachable, durable, fetchable **from this repo** | None | **Orphan** (§9.3) — the property revision 1 claimed, now true because it is scoped to post-S2. |
+| During S3 | Locally reachable | Receipt commit incomplete or absent | **Safe.** An uncommitted receipt is not a receipt; re-run re-derives it. |
+| S3→S4 | Locally reachable | Written locally, not pushed | **Bound locally, unpublished.** No dangling receipt: the cited objects are reachable in the same repository as the receipt. |
+| During S4, atomic push | Server takes evidence refs and receipt, or neither | Matches | **Safe.** No cross-push window. |
+| During S4, non-atomic forge, evidence acked first | Evidence pushed, receipt not | Local only | **Orphan** on the remote. |
+| During S4, non-atomic forge, receipt lands but evidence push fails | Not on remote | On remote | **DANGLING RECEIPT — the one residual failure mode.** Mitigated by ordering + pre-receive hook; not eliminated. See §7.4 item 2. |
+| After S4 | Reachable both sides | Written | **Bound.** |
+
+### 7.4 What is claimed and what is not
+
+**Claimed (P-local).** No receipt row is ever *written* citing an `aid` whose
+objects are not already reachable from a create-only publication ref in the
+local repository, durable across process crash, and closure-verified (S2d).
+
+**Claimed (P-remote), conditional.** On a forge advertising atomic push, no
+receipt is ever *published* without the same push making its evidence refs
+reachable on that remote.
+
+**Explicitly NOT claimed:**
+
+1. **Durability or fetchability of S1 objects.** Pre-ref-update objects are
+   neither. Revision 1 said otherwise; that is retracted.
+2. **Cross-push atomicity on forges lacking atomic push.** Git offers no
+   mechanism; ordering plus a pre-receive hook is a mitigation, not a proof.
+   Absent both, a dangling receipt is *possible* on remote-side partial failure,
+   and this RFC says so rather than claiming otherwise.
+3. **Protection against a mis-authorized GC.** An operator with GC authority who
+   runs it against a stale corpus snapshot can delete referenced objects (§9.2
+   constrains this; it does not make it impossible). Retention is guaranteed
+   against **ordinary** `git gc`, not against an authorized destructive act —
+   exactly as today's evidence is not protected from `git push --force` by an
+   authorized operator.
+4. **Verifier-side clone completeness.** A shallow or partial clone, a broken
+   promisor, or a remote advertising a ref without delivering its closure are
+   verifier-side conditions the publisher cannot prevent. They are **detected**
+   and typed (`E_INCOMPLETE_CLOSURE`, §8.2), never silently absorbed.
+5. **Any authenticity property.** Nothing here proves *who* published. That is
+   #66 (I4, §13.2).
+
+## 8. Resolver contract
+
+### 8.1 Acceptance (provenance-bound)
+
+The resolver is the single source of truth mapping `aid` → bytes for producer
+and verifiers alike (mirroring #129's single-source design, where
+`capture_hygiene` serves producer and verifier alike).
+
+Resolution order for a receipt row and slot:
+
+1. **Working tree / legacy path** (dual-read, §10) — the cited product-tree
+   path, when it still exists.
+2. **Local object store** — `(tree, logical_path)` from local objects, where
+   `tree` comes from a publication ref reachable locally.
+109:   **pre-publication origin anchor** rooted in committed history that a publisher
+119:   explicitly to **bounded historical migration eligibility** over a frozen,
+155:  pre-publication origin anchor and its stated limits (§4.6); canonical logical
+156:  path grammar and derivation; the protected and fetchable reference
+250:uniqueness numbers above are a **snapshot over an explicitly enumerated, frozen
+252:migration eligibility** — a migration gate can freeze that corpus and verify
+260:over the frozen legacy corpus" — never "unique by nature."
+548:1. every `*receipts.yaml` reachable from the **declared product-ref set** of §9.2
+549:   (default `refs/heads/main` plus every `refs/tags/v*`);
+596:| `(run_id, slot)` reused, **different** bytes | Two competing descriptors at one derived address | `E_AMBIGUOUS` fails closed, which is *correct* but leaves the occurrence **unresolvable** — the receipt cannot be verified at all, so the row is lost rather than protected |
+614:history before publication**:
+620:- `origin.commit` MUST be a commit **reachable from at least one ref in the
+621:  declared product-ref set of §9.2**.
+622:- The tree of `origin.commit` MUST map `origin.legacy_path` to `origin.blob` at
+637:different `origin.commit` requires writing a commit reachable from a **declared
+638:product ref** — a history rewrite plus a force-push to a protected branch or tag,
+643:publisher-unforgeable; against an actor who can rewrite protected history it is
+865:codex's objection stands: "protected" was a server-specific assertion and the
+930:*A crash here leaves **pre-publication residue** (§7.3), not an orphan.*
+1015:| During S1 | Unreachable loose objects — **pre-publication residue**. *Not* durable, *not* fetchable, ordinary-`gc`-collectable | None | **Safe.** No receipt exists, so no receipt can dangle. Explicitly **not** an orphan. |
+1048:   exactly as today's evidence is not protected from `git push --force` by an
+1124:| A12 | For a `migration`-kind publication, the §4.6 origin anchor verifies in full: receipt-determined `legacy_path`, `origin.commit` reachable from a declared product ref, that tree mapping the path to `origin.blob` at mode `100644`, and the resolved bytes' blob oid equal to `origin.blob` | `E_ORIGIN_MISSING` / `E_ORIGIN_UNREACHABLE` / `E_ORIGIN_UNBOUND` / `E_ORIGIN_MISMATCH` / `E_ORIGIN_UNVERIFIABLE` |
+1169:| `E_ORIGIN_UNREACHABLE` | `origin.commit` is not reachable from any declared product ref (§9.2 set) |
+1170:| `E_ORIGIN_UNBOUND` | `origin.commit`'s tree does not map `origin.legacy_path` to `origin.blob` at mode `100644` |
+1202:  `refs/tags/v*`, declared in the GC invocation and recorded in its audit
+1212:- **Authority.** GC is the *single* authorized mutation of the protected
+1377:Bytes exist under a create-only protected ref, and every row is proven
+1398:  MUST freeze the enumerated legacy corpus and verify `run_id` and
+1550:> pre-publication anchor at all: the bytes, the descriptor, and the receipt are all
+1598:`refs/evidence/*` is create-only and force-update/delete protected, subject to
+1669:  pre-publication residue (§9.3).
+1682:  history-resident anchor search over the declared product-ref set, the
+1712:  is an existence search over commits reachable from the declared product-ref set.
+1715:  later verification reads `origin.commit` directly and never re-searches), or
+1758:| **glm P2** — §6 crash safety overstates the pre-ref-update window | **Fixed and retracted.** Exactly right on both counts: pre-ref-update objects are neither durable nor fetchable. §7.3 tabulates every window; §9.3 introduces "pre-publication residue" as distinct from an orphan; §7.2 makes the ref step part of the idempotent unit, so a re-run that finds objects present still performs S2. |
+2054:| **P1 — §§3, 4.4, 8.1, 13.1–13.2.** A publisher can copy A's byte-identical blob to B's derived address and mint B's descriptor/`aid`; all three barriers and A1–A10 pass | **Conceded; G6 RETRACTED.** codex's remedy option 2 is taken as the primary disposition: G6 is withdrawn (§3) and replaced by G6′, declared-provenance consistency, with the explicit statement that legacy identical-byte origin **cannot be proven, only declared and cross-checked**. §4.4.1 reproduces the walkthrough condition by condition and retracts "three independent barriers." §13.1 scopes tamper-evidence away from origin-evidence; §13.2 retracts "distinguishable and not interchangeable." Additionally — **not** as a way to keep G6 — revision 3 adds the two cross-checks revision 2 lacked: A11 (receipt-side hash) and A12 + §4.6 (pre-publication origin anchor rooted in committed history under a declared product ref, with `legacy_path` receipt-determined so a publisher cannot aim it). §4.6 states in terms why the anchor **cannot** separate byte-identical origins and therefore does not restore G6. |
+2086:| **The §5.2 overwrite drift was acknowledged but never quantified**, and it determines whether an origin anchor can be rooted at `HEAD` | **Measured:** 42 citations across 15 paths do not hash-match at `HEAD`, plus 2 citations absent from `HEAD` (B.6). §4.6 therefore specifies an existence search over commits reachable from the declared product-ref set, and §12.2 makes an unanchorable citation an eligibility failure rather than a relaxation. |
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-26T04:36:15.823949Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc "find review-board/wave-1-evidence-rfc -maxdepth 1 -type f -print -exec sed -n '1,40p' {} \\; 2>/dev/null; sed -n '1700,1720p' docs/v2/i214-evidence-location-rfc.md; git diff 0e8146d -- ':"'!review-board'"'; git status --short" in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+ succeeded in 0ms:
+review-board/wave-1-evidence-rfc/D.5-dispatch-intent.yaml
+manifest_version: "2.1.0"
+authoring_session_family: claude
+meta_orchestrator_family: claude
+deliverable_author_family: claude
+deliverable_author_families:
+  - claude
+artifact_root: review-board/wave-1-evidence-rfc
+deliverable_id: wave-1-evidence-rfc
+strict_p3_claim: false
+review_target_commit: 0e8146d757b16d93950dde7462298abaebc12073
+review_board_classification:
+  mode: wave_1_evidence_rfc_d5_advisory_provider_limited_two_family_design_only_terminal
+  strict_p3_capable_evidence: false
+  strict_p3_certified: false
+  merge_authority: maintainer_deferred
+  rationale: "Wave 1 Lane D (issue #214) D.5 TERMINAL verifier round at 0e8146d757b16d93950dde7462298abaebc12073, whose direct parent is the D.2 target eee01b3 (itself parented by the B.1 target bcf3bbe); all three remain in history unmodified. Round 3 of a hard 3-round ceiling (B.1 -> D.2 -> D.5); there is NEVER a Round 4, so an unresolved P1 at this round closes the board with an open finding and a maintainer decision rather than another correction cycle. Round history: B.1 both seats Request changes, both independently finding receipt->artifact laundering by different routes; D.2 split (glm Concur and retracted its own B.1 framing in three places; codex Request changes with two P1s). The author's response to D.2: P1a (publisher-side laundering, where all three barriers bind the publisher-authored descriptor) was RETRACTED not fixed - G6 replaced by a bounded G6' stating that identical-byte origin is declared and cross-checked, never proven - with a narrower legacy anchor added whose ineffectiveness against the attacker is itself disclosed; P1b answered with a normative allocation/collision/retry contract (U1-U5) including the disclosure that the fallback run_id path is non-conformant, and with the reproduced corpus uniqueness explicitly rescoped to bounded historical migration eligibility. The author additionally self-reported three findings neither seat raised. The decisive question put to both seats is whether an honest retraction is an acceptable disposition for P1a. Still design-only: one document, no evidence relocation, no product code, no verifier change, no verify-all fixture. gemini/AGY is intentionally absent: AGY is 1.0.8, below the 1.1.1 certifying gate, under the standing maintainer no-AGY-upgrade ruling of 2026-07-17 (reaffirmed 07-18, gate hardened 07-23, never reversed) and no valid >=1.1.1 build exists locally. Only TWO non-author families can occupy seats, so the strict-P3 >=3-family quorum is structurally infeasible: strict_p3_certified stays false, certification is HELD, no strict_p3_review_complete is or may be claimed, and approving a design milestone does not authorize implementation. Author family claude is excluded from every seat; the meta-orchestrator dispatches but occupies no seat. PER-SEAT WORKTREE ISOLATION is in force per the 2026-07-25 maintainer directive, so this intent carries exactly ONE dispatch entry and the wave is reconciled by post-round normalization. Transmission authorized by the maintainer 2026-07-25 for a codex+glm advisory board with certification HELD."
+dispatches:
+  - dispatch_id: wave-1-evidence-rfc-d5-codex-verifier
+    family: codex
+    role: verifier
+    phase: D.5
+    review_mode: verifier
+    expected_provider: codex
+    expected_cli: codex
+    expected_model: auto
+    expected_artifact: review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+    prompt_path: review-board/wave-1-evidence-rfc/prompts/D.5-codex-verifier.prompt.md
+    evidence_cap: direct-run
+    dispatch_method: external-cli
+    fallback_models: []
+    template_id: 06-review-board-verifier
+    template_version: 1.0.0
+    scope: "TERMINAL D.5 verifier review of the #214 RFC at 0e8146d. This seat filed both remaining D.2 P1s, so the disposition is its call. Answer directly whether an honest RETRACTION is an acceptable disposition for P1a (publisher-side laundering) or whether a design relocating lifecycle evidence must PROVE identical-byte origin - do not split the difference, and accept that a negative answer closes the board with that finding open. Verify the retraction is complete and internally consistent with no surviving text asserting the strong property; that the disclosed ineffectiveness of A11/A12 against the attacker is stated honestly; and that the narrower legacy-anchor claim is actually true. Then verify P1b's U1-U5 contract clause by clause for normativity rather than aspiration, including whether the disclosed non-conformant fallback run_id path is blocked rather than merely noted. Then verify the three findings the author self-reported that neither seat raised: A1-A10 self-certifying on bytes now fixed by A11; 1059 of 1743 slot citations carrying no receipt sha256; and the quantified 42-citation/15-path drift at HEAD plus 2 absent. Confirm the truncated-to-hygiene-bearing wording fix, the INFORMATIVE labelling of the non-atomic procedure, and residual design-only discipline (noting the untracked fixture temp dir is residue from a killed run, absent from the commit, and its cleanup rm was denied locally). Do NOT run the full verify-all.sh. Write the F35 artifact to the expected_artifact path, LEAVE IT IN PLACE, and self-check with scripts/llm-dev lint-artifact --family codex until exit 0. Emit a BARE `## Verdict` line with exactly one canonical word."
+    status: pending
+  non-forcing into a separate namespace, so default-on cannot damage local refs.
+- **Q4.** Whether a resolver may keep a local, non-authoritative cache mapping
+  `aid` → object location to avoid repeated tree walks. Must be a pure cache:
+  discardable, never consulted for acceptance, never a substitute for A1–A12.
+- **Q5.** Publication granularity within a deliverable: one publication per
+  round versus one per deliverable-phase. Affects ref count and fetch cost only;
+  retention and identity are unaffected because publication refs are create-only.
+- **Q6.** Whether `_index/MANIFEST.jcs` should additionally carry a Merkle root
+  over its entries, to let a verifier check manifest completeness without
+  fetching every blob. Purely additive.
+- **Q7 (new, rev 3).** The cost model for A12's origin-anchor search. Rooting the
+  anchor at `HEAD` is cheap but strands 42 measured citations (§4.6), so the check
+  is an existence search over commits reachable from the declared product-ref set.
+  Open: whether that search is bounded per-path via `git log -- <path>` at
+  migration time and its result then **recorded** in the §10.3 binding index (so
+  later verification reads `origin.commit` directly and never re-searches), or
+  whether a verifier must be able to re-derive it independently. Bounded either
+  way: the recorded form is faster but makes re-derivation optional, and the
+  derived form is slower but keeps every binding independently recomputable —
+  the same authority trade §10.3 already makes for derivation versus witness.
+
+?? review-board/wave-1-evidence-rfc/
+
+hook: PostToolUse
+hook: PostToolUse Completed
+2026-07-26T04:36:24.236938Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+codex
+P1a’s retraction itself is acceptable: this RFC can relocate and consistency-check evidence without claiming capture-time authenticity, and it now says that boundary consistently. However, the new A12 anchor overclaims a separate property: its acceptance rule has no pre-publication cutoff or frozen product-ref snapshot, so “already existed before publication” and “publisher-unforgeable” do not follow. I’m recording that as the remaining terminal P1 because A12 is the sole pre-existing byte binding for 1,059 citations.
+hook: PreToolUse
+hook: PreToolUse Completed
+apply patch
+patch: completed
+/Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+diff --git a/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccefc4035a295becd140b9cba90bea6248e305db
+--- /dev/null
++++ b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+@@ -0,0 +1,95 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: wave-1-evidence-rfc
++status: completed
++---
++
++# D.5 Verifier Review — wave-1-evidence-rfc (#214)
++
++P1a's honest retraction is an acceptable disposition. A design that relocates
++lifecycle evidence does not have to prove identical-byte production origin if it
++does not claim authenticity and accurately bounds what it does provide.
++Revision 3 now does that: G6 is explicitly withdrawn and replaced by G6′;
++§§3, 4.1, 4.4.1, 8.1, 13.1–13.2, N10, and Appendix C consistently distinguish
++declared-provenance consistency from production provenance. I found no surviving
++operative assertion of the retracted strong property. The remaining appearances
++of “independent barriers” and “distinguishable and not interchangeable” are
++clearly marked historical retractions. The A1–A12 walkthrough also states
++honestly that A11 passes when A and B have equal receipt-recorded hashes and A12
++passes because byte-identical contents are one Git blob. Retraction therefore
++discharges the D.2 identical-byte-origin finding; capture-time proof properly
++remains the separate signed-attestation rung.
++
++P1b's occurrence-uniqueness contract is normative and sufficiently concrete:
++
++- U1 uses MUST/MUST NOT to require at least 128 bits of dispatch-time CSPRNG
++  entropy in every `run_id`. The cited normal path is conformant:
++  `dispatch-family-review.sh` puts `secrets.token_hex(16)` in `capture_id`, and
++  `run_id` inherits it. The cited `scripts/llm-dev` fallback is deterministic in
++  both `run_id` and `capture_id`. This is blocked, not merely documented:
++  §12.2 makes fallback-generated rows migration-ineligible until H7 ships.
++- U2 normatively defines the union of product-ref receipts, publication
++  manifests, and migration binding indexes as the uniqueness domain. Failure to
++  enumerate all of it aborts with `E_DOMAIN_INCOMPLETE`; a visible subset cannot
++  select a winner.
++- U3 requires collision checks before receipt creation and again at S2, with a
++  fatal `E_RUN_ID_REUSE`. It expressly forbids suffixing, overwriting,
++  newer/first-match preference, or any other collision recovery.
++- U4 makes re-execution a new occurrence with a fresh `run_id` and additive
++  supersession, while re-publication is the same occurrence and requires a
++  byte-identical descriptor/`aid`. It also bounds `repair-redispatch` before and
++  after publication.
++- U5 says verbatim that A10 failing closed is not uniqueness, explains both the
++  ambiguous-different-bytes and silent-identical-bytes reuse cases, and scopes
++  the 353/353 and 1743/1743 measurements solely to frozen historical migration
++  eligibility in §§2.1, 10.2, and 12.2.
++
++The three self-reported findings are handled candidly. A11 adds the missing
++comparison between served bytes and the receipt's own recorded sha256, closing
++the A1–A10 self-certification gap where that receipt binding exists. The RFC
++corrects the former “path + its sha” statement and consistently reports that
++only 684 of 1743 citations have a receipt-side hash: 1059 do not, both dispatch
++slots lack such a field, and the accepted `transcript_or_log_sha256` occurs on
++0/353 rows. Appendix B.6 quantifies the HEAD drift as 42 citations across 15
++paths plus two absent citations; §12.2 correctly makes absence of a qualifying
++history anchor an eligibility failure rather than relaxing acceptance. The
++fallback exclusion is accurately described as currently vacuous at 0/353 and
++as a forward guard.
++
++The ancillary D.2 dispositions are present: “hygiene-bearing capture” replaces
++the too-narrow “truncated capture” in §11, §13.6, H4, and Appendix A.3; the
++non-atomic §7.2 procedure is explicitly INFORMATIVE and non-normative, while
++§7.3 row 9 and §7.4 item 2 retain the residual it explains.
++
++One P1 remains:
++
++- **P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no
++  temporal or snapshot binding.** A12 proves only that `origin.commit` is
++  reachable from a member of the product-ref set when verification occurs. It
++  does not require that commit, or the ref state making it reachable, to predate
++  evidence publication. A publisher (or collaborator) able to advance `main` or
++  create a matching `refs/tags/v*` ref can first publish substituted bytes, then
++  make a new commit containing those bytes at the receipt-recorded path and make
++  that commit reachable. No receipt rewrite, history rewrite, or force-push is
++  necessary. A12 then passes. This directly contradicts §4.6's statements that
++  the object “already existed in committed history before publication,” that
++  forging requires a history rewrite plus force-push, and that the anchor is
++  publisher-unforgeable. The gap is especially material for the 1059 citations
++  with no receipt sha256, for which the RFC calls A12 the only pre-existing byte
++  binding. The design needs a normatively frozen, pre-publication product-ref
++  snapshot/cutoff (and verification against it), or it must retract the
++  pre-publication and publisher-unforgeability claims and acknowledge that A12
++  is only a verification-time history-existence check.
++
++The reviewed commit remains design-only: its D.2 delta changes only
++`docs/v2/i214-evidence-location-rfc.md`; no evidence was moved, no product or
++verifier code changed, and no `verify-all` fixture was added. The non-goals,
++bounded future handles, advisory/provider-limited posture, certification hold,
++and absence of strict-P3 or shipped-runtime claims remain explicit. The
++untracked `examples/.model-routing-opencode-nnetv3vv/` residue is absent from
++the target commit and is not scope creep.
++
++## Verdict
++Request changes
+
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccefc4035a295becd140b9cba90bea6248e305db
+--- /dev/null
++++ b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+@@ -0,0 +1,95 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: wave-1-evidence-rfc
++status: completed
++---
++
++# D.5 Verifier Review — wave-1-evidence-rfc (#214)
++
++P1a's honest retraction is an acceptable disposition. A design that relocates
++lifecycle evidence does not have to prove identical-byte production origin if it
++does not claim authenticity and accurately bounds what it does provide.
++Revision 3 now does that: G6 is explicitly withdrawn and replaced by G6′;
++§§3, 4.1, 4.4.1, 8.1, 13.1–13.2, N10, and Appendix C consistently distinguish
++declared-provenance consistency from production provenance. I found no surviving
++operative assertion of the retracted strong property. The remaining appearances
++of “independent barriers” and “distinguishable and not interchangeable” are
++clearly marked historical retractions. The A1–A12 walkthrough also states
++honestly that A11 passes when A and B have equal receipt-recorded hashes and A12
++passes because byte-identical contents are one Git blob. Retraction therefore
++discharges the D.2 identical-byte-origin finding; capture-time proof properly
++remains the separate signed-attestation rung.
++
++P1b's occurrence-uniqueness contract is normative and sufficiently concrete:
++
++- U1 uses MUST/MUST NOT to require at least 128 bits of dispatch-time CSPRNG
++  entropy in every `run_id`. The cited normal path is conformant:
++  `dispatch-family-review.sh` puts `secrets.token_hex(16)` in `capture_id`, and
++  `run_id` inherits it. The cited `scripts/llm-dev` fallback is deterministic in
++  both `run_id` and `capture_id`. This is blocked, not merely documented:
++  §12.2 makes fallback-generated rows migration-ineligible until H7 ships.
++- U2 normatively defines the union of product-ref receipts, publication
++  manifests, and migration binding indexes as the uniqueness domain. Failure to
++  enumerate all of it aborts with `E_DOMAIN_INCOMPLETE`; a visible subset cannot
++  select a winner.
++- U3 requires collision checks before receipt creation and again at S2, with a
++  fatal `E_RUN_ID_REUSE`. It expressly forbids suffixing, overwriting,
++  newer/first-match preference, or any other collision recovery.
++- U4 makes re-execution a new occurrence with a fresh `run_id` and additive
++  supersession, while re-publication is the same occurrence and requires a
++  byte-identical descriptor/`aid`. It also bounds `repair-redispatch` before and
++  after publication.
++- U5 says verbatim that A10 failing closed is not uniqueness, explains both the
++  ambiguous-different-bytes and silent-identical-bytes reuse cases, and scopes
++  the 353/353 and 1743/1743 measurements solely to frozen historical migration
++  eligibility in §§2.1, 10.2, and 12.2.
++
++The three self-reported findings are handled candidly. A11 adds the missing
++comparison between served bytes and the receipt's own recorded sha256, closing
++the A1–A10 self-certification gap where that receipt binding exists. The RFC
++corrects the former “path + its sha” statement and consistently reports that
++only 684 of 1743 citations have a receipt-side hash: 1059 do not, both dispatch
++slots lack such a field, and the accepted `transcript_or_log_sha256` occurs on
++0/353 rows. Appendix B.6 quantifies the HEAD drift as 42 citations across 15
++paths plus two absent citations; §12.2 correctly makes absence of a qualifying
++history anchor an eligibility failure rather than relaxing acceptance. The
++fallback exclusion is accurately described as currently vacuous at 0/353 and
++as a forward guard.
++
++The ancillary D.2 dispositions are present: “hygiene-bearing capture” replaces
++the too-narrow “truncated capture” in §11, §13.6, H4, and Appendix A.3; the
++non-atomic §7.2 procedure is explicitly INFORMATIVE and non-normative, while
++§7.3 row 9 and §7.4 item 2 retain the residual it explains.
++
++One P1 remains:
++
++- **P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no
++  temporal or snapshot binding.** A12 proves only that `origin.commit` is
++  reachable from a member of the product-ref set when verification occurs. It
++  does not require that commit, or the ref state making it reachable, to predate
++  evidence publication. A publisher (or collaborator) able to advance `main` or
++  create a matching `refs/tags/v*` ref can first publish substituted bytes, then
++  make a new commit containing those bytes at the receipt-recorded path and make
++  that commit reachable. No receipt rewrite, history rewrite, or force-push is
++  necessary. A12 then passes. This directly contradicts §4.6's statements that
++  the object “already existed in committed history before publication,” that
++  forging requires a history rewrite plus force-push, and that the anchor is
++  publisher-unforgeable. The gap is especially material for the 1059 citations
++  with no receipt sha256, for which the RFC calls A12 the only pre-existing byte
++  binding. The design needs a normatively frozen, pre-publication product-ref
++  snapshot/cutoff (and verification against it), or it must retract the
++  pre-publication and publisher-unforgeability claims and acknowledge that A12
++  is only a verification-time history-existence check.
++
++The reviewed commit remains design-only: its D.2 delta changes only
++`docs/v2/i214-evidence-location-rfc.md`; no evidence was moved, no product or
++verifier code changed, and no `verify-all` fixture was added. The non-goals,
++bounded future handles, advisory/provider-limited posture, certification hold,
++and absence of strict-P3 or shipped-runtime claims remain explicit. The
++untracked `examples/.model-routing-opencode-nnetv3vv/` residue is absent from
++the target commit and is not scope creep.
++
++## Verdict
++Request changes
+
+2026-07-26T04:37:11.280590Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+hook: PreToolUse
+hook: PreToolUse Completed
+exec
+/bin/zsh -lc 'bash scripts/llm-dev lint-artifact --family codex review-board/wave-1-evidence-rfc/D.5-codex-verifier.md; lint_rc=$?; git diff 0e8146d -- '"':"'!review-board'"'; tracked_rc="'$?; git ls-tree -r --name-only 0e8146d | rg '"'"'^examples/'"\\.model-routing-opencode-nnetv3vv/' || true; printf '%s\\n' 'FULL REVIEW FOLLOWS'; sed -n '1,"'$p'"' review-board/wave-1-evidence-rfc/D.5-codex-verifier.md; exit "'$((lint_rc || tracked_rc))' in /Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex
+hook: PostToolUse
+hook: PostToolUse Completed
+diff --git a/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccefc4035a295becd140b9cba90bea6248e305db
+--- /dev/null
++++ b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+@@ -0,0 +1,95 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: wave-1-evidence-rfc
++status: completed
++---
++
++# D.5 Verifier Review — wave-1-evidence-rfc (#214)
++
++P1a's honest retraction is an acceptable disposition. A design that relocates
++lifecycle evidence does not have to prove identical-byte production origin if it
++does not claim authenticity and accurately bounds what it does provide.
++Revision 3 now does that: G6 is explicitly withdrawn and replaced by G6′;
++§§3, 4.1, 4.4.1, 8.1, 13.1–13.2, N10, and Appendix C consistently distinguish
++declared-provenance consistency from production provenance. I found no surviving
++operative assertion of the retracted strong property. The remaining appearances
++of “independent barriers” and “distinguishable and not interchangeable” are
++clearly marked historical retractions. The A1–A12 walkthrough also states
++honestly that A11 passes when A and B have equal receipt-recorded hashes and A12
++passes because byte-identical contents are one Git blob. Retraction therefore
++discharges the D.2 identical-byte-origin finding; capture-time proof properly
++remains the separate signed-attestation rung.
++
++P1b's occurrence-uniqueness contract is normative and sufficiently concrete:
++
++- U1 uses MUST/MUST NOT to require at least 128 bits of dispatch-time CSPRNG
++  entropy in every `run_id`. The cited normal path is conformant:
++  `dispatch-family-review.sh` puts `secrets.token_hex(16)` in `capture_id`, and
++  `run_id` inherits it. The cited `scripts/llm-dev` fallback is deterministic in
++  both `run_id` and `capture_id`. This is blocked, not merely documented:
++  §12.2 makes fallback-generated rows migration-ineligible until H7 ships.
++- U2 normatively defines the union of product-ref receipts, publication
++  manifests, and migration binding indexes as the uniqueness domain. Failure to
++  enumerate all of it aborts with `E_DOMAIN_INCOMPLETE`; a visible subset cannot
++  select a winner.
++- U3 requires collision checks before receipt creation and again at S2, with a
++  fatal `E_RUN_ID_REUSE`. It expressly forbids suffixing, overwriting,
++  newer/first-match preference, or any other collision recovery.
++- U4 makes re-execution a new occurrence with a fresh `run_id` and additive
++  supersession, while re-publication is the same occurrence and requires a
++  byte-identical descriptor/`aid`. It also bounds `repair-redispatch` before and
++  after publication.
++- U5 says verbatim that A10 failing closed is not uniqueness, explains both the
++  ambiguous-different-bytes and silent-identical-bytes reuse cases, and scopes
++  the 353/353 and 1743/1743 measurements solely to frozen historical migration
++  eligibility in §§2.1, 10.2, and 12.2.
++
++The three self-reported findings are handled candidly. A11 adds the missing
++comparison between served bytes and the receipt's own recorded sha256, closing
++the A1–A10 self-certification gap where that receipt binding exists. The RFC
++corrects the former “path + its sha” statement and consistently reports that
++only 684 of 1743 citations have a receipt-side hash: 1059 do not, both dispatch
++slots lack such a field, and the accepted `transcript_or_log_sha256` occurs on
++0/353 rows. Appendix B.6 quantifies the HEAD drift as 42 citations across 15
++paths plus two absent citations; §12.2 correctly makes absence of a qualifying
++history anchor an eligibility failure rather than relaxing acceptance. The
++fallback exclusion is accurately described as currently vacuous at 0/353 and
++as a forward guard.
++
++The ancillary D.2 dispositions are present: “hygiene-bearing capture” replaces
++the too-narrow “truncated capture” in §11, §13.6, H4, and Appendix A.3; the
++non-atomic §7.2 procedure is explicitly INFORMATIVE and non-normative, while
++§7.3 row 9 and §7.4 item 2 retain the residual it explains.
++
++One P1 remains:
++
++- **P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no
++  temporal or snapshot binding.** A12 proves only that `origin.commit` is
++  reachable from a member of the product-ref set when verification occurs. It
++  does not require that commit, or the ref state making it reachable, to predate
++  evidence publication. A publisher (or collaborator) able to advance `main` or
++  create a matching `refs/tags/v*` ref can first publish substituted bytes, then
++  make a new commit containing those bytes at the receipt-recorded path and make
++  that commit reachable. No receipt rewrite, history rewrite, or force-push is
++  necessary. A12 then passes. This directly contradicts §4.6's statements that
++  the object “already existed in committed history before publication,” that
++  forging requires a history rewrite plus force-push, and that the anchor is
++  publisher-unforgeable. The gap is especially material for the 1059 citations
++  with no receipt sha256, for which the RFC calls A12 the only pre-existing byte
++  binding. The design needs a normatively frozen, pre-publication product-ref
++  snapshot/cutoff (and verification against it), or it must retract the
++  pre-publication and publisher-unforgeability claims and acknowledge that A12
++  is only a verification-time history-existence check.
++
++The reviewed commit remains design-only: its D.2 delta changes only
++`docs/v2/i214-evidence-location-rfc.md`; no evidence was moved, no product or
++verifier code changed, and no `verify-all` fixture was added. The non-goals,
++bounded future handles, advisory/provider-limited posture, certification hold,
++and absence of strict-P3 or shipped-runtime claims remain explicit. The
++untracked `examples/.model-routing-opencode-nnetv3vv/` residue is absent from
++the target commit and is not scope creep.
++
++## Verdict
++Request changes
+
+2026-07-26T04:37:18.502110Z ERROR codex_models_manager::manager: failed to renew cache TTL: missing field `supports_reasoning_summaries` at line 86 column 5
+ succeeded in 106ms:
+FULL REVIEW FOLLOWS
+---
+phase: D.5
+role: verifier
+family: codex
+deliverable_id: wave-1-evidence-rfc
+status: completed
+---
+
+# D.5 Verifier Review — wave-1-evidence-rfc (#214)
+
+P1a's honest retraction is an acceptable disposition. A design that relocates
+lifecycle evidence does not have to prove identical-byte production origin if it
+does not claim authenticity and accurately bounds what it does provide.
+Revision 3 now does that: G6 is explicitly withdrawn and replaced by G6′;
+§§3, 4.1, 4.4.1, 8.1, 13.1–13.2, N10, and Appendix C consistently distinguish
+declared-provenance consistency from production provenance. I found no surviving
+operative assertion of the retracted strong property. The remaining appearances
+of “independent barriers” and “distinguishable and not interchangeable” are
+clearly marked historical retractions. The A1–A12 walkthrough also states
+honestly that A11 passes when A and B have equal receipt-recorded hashes and A12
+passes because byte-identical contents are one Git blob. Retraction therefore
+discharges the D.2 identical-byte-origin finding; capture-time proof properly
+remains the separate signed-attestation rung.
+
+P1b's occurrence-uniqueness contract is normative and sufficiently concrete:
+
+- U1 uses MUST/MUST NOT to require at least 128 bits of dispatch-time CSPRNG
+  entropy in every `run_id`. The cited normal path is conformant:
+  `dispatch-family-review.sh` puts `secrets.token_hex(16)` in `capture_id`, and
+  `run_id` inherits it. The cited `scripts/llm-dev` fallback is deterministic in
+  both `run_id` and `capture_id`. This is blocked, not merely documented:
+  §12.2 makes fallback-generated rows migration-ineligible until H7 ships.
+- U2 normatively defines the union of product-ref receipts, publication
+  manifests, and migration binding indexes as the uniqueness domain. Failure to
+  enumerate all of it aborts with `E_DOMAIN_INCOMPLETE`; a visible subset cannot
+  select a winner.
+- U3 requires collision checks before receipt creation and again at S2, with a
+  fatal `E_RUN_ID_REUSE`. It expressly forbids suffixing, overwriting,
+  newer/first-match preference, or any other collision recovery.
+- U4 makes re-execution a new occurrence with a fresh `run_id` and additive
+  supersession, while re-publication is the same occurrence and requires a
+  byte-identical descriptor/`aid`. It also bounds `repair-redispatch` before and
+  after publication.
+- U5 says verbatim that A10 failing closed is not uniqueness, explains both the
+  ambiguous-different-bytes and silent-identical-bytes reuse cases, and scopes
+  the 353/353 and 1743/1743 measurements solely to frozen historical migration
+  eligibility in §§2.1, 10.2, and 12.2.
+
+The three self-reported findings are handled candidly. A11 adds the missing
+comparison between served bytes and the receipt's own recorded sha256, closing
+the A1–A10 self-certification gap where that receipt binding exists. The RFC
+corrects the former “path + its sha” statement and consistently reports that
+only 684 of 1743 citations have a receipt-side hash: 1059 do not, both dispatch
+slots lack such a field, and the accepted `transcript_or_log_sha256` occurs on
+0/353 rows. Appendix B.6 quantifies the HEAD drift as 42 citations across 15
+paths plus two absent citations; §12.2 correctly makes absence of a qualifying
+history anchor an eligibility failure rather than relaxing acceptance. The
+fallback exclusion is accurately described as currently vacuous at 0/353 and
+as a forward guard.
+
+The ancillary D.2 dispositions are present: “hygiene-bearing capture” replaces
+the too-narrow “truncated capture” in §11, §13.6, H4, and Appendix A.3; the
+non-atomic §7.2 procedure is explicitly INFORMATIVE and non-normative, while
+§7.3 row 9 and §7.4 item 2 retain the residual it explains.
+
+One P1 remains:
+
+- **P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no
+  temporal or snapshot binding.** A12 proves only that `origin.commit` is
+  reachable from a member of the product-ref set when verification occurs. It
+  does not require that commit, or the ref state making it reachable, to predate
+  evidence publication. A publisher (or collaborator) able to advance `main` or
+  create a matching `refs/tags/v*` ref can first publish substituted bytes, then
+  make a new commit containing those bytes at the receipt-recorded path and make
+  that commit reachable. No receipt rewrite, history rewrite, or force-push is
+  necessary. A12 then passes. This directly contradicts §4.6's statements that
+  the object “already existed in committed history before publication,” that
+  forging requires a history rewrite plus force-push, and that the anchor is
+  publisher-unforgeable. The gap is especially material for the 1059 citations
+  with no receipt sha256, for which the RFC calls A12 the only pre-existing byte
+  binding. The design needs a normatively frozen, pre-publication product-ref
+  snapshot/cutoff (and verification against it), or it must retract the
+  pre-publication and publisher-unforgeability claims and acknowledge that A12
+  is only a verification-time history-existence check.
+
+The reviewed commit remains design-only: its D.2 delta changes only
+`docs/v2/i214-evidence-location-rfc.md`; no evidence was moved, no product or
+verifier code changed, and no `verify-all` fixture was added. The non-goals,
+bounded future handles, advisory/provider-limited posture, certification hold,
+and absence of strict-P3 or shipped-runtime claims remain explicit. The
+untracked `examples/.model-routing-opencode-nnetv3vv/` residue is absent from
+the target commit and is not scope creep.
+
+## Verdict
+Request changes
+
+codex
+Review written and retained at [D.5-codex-verifier.md](/Users/Jonathan_Oh/Developer/wt-seat-d-d5-codex/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md).
+
+Lint passed: `verdict_shaped (verdict: request_changes)`. Tracked worktree remains unchanged.
+diff --git a/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..ccefc4035a295becd140b9cba90bea6248e305db
+--- /dev/null
++++ b/review-board/wave-1-evidence-rfc/D.5-codex-verifier.md
+@@ -0,0 +1,95 @@
++---
++phase: D.5
++role: verifier
++family: codex
++deliverable_id: wave-1-evidence-rfc
++status: completed
++---
++
++# D.5 Verifier Review — wave-1-evidence-rfc (#214)
++
++P1a's honest retraction is an acceptable disposition. A design that relocates
++lifecycle evidence does not have to prove identical-byte production origin if it
++does not claim authenticity and accurately bounds what it does provide.
++Revision 3 now does that: G6 is explicitly withdrawn and replaced by G6′;
++§§3, 4.1, 4.4.1, 8.1, 13.1–13.2, N10, and Appendix C consistently distinguish
++declared-provenance consistency from production provenance. I found no surviving
++operative assertion of the retracted strong property. The remaining appearances
++of “independent barriers” and “distinguishable and not interchangeable” are
++clearly marked historical retractions. The A1–A12 walkthrough also states
++honestly that A11 passes when A and B have equal receipt-recorded hashes and A12
++passes because byte-identical contents are one Git blob. Retraction therefore
++discharges the D.2 identical-byte-origin finding; capture-time proof properly
++remains the separate signed-attestation rung.
++
++P1b's occurrence-uniqueness contract is normative and sufficiently concrete:
++
++- U1 uses MUST/MUST NOT to require at least 128 bits of dispatch-time CSPRNG
++  entropy in every `run_id`. The cited normal path is conformant:
++  `dispatch-family-review.sh` puts `secrets.token_hex(16)` in `capture_id`, and
++  `run_id` inherits it. The cited `scripts/llm-dev` fallback is deterministic in
++  both `run_id` and `capture_id`. This is blocked, not merely documented:
++  §12.2 makes fallback-generated rows migration-ineligible until H7 ships.
++- U2 normatively defines the union of product-ref receipts, publication
++  manifests, and migration binding indexes as the uniqueness domain. Failure to
++  enumerate all of it aborts with `E_DOMAIN_INCOMPLETE`; a visible subset cannot
++  select a winner.
++- U3 requires collision checks before receipt creation and again at S2, with a
++  fatal `E_RUN_ID_REUSE`. It expressly forbids suffixing, overwriting,
++  newer/first-match preference, or any other collision recovery.
++- U4 makes re-execution a new occurrence with a fresh `run_id` and additive
++  supersession, while re-publication is the same occurrence and requires a
++  byte-identical descriptor/`aid`. It also bounds `repair-redispatch` before and
++  after publication.
++- U5 says verbatim that A10 failing closed is not uniqueness, explains both the
++  ambiguous-different-bytes and silent-identical-bytes reuse cases, and scopes
++  the 353/353 and 1743/1743 measurements solely to frozen historical migration
++  eligibility in §§2.1, 10.2, and 12.2.
++
++The three self-reported findings are handled candidly. A11 adds the missing
++comparison between served bytes and the receipt's own recorded sha256, closing
++the A1–A10 self-certification gap where that receipt binding exists. The RFC
++corrects the former “path + its sha” statement and consistently reports that
++only 684 of 1743 citations have a receipt-side hash: 1059 do not, both dispatch
++slots lack such a field, and the accepted `transcript_or_log_sha256` occurs on
++0/353 rows. Appendix B.6 quantifies the HEAD drift as 42 citations across 15
++paths plus two absent citations; §12.2 correctly makes absence of a qualifying
++history anchor an eligibility failure rather than relaxing acceptance. The
++fallback exclusion is accurately described as currently vacuous at 0/353 and
++as a forward guard.
++
++The ancillary D.2 dispositions are present: “hygiene-bearing capture” replaces
++the too-narrow “truncated capture” in §11, §13.6, H4, and Appendix A.3; the
++non-atomic §7.2 procedure is explicitly INFORMATIVE and non-normative, while
++§7.3 row 9 and §7.4 item 2 retain the residual it explains.
++
++One P1 remains:
++
++- **P1 — §4.6 / A12 / §12.2: the claimed pre-publication origin anchor has no
++  temporal or snapshot binding.** A12 proves only that `origin.commit` is
++  reachable from a member of the product-ref set when verification occurs. It
++  does not require that commit, or the ref state making it reachable, to predate
++  evidence publication. A publisher (or collaborator) able to advance `main` or
++  create a matching `refs/tags/v*` ref can first publish substituted bytes, then
++  make a new commit containing those bytes at the receipt-recorded path and make
++  that commit reachable. No receipt rewrite, history rewrite, or force-push is
++  necessary. A12 then passes. This directly contradicts §4.6's statements that
++  the object “already existed in committed history before publication,” that
++  forging requires a history rewrite plus force-push, and that the anchor is
++  publisher-unforgeable. The gap is especially material for the 1059 citations
++  with no receipt sha256, for which the RFC calls A12 the only pre-existing byte
++  binding. The design needs a normatively frozen, pre-publication product-ref
++  snapshot/cutoff (and verification against it), or it must retract the
++  pre-publication and publisher-unforgeability claims and acknowledge that A12
++  is only a verification-time history-existence check.
++
++The reviewed commit remains design-only: its D.2 delta changes only
++`docs/v2/i214-evidence-location-rfc.md`; no evidence was moved, no product or
++verifier code changed, and no `verify-all` fixture was added. The non-goals,
++bounded future handles, advisory/provider-limited posture, certification hold,
++and absence of strict-P3 or shipped-runtime claims remain explicit. The
++untracked `examples/.model-routing-opencode-nnetv3vv/` residue is absent from
++the target commit and is not scope creep.
++
++## Verdict
++Request changes
+
+hook: Stop
+hook: Stop Completed
+tokens used
+63,592

@@ -1,0 +1,711 @@
+[0m
+> build · glm-5.2
+[0m
+[0m$ [0mgit log --oneline -5 eee01b398a28eedbee18a2a2b5edb96b8e2e9626 2>&1
+eee01b3 docs(rfc): evidence-location RFC revision 2 — provenance-bound identity, honest crash envelope (design-only, #214)
+bcf3bbe docs(rfc): evidence-location RFC — relocate lifecycle evidence out of the product tree (design-only, #214)
+4e3330c Issue-closure Wave 0: inventory reconciliation, #218 closeout, provider preflight, 4 Wave-1 handoffs (#257)
+66425af Release v2.0.3 prep (#256)
+0fa1a85 docs: Move 6 cycle closeout — Phase-E retro + closure report + 11-issue audit + fresh orchestrator prompt (#255)
+[0m
+[0m$ [0mgit log --oneline -5 bcf3bbe4ae80ec48cfcbb73b4de9b723c62f12fc 2>&1
+bcf3bbe docs(rfc): evidence-location RFC — relocate lifecycle evidence out of the product tree (design-only, #214)
+4e3330c Issue-closure Wave 0: inventory reconciliation, #218 closeout, provider preflight, 4 Wave-1 handoffs (#257)
+66425af Release v2.0.3 prep (#256)
+0fa1a85 docs: Move 6 cycle closeout — Phase-E retro + closure report + 11-issue audit + fresh orchestrator prompt (#255)
+5d449b2 docs: i125-eh15c / #125 Move 6 slice 7 closeout — trackers to 7-of-7 + Ontos archival (post-PR #253 merge) (#254)
+[0m
+[0m$ [0mgit diff --stat bcf3bbe eee01b3 2>&1
+docs/v2/i214-evidence-location-rfc.md | 1565 +++++++++++++++++++++++++++------
+ 1 file changed, 1305 insertions(+), 260 deletions(-)
+[0m
+[0m$ [0mgit show eee01b3:docs/v2/i214-evidence-location-rfc.md > /tmp/rfc-final.md 2>&1; wc -l /tmp/rfc-final.md
+1430 /tmp/rfc-final.md
+[0m
+[0m$ [0mgit show bcf3bbe:docs/v2/i214-evidence-location-rfc.md > /tmp/rfc-base.md 2>&1; wc -l /tmp/rfc-base.md
+385 /tmp/rfc-base.md
+[0m
+[0m$ [0mgit log --oneline -3 HEAD 2>&1; git status 2>&1 | head -20
+eee01b3 docs(rfc): evidence-location RFC revision 2 — provenance-bound identity, honest crash envelope (design-only, #214)
+bcf3bbe docs(rfc): evidence-location RFC — relocate lifecycle evidence out of the product tree (design-only, #214)
+4e3330c Issue-closure Wave 0: inventory reconciliation, #218 closeout, provider preflight, 4 Wave-1 handoffs (#257)
+Not currently on any branch.
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	review-board/wave-1-evidence-rfc/
+
+nothing added to commit but untracked files present (use "git add" to track)
+[0m
+[0m→ [0mRead docs/v2/i214-evidence-location-rfc.md
+[0m→ [0mRead docs/v2/i214-evidence-location-rfc.md[90m [offset=930][0m
+[0m
+[0m$ [0mgit rev-parse HEAD; ls review-board/ | head -30 2>&1
+eee01b398a28eedbee18a2a2b5edb96b8e2e9626
+_baselines
+_invalidated
+d8-runtime-state-dispatch-intent.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-B.1-gemini-alignment.md
+eh-1-route-trust-pins-B.1-glm-peer.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.2-glm-peer.md
+eh-1-route-trust-pins-D.2-glm-peer.r1.md
+eh-1-route-trust-pins-D.2-verdict.md
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+eh-1-route-trust-pins-D.5-gemini-verifier.md
+<redacted:secret>
+eh-1-route-trust-pins-final-approval.md
+eh-1-route-trust-pins-receipts.yaml
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+<redacted:secret>
+[0m
+[0m$ [0mls "review-board/wave-1-evidence-rfc/" 2>&1
+D.2-dispatch-intent.yaml
+prompts
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, hashlib, collections, glob, yaml, sys
+
+root = "review-board"
+files = []
+for dp, dn, fn in os.walk(root):
+    for f in fn:
+        p = os.path.join(dp, f)
+        if os.path.islink(p):
+            continue
+        files.append(p)
+
+# sha256 by reading file bytes
+sha_by_path = {}
+cls = collections.defaultdict(list)
+for p in files:
+    with open(p,'rb') as fh:
+        b = fh.read()
+    h = hashlib.sha256(b).hexdigest()
+    sha_by_path[p] = h
+    cls[h].append(p)
+
+print("total files:", len(files))
+print("distinct sha256:", len(cls))
+multi = {h:l for h,l in cls.items() if len(l)>1}
+print("classes >1:", len(multi))
+print("files in multi-class:", sum(len(l) for l in multi.values()))
+empty = hashlib.sha256(b'').hexdigest()
+print("empty hash:", empty, "class size:", len(cls.get(empty,[])))
+
+# parse receipts
+rows = []
+for rc in glob.glob(root+"/**/*receipts.yaml", recursive=True):
+    with open(rc) as fh:
+        d = yaml.safe_load(fh)
+    if not d: continue
+    rs = d.get("receipts") or []
+    for r in rs:
+        r["_file"]=rc
+        rows.append(r)
+
+print("receipt files:", len(set(r["_file"] for r in rows)))
+print("receipt rows:", len(rows))
+rids = [r.get("run_id") for r in rows if r.get("run_id") is not None]
+print("run_id present:", len(rids), "distinct:", len(set(rids)))
+print("missing run_id:", sum(1 for r in rows if r.get("run_id") in (None,'')))
+for f in ["run_id","deliverable_id","phase","round"]:
+    miss = sum(1 for r in rows if r.get(f) in (None,''))
+    print(f"missing {f}:", miss)
+
+# count slot fields per row
+SLOTS = {
+ "output_artifact":"output_artifact_path",
+ "transcript":"transcript_or_log_path",
+ "stderr":"stderr_path",
+ "dispatch_intent":"dispatch_intent_path",
+ "dispatch_result":"dispatch_result_path",
+}
+
+occ = []
+for r in rows:
+    for slot, field in SLOTS.items():
+        if r.get(field):
+            occ.append((r.get("run_id"), slot))
+
+print("(run_id, slot) pairs:", len(occ), "distinct:", len(set(occ)))
+
+# count sharing of paths
+for slot, field in SLOTS.items():
+    paths = [r.get(field) for r in rows if r.get(field)]
+    c = collections.Counter(paths)
+    shared = sum(1 for p,n in c.items() if n>1)
+    print(f"{slot}: distinct={len(c)} shared={shared} maxruns={max(c.values())}")
+PY
+total files: 3968
+distinct sha256: 2735
+classes >1: 746
+files in multi-class: 1979
+empty hash: e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855 class size: 293
+receipt files: 38
+receipt rows: 353
+run_id present: 353 distinct: 353
+missing run_id: 0
+missing run_id: 0
+missing deliverable_id: 0
+missing phase: 0
+missing round: 0
+(run_id, slot) pairs: 1743 distinct: 1743
+output_artifact: distinct=309 shared=17 maxruns=13
+transcript: distinct=353 shared=0 maxruns=1
+stderr: distinct=331 shared=0 maxruns=1
+dispatch_intent: distinct=108 shared=92 maxruns=14
+dispatch_result: distinct=108 shared=92 maxruns=14
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, glob, collections, yaml
+# Count all receipts.yaml files without restricted glob
+files_recursive = glob.glob("review-board/**/*receipts.yaml", recursive=True)
+print("glob recursive count:", len(files_recursive))
+# try walking manually
+walk_results=[]
+for dp,dn,fn in os.walk("review-board"):
+    for f in fn:
+        if f.endswith("receipts.yaml"):
+            walk_results.append(os.path.join(dp,f))
+print("walk receipts.yaml count:", len(walk_results))
+# Show them
+for p in sorted(walk_results)[:50]:
+    print(" ",p)
+PY
+exo
+glob recursive count: 41
+walk receipts.yaml count: 41
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  review-board/issue-5-lifecycle-receipts-lifecycle-receipts.yaml
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  review-board/v2-wave0-L2-receipts.yaml
+  <redacted:secret>
+  review-board/v2-wave1-C1-receipts.yaml
+  review-board/v2-wave1-C2-receipts.yaml
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  <redacted:secret>
+  review-board/v2-wave2-RP2-receipts.yaml
+  <redacted:secret>
+  review-board/v2-wave3-C3-receipts.yaml
+  <redacted:secret>
+zsh:17: command not found: exo
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, yaml, glob
+files = []
+for dp,dn,fn in os.walk("review-board"):
+    for f in fn:
+        if f.endswith("receipts.yaml"):
+            files.append(os.path.join(dp,f))
+total=0
+for f in sorted(files):
+    with open(f) as fh:
+        d = yaml.safe_load(fh)
+    if not d:
+        print(f, "EMPTY/UNPARSED")
+        continue
+    rs = d.get("receipts") or []
+    total += len(rs)
+print("file count:", len(files), "total rows:", total)
+PY
+file count: 41 total rows: 353
+[0m
+[0m$ [0mgrep -rn "run_id" scripts/ docs/v2/ 2>/dev/null | grep -iE "generate|assign|uuid|new|dispatch" | head -30
+scripts/_lib/run_state_retrieval.py:26:     (run_id, dispatch_id, attempt_id).
+scripts/_lib/run_state_retrieval.py:121:    run_id / dispatch_id / attempt_id : str | None
+scripts/_lib/run_state_retrieval.py:129:        "run_id", "dispatch_id", "attempt_id", "route_resolution_sha256",
+scripts/_lib/run_state_retrieval.py:133:                 chain=None, run_id=None, dispatch_id=None, attempt_id=None):
+scripts/_lib/run_state_recovery.py:253:      dispatches(run_id) -> runs
+scripts/_lib/run_state_recovery.py:254:      attempts(run_id, dispatch_id) -> dispatches
+scripts/_lib/run_state_recovery.py:255:      route_resolutions(run_id, dispatch_id, attempt_id) -> attempts
+scripts/_lib/run_state_recovery.py:257:      run_event_log(run_id, dispatch_id) -> dispatches
+scripts/_lib/run_state_recovery.py:258:      run_event_log(run_id, dispatch_id, attempt_id) -> attempts
+scripts/_lib/run_state_recovery.py:259:      run_event_log(run_id, dispatch_id, attempt_id, route_resolution_id)
+scripts/_lib/run_state_recovery.py:263:        # dispatches(run_id) -> runs
+scripts/_lib/run_state_recovery.py:268:        # attempts(run_id, dispatch_id) -> dispatches (composite)
+scripts/_lib/run_state_recovery.py:272:         "ON a.run_id = d.run_id AND a.dispatch_id = d.dispatch_id "
+scripts/_lib/run_state_recovery.py:274:        # route_resolutions(run_id, dispatch_id, attempt_id) -> attempts
+scripts/_lib/run_state_recovery.py:278:         "ON rr.run_id = a.run_id AND rr.dispatch_id = a.dispatch_id "
+scripts/_lib/run_state_recovery.py:286:        # run_event_log(run_id, dispatch_id) -> dispatches
+scripts/_lib/run_state_recovery.py:290:         "ON e.run_id = d.run_id AND e.dispatch_id = d.dispatch_id "
+scripts/_lib/run_state_recovery.py:292:        # run_event_log(run_id, dispatch_id, attempt_id) -> attempts
+scripts/_lib/run_state_recovery.py:296:         "ON e.run_id = a.run_id AND e.dispatch_id = a.dispatch_id "
+scripts/_lib/run_state_recovery.py:299:        # run_event_log(run_id, dispatch_id, attempt_id, route_resolution_id)
+scripts/_lib/run_state_recovery.py:304:         "ON e.run_id = rr.run_id AND e.dispatch_id = rr.dispatch_id "
+scripts/_lib/run_state_recovery.py:347:            "SELECT dispatch_id, attempt_id FROM attempts WHERE run_id = ?",
+scripts/_lib/run_state_store.py:147:# denormalized spine ids `run_id` / `dispatch_id` (DDL-only columns the engine
+scripts/_lib/run_state_store.py:209:        content-address hash and the denormalized spine ids run_id/dispatch_id
+scripts/_lib/run_state_store.py:436:        .add_dispatch(dispatch_id, run_id, created_at, intent=None)
+scripts/_lib/run_state_store.py:437:        .add_attempt(attempt_id, dispatch_id, run_id, created_at, terminal_status=None)
+scripts/_lib/run_state_store.py:672:        def add_dispatch(dispatch_id, run_id, created_at, intent=None):
+scripts/_lib/run_state_store.py:674:                "INSERT INTO dispatches (dispatch_id, run_id, created_at, "
+scripts/_lib/run_state_store.py:676:                (dispatch_id, run_id, created_at, intent),
+scripts/_lib/run_state_store.py:680:        def add_attempt(attempt_id, dispatch_id, run_id, created_at,
+[0m
+[0m$ [0mgrep -rln "run_id" scripts/ 2>/dev/null | head; echo ---; grep -rn "def append_receipt\|append_receipt_row\|new_run_id\|generate_run_id\|run_id =" scripts/ 2>/dev/null | head -30
+<redacted:secret>
+scripts/_lib/run_state_retrieval.py
+scripts/_lib/run_state_registry.py
+<redacted:secret>
+scripts/_lib/route_resolver.py
+scripts/_lib/run_state_recovery.py
+scripts/_lib/run_state_store.py
+scripts/_lib/capability_cache.py
+scripts/_lib/run_state_cancel.py
+scripts/_lib/route_redaction.py
+---
+scripts/_lib/run_state_retrieval.py:138:        self.run_id = run_id
+scripts/_lib/run_state_retrieval.py:179:    run_id = row["run_id"]
+scripts/_lib/run_state_recovery.py:266:         "LEFT JOIN runs r ON d.run_id = r.run_id "
+scripts/_lib/run_state_recovery.py:272:         "ON a.run_id = d.run_id AND a.dispatch_id = d.dispatch_id "
+scripts/_lib/run_state_recovery.py:278:         "ON rr.run_id = a.run_id AND rr.dispatch_id = a.dispatch_id "
+scripts/_lib/run_state_recovery.py:284:         "LEFT JOIN runs r ON e.run_id = r.run_id "
+scripts/_lib/run_state_recovery.py:290:         "ON e.run_id = d.run_id AND e.dispatch_id = d.dispatch_id "
+scripts/_lib/run_state_recovery.py:296:         "ON e.run_id = a.run_id AND e.dispatch_id = a.dispatch_id "
+scripts/_lib/run_state_recovery.py:304:         "ON e.run_id = rr.run_id AND e.dispatch_id = rr.dispatch_id "
+scripts/_lib/run_state_recovery.py:341:            "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+scripts/_lib/run_state_recovery.py:347:            "SELECT dispatch_id, attempt_id FROM attempts WHERE run_id = ?",
+scripts/_lib/run_state_store.py:829:            run_id = event["run_id"]
+scripts/_lib/run_state_store.py:832:                "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+scripts/_lib/run_state_store.py:939:                "SELECT * FROM run_event_log WHERE run_id = ? ORDER BY sequence",
+scripts/_lib/run_state_store.py:954:                "WHERE run_id = ? ORDER BY sequence", (run_id,)):
+scripts/_lib/run_state_cancel.py:86:        "SELECT next_sequence FROM runs WHERE run_id = ?", (run_id,))
+scripts/verify-hygiene-exemptions.sh:201:        run_id = (entry.get("run_id") or "").strip()
+scripts/verify-hygiene-exemptions.sh:202:        if run_id == receipt_ref or out_path == receipt_ref:
+scripts/verify-hygiene-exemptions.sh:215:    run_id = (matched_entry.get("run_id") or "").strip()
+scripts/dispatch-family-review.sh:6445:        old_run_id = (existing.get("run_id") or "").strip()
+scripts/verify-lifecycle.sh:1452:receipts_by_run_id = {}
+scripts/model-capability-assess.py:2960:    run_id = args.run_id or "cap-" + utc_now().strftime("%Y%m%dT%H%M%SZ")
+scripts/verify-family-dispatch.sh:5228:            _run_id = str(_receipt.get("run_id") or _receipt.get("dispatch_id") or "<receipt>")
+scripts/llm-dev:1295:run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"
+scripts/llm-dev:1625:  local manifest="" old_run_id="" new_run_id="" reason="" issue_ref="" freeze_new_captures=0
+scripts/llm-dev:1630:      --new-run-id) shift; new_run_id="${1:-}" ;;
+scripts/llm-dev:1642:  [[ -n "$manifest" && -n "$old_run_id" && -n "$new_run_id" && -n "$reason" && -n "$issue_ref" ]] \
+scripts/llm-dev:1644:  python3 - "$repo_root" "$(abs_path "$manifest")" "$old_run_id" "$new_run_id" "$reason" "$freeze_new_captures" "$issue_ref" <<'PY'
+scripts/llm-dev:1660:old_run_id = sys.argv[3].strip()
+scripts/llm-dev:1661:new_run_id = sys.argv[4].strip()
+[0m
+[0m→ [0mRead scripts/llm-dev[90m [offset=1280, limit=25][0m
+[0m→ [0mRead scripts/llm-dev[90m [offset=1620, limit=60][0m
+[0m
+[0m$ [0mgrep -rn "run_id\s*=\s*f\|run_id\s*=\s*[\"']\|run_id\s*=\s*uuid\|uuid.*run_id\|generate.*run_id\|def new_run\|def.*run_id" scripts/ 2>/dev/null | grep -v "\.pyc" | head -40
+scripts/_lib/run_state_registry.py:105:def is_in_flight(store, run_id):
+<redacted:secret>:705:def recovery_class_blocker(run_id, recovery_class):
+<redacted:secret>:931:def compare_run(store, run_id, reconstruction_input, label="",
+scripts/_lib/route_resolver.py:552:def chain_event(event_type, *, run_id, sequence, occurred_at,
+scripts/_lib/run_state_recovery.py:320:def classify_run(store, run_id, _fk_break=_UNSET):
+scripts/_lib/run_state_store.py:658:        def init_run(run_id, initialized_at, route_profile_id=None,
+scripts/_lib/run_state_store.py:672:        def add_dispatch(dispatch_id, run_id, created_at, intent=None):
+scripts/_lib/run_state_store.py:680:        def add_attempt(attempt_id, dispatch_id, run_id, created_at,
+scripts/_lib/run_state_store.py:936:        def events(run_id):
+scripts/_lib/run_state_store.py:942:        def shadow_projection(run_id):
+scripts/_lib/run_state_store.py:1007:        def run_ids():
+scripts/_lib/run_state_cancel.py:59:def in_flight_attempts(store, run_id):
+scripts/_lib/run_state_cancel.py:84:def _next_sequence(store, run_id):
+scripts/_lib/run_state_cancel.py:93:def _append(store, run_id, event):
+scripts/_lib/run_state_cancel.py:105:def force_cancel(store, run_id, occurred_at, <redacted:secret>,
+scripts/dispatch-family-review.sh:6079:  receipt_run_id="${capture_id}-${lens}"
+scripts/verify-lifecycle.sh:1436:def _receipt_run_id(receipt):
+scripts/llm-dev:1295:run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"
+scripts/llm-dev:1625:  local manifest="" old_run_id="" new_run_id="" reason="" issue_ref="" freeze_new_captures=0
+scripts/llm-dev:1629:      --old-run-id) shift; old_run_id="${1:-}" ;;
+scripts/llm-dev:1630:      --new-run-id) shift; new_run_id="${1:-}" ;;
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [offset=6430, limit=60][0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=25, offset=6063][0m
+[0m
+[0m$ [0mgrep -rn "capture_id\s*=\s*\|run_id\s*=\s*\|capture_id\s*:=\|run_id\s*:=" scripts/dispatch-family-review.sh scripts/llm-dev 2>/dev/null | head -30
+scripts/dispatch-family-review.sh:1459:capture_id="$(python3 - "$dispatch_id" "$dispatch_round" "$$" <<'PY'
+scripts/dispatch-family-review.sh:6079:  receipt_run_id="${capture_id}-${lens}"
+scripts/dispatch-family-review.sh:6445:        old_run_id = (existing.get("run_id") or "").strip()
+scripts/llm-dev:1295:run_id = f"{deliverable_id}-{phase}-{family}-{role}-fallback-r{receipt_round}"
+scripts/llm-dev:1299:capture_id = f"{dispatch_id}.generated-r{receipt_round}"
+scripts/llm-dev:1625:  local manifest="" old_run_id="" new_run_id="" reason="" issue_ref="" freeze_new_captures=0
+scripts/llm-dev:1629:      --old-run-id) shift; old_run_id="${1:-}" ;;
+scripts/llm-dev:1630:      --new-run-id) shift; new_run_id="${1:-}" ;;
+scripts/llm-dev:1660:old_run_id = sys.argv[3].strip()
+scripts/llm-dev:1661:new_run_id = sys.argv[4].strip()
+scripts/llm-dev:1808:if not old_run_id or not new_run_id or old_run_id == new_run_id:
+scripts/llm-dev:1905:    receipt_capture_id = optional_str(new_receipt.get("capture_id"), "new receipt capture_id")
+scripts/llm-dev:1951:            f"new receipt run_id={new_run_id!r} matches only superseded dispatch-result rows; "
+scripts/llm-dev:1956:            f"expected exactly one new dispatch-result row for run_id={new_run_id!r}; "
+scripts/llm-dev:1970:    capture_id = receipt_capture_id or optional_str(matching_row.get("capture_id"), "result capture_id")
+scripts/llm-dev:1973:        capture_id = f"{safe_component(receipt_dispatch_id)}.repair.{stamp}"
+[0m
+[0m→ [0mRead scripts/dispatch-family-review.sh[90m [limit=15, offset=1455][0m
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, yaml, collections, hashlib, glob
+files=[]
+for dp,dn,fn in os.walk("review-board"):
+    for f in fn:
+        if f.endswith("receipts.yaml"):
+            files.append(os.path.join(dp,f))
+rows=[]
+for f in files:
+    with open(f) as fh:
+        d=yaml.safe_load(fh)
+    if not d: continue
+    for r in (d.get("receipts") or []):
+        r["_file"]=f
+        rows.append(r)
+
+# Empty hash
+EMPTY = hashlib.sha256(b'').hexdigest()
+stderr_rows = [r for r in rows if r.get("stderr_path")]
+empty_stderr = [r for r in stderr_rows if (r.get("stderr_sha256") or "").rstrip().lower().endswith(EMPTY)]
+print(f"stderr-citing rows: {len(stderr_rows)}, empty-hash: {len(empty_stderr)}")
+
+# Capture hygiene sub-block fields
+hygiene_keys = collections.Counter()
+for r in rows:
+    sub = r.get("capture_hygiene") or r.get("hygiene") or r.get("capture_hygiene_sub_block")
+    if isinstance(sub, dict):
+        for k in sub.keys():
+            hygiene_keys[k]+=1
+print("hygiene sub-block field counts:", hygiene_keys.most_common())
+
+# Try nested under 'capture'
+hygiene2 = collections.Counter()
+have_capt_hygiene=0
+for r in rows:
+    cap = r.get("capture")
+    if isinstance(cap, dict):
+        h = cap.get("hygiene") or cap.get("capture_hygiene")
+        if isinstance(h, dict):
+            have_capt_hygiene+=1
+            for k in h.keys():
+                hygiene2[k]+=1
+print("rows with capture.hygiene sub-block:", have_capt_hygiene)
+print("capture.hygiene field counts:", hygiene2.most_common())
+
+# Provenance fields in raw receipt rows
+prov_fields = ["run_id","dispatch_id","capture_id","deliverable_id","phase","round","role","family","actual_executed_family","provider","template_id","started_at","ended_at","exit_code"]
+print("--- presence of provenance fields (out of 353) ---")
+for k in prov_fields:
+    miss = sum(1 for r in rows if r.get(k) in (None,''))
+    print(f"{k}: missing {miss} / present {len(rows)-miss}")
+PY
+stderr-citing rows: 331, empty-hash: 110
+hygiene sub-block field counts: []
+rows with capture.hygiene sub-block: 0
+capture.hygiene field counts: []
+--- presence of provenance fields (out of 353) ---
+run_id: missing 0 / present 353
+dispatch_id: missing 22 / present 331
+capture_id: missing 22 / present 331
+deliverable_id: missing 0 / present 353
+phase: missing 0 / present 353
+round: missing 0 / present 353
+role: missing 0 / present 353
+family: missing 0 / present 353
+actual_executed_family: missing 22 / present 331
+provider: missing 0 / present 353
+template_id: missing 0 / present 353
+started_at: missing 0 / present 353
+ended_at: missing 0 / present 353
+exit_code: missing 0 / present 353
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, yaml, glob
+files=[]
+for dp,dn,fn in os.walk("review-board"):
+    for f in fn:
+        if f.endswith("receipts.yaml"):
+            files.append(os.path.join(dp,f))
+# Dump keys of all rows in one file to find hygiene sub-block
+sample=[]
+for f in files:
+    with open(f) as fh:
+        d=yaml.safe_load(fh)
+    if not d: continue
+    for r in (d.get("receipts") or []):
+        sample.append(r)
+        break  # one row per file
+# Show all keys
+allk=set()
+for r in sample:
+    allk.update(r.keys())
+print("union of row keys across first-row-per-file:")
+for k in sorted(allk):
+    print(" ",k)
+print()
+# show first row of a recent file potentially with hygiene
+for f in files:
+    if "i129" in f or "capture" in f.lower():
+        with open(f) as fh:
+            d=yaml.safe_load(fh)
+        rows = d.get("receipts") or []
+        if rows:
+            print("FILE:", f)
+            print(yaml.safe_dump(rows[0], default_flow_style=False, sort_keys=True))
+            break
+PY
+union of row keys across first-row-per-file:
+  actual_executed_family
+  artifact_source
+  capture_id
+  deliverable_author_family
+  deliverable_id
+  dispatch_batch_id
+  dispatch_id
+  dispatch_intent_path
+  dispatch_result_path
+  ended_at
+  exit_code
+  family
+  input_artifact_sha256
+  meta_orchestrator_family
+  output_artifact_path
+  output_artifact_sha256
+  phase
+  promoted_artifact_sha256
+  prompt_sha256
+  provider
+  provider_limited_fallback
+  raw_transcript_sha256
+  recovery_caveat
+  role
+  round
+  run_id
+  sequential_dispatch_caveat
+  started_at
+  stderr_path
+  stderr_sha256
+  strict_p3_candidate
+  superseded_at
+  superseded_by_run_id
+  supersession_reason
+  template_id
+  template_version
+  transcript_or_log_path
+[0m
+[0m$ [0mgrep -n "def validate_capture_hygiene\|captured_path\|sub\[" scripts/_lib/capture_hygiene.py 2>/dev/null | head -30
+522:def validate_capture_hygiene(sub, committed_path, content_bytes):
+[0m
+[0m✱ [0mGlob "**/capture_hygiene*.py"[90m 1 match[0m
+[0m→ [0mRead scripts/_lib/capture_hygiene.py[90m [offset=490, limit=130][0m
+[0m
+[0m$ [0mpython3 - <<'PY'
+import os, yaml, glob, collections
+files=[]
+for dp,dn,fn in os.walk("review-board"):
+    for f in fn:
+        if f.endswith("receipts.yaml"):
+            files.append(os.path.join(dp,f))
+rows=[]
+for f in files:
+    with open(f) as fh:
+        d=yaml.safe_load(fh)
+    if not d: continue
+    for r in (d.get("receipts") or []):
+        rows.append((f,r))
+
+# Look at the FULL key union and search for any field name containing 'hygiene','truncat','marker','omitted','head_bytes','tail_bytes','final_uncompressed','committed_bytes','compression','original_sha256','retained_bytes','original_bytes','extension'
+import yaml as _y
+# try ALL keys deeply nested
+def walk(o, path=""):
+    if isinstance(o, dict):
+        for k,v in o.items():
+            walk(v, path+"."+str(k))
+    elif isinstance(o, list):
+        for i,v in enumerate(o):
+            walk(v, path+f"[{i}]")
+    else:
+        print(path, "=", repr(o)[:80])
+def list_keys(o, sink, prefix=""):
+    if isinstance(o, dict):
+        for k,v in o.items():
+            sink.add(prefix+str(k))
+            list_keys(v, sink, prefix+str(k)+".")
+    elif isinstance(o, list):
+        for v in o:
+            list_keys(v, sink, prefix)
+sink=set()
+for f,r in rows:
+    list_keys(r, sink)
+# print keys containing hygiene-related substrings
+print("--- hygiene-related keys found ---")
+for k in sorted(sink):
+    if any(s in k.lower() for s in ("hygiene","truncat","marker","omit","head_byte","tail_byte","final_uncompress","committed_byte","compress","original_sha","retained_byte","original_byte","extension")):
+        print("  ",k)
+
+# Show all top-level keys with example
+print("--- top-level row keys ---")
+topk=collections.Counter()
+for f,r in rows:
+    for k in r.keys(): topk[k]+=1
+for k,n in topk.most_common():
+    print(f"  {k}: {n}")
+
+# Now check if any rows carry a hygiene-bearing sub-block anywhere as a nested dict
+hyg_rows=0
+for f,r in rows:
+    found=False
+    def has_hygiene(o):
+        if isinstance(o, dict):
+            if any(k in o for k in ("truncated","original_sha256","marker","omitted_bytes","head_bytes","tail_bytes","final_uncompressed_bytes","retained_bytes","original_bytes","extension","committed_bytes","compression")):
+                return True
+            for v in o.values():
+                if has_hygiene(v): return True
+        elif isinstance(o, list):
+            for v in o:
+                if has_hygiene(v): return True
+        return False
+    if has_hygiene(r):
+        hyg_rows+=1
+print(f"rows carrying hygiene-bearing sub-block anywhere: {hyg_rows} / {len(rows)}")
+PY
+--- hygiene-related keys found ---
+--- top-level row keys ---
+  run_id: 353
+  deliverable_id: 353
+  phase: 353
+  round: 353
+  role: 353
+  family: 353
+  provider: 353
+  template_id: 353
+  template_version: 353
+  prompt_sha256: 353
+  input_artifact_sha256: 353
+  output_artifact_path: 353
+  output_artifact_sha256: 353
+  transcript_or_log_path: 353
+  started_at: 353
+  ended_at: 353
+  exit_code: 353
+  strict_p3_candidate: 353
+  provider_limited_fallback: 353
+  dispatch_intent_path: 353
+  dispatch_result_path: 353
+  dispatch_id: 331
+  capture_id: 331
+  actual_executed_family: 331
+  stderr_path: 331
+  stderr_sha256: 331
+  meta_orchestrator_family: 298
+  deliverable_author_family: 298
+  dispatch_batch_id: 276
+  artifact_source: 258
+  recovery_caveat: 175
+  raw_transcript_sha256: 162
+  promoted_artifact_sha256: 162
+  supersession_reason: 128
+  superseded_by_run_id: 97
+  superseded_at: 97
+  execution_cli: 92
+  model_id: 92
+  serving_provider: 92
+  wire_protocol: 92
+  evidence_trust_tier: 92
+  opencode_model_ref: 92
+  opencode_provider_id: 92
+  opencode_base_url_env: 92
+  opencode_api_key_env: 92
+  endpoint_origin_redacted: 92
+  endpoint_origin_hash: 92
+  endpoint_origin_label: 92
+  command_env_redacted: 92
+  provider_config_redacted: 92
+  route_attestation_profile_id: 92
+  route_attestation_evidence: 92
+  supersedes_run_ids: 91
+  sequential_dispatch_caveat: 55
+  gemini_429_caveat: 2
+rows carrying hygiene-bearing sub-block anywhere: 0 / 353
+[0m
+[0m$ [0mgrep -n "truncated capture\|hygiene-bearing\|R3" docs/v2/i214-evidence-location-rfc.md | head -20
+73:argument. §11 also records one obstacle **neither seat identified** (R3).
+708:  (contrast R3, §11).
+911:- **R3 — the resolver must be able to run #129's checks, which requires a new
+944:   A9 for hygiene-bearing rows.
+956:E3; and every hygiene-bearing row can be validated through the R3 entry point.
+1095:recorded truthfully (#129). Under R1–R3 the resolver **runs** #129's honesty
+1097:truncated captures until the R3 entry point exists. The resolver never presents
+1107:  runtime. (R3 names a *future* additive entry point; it changes nothing now.)
+1144:  Requires the R3 hygiene entry point before truncated captures may migrate.
+1207:| **glm nit** — no `E_AMBIGUOUS`; no type for declared-gzip-over-non-gzip | **Fixed.** A10 makes ambiguity fatal. Format/suffix consistency is A8, and #129's own `capture-hygiene-gzip-malformed` path is reachable through A9/R3. |
+1312:stated**, which is now recorded as R3 (§11): `validate_capture_hygiene` takes a
+1318:suffix-preserving temp path), and migrating truncated captures is unauthorized
+1350:behavior untouched while adding R1–R3 at the verification boundary. Revision 2
+[0m
+[0m$ [0mgit diff --stat 4e3330cc8d0ad4a7a98478dfafcab2afebf0507a eee01b3 -- . ':(exclude)docs/v2/i214-evidence-location-rfc.md' 2>&1; echo ---; git diff --stat 4e3330cc8 eee01b3 2>&1
+---
+ docs/v2/i214-evidence-location-rfc.md | 1430 +++++++++++++++++++++++++++++++++
+ 1 file changed, 1430 insertions(+)
+[0m
+[0m← [0mWrite <redacted:secret>
+Wrote file successfully.
+[0m
+[0m$ [0mpython3 - <<'PY'
+import re,sys
+p="<redacted:secret>"
+t=open(p).read()
+# parse frontmatter
+m=re.match(r'^---\n(.*?)\n---\n',t,re.S)
+assert m, "no frontmatter"
+fm=m.group(1)
+for k in ["phase","role","family","deliverable_id","status"]:
+    assert re.search(rf'^{k}: .+',fm,re.M), f"missing/empty key {k}"
+assert re.search(r'^status:\s*completed\s*$',fm,re.M), "status not completed"
+body=t[m.end():]
+h=[l for l in body.splitlines() if l.startswith('#')]
+assert h, "no ATX heading"
+assert any(l=="## Verdict" for l in h), "no ## Verdict"
+# Find first non-blank line after ## Verdict
+vi=body.splitlines().index("## Verdict")
+post=body.splitlines()[vi+1:]
+verdict=None
+for l in post:
+    if l.strip():
+        verdict=l.strip(); break
+assert verdict in ("Approve","Request changes","Reject","Concur"), f"bad verdict word: {verdict!r}"
+print("shape: OK; verdict =", verdict)
+print("frontmatter keys present:", sorted(re.findall(r'^([a-z_]+):',fm,re.M)))
+PY
+shape: OK; verdict = Concur
+frontmatter keys present: ['deliverable_id', 'family', 'phase', 'role', 'status']
+[0m

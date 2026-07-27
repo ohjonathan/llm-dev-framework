@@ -1,0 +1,76 @@
+A12 scope-retraction — POST-BOARD FALSIFICATION EVIDENCE  (#214, Lane D)
+======================================================================
+deliverable_id : wave-1-evidence-rfc
+finding        : D.5 codex verifier, one remaining P1 (RFC 4.6 / A12 / 12.2)
+disposition    : (A) in-scope design blocker — CONCEDED, dispositioned by
+                 RETRACTION of the overclaim (RFC revision 4, post-board)
+board status   : D.5 verdict UNCHANGED — codex 'Request changes', glm 'Concur'.
+                 No Round 4. Revision 4 is externally UNREVIEWED.
+generated_at   : 2026-07-26 (local; LLM_DEV_VERIFY_LIVE_PROBES unset)
+
+PURPOSE
+-------
+A correction that cannot fail is not evidence. This file records a predicate over
+the RFC text that PASSES at revision 4 and FAILS at revision 3 — the exact blob the
+D.5 board reviewed (0e8146d) — on all four of its signatures. The predicate is
+prose-tolerant (whitespace-normalized, exact-substring) rather than line- or
+regex-fragile.
+
+PREDICATE
+---------
+Negative signatures (must be ABSENT from a corrected RFC) — revision 3's three
+operative claims, quoted verbatim from the text codex filed against:
+  N1  '### 4.6 Pre-publication origin anchor (new in rev 3)'
+  N2  '**already existed in committed history before publication**'
+  N3  'the anchor is publisher-unforgeable; against an actor who can rewrite
+       protected history'
+Positive signature (must be PRESENT in a corrected RFC) — revision 4's replacement:
+  P1  'A12 is a **verification-time history-existence check**'
+
+Revision 4 DOES quote the retracted wording inside its RETRACTED block, as honesty
+requires, so the negative signatures are deliberately the longer OPERATIVE forms
+that a retraction block does not reproduce. This file is the single place the exact
+signature strings are written down; RFC Appendix D deliberately describes them
+instead of quoting them, because quoting N1-N3 inside the RFC would falsify the
+predicate they define.
+
+RUN 1 — REVISION 4 (working tree, post-correction): EXPECT EXIT 0
+-----------------------------------------------------------------
+$ python3 <predicate> < docs/v2/i214-evidence-location-rfc.md
+N1-old-section-title: absent OK
+N2-operative-pre-publication-claim: absent OK
+N3-operative-unforgeability-claim: absent OK
+P1-replacement-claim: present OK
+exit=0
+
+RUN 2 — REVISION 3 (git blob 0e8146d, the D.5-REVIEWED text): EXPECT EXIT 1
+----------------------------------------------------------------------------
+$ git show 0e8146d:docs/v2/i214-evidence-location-rfc.md | python3 <predicate>
+FAIL N1-old-section-title: PRESENT (must be absent)
+FAIL N2-operative-pre-publication-claim: PRESENT (must be absent)
+FAIL N3-operative-unforgeability-claim: PRESENT (must be absent)
+FAIL P1-replacement-claim: ABSENT (must be present)
+exit=1
+
+NEGATIVE-CONTROL READING
+------------------------
+Revision 3 fails all four signatures: it carries the old section title, the
+operative pre-publication assertion and the operative unforgeability assertion, and
+lacks the replacement claim. The correction is therefore load-bearing, not
+cosmetic: the same predicate distinguishes the reviewed text from the corrected
+text with no human judgement in the loop.
+
+SELF-CONTAINED REPRODUCTION (one command, no helper file)
+--------------------------------------------------------
+python3 -c "import re,subprocess as s;n=lambda b:re.sub(r'\s+',' ',b);a=n(open('docs/v2/i214-evidence-location-rfc.md').read());b=n(s.run(['git','show','0e8146d:docs/v2/i214-evidence-location-rfc.md'],capture_output=True,text=True).stdout);N=['### 4.6 Pre-publication origin anchor (new in rev 3)','**already existed in committed history before publication**','the anchor is publisher-unforgeable; against an actor who can rewrite protected history'];P='A12 is a **verification-time history-existence check**';assert all(x not in a for x in N) and P in a;assert all(x in b for x in N) and P not in b;print('a12-scope-retraction: OK')"
+
+Observed (this is D.6 gate row 6):
+a12-scope-retraction: OK
+exit=0
+
+SCOPE OF THIS EVIDENCE
+----------------------
+This proves the RETRACTION LANDED IN THE TEXT. It does not prove the design is
+correct, does not upgrade the D.5 verdict, is not a review, and is not strict-P3
+evidence. It adds no verify-all fixture and no script under scripts/ — RFC N6 and
+the lane's design-only discipline are intact.

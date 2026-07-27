@@ -1,0 +1,9 @@
+Review completed with verdict **Request changes**.
+
+- F35 artifact passed lint: `verdict_shaped`
+- Review printed to stdout
+- Two remaining P1s identified:
+  - Forward occurrence uniqueness is measured but not enforced.
+  - R3’s migration restriction covers only truncated captures, though the path-based API blocks every hygiene-bearing capture.
+- Worktree restored: `git diff eee01b3` is empty.
+- Generated review file removed as required; pre-existing untracked prompt files were preserved.
