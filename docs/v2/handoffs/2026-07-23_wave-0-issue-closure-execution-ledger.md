@@ -59,6 +59,12 @@ is **not** reopened. No other closed issue requires action.
 
 ## Full open-issue register (18 at the 2026-07-23 baseline; #218 now closed → 17 live open) — current source of truth
 
+> **RECONCILED FORWARD 2026-07-27 — read § "Wave-1 reconciliation (2026-07-27)" at the end of this file
+> before relying on any row below.** The rows are the **2026-07-23 baseline** and are deliberately left
+> unedited. Four of them have since been acted on by Wave 1 — `#217`, `#198`, `#228` and `#214` — and
+> **three are now closed** (`#217`, `#198`, `#228`). `#214`, `#246` and `#126` are still **OPEN**. The
+> closure *criteria* below remain correct as written; only their **state** has moved.
+
 URLs are `https://github.com/ohjonathan/llm-dev-framework/issues/<n>`.
 
 | # | Title (abbrev.) | Classification | Program placement | Exact closure criterion |
@@ -139,3 +145,40 @@ It does not certify any issue or implementation, does not open product Phases A�
 issue, does not edit the historical Move-6 closure report or any prior review artifact, and does not
 launch the Wave-1 lanes. Wave-1 launch is gated on the Meta Orchestrator consuming this ledger plus
 the applicable authorization gates.
+
+---
+
+## Wave-1 reconciliation (2026-07-27)
+
+Applied by the Wave-1 closeout pass, discharging the reconciliation content that
+`docs/retros/wave-1-evidence-rfc-retro.md` § "Tracker reconciliation for #214" deliberately deferred to
+"the integration layer" rather than editing a shared tracker from a concurrent lane branch. Authoritative
+record: [`2026-07-27_wave-1-closeout-report.md`](2026-07-27_wave-1-closeout-report.md).
+`origin/main` = `1304b6a89a2cd24a7554a2b42de8e0a3e7058989`.
+
+**The retro's proposed wording is NOT applied verbatim, because two parts of it went stale before it could
+be applied.** It anticipated that Lane D's D.6 gate had PASSED and that a closing-keyword PR body would
+discharge #214 on merge. Neither happened: D.6 **FAILED**, and #260 merged with `Refs #214` and
+`closingIssuesReferences` = `[]`. The reconciliation below records what is true instead. Nothing in the
+retro is rewritten; it is superseded forward on these two points.
+
+| # | Register row above | State at `1304b6a` | Reconciliation |
+|---|---|---|---|
+| 217 | Wave 1 · Lane A | **CLOSED** | Criterion met; closed by PR #258 (head `5bb1306` → merge `a34be9e`, 2026-07-26). |
+| 198 | Wave 1 · Lane A | **CLOSED** | Criterion met under the authorized advisory path; closed by PR #258 / `a34be9e`. Draft PR #223 stays stale and was not revived. |
+| 228 | Wave 1 · Lane B | **CLOSED** | Criterion met; closed by PR #259 (head `a2036d4` → merge `a507cbb`, 2026-07-27). The bounded-treadmill guard is in `main`. |
+| 246 | Wave 1 · Lane B | **OPEN** | PR #259 delivered the concurrency-by-construction work **partially** and carried `Refs #246`, never a closing keyword. The parent-owned-wave residual is unimplemented, so the criterion's overlap-proof half is not met. **Do not close.** |
+| 126 | Wave 1 · Lane C | **OPEN** | **Lane C never ran.** `codex/wave-1-production-path-gate` exists only as a local branch at `152f7af` — never pushed, no PR, and verified **not** an ancestor of `main`. The additive D.6 prerequisite is not in the product. Criterion untouched. **Do not close.** |
+| 214 | Wave 1 · Lane D | **OPEN** | The RFC merged design-only via PR #260 (head `62b4cf7` → merge `1304b6a`, hand-edited squash message, `Refs #214`). **The criterion is NOT met.** Its D.6 gate is FAILED (`failed_rows: ["9","25"]`, of 35 rows); **row 25 was WAIVED by maintainer authority, not cured** (PR #260 comment `5087819340`); the §12.1.1 thirteen-conjunct correction and the fence-aware structural parser are **externally unreviewed**; certification is **HELD** and strict-P3 mechanically refused; and no product relocation shipped. Design-complete closure remains a maintainer act at the declared integration barrier (RFC §12.5). **A fresh external re-adjudication is a blocking prerequisite for any #214 implementation** — `manifests/wave-1-evidence-rfc.yaml` → `re_adjudication_queue[ra-i214-implementation-blocked-on-external-readjudication]`. **Do not close.** |
+
+**Also merged in the Wave-1 window, outside the register:** PR **#262** (`3412cf5` → `35c2320`) — the
+`killpg` EPERM reaper fix and provable survivor sentinel. It closed no register issue.
+
+**Later-wave rows are untouched** — `#150`, `#207`, `#205`, `#149`, `#153`, `#206`, `#208`, `#230`,
+`#231`, `#232`, `#66` all remain exactly as the baseline records them.
+
+**Authority boundaries as reconciled.** The Wave-0 statement that release authority is maintainer-deferred
+was superseded for these specific PRs only: explicit in-session grants naming #258, #259 and #260 by
+number authorized those three merges, and nothing else. No tag, no release, no force-push, and no issue
+closure beyond `#217` / `#198` / `#228` occurred. **Certification remains HELD across the whole program;
+no strict-P3 claim exists or may be inferred from any Wave-1 merge.**

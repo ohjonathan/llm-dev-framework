@@ -540,3 +540,38 @@ nothing amended, rebased or force-updated; `--no-verify` never used; `core.hooks
 overridden; no evidence file moved; no product code, resolver or ref tooling touched; no
 provider dispatched; **no commit message added in this pass contains a closing keyword for
 #214** (checked with the detector before each commit).
+
+## Amendment 4 — PR #260 merged with row 25 WAIVED, not cured (2026-07-27, Wave-1 closeout pass)
+
+Amendments 1–3 are left unedited. Every statement in them was true when written, and Amendment 3 §2's
+"**Row 25 is STILL FAILED**" is **still true at merged `main`**. This amendment supersedes forward only,
+and exists so that a reader of this log has a path to the merge authority record rather than having to
+find it in a GitHub comment.
+
+**What happened after Amendment 3.** A second maintainer grant authorized one further advisory seat.
+`R25B-codex-verifier` ran against `3cb660a` and returned **`Request changes`**, finding **both** of the
+first seat's new P1s still open with executed counterexamples. Both were then corrected at `62b4cf7`
+(§12.1.1 ten conjuncts → thirteen; fence-aware structural parsing replacing the row-32/34 greps).
+**No seat reviewed those corrections.** The grant was consumed and no third grant exists.
+
+**PR #260 then merged with D.6 FAILED.** Squash commit `1304b6a`, head `62b4cf7`, hand-edited message
+carrying `Refs #214`, `closingIssuesReferences` = `[]`. `verify-d6-gate.sh` exits **1** at that tree,
+`failed_rows: ["9","25"]`, across 35 rows.
+
+**Row 25 disposition: `maintainer_waiver` — waived, NOT cured.** Recorded by the maintainer in PR #260
+comment [`5087819340`](https://github.com/ohjonathan/llm-dev-framework/pull/260#issuecomment-5087819340)
+(author `ohjonathan`, `2026-07-27T06:03:20Z`) before merge. It is **not** reviewer closure, **not** gate
+closure, and **not** either of the two `routes_to_closure` in `route-readiness.yaml` — it is a
+merge-authority act, so it is recorded outside the D.6 artifact, which the template gives no waiver row.
+No commit implemented it, deliberately: that would have advanced the head past `62b4cf7`, the commit the
+row-9 out-of-band exit-0 `verify-all` evidence is pinned to.
+
+**Unchanged.** `final-approval.md` and `route-readiness.yaml` are **not edited by the closeout** — row 25
+stays FAILED and the gate still exits 1. Certification stays **HELD**; `--mode strict-p3` still exits 1
+with `manifest_valid`; `externally_reviewed: false`; **#214, #246 and #126 all stay OPEN**.
+
+**New obligation.** The unreviewed corrections are now a blocking prerequisite for any #214
+*implementation*, recorded as `manifests/wave-1-evidence-rfc.yaml` →
+`re_adjudication_queue[ra-i214-implementation-blocked-on-external-readjudication]`. Full authority record
+and the six-point review scope: `docs/logs/2026-07-27_pr260-row25-second-seat-grant-shellcheck-install.md`
+§ "Amendment" and `docs/v2/handoffs/2026-07-27_wave-1-closeout-report.md` §§4–5.
