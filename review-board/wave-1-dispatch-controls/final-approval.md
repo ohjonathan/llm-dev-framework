@@ -284,7 +284,7 @@ one further run on the round-4 corrected head, recorded as run 5.
 | 2 | all closeout artifacts present, untracked | PASSED, exit 0 | moderate |
 | 3 | **committed** (`bc3cc07`) | **FAILED, `verify-all: FAILED: dispatch-timeout-fixture.sh`** | ~29.8 |
 | 4 | **committed** (`bc3cc07`) | PASSED, exit 0 | ~11.7 |
-| 5 | **committed, round-4 head** — first run in which `verify-shellcheck.sh` actually LINTS rather than soft-skipping | see the round-4 result recorded in D.4 §9d | moderate |
+| 5 | **committed, round-4 head** (`e0be3d8`) — first run in which `verify-shellcheck.sh` actually LINTS rather than soft-skipping | **PASSED, exit 0**, `verify-all: PASSED (skipped: model-routing-neuralwatt-opencode-live-probe.py)` — one skip, not two; 0 failing assertions across the suite | ~9 |
 
 Run 3's single failing assertion was `dispatch-timeout-fixture.sh` case E
 (`FAIL E helper-signal: rc=1 (want 143) survivor=YES marker=no`), caused by

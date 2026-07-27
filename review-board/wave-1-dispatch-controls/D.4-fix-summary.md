@@ -454,6 +454,13 @@ budget refusing and not something worktree-specific about B; **24d/24e** prove t
 budget still binds after the refusals, one valid dispatch consuming exactly one
 attempt and the next being refused.
 
+**Full-suite result at the round-4 head.** `bash scripts/verify-all.sh`, run LAST and
+ALONE with `LLM_DEV_VERIFY_LIVE_PROBES` unset, exits **0**:
+`verify-all: PASSED (skipped: model-routing-neuralwatt-opencode-live-probe.py)` —
+**one** skip rather than two, because `verify-shellcheck.sh` now genuinely lints
+inside the run and reports `OK (102 scripts clean at severity=warning)`. Zero failing
+assertions across the whole suite.
+
 **Repeat-run evidence for the concurrency fix.** A single pass is not evidence for
 a concurrency claim, and §9c's own neutering notes recorded an iteration passing by
 luck. Cases 20 and 21 were extracted verbatim into a focused harness and run
