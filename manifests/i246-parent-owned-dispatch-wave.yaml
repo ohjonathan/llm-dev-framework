@@ -233,6 +233,22 @@ review_rounds:
       - glm-B1-P3-2
       - glm-B1-A2-P1-1
 
+  - phase: "D.2"
+    round: 1
+    preserved_blocker_ids:
+      - codex-D2-P1-1
+      - codex-D2-P2-1
+      - codex-D2-P2-2
+      - codex-D2-P2-3
+      - glm-D2-P1-1
+      - glm-D2-P2-2
+      - glm-D2-P2-3
+      - glm-D2-P2-4
+      - glm-D2-P2-5
+      - glm-D2-P3-6
+      - glm-D2-P3-7
+      - glm-D2-P3-8
+
 fallback_evidence_mode: "provider_limited_fallback"
 
 harness_blocked_families:

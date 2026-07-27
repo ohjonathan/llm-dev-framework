@@ -1,0 +1,36 @@
+# D.5 TERMINAL wave plan — dogfooding scripts/dispatch-wave.sh on the terminal round.
+# This is where a CLEAN reconciliation must be demonstrated: D.2's ledger did not reconcile
+# because capture_id is wrapper-allocated and that fix landed after D.2 had run. If this ledger
+# does not reconcile one-to-one against the canonical inventory, #246's load-bearing acceptance
+# evidence is absent and D.6 must say so.
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: D.5
+round: 1
+reviewed_sha: e28981050db373f4752971a259569aaca1a9ad99
+parent_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+declared_execution_state: concurrent
+wave_deadline_seconds: 2400
+manifest_roster_path: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave/manifests/i246-parent-owned-dispatch-wave.yaml
+children:
+- role: verifier
+  family: codex
+  evidence_cap: direct-run
+  capture_id: i246-d5-codex-verifier
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex
+  intent_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.5-codex-verifier.prompt.md
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-codex-verifier.md
+  result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
+  mutex_scope: null
+  dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-codex && bash scripts/dispatch-family-review.sh --family codex --lens verifier --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.5-codex-verifier.prompt.md --model auto --dispatch-id i246-parent-owned-dispatch-wave-d5-codex-verifier --artifact-path review-board/i246-parent-owned-dispatch-wave/D.5-codex-verifier.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5 --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"
+- role: verifier
+  family: glm
+  evidence_cap: static-inspection
+  capture_id: i246-d5-glm-verifier
+  seat_root: /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm
+  intent_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml
+  prompt_path: review-board/i246-parent-owned-dispatch-wave/prompts/D.5-glm-verifier.prompt.md
+  artifact_path: review-board/i246-parent-owned-dispatch-wave/D.5-glm-verifier.md
+  result_path: review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml
+  mutex_scope: opencode
+  dispatch_command: cd /Users/Jonathan_Oh/Developer/wt-seat-i246-d5-glm && bash scripts/dispatch-family-review.sh --family glm --lens verifier --prompt-file review-board/i246-parent-owned-dispatch-wave/prompts/D.5-glm-verifier.prompt.md --model glm-5.2 --expected-cli opencode --dispatch-id i246-parent-owned-dispatch-wave-d5-glm-verifier --artifact-path review-board/i246-parent-owned-dispatch-wave/D.5-glm-verifier.md --intent-file review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-intent.yaml --result-file review-board/i246-parent-owned-dispatch-wave/D.5-dispatch-result.yaml --manifest manifests/i246-parent-owned-dispatch-wave.yaml --append-receipt review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml --phase D.5 --round 1 --template-id 06-review-board-verifier --template-version 1.1.0 --dispatch-batch-id "$LLM_DEV_WAVE_BATCH_ID"

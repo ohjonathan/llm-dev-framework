@@ -1,1 +1,0 @@
-{"error":{"message":"Unknown: FileSystem.open (<redacted:runtime-root>/data/opencode/log/opencode.log)"}}

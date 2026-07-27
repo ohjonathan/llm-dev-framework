@@ -1,1 +1,0 @@
-the sandbox denied FileSystem.open for the log path

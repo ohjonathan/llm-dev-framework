@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+case "$1" in
+  --version) echo "claude fixture 1.0.0"; exit 0 ;;
+  --help) echo "Usage: claude --permission-mode bypassPermissions --add-dir ."; exit 0 ;;
+esac
+echo "claude fixture" >&2
+exit 0

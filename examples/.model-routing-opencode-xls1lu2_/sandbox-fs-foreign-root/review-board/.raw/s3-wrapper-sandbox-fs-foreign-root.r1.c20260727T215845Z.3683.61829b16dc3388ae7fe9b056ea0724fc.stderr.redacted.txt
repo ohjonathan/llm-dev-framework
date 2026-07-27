@@ -1,1 +1,0 @@
-Unknown: FileSystem.open (/tmp/llm-dev-opencode-capture-foreign/data/opencode/log/opencode.log)

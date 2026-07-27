@@ -1,0 +1,3 @@
+{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "RUNNING", "tool_calls": [], "content": "planner narration"}
+{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "tool_calls": [{"name": "view_file"}]}
+{"type": "PLANNER_RESPONSE", "source": "MODEL", "status": "DONE", "content": "---\nphase: B.1\nrole: peer\nfamily: gemini\ndeliverable_id: agy-path-safety-fixture\nstatus: completed\n---\n# AGY transcript path-safety fixture\n\n## Verdict\n\nApprove\n"}
