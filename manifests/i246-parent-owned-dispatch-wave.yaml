@@ -1,0 +1,446 @@
+manifest_version: "2.1.0"
+id: i246-parent-owned-dispatch-wave
+slug: i246-parent-owned-dispatch-wave
+
+summary: >-
+  The parent-owned dispatch-wave residual of #246: make concurrent multi-model review waves
+  concurrent BY CONSTRUCTION rather than by operator convention. PR #259 (Lane B) shipped three
+  building blocks — a collision-proof per-invocation wave nonce in the dispatch wrapper,
+  scripts/verify-dispatch-wave.sh as a post-facto receipt-bound adjudicator, and cross-wave
+  batch-id uniqueness — and then honestly re-scoped the rest; its own header records that steps
+  i-iv are UNIMPLEMENTED and only step v exists. This deliverable builds steps i-iv: per-seat
+  normalized intent digests recorded before launch, a parent living OUTSIDE every external-seat
+  root that reads those intents by explicit path, one closed hash-bound parent ledger, and an
+  all-or-nothing preflight that completes before the first provider or local-probe marker. It
+  also adds the launch-all-before-await proof that nothing in the repository can currently
+  express, and replaces the F37 exact-version condition (manifest_version == "1.7.0", which
+  covers 1 of 19 supported versions) with a supported-version policy.
+  This is a NEW deliverable with a fresh lifecycle and a fresh three-round ceiling. It is NOT
+  Round 4 of wave-1-dispatch-controls, does not reopen PR #259's board, and does not rewrite or
+  relabel that board's historical evidence.
+  strict-P3 is NOT certified and cannot be certified from this evidence: the gemini/AGY family is
+  version-gated at 1.0.8 below the 1.1.1 certifying gate under the standing 2026-07-17 maintainer
+  no-upgrade ruling, and direct Gemini CLI dispatch is retired, so only two distinct non-author
+  families (codex, glm) are route-ready. Certification is HELD. #246 REMAINS OPEN.
+
+owners: ["Jonathan Oh"]
+
+deliverable_type: standard
+user_facing: false
+
+# ---------------------------------------------------------------------------
+# BASE PIN — e6f914bb80c3666e9f0211f7498766068fd3ea50
+#
+# origin/main was re-fetched at Phase 0 and was still byte-identical to the SHA the handoff
+# prompt pins; it descends from 1304b6a89a2cd24a7554a2b42de8e0a3e7058989
+# (git merge-base --is-ancestor = true). The single intervening commit is e6f914b itself
+# (PR #264, Wave 1 closeout), which touches only docs and manifests/wave-1-evidence-rfc.yaml —
+# no overlap with any #246 implementation surface. scripts/dispatch-wave.sh does not exist at
+# that base, so nothing pre-implements this work. No stale-assumption conflict.
+#
+# WORKTREE PATHS ACTUALLY USED, and why they differ from the prompt's bytes.
+# The handoff prompt names /Users/jonathanoh/Developer/workspaces/{llm-dev-framework,
+# wt-i246-parent-wave}. No `workspaces/` directory exists under /Users/Jonathan_Oh/Developer;
+# the same fictional path convention appears in every earlier lane prompt (see
+# docs/v2/handoffs/2026-07-23_wave-1-dispatch-controls-orchestrator-prompt.md), so it is a
+# convention of the prompt series rather than a fact about this filesystem. The prompt is
+# stored byte-for-byte anyway. The substantive constraints are honored exactly as written:
+#
+#   shared/root checkout (meta/control-plane ONLY; never edited, never git checkout/switch):
+#     /Users/Jonathan_Oh/Developer/llm-dev-framework
+#   dedicated slice worktree AND parent controller root (outside every seat worktree):
+#     /Users/Jonathan_Oh/Developer/wt-i246-parent-wave   [branch codex/i246-parent-owned-dispatch-wave]
+#   external seat worktrees (detached, durable, one per seat, never /private/tmp):
+#     /Users/Jonathan_Oh/Developer/wt-seat-i246-<phase>-<family>
+# ---------------------------------------------------------------------------
+references:
+  - path: "docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md"
+    relevance: >-
+      This deliverable's one-shot implementation-orchestrator handoff, stored byte-for-byte, plus
+      the transcription and worktree-path disclosures.
+  - path: "docs/specs/i246-parent-owned-dispatch-wave-spec.md"
+    relevance: "The Phase A specification and the frozen Phase C path allowlist."
+  - path: "scripts/verify-dispatch-wave.sh"
+    relevance: >-
+      PR #259's post-facto adjudicator (step v). Its header specifies steps i-iv, which this
+      deliverable implements, and records that they are UNIMPLEMENTED. Extended, never replaced.
+  - path: "examples/dispatch-wave-fixture.sh"
+    relevance: >-
+      PR #259's 34-assertion receipt-bound concurrency corpus. Must keep passing unchanged; this
+      deliverable extends coverage rather than weakening it.
+  - path: "manifests/wave-1-dispatch-controls.yaml"
+    relevance: >-
+      The predecessor lane. re_adjudication_queue[ra-246-parent-owned-wave-open] is the residual
+      this deliverable discharges. Its board and evidence are NOT reopened or relabeled.
+  - path: "docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md"
+    relevance: >-
+      The mandatory per-seat detached-worktree directive, and the "Direct input to Lane B" section
+      naming the two exits from the isolation-vs-shared-ledger conflict. This deliverable takes
+      exit (b), canonical parent normalization, and weakens no containment rule.
+  - path: "docs/v2/handoffs/2026-07-27_wave-1-closeout-report.md"
+    relevance: "§7 records #246 as the open parent-owned-wave residual after PR #259."
+  - path: "docs/v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md"
+    relevance: "Append-only tracker; carries this deliverable's #246 continuation entry."
+  - path: "templates/24-meta-orchestrator-kickoff.md"
+    relevance: >-
+      §10.5 is the handoff checklist this deliverable extends with the concurrent-wave contract
+      field required by #246 item D.
+
+authorship:
+  deliverable_author_family: "claude"
+  deliverable_author_families: ["claude"]
+  structural_orchestrator_families: ["claude"]
+
+# The concurrency/locking claim under review, declared at Phase A so the locking statements are
+# tested against the intended envelope rather than widened in prose. mode is
+# multi-writer-mutual-exclusion because the parent serializes calls to ONE constrained substrate
+# behind a bounded mutex while unrelated providers start without waiting — the exact property
+# #246 requires a mutex not to violate.
+concurrency_envelope:
+  mode: multi-writer-mutual-exclusion
+  cleanup_claims_require_executable_test: true
+  verification_commands:
+    - "bash examples/parent-owned-dispatch-wave-fixture.sh"
+    - "bash examples/dispatch-wave-fixture.sh"
+    - "bash scripts/verify-dispatch-wave.sh --ledger <parent-authored ledger> --receipts review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"
+
+scope:
+  allowed_paths:
+    # --- the canonical parent command (new) ---
+    - "scripts/dispatch-wave.sh"
+    - "scripts/llm-dev"
+    # --- the closed ledger schema (new) ---
+    - "manifest/dispatch-wave-ledger.schema.yaml"
+    # --- extended, never replaced: PR #259 coverage is additive-only ---
+    - "scripts/verify-dispatch-wave.sh"
+    - "scripts/verify-lifecycle.sh"
+    - "scripts/dispatch-family-review.sh"
+    - "scripts/verify-all.sh"
+    - "scripts/check-meta-orchestrator-handoff.sh"
+    # --- deterministic fixtures ---
+    - "examples/parent-owned-dispatch-wave-fixture.sh"
+    - "examples/parent-owned-dispatch-wave-fixtures/"
+    - "examples/parent-owned-dispatch-wave-fixtures/**"
+    - "examples/dispatch-wave-fixture.sh"
+    - "examples/dispatch-wave-fixtures/"
+    - "examples/dispatch-wave-fixtures/**"
+    - "examples/meta-orchestrator-handoff/"
+    - "examples/meta-orchestrator-handoff/**"
+    # --- doctrine + templates ---
+    - "templates/00-orchestrator-runbook.md"
+    - "templates/02-phase-dispatch-handoff.md"
+    - "templates/24-meta-orchestrator-kickoff.md"
+    - "framework.md"
+    - "playbook.md"
+    # --- the 5 measured manifests whose F37 posture changes from informational to gated ---
+    - "manifests/i205-sboxfs.yaml"
+    - "manifest/eh-2-route-attestation-pins-reratification.yaml"
+    - "manifest/eh14-advslot.yaml"
+    - "manifest/v2-wave1-C2.yaml"
+    - "manifest/v2-wave3-C3.yaml"
+    # --- this deliverable's own lifecycle surface ---
+    - "manifests/i246-parent-owned-dispatch-wave.yaml"
+    - "docs/specs/i246-parent-owned-dispatch-wave-spec.md"
+    - "docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md"
+    - "docs/v2/handoffs/2026-07-23_wave-0-issue-closure-execution-ledger.md"
+    - "docs/retros/i246-parent-owned-dispatch-wave-retro.md"
+    - "review-board/i246-parent-owned-dispatch-wave/"
+    - "review-board/i246-parent-owned-dispatch-wave/**"
+  forbidden_paths:
+    # Containment and adopter-root resolution are the invariants this deliverable is
+    # forbidden from weakening to make cross-worktree transport convenient. The parent
+    # reads sibling intents because it OWNS the worktrees, not because any boundary moved.
+    - "scripts/_lib/adopter_root.py"
+    - "scripts/_lib/run_state*"
+    - "scripts/_lib/route_trust.py"
+    - "scripts/_lib/agy-health.sh"
+    - "scripts/verify-d6-gate.sh"
+    - "scripts/verify-coverage.sh"
+    - "manifest/deliverable-manifest.schema.yaml"
+    - "manifest/lifecycle-receipt-inventory.schema.yaml"
+    - "manifest/route-attestation-profiles.yaml"
+    - "manifest/route-profile.schema.yaml"
+
+artifacts:
+  spec: "docs/specs/i246-parent-owned-dispatch-wave-spec.md"
+  family_verdict: "review-board/i246-parent-owned-dispatch-wave/<phase>-<family>-<role>.md"
+  canonical_verdict: "review-board/i246-parent-owned-dispatch-wave/<phase>-provider-limited-record.yaml"
+  fix_summary: "review-board/i246-parent-owned-dispatch-wave/D.4-fix-summary.md"
+  verification: "review-board/i246-parent-owned-dispatch-wave/D.5-<family>-verifier.md"
+  final_approval: "review-board/i246-parent-owned-dispatch-wave/final-approval.md"
+  retro: "docs/retros/i246-parent-owned-dispatch-wave-retro.md"
+
+lifecycle_receipt_inventory_path: "review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"
+
+merge_authority:
+  mode: recommendation_only
+
+model_assignments:
+  - phase: "A"
+    assignments:
+      claude: "spec-author"
+  - phase: "B.1"
+    assignments:
+      codex: "peer"
+      glm: "adversarial"
+  - phase: "D.2"
+    assignments:
+      codex: "adversarial"
+      glm: "alignment"
+  - phase: "D.5"
+    assignments:
+      codex: "verifier"
+      glm: "verifier"
+
+fallback_evidence_mode: "provider_limited_fallback"
+
+harness_blocked_families:
+  - family: "gemini"
+    provider: "google"
+    affected_phases: ["B.1", "D.2", "D.5"]
+    blockage_category: "cli_unavailable"
+    blockage_evidence_path: "review-board/i246-parent-owned-dispatch-wave/blockage-evidence/gemini-agy-version-gated.txt"
+    blockage_evidence_sha256: "59a3445fa18e1df0dd4fb7873bc43bbebdc62d3e197aaf7e769c5d341a530472"
+    first_observed: "2026-07-27T00:00:00Z"
+    retry_policy: >-
+      Not retried. The Phase 0 probe recorded AGY 1.0.8 against the >= 1.1.1 certifying gate at
+      scripts/_lib/agy-health.sh:12, so no number of retries could produce a certifying receipt.
+      The standing 2026-07-17 maintainer ruling forbids the upgrade and this deliverable's handoff
+      re-states it ("Do not upgrade it or imply certification"). A gemini CLI IS installed (0.41.1)
+      but direct Gemini CLI dispatch is retired at dispatch-family-review.sh:939-947 (exit 64,
+      gemini-cli-retired), so a present gemini binary does not make the family dispatchable.
+    fallback_route: >-
+      No substitute seat. The two route-ready non-author families (codex, glm) hold their own
+      seats; neither stands in for gemini, so the board runs at 2 of the >= 3 distinct non-author
+      families strict-P3 requires. Partial strict dispatch is fallback by definition.
+    re_adjudication_owner: "Jonathan Oh"
+    re_adjudication_ref: "ra-i246-gemini-agy-version-gate"
+
+provider_limited_review_exception:
+  scope: >-
+    The gemini/AGY certifying seat across B.1, D.2 and D.5. Two route-ready non-author families
+    (codex, glm) staff every other seat; the third distinct non-author family strict-P3 requires
+    is unavailable in every round for a structural, version-gated reason recorded at Phase 0.
+  strict_p3_roles_unsatisfied: ["peer", "alignment", "adversarial", "verifier"]
+  fallback_roles_used: ["peer", "adversarial", "alignment", "verifier"]
+  evidence_type: "product_correctness_evidence"
+  strict_p3_certified: false
+  authorization_ref: >-
+    The i246-parent-owned-dispatch-wave handoff prompt (stored byte-for-byte at
+    docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md,
+    "Provider-limited fallback path") authorizes transmission of the scoped #246 specification,
+    implementation diff, fixtures and lifecycle prompts to the repository's already configured
+    external review providers, and directs continuation through B.1/B.3, C, D.2/D.3, conditional
+    D.4, D.5, D.6 and E under provider-limited-review-exception. Executed under the standing
+    maintainer 2-family ruling of 2026-07-17.
+  caveat_text: >-
+    Strict-P3 is NOT certified for this deliverable and cannot be certified from this evidence.
+    Only two distinct non-author families (codex, glm) ever occupy seats; the gemini/AGY family is
+    version-gated at 1.0.8 below the 1.1.1 certifying gate in every round and direct Gemini CLI
+    dispatch is retired, so the >= 3-family quorum is structurally infeasible. This is
+    provider-limited fallback evidence of product correctness. It confers no certification, no
+    merge authority, no release authority and no authority to close #246. Two of three is not
+    strict-P3.
+
+# Evidence debt this deliverable KNOWINGLY creates and labels rather than cures, and the
+# historical debt it inherits. Every entry states strict_p3_certified: false by schema
+# construction (the enum admits no other value), which is exactly the "labeled
+# unknown/unattested, never retro-certified" posture #246 requires for old waves.
+historical_receipt_gaps:
+  - id: "hrg-i246-b1-manual-isolated-seats"
+    affected_phase: "B.1"
+    evidence_summary: >-
+      B.1 reviews the DESIGN before Phase C, so the parent command it reviews does not exist yet
+      and B.1 cannot dogfood it. B.1's eligible external seats are launched concurrently under the
+      existing manual isolated-seat protocol (one detached durable worktree per seat at the
+      reviewed SHA), and the round therefore carries no parent-authored wave ledger. Overlap for
+      B.1 rests on independent per-seat wrapper timestamps, which is the pre-#246 evidence
+      standard this deliverable exists to replace. Disclosed rather than papered over; D.2 and D.5
+      DO dogfood the implemented parent command and carry real parent ledgers.
+    disposition: "accepted-non-blocking-debt"
+    strict_p3_certified: false
+    owner: "Jonathan Oh"
+    closure_reason: >-
+      Structural and self-limiting: a design review cannot execute the artifact it is reviewing.
+      Closed by the D.2/D.5 dogfood evidence, not by re-running B.1.
+  - id: "hrg-i246-f37-preexisting-unattested-waves"
+    affected_phase: "D.2"
+    artifact_paths:
+      - "manifests/i205-sboxfs.yaml"
+      - "manifest/eh-2-route-attestation-pins-reratification.yaml"
+      - "manifest/eh14-advslot.yaml"
+      - "manifest/v2-wave1-C2.yaml"
+      - "manifest/v2-wave3-C3.yaml"
+    evidence_summary: >-
+      Replacing the F37 exact-version condition (manifest_version == "1.7.0") with a
+      supported-version policy changes the posture of five pre-existing manifests, measured not
+      estimated: verify-lifecycle.sh --mode strict-p3 was run across every manifest at >= 1.7.0 and
+      exactly these five emit F37-info across seven sibling phases in total. Their real dispatch
+      ordering is genuinely unknown — the receipts carry neither a dispatch_batch_id nor a
+      sequential_dispatch_caveat — so the honest disposition is to LABEL them unattested. They are
+      not retro-attested (that would fabricate ordering evidence), and they are not exempted by
+      manifest version (that would re-create the exact-version defect #246 item C exists to remove).
+    disposition: "accepted-non-blocking-debt"
+    strict_p3_certified: false
+    owner: "Jonathan Oh"
+    replay_command: >-
+      Re-dispatch the affected sibling phases through a parent-owned wave once the command exists:
+      bash scripts/dispatch-wave.sh run --manifest <manifest> --phase <phase> ... , then
+      bash scripts/verify-dispatch-wave.sh --ledger <parent ledger> --receipts <inventory>
+    closure_reason: >-
+      Closed only by re-dispatching those phases through a parent-owned wave that produces a real
+      ledger, never by editing the historical receipts. Labeling is the terminal state for this
+      debt unless and until someone chooses to spend a fresh board round on five unrelated
+      historical deliverables; #246 does not require that and this deliverable does not do it. The
+      label is honest on its own: these waves' ordering is unknown, and the tree now says so
+      mechanically instead of emitting an informational line that only fired on one literal
+      manifest version.
+
+re_adjudication_queue:
+  - id: ra-i246-gemini-agy-version-gate
+    artifact_under_judgment: review-board/i246-parent-owned-dispatch-wave/final-approval.md
+    blocked_family_ref: gemini
+    reason: >-
+      The gemini/AGY certifying seat cannot be filled in any round of this deliverable (AGY 1.0.8 <
+      the 1.1.1 certifying gate; direct Gemini CLI retired), so strict-P3's >= 3-distinct-non-author
+      -family quorum is never reached and every round rests on two families. It matters
+      particularly here: this deliverable ships the parent-owned dispatcher that GOVERNS later
+      certification waves, so the machinery that will one day certify is itself certified by
+      nothing stronger than a 2-family advisory board. Every provider_limited_fallback receipt in
+      this deliverable discloses the blockage.
+    rerun_trigger: "AGY >= 1.1.1 provisioned (genuine build, not the local #198-buggy 1.1.0)"
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Re-pin a fresh immutable target, then replay the gemini seat across all three phases through
+      the parent-owned wave: bash scripts/dispatch-wave.sh run --deliverable
+      i246-parent-owned-dispatch-wave --phase B.1 --seat gemini:adversarial ... ; repeat for D.2
+      (alignment) and D.5 (verifier), then re-run bash scripts/verify-lifecycle.sh
+      manifests/i246-parent-owned-dispatch-wave.yaml --mode strict-p3
+    status: pending
+
+  - id: ra-i246-b1-cannot-dogfood-parent-command
+    artifact_under_judgment: review-board/i246-parent-owned-dispatch-wave/B.1-provider-limited-record.yaml
+    blocked_family_ref: gemini
+    reason: >-
+      B.1 adjudicates the design of a command that does not exist when B.1 runs, so the B.1 round
+      itself cannot be proven concurrent by the mechanism under review. Tracked as evidence debt
+      against the deliverable rather than only in prose, mirroring how PR #259 queued its own
+      residual as ra-246-parent-owned-wave-open. The blocked_family_ref points at gemini because
+      the same missing third family is what keeps this evidence advisory.
+    rerun_trigger: >-
+      "A later deliverable re-reviews this design at a head where scripts/dispatch-wave.sh already
+      exists, or a maintainer accepts the structural limitation on the record"
+    owner: "Jonathan Oh"
+    priority: high
+    expected_rerun_command: >-
+      bash scripts/verify-dispatch-wave.sh --ledger review-board/i246-parent-owned-dispatch-wave/D.2-wave-ledger.yaml
+      --receipts review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml
+    status: pending
+
+# V2-I127 advisory falsification loop. The post-board pass for this deliverable is run by the
+# implementation orchestrator against its own terminal head after terminal D.5 and before D.6.
+# NO external round is dispatched by it and none is claimed. These artifacts carry
+# lifecycle_effect: none / evidence_effect: none / strict_p3_evidence: false and confer no
+# authority. Author-side falsification never counts as an external seat, family, D.5 verifier or
+# strict-P3 evidence.
+advisory_falsification:
+  post_board:
+    required: true
+    request_path: review-board/i246-parent-owned-dispatch-wave/post-board-falsification-request.md
+    adjudication_path: review-board/i246-parent-owned-dispatch-wave/post-board-falsification-adjudication.md
+
+smoke_checks:
+  - phase: "C"
+    checks:
+      - name: "#246 parent-owned dispatch-wave fixture — real child processes, deterministic markers: launch-all-before-await proven on a 3-child parent-launched wave, all-or-nothing preflight refusal before every provider/local-probe marker, post-preflight intent mutation/substitution/deletion/symlink detection, partial + crashed-parent preservation without a completed-concurrent claim, and same-substrate mutex serializing only the constrained children"
+        command: "bash examples/parent-owned-dispatch-wave-fixture.sh"
+        expect: "exit-0"
+      - name: "#246 pre-existing dispatch-wave receipt-bound concurrency fixture still passes unchanged (PR #259 coverage is extended, never weakened)"
+        command: "bash examples/dispatch-wave-fixture.sh"
+        expect: "exit-0"
+      - name: "full self-conformance suite with live probes gated off"
+        command: "bash scripts/verify-all.sh"
+        expect: "exit-0"
+  - phase: "D.5"
+    checks:
+      - name: "provider-limited fallback lifecycle verifier emits provider_limited_fallback_complete"
+        command: "bash scripts/verify-lifecycle.sh manifests/i246-parent-owned-dispatch-wave.yaml --mode provider-limited-fallback"
+        expect: "exit-0"
+
+gate_prerequisites:
+  - id: G-test-1
+    category: test
+    description: >-
+      The parent-owned dispatch-wave fixture passes at the reviewed head. It runs REAL child
+      processes with deterministic markers — it does not prove concurrency by feeding a handcrafted
+      passing ledger to the verifier. It proves launch-all-before-await on a parent-launched
+      three-child wave, an all-or-nothing preflight refusal that lands before every provider AND
+      local-probe marker, detection of intent mutation/substitution/deletion/symlink replacement
+      after preflight, that a crashed parent and a partially failed wave preserve artifacts without
+      supporting a completed-concurrent claim, that a one-seat retry cannot relabel its round, that
+      an authorized sequential exception cannot satisfy a concurrent-wave claim, and that a
+      same-substrate mutex serializes only the constrained children while an unrelated provider
+      starts without waiting.
+    verification:
+      command: "bash examples/parent-owned-dispatch-wave-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-2
+    category: test
+    description: >-
+      The pre-existing #246 dispatch-wave fixture from PR #259 passes UNCHANGED at the reviewed
+      head, proving this deliverable extended that coverage rather than replacing or weakening it.
+    verification:
+      command: "bash examples/dispatch-wave-fixture.sh"
+      expect: "exit-0"
+  - id: G-test-3
+    category: test
+    description: >-
+      The full self-conformance suite passes at the reviewed head with live probes gated off
+      (LLM_DEV_VERIFY_LIVE_PROBES unset). Necessary but NOT sufficient: no success claim for this
+      deliverable may rest on verify-all alone.
+    verification:
+      command: "bash scripts/verify-all.sh"
+      expect: "exit-0"
+  - id: G-dogfood-1
+    category: test
+    description: >-
+      LOAD-BEARING ACCEPTANCE EVIDENCE. The terminal D.5 wave was launched by the parent command
+      itself, and the parent-authored ledger reconciles one-to-one against the canonical receipt
+      inventory. This is the gate that distinguishes this deliverable from PR #259: the primitive
+      is not merely callable, it adjudicated a real board round it also launched.
+    verification:
+      command: "bash scripts/verify-dispatch-wave.sh --ledger review-board/i246-parent-owned-dispatch-wave/D.5-wave-ledger.yaml --receipts review-board/i246-parent-owned-dispatch-wave/lifecycle-receipts.yaml"
+      expect: "exit-0"
+  - id: G-handoff-1
+    category: test
+    description: >-
+      The stored handoff prompt satisfies the Template 24 §10.5 checklist, including the
+      concurrent-wave contract field this deliverable adds: a handoff must carry the explicit
+      start-all-before-awaiting instruction, enumerate the fan-out phases and the fan-in
+      boundaries, name any substrate mutex and bound its scope, and forbid ordinary sequential
+      execution without fresh authorization. A handoff saying only "dispatch all three" must fail.
+    verification:
+      command: "bash scripts/check-meta-orchestrator-handoff.sh docs/v2/handoffs/2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md"
+      expect: "exit-0"
+  - id: G-scope-1
+    category: scope
+    description: >-
+      The cumulative delta touches only paths in scope.allowed_paths and no path in
+      scope.forbidden_paths. In particular scripts/_lib/adopter_root.py is UNTOUCHED: the parent
+      reads sibling per-seat intents because it owns the worktrees and runs outside all of them,
+      not because any containment or adopter-root boundary was relaxed. No run-state, receipt-
+      schema, trust-tier, route-attestation, certification-semantics or manifest-schema change.
+    verification:
+      command: "test -z \"$(git diff --name-only e6f914bb80c3666e9f0211f7498766068fd3ea50 HEAD -- scripts/_lib/adopter_root.py manifest/deliverable-manifest.schema.yaml scripts/verify-d6-gate.sh scripts/_lib/route_trust.py scripts/_lib/agy-health.sh)\""
+      expect: "exit-0"
+  - id: G-cardinality-1
+    category: cardinality
+    description: >-
+      Family remains the sole strict-P3 cardinality axis and the author family is excluded. The
+      parent-owned wave allocates the batch id and the seats attest it, but neither the ledger, the
+      route, nor any declared capability can promote trust or add a countable family. Two of three
+      is not strict-P3 and this deliverable does not claim it is.
+    verification:
+      command: "bash scripts/verify-lifecycle.sh manifests/i246-parent-owned-dispatch-wave.yaml --mode provider-limited-fallback"
+      expect: "exit-0"

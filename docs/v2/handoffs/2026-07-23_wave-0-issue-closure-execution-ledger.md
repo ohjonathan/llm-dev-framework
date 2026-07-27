@@ -182,3 +182,74 @@ was superseded for these specific PRs only: explicit in-session grants naming #2
 number authorized those three merges, and nothing else. No tag, no release, no force-push, and no issue
 closure beyond `#217` / `#198` / `#228` occurred. **Certification remains HELD across the whole program;
 no strict-P3 claim exists or may be inferred from any Wave-1 merge.**
+
+---
+
+## #246 continuation — `i246-parent-owned-dispatch-wave` (2026-07-27, append-only)
+
+Opened by the implementation orchestrator for the parent-owned dispatch-wave residual named OPEN in the
+Wave-1 reconciliation row for `#246` above, and queued mechanically as
+`manifests/wave-1-dispatch-controls.yaml` → `re_adjudication_queue[ra-246-parent-owned-wave-open]`.
+
+**This entry appends. It rewrites no baseline, no register row, and no prior reconciliation.** The row for
+`#246` above stays exactly as the Wave-1 closeout recorded it: OPEN, do not close.
+
+| Field | Value |
+|---|---|
+| `deliverable_id` | `i246-parent-owned-dispatch-wave` |
+| Manifest | [`manifests/i246-parent-owned-dispatch-wave.yaml`](../../../manifests/i246-parent-owned-dispatch-wave.yaml) |
+| Handoff prompt (byte-for-byte) | [`2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md`](2026-07-27_i246-parent-owned-dispatch-wave-orchestrator-prompt.md) |
+| Base pin | `e6f914bb80c3666e9f0211f7498766068fd3ea50` — re-fetched at Phase 0, unchanged from the SHA the handoff pins, descends from `1304b6a` |
+| Branch | `codex/i246-parent-owned-dispatch-wave` |
+| Lifecycle | **NEW deliverable.** Fresh lifecycle, fresh three-round ceiling. **Not** Round 4 of `wave-1-dispatch-controls`; PR #259's board is not reopened and its evidence is not relabeled. |
+| Round budget | 3 external lifecycle rounds maximum. There is no Round 4. |
+| Lifecycle mode | **provider-limited fallback**, determined by a Phase 0 route probe, not assumed |
+| Certification | **HELD — not claimed.** Two of three is not strict-P3. |
+
+**Scope: the four properties PR #259 did not ship.** Per-seat normalized intent digests recorded before
+launch; a parent living outside every external-seat root that reads those intents by explicit path; one
+closed hash-bound parent ledger; and an all-or-nothing preflight completing before the first provider or
+local-probe marker. `scripts/verify-dispatch-wave.sh`'s own header specifies these as steps i–iv and
+states that only step v exists. This deliverable also adds the launch-all-before-await proof — the
+property nothing in the repository can currently express — and replaces the F37 exact-version condition
+(`manifest_version == "1.7.0"`, which covers 1 of the 19 versions the schema enum admits) with a
+supported-version policy.
+
+**Phase 0 route probe, recorded rather than inferred.** Evidence:
+`review-board/i246-parent-owned-dispatch-wave/blockage-evidence/gemini-agy-version-gated.txt`
+(sha256 `59a3445fa18e1df0dd4fb7873bc43bbebdc62d3e197aaf7e769c5d341a530472`).
+
+| Family | State | Basis |
+|---|---|---|
+| `codex` | route-ready | `codex-cli 0.144.6` |
+| `glm` (via `opencode`) | route-ready | `opencode 1.18.4` |
+| `gemini` | **blocked** | AGY `1.0.8` < the `1.1.1` certifying gate (`scripts/_lib/agy-health.sh:12`) under the standing 2026-07-17 no-upgrade ruling. A `gemini` CLI *is* installed (`0.41.1`), but direct Gemini CLI dispatch is **retired** (`scripts/dispatch-family-review.sh:939-947`, exit 64 `gemini-cli-retired`), so a present binary does not make the family dispatchable. |
+| `claude` | excluded | author family — never counted as a review/verifier seat |
+
+**2 eligible distinct non-author families against the ≥3 strict-P3 requires.** Partial strict dispatch is
+fallback by definition, so the deliverable runs under `provider-limited-review-exception` with
+`strict_p3_certified: false`. AGY is not upgraded and its version gate is not bypassed.
+
+**Measured, not estimated — the F37 version-gate blast radius.** `verify-lifecycle.sh --mode strict-p3`
+was run across every manifest at `manifest_version >= 1.7.0`. Exactly **five** manifests, **seven**
+sibling phases, change posture from informational to gated: `manifests/i205-sboxfs.yaml`,
+`manifest/eh-2-route-attestation-pins-reratification.yaml`, `manifest/eh14-advslot.yaml`,
+`manifest/v2-wave1-C2.yaml`, `manifest/v2-wave3-C3.yaml`. Their real dispatch ordering is genuinely
+unknown — the receipts carry neither a `dispatch_batch_id` nor a `sequential_dispatch_caveat` — so they
+are **labeled** unattested via `historical_receipt_gaps`, whose schema locks
+`strict_p3_certified: false`. They are **not** retro-attested (that would fabricate ordering evidence for
+waves whose ordering nobody knows) and **not** exempted by manifest version (that would re-create the
+exact-version defect the fix exists to remove).
+
+**Worktree paths.** The handoff prompt names a `/Users/jonathanoh/Developer/workspaces/…` tree that does
+not exist on this machine; the same convention appears in every earlier lane prompt. The prompt is stored
+byte-for-byte and the paths actually used follow repo convention: shared/root control-plane checkout
+`/Users/Jonathan_Oh/Developer/llm-dev-framework` (never edited, never `git checkout`/`switch`), dedicated
+slice worktree and parent controller root `/Users/Jonathan_Oh/Developer/wt-i246-parent-wave`, external
+seat worktrees `/Users/Jonathan_Oh/Developer/wt-seat-i246-<phase>-<family>` (detached, durable, never
+`/private/tmp`).
+
+**What this entry does not do.** It closes no issue, certifies nothing, and confers no merge, release or
+closure authority. `#246` remains **OPEN** and may not be closed by this deliverable; merge and closure
+require a later explicit maintainer grant for an exact reviewed head. No automatic closing keyword will
+appear in the PR body.

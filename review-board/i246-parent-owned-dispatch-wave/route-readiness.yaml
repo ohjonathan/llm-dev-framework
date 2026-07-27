@@ -1,0 +1,158 @@
+# i246-parent-owned-dispatch-wave — board-level route readiness and blocker state.
+#
+# Written at PHASE 0 from a live probe, before any dispatch. The per-phase reviewed SHAs,
+# verdicts and board_outcome below are DECLARED-PENDING at Phase 0 and are filled in as each
+# round completes; nothing here asserts a completed round that has not run. Mirrors the
+# Lane A / Lane B / i87-lean / i125-eh15c advisory-board precedents.
+deliverable_id: i246-parent-owned-dispatch-wave
+lane: "#246 continuation — parent-owned dispatch wave"
+issues: ["#246"]
+base_sha: e6f914bb80c3666e9f0211f7498766068fd3ea50
+branch: codex/i246-parent-owned-dispatch-wave
+
+# Fresh lifecycle. NOT Round 4 of wave-1-dispatch-controls.
+predecessor:
+  deliverable_id: wave-1-dispatch-controls
+  merged_pr: 259
+  merge_commit: a507cbb
+  residual_queue_item: ra-246-parent-owned-wave-open
+  relationship: >-
+    New deliverable discharging that lane's recorded residual. PR #259's board is NOT reopened,
+    its three spent rounds are NOT extended, and its evidence is NOT rewritten or relabeled.
+round_budget:
+  external_lifecycle_rounds_max: 3
+  round_4_exists: false
+
+# ---------------------------------------------------------------------------
+# PHASE 0 ROUTE PROBE — probe only. No install, no upgrade, no authentication,
+# no pinning of another provider's model.
+# Evidence: blockage-evidence/gemini-agy-version-gated.txt
+#   sha256 59a3445fa18e1df0dd4fb7873bc43bbebdc62d3e197aaf7e769c5d341a530472
+# ---------------------------------------------------------------------------
+probe:
+  performed_at: "2026-07-27T00:00:00Z"
+  performed_from: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+  evidence_path: review-board/i246-parent-owned-dispatch-wave/blockage-evidence/gemini-agy-version-gated.txt
+  evidence_sha256: "59a3445fa18e1df0dd4fb7873bc43bbebdc62d3e197aaf7e769c5d341a530472"
+
+author_family: claude           # excluded from every countable seat, in every round
+
+quorum:
+  required: 3
+  achieved_max: 2
+  status: structurally_infeasible
+
+strict_p3_certified: false      # HELD — quorum structurally infeasible
+board_outcome: PENDING          # set at terminal D.5; HELD is the expected terminal value
+strict_p3_review_complete_emitted: false
+lifecycle_mode: provider_limited_fallback
+
+families:
+  - family: codex
+    provider: codex / OpenAI
+    cli: codex-cli 0.144.6
+    route_state: route_ready
+    planned_seats: [B.1 peer, D.2 adversarial, D.5 verifier]
+    countable_certifying_seat: false   # no seat is certifying while the quorum is unreachable
+    evidence_cap: direct-run
+
+  - family: glm
+    provider: neuralwatt (openai-compatible wire) via opencode 1.18.4
+    route_state: route_ready
+    planned_seats: [B.1 adversarial, D.2 alignment, D.5 verifier]
+    countable_certifying_seat: false
+    evidence_cap: static-inspection
+    substrate_mutex: >-
+      GLM/OpenCode is the constrained substrate in this composition. The parent-owned wave takes a
+      bounded per-substrate mutex INSIDE the child, after launch, so a second GLM child would wait
+      while the unrelated codex child starts immediately. With one GLM seat per wave the mutex is
+      never contended in practice; the fixture proves the property directly rather than relying on
+      that.
+
+  - family: gemini
+    provider: google
+    cli_installed: "gemini 0.41.1"
+    execution_substrate_required: agy
+    agy_version_observed: "1.0.8"
+    agy_certifying_gate: "1.1.1"      # scripts/_lib/agy-health.sh:12
+    route_state: blocked
+    blockage_category: cli_unavailable
+    planned_seats: []
+    countable_certifying_seat: false
+    why_a_present_cli_does_not_help: >-
+      Direct Gemini CLI dispatch is RETIRED (scripts/dispatch-family-review.sh:939-947 refuses with
+      exit 64 / gemini-cli-retired). The gemini family can only reach a provider through AGY, and
+      AGY is 1.0.8 against a >= 1.1.1 certifying gate. So the installed gemini 0.41.1 binary is
+      irrelevant to family eligibility.
+    not_retried_because: >-
+      No number of retries changes a version gate. The standing 2026-07-17 maintainer ruling forbids
+      upgrading AGY, this deliverable's handoff re-states it, and the highest AGY on disk otherwise
+      is the #198-buggy 1.1.0 — not a valid >= 1.1.1 build.
+    re_adjudication_ref: ra-i246-gemini-agy-version-gate
+
+  - family: claude
+    provider: anthropic
+    route_state: route_ready
+    planned_seats: []
+    countable_certifying_seat: false
+    excluded_reason: >-
+      Author family. It authors the specification, the implementation and the author-side
+      falsification pass, and is the structural orchestrator. It is never counted as a review seat,
+      a verifier seat, a family toward cardinality, or strict-P3 evidence — in any round.
+
+# ---------------------------------------------------------------------------
+# BLOCKER STATE
+# ---------------------------------------------------------------------------
+blockers:
+  - id: quorum-below-strict-p3
+    severity: certification-blocking
+    state: open
+    summary: >-
+      2 of the >= 3 distinct non-author families strict-P3 requires. Structural, not transient.
+    consequence: >-
+      strict-P3 cannot be certified from this board's evidence. The board may support a
+      product-correctness recommendation and nothing more. Two of three is not strict-P3.
+    routes_to_closure:
+      - "Provision a genuine AGY >= 1.1.1 build and replay the gemini seat across B.1, D.2 and D.5 against a freshly pinned target (ra-i246-gemini-agy-version-gate)."
+      - "A maintainer decision to change the quorum rule itself — out of scope for this deliverable, which must not alter strict-P3 family cardinality."
+
+  - id: b1-cannot-dogfood-the-command-it-reviews
+    severity: evidence-limitation
+    state: open-by-construction
+    summary: >-
+      B.1 adjudicates the DESIGN of scripts/dispatch-wave.sh before Phase C writes it, so the B.1
+      round itself cannot be launched by the parent command and carries no parent ledger. B.1's
+      overlap rests on independent per-seat wrapper timestamps — the pre-#246 evidence standard
+      this deliverable exists to replace.
+    consequence: >-
+      One of three rounds is proven concurrent by the old standard. D.2 and D.5 DO dogfood the
+      implemented command and carry real parent-authored ledgers reconciled against the receipt
+      inventory, which is where the load-bearing acceptance evidence lives.
+    routes_to_closure:
+      - "Accept on the record as a structural limitation of reviewing a design before it exists."
+      - "A later deliverable re-reviews this design at a head where scripts/dispatch-wave.sh already exists (ra-i246-b1-cannot-dogfood-parent-command)."
+
+# ---------------------------------------------------------------------------
+# Per-round reviewed targets. Each is pinned fresh and immutable at round start.
+# ---------------------------------------------------------------------------
+reviewed_shas:
+  b1: PENDING
+  d2: PENDING
+  d5: PENDING
+final_reviewed_sha: PENDING
+
+per_seat_worktree_isolation:
+  mandatory: true
+  directive: "maintainer, 2026-07-25"
+  protocol_path: docs/v2/handoffs/2026-07-25_per-seat-worktree-isolation-protocol.md
+  seat_worktree_pattern: /Users/Jonathan_Oh/Developer/wt-seat-i246-<phase>-<family>
+  detached: true
+  durable_not_tmp: true          # /private/tmp reaped all five Wave-1 worktrees on 2026-07-24
+  two_concurrent_seats_per_worktree: forbidden
+  parent_controller_root: /Users/Jonathan_Oh/Developer/wt-i246-parent-wave
+  parent_root_is_outside_every_seat_root: true
+
+what_this_file_does_not_do: >-
+  It certifies nothing, closes nothing, and confers no merge, release or issue-closure authority.
+  It does not make #246 closable. It records the route state the board actually observed at Phase 0
+  and the blockers that state creates.

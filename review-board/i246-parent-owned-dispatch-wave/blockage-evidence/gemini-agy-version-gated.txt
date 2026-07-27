@@ -1,0 +1,42 @@
+# Phase 0 provider route probe — deliverable i246-parent-owned-dispatch-wave
+# Captured at reviewed base e6f914bb80c3666e9f0211f7498766068fd3ea50
+# Probe only: no install, no upgrade, no authentication, no model pinning.
+
+## Certifying gate (scripts/_lib/agy-health.sh:12)
+12:AGY_PRINT_FILE_REFERENCE_MIN_VERSION='1.1.1'
+
+## Installed AGY version
+$ command -v agy
+/Users/Jonathan_Oh/.local/bin/agy
+$ agy --version
+1.0.8
+
+## Verdict: 1.0.8 < 1.1.1 -> gemini family cannot produce a certifying receipt.
+## The standing 2026-07-17 maintainer no-upgrade ruling forbids upgrading AGY.
+
+## Direct Gemini CLI is RETIRED as a substrate (dispatch-family-review.sh:939-947)
+## so a present gemini CLI does not make the gemini family dispatchable:
+    gemini:gemini)
+      cat >&2 <<EOF
+dispatch-family-review: refusing — gemini-cli-retired
+    Direct Gemini CLI dispatch is retired. Use expected_cli: agy for
+    Google-family work; when AGY is unavailable the wrapper halts with
+    an AGY health class instead of falling back.
+EOF
+      exit 64
+      ;;
+$ gemini --version
+0.41.1
+
+## Route-ready non-author families actually available
+$ codex --version
+codex-cli 0.144.6
+$ opencode --version
+1.18.4
+
+## Author family (excluded from review/verifier seats): claude
+$ command -v claude
+/Users/Jonathan_Oh/.local/bin/claude
+
+## RESULT: 2 eligible distinct non-author families (codex, glm-via-opencode).
+## strict-P3 requires >= 3. Lifecycle mode = provider-limited fallback.
