@@ -2188,6 +2188,35 @@ else
 fi
 echo
 
+# V2-I246 (#246): the PARENT-OWNED wave — the part PR #259 explicitly did not ship. Its own header
+# records "Steps i-iv are UNIMPLEMENTED. Only step v exists today."
+#
+# This corpus RUNS REAL CHILD PROCESSES IN REAL GIT WORKTREES, which is a requirement rather than
+# a preference: a handcrafted ledger asserting launch-all-before-await is exactly the
+# self-declaration #246 exists to remove. Its central pair is a real 3-child parent-launched wave
+# that PASSES, alongside a parent that awaits child 0 before launching the rest and therefore
+# DEADLOCKS on the release barrier — the shape B.1's codex peer seat proved a timestamp comparison
+# cannot detect, since a parent may poll A while in flight, launch B before A ends, and satisfy
+# every timestamp conjunct.
+#
+# Also asserted: all-or-nothing preflight refusal landing before every provider AND local-probe
+# marker; post-seal intent mutation / substitution / deletion / symlink replacement / prompt swap;
+# a substrate mutex that serializes only the constrained children while an unrelated provider
+# starts without waiting; partial and parent-interrupted staying distinct from concurrent; the
+# erasure attack (drop the failed child from BOTH lists, relabel concurrent) refused; single-child
+# and empty waves refused with correct diagnostics rather than as clock artifacts; absent
+# exit_status / await_started_at / barrier record each refused instead of read as agreement;
+# retry_of self-reference and dangling references refused; legacy ledgers still readable and
+# explicitly scoped as NOT proving launch-all-before-await; and every fixture seam refused outside
+# --test-mode so none becomes a silent production escape hatch.
+echo "::: parent-owned-dispatch-wave-fixture.sh (V2-I246 parent-owned) :::"
+if bash "$bundle/examples/parent-owned-dispatch-wave-fixture.sh"; then
+  :
+else
+  failed+=("parent-owned-dispatch-wave-fixture.sh")
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

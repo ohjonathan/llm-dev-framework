@@ -478,12 +478,28 @@ for i, c in enumerate(kids):
             bad("wave-prompt-path-invalid", f"children[{i}]: prompt missing or symlinked after seal: {pp}")
         elif sha256_file_raw(pp) != c.get("prompt_sha256"):
             bad("wave-prompt-digest-mismatch", f"children[{i}]: prompt bytes changed after seal: {pp}")
-    # Ephemeral seat roots. /private/tmp reaped all five Wave-1 worktrees mid-cycle on 2026-07-24.
-    for eph in ("/private/tmp/", "/tmp/", "/private/var/folders/"):
-        if real(ip).startswith(eph):
-            bad("wave-seat-root-ephemeral",
-                f"children[{i}]: seat root is under {eph} — durable paths only; the OS reaped five Wave-1 worktrees mid-cycle")
-            break
+    # EPHEMERAL SEAT ROOTS. /private/tmp reaped all five Wave-1 worktrees mid-cycle on
+    # 2026-07-24, and that reaping is the probable cause of a lane agent stall — hence isolation
+    # protocol item 4, "durable paths only".
+    #
+    # Exempted ONLY under --test-mode, because a deterministic fixture legitimately builds its
+    # worktrees in mktemp space (on macOS that resolves to /private/var/folders/...). The guard
+    # itself is not relaxed: a production wave pointed at ephemeral storage is still refused, and
+    # the test-mode path says so out loud rather than passing silently.
+    if os.environ.get("TEST_MODE") != "1":
+        for eph in ("/private/tmp/", "/tmp/", "/private/var/folders/", "/var/folders/"):
+            if real(ip).startswith(eph):
+                bad("wave-seat-root-ephemeral",
+                    f"children[{i}]: seat root is under {eph} — durable paths only; the OS reaped "
+                    f"five Wave-1 worktrees mid-cycle on 2026-07-24 and that reaping probably "
+                    f"stalled a lane agent")
+                break
+    else:
+        for eph in ("/private/tmp/", "/tmp/", "/private/var/folders/", "/var/folders/"):
+            if real(ip).startswith(eph):
+                print(f"dispatch-wave: WARNING [test-mode] children[{i}] seat root is ephemeral "
+                      f"({eph}); permitted for fixtures only, refused in production", file=sys.stderr)
+                break
 
 # (7) MANIFEST ROSTER RECONCILIATION (B.1 glm-P2-5: erasure is cheaper than fabrication).
 roster_path = (doc.get("manifest_roster_path") or "").strip()
