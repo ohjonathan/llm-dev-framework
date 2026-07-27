@@ -218,6 +218,70 @@ re_adjudication_queue:
       is NOT the check — use the self-contained one-liner recorded in that file.
     status: pending
 
+  # ADDED 2026-07-27 by the Wave-1 closeout pass (PR #260 merged at 1304b6a with D.6 row 25
+  # FAILED and WAIVED by maintainer authority). This item is ADDITIVE and STRICTER: it removes
+  # no obligation and closes nothing. It exists because the corrections that answered the
+  # second authorized seat's two P1s were never read by any external seat, and the design
+  # merge must not be mistaken for permission to implement on top of them.
+  - id: ra-i214-implementation-blocked-on-external-readjudication
+    artifact_under_judgment: docs/v2/i214-evidence-location-rfc.md
+    blocked_family_ref: gemini
+    reason: >-
+      BLOCKING PREREQUISITE FOR ANY #214 IMPLEMENTATION WORK. #214 implementation may not begin
+      until a FRESHLY PINNED EXTERNAL REVIEW of the final post-board corrections is on the
+      record. Two maintainer-granted advisory seats ran and BOTH returned `Request changes`:
+      R25-codex-verifier (target 02c3540) ruled the original A12 blocker superseded and raised
+      two new P1s; R25B-codex-verifier (target 3cb660a) found BOTH still open, with constructed
+      and executed counterexamples. Both P1s were then corrected at 62b4cf7 — and NO SEAT
+      REVIEWED THOSE CORRECTIONS. The second grant authorized one seat, it was consumed,
+      further_round_authorized was false, and no third grant exists. D.6 row 25 was WAIVED by
+      maintainer authority (PR #260 comment 5087819340, author ohjonathan, 2026-07-27T06:03:20Z,
+      waived head 62b4cf7, merge 1304b6a) — WAIVED, NOT CURED. The waiver permitted integration
+      of a design-only lane; it did not establish external correctness, did not close the
+      blocker, and is not one of the two routes_to_closure recorded in route-readiness.yaml.
+      externally_reviewed: false.
+      THE TWO UNREVIEWED ARTEFACTS ARE: (a) the THIRTEEN-CONJUNCT RFC §12.1.1 removal-gate
+      predicate, grown from ten conjuncts to thirteen by AD11 (the gate enumerates the corpus
+      for deliverable_id from the removal commit's parent tree and requires set equality with
+      receipt_source[] plus a blob-oid match), AD12 (one {condition, result, proof} record per
+      A1-A12 with accepted/errors[] recomputed rather than trusted) and AD13 (each result
+      carries a proof the gate re-derives); and (b) the FENCE-AWARE STRUCTURAL MARKDOWN PARSING
+      that replaced the substring greps behind final-approval rows 32 and 34.
+      THE REVIEW MUST EXAMINE AT LEAST: (1) all thirteen conjuncts of §12.1.1, individually and
+      not as a set; (2) whether ANY conjunct is SEMANTICALLY WEAKER than the property it claims
+      to enforce; (3) the fence-aware structural parsing that replaced the row-32/34 grep
+      checks; (4) malformed, duplicated, reordered, fenced, indented and prose-lookalike inputs;
+      (5) NON-VACUITY CONTROLS proving the parser still ACCEPTS the intended valid structure —
+      a parser that refuses everything is not a fix; (6) consistency between the RFC, the D.6
+      gate table, this manifest's gate_prerequisites, and the implementation handoff.
+      THE DISTINCTION, STATED PRECISELY: semantic strength is NOT MECHANICALLY PROVABLE FROM
+      PROSE ALONE — an insertion can weaken an invariant without deleting a byte, which is
+      exactly what the second seat demonstrated with executed counterexamples. The review is
+      therefore JUDGMENT-BEARING. That does not make review impossible; it means the maintainer
+      waiver DID NOT SUBSTITUTE FOR IT. The local AD13 non-vacuity harness (6 flips of 6, 8 of 8
+      cases, both legitimate artifacts still admitted, MUT-E through MUT-J all refused) is
+      EVIDENCE, NOT REVIEW.
+      This item is distinct from ra-a12-rev4-unreviewed, which covers the revision-4 A12
+      retraction that two advisory seats did read. This one covers the LATER §0.7/§0.8
+      corrections that no seat has read at all, and it gates IMPLEMENTATION rather than
+      certification.
+    rerun_trigger: >-
+      A maintainer pins a FRESH immutable target carrying the §0.8 corrections and authorizes an
+      external non-author seat to review them against the six-point scope above. Until that
+      verdict is on the record, #214 IMPLEMENTATION MAY NOT START. A certifying review
+      additionally requires the third route-ready non-author family that
+      ra-gemini-agy-version-gate covers, which is why that family is the blocked_family_ref here.
+    owner: "Jonathan Oh"
+    priority: blocking
+    expected_rerun_command: >-
+      Cut a fresh immutable SHA carrying RFC §12.1.1 AD1-AD13 and the fence-aware structural
+      parser, write a new dispatch intent against it with strict_p3_claim false, dispatch one or
+      more external non-author seats scoped to the six-point review above, then re-run
+      bash scripts/verify-re-adjudication.sh manifests/wave-1-evidence-rfc.yaml and
+      bash scripts/verify-lifecycle.sh manifests/wave-1-evidence-rfc.yaml --mode provider-limited-fallback.
+      Do NOT relabel the seat as Round 4 of the closed D.5 board.
+    status: pending
+
 # historical_receipt_gaps: RETIRED — deliberately absent, and this note replaces it.
 #
 # An earlier revision of this manifest carried
@@ -272,6 +336,17 @@ gate_prerequisites:
   # route-readiness.yaml `base_sha`, which every board prompt cites and which is not edited.
   # The same re-pin is applied to final-approval.md rows 1 and 24 (row 31 requires row 1 to
   # carry this command VERBATIM, so the two move together or the reconciliation row fails).
+  #
+  # DISCLOSURE 2026-07-27 (Wave-1 closeout pass) — G-scope-1 IS A TARGET-PINNED HISTORICAL
+  # ASSERTION, NOT A FLOATING ONE. It states a property of PR #260's delta and was satisfied at
+  # the REVIEWED HEAD 62b4cf7, which merged as 1304b6a. It does NOT hold at heads that carry
+  # work outside lane D — including the Wave-1 closeout head, whose control-plane paths
+  # (docs/logs/2026-07-24_*, docs/logs/2026-07-27_*, docs/v2/handoffs/*) lie outside this lane
+  # by construction. THE EXCLUDED-PATH SET IS DELIBERATELY NOT EXTENDED TO COVER THEM. Widening
+  # the exclusions so the command keeps exiting 0 on a later head would be exactly the quiet
+  # gate-relaxation this comment block exists to prevent, and it would make the row unfalsifiable.
+  # To reproduce the row as declared, evaluate it against 62b4cf7 (or 1304b6a's tree), not
+  # against a later main. Recorded in docs/v2/handoffs/2026-07-27_wave-1-closeout-report.md §6.
   - id: G-scope-1
     category: scope
     description: "Design-only discipline holds across the whole lane: the cumulative delta from the integration base SHA (origin/main at 35c2320, merged into this branch) touches only the RFC document, this manifest, the board evidence directory, the Phase-E retro and this lane's Ontos closeout log. No product code, no resolver, no ref tooling, no verifier, no receipt schema, no shared tracker, and no evidence file outside this lane's own board directory."
