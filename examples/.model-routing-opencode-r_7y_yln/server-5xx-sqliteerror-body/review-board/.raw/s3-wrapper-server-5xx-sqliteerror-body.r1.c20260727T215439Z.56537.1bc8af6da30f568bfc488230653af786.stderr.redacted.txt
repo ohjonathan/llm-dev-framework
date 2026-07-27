@@ -1,1 +1,0 @@
-500 internal error from upstream: SQLiteError: database is locked

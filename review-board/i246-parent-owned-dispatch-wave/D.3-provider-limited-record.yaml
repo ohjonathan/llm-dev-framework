@@ -1,0 +1,269 @@
+# =============================================================================
+# PROVIDER-LIMITED REVIEW EXCEPTION — STRICT-P3 IS **NOT** CERTIFIED
+#
+# Advisory board. Two distinct non-author families (codex, glm) only. gemini/AGY was version-gated
+# at 1.0.8 below the 1.1.1 certifying gate and direct Gemini CLI dispatch is retired, so the
+# strict-P3 >= 3-distinct-non-author-family quorum was structurally unreachable.
+#
+# TWO OF THREE IS NOT STRICT-P3. This record confers no certification, no merge authority, no
+# release authority, and no authority to close #246.
+# =============================================================================
+manifest_version: "2.1.0"
+deliverable_id: i246-parent-owned-dispatch-wave
+phase: D.3
+consolidates_phase: D.2
+round: 2                       # lifecycle ordinal; the per-seat dispatch round was 1
+date: "2026-07-27"
+
+fallback_evidence_mode: provider_limited_fallback
+strict_p3_certified: false
+strict_p3_capable_evidence: false
+evidence_type: product_correctness_evidence
+merge_authority: maintainer_deferred
+board_outcome: REQUEST_CHANGES
+
+reviewed_sha: 57bf517c7447c96924a7106e1f953df2ea6b96d3
+base_sha: e6f914bb80c3666e9f0211f7498766068fd3ea50
+reviewed_input: review-board/i246-parent-owned-dispatch-wave/reviewed-input-d2-8415f820ac6af17cf25710bee3aa03828fe70342.diff
+reviewed_input_sha256: "37c154b14316bc599a5ce7ab62ac7b79df380e3d9d65d4d064613d20c9cc6c26"
+
+author_family: claude
+quorum: {required: 3, achieved: 2, status: structurally_infeasible}
+
+# ---------------------------------------------------------------------------
+# THIS ROUND DOGFOODED THE PARENT COMMAND. That was the point, and it worked in the sense that
+# matters: the command found defects in itself that neither the design review nor the fixtures
+# could have found.
+# ---------------------------------------------------------------------------
+dogfood:
+  launched_by: scripts/dispatch-wave.sh
+  subcommands_exercised: [seal, preflight, launch, finalize]
+  parent_ledger: review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-ledger.yaml
+  plans:
+    - review-board/i246-parent-owned-dispatch-wave/waves/D.2-wave-plan.yaml
+    - review-board/i246-parent-owned-dispatch-wave/waves/D.2-glm-retry-plan.yaml
+  waves_recorded: 2
+  barrier_enforced_every_attempt: true
+  children_blocked_at_release: "2/2 on the concurrent wave, 1/1 on the retry — on every attempt"
+
+  defects_found_BY_dogfooding:
+    - id: no-production-child-path
+      summary: >-
+        dispatch-wave.sh had NO production path for invoking a child — only the fixture-only
+        LLM_DEV_WAVE_CHILD_CMD seam — so a real wave could not call dispatch-family-review.sh and
+        fell through to "no child command configured", exit 95.
+      fix: >-
+        Per-child `dispatch_command`, part of the SEALED document because it is the input that
+        actually spends provider budget.
+    - id: batch-id-allocated-after-the-children-ran
+      summary: >-
+        The batch id was allocated at FINALIZE, but children execute during LAUNCH. No child ever
+        received the parent-allocated id; each fell back to the wrapper's per-invocation auto nonce,
+        so the parent-allocated / child-attested binding the two-phase design rests on was absent.
+      fix: >-
+        Allocated at SEAL, derived from wave_seal, exported to children before launch. Adding it to
+        the sealed document broke 26 fixture assertions at once — correctly, since it is DERIVED from
+        the seal and had to be excluded from the seal probe.
+    - id: capture-id-is-wrapper-allocated
+      summary: >-
+        THE RECONCILIATION FOUND THIS ITSELF. Running verify-dispatch-wave.sh against the real D.2
+        ledger and the canonical inventory refused every capture: the parent recorded the capture_id
+        from its own PLAN, but capture_id is minted by the WRAPPER at dispatch time. A
+        parent-invented capture id can never reconcile, so the wave was unverifiable however honest.
+      fix: >-
+        Finalize adopts the child's actual capture id from the wrapper-written result, keeping the
+        planned value as planned_capture_id. This also moves the design in the right direction: the
+        id becomes child-minted and parent-recorded, so reconciliation binds two independently
+        written artifacts instead of one document agreeing with itself.
+    - id: seat-relative-paths-resolved-against-the-wrong-base
+      summary: >-
+        artifact_path and result_path are SEAT-RELATIVE but finalize resolved them against
+        dirname(intent_path), which is already inside the board dir — every join doubled the prefix
+        and silently missed.
+      fix: "The sealed child now carries an absolute seat_root."
+    - id: manifest-under-reported-its-own-history
+      summary: >-
+        #228's P1-A binding check refused the launch with CB-BIND=history-divergence: 0 declared
+        rounds against 1 recorded B.1 attempt. The manifest's budget counters were lower than reality.
+      fix: "Declared the B.1 round truthfully, with all fifteen preserved blocker ids."
+    - id: macos-has-no-flock
+      summary: >-
+        The substrate mutex used flock(1), absent on macOS, so the constrained child exited 98 and
+        the wave honestly recorded `partial`. The state machine was right; the lock was broken.
+      fix: "fcntl.flock on the inherited fd, preserving kernel-release-on-death portably."
+    - id: run-dir-shared-across-waves
+      summary: >-
+        Derived from the sealed-document path, so two waves from one plan shared it and a prior run's
+        child markers leaked into the next wave's evidence.
+      fix: "Keyed on the wave seal and swept before launch."
+
+  # HONEST LIMIT — stated because the alternative would be to imply a clean result.
+  reconciliation_status: DOES_NOT_RECONCILE
+  reconciliation_detail: >-
+    verify-dispatch-wave.sh --ledger <D.2 ledger> --receipts <canonical inventory> exits nonzero.
+    The ledger is accurate about states, barriers, timings and exit codes, but its capture ids are
+    the PLANNED ones rather than the wrapper-minted ones, because the capture-adoption fix landed
+    after the D.2 board had already run. Re-sealing to pick the fix up changes the wave seal and
+    therefore orphans the completed run state — by design, since the seal binds the wave. So D.2's
+    reconciliation is NOT clean and is not presented as such. D.5 exercises the fixed path end to end
+    and is where a clean reconciliation must be demonstrated; if D.5 does not reconcile, the
+    load-bearing acceptance evidence for #246 is absent and D.6 must say so.
+
+# ---------------------------------------------------------------------------
+# PROVENANCE — glm-D2-P2-4 asked for this to be consolidated rather than reconstructed.
+# ---------------------------------------------------------------------------
+provenance_disclosures:
+  - id: three-shas-before-the-board-dispatched
+    summary: >-
+      D.2 moved across three commits before a seat ran: dfe33177 -> 8415f820 -> 57bf517c.
+    why: >-
+      Each re-pin was forced by a refusal or an error that had to be fixed before dispatch was even
+      possible. (1) dfe33177 -> 8415f820: #228 refused with CB-BIND=canonical-inventory-missing and
+      then history-divergence, and the batch id was being allocated after the children ran. (2)
+      8415f820 -> 57bf517c: the seat prompts name the reviewed target, and a prompt cannot be
+      committed into the commit it names. The 8415f820 -> 57bf517c delta was verified to be
+      PROMPTS AND REVIEWED-INPUT ONLY — no implementation, doctrine or manifest byte differs — so the
+      seats read exactly the bytes under judgment.
+    artifacts_state: >-
+      Both seat artifacts state reviewed_sha 8415f820 (the SHA their prompts named) while the
+      worktrees were pinned at 57bf517c. The delta is scaffolding-only, verified with git diff
+      --name-only over scripts/ manifest/ manifests/ templates/ framework.md playbook.md docs/specs/
+      examples/, which returned empty.
+  - id: glm-seat-took-two-attempts
+    summary: >-
+      The alignment/glm seat failed once before succeeding, and the failure was MY error, not the
+      seat's: the D.2 glm prompt file began with a literal `---` YAML block, and the prompt is passed
+      to `opencode run` as a POSITIONAL argument, so yargs parsed the leading `---` as an unknown
+      option and printed its usage. Fixed by describing the required frontmatter in prose instead of
+      leading with it — the same shape B.1 attempt 3 used successfully.
+    representation: >-
+      Recorded as a ONE-SEAT RETRY bound to the original wave via retry_of, run through the parent
+      command so the retry path was dogfooded in production too. The original wave stays recorded as
+      it happened; the codex seat completed on its first attempt and was NOT re-run.
+  - id: round-flag-conflation
+    summary: >-
+      I passed --round 2 meaning "lifecycle round 2 of 3". The wrapper's --round is the PER-SEAT
+      dispatch counter, and D.2 is each seat's first round, so #228 correctly refused with
+      CB-BIND=history-absent. My error, not a machinery defect. The lifecycle ordinal lives in the
+      manifest's review_rounds and in route-readiness.yaml.
+
+seats:
+  - family: codex
+    role: adversarial
+    evidence_cap: direct-run
+    verdict: Request changes
+    artifact: review-board/i246-parent-owned-dispatch-wave/D.2-codex-adversarial.md
+    countable_certifying_seat: false
+    findings: {P1: 1, P2: 3}
+    attempts: 1
+    verification_performed_by_the_seat: >-
+      Ran both fixtures (42 and 34 assertions, both exit 0); performed a non-vacuity MUTATION on the
+      verifier's launch_barrier.enforced refusal and confirmed the matching assertion failed, then
+      restored the verifier byte-for-byte; found no structurally unfailable assertion in the corpus;
+      confirmed raw-byte intent_sha256 detects mutation, substitution, deletion, symlink replacement,
+      prompt swap, newline and CRLF changes; confirmed the 17 reviewed paths are inside
+      allowed_paths with adopter_root.py untouched and no strict-P3 invariant moved.
+  - family: glm
+    role: alignment
+    evidence_cap: static-inspection
+    verdict: Request changes
+    artifact: review-board/i246-parent-owned-dispatch-wave/D.2-glm-alignment.md
+    countable_certifying_seat: false
+    findings: {P1: 1, P2: 4, P3: 3}
+    attempts: 2
+    route: neuralwatt-opencode-glm-5-2-v1
+
+# ---------------------------------------------------------------------------
+# THE FINDING THAT CHANGES WHAT THIS DELIVERABLE MAY CLAIM
+# ---------------------------------------------------------------------------
+headline_finding:
+  id: codex-D2-P1-1
+  severity: P1
+  summary: >-
+    The launch barrier — built specifically to replace an unprovable timestamp predicate — is itself
+    parent testimony. launch_barrier.enforced and children_blocked_before_release are authored by the
+    same principal that decides when to fork, await and release, and neither is bound into a child
+    receipt. In the seat's words: "materially equivalent to the timestamp evidence it replaced:
+    harder for the supplied launcher to get wrong accidentally, but no harder for the ledger author
+    to assert falsely."
+  disposition: ACCEPTED_WITHOUT_ARGUMENT
+  resolution: >-
+    The verifier no longer prints "CONCURRENT proven (parent-owned)". It states two things
+    separately: OVERLAP is PROVEN (receipt-bound, one-to-one, per-field), and LAUNCH-ALL-BEFORE-AWAIT
+    is ATTESTED, NOT WITNESSED (parent-authored; the barrier makes a conforming launcher unable to
+    get the ordering wrong by accident, because an early-awaiting parent deadlocks — proven by
+    fixture — but it does not stop a dishonest ledger from asserting it). The fixture asserts both
+    strings so re-inflating the attestation into a proof breaks the corpus.
+  consequence_for_the_deliverable: >-
+    This is the honest ceiling of what #246 delivers, and it is LOWER than the specification claimed
+    at revision 2. Closing the gap requires a second writer — each child binding its own barrier
+    observation into its wrapper-written receipt — which is queued as
+    re_adjudication_queue[ra-i246-barrier-second-writer] with priority blocking and is NOT
+    implemented here.
+
+# ---------------------------------------------------------------------------
+# ALL FINDINGS PRESERVED INTO D.4. Every one accepted; none argued down.
+# ---------------------------------------------------------------------------
+preserved_blocker_ids:
+  - codex-D2-P1-1   # barrier is attested, not witnessed — claim corrected, residual queued blocking
+  - codex-D2-P2-1   # wave_deadline_seconds declared but never enforced — now enforced, kills process group
+  - codex-D2-P2-2   # failure lost precedence to retry/sequential labels — failure now outranks both
+  - codex-D2-P2-3   # legacy pins bound 4 editable labels — now bind full canonical receipt content
+  - glm-D2-P1-1     # schema stated the DEFERRED child-attests-seal mitigation as present fact (4th docs-truth defect)
+  - glm-D2-P2-2     # verify-dispatch-wave.sh still mode 100644 despite §10 committing to fix it
+  - glm-D2-P2-3     # §10's three wrapper items not mapped individually as done/deferred
+  - glm-D2-P2-4     # D.2 provenance across three SHAs not consolidated to the B.1 standard
+  - glm-D2-P2-5     # pin table is data-in-code, maintainer-only, will rot
+  - glm-D2-P3-6     # lifecycle-receipts header prose vs receipt data tension
+  - glm-D2-P3-7     # unused examples/parent-owned-dispatch-wave-fixtures/** allowlist entry
+  - glm-D2-P3-8     # new fixture returned 0 on missing dependency; SKIP indistinguishable from PASS
+
+accepted_with_tradeoff_stated:
+  - id: glm-D2-P2-5
+    decision: >-
+      The seven pins stay as a literal dict in scripts/verify-lifecycle.sh. Data-in-code,
+      maintainer-only extension, and it will rot — all true. Accepted deliberately because
+      NON-SELF-ASSERTION is the property that matters: any configuration-file mechanism hands the
+      manifest, or an adopter, a way to add its own key, which is exactly the unrestricted opt-out
+      codex-B1-P1-2 rejected. Rot is bounded (seven historical phases that will not grow) and a
+      stale pin fails CLOSED with a named diagnostic.
+
+declared_scope_expansion:
+  paths: ["examples/lifecycle-receipt-fixtures/**", "examples/v1_8-fallback-fixtures/**"]
+  reason: >-
+    My Phase 0 blast-radius measurement for the F37 version-gate fix scanned manifests/ and manifest/
+    and NEVER SCANNED examples/. The gate now correctly applies to fixture manifests at 1.8.0,
+    1.11.0, 2.0.0 and 2.1.0 that the exact-version condition had exempted, so their synthetic
+    evidence began failing and seven verify-all checks broke. 29 fixture inventories gained a shared
+    dispatch_batch_id across sibling receipts, making each represent a CONFORMANT deliverable.
+  deliberately_not_attested: examples/lifecycle-receipt-fixtures/receipts-parallel-batch-missing.yaml
+  why_declared_here: >-
+    B.1's codex peer seat was explicit that "Phase C must not solve that by silently widening scope;
+    B.1 needs a revised mechanism or an explicitly re-reviewed allowlist." This is the explicit
+    declaration. D.5 IS ASKED TO REVIEW IT.
+  second_consequence: >-
+    Checker field 11 is gated behind --require-concurrent-wave-contract rather than being
+    unconditional, because three fixtures outside even the expanded allowlist build synthetic
+    handoffs and assert exit 0. This is a REAL PARTIAL WEAKENING of #246's acceptance criterion "the
+    canonical checker rejects a handoff that says only 'dispatch all three'" — it rejects it only
+    when the flag is passed. verify-all passes the flag for the #246 corpus and gate G-handoff-1
+    passes it, so the criterion holds on the canonical path but not by default. D.5 should judge
+    whether that is acceptable.
+
+invariants_confirmed_unchanged:
+  family_is_sole_cardinality_axis: true
+  author_family_excluded: true
+  trust_not_promotable: true
+  sequential_exception_cannot_satisfy_concurrent_claim: true
+  d5_d6_merge_release_closure_authority_unchanged: true
+  adopter_root_and_containment_untouched: true      # independently confirmed by the codex seat
+  pr259_fixture_coverage_extended_not_weakened: true
+
+next_phase: D.5
+round_budget: {external_lifecycle_rounds_max: 3, rounds_used: 2, round_4_exists: false}
+
+what_this_record_does_not_do: >-
+  It certifies nothing, does not make #246 closable, and confers no merge, release or issue-closure
+  authority. Both seats returned Request changes. The D.2 parent ledger does NOT reconcile against
+  the receipt inventory, for a reason recorded above rather than hidden, and D.5 is where a clean
+  reconciliation must be shown.
