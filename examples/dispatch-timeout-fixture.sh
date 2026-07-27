@@ -21,6 +21,15 @@
 #   G. A timed-out OpenCode/glm dispatch through the FULL wrapper persists a
 #      truthful timed_out + exit-124 result row rather than failing closed with
 #      no result file (B.1 R3 finding — the gap Case F alone missed).
+#   H. An EPERM from os.killpg is HANDLED at BOTH kill sites rather than escaping
+#      as an uncaught PermissionError traceback: the timeout path still returns
+#      124, still writes the marker, still attempts the unconditional group
+#      SIGKILL, and records a truthful diagnostic naming the failed signal.
+#      `os.killpg` is monkeypatched, so the case is non-vacuous and deterministic
+#      (the real defect was load-sensitive). Both classifications are pinned:
+#      H1 EPERM on a group we own that is still ALIVE -> needs-an-operator note;
+#      H2 EPERM on the final SIGKILL after our leader exited -> exhausted-group
+#      note (macOS returns EPERM, not ESRCH, for a zombie-only group).
 
 set -uo pipefail
 
@@ -283,6 +292,108 @@ then
 else
   echo "  FAIL G opencode timeout did not persist a truthful timed_out result"; tail -4 "$tmp/G.out" 2>/dev/null; failures=$((failures+1))
 fi
+
+# ---- Case H: os.killpg EPERM is handled at BOTH kill sites ----
+# The shipped watchdog caught only ProcessLookupError, so an EPERM from killpg
+# escaped as an uncaught PermissionError: the SIGKILL never landed and the helper
+# died with a traceback. macOS raises EPERM both for a process group with no
+# signalable member left (a zombie-only group -- NOT ESRCH) and for a group id
+# recycled by a foreign owner, which made the crash load-sensitive. Inject the
+# errno directly so the regression is deterministic rather than load-dependent.
+cat >"$tmp/H.inject.py" <<'PY'
+"""Run process_timeout.main() with os.killpg forced to fail with EPERM.
+
+argv: <mode: all|kill-only> <path to process_timeout.py> [helper args...]
+  all       -> every killpg raises EPERM (the group is alive and ours, so the
+               handler must classify it as needing an operator)
+  kill-only -> the SIGTERM is real, only the final SIGKILL raises EPERM (our
+               leader has exited by then: the exhausted-group classification)
+Prints the signals the helper actually ATTEMPTED, so the case also proves the
+unconditional group SIGKILL is still reached when the SIGTERM site saw EPERM.
+"""
+import importlib.util
+import os
+import signal
+import sys
+
+mode, pt_path, argv = sys.argv[1], sys.argv[2], sys.argv[3:]
+spec = importlib.util.spec_from_file_location("pt_under_test", pt_path)
+pt = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(pt)
+
+real_killpg = os.killpg
+attempted = []
+
+
+def fake_killpg(pgid, sig):
+    attempted.append("SIGKILL" if sig == signal.SIGKILL else "SIGTERM")
+    if mode == "all" or sig == signal.SIGKILL:
+        raise PermissionError(1, "Operation not permitted")
+    return real_killpg(pgid, sig)
+
+
+os.killpg = fake_killpg
+try:
+    rc = pt.main(argv)
+finally:
+    # Never leak the injected-EPERM child: the blocked kills mean it may still be
+    # running, and a stray `sleep` would trip other suites' orphan detectors.
+    os.killpg = real_killpg
+    child = getattr(pt, "_child_proc", None)
+    if child is not None:
+        try:
+            real_killpg(os.getpgid(child.pid), signal.SIGKILL)
+        except OSError:
+            pass
+        try:
+            child.wait(timeout=5)
+        except Exception:
+            pass
+print("attempted=" + ",".join(attempted))
+raise SystemExit(rc)
+PY
+# The child is `sleep` EXEC'd directly, with no wrapping shell: in H1 both kills
+# are blocked, so the child necessarily outlives them holding the inherited
+# stderr descriptor, and a shell would then clobber the diagnostic with its own
+# "Killed: 9" job message from offset 0 (B.1 finding B1's clobber class, observed
+# while building this case). A single-process group keeps H about EPERM alone.
+# $1 label  $2 mode  $3 signal named in the expected note  $4 note substring
+h_case() {
+  local label="$1" mode="$2" signame="$3" want_note="$4"
+  local err="$tmp/H$label.err" mk="$tmp/H$label.mk"
+  local injout="$tmp/H$label.injout" injerr="$tmp/H$label.injerr"
+  set +e
+  python3 "$tmp/H.inject.py" "$mode" "$pt" \
+    --timeout-seconds 1 --stdout "$tmp/H$label.out" --stderr "$err" --marker "$mk" \
+    -- /bin/sleep 8 > "$injout" 2>"$injerr"
+  local rc=$?
+  set -e
+  local ok=1 why=""
+  [[ "$rc" -eq 124 ]] || { ok=0; why="$why rc=$rc(want 124)"; }
+  [[ -e "$mk" ]] || { ok=0; why="$why no-timeout-marker"; }
+  grep -q 'process-timeout: deadline exceeded' "$err" || { ok=0; why="$why no-base-diagnostic"; }
+  grep -q "killpg($signame)" "$err" || { ok=0; why="$why no-EPERM-note-for-$signame"; }
+  grep -q "$want_note" "$err" || { ok=0; why="$why wrong-EPERM-classification"; }
+  grep -q 'attempted=SIGTERM,SIGKILL' "$injout" || {
+    ok=0; why="$why attempted=$(sed -n 's/^attempted=//p' "$injout")(want SIGTERM,SIGKILL)"; }
+  if grep -qE 'Traceback \(most recent call last\)|PermissionError' "$injerr"; then
+    ok=0; why="$why uncaught-PermissionError-traceback"
+  fi
+  if [[ "$ok" -eq 1 ]]; then
+    echo "  PASS H$label injected killpg EPERM ($signame) handled: exit 124 + marker + truthful diagnostic, no traceback"
+  else
+    echo "  FAIL H$label injected killpg EPERM ($signame):$why"
+    head -5 "$injerr" 2>/dev/null
+    failures=$((failures+1))
+  fi
+}
+
+# H1: group alive and ours, every killpg EPERMs -> operator-visible note, and the
+# unconditional SIGKILL is STILL attempted after the SIGTERM site saw EPERM (B1).
+h_case 1 all SIGTERM 'genuine permission failure'
+# H2: real SIGTERM, then EPERM on the final SIGKILL once our leader has exited
+# -> the benign exhausted-group classification, still recorded (never swallowed).
+h_case 2 kill-only SIGKILL 'no signalable member left'
 
 if [[ "$failures" -ne 0 ]]; then
   echo "dispatch-timeout-fixture: FAIL ($failures assertion(s) failed)"
