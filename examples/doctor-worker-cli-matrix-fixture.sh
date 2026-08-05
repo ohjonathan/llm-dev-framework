@@ -32,7 +32,7 @@ fail() { failures+=("$1"); }
 # gemini NOTE. Anchored on real markers so a rename is a loud extraction failure, not a silent
 # empty test.
 block="$(awk '
-  /^  # SOURCED FROM THE FRAMEWORK, NOT FROM `script_dir`\./ { capture = 1 }
+  /^  # WHY THIS LIST IS NOT `claude codex gemini`\./ { capture = 1 }
   capture { print }
   /NOTE legacy CLI present: gemini/ { if (capture) { print "  fi"; exit } }
 ' "$wrapper")"
@@ -57,7 +57,13 @@ run_case() {
     printf '#!/usr/bin/env bash\nexit 0\n' > "$bindir/$c"; chmod +x "$bindir/$c"
   done
   if [[ "$want_agy" == "yes" ]]; then
-    printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\nexit 0\n' "$agy_version" > "$bindir/agy"
+    if [[ "$agy_version" == "HANG" ]]; then
+      # A stub that never returns. If doctor ever invokes agy again without a bound, this case
+      # hangs the fixture — which is the point.
+      printf '#!/usr/bin/env bash\nsleep 600\n' > "$bindir/agy"
+    else
+      printf '#!/usr/bin/env bash\nprintf "%%s\\n" "%s"\nexit 0\n' "$agy_version" > "$bindir/agy"
+    fi
     chmod +x "$bindir/agy"
   fi
   if [[ "$want_gemini" == "yes" ]]; then
@@ -124,33 +130,50 @@ expect_no_line "4 neither-present" "$out" "NOTE legacy CLI present: gemini"
 expect_no_line "4 neither-present" "$out" "PASS worker CLI: agy"
 
 # ---------------------------------------------------------------------------------------------
-# 5. THE REVIEWER'S CASE — AGY installed but BELOW the --print @file floor.
+# 5. THE MERGE-BLOCKER CASE — a HANGING `agy`. doctor must not invoke the binary at all.
 #
-# Presence is necessary and not sufficient. An executable agy that cannot satisfy the version
-# contract is the same `agy-version-incompatible` class cli-probe.sh reports, and it must be
-# reported DISTINCTLY from both a healthy route and an absent binary.
+# An earlier revision ran `agy --version` unbounded, and a sleeping stub hung doctor past an
+# external two-second timeout. `command -v` never executes the binary, so the guarantee is
+# structural: there is nothing to bound because nothing is run.
+#
+# This case is itself bounded externally. If doctor regains an unbounded live call, this does not
+# hang the suite forever — it fails on the deadline and names the cause.
 # ---------------------------------------------------------------------------------------------
-out="$(run_case agy_too_old yes no 'agy 1.0.9')"
-expect_line    "5 agy-version-incompatible" "$out" "WARN worker CLI present but route unusable: agy"
-expect_line    "5 agy-version-incompatible" "$out" "agy-version-incompatible"
-expect_no_line "5 agy-version-incompatible" "$out" "PASS worker CLI: agy"
-expect_no_line "5 agy-version-incompatible" "$out" "WARN worker CLI not installed: agy"
+# Build the hanging stub, then run the block under a hard external bound. The bound is perl-based
+# because GNU `timeout` is absent on stock macOS and this fixture must be deterministic on both.
+hangdir="$tmproot/agy_hang"
+mkdir -p "$hangdir"
+for c in claude codex; do printf '#!/usr/bin/env bash\nexit 0\n' > "$hangdir/$c"; chmod +x "$hangdir/$c"; done
+printf '#!/usr/bin/env bash\nsleep 600\n' > "$hangdir/agy"; chmod +x "$hangdir/agy"
 
-# A prerelease is refused for the same reason: its argv behaviour is unattested.
-out="$(run_case agy_prerelease yes no 'agy 1.2.0-beta.1')"
-expect_line    "5b agy-prerelease" "$out" "WARN worker CLI present but route unusable: agy"
-expect_no_line "5b agy-prerelease" "$out" "PASS worker CLI: agy"
+printf '%s\n' "$block" > "$tmproot/block.sh"
+hang_out="$(PATH="$hangdir:/usr/bin:/bin" perl -e '
+  my $pid = fork();
+  if ($pid == 0) { setpgrp(0,0); exec(@ARGV) or exit 127; }
+  local $SIG{ALRM} = sub { kill("KILL", -$pid); waitpid($pid, 0); exit 124 };
+  alarm 5; waitpid($pid, 0); alarm 0; exit($? >> 8);
+' bash -c "fw='$bundle'; . '$tmproot/block.sh'" 2>&1)"
+hang_rc=$?
 
-# An unparseable version string must fail closed, not read as healthy.
-out="$(run_case agy_garbage yes no 'not-a-version')"
-expect_line    "5c agy-unparseable" "$out" "WARN worker CLI present but route unusable: agy"
-expect_no_line "5c agy-unparseable" "$out" "PASS worker CLI: agy"
+if [[ $hang_rc -eq 124 ]]; then
+  fail "5 hanging-agy: the block did NOT return within 5s — it is invoking agy without a bound"
+else
+  expect_line    "5 hanging-agy" "$hang_out" "PASS worker CLI: agy"
+  expect_no_line "5 hanging-agy" "$hang_out" "WARN worker CLI not installed: agy"
+fi
+
+# The structural guarantee, asserted on the SOURCE as well as the behaviour. Comment lines are
+# stripped first: the block's rationale legitimately mentions `agy --version` while explaining why
+# it is NOT called, and matching that text would be a false positive.
+if printf '%s\n' "$block" | sed 's/#.*//' | grep -qE '"\$cli" *--version|agy *--version|--help'; then
+  fail "5 hanging-agy: the worker-CLI block invokes a CLI directly; every live probe must be bounded (cli-probe.sh owns that)"
+fi
 
 # ---------------------------------------------------------------------------------------------
 # 6. EXIT POLICY. Every case above is advisory: the block must never abort or signal failure.
 #    If this ever needs changing, it is a deliberate policy decision, not a side effect.
 # ---------------------------------------------------------------------------------------------
-for spec in "advisory_absent no no ''" "advisory_unhealthy yes no 'agy 1.0.9'"; do
+for spec in "advisory_absent no no x" "advisory_present yes no x"; do
   # shellcheck disable=SC2086
   set -- $spec
   name="$1"; a="$2"; g="$3"; v="${4:-}"
@@ -165,4 +188,4 @@ if ((${#failures[@]})); then
   printf '  - %s\n' "${failures[@]}"
   exit 1
 fi
-echo "doctor-worker-cli-matrix-fixture: OK (6 cases, 5 CLI combinations + exit policy)"
+echo "doctor-worker-cli-matrix-fixture: OK (5 CLI combinations incl. hanging agy + exit policy)"

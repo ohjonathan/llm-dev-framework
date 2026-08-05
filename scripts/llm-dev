@@ -553,42 +553,35 @@ cmd_doctor() {
   # distinguishes an installed-but-version-incompatible AGY from an absent one instead of
   # flattening both into PASS. It does not probe auth, flags or health — a `WARN` here is a
   # reason to run cli-probe.sh, and a `PASS` here is not a promise that dispatch will succeed.
-  # SOURCED FROM THE FRAMEWORK, NOT FROM `script_dir`. This wrapper is copied into adopter repos,
-  # where `script_dir` is the ADOPTER's scripts/ and carries no `_lib/`. `$fw` is the resolved
-  # framework checkout, so the shared classifier is found in both venues. If an older framework
-  # predates the library, doctor degrades to presence-only for AGY and says so, rather than
-  # dying in a preflight.
-  local agy_health_lib="$fw/scripts/_lib/agy-health.sh" agy_health_loaded=0
-  if [[ -r "$agy_health_lib" ]]; then
-    # shellcheck source=scripts/_lib/agy-health.sh
-    source "$agy_health_lib" && agy_health_loaded=1
-  fi
-
-  local agy_version_line=""
+  # WHY THIS LIST IS NOT `claude codex gemini`. The gemini seat is dispatched through the AGY
+  # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
+  # PASS on hosts where `agy` was absent entirely, so a legacy binary stood in for a missing route.
+  #
+  # SCOPE, STATED EXACTLY so this is never read as more than it is. `doctor` is an ADVISORY
+  # PRESENCE INVENTORY. Every line is PASS or WARN, none changes the exit status, and it does NOT
+  # establish that a route is dispatchable. `scripts/cli-probe.sh` owns dispatch readiness, with
+  # the AGY version contract, auth/flag health, halt classes and non-zero exits.
+  #
+  # NO LIVE CLI IS INVOKED HERE, and that is a deliberate constraint rather than an omission.
+  # An earlier revision of this PR ran `agy --version` to check the `--print @file` version floor.
+  # PR #272 review found it UNBOUNDED: an `agy` stub that sleeps hung doctor past an external
+  # two-second timeout. That regressed the prior presence-only behaviour and broke cli-probe.sh's
+  # rule that every live CLI probe must be bounded.
+  #
+  # The bounded mechanism is `run_with_timeout` in cli-probe.sh — a ~270-line hardened supervisor
+  # that forks into its own process group and reaps the WHOLE group, because a `--version` call
+  # can leave an orphan descendant holding the capture pipe so bounding the immediate child is not
+  # enough. Reimplementing a naive `perl -e alarm` here would be a weaker second copy of exactly
+  # that rule. Sharing it properly means extracting it into `scripts/_lib/`, which is a refactor of
+  # the dispatch-critical path and belongs in its own PR with its own review.
+  #
+  # Until then doctor checks PRESENCE ONLY and says so. `command -v` never executes the binary, so
+  # a hanging or crashing CLI cannot hang the preflight.
   for cli in claude codex agy; do
-    if ! command -v "$cli" >/dev/null 2>&1; then
-      echo "  WARN worker CLI not installed: $cli (review-board phases will need a host with it)"
-      continue
-    fi
-    if [[ "$cli" != "agy" ]]; then
-      echo "  PASS worker CLI: $cli"
-      continue
-    fi
-    # AGY only: presence is necessary and not sufficient. `--print @file` needs stable
-    # AGY >= AGY_PRINT_FILE_REFERENCE_MIN_VERSION; anything older or unparseable is the same
-    # `agy-version-incompatible` class cli-probe.sh reports, so it must not read as PASS.
-    if [[ $agy_health_loaded -eq 0 ]]; then
-      echo "  PASS worker CLI: agy (presence only — ${agy_health_lib:-<unresolved>} not readable," \
-           "so the version contract was NOT checked)"
-      continue
-    fi
-    agy_version_line="$("$cli" --version 2>&1 | head -1 || true)"
-    if agy_version_supports_print_file_reference "$agy_version_line"; then
-      echo "  PASS worker CLI: agy (${agy_version_line:-version unreported})"
+    if command -v "$cli" >/dev/null 2>&1; then
+      echo "  PASS worker CLI: $cli (present; run scripts/cli-probe.sh for route health)"
     else
-      echo "  WARN worker CLI present but route unusable: agy — agy-version-incompatible" \
-           "(need stable ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for the --print @file contract;" \
-           "got '${agy_version_line:-unparseable}'). Run scripts/cli-probe.sh for the halt class."
+      echo "  WARN worker CLI not installed: $cli (review-board phases will need a host with it)"
     fi
   done
   if command -v gemini >/dev/null 2>&1; then
