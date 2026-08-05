@@ -538,16 +538,57 @@ cmd_doctor() {
 
   # WHY THIS LIST IS NOT `claude codex gemini`. The gemini seat is dispatched through the AGY
   # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
-  # PASS on hosts where `agy` was absent entirely — a false green in the one preflight that exists
-  # to catch a missing route, and it would still pass with no dispatchable gemini seat at all.
+  # PASS on hosts where `agy` was absent entirely, so a legacy binary stood in for a missing route.
   #
-  # `agy` is therefore probed as the gemini route. `gemini` is still reported when present, but
-  # only as legacy information: it does not satisfy the gemini seat on its own.
+  # SCOPE, STATED EXACTLY so this is not read as more than it is. `doctor` is an ADVISORY
+  # INVENTORY: every worker-CLI line is PASS or WARN and none of them changes the exit status.
+  # It does NOT establish that a route is dispatchable — `cli-probe.sh` owns that, with its own
+  # halt classes and non-zero exits. An earlier version of this comment claimed the preflight
+  # caught "no dispatchable gemini seat at all"; that was an overclaim, and PR #272's review
+  # falsified it with an executable `agy` stub that exits 1 for every invocation and still read
+  # as PASS here while cli-probe.sh correctly halted on `google-family-agy-unavailable`.
+  #
+  # What doctor adds is ONE bounded check it can make cheaply and honestly: the AGY version
+  # contract, reusing the SHARED classifier rather than a second copy of the rule. That
+  # distinguishes an installed-but-version-incompatible AGY from an absent one instead of
+  # flattening both into PASS. It does not probe auth, flags or health — a `WARN` here is a
+  # reason to run cli-probe.sh, and a `PASS` here is not a promise that dispatch will succeed.
+  # SOURCED FROM THE FRAMEWORK, NOT FROM `script_dir`. This wrapper is copied into adopter repos,
+  # where `script_dir` is the ADOPTER's scripts/ and carries no `_lib/`. `$fw` is the resolved
+  # framework checkout, so the shared classifier is found in both venues. If an older framework
+  # predates the library, doctor degrades to presence-only for AGY and says so, rather than
+  # dying in a preflight.
+  local agy_health_lib="$fw/scripts/_lib/agy-health.sh" agy_health_loaded=0
+  if [[ -r "$agy_health_lib" ]]; then
+    # shellcheck source=scripts/_lib/agy-health.sh
+    source "$agy_health_lib" && agy_health_loaded=1
+  fi
+
+  local agy_version_line=""
   for cli in claude codex agy; do
-    if command -v "$cli" >/dev/null 2>&1; then
-      echo "  PASS worker CLI: $cli"
-    else
+    if ! command -v "$cli" >/dev/null 2>&1; then
       echo "  WARN worker CLI not installed: $cli (review-board phases will need a host with it)"
+      continue
+    fi
+    if [[ "$cli" != "agy" ]]; then
+      echo "  PASS worker CLI: $cli"
+      continue
+    fi
+    # AGY only: presence is necessary and not sufficient. `--print @file` needs stable
+    # AGY >= AGY_PRINT_FILE_REFERENCE_MIN_VERSION; anything older or unparseable is the same
+    # `agy-version-incompatible` class cli-probe.sh reports, so it must not read as PASS.
+    if [[ $agy_health_loaded -eq 0 ]]; then
+      echo "  PASS worker CLI: agy (presence only — ${agy_health_lib:-<unresolved>} not readable," \
+           "so the version contract was NOT checked)"
+      continue
+    fi
+    agy_version_line="$("$cli" --version 2>&1 | head -1 || true)"
+    if agy_version_supports_print_file_reference "$agy_version_line"; then
+      echo "  PASS worker CLI: agy (${agy_version_line:-version unreported})"
+    else
+      echo "  WARN worker CLI present but route unusable: agy — agy-version-incompatible" \
+           "(need stable ${AGY_PRINT_FILE_REFERENCE_MIN_VERSION}+ for the --print @file contract;" \
+           "got '${agy_version_line:-unparseable}'). Run scripts/cli-probe.sh for the halt class."
     fi
   done
   if command -v gemini >/dev/null 2>&1; then
