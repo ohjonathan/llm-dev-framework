@@ -43,6 +43,21 @@ if ! printf '%s' "$block" | grep -q 'for cli in claude codex agy'; then
   exit 1
 fi
 
+# The extracted block must be SINGULAR. PR #272 shipped a revision where a superseded rationale
+# survived above its replacement: one paragraph claimed doctor performed "ONE bounded check ...
+# the AGY version contract" while the paragraph below it said "NO LIVE CLI IS INVOKED HERE". Both
+# were in the same block, and every behavioural case still passed, because duplicated COMMENTS
+# change no behaviour. A reader would have believed whichever half they reached first.
+if [[ "$(grep -c 'WHY THIS LIST IS NOT' <<<"$block")" -ne 1 ]]; then
+  fail "block: the rationale header appears more than once — a superseded block survived its replacement"
+fi
+if grep -q 'ONE bounded check' <<<"$block"; then
+  fail "block: retains the retired 'ONE bounded check' rationale, which contradicts presence-only"
+fi
+if [[ "$(grep -c 'for cli in claude codex agy' <<<"$block")" -ne 1 ]]; then
+  fail "block: the worker-CLI loop appears more than once"
+fi
+
 tmproot="$(mktemp -d)"
 trap 'rm -rf "$tmproot"' EXIT
 

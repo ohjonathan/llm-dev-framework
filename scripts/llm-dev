@@ -540,23 +540,6 @@ cmd_doctor() {
   # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
   # PASS on hosts where `agy` was absent entirely, so a legacy binary stood in for a missing route.
   #
-  # SCOPE, STATED EXACTLY so this is not read as more than it is. `doctor` is an ADVISORY
-  # INVENTORY: every worker-CLI line is PASS or WARN and none of them changes the exit status.
-  # It does NOT establish that a route is dispatchable — `cli-probe.sh` owns that, with its own
-  # halt classes and non-zero exits. An earlier version of this comment claimed the preflight
-  # caught "no dispatchable gemini seat at all"; that was an overclaim, and PR #272's review
-  # falsified it with an executable `agy` stub that exits 1 for every invocation and still read
-  # as PASS here while cli-probe.sh correctly halted on `google-family-agy-unavailable`.
-  #
-  # What doctor adds is ONE bounded check it can make cheaply and honestly: the AGY version
-  # contract, reusing the SHARED classifier rather than a second copy of the rule. That
-  # distinguishes an installed-but-version-incompatible AGY from an absent one instead of
-  # flattening both into PASS. It does not probe auth, flags or health — a `WARN` here is a
-  # reason to run cli-probe.sh, and a `PASS` here is not a promise that dispatch will succeed.
-  # WHY THIS LIST IS NOT `claude codex gemini`. The gemini seat is dispatched through the AGY
-  # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
-  # PASS on hosts where `agy` was absent entirely, so a legacy binary stood in for a missing route.
-  #
   # SCOPE, STATED EXACTLY so this is never read as more than it is. `doctor` is an ADVISORY
   # PRESENCE INVENTORY. Every line is PASS or WARN, none changes the exit status, and it does NOT
   # establish that a route is dispatchable. `scripts/cli-probe.sh` owns dispatch readiness, with
