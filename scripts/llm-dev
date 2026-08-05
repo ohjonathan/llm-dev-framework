@@ -536,13 +536,40 @@ cmd_doctor() {
       ;;
   esac
 
-  for cli in claude codex gemini; do
+  # WHY THIS LIST IS NOT `claude codex gemini`. The gemini seat is dispatched through the AGY
+  # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
+  # PASS on hosts where `agy` was absent entirely, so a legacy binary stood in for a missing route.
+  #
+  # SCOPE, STATED EXACTLY so this is never read as more than it is. `doctor` is an ADVISORY
+  # PRESENCE INVENTORY. Every line is PASS or WARN, none changes the exit status, and it does NOT
+  # establish that a route is dispatchable. `scripts/cli-probe.sh` owns dispatch readiness, with
+  # the AGY version contract, auth/flag health, halt classes and non-zero exits.
+  #
+  # NO LIVE CLI IS INVOKED HERE, and that is a deliberate constraint rather than an omission.
+  # An earlier revision of this PR ran `agy --version` to check the `--print @file` version floor.
+  # PR #272 review found it UNBOUNDED: an `agy` stub that sleeps hung doctor past an external
+  # two-second timeout. That regressed the prior presence-only behaviour and broke cli-probe.sh's
+  # rule that every live CLI probe must be bounded.
+  #
+  # The bounded mechanism is `run_with_timeout` in cli-probe.sh — a ~270-line hardened supervisor
+  # that forks into its own process group and reaps the WHOLE group, because a `--version` call
+  # can leave an orphan descendant holding the capture pipe so bounding the immediate child is not
+  # enough. Reimplementing a naive `perl -e alarm` here would be a weaker second copy of exactly
+  # that rule. Sharing it properly means extracting it into `scripts/_lib/`, which is a refactor of
+  # the dispatch-critical path and belongs in its own PR with its own review.
+  #
+  # Until then doctor checks PRESENCE ONLY and says so. `command -v` never executes the binary, so
+  # a hanging or crashing CLI cannot hang the preflight.
+  for cli in claude codex agy; do
     if command -v "$cli" >/dev/null 2>&1; then
-      echo "  PASS worker CLI: $cli"
+      echo "  PASS worker CLI: $cli (present; run scripts/cli-probe.sh for route health)"
     else
       echo "  WARN worker CLI not installed: $cli (review-board phases will need a host with it)"
     fi
   done
+  if command -v gemini >/dev/null 2>&1; then
+    echo "  NOTE legacy CLI present: gemini (retired; the gemini seat routes through agy)"
+  fi
 
   if [[ -n "$seats_manifest" ]]; then
     echo

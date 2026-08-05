@@ -1268,6 +1268,18 @@ echo
 # v1.12.1 Gemini CLI consumer/free cutoff advisory fixture. Stubs the
 # worker CLIs so the post-cutoff warning matrix is deterministic and
 # does not rely on real Google credentials or live auth/account probes.
+# PR #272 falsification review, Finding 2. The post-cutoff fixture below stubs both worker
+# binaries but never asserts doctor's worker-CLI lines, so reverting the probe list or dropping
+# the AGY version check left it green. This pins the PASS/WARN/NOTE matrix and the advisory exit
+# policy directly.
+echo "::: doctor-worker-cli-matrix-fixture.sh :::"
+if bash "$bundle/examples/doctor-worker-cli-matrix-fixture.sh"; then
+  :
+else
+  failed+=("doctor-worker-cli-matrix-fixture.sh")
+fi
+echo
+
 echo "::: post-cutoff-legacy-gemini-warning-fixture.py :::"
 if python3 "$bundle/examples/post-cutoff-legacy-gemini-warning-fixture.py"; then
   :
