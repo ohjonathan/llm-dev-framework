@@ -536,13 +536,23 @@ cmd_doctor() {
       ;;
   esac
 
-  for cli in claude codex gemini; do
+  # WHY THIS LIST IS NOT `claude codex gemini`. The gemini seat is dispatched through the AGY
+  # substrate (`agy`), not through the retired standalone `gemini` CLI. Probing `gemini` reported
+  # PASS on hosts where `agy` was absent entirely — a false green in the one preflight that exists
+  # to catch a missing route, and it would still pass with no dispatchable gemini seat at all.
+  #
+  # `agy` is therefore probed as the gemini route. `gemini` is still reported when present, but
+  # only as legacy information: it does not satisfy the gemini seat on its own.
+  for cli in claude codex agy; do
     if command -v "$cli" >/dev/null 2>&1; then
       echo "  PASS worker CLI: $cli"
     else
       echo "  WARN worker CLI not installed: $cli (review-board phases will need a host with it)"
     fi
   done
+  if command -v gemini >/dev/null 2>&1; then
+    echo "  NOTE legacy CLI present: gemini (retired; the gemini seat routes through agy)"
+  fi
 
   if [[ -n "$seats_manifest" ]]; then
     echo
