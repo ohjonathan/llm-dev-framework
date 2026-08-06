@@ -1,4 +1,4 @@
-# LLM Development Framework — v2.0.3
+# LLM Development Framework — v2.0.4
 
 A portable, project-agnostic meta-prompt framework for LLM-driven
 software development. Adopt it into any repo, point it at the model
@@ -9,19 +9,17 @@ execution receipts, strict-P3 review-board cardinality, and honest
 provider-limited fallback modes when your CLI fleet can't satisfy
 strict-P3.
 
-v2.0.3 — **backlog-close tooling and route hardening** — publishes the
-completed Move 6 cycle: route/fallback-state views, dispatch telemetry,
-capture hygiene, substrate-aware lean prompts, first-party receipt and runner
-fixtures, and the raw-SQLite defense-in-isolation guard. It also hardens
-OpenCode sandbox capture and failure classification, binds AGY terminal-review
-transcripts, and adds the advisory falsifier capability benchmark. Strict-P3
-invariants remain unchanged: `family` is still the sole cardinality axis, and
-capability, route, run-state, fallback, goal-card, prompt-mode, capture, and
-falsification metadata never become receipt evidence. Every Move 6 slice
-merged under explicit maintainer authority with certification **HELD**; none
-is represented as strict-P3 certified. The schema widen is additive: existing
-v1.0.0–v2.0.2 manifests and v1–v4 receipt inventories validate and behave
-unchanged.
+v2.0.4 — **Wave 1 reliability and preflight truth** — hardens fence-aware
+review-stream classification, AGY transcript recovery, transactional
+review-spend bounds, process-group timeout handling, and the worker-CLI
+inventory reported by `doctor`. It also publishes the design-only
+evidence-location RFC and the truthful Wave 1 authority/closeout record.
+Strict-P3 invariants remain unchanged: `family` is still the sole cardinality
+axis, and route, run-state, fallback, control-plane, or preflight metadata
+never becomes receipt evidence. Provider-limited and waived work remains
+explicitly **HELD**; #126, #214, and #246 remain open. The schema widen is
+additive: existing v1.0.0–v2.0.3 manifests and v1–v4 receipt inventories
+validate and behave unchanged.
 Per-release detail lives in [`CHANGELOG.md`](CHANGELOG.md); adopter
 upgrade paths live in
 [`docs/adopter-v1-11-0-upgrade-guide.md`](docs/adopter-v1-11-0-upgrade-guide.md)
@@ -188,7 +186,7 @@ for AGY health classes and retired Gemini fallback guidance.
 | `playbook.md` | Operator walkthrough: how to wire the templates together |
 | `tokens.md` | Canonical `<ANGLE_UPPER>` substitution-token glossary |
 | `templates/00`-`24` | Per-phase / per-role meta-prompt templates (spec, spec-review, implementation, code-review, plus pre-A entry points, product lens, meta-orchestrator, etc.) |
-| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v2.0.3 — new requirements bind only at new manifest_version values) |
+| `manifest/deliverable-manifest.schema.yaml` | Typed YAML schema for a deliverable (additive, version-gated fields through v2.0.4 — new requirements bind only at new manifest_version values) |
 | `manifest/route-profile.schema.yaml` | Typed schema for `.llm-dev/routes.yaml` operator route profiles (model family, serving provider, execution CLI, protocol, credentials, and role/phase preferences) |
 | `manifest/example-manifest.yaml` | Worked v1.0.0-shape example (non-user-facing) |
 | `manifest/example-user-facing-manifest.yaml` | Worked v1.1-shape example with Product lens |
