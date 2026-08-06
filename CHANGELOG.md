@@ -5,7 +5,7 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
-## v2.0.4 — Wave 1 reliability and preflight truth (released 2026-08-05; main @ TBD)
+## v2.0.4 — Wave 1 reliability and preflight truth (released 2026-08-05; main @ `144b6f03`)
 
 Publishes the post-v2.0.3 issue-closure Wave 0 and Wave 1 integration work as
 the fourth v2 patch release. v2.0.4 hardens review-stream classification,
@@ -40,9 +40,9 @@ remains explicitly **HELD**, and open residuals remain open.
   never executes a worker binary; a deterministic matrix covers missing,
   legacy, and hanging-AGY cases.
 - **Release identity.** `manifest_version` widens additively to `"2.0.4"`;
-  existing v1.0.0–v2.0.3 manifests remain valid unchanged. The `v2.0.4` tag
-  and GitHub release remain maintainer-deferred until this release-prep change
-  merges and the release gates pass on the merge commit.
+  existing v1.0.0–v2.0.3 manifests remain valid unchanged. Tagged and
+  published from `144b6f03` on 2026-08-05 after the release gates passed on
+  the merge commit.
 
 ## v2.0.3 — Backlog-close tooling and route hardening (released 2026-07-23; main @ `66425afb`)
 
