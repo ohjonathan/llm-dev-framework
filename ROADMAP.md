@@ -2031,9 +2031,9 @@ that the remaining board debt is cleared.
 
 ---
 
-## v2.0.4 — Release candidate 2026-08-05 (Wave 1 reliability + preflight truth)
+## v2.0.4 — Released 2026-08-05 (Wave 1 reliability + preflight truth)
 
-Planned fourth v2 patch release. Packages the post-v2.0.3 issue-closure Wave 0
+Fourth v2 patch release, tagged at `144b6f03`. Packages the post-v2.0.3 issue-closure Wave 0
 and Wave 1 integration: fence-aware review-stream and AGY transcript recovery
 hardening (#198/#217); the canonical transactional review-spend ledger and
 partial concurrency evidence (#228/#246); the process-timeout EPERM and
@@ -2045,8 +2045,8 @@ The release is additive: `manifest_version` widens to `"2.0.4"` while existing
 v1.0.0–v2.0.3 manifests remain valid. Strict-P3 cardinality and receipt
 evidence semantics do not change. Provider-limited and waived Wave 1 work
 remains certification HELD; #126, #214, and #246 remain open. V2-I127 board
-debt still blocks any v2.1.0 tag. This entry is a release candidate record,
-not a claim that the v2.0.4 tag or GitHub release already exists.
+debt still blocks any v2.1.0 tag. This release does not claim that the
+remaining board debt is cleared.
 
 ---
 
