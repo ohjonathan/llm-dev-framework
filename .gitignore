@@ -13,3 +13,16 @@ tokens.local.md
 .llm-dev/secrets.env
 .llm-dev/capability-runs/
 .llm-dev/goal-cards/
+
+# Wave 0: in-tree run artifacts. These paths are written by DEFAULT-rooted
+# invocations and are not evidence — leaving them untracked-but-visible makes
+# `git status --porcelain` dirty after a plain `verify-all.sh` run, which
+# blocks the clean-tree gate from ever being mechanical.
+#   - model-capability-assess.py defaults --report-root to
+#     docs/reports/model-capability (scripts/model-capability-assess.py).
+#   - cb_spend_ledger.py mirrors the #228 spend ledger in-tree at
+#     <repo_root>/.llm-dev/circuit-breaker/<deliverable_id>.yaml.
+# Reports that ARE evidence stay tracked; commit new ones deliberately with
+# `git add -f`. Already-tracked files under these paths are unaffected.
+docs/reports/model-capability/
+.llm-dev/circuit-breaker/
