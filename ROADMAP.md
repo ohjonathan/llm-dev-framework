@@ -2011,9 +2011,9 @@ maintainer-authorized, D.6 `withheld`, advisory-only).
 
 ---
 
-## v2.0.3 — Release candidate 2026-07-23 (backlog-close tooling + route hardening)
+## v2.0.3 — Released 2026-07-23 (backlog-close tooling + route hardening)
 
-Planned third v2 patch release. Packages the post-v2.0.2 OpenCode/AGY hardening and
+Third v2 patch release, tagged at `66425afb`. Packages the post-v2.0.2 OpenCode/AGY hardening and
 advisory falsifier benchmark together with all seven Move 6 backlog-close
 slices: route-state carryover; the first-party dispatch→receipt fixture and
 EH-12 runner; dispatch telemetry; per-seat fallback-state timelines; capture
@@ -2027,7 +2027,26 @@ strict-P3 family cardinality. All seven Move 6 slices merged under explicit
 maintainer authority with certification **HELD**; the release does not
 represent them as strict-P3 certified. The V2-I127 board debt must still clear
 before any v2.1.0 tag. This entry is a release candidate record, not a claim
-that the v2.0.3 tag or GitHub release already exists.
+that the remaining board debt is cleared.
+
+---
+
+## v2.0.4 — Release candidate 2026-08-05 (Wave 1 reliability + preflight truth)
+
+Planned fourth v2 patch release. Packages the post-v2.0.3 issue-closure Wave 0
+and Wave 1 integration: fence-aware review-stream and AGY transcript recovery
+hardening (#198/#217); the canonical transactional review-spend ledger and
+partial concurrency evidence (#228/#246); the process-timeout EPERM and
+survivor-sentinel repair; the design-only evidence-location RFC and truthful
+waiver/control-plane closeout (#214); and `doctor`'s AGY-vs-retired-Gemini
+presence inventory correction (PR #272).
+
+The release is additive: `manifest_version` widens to `"2.0.4"` while existing
+v1.0.0–v2.0.3 manifests remain valid. Strict-P3 cardinality and receipt
+evidence semantics do not change. Provider-limited and waived Wave 1 work
+remains certification HELD; #126, #214, and #246 remain open. V2-I127 board
+debt still blocks any v2.1.0 tag. This entry is a release candidate record,
+not a claim that the v2.0.4 tag or GitHub release already exists.
 
 ---
 

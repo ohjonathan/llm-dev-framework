@@ -5,7 +5,46 @@ Versioning is bundle-scoped (`llm-dev-vMAJOR.MINOR.PATCH`).
 
 ## Unreleased
 
-## v2.0.3 — Backlog-close tooling and route hardening (released 2026-07-23; main @ TBD)
+## v2.0.4 — Wave 1 reliability and preflight truth (released 2026-08-05; main @ TBD)
+
+Publishes the post-v2.0.3 issue-closure Wave 0 and Wave 1 integration work as
+the fourth v2 patch release. v2.0.4 hardens review-stream classification,
+provider-spend bounds, process-group timeout handling, and worker-CLI
+inventory; it also records the evidence-location RFC and its unresolved
+authority boundaries. Strict-P3 cardinality, receipt evidence, and merge or
+release authority semantics are unchanged. Provider-limited and waived work
+remains explicitly **HELD**, and open residuals remain open.
+
+- **Route reliability (#198, #217 / PR #258).** Verdict-shape classification
+  is fence-aware across the full F35 surface, bounded preamble handling no
+  longer discards genuine OpenCode/GLM verdicts, and AGY transcript-final
+  recovery runs before stdout-derived auth/429 classification. Genuine
+  stderr/log failures remain fatal. The lane merged on the authorized
+  provider-limited path with certification HELD.
+- **Bounded review spend and concurrency evidence (#228, #246 / PR #259).**
+  Review-treadmill attempt budgets are enforced transactionally through a
+  canonical, symlink-safe durable ledger before provider spend. Dispatch-wave
+  concurrency claims gain mechanical evidence where implemented; #246's
+  parent-owned wave-construction residual remains open.
+- **Timeout reaper correctness (PR #262).** Process-group liveness treats
+  `EPERM` as alive rather than gone, and the timeout fixture uses a
+  non-vacuous survivor sentinel plus an escaped-process positive control.
+- **Evidence-location RFC and Wave 1 closeout (#214 / PRs #260, #264).** The
+  design-only RFC, waiver authority record, and control-plane reconciliation
+  are preserved without rewriting the failed D.6 posture. #126, #214, and
+  #246 remain open; #214 implementation remains blocked on fresh external
+  re-adjudication.
+- **Doctor worker-route inventory (PR #272).** `scripts/llm-dev doctor` probes
+  the supported `agy` substrate instead of treating the retired standalone
+  `gemini` CLI as the Gemini seat. The check is explicitly presence-only and
+  never executes a worker binary; a deterministic matrix covers missing,
+  legacy, and hanging-AGY cases.
+- **Release identity.** `manifest_version` widens additively to `"2.0.4"`;
+  existing v1.0.0–v2.0.3 manifests remain valid unchanged. The `v2.0.4` tag
+  and GitHub release remain maintainer-deferred until this release-prep change
+  merges and the release gates pass on the merge commit.
+
+## v2.0.3 — Backlog-close tooling and route hardening (released 2026-07-23; main @ `66425afb`)
 
 Publishes the completed post-v2.0.2 backlog-close cycle as the third v2 patch
 release. v2.0.3 adds operator-facing route, telemetry, capture, prompt, and
@@ -13,8 +52,7 @@ defense-in-isolation tooling; hardens OpenCode and AGY capture paths; and keeps
 strict-P3 cardinality, trust, receipt-evidence, and merge-authority semantics
 unchanged. The seven Move 6 slices merged under explicit maintainer authority
 with certification **HELD**; none is represented as strict-P3 certified.
-The `v2.0.3` tag and GitHub release remain maintainer-deferred until this
-release-prep change merges and the release preflight passes on the merge commit.
+Tagged and published from `66425afb` as the current release on 2026-07-23.
 
 - **Release-gate fixture cleanup.** The timeout fixture now asserts the two
   wrapper exit codes it already captured, and the i94-route fixture drops one
