@@ -2867,8 +2867,10 @@ opencode_supervisor_pid=""
 #         mktemp: too few X's in template 'opencode-version-out'
 #
 # All three OpenCode-path call sites used the BSD form, so on any GNU host the
-# very first temp file aborted the dispatch. This is production code, not a
-# test artifact: it broke OpenCode dispatch for every Linux adopter.
+# very first temp file aborted the dispatch. This is production code, not a test
+# artifact — one of two production defects in the Wave 0 portability umbrella
+# (the other is the `--model auto` probe ignoring --cli-binary) — and it broke
+# every Linux adopter executing the affected OpenCode path.
 #
 # This helper avoids `-t` entirely and passes an explicit absolute template
 # with 10 random placeholders, which both implementations accept identically.

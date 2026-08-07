@@ -7,8 +7,10 @@
 #                     hard-fails otherwise ("too few X's in template").
 #
 # The three OpenCode-path call sites in scripts/dispatch-family-review.sh used
-# the BSD form, so every OpenCode dispatch aborted on any GNU host. That is
-# production breakage for Linux adopters, not a test artifact.
+# the BSD form, so every OpenCode dispatch aborted on any GNU host. This is one
+# of two PRODUCTION defects in the Wave 0 portability umbrella (the other is the
+# `--model auto` probe ignoring --cli-binary), and it breaks every Linux adopter
+# executing the affected OpenCode path. It is not a test artifact.
 #
 # This fixture:
 #   1. Proves the platform divergence is real ON THIS HOST rather than assuming
@@ -50,7 +52,12 @@ else
 fi
 echo "  (mktemp flavor on this host: $flavor)"
 
-old_out="$(mktemp -t portable-mktemp-probe 2>&1)"; old_rc=$?
+# LC_ALL=C pins the diagnostic to English so the "too few X" assertion below is
+# not locale-dependent. Without it this fixture would fail on a localized GNU
+# host purely because the message was translated. Pinning the locale keeps the
+# stronger diagnostic assertion instead of weakening it to a bare exit-status
+# check.
+old_out="$(LC_ALL=C mktemp -t portable-mktemp-probe 2>&1)"; old_rc=$?
 [[ $old_rc -eq 0 ]] && rm -f "$old_out"
 if [[ "$flavor" == "GNU" ]]; then
   if [[ $old_rc -ne 0 ]] && printf '%s' "$old_out" | grep -qi "too few X"; then
