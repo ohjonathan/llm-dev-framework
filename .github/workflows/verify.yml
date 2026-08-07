@@ -2,12 +2,16 @@
 # had: before it, `scripts/verify-all.sh` ran only on the maintainer's macOS
 # host, and nothing validated the suite on a second machine.
 #
-# Bring-up status: the deterministic-suite verdict is ADVISORY for now (see the
-# `continue-on-error` on the verdict step). ubuntu has never run this suite, and
-# `shellcheck`, `timeout` and `setsid` have never executed in this project's
-# history at all, so the real Linux skip set is unknown until a run happens.
-# Wave 0 PR B pins that skip set as a blocking allowlist and removes the
-# advisory flag. Do not flip it blocking before the skip set is observed.
+# Bring-up status: the deterministic-suite verdict is ADVISORY (see the
+# `continue-on-error` on the verdict step). The first ubuntu run FAILED with 10
+# checks, root-caused to four host-portability defects — the suite had only ever
+# run on the maintainer's macOS host. Those are being fixed one PR per cause
+# under the Wave 0 portability umbrella issue.
+#
+# Because the suite is currently RED on ubuntu, no skip allowlist exists yet:
+# `verify-all.sh` prints its skip set only on the PASSED branch. Wave 0 PR B
+# pins that allowlist and removes the advisory flag, and only after two
+# consecutive green ubuntu runs. Do not flip it blocking before then.
 
 name: verify
 
@@ -70,7 +74,7 @@ jobs:
   # The deterministic conformance suite.
   # ---------------------------------------------------------------------
   verify-all:
-    name: verify-all (ubuntu)
+    name: verify-all (ubuntu, advisory bring-up)
     runs-on: ubuntu-latest
     # The suite takes ~15 min on macOS; one documented run hit 16 min and
     # another was killed by a 10-minute cap mid-suite. 45 is deliberate
@@ -131,28 +135,64 @@ jobs:
           echo "exit_code=${PIPESTATUS[0]}" >> "$GITHUB_OUTPUT"
           exit 0
 
-      - name: Publish verdict and skip set
+      - name: Publish verdict, failed checks, and skip set
         if: always()
         run: |
+          # -e is OFF: this step must publish something for EVERY outcome,
+          # including a suite that died before printing a verdict.
           set +e
-          verdict="$(grep -E '^verify-all: (PASSED|FAILED)' verify-all.log | tail -1)"
+          rc='${{ steps.suite.outputs.exit_code }}'
+          verdict="$(grep -E '^verify-all: (PASSED|FAILED)' verify-all.log 2>/dev/null | tail -1)"
           {
-            echo "## verify-all"
+            echo "## verify-all (ubuntu) — ADVISORY during bring-up"
             echo
-            echo "Exit code: \`${{ steps.suite.outputs.exit_code }}\`"
+            echo "A failing suite does **not** block this PR. The suite is advisory until"
+            echo "Wave 0 PR B makes it blocking, which happens only after the skip"
+            echo "allowlist has been observed on two consecutive green ubuntu runs."
             echo
-            echo '```'
-            echo "${verdict:-<no verdict line found>}"
-            echo '```'
+            echo "Exit code: \`${rc:-<unset>}\`"
             echo
-            echo "### Observed skip set"
-            echo
-            echo "Wave 0 PR B pins this list as a blocking allowlist. Copy it verbatim."
-            echo
-            echo '```'
-            sed -n 's/^verify-all: PASSED (skipped: \(.*\))$/\1/p' verify-all.log \
-              | tr ' ' '\n' | sed '/^$/d' | sort || true
-            echo '```'
+            if [[ -z "$verdict" ]]; then
+              echo "> [!CAUTION]"
+              echo "> **No \`verify-all:\` verdict line was found in the log.**"
+              echo "> The suite did not reach its own summary — killed, timed out, or"
+              echo "> aborted early. Treat this as a FAILURE, never as a pass. No skip"
+              echo "> set and no failure list can be derived from this run. Read the"
+              echo "> uploaded \`verify-all-log\` artifact."
+            else
+              echo '```'
+              echo "$verdict"
+              echo '```'
+              echo
+              case "$verdict" in
+                'verify-all: PASSED'*)
+                  echo "### Observed skip set"
+                  echo
+                  echo "The suite PASSED, so this list is a valid allowlist candidate for PR B."
+                  echo
+                  echo '```'
+                  printf '%s\n' "$verdict" \
+                    | sed -n 's/^verify-all: PASSED (skipped: \(.*\))$/\1/p' \
+                    | tr ' ' '\n' | sed '/^$/d' | sort
+                  echo '```'
+                  ;;
+                'verify-all: FAILED'*)
+                  echo "### Failed checks"
+                  echo
+                  echo '```'
+                  printf '%s\n' "$verdict" \
+                    | sed -n 's/^verify-all: FAILED: //p' \
+                    | tr ' ' '\n' | sed '/^$/d' | sort
+                  echo '```'
+                  echo
+                  echo "> [!IMPORTANT]"
+                  echo "> **No skip allowlist has been observed on this run.**"
+                  echo "> \`verify-all.sh\` emits its skip set only on the PASSED branch"
+                  echo "> (\`scripts/verify-all.sh\`, final verdict block), so a failing run"
+                  echo "> yields no allowlist at all. Do not pin one from this run."
+                  ;;
+              esac
+            fi
           } >> "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
@@ -162,14 +202,19 @@ jobs:
           path: verify-all.log
           retention-days: 14
 
-      - name: Verdict
-        # ADVISORY DURING BRING-UP. ubuntu has never run this suite; the
-        # `cli-probe.sh` GNU timeout/setsid branch and the process-group
-        # reaper in examples/dispatch-timeout-fixture.sh (a known flake:
-        # 5 failures in 10 documented macOS runs) execute here for the
-        # first time. Remove `continue-on-error` in Wave 0 PR B, together
-        # with pinning the skip-set allowlist. Two consecutive green runs
-        # first.
+      - name: Verdict (advisory — does not block during bring-up)
+        # ADVISORY DURING BRING-UP, and currently RED by design: the first
+        # ubuntu run failed 10 checks, root-caused to four host-portability
+        # defects (two production, two test) tracked under the Wave 0
+        # portability umbrella issue and fixed one PR per cause.
+        #
+        # `continue-on-error` means this JOB reports success even when the
+        # suite failed. That is deliberate for bring-up, and it is why the
+        # step summary above states the exit code and failure list plainly —
+        # the job badge alone must not be read as a pass.
+        #
+        # Wave 0 PR B removes this flag and pins the skip allowlist, only
+        # after two consecutive green ubuntu runs.
         continue-on-error: true
         run: exit "${{ steps.suite.outputs.exit_code }}"
 
