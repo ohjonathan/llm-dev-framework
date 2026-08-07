@@ -1324,9 +1324,58 @@ results = []
 def check(name, ok, detail=""):
     results.append((name, bool(ok), detail))
 
-def ident(p):
-    st = os.lstat(str(p))
-    return (st.st_dev, st.st_ino)
+# Wave 0 portability (umbrella issue, cause 4). THIS IS A FIXTURE-WITNESS
+# DEFECT, NOT A PRODUCTION LOCKING DEFECT: the production path is a kernel
+# flock and is unaffected. What was wrong is how this fixture *observed*
+# replacement.
+#
+# The previous witness was `(st_dev, st_ino)`. That is not a sound
+# "was this file replaced?" test on Linux: Linux filesystems recycle an inode
+# number immediately on unlink+recreate, so a stolen-and-recreated lock can
+# present the SAME (dev, ino) as the original. Measured on identical code:
+#     Linux  45803    -> 45803      (recycled)
+#     macOS  34449879 -> 34449880   (not recycled)
+#
+# It was unsound in BOTH directions:
+#   * "must HAVE been replaced" (T1/T2/T3 legacy-was-fooled) -> false NEGATIVE.
+#     The theft really happened, `legacy_acquire` really was fooled, but the
+#     witness could not see it. This is the visible Linux failure.
+#   * "must NOT have been replaced" (T*-lock-not-unlinked) -> false POSITIVE.
+#     A genuine replacement could read as untouched and pass SILENTLY. Not
+#     currently firing, but unsound for exactly the same reason, so it is
+#     fixed here too rather than left as a latent hole.
+#
+# The replacement witness holds an open fd to the file it is watching. If that
+# inode is unlinked its link count drops to zero, which is observable through
+# the fd no matter what any later file does with the inode NUMBER. And while
+# the link count is non-zero the inode cannot have been freed, so its number
+# cannot have been recycled — which makes an (dev, ino) comparison sound again
+# in that branch. No extra filesystem objects are created, and an O_RDONLY fd
+# neither blocks unlink nor perturbs flock, so the protocol under test is
+# unchanged.
+class Witness:
+    """Detects replacement of the file at `path`, inode reuse notwithstanding."""
+
+    def __init__(self, path):
+        self.path = str(path)
+        self.fd = os.open(self.path, os.O_RDONLY)
+
+    def replaced(self):
+        if os.fstat(self.fd).st_nlink == 0:
+            return True                      # our inode was unlinked
+        try:
+            return not os.path.samestat(os.fstat(self.fd), os.lstat(self.path))
+        except FileNotFoundError:
+            return True                      # path is gone entirely
+
+    def intact(self):
+        return not self.replaced()
+
+    def close(self):
+        try:
+            os.close(self.fd)
+        except OSError:
+            pass
 
 def dead_pid():
     """A pid that is provably not running: spawn, reap, reuse the number."""
@@ -1407,6 +1456,58 @@ def production_contender(timeout=0.15):
     return (out.stdout or "").strip() + (out.stderr or "").strip()
 
 # ===========================================================================
+# T0 — THE WITNESS ITSELF (Wave 0 portability, cause 4)
+# ===========================================================================
+# Every T1/T2/T3 barrier below depends on Witness telling the truth about
+# replacement. If the witness is blind, the barriers are vacuous — which is
+# exactly what the old (st_dev, st_ino) witness became on Linux. So the witness
+# is tested first, against a deliberately forced unlink/recreate.
+#
+# The old witness is evaluated side by side on the SAME event. Where the
+# platform recycles the inode number, this records the old witness failing and
+# the new one succeeding; where it does not recycle, both agree. Either way the
+# new witness must be right.
+_t0 = os.path.join(os.path.dirname(str(lock)), "t0-witness-probe")
+with open(_t0, "w") as f:
+    f.write("original\n")
+_t0_old_ident = (os.lstat(_t0).st_dev, os.lstat(_t0).st_ino)
+_t0_w = Witness(_t0)
+
+os.unlink(_t0)                                  # the deliberate substitution:
+with open(_t0, "w") as f:                       # unlink + recreate at same path
+    f.write("substituted\n")
+
+_t0_new_ident = (os.lstat(_t0).st_dev, os.lstat(_t0).st_ino)
+_t0_recycled = (_t0_new_ident == _t0_old_ident)
+_t0_old_would_detect = (_t0_new_ident != _t0_old_ident)
+
+# The assertion that actually matters, and it is unconditional: the new witness
+# must see the swap on every platform, recycling or not.
+check("T0-witness-detects-substitution", _t0_w.replaced(),
+      f"inode_recycled_here={_t0_recycled}")
+
+# Pin the divergence itself. The old (st_dev, st_ino) witness can detect the
+# substitution IF AND ONLY IF the platform did not recycle the inode number.
+# True on macOS (fresh inode -> detects) and on Linux (recycled -> blind), so
+# this is a real assertion on both, and it is what makes the bug legible.
+check("T0-old-witness-blind-iff-inode-recycled",
+      _t0_old_would_detect == (not _t0_recycled),
+      f"recycled={_t0_recycled} old_witness_detects={_t0_old_would_detect}")
+_t0_w.close()
+
+# Control: an UNTOUCHED file must not read as replaced, or `replaced()` would be
+# trivially true and every barrier vacuous in the other direction.
+with open(_t0, "w") as f:
+    f.write("stable\n")
+_t0_w2 = Witness(_t0)
+with open(_t0, "a") as f:                       # content churn, same inode
+    f.write("appended\n")
+check("T0-witness-ignores-content-change", _t0_w2.intact(),
+      "rewriting contents must NOT read as replacement")
+_t0_w2.close()
+os.unlink(_t0)
+
+# ===========================================================================
 # T1 — EMPTY-NEW-LOCK THEFT
 # ===========================================================================
 # Arrange the exact window round 3 left open: the lock file exists and is EMPTY.
@@ -1418,10 +1519,11 @@ for p in (lock,):
 
 # (a) legacy: a contender facing an EMPTY lock steals it.
 open(str(lock), "w").close()                  # empty, "just created by owner A"
-before = ident(lock)
+w = Witness(lock)
 stolen = legacy_acquire(lock, os.getpid())
-check("T1-legacy-was-fooled", stolen and ident(lock) != before,
-      f"legacy_acquire returned {stolen}, inode changed={ident(lock) != before}")
+check("T1-legacy-was-fooled", stolen and w.replaced(),
+      f"legacy_acquire returned {stolen}, file replaced={w.replaced()}")
+w.close()
 
 # (b) production: owner A holds the flock on an EMPTY rendezvous; a contender must
 #     be REFUSED and the file must NOT be unlinked.
@@ -1433,11 +1535,12 @@ fd_a = cbl.open_lock_fd(lock)
 cbl.flock_fd(fd_a, lock, None, 5.0)           # owner_pid=None -> file stays EMPTY
 os.ftruncate(fd_a, 0)
 check("T1-rendezvous-is-empty", os.path.getsize(str(lock)) == 0)
-before = ident(lock)
+w = Witness(lock)
 verdict = production_contender()
 check("T1-contender-refused", verdict.startswith("REFUSED:ledger-lock-timeout"),
       verdict)
-check("T1-lock-not-unlinked", os.path.exists(str(lock)) and ident(lock) == before)
+check("T1-lock-not-unlinked", os.path.exists(str(lock)) and w.intact())
+w.close()
 cbl.release(fd_a)
 
 # ===========================================================================
@@ -1454,10 +1557,11 @@ gone = dead_pid()
 # (a) legacy: contender reads the dead pid and steals a lock that is live.
 with open(str(lock), "w") as f:
     f.write(f"{gone}\n")
-before = ident(lock)
+w = Witness(lock)
 stolen = legacy_acquire(lock, os.getpid())
-check("T2-legacy-was-fooled", stolen and ident(lock) != before,
-      f"legacy_acquire returned {stolen}")
+check("T2-legacy-was-fooled", stolen and w.replaced(),
+      f"legacy_acquire returned {stolen}, file replaced={w.replaced()}")
+w.close()
 
 # (b) production: same dead pid in the file, but the flock is HELD. The contender
 #     must be refused, and the inode must survive: staleness is the kernel's job,
@@ -1471,11 +1575,12 @@ cbl.flock_fd(fd_a, lock, gone, 5.0)           # writes the DEAD pid as diagnosti
 with open(str(lock)) as f:
     recorded = f.read().strip()
 check("T2-dead-pid-recorded", recorded == str(gone), recorded)
-before = ident(lock)
+w = Witness(lock)
 verdict = production_contender()
 check("T2-contender-refused", verdict.startswith("REFUSED:ledger-lock-timeout"),
       verdict)
-check("T2-lock-not-unlinked", os.path.exists(str(lock)) and ident(lock) == before)
+check("T2-lock-not-unlinked", os.path.exists(str(lock)) and w.intact())
+w.close()
 cbl.release(fd_a)
 
 # ===========================================================================
@@ -1493,12 +1598,13 @@ except FileNotFoundError:
 assert legacy_acquire(lock, os.getpid())      # A
 legacy_release(lock)                          # A releases normally
 assert legacy_acquire(lock, os.getpid())      # B now holds
-b_ident = ident(lock)
+w = Witness(lock)                             # pins B's lock for observation
 legacy_release(lock)                          # A's LATE release — deletes B's lock
 c_took = legacy_acquire(lock, os.getpid())    # C acquires while B thinks it holds
 check("T3-legacy-was-fooled",
-      c_took and (not os.path.exists(str(lock)) or ident(lock) != b_ident),
-      f"C acquired={c_took}")
+      c_took and w.replaced(),
+      f"C acquired={c_took}, B's lock replaced={w.replaced()}")
+w.close()
 
 # (b) production: A releases, B acquires, A replays BOTH release forms (the fd it
 #     no longer owns and the round-3 pathname form). B must still hold the lock,
@@ -1512,11 +1618,12 @@ cbl.flock_fd(fd_a, lock, os.getpid(), 5.0)
 cbl.release(fd_a)                             # A releases properly
 fd_b = cbl.open_lock_fd(lock)
 cbl.flock_fd(fd_b, lock, os.getpid(), 5.0)    # B is now the owner
-b_ident = ident(lock)
+w = Witness(lock)
 cbl.release(lock)                             # A's LATE release, pathname form
 cbl.release(str(lock))                        # and again, as a string
 check("T3-late-release-did-not-unlink",
-      os.path.exists(str(lock)) and ident(lock) == b_ident)
+      os.path.exists(str(lock)) and w.intact())
+w.close()
 verdict = production_contender()
 check("T3-successor-still-holds",
       verdict.startswith("REFUSED:ledger-lock-timeout"), verdict)
@@ -1530,7 +1637,14 @@ for name, ok, detail in results:
 PY
 theft_rc=0
 theft_out="$(python3 "$gtmp/theft-barriers.py" "$bundle" "$gtmp/theft" 2>&1)" || theft_rc=$?
-for t in T1-legacy-was-fooled T1-rendezvous-is-empty T1-contender-refused T1-lock-not-unlinked \
+# NOTE: this list is an ALLOWLIST — a check the Python driver emits but that is
+# not named here is silently dropped, never asserted, and never reported. Any
+# new check() above MUST be added here or it does nothing. (The T0 witness
+# self-tests were added with the Wave 0 portability fix and were invisible until
+# they were registered here.)
+for t in T0-witness-detects-substitution T0-old-witness-blind-iff-inode-recycled \
+         T0-witness-ignores-content-change \
+         T1-legacy-was-fooled T1-rendezvous-is-empty T1-contender-refused T1-lock-not-unlinked \
          T2-legacy-was-fooled T2-dead-pid-recorded T2-contender-refused T2-lock-not-unlinked \
          T3-legacy-was-fooled T3-late-release-did-not-unlink T3-successor-still-holds T3-lock-is-releasable; do
   if grep -qE "^OK $t( |\$)" <<<"$theft_out"; then
