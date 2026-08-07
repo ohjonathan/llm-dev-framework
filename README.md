@@ -322,8 +322,27 @@ the upgrade path is
 
   ```bash
   pipx install check-jsonschema
-  python3 -m pip install --user --break-system-packages pyyaml   # or use a venv
+  python3 -m pip install --user --break-system-packages pyyaml
   ```
+
+- **PyYAML must be importable by the interpreter `python3` resolves to —
+  a virtualenv does not work.**
+  `examples/post-cutoff-legacy-gemini-warning-fixture.py` symlinks
+  `python3` to `sys.executable` inside a stub `bin` directory and resets
+  `PATH`; resolving that symlink discards a virtualenv's `site-packages`,
+  so the probe falls back to the *base* interpreter and reports
+  `PyYAML unavailable` even when the venv has it.
+
+  This matters more than a normal missing dependency: without PyYAML the
+  suite does not fail, it passes **vacuously**. Roughly 40 verifiers exit 2
+  (skip) and `scripts/verify-all.sh` still exits 0. Confirm with:
+
+  ```bash
+  python3 -c 'import yaml; print(yaml.__version__)'
+  ```
+
+  Pinned versions for the deterministic suite live in
+  [`requirements-dev.txt`](requirements-dev.txt).
 
 - **AGY (v1.10.0+).** New consumer/free Google-family work should
   use the AGY substrate (`intent.expected_cli: agy`) after Google's
