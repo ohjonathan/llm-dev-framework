@@ -2200,6 +2200,24 @@ else
 fi
 echo
 
+# Wave 0 portability (cause 2): `mktemp -t <name>` is BSD-only. GNU coreutils
+# requires >=3 trailing `X`s and hard-fails otherwise, which aborted every
+# OpenCode dispatch on Linux. This fixture proves the platform divergence on
+# whatever host it runs, exercises the shipped helper's TMPDIR-rejection
+# branches, and guards against reintroduction anywhere under scripts/.
+echo "::: portable-mktemp-fixture.sh (Wave 0 portability) :::"
+if bash "$bundle/examples/portable-mktemp-fixture.sh"; then
+  :
+else
+  status=$?
+  if [[ $status -eq 2 ]]; then
+    skipped+=("portable-mktemp-fixture.sh")
+  else
+    failed+=("portable-mktemp-fixture.sh")
+  fi
+fi
+echo
+
 echo "-----------------------------------------------------------------"
 if [[ ${#failed[@]} -gt 0 ]]; then
   echo "verify-all: FAILED: ${failed[*]}"

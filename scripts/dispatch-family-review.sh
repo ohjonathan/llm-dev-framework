@@ -2858,6 +2858,45 @@ opencode_runtime_cleaned=0
 opencode_signal_latched=""
 opencode_supervisor_pid=""
 
+# Wave 0 portability (umbrella issue: host-portability across macOS/Linux).
+#
+# `mktemp -t <name>` is NOT portable and was silently macOS-only:
+#   * BSD/macOS — `-t` takes a filename PREFIX and appends randomness itself.
+#   * GNU coreutils — `-t` takes a TEMPLATE that must end in at least three
+#     `X`s, and hard-fails otherwise:
+#         mktemp: too few X's in template 'opencode-version-out'
+#
+# All three OpenCode-path call sites used the BSD form, so on any GNU host the
+# very first temp file aborted the dispatch. This is production code, not a
+# test artifact: it broke OpenCode dispatch for every Linux adopter.
+#
+# This helper avoids `-t` entirely and passes an explicit absolute template
+# with 10 random placeholders, which both implementations accept identically.
+#
+# TMPDIR is honoured, but only when it plausibly IS a temp directory. A
+# relative path, a traversal segment, or a non-writable/non-existent directory
+# falls back to /tmp rather than letting the environment redirect where the
+# wrapper writes. A suspicious value is rejected outright rather than
+# sanitized. `mktemp` itself still creates the file O_EXCL with 0600 —
+# identical to the previous behaviour — so the final path component is not
+# symlink-attackable and permissions are unchanged.
+#
+# Callers own cleanup exactly as before; this helper only mints the path.
+opencode_portable_mktemp() {
+  local label="$1"
+  local dir="${TMPDIR:-/tmp}"
+  case "$dir" in
+    /*) ;;          # absolute — candidate
+    *) dir=/tmp ;;  # relative or empty — reject
+  esac
+  case "$dir" in
+    *..*) dir=/tmp ;;  # traversal segment — reject
+  esac
+  [[ -d "$dir" && -w "$dir" ]] || dir=/tmp
+  dir="${dir%/}"
+  mktemp "$dir/$label.XXXXXXXXXX"
+}
+
 # Cleanup is identity-checked, fd-rooted, no-follow, and BEST-EFFORT — not
 # "safe". It runs ONLY after `capture-stable`; when the capture never reached
 # that state the wrapper fails closed and best-effort residue may remain. It
@@ -2919,7 +2958,7 @@ opencode_supervised_capture() {
   dispatch_timed_out=0
 
   nonce="$(python3 -c 'import secrets; print(secrets.token_hex(16))')"
-  status_file="$(mktemp -t opencode-capture-status)"
+  status_file="$(opencode_portable_mktemp opencode-capture-status)"
 
   # Existing configuration discovery is unchanged: the inline
   # OPENCODE_CONFIG_CONTENT is passed exactly as before for the model attempts,
@@ -4101,8 +4140,8 @@ if [[ "$opencode_route" == "1" ]]; then
   # The version probe is supervised inside this capture's runtime root, and its
   # output is a SANITIZED surface: cli_version and provider_probe_hash derive
   # only from the sanitized post-capture snapshot.
-  opencode_probe_stdout="$(mktemp -t opencode-version-out)"
-  opencode_probe_stderr="$(mktemp -t opencode-version-err)"
+  opencode_probe_stdout="$(opencode_portable_mktemp opencode-version-out)"
+  opencode_probe_stderr="$(opencode_portable_mktemp opencode-version-err)"
   opencode_supervised_capture "$opencode_probe_stdout" "$opencode_probe_stderr" \
     "$resolved_realpath" --version || true
   opencode_fail_closed_if_unstable
