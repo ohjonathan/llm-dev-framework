@@ -236,6 +236,7 @@ are not part of the contract.
 | `docs/v1-build-plan.md`          | The internal build plan approved before v1.0.0 drafting began.              |
 | `docs/v1.1-build-plan.md`        | The v1.1 build plan drafted at end of the v1.0.0 release session.           |
 | `docs/v1.1-doctrine-decisions.md`| Annex capturing four doctrine resolutions that shaped v1.1 execution.       |
+| `docs/v3/v3-proposal.md`         | Proposed v3 program-orchestration design; non-normative until a reviewed release lifecycle explicitly adopts it. |
 | `review-board/v1.0.0-spec-verdict.md` | Canonical review verdict that triggered the v1.0.0 revision cycle.       |
 | `review-board/v1.0.0-review-*.md` | Family verdicts (Claude, Codex, Gemini teams) that fed the canonical verdict. |
 | `review-board/_baselines/*.md`   | Baseline comparisons for the review itself.                                 |
