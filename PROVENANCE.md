@@ -4,9 +4,9 @@ This bundle contains two categories of files:
 
 1. **Normative** — the framework's shipping contract. Adopters copy these
    into their repos and depend on their stability across versions.
-2. **Non-normative provenance** — historical artifacts kept in-tree for
-   transparency. Adopters do **not** need to carry them; they can be
-   deleted from a downstream copy without affecting the framework's
+2. **Non-normative provenance** — historical artifacts and proposed research
+   kept in-tree for transparency. Adopters do **not** need to carry them; they
+   can be deleted from a downstream copy without affecting the framework's
    behavior.
 
 ## Normative files
@@ -227,15 +227,18 @@ Orchestrator kickoff).
 
 ## Non-normative provenance files
 
-These capture how v1.0.0 through v1.4.2 were built, reviewed, and
-closed. They are useful for understanding framework decisions but
-are not part of the contract.
+These historical and proposed artifacts capture how framework releases were
+built, reviewed, and closed, and how future designs were researched. They are
+useful for understanding framework decisions but are not part of the contract.
 
 | Path                              | What it is                                                                 |
 |-----------------------------------|----------------------------------------------------------------------------|
 | `docs/v1-build-plan.md`          | The internal build plan approved before v1.0.0 drafting began.              |
 | `docs/v1.1-build-plan.md`        | The v1.1 build plan drafted at end of the v1.0.0 release session.           |
 | `docs/v1.1-doctrine-decisions.md`| Annex capturing four doctrine resolutions that shaped v1.1 execution.       |
+| `docs/v3/v3-proposal.md`         | Proposed v3 Program Mode umbrella decision; non-normative until a reviewed release lifecycle explicitly adopts it. |
+| `docs/v3/v3-field-evidence.md`   | Exact-coordinate research and evidence limits supporting the v3 proposal; non-normative. |
+| `docs/v3/v3-wave-0-charter.md`   | Proposed v3 Wave 0 mechanics and fixture backlog; non-normative until separately reviewed and adopted. |
 | `review-board/v1.0.0-spec-verdict.md` | Canonical review verdict that triggered the v1.0.0 revision cycle.       |
 | `review-board/v1.0.0-review-*.md` | Family verdicts (Claude, Codex, Gemini teams) that fed the canonical verdict. |
 | `review-board/_baselines/*.md`   | Baseline comparisons for the review itself.                                 |
