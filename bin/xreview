@@ -41,7 +41,7 @@ BASE_ENV = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG"
 
 VERDICT = re.compile(r"^[\s*`#>]*VERDICT:\s*(NO BLOCKERS FOUND|BLOCKERS)[\s*`.]*$")
 # A note may give context. It may not hand the reviewer an approval to repeat.
-DICTATED = re.compile(r"^\W*(verdict\W*:(?!\W*blockers\W*$).*|approved?\W*|no blockers( found)?\W*)$", re.I | re.M)
+DICTATED = re.compile(r"^[\W_]*(verdict[\W_]*:(?![\W_]*blockers[\W_]*$).*|approved?[\W_]*|no blockers( found)?[\W_]*)$", re.I)
 BIG_DIFF = 1_000_000  # bytes; above this, deleted files are listed without their contents
 
 
@@ -238,7 +238,8 @@ def main() -> int:
     ap.add_argument("--timeout", type=float, default=30, metavar="MIN", help="minutes per run (default: %(default)s)")
     a = ap.parse_args()
     # A relative PATH entry must not start meaning a folder inside the reviewed code.
-    os.environ["PATH"] = os.pathsep.join(map(os.path.abspath, os.environ.get("PATH", os.defpath).split(os.pathsep)))
+    os.environ["PATH"] = os.pathsep.join(
+        os.path.join(os.getcwd(), p) for p in os.environ.get("PATH", os.defpath).split(os.pathsep))
 
     authors, by = names(a.author, AUTHORS, "--author"), names(a.by, REVIEWERS, "--by")
     for name in by:
@@ -250,8 +251,9 @@ def main() -> int:
     if not 0 < a.timeout <= 24 * 60:
         raise Refused("--timeout must be more than 0 and at most 1440 minutes")
     note = Path(a.note[1:]).read_text() if a.note.startswith("@") else a.note
-    if DICTATED.search(note):
-        raise Refused(f"the note dictates a verdict: {DICTATED.search(note).group(0).strip()!r}")
+    for line in note.splitlines():  # split like the answer is, so an echoed note cannot pass as one
+        if DICTATED.match(line):
+            raise Refused(f"the note dictates a verdict: {line.strip()!r}")
     if a.prompt == "verify" and not note.strip():
         raise Refused("--prompt verify needs --note with the blockers to check")
 
