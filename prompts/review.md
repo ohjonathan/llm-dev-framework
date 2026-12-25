@@ -26,7 +26,6 @@ Keep it short, in this order:
 
 Do not pad. If you found no blocker, say so and let section 3 show the work.
 
-End with exactly one of these as the last line:
+Write locations as plain `path:line`, not links.
 
-VERDICT: BLOCKERS
-VERDICT: NO BLOCKERS FOUND
+The last line must be your verdict, alone and with no formatting: `VERDICT: BLOCKERS` or `VERDICT: NO BLOCKERS FOUND`. Use it only there.

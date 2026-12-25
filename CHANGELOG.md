@@ -12,15 +12,15 @@ A restart. The review method stays; the machinery around it is gone.
 
 **Removed**
 - Manifests, receipts, lifecycle and strict-P3 certification, spend ledgers, run state, route profiles, the installer and the `scripts/llm-dev` wrapper.
-- OpenCode and GLM support. Between 40% and 50% of those runs did not complete.
+- OpenCode and GLM support. About 30% of those runs recorded in this repository did not complete.
 - All committed review transcripts, plans, trackers and retrospectives.
 
 **Why**
-- No project had used the v2 review process since August 2026.
-- In the largest project using it, review paperwork outweighed product code by about 18 lines to 1.
+- No project had started a v2 review board since August 2026.
+- The evidence outgrew the method: 128 MB of the 143 MB in this repository was review records.
 - Boards that approved unanimously still missed serious bugs, several times. An independent reviewer trying to break the change, with a reproduction, caught them.
 
-**Correction to earlier entries.** The v2.0.0 changelog and roadmap said several slices reached strict three-vendor certification. Do not rely on that. In 28 review files from that period, at least 90% of the text was copied from the reviewer's own prompt, which already ended in "Approve".
+**Correction to v2.** The v2 roadmap and the July 2026 closure reports call several v2.0.0 slices "strict-P3 certified". Do not rely on that. In at least 26 review files from those slices and the patches that followed, 90% or more of the text was copied from the reviewer's own prompt, which already ended in "Approve".
 
 **Upgrading**
 - There is no upgrade path from v2, on purpose. Old manifests and receipts need a v2 tag; `v2.0.4` is the last one.
