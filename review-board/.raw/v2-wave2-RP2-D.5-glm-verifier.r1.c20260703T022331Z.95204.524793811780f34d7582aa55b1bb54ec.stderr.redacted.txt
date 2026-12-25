@@ -1,9 +1,0 @@
-[0m
-> build · glm-5.2
-[0m
-[0m✱ [0mGlob "review-board/v2-wave2-RP2-*.md"[90m 11 matches[0m
-[0m✱ [0mGlob "review-board/v2-wave2-RP2-D.4-*.md"[90m 0 matches[0m
-[0m✱ [0mGrep "Verdict|## Verdict|Approve|Concur|Request changes|Reject|blocker"[90m in review-board · 39 matches[0m
-[0m✱ [0mGrep "Verdict|## Verdict|Approve|Concur|Request changes|Reject|blocker"[90m in review-board · 43 matches[0m
-[0m✱ [0mGlob "review-board/v2-wave2-RP2-D.3-*.md"[90m 0 matches[0m
-[0m→ [0mRead review-board/v2-wave2-RP2-B.1-design.md[90m [offset=1, limit=30][0m

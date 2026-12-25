@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v191-issue-28-fallback-fixture-B.1-claude-sonnet-adversarial
-  family: claude-sonnet
-  role: adversarial
-  phase: B.1
-  deliverable_id: v191-issue-28-fallback-fixture
-  dispatch_method: external-cli

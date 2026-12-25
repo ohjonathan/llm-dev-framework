@@ -1,7 +1,0 @@
-Let me look at the timeout-relevant parts of the dispatch script and the fixture.
-Let me look at the validation and dispatch command sections in detail.
-Let me look at the broader context — set flags, run_dispatch_command caller, and how the dispatch script handles the marker env.
-Let me see the full arg-parsing loop structure to check the shift handling.
-Let me verify the worktree is at the target commit and check the fixture exists.
-Good — worktree is at the target commit. Let me run the fixture as-is to confirm baseline non-vacuity (the dispatch script needs a bunch of setup, so I'll capture timing).
-Baseline passes. Now let me do mutation non-vacuity checks. First, copy the working tree into a throwaway temp dir so I can mutate freely.

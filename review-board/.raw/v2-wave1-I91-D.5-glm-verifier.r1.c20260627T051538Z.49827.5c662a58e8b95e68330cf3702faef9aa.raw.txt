@@ -1,9 +1,0 @@
-Both verification scripts are green. Now let me find the board findings for this slice to confirm they remain fixed.
-Now let me read the D.4 fix summary and verify the actual code state matches what the board findings addressed.
-Let me confirm the actual code state — verify the board's fixed findings are present in the code and the known residual is documented.
-Let me verify the board's r3 blocker fix is present in `strip_comments.py` (the boundary set and `#` after `{` handling) and confirm the known residual is documented.
-Let me confirm the r3 fix (`param_depth` tracking) is present in `find_code_region`.
-Verification is green. Both scripts passed (fixture 27/27 PASS; verify-grep-gates OK with 8 gates, the one exemption-path note is explicitly non-failing). HEAD sits at the D.4 r3 commit `4e2580c3`. I confirmed in code that all three board fix lineages are present (`_SHELL_WORD_BOUNDARY_BEFORE_HASH` excludes `{`/`}` at strip_comments.py:165; `param_depth` tracking in `find_code_region` at :319-361; `grep -E` re-test at :514 per the header doc) and regression-guarded by the fixture's D.4r2/r3 assertions. Legacy no-flag mode still reports comment lines (fixture case #9). Writing the glm verifier artifact to the expected dispatch path.
-Approve. The slice verification is green — `bash examples/grep-code-only-comment-aware-fixture.sh && bash scripts/verify-grep-gates.sh` passes (27/27 fixture assertions + 8 grep/rg gates OK, exit 0). The board's findings (r1 shell `#` boundary, r2 `grep -E` engine parity, r3 `${…}` param-expansion tracking) remain fixed in `scripts/_lib/strip_comments.py` and are regression-guarded; legacy no-flag behavior is unchanged. The only residual is the documented should-fix (multi-line shell strings / JS template literals — safe over-counting direction), not a new blocker.
-
-Artifact written to `review-board/v2-wave1-I91-D.5-glm-verifier.md`.

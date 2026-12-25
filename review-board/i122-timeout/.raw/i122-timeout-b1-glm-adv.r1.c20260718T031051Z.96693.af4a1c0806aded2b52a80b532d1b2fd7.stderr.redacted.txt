@@ -1,4 +1,0 @@
-[0m
-> build · glm-5.2
-[0m
-[91m[1mError: [0mUnauthorized: {"detail":"Missing or invalid Authorization header. Use 'Bearer <api_key>'"}

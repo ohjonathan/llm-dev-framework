@@ -1,7 +1,0 @@
-Wrote the B.1 r7 alignment review to:
-
-[framework-integrity-remediation-B.1-r7-codex-alignment.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r7-codex-alignment.md)
-
-Verdict: `Needs Fixes`.
-
-Main blocker: the spec lets Product verdicts come from the author family, which conflicts with P3/Template 19. SPEC-7, SPEC-6, SPEC-5, §11 anchor compliance, patch boundary, and backward compatibility checks were otherwise recorded as verified. No commit was made.

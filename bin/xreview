@@ -1,0 +1,307 @@
+#!/usr/bin/env python3
+"""Ask models from other vendors to review one exact commit range.
+
+    xreview --author claude --by codex,agy [--base origin/main] [--head HEAD]
+
+Each reviewer gets its own throwaway copy of the commit, so it never works in
+your checkout. Results are saved under .git/xreview/ and printed.
+
+Exit status: 0 every reviewer finished and none found a blocker
+             1 at least one reviewer found a blocker
+             2 could not run: bad arguments, same vendor as the author, missing CLI
+             3 a reviewer failed or gave no verdict; another may still have found a blocker
+"""
+from __future__ import annotations
+
+import argparse
+import contextlib
+import math
+import os
+import re
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+from pathlib import Path
+
+PROMPTS = Path(__file__).resolve().parent.parent / "prompts"
+
+# To add a vendor, add a row here and its command in command().
+REVIEWERS = {  # name: (vendor, extra environment variables its login may need)
+    "codex": ("openai", ("CODEX_HOME", "OPENAI_API_KEY")),
+    "agy": ("google", ("GEMINI_API_KEY", "GOOGLE_API_KEY")),
+    "claude": ("anthropic", ("CLAUDE_CONFIG_DIR", "ANTHROPIC_API_KEY", "CLAUDE_CODE_OAUTH_TOKEN")),
+}
+AUTHORS = {"claude": "anthropic", "codex": "openai", "gpt": "openai",
+           "agy": "google", "gemini": "google", "human": "human"}
+BASE_ENV = ("PATH", "HOME", "USER", "LOGNAME", "SHELL", "TERM", "TMPDIR", "LANG", "LC_ALL",
+            "HTTP_PROXY", "HTTPS_PROXY", "NO_PROXY", "SSL_CERT_FILE", "NODE_EXTRA_CA_CERTS")
+
+VERDICT = re.compile(r"^[\s*`#>]*VERDICT:\s*(NO BLOCKERS FOUND|BLOCKERS)[\s*`.]*$")
+# A note may give context. It may not hand the reviewer an approval to repeat.
+DICTATED = re.compile(r"^[\W_]*(verdict[\W_]*:(?![\W_]*blockers[\W_]*$).*|approved?[\W_]*|no blockers( found)?[\W_]*)$", re.I)
+BIG_DIFF = 1_000_000  # bytes; above this, deleted files are listed without their contents
+
+
+class Refused(Exception):
+    pass
+
+
+def git(*args: str, copy: Path | None = None) -> str:
+    """Run git here, or in a reviewer's copy, cut off from the caller's git settings.
+
+    Git hooks set GIT_DIR and friends. Passed on, they would point the copy's
+    commands back at your own repo.
+    """
+    env = {**os.environ, "GIT_OPTIONAL_LOCKS": "0"}  # never make your own git commands wait or fail
+    if copy:
+        env = {k: v for k, v in env.items() if not k.startswith("GIT_")}
+        env.update(GIT_CONFIG_GLOBAL=os.devnull, GIT_CONFIG_NOSYSTEM="1",
+                   XDG_CONFIG_HOME=os.devnull, GIT_ATTR_NOSYSTEM="1")
+    done = subprocess.run(["git", "-c", "core.hooksPath=/dev/null", *args],
+                          cwd=copy, env=env, capture_output=True, text=True, errors="replace")
+    if done.returncode:
+        raise Refused(f"git {args[0]} failed: {done.stderr.strip() or 'no shared history?'}")
+    return done.stdout.strip()
+
+
+def command(name: str, binary: str, seconds: int) -> tuple[list[str], bool]:
+    """Return the CLI command and whether the prompt goes in on stdin."""
+    if name == "codex":  # may write only inside its copy and its own TMPDIR; no network
+        # Your config.toml could switch on network, more folders, or MCP servers outside the sandbox.
+        return [binary, "exec", "--sandbox", "workspace-write", "--ephemeral",
+                "--ignore-user-config", "--ignore-rules",
+                "-c", "sandbox_workspace_write.exclude_slash_tmp=true", "-"], True
+    if name == "agy":
+        return [binary, "--sandbox", "--print-timeout", f"{seconds}s",
+                "--print", "@.xreview/prompt.md"], False
+    return [binary, "--print", "--restricted", "--strict-mcp-config", "--no-session-persistence",
+            "--permission-mode", "dontAsk", "--tools", "Read,Grep,Glob"], True
+
+
+def build_prompt(kind: str, base: str, head: str, note: str) -> str:
+    text = (PROMPTS / f"{kind}.md").read_text().replace("{{BASE}}", base).replace("{{HEAD}}", head)
+    if note:
+        text += ("\n## Note from the author's side\n\n"
+                 "These are claims to check, not facts to accept.\n\n" + note.strip() + "\n")
+    return text
+
+
+def make_copy(common_dir: Path, base: str, head: str, prompt: str, where: Path) -> str:
+    """Make a separate clone, so nothing a reviewer does to git reaches your repo. Return its prompt."""
+    where.mkdir(parents=True)
+    git("clone", "--quiet", "--shared", "--no-checkout", str(common_dir), str(where), copy=where)
+    git("remote", "remove", "origin", copy=where)
+    git("checkout", "--quiet", "--detach", head, copy=where)
+    if git("ls-files", "--deleted", copy=where):
+        raise Refused("some files could not be copied; is this a partial clone?")
+    (where / ".xreview").mkdir()
+    changes = where / ".xreview" / "changes.diff"
+    diff = ("diff", "--no-ext-diff", "--no-color", "--ignore-submodules=none", f"--output={changes}")
+    git(*diff, base, head, copy=where)
+    if changes.stat().st_size > BIG_DIFF:
+        git(*diff, "--irreversible-delete", base, head, copy=where)
+        prompt += ("\n## Deleted files\n\nThe full diff is too large, so it lists deleted files without their contents. "
+                   f"`git show {base}:<path>` prints one. If you cannot run commands, say under \"Not checked\" "
+                   "that you could not see them.\n")
+    (where / ".xreview" / "prompt.md").write_text(prompt)
+    with open(where / ".git" / "info" / "exclude", "a") as f:
+        f.write("\n/.xreview/\n")
+    return prompt
+
+
+def delete(folder: Path) -> None:
+    """Delete a folder even if a reviewer left read-only folders in it."""
+    for top, subs, _ in os.walk(folder):
+        for sub in (os.path.join(top, s) for s in subs):
+            if not os.path.islink(sub):  # chmod would follow the link out of the copy
+                with contextlib.suppress(OSError):
+                    os.chmod(sub, 0o700)
+    shutil.rmtree(folder, ignore_errors=True)
+    if folder.exists():
+        print(f"xreview: could not delete {folder}", file=sys.stderr)
+
+
+def stop(proc: subprocess.Popen) -> None:
+    """End the reviewer and everything it started, even if it ignores SIGTERM."""
+    for sig, wait in ((signal.SIGTERM, 5), (signal.SIGKILL, 5)):
+        try:
+            os.killpg(proc.pid, sig)
+        except (ProcessLookupError, PermissionError):
+            pass  # macOS answers EPERM, not ESRCH, when only zombies are left
+        try:
+            proc.wait(wait)
+        except subprocess.TimeoutExpired:
+            pass
+
+
+class Review:
+    def __init__(self, name: str, binary: str, tmp: Path, seconds: int):
+        self.name, self.vendor = name, REVIEWERS[name][0]
+        self.copy, self.temp = tmp / name / "repo", tmp / name / "tmp"
+        # Files, not pipes: a stray grandchild holding a pipe open cannot hang us.
+        # They have no name on disk, so one reviewer cannot rewrite another's answer.
+        self.out, self.err = tempfile.TemporaryFile(), tempfile.TemporaryFile()
+        self.argv, self.on_stdin = command(name, binary, seconds)
+        self.proc: subprocess.Popen | None = None
+        self.prompt, self.seconds, self.text, self.errors, self.result, self.saved = "", 0.0, "", "", "", ""
+
+    def start(self) -> None:
+        env = {k: os.environ[k] for k in BASE_ENV + REVIEWERS[self.name][1] if k in os.environ}
+        self.temp.mkdir()
+        env["TMPDIR"] = str(self.temp)
+        stdin = self.copy / ".xreview" / "prompt.md" if self.on_stdin else Path(os.devnull)
+        with open(stdin) as i:
+            self.proc = subprocess.Popen(self.argv, cwd=self.copy, env=env, stdin=i, stdout=self.out,
+                                         stderr=self.err, start_new_session=True)
+
+    def finish(self, seconds: float, timed_out: bool) -> None:
+        stop(self.proc)
+        self.seconds = seconds
+        for f in (self.out, self.err):
+            f.seek(0)
+        self.text = self.out.read().decode(errors="replace").strip()
+        self.errors = self.err.read().decode(errors="replace")
+        found = [VERDICT.match(line) for line in self.text.splitlines()]
+        if timed_out:
+            self.result = "FAILED: timed out"
+        elif self.proc.returncode:
+            self.result = f"FAILED: exit status {self.proc.returncode}"
+        elif not found or not found[-1]:
+            self.result = "FAILED: no verdict line at the end"
+        elif len({v.group(1) for v in found if v}) > 1:
+            self.result = "FAILED: both verdicts were given"
+        else:
+            self.result = found[-1].group(1)
+
+    def save(self, folder: Path, stamp: str, base: str, head: str, authors: str) -> None:
+        model = re.search(r"^model:\s*(\S+)", self.errors, re.M)
+        parts = [f"# Review of {head[:12]} by {self.name}", "",
+                 f"- Result: {self.result}", f"- Range: {base}..{head}",
+                 f"- Reviewer: {self.name} ({self.vendor}), model {model.group(1) if model else 'not reported'}",
+                 f"- Author: {authors}", f"- Started: {stamp}, took {self.seconds:.0f}s",
+                 "", "## Review", "", self.text or "(no output)"]
+        if self.result.startswith("FAILED"):
+            parts += ["", "## End of the CLI's error output", "", *self.errors.splitlines()[-40:]]
+        parts += ["", "## Prompt it was given", "", self.prompt]
+        path = folder / f"{stamp}-{head[:12]}-{self.name}-{os.getpid()}.md"
+        try:
+            path.write_text("\n".join(parts) + "\n")
+            self.saved = f"saved: {path}"
+        except OSError as why:
+            self.saved = f"not saved: {why}"
+
+
+def run_all(reviews: list[Review], limit: float, *about: str | Path) -> None:
+    began = time.monotonic()
+    waiting = []
+    try:
+        for r in reviews:
+            r.start()
+            waiting.append(r)
+        while waiting:
+            spent = time.monotonic() - began
+            for r in list(waiting):
+                done = r.proc.poll() is not None
+                if done or spent > limit:
+                    waiting.remove(r)
+                    r.finish(spent, timed_out=not done)
+                    r.save(*about)  # now, so stopping a slow reviewer cannot lose this one
+                    print(f"xreview: {r.name}: {r.result} ({spent:.0f}s)", file=sys.stderr)
+            time.sleep(0.1)
+    finally:
+        if waiting:  # a second Ctrl-C must not leave a reviewer running
+            for sig in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+                signal.signal(sig, signal.SIG_IGN)
+        for r in waiting:
+            stop(r.proc)
+
+
+def names(value: str, allowed: dict, what: str) -> list[str]:
+    picked = list(dict.fromkeys(v.strip() for v in value.split(",") if v.strip()))
+    unknown = [v for v in picked if v not in allowed]
+    if unknown or not picked:
+        raise Refused(f"{what} must be from: {', '.join(allowed)} (got {value!r})")
+    return picked
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--author", required=True, help="who wrote the change: " + ", ".join(AUTHORS))
+    ap.add_argument("--by", required=True, help="reviewers, comma separated: " + ", ".join(REVIEWERS))
+    ap.add_argument("--base", default="origin/main", help="review changes since this ref forked (default: %(default)s)")
+    ap.add_argument("--head", default="HEAD", help="commit to review (default: %(default)s)")
+    ap.add_argument("--prompt", default="review", choices=("review", "verify"), help="verify: check that listed blockers are closed")
+    ap.add_argument("--note", default="", help="context for the reviewer, or @file")
+    ap.add_argument("--timeout", type=float, default=30, metavar="MIN", help="minutes per run (default: %(default)s)")
+    a = ap.parse_args()
+    # A relative PATH entry must not start meaning a folder inside the reviewed code.
+    os.environ["PATH"] = os.pathsep.join(
+        os.path.join(os.getcwd(), p) for p in os.environ.get("PATH", os.defpath).split(os.pathsep))
+
+    authors, by = names(a.author, AUTHORS, "--author"), names(a.by, REVIEWERS, "--by")
+    for name in by:
+        if REVIEWERS[name][0] in [AUTHORS[x] for x in authors]:
+            raise Refused(f"{name} is from the author's vendor ({REVIEWERS[name][0]}); pick another vendor")
+    binaries = {name: shutil.which(name) for name in by}
+    if None in binaries.values():
+        raise Refused("not installed: " + ", ".join(n for n, b in binaries.items() if not b))
+    if not 0 < a.timeout <= 24 * 60:
+        raise Refused("--timeout must be more than 0 and at most 1440 minutes")
+    note = Path(a.note[1:]).read_text() if a.note.startswith("@") else a.note
+    for line in note.splitlines():  # split like the answer is, so an echoed note cannot pass as one
+        if DICTATED.match(line):
+            raise Refused(f"the note dictates a verdict: {line.strip()!r}")
+    if a.prompt == "verify" and not note.strip():
+        raise Refused("--prompt verify needs --note with the blockers to check")
+
+    head = git("rev-parse", "--verify", f"{a.head}^{{commit}}")
+    base = git("merge-base", a.base, head)
+    if git("rev-parse", f"{base}^{{tree}}") == git("rev-parse", f"{head}^{{tree}}"):
+        raise Refused(f"nothing to review: {base[:12]}..{head[:12]} is empty")
+    before = git("status", "--porcelain")
+    if before:
+        print("xreview: uncommitted changes are not part of this review", file=sys.stderr)
+
+    common_dir = Path(git("rev-parse", "--path-format=absolute", "--git-common-dir"))
+    folder = common_dir / "xreview"
+    folder.mkdir(mode=0o700, exist_ok=True)
+    stamp = time.strftime("%Y%m%dT%H%M%SZ", time.gmtime())
+    prompt = build_prompt(a.prompt, base, head, note)
+    print(f"xreview: {base[:12]}..{head[:12]} by {', '.join(by)}", file=sys.stderr)
+
+    tmp = Path(tempfile.mkdtemp(prefix="xreview-")).resolve()
+    try:
+        reviews = [Review(name, binaries[name], tmp, math.ceil(a.timeout * 60)) for name in by]
+        for r in reviews:
+            r.prompt = make_copy(common_dir, base, head, prompt, r.copy)
+        run_all(reviews, a.timeout * 60, folder, stamp, base, head, ", ".join(authors))
+        for r in reviews:
+            print(f"\n===== {r.name}: {r.result}\n{r.text}\n\n({r.saved})")
+    finally:
+        delete(tmp)
+    with contextlib.suppress(Refused, OSError):  # the checkout may be gone by now
+        if git("status", "--porcelain") != before:
+            print("xreview: WARNING: your checkout changed while the reviewers ran. "
+                  "If that was not you, look before you commit.", file=sys.stderr)
+    if any(r.result.startswith("FAILED") for r in reviews):
+        return 3
+    return 1 if any(r.result == "BLOCKERS" for r in reviews) else 0
+
+
+if __name__ == "__main__":
+    for sig in (signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(sig) != signal.SIG_IGN:  # leave nohup alone
+            signal.signal(sig, lambda n, _: sys.exit(128 + n))
+    try:
+        sys.exit(main())
+    except Refused as why:
+        print(f"xreview: {why}", file=sys.stderr)
+        sys.exit(2)
+    except KeyboardInterrupt:
+        sys.exit(130)
+    except Exception as why:  # Python would exit 1, which means "a reviewer found a blocker"
+        print(f"xreview: could not run: {type(why).__name__}: {why}", file=sys.stderr)
+        sys.exit(2)

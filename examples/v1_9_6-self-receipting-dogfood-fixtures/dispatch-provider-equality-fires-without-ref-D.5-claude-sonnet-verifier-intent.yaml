@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v1-9-6-fixture-dogfood-readjudication-provider-equality-fires-without-ref-D.5-claude-sonnet-verifier
-  family: claude-sonnet
-  role: verifier
-  phase: D.5
-  deliverable_id: v1-9-6-fixture-dogfood-readjudication
-  dispatch_method: provider-limited-fallback

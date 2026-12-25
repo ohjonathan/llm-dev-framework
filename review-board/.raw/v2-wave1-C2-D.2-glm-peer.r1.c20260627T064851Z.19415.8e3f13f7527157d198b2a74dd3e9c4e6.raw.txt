@@ -1,5 +1,0 @@
-Now let me run the gate fixtures to confirm behavior, and examine the spec and schema in parallel.
-Both fixtures pass. Let me examine the spec sections and schema binding.
-Let me read the key spec sections to verify faithful implementation.
-I'll check the status of the prior peer review's open items (R1 derive-never-trust negative, R2 CI wiring, R3 §5 rule, R5) to see what's carried forward to this D.6 gate.
-Let me probe the R1 (derive-never-trust negative) reachability directly — construct a schema-valid `coverage_complete: true` over a genuinely drifted older tree with *correct* §7.1 digests, and confirm whether the §4 recompute catches it.

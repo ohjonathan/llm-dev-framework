@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v191-issue-28-fallback-fixture-B.1-gemini-alignment
-  family: gemini
-  role: alignment
-  phase: B.1
-  deliverable_id: v191-issue-28-fallback-fixture
-  dispatch_method: provider-limited-fallback

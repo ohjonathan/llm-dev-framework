@@ -1,9 +1,0 @@
-Completed. Wrote the B.1 r5 Codex alignment review to [framework-integrity-remediation-B.1-r5-codex-alignment.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r5-codex-alignment.md).
-
-Verdict: `Needs Fixes`.
-
-Blocking findings:
-- `A-1`: §10 architecture diagram omits the Template 19 read-only dependency named in prose.
-- `A-2`: lifecycle verifier spec is weaker than P3/P4 because it checks family count but not required Peer/Alignment/Adversarial role composition or adversarial-provider distinctness.
-
-I did not edit the spec or implement code.

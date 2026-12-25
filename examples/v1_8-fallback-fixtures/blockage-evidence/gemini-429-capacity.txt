@@ -1,9 +1,0 @@
-Gemini capacity exhaustion blockage evidence (fixture).
-
-gemini-3.1-pro-preview: 429 Too Many Requests
-gemini-2.5-pro:          429 Too Many Requests
-gemini-2.5-flash:        429 Too Many Requests
-
-All declared fallback_models[] exhausted. Synthetic fixture
-content; sha256 binds the manifest's harness_blocked_families[]
-entry to the actual evidence file.

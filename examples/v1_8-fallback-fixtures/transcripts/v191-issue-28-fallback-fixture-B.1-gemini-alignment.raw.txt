@@ -1,2 +1,0 @@
-# raw transcript fixture — v191-issue-28-fallback-fixture-B.1-gemini-alignment
-completed: 1 dispatch

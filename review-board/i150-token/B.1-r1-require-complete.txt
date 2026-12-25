@@ -1,8 +1,0 @@
-FAIL result-status:    i150-token-b1-glm-adv — result.status=failed
-verify-family-dispatch: FAILED — 1 violation(s) across 3 dispatches
-=== verify-family-dispatch (require-complete) ===
-Intent:  /Users/jonathanoh/Developer/workspaces/wt-i150-token/review-board/i150-token/B.1-dispatch-intent.yaml (3 dispatches)
-Result:  /Users/jonathanoh/Developer/workspaces/wt-i150-token/review-board/i150-token/B.1-dispatch-result.yaml (2 completed, 1 pending)
-PASS i150-token-b1-codex-peer: codex/peer — artifact B.1-codex-peer.md
-PASS i150-token-b1-gemini-align: gemini/alignment — artifact B.1-gemini-alignment.md
----

@@ -1,5 +1,0 @@
-Now let me read the fixture file and the authority corpus (the pass/fail fixtures for the falsification loop).
-Now let me look at the falsification-loop corpus fixtures (the pass/fail directory) and the bootstrap artifacts.
-Let me run the deterministic checks and look at existing reviews for context.
-Let me run adversarial probes against the scoring logic to find breakage paths.
-The bypass is confirmed. Let me verify it also works through the content-event wrapper that real outputs use, and check boundary conditions.

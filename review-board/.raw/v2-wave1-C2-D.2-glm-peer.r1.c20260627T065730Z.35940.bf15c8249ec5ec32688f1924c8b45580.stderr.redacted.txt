@@ -1,7 +1,0 @@
-[0m
-> build · glm-5.2
-[0m
-[0m$ [0mtest -f scripts/verify-d6-gate.sh && echo EXISTS || echo MISSING
-EXISTS
-[0m
-[0m→ [0mRead scripts/verify-d6-gate.sh
