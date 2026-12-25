@@ -21,8 +21,8 @@ It reviews the commits on your branch since it left `origin/main`. Uncommitted c
 | `--author` | Who wrote the change. Use a comma for several, or `human`. Reviewers from the same vendor are refused. |
 | `--by` | The reviewers. They run at the same time. |
 | `--base`, `--head` | Another range. To re-review, add your fixes as new commits and set `--base` to the commit reviewed last time. |
-| `--note` | Context for the reviewer, or `@file`. A note that states a verdict is refused. |
-| `--prompt verify` | Check that the blockers listed in `--note` are closed. |
+| `--note` | Context for the reviewer, or `@file`. A note with a line that hands over an approval is refused. |
+| `--prompt verify` | Check that the blockers in `--note` are closed. A saved review works: `--note @<file>`. |
 | `--timeout` | Minutes before a reviewer is stopped. Default 30. |
 
 | Exit status | Meaning |
@@ -30,7 +30,7 @@ It reviews the commits on your branch since it left `origin/main`. Uncommitted c
 | 0 | Every reviewer finished, and none found a blocker |
 | 1 | A reviewer found a blocker |
 | 2 | Could not run: bad options, same vendor, a missing CLI, or a setup error |
-| 3 | A reviewer failed or gave no verdict |
+| 3 | A reviewer failed or gave no verdict. Another may still have found a blocker, so read the output. |
 
 Each review is printed and saved in `.git/xreview/`, outside the files git tracks. To share one, paste it into the pull request.
 
@@ -40,7 +40,7 @@ Each reviewer works in a throwaway copy of the commit, with only the environment
 
 | Reviewer | Limits |
 |---|---|
-| `codex` | Can run commands. Can write only in its copy and its own temp folder. No network. |
+| `codex` | Can run commands. Can write only in its copy and its own temp folder. No network. Your `config.toml` is ignored, so it uses Codex's default model. |
 | `agy` | Runs with its own `--sandbox` option. |
 | `claude` | Can read and search files, but cannot run commands. |
 
