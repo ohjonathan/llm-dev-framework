@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v1-9-6-fixture-dogfood-readjudication-cross-provider-no-rule-fire-D.2-claude-sonnet-peer
-  family: claude-sonnet
-  role: peer
-  phase: D.2
-  deliverable_id: v1-9-6-fixture-dogfood-readjudication
-  dispatch_method: provider-limited-fallback

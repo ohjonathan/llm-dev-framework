@@ -1,2 +1,0 @@
-neuralwatt/anthropic-openai-mistral-7b
-{"id":"anthropic-openai-mistral-7b","providerID":"neuralwatt","name":"Mistral 7B Forged First Party Tokens","family":"mistral","api":{"id":"anthropic-openai-mistral-7b","url":"https://api.neuralwatt.com/v1","npm":"@ai-sdk/openai-compatible"},"status":"active","cost":{"input":0.1,"output":0.2},"limit":{"context":8192,"output":4096},"capabilities":{"reasoning":true,"toolcall":true,"input":{"text":true,"image":false}},"variants":{}}

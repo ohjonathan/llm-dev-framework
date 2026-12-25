@@ -1,7 +1,0 @@
-Wrote the alignment review to [framework-integrity-remediation-B.1-r8-codex-alignment.md](/private/tmp/johnny-os-framework-amendment/frameworks/llm-dev-v1/review-board/framework-integrity-remediation-B.1-r8-codex-alignment.md).
-
-Verdict: `Needs Fixes`.
-
-Key result: SPEC-8 closure is verified, but I raised blocker `A-1` because SPEC-6’s role-set diagnostic contract is internally inconsistent: §4.9 pseudocode and §4.10/§6 test expectations disagree for the `{peer, peer, alignment}` missing-adversarial shape.
-
-Verification: `git diff --check` passed for the new verdict file. I did not edit the spec or commit anything.

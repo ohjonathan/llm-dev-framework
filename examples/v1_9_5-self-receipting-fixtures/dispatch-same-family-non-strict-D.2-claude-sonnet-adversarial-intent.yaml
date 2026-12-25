@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v1-9-5-fixture-framework-slice-D.2-claude-sonnet-adversarial
-  family: claude-sonnet
-  role: adversarial
-  phase: D.2
-  deliverable_id: v1-9-5-fixture-framework-slice
-  dispatch_method: provider-limited-fallback

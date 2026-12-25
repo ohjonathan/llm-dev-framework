@@ -1,2 +1,0 @@
-Codex CLI dispatch blocked by host sandbox classifier.
-Synthetic fixture evidence for v1.9.6 provider-equality tests.

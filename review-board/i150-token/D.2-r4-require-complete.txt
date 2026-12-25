@@ -1,8 +1,0 @@
-FAIL pending:          i150-token-d2-codex-adversarial — no matching result entry
-FAIL result-status:    i150-token-d2-gemini-peer — result.status=failed
-FAIL result-status:    i150-token-d2-glm-alignment — result.status=failed
-verify-family-dispatch: FAILED — 3 violation(s) across 3 dispatches
-=== verify-family-dispatch (require-complete) ===
-Intent:  review-board/i150-token/D.2.r4-dispatch-intent.yaml (3 dispatches)
-Result:  review-board/i150-token/D.2.r4-dispatch-result.yaml (0 completed, 3 pending)
----

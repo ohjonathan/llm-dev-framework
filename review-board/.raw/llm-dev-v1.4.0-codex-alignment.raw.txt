@@ -1,7 +1,0 @@
-Created [v1.4.0-review-codex-alignment.md](/Users/jonathanoh/johnny-os/frameworks/llm-dev-v1/review-board/v1.4.0-review-codex-alignment.md) with overall verdict `Needs-fixes`.
-
-The blocking findings are:
-1. `CHANGELOG.md` / `ROADMAP.md` claim the v1.4 conformance suite is green, but `bash frameworks/llm-dev-v1/scripts/verify-all.sh` fails on `verify-family-dispatch.sh` because `v1.4.0-release-dispatch-result.yaml` records the Gemini adversarial release dispatch as `status: failed` with `evidence_cap_violations: 1`.
-2. `ROADMAP.md` claims the full release board completed and that the canonical verdict plus Gemini audit exist, but on disk the release board is still incomplete: only the peer review and failed Gemini adversarial artifact are present, while the codex alignment, canonical verdict, and audit are still pending/missing.
-
-I also called out a non-blocking build-plan drift on `composition_targets[]`, plus the overstated Phase 3 trail counts. I left the rest of the dirty worktree untouched and only added the allowed review artifact.

@@ -1,8 +1,0 @@
-Both fixtures PASS. Let me confirm the board findings context to complete the verification.
-Let me also run the additional regression fixtures referenced in the D.5 prompt to confirm no regression across the full board-fix surface.
-All five fixtures are GREEN. Let me check where the D.5 glm verdict artifact should be written, by inspecting prior submissions and the dispatch intent.
-The expected artifact path is `review-board/v2-wave1-C2-D.5-glm-verifier.md`. Let me look at the sibling verifier artifacts and a prior glm submission to match format conventions.
-All fixtures GREEN with no regression. Writing the glm D.5 verifier artifact to the expected board path.
-Verification GREEN. The requested command (`v2-c2-coverage-gate-fixture` + `v2-c2-falsifier-b-strict-core-fixture`) exited 0, and I additionally ran the three board-fix regression fixtures — all PASS with no regression. The strict core is byte-identical v1↔v2 (coverage is purely additive), and the real board findings (B1–B5 + the P1 schema-validation fail-closed) remain fixed.
-
-Verdict artifact written to `review-board/v2-wave1-C2-D.5-glm-verifier.md:1` (frontmatter keys exact, `## Verdict` → `Approve`).

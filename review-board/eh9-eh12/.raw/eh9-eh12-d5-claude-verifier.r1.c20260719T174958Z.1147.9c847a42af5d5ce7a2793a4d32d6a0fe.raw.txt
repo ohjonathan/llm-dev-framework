@@ -1,3 +1,0 @@
-Advisory verdict written to `review-board/eh9-eh12/D.5-claude-verifier.md`: **Concur** (warning-only, non-countable).
-
-All mandated D.5 gates ran clean at HEAD `05770d3` — EH-9 fixture (negative controls + guard fire), EH-12 runner fixture, schema/P3-shape/scope gates, and the frozen-surface diff — matching the existing countable codex and glm Approve verdicts with no divergence. This stands in for the harness-blocked Gemini seat only until AGY ≥1.1.1 is restored and re-adjudicated.

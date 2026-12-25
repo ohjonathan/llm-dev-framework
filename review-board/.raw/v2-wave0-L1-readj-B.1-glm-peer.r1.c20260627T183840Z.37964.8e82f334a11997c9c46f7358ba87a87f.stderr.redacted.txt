@@ -1,8 +1,0 @@
-[0m
-> build · glm-5.2
-[0m
-[0m→ [0mRead manifest/run-state.schema.yaml
-[0m→ [0mRead manifest/run-state.ddl.sql
-[0m→ [0mRead <redacted:secret>
-[0m→ [0mRead <redacted:secret>
-[0m→ [0mRead <redacted:secret>

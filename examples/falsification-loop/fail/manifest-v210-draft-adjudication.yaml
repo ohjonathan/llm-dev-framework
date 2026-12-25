@@ -1,6 +1,0 @@
-manifest_version: "2.1.0"
-advisory_falsification:
-  post_board:
-    required: true
-    request_path: examples/falsification-loop/pass/request-post-board.md
-    adjudication_path: examples/falsification-loop/pass/adjudication-draft-open.md

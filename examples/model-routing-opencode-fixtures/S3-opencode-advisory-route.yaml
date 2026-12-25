@@ -1,8 +1,0 @@
-fixture_path: examples/model-routing-opencode-fixture.py
-runner_output_kind: executable-fixture
-captured_at: 2026-06-20T00:00:00Z
-session_id: s3-opencode-advisory-substrate
-exact_invocation: "python3 examples/model-routing-opencode-fixture.py"
-summary: >
-  Exercises S3 OpenCode advisory route verification, redaction, forged-family
-  rejection, route trust, and closed failure classification.

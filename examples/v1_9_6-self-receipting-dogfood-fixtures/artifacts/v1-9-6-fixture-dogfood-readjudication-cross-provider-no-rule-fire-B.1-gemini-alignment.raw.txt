@@ -1,2 +1,0 @@
-# raw transcript fixture — v1-9-6-fixture-dogfood-readjudication-B.1-gemini-alignment
-completed: 1 dispatch

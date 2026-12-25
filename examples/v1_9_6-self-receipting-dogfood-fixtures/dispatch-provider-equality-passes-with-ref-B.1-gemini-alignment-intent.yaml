@@ -1,7 +1,0 @@
-intents:
-- dispatch_id: v1-9-6-fixture-dogfood-readjudication-provider-equality-passes-with-ref-B.1-gemini-alignment
-  family: gemini
-  role: alignment
-  phase: B.1
-  deliverable_id: v1-9-6-fixture-dogfood-readjudication
-  dispatch_method: provider-limited-fallback

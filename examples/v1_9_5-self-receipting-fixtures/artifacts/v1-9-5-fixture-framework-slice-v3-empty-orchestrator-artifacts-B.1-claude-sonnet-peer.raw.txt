@@ -1,2 +1,0 @@
-# raw transcript fixture — v1-9-5-fixture-framework-slice-B.1-claude-sonnet-peer
-completed: 1 dispatch

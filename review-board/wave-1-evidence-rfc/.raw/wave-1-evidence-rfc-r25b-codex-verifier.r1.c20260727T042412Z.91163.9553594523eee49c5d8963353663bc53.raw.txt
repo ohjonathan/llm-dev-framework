@@ -1,5 +1,0 @@
-Review completed with verdict **Request changes**.
-
-Both P1-1 and P1-2 remain open, so D.6 row 25 must remain FAILED. The artifact passed F35 lint, was printed to stdout, and no tracked files were modified.
-
-[Open the completed review](/Users/Jonathan_Oh/Developer/wt-seat-d-r25b-codex/review-board/wave-1-evidence-rfc/R25B-codex-verifier.md)

@@ -1,8 +1,0 @@
-[0m
-> build · glm-5.2
-[0m
-[0m→ [0mRead <redacted:secret>
-[0m→ [0mRead scripts/_lib/route_trust.py
-[0m✱ [0mGrep "route-trust-derivation-fixture"[90m in scripts · 3 matches[0m
-[0m→ [0mRead scripts/verify-all.sh
-[0m→ [0mRead scripts/verify-all.sh[90m [offset=1515, limit=20][0m
